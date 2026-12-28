@@ -73,7 +73,7 @@ test('the script puts the vault, the relay and the page online in this order, an
   const [unread, why] = await walk(); assert.equal(unread, 1); assert.match(why, /only the model can read was not read\. The person sees: ".+"\. The relay: resting/); assert.match(out, /relay: resting/); assert.match(out, /front: \d+ files, byte for byte as they were built/);
   // One byte more on the way to a page or to a script is enough.
   for (const [f, says] of [['index.html', /localhost:\d+\/ is not the file we built/], ['assets/index.js', /\/assets\/index\.js is not the file we built/]] as const) { const other = folder('built'); cpSync(dist, other, { recursive: true }); writeFileSync(path.join(other, f), `${readFileSync(path.join(other, f), 'utf8')} `); const [red, why] = await walk(other); assert.equal(red, 1); assert.match(why, says); }
-  assert.match(out, /and forgotten/);
+  assert.match(out, /reminders: the place of a browser is taken/); assert.match(out, /and forgotten/);
   const ACT = { do: 'task', medicine: 'no', what: 'Renew the passport' };
   c.model = (asked) => ({ id: 'msg_test', type: 'message', role: 'assistant', model: asked.model, stop_reason: 'end_turn', stop_sequence: null, usage: { input_tokens: 10, output_tokens: 10, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 }, content: [{ type: 'text', text: JSON.stringify(JSON.stringify(asked).includes('that tap') ? { words: ['tap'] } : { acts: [ACT], sure: true }) }] });
   const [again, more] = await walk(); assert.equal(again, 0, more); assert.match(more, /relay: answered/); assert.match(more, /a sentence was read that only the model can read/);

@@ -30,7 +30,7 @@ Decided by the lead on V3's paper in #67, 23 December 2026. Held by: `packages/e
 **Seen in a real Chrome** (159, on Linux) with Google's own service, on 28 December 2026: `apps/web/e2e/chrome/rings.mjs`, asked for with `gh workflow run web.yml -f only=chrome`.
 - *The way in:* the question under the answer, Chrome's own question with its Allow pressed, a place at Google that our server took, and the ring to try it.
 - *A task and an appointment:* on the desktop within a second of their hour, with the page open and with it closed. A tap opened Vidura on that day. With Chrome itself closed at the hour it came three seconds after Chrome was opened again.
-- *Medicines, with a second Chrome as the other device:* MEDICINES
+- *Medicines, with a second Chrome as the other device* and no page of ours open in the first: they rang on their hour, and the one that nobody marked once more half an hour later. One that was taken on the other device before its hour, one that was moved there and one that was stopped there stayed silent, the moved one rang at its new hour, and one marked there after its first ring had no second.
 - *Asked by name in a group,* with Vidura behind another tab ([218](218-a-closed-phone-looks-at-its-groups.md)).
 - *Played all the same:* our server ran on the test machine and not at Cloudflare, the AI was the stand-in, and the desktop was a program that writes down what Chrome hands it. On a real one the settings of Windows or macOS can still keep a notification away.
 

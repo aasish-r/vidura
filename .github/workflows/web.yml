@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       sealed: { description: 'Sealed facts, twenty times over', type: boolean, default: false }
-      only: { description: 'One part and not all machines. The name of the run says so, and it does not count as the whole', type: choice, options: [all, speed, world, pictures, breaks], default: all }
+      only: { description: 'One part and not all machines. The name of the run says so, and it does not count as the whole', type: choice, options: [all, speed, world, pictures, breaks, chrome], default: all }
       safari: { description: "Safari's engine too. We build for Android and Chrome, so it runs only when somebody asks (27 December)", type: boolean, default: false }
       strict: { description: 'Speed as before going online: every limit is taken for a fair machine, and a red is measured on two more', type: boolean, default: false }
 permissions: { contents: read }
@@ -181,6 +181,21 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with: { name: world-traces, path: apps/web/test-results, retention-days: 7, if-no-files-found: ignore }
+  # A real Chrome, its real maker and a desktop that writes down what it is shown. It waits for real minutes and hangs on Google's service, so it runs only when somebody asks for it.
+  chrome:
+    if: ${{ inputs.only == 'chrome' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - run: npx vite build
+        working-directory: apps/web
+      - name: What a desktop has
+        run: tools/again.sh sudo apt-get install -y --no-install-recommends xvfb dbus at-spi2-core python3-dbus python3-gi gir1.2-atspi-2.0
+      - run: google-chrome --version && xvfb-run -a -s '-screen 0 1200x1000x24' dbus-run-session -- node e2e/chrome/rings.mjs
+        working-directory: apps/web
   # Sealed facts, twenty times over: when asked for by hand, or in the commit message. Five servers of their own, because each look through
   # everything a server keeps takes longer the more tests it has seen.
   sealed:

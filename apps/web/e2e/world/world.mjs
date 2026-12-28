@@ -52,6 +52,9 @@ async function model(req) {
   // What is said to a group has its answer from the same list as in the engine's tests.
   const day = /\d{4}-\d\d-\d\d/.exec(/now: [^\\]*/.exec(what)?.[0] ?? '')?.[0], next = day && new Date(Date.parse(day) + 864e5).toISOString().slice(0, 10), raw = /\\nsaid: ([^"\\]*)/.exec(what)?.[1]?.trim() ?? '';
   const OWN = { 'Remind me to call the bank tomorrow at 6 pm': [{ do: 'task', what: 'Call the bank', day: next, time: '18:00' }], 'Remind me to take my BP tablet at 8 every night': [{ do: 'med_set', name: 'BP tablet', times: ['20:00'], every: 'day', medicine: 'yes' }], 'Forget everything': [{ do: 'forget' }] };
+  // For the rings in a real Chrome (e2e/chrome): the day and the hour are those of the minute in which it runs.
+  const task = /^Remind me to (.+) on (\d{4}-\d\d-\d\d) at (\d\d:\d\d)$/.exec(raw), pill = /^Remind me to take (\w+) at (\d\d:\d\d) every day$/.exec(raw);
+  if (task) OWN[raw] = [{ do: 'task', what: task[1][0].toUpperCase() + task[1].slice(1), day: task[2], time: task[3] }]; if (pill) OWN[raw] = [{ do: 'med_set', name: pill[1], times: [pill[2]], every: 'day', medicine: 'yes' }];
   const acts = (OWN[raw] ?? ACTS[raw])?.map((a) => ({ medicine: 'no', ...a })) ?? [{ do: choice ? 'choice' : 'task', medicine: 'no', what: title }];
   // One that has to be asked about, until it is answered.
   const asks = /\\nsaid: Meet Asha at 6/.test(what) ? { acts: [], sure: false, ask: 'In the morning, or in the evening?', options: ['In the morning', 'In the evening'] } : { acts, sure: true };
@@ -79,6 +82,14 @@ export default { fetch(r, env, ctx) { if (r.url.endsWith('/v1/begin') && begun++
 export class Vault extends Real { async push(items, who) { const r = await this.env.TAP.fetch('http://tap/', { method: 'POST', body: encode({ items }) }); return super.push(decode(new Uint8Array(await r.arrayBuffer())).items, who); } }` } }),
   relay: await bundle(`workers/relay/${relay.main}`),
 };
+/** MAKERS=real: what is to ring goes to the browser's real maker, with a key made for this one run (e2e/chrome). Everywhere else it ends here, and is only written down. */
+const makers = process.env.MAKERS === 'real', TEST_KEY = '{"kty":"EC","crv":"P-256","x":"axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY","y":"T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU","d":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE"}';
+const VAPID = makers ? JSON.stringify(await crypto.subtle.exportKey('jwk', (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])).privateKey)) : TEST_KEY;
+async function maker(r) {
+  const body = await r.arrayBuffer(), told = { to: makers ? new URL(r.url).host : r.url, long: body.byteLength, how: r.headers.get('content-encoding') }; if (!makers) { pushed.push(told); return new Response(null, { status: 201 }); }
+  const drop = new Set(['host', 'content-length', 'connection', 'transfer-encoding', 'mf-original-url']), said = await fetch(r.url, { method: 'POST', body, headers: Object.fromEntries([...r.headers].filter(([k]) => !drop.has(k))) }), words = (await said.text()).slice(0, 300);
+  pushed.push({ ...told, at: Date.now(), code: said.status, ...(said.ok ? {} : { words }) }); return new Response(null, { status: said.status });
+}
 /** Without it: the service before its owner has set a key for the model. */
 let key = true, ends = 0, apart = 0;
 const limits = { ...vault.vars, APP_HOST: 'localhost' };
@@ -88,7 +99,7 @@ const moved = (script) => (ahead ? `{ const R = Date, now = () => R.now() + ${ah
 const options = () => ({ ...convertV4MiniflareOptions({
   port: INSIDE, host: '127.0.0.1', workers: [
     { name: 'front', modules: true, script: moved(scripts.front), compatibilityDate: front.compatibility_date, bindings: { APART: apart }, serviceBindings: { VAULT: 'vault', RELAY: 'relay', FILES: file } },
-    { name: 'vault', modules: true, script: moved(scripts.vault), compatibilityDate: vault.compatibility_date, durableObjects: objects(vault), r2Buckets: (vault.r2_buckets ?? []).map((b) => b.binding), outboundService: async (r) => { pushed.push({ to: r.url, long: (await r.arrayBuffer()).byteLength, how: r.headers.get('content-encoding') }); return new Response(null, { status: 201 }); }, serviceBindings: { TAP: tap }, bindings: { ...limits, ENDS: ends, ID_KEY: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA', TICKET_KEY: 'a ticket key that only the tests use', OWNER_KEY: OWNER, VAPID: '{"kty":"EC","crv":"P-256","x":"axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY","y":"T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU","d":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE"}' },
+    { name: 'vault', modules: true, script: moved(scripts.vault), compatibilityDate: vault.compatibility_date, durableObjects: objects(vault), r2Buckets: (vault.r2_buckets ?? []).map((b) => b.binding), outboundService: maker, serviceBindings: { TAP: tap }, bindings: { ...limits, ENDS: ends, ID_KEY: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA', TICKET_KEY: 'a ticket key that only the tests use', OWNER_KEY: OWNER, VAPID },
       ratelimits: Object.fromEntries(vault.ratelimits.map((r) => [r.name, { namespace_id: r.namespace_id, simple: { limit: 100_000, period: 60 } }])) },        // every test comes from one address
     { name: 'relay', modules: true, script: moved(scripts.relay), compatibilityDate: relay.compatibility_date, durableObjects: objects(relay), bindings: { ...relay.vars, TICKET_KEY: 'a ticket key that only the tests use', ...(key ? { MODEL_KEY: 'a model key that only the tests use' } : {}) }, outboundService: REAL ? async (req) => { const r = await fetch(REAL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: await req.text() }); return new Response(await r.text(), { status: r.status, headers: { 'content-type': 'application/json' } }); } : model },
   ],

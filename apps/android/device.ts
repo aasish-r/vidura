@@ -471,7 +471,7 @@ if (!byHand) await check('A picture from another device opens on this phone, a p
   } catch (e) { await picture(`cloud-${at.replaceAll(' ', '-')}`); throw new Error(`${at}: ${(e as Error).message}`); } finally { answers = undefined; s.end(); stop(); trySh(`pm clear --user 0 ${APP}`); internet(true); await start(); await drawn(); }      // this phone belongs to nobody again
 });
 // An invented report. The LEAD's condition for switching this on (27 December): the whole way, from another app to an answer, and back out again.
-await check('A lab report shared from another app is read, asked about in the bell, kept after a yes, shown under Body, told when asked, and gone when it is forgotten', async () => {
+await check('A lab report shared from another app is read, asked about in the bell, kept after a yes, shown under Body, each value on its own line, and gone when it is forgotten', async () => {
   await start(); await example(); share('vidura-try-lab.pdf', BIG.pdf); await until('the paper in the inbox', 15, async () => (await inbox()).some((x) => x.kind === 'file')); await toRecords('vidura-try-lab.pdf');
   const text = (of: string) => page<string>(`[...document.querySelectorAll('${of}')].map((x) => x.innerText).join(' | ')`), press = (name: string) => page(`[...document.querySelectorAll('.question button')].find((b) => b.innerText.trim().startsWith(${JSON.stringify(name)}))?.click()`), labs = async () => (await told<{ labs?: { cards: { name: string; value: string }[]; row?: { id: string; right: string } } }>({ k: 'once', view: 'track', input: { page: 'body' } })).labs;
   await page("location.hash = '#/bell'"); await until('the question in the bell', 30, async () => /This report is made out to Meera Sample|I have read 24 results/.test(await text('.question'))); must(!await labs(), 'values count before anybody said so');
@@ -479,7 +479,9 @@ await check('A lab report shared from another app is read, asked about in the be
   if ((await text('.question')).includes('Whose is it?')) await press('Mine'); await until('the 24 rows', 30, async () => (await text('.question')).includes('I have read 24 results')); const asked = await text('.question'); must(/haemoglobin 11\.2 g\/dL/i.test(asked) && asked.includes('What they mean is for your doctor.'), asked.slice(0, 400)); await picture('09-lab-rows');
   await press('Keep these 24'); const kept = await until('the values under Body', 30, labs); must(kept.row?.right === '24 values' && kept.cards.some((x) => x.name === 'Haemoglobin' && x.value === '11.2 g/dL'), JSON.stringify(kept).slice(0, 400));
   await page("location.hash = '#/track/body'"); await until('the card on the page', 20, async () => /Lab report, (?:19 December|December 19)/.test(await text('.labs-card'))); await wait(500); await picture('10-lab-body');
-  const t = await told<Turn & { line?: string }>({ k: 'say', text: 'What was my haemoglobin?' }); must(/11\.2 g\/dL/.test(t.line ?? '') && !/\b(?:low|high|normal|anaemi)/i.test(t.line ?? ''), `asked for the value it says: ${t.line}`);
+  const t = await told<{ text: string }>({ k: 'once', view: 'line', input: { id: 'lab:hb' } }); must(/^11\.2 g\/dL/.test(t.text) && !/\b(?:low|high|normal|anaemi)/i.test(t.text), `its own line says: ${t.text}`);
+  // This phone has no yes to the AI, so nobody reads the question. What is told to one that was read stands in packages/engine/test/lab-said.test.ts.
+  const q = await told<Turn & { line?: string }>({ k: 'say', text: 'What was my haemoglobin?' }); must(!/11\.2/.test(q.line ?? ''), `without the AI it says: ${q.line}`);
   await told({ k: 'run', c: { do: 'forget', id: kept.row!.id } }); await until('all of it gone with the paper', 15, async () => !await labs()); return undefined;
 });
 

@@ -292,7 +292,7 @@ async function otherComes(link) {
     d.finger = undefined; await d.page.goto(`${door}/i#${await control('invite')}`); await theirs(d.page, 'Continue with Google').click({ timeout: 30_000 }); await theirs(d.page, w.name).click({ timeout: 30_000 }); await d.page.getByRole('textbox', { name: /./ }).first().waitFor({ timeout: 40_000 }); const sir = theirs(d.page, 'Sir'); if (await sir.isVisible()) await sir.click(); await wait(800); await tells('Remind me to pay the rent');
   }
   const p = other.d.page, u = new URL(link); await p.goto('about:blank'); await p.goto(`${other.d.site}${u.pathname}${u.hash}`); await p.getByLabel('What the others call you').fill(w.name, { timeout: 30_000 }); await theirs(p, 'Join').click();
-  const digits = (await p.locator('[data-digits] .hidden').textContent({ timeout: 60_000 })).replace(/\s/g, ''); void theirs(p, 'Yes, the same').click().then(() => p.getByRole('textbox', { name: 'Tell Vidura, or ask' }).waitFor({ timeout: 90_000 })).then(async () => { other.in = true; for (const t of w.first) await tells(t); }, (e) => { console.log(`The other one did not get in: ${e.message.split('\n')[0]}`); });
+  const digits = (await p.locator('[data-digits] .hidden').textContent({ timeout: 60_000 })).replace(/\s/g, ''); void theirs(p, 'Yes, the same').click().then(() => p.locator('[data-digits]').waitFor({ state: 'detached', timeout: 180_000 })).then(async () => { await wait(1500); other.in = true; for (const t of w.first) await tells(t); }, (e) => { console.log(`The other one did not get in: ${e.message.split('\n')[0]}`); });
   return `${w.name} opens it on his phone and reads out six digits: ${digits.slice(0, 3)} ${digits.slice(3)}. He has tapped that they are the same.`;
 }
 /** What he does by himself on a later day. */

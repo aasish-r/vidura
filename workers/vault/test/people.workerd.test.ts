@@ -6,7 +6,7 @@ import { decode, encode } from '@vidura/sync/cbor';
 import { stepOf, stepsFrom } from '@vidura/server';
 import { forAll } from '../src/env.ts';
 import { People } from '../src/people.ts';
-import { E, type Life, call, door, inside, newLife, raw, session } from './client.ts';
+import { E, type Life, call, door, inside, invite, newLife, raw, session } from './client.ts';
 
 /** Made-up steps, only for the tests. */
 const S = stepsFrom(E.USE_STEPS);
@@ -68,6 +68,9 @@ describe('coming and going', () => {
     const l = await newLife(), before = await steps(), { code } = await call('shelf', {}, l.phone.token), h = await holder(), g = await create(h), { vault } = await call('begin', { code: code!, ring: [g.op], sealed: [] }), { token } = await session(vault!, h); expect(await steps()).toEqual(before);
     expect(await call('erase', { sure: true }, token)).toEqual({}); vi.setSystemTime(JUNE + 40 * DAY); await come('forum'); expect((await sums()).map((m) => [m.month, m.cameInAll, m.leftInAll])).toEqual([['2037-06', 1, 0], ['2037-07', 2, 0]]);
     expect((await raw('invites', encode({ count: 1, days: 1, how: 'shelf' }), { headers: { 'x-owner': E.OWNER_KEY } })).status).toBe(200); expect(await invited('shelf').catch(() => 'refused')).toBe('refused');
+  });
+  test('both words of an invite open, in whichever order they were given', async () => {
+    for (const both of [['choices', 'medicines'], ['medicines', 'choices']]) { const l = await newLife(), [code] = await invite(1, 1, both), got = await call('opens', { code }, l.phone.token) as { opens: string[] }; expect([...got.opens].sort()).toEqual(['choices', 'medicines']); await inside(l.phone.token, (_, s) => { expect([...s.storage.kv.get<string[]>('opens')!].sort()).toEqual(['choices', 'medicines']); }); }
   });
   test('an invite opens only what there is to open, and only by the key of the owner', async () => {
     const ask = async (opens: unknown, key = E.OWNER_KEY) => { const r = await raw('invites', encode({ count: 1, days: 1, opens }), { headers: { 'x-owner': key } }); return r.status === 200 ? decode(new Uint8Array(await r.arrayBuffer())) as { no?: string; codes?: string[] } : r.status; };

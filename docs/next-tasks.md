@@ -61,6 +61,8 @@ For whoever goes on building without having been there. Every task is small enou
 
 **Waits for the owner:** everything on a real phone, going online.
 
+**Left over, the owner decides:** somebody asked by name in a group hears of it in Chrome only while Vidura is open there. To wake a closed Chrome our server would learn who asks whom ([218](decisions/218-a-closed-phone-looks-at-its-groups.md)).
+
 **Left over:** reminders by place are built and off, because the AI gives no place with a reminder yet ([171](decisions/171-a-place-only-brings-the-hour-forward.md)).
 
 ## The board

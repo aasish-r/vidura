@@ -17,6 +17,7 @@ const BREAKS = [
   ['what is open for everybody is not told', VAULT, '...forAll(this.env)', '', 'nobody has decided on'],
   ['a code opens a part of the app for as many vaults as try it', DOOR, 'return what.length && !what.includes(SHELF) && await this.redeem(code, ring) ? what : null;', 'return what.length ? what : null;', 'what the owner opens'],
   ['an ordinary invite is used up by a vault that exists', DOOR, 'return what.length && !what.includes(SHELF) && await this.redeem(code, ring) ? what', 'return await this.redeem(code, ring) && what.length ? what', 'what the owner opens'],
+  ['of two words that an invite opens only the first is kept', DOOR, "opens.join(' ')", 'opens[0]', 'both words of an invite'],
   ['an invite opens whatever is asked for', GATE, ' || !Array.isArray(opens) || !opens.every((w) => (OPENS as readonly unknown[]).includes(w))', '', 'an invite opens only what there is to open'],
   ['whoever was taken out keeps the session', VAULT, "this.sql.exec('DELETE FROM session WHERE member = ?', id);", '', 'a removed device is out'],
   ['a change checked against an older ring is stored', VAULT, "throw new Refused('behind');\n      // Taking a holder", "this.made = true;\n      // Taking a holder", 'two devices change a ring at the same moment'],

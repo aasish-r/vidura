@@ -27,7 +27,12 @@ Decided by the lead on V3's paper in #67, 23 December 2026. Held by: `packages/e
 - **A medicine told on two devices apart,** on one before its hour and on the other after it, with "took it" on the second only: the turn of the first does not ring ([181](181-said-on-two-devices-is-one.md)).
 - **An older version looks for these browsers under another name** and finds none. It rings for no medicine, and would have taken their hours off the server. So whoever changes something on an old version does not move what rings in a browser; the next device with this one does.
 
-**Seen in a real Chrome** with Google's own service (`apps/web/e2e/chrome/rings.mjs`, `gh workflow run web.yml -f only=chrome`): RESULTS
+**Seen in a real Chrome** (159, on Linux) with Google's own service, on 28 December 2026: `apps/web/e2e/chrome/rings.mjs`, asked for with `gh workflow run web.yml -f only=chrome`.
+- *The way in:* the question under the answer, Chrome's own question with its Allow pressed, a place at Google that our server took, and the ring to try it.
+- *A task and an appointment:* on the desktop within a second of their hour, with the page open and with it closed. A tap opened Vidura on that day. With Chrome itself closed at the hour it came three seconds after Chrome was opened again.
+- *Medicines, with a second Chrome as the other device:* MEDICINES
+- *Asked by name in a group,* with Vidura behind another tab ([218](218-a-closed-phone-looks-at-its-groups.md)).
+- *Played all the same:* our server ran on the test machine and not at Cloudflare, the AI was the stand-in, and the desktop was a program that writes down what Chrome hands it. On a real one the settings of Windows or macOS can still keep a notification away.
 
 **Not yet**
 - **iPhone and iPad.** Only an icon on the Home Screen can ring there, and nobody has held one.

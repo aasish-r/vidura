@@ -25,7 +25,7 @@ For whoever goes on building without having been there. Every task is small enou
 - [x] A6. Tests that only begin with a sentence come over to the new road. Done for the engine, the AI, the money and the relay. The page tests come after A7: about 70 of them still wait for what the old reading did. (Keeper, 1 and 2; H1, 5)
 - [x] A7. The old reading leaves the engine, then all that nothing reaches is deleted in one commit. (W1, 1 to 5; H1, 4; V1, 3)
 - [x] A8. One small file for secrets. (W1, 6)
-- [ ] A9. The small ones of C4's table. (C4, 6)
+- [x] A9. The small ones of C4's table. (C4, 6)
 
 **B. Focus (#191)**
 - [x] B1. Join `build/focus-care`. (V3, 1)

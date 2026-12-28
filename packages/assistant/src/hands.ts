@@ -142,7 +142,7 @@ export interface Hands {
 }
 
 /** `is`: the record behind each sign. For a medicine all of its hours, in the order of the day. `goal`: money can be put into it. */
-export interface OnRoad { on: OnRecord; /** The sentences before, and what was made of them: when one of these is forgotten, its words go from what was sent as well. */ before: Id[]; is: Map<string, { ids: Id[]; name: string; goal?: true }> }
+export interface OnRoad { on: OnRecord; /** The sentences before, and what was made of them: when one of these is forgotten, its words go from what was sent as well. */ before: Id[]; is: Map<string, { ids: Id[]; name: string; goal?: true; /** It has a sum to reach and a day for it. */ aim?: true }> }
 /** Neither deeds nor pending: nothing changes. `stands`: what was filed already is right. `instead`: these deeds take the place of what was filed already. */
 /** `gives`: this fund gives way from now on, and then the choice that waited for it is answered. `line`: what is said about it whatever it costs. */
 /** `wished`: what this begins was wished for, and one question may follow it. `drops`: not now. Nothing is written, and nothing comes back to it. */

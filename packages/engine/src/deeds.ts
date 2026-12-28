@@ -642,6 +642,7 @@ class Filing {
     if (isThing(r)) {
       // A goal that was named without a figure, and here it is: how much it is to hold, by the day it has.
       if (x.money && r.role === 'line' && r.target && r.line?.unit === x.money.currency) { this.change([{ ...r, target: { ...r.target, value: x.money.minor, ...((d) => (d ? { by: d } : {}))(w.untilDay ?? w.day) } }]); return; }
+      if (x.measure?.n !== undefined && !x.money && !x.what && r.role === 'line' && r.target && r.line?.unit === this.measure(x).line?.unit) { this.change([{ ...r, target: { ...r.target, value: x.measure.n, ...((d) => (d ? { by: d } : {}))(w.untilDay ?? w.day) } }]); return; }
       if (x.money && r.role === 'goal' && ![...this.d.things()].some((l) => l.role === 'line' && l.parent === r.id && l.state !== 'dropped')) { this.goal({ do: 'goal', what: r.name, money: x.money, when: { ...((d) => (d ? { untilDay: d } : {}))(w.untilDay ?? w.day ?? r.due?.day) } }); return; }
       // "It was 450, not 400", of a sum that stands in the words: the one figure there is changed, and nothing else.
       if (x.money && !r.does && ['note', 'task', 'goal'].includes(r.role) && (!x.what || inPart(r.text ?? r.name, x.what))) {

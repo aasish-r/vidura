@@ -69,6 +69,7 @@ export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] 
   else {
     const lines = c.s.things('line').filter((t) => !t.with && t.state !== 'dropped' && t.name); if (q.took) { return { found, sums, missing, dose: doses(c, { ...q, took: q.took }, lines, not) }; }
     const m = pick(c.s, q.what, lines.filter((t) => t.line!.unit === 'dose')); if ('one' in m) { doseDays(c, m.one, sums); return { found, sums, missing, ...before() }; }
+    if (q.about === 'came') { cameIn(c, q, { a, b: until, said, given }, sums, found, row); return { found, sums, missing, ...before() }; }
     if (debts(c, q, lines, sums)) return { found, sums, missing, ...before() };
     const plain = lines.filter((t) => t.line!.unit !== 'dose'), own = plain.filter((t) => !mine(t) && (far || !ofBody(t) || !t.about || t.about === c.w.me)), first = pick(c.s, q.what || q.said, own), p = far || 'one' in first ? first : pick(c.s, q.what || q.said, plain), line = 'one' in p ? p.one : undefined, money = q.about ? q.about === 'spent' : SPEND.test(all), asksWhen = q.about ? q.about === 'when' || q.about === 'last' : WHEN.test(all), passed = q.about ? q.about === 'last' : PASSED.test(q.said), free = q.about ? q.about === 'free' : FREE.test(all);
     if (line) ask = { of: line.line!.shape === 'sum' ? (line.line!.unit === 'count' ? 'count' : 'sum') : 'level', thing: line.id, per: line.line!.shape === 'sum' ? 'month' : 'week' };
@@ -106,6 +107,13 @@ function debts(c: Ctx, q: Query, lines: Thing[], sums: Sum[]): boolean {
   if (!p && bare && !q.who) return false; if (!p && q.who) return true;           // somebody nobody told me about: nothing is found, and nobody else is named
   for (const t of p ? all.filter((x) => x.about === p.id) : all) { const at = standing(c.s, t, c.today), who = c.s.find(t.about)!.name; if (at && (at.v || (p && !q.about)) && (!mine || at.v > 0)) sums.push({ value: c.f.money(Math.abs(at.v), t.line!.unit), kind: 'an amount', covers: at.v < 0 ? L.whatIOwe(who) : L.whatOwesMe(who), of: [t.id] }); }
   return !!p || !!q.about || sums.length > 0;
+}
+/** "How much has Priya paid me altogether?" What came in, from one person or for one thing, also what somebody gave back. With no days named it is all there is. */
+function cameIn(c: Ctx, q: Query, o: Over, sums: Sum[], found: Found[], row: (h: Happening) => Found): void {
+  const who = q.who ? c.s.find(q.who.id) : undefined; if (q.who && !who) return;           // somebody nobody told me about
+  const named = q.what && !who ? new Set(search(c, q.what, { from: ['record'] }).map((h) => h.r.id)) : undefined, hs = c.s.between(o.given ? o.a : '0000-01-01' as Day, o.b).filter((h) => h.act === 'do' && h.state === 'done' && (!named || named.has(h.id)) && (!who || h.about === who.id || h.effects.some((e) => c.s.find(e.thing)?.about === who.id)));
+  const units = new Map<string, number>(), of: Happening[] = []; for (const h of hs) { let had = false; for (const e of h.effects) { const l = c.s.find(e.thing)?.line; if (e.kind === 'moves' && e.n! < 0 && (l?.kind === 'income' || l?.kind === 'loan')) { units.set(e.unit!, (units.get(e.unit!) ?? 0) + Math.abs(e.n!)); had = true; } } if (had) of.push(h); }
+  for (const [u, n] of units) sums.push({ value: c.f.money(n, u), kind: 'an amount', covers: `${L.cameFrom(who?.name ?? q.what)}${o.given ? `, ${o.said}` : ''}` }); if (of.length > 1) sums.push({ value: String(of.length), kind: 'a count', covers: 'entries that make it up' }); found.push(...of.slice(-10).map(row));
 }
 /** Did I take it? Every dose around the days that are asked about, and every mark, also one on a day when nothing was due. Nothing is concluded here: the words are in assistant/dose-asked.ts. */
 function doses(c: Ctx, q: Query & { took: NonNullable<Query['took']> }, lines: Thing[], not?: Id): DoseSeen {

@@ -27,7 +27,7 @@ export async function answerIt(choice: Query, said: string, h: Hands, mask: Mask
   /** Why there is no worded answer, said once, when it is not simply slow. */
   const reason = (why: string | undefined): string | undefined => (why === 'limit' ? say('wordsUsed', { time: fresh(h) }, v) : why === 'resting' ? say('restingWords', {}, quiet) : undefined);
   // Giving or eating is not weighed while a warning stands: the warning is the answer.
-  const never = refusal ? undefined : h.never?.(choice); 
+  const all = refusal ? undefined : h.never?.(choice), never = all && !all.warn.length && !all.lifted.length && !all.asked && !all.likely && !all.unsure && !choice.eats ? undefined : all;
   // Something that takes hours is laid into their days, and nothing is saved by looking (#143). No model is asked and nothing is advised, so the switch below does not close it. A warning or a price goes before it.
   if (h.ahead && !refusal && !never?.warn.length && !tender(said) && !grief(said)) { const x = (await import('./work-said.ts')).looksAhead(choice, true, said); if (x && await h.ahead([x], true)) return { ...a, state: 'done', opens: 'ahead' }; }
   if (never && !never.beside && (never.warn.length || never.lifted.length || never.likely)) return { ...a, state: 'done', show: never.ids ?? [], line: neverLine(never, quiet) };

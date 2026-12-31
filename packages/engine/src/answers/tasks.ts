@@ -31,7 +31,7 @@ export const inOrder = (c: Ctx, ts: Thing[]): Thing[] => { const key = (t: Thing
 function rowsOf(c: Ctx, shown: Thing[]): (ts: Thing[]) => Row[] {
   const face = (r: Row) => `${fold(String(r.name))}|${r.right ?? ''}`, rows = new Map(shown.map((t) => [t.id, taskRow(c, t)])), seen = new Map<string, number>();
   for (const r of rows.values()) seen.set(face(r), (seen.get(face(r)) ?? 0) + 1);
-  return (ts) => inOrder(c, ts).map((t) => { const r = rows.get(t.id)!, at = t.rule ? t.rule.at && `${c.today}T${t.rule.at}` : nextDay(c, t)?.when.start; return at && !isDone(c, t) && seen.get(face(r))! > 1 && !String(r.right).includes(c.f.clock(at)) ? { ...r, right: `${r.right} ${c.f.clock(at)}` } : r; });
+  return (ts) => inOrder(c, ts).map((t) => { const r = rows.get(t.id)!, at = t.rule ? undefined : nextDay(c, t)?.when.start; return at && seen.get(face(r))! > 1 && !String(r.right).includes(c.f.clock(at)) ? { ...r, right: `${r.right} ${c.f.clock(at)}` } : r; });
 }
 
 export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {

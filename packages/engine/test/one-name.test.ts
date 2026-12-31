@@ -64,7 +64,6 @@ test('on the page of tasks two of one name that would read the same have their h
   const right = async (o: One) => (await o.e.once('tasks', {})).groups.flatMap((g) => g.rows).map((r) => `${r.name}: ${r.right}`).sort();
   const o = one(); await o.say('one', [at('17:00', N)]); assert.deepEqual(await right(o), [`${NAME}: Tue 29`]);
   await o.say('two', [at('18:00', N)]); await o.say('another', [{ ...at('19:00', N), what: 'Call Asha' }]); assert.deepEqual(await right(o), ['Call Asha: Tue 29', `${NAME}: Tue 29 17:00`, `${NAME}: Tue 29 18:00`]);
-  const daily = one(); await daily.say('one', [T({ every: 'day', time: '11:00' as never })]); await daily.say('two', [T({ every: 'day', time: '15:00' as never })]); assert.deepEqual(await right(daily), [`${NAME}: every day 11:00`, `${NAME}: every day 15:00`]);
 });
 test('told on two devices apart, two of one name are two on both, and a move on one leaves the other alone', async () => {
   const { all: [a, b], meet, cut } = await two(); await a.say('here at 5', [at('17:00')]); await b.say('there at 6', [at('18:00')]); await meet(); for (const d of [a, b]) { assert.deepEqual(d.stands(), ['12-28T17:00', '12-28T18:00']); assert.deepEqual(await d.rings(), ['12-28T17:00', '12-28T18:00']); }

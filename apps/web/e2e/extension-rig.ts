@@ -26,8 +26,10 @@ async function screen(): Promise<{ at?: string; end(): void }> {
 export interface Rig { c: BrowserContext; sw(): Promise<Worker>; page(at: string): Promise<Page>; ask(q: object): Promise<unknown>; is(state?: string): Promise<void>; clock(by: number): Promise<void>; rows(): Promise<Row[]>; open(): Promise<string | undefined>; home: Page; passed(): number }
 /** sharechat.com stands for a well-known site that is an app too. Nothing of it is asked for: it answers from here as well. */
 const sites = (port: number) => `--host-resolver-rules=${['*.example', 'sharechat.com'].map((x) => `MAP ${x} 127.0.0.1:${port}`).join(', ')}`;
-export const test = base.extend<{ look: Look; rig: Rig }>({
+export const test = base.extend<{ look: Look; here: undefined; rig: Rig }>({
   look: ['light', { option: true, scope: 'worker' } as never],
+  /** Asked before anything is opened. A `beforeEach` in this file holds only in the first test file that a worker loads: in the next one everything ran in every look, beside three others, and what counts seconds was red (28 and 31 December). */
+  here: [async ({ look, browserName }, use, info) => { info.skip(look !== 'light' || browserName !== 'chromium', 'Chrome alone has it, and it looks at nothing of ours'); await use(undefined); }, { auto: true }],
   // biome-ignore lint/correctness/noEmptyPattern: Playwright reads the names from here
   rig: async ({}, use) => {
     const folder = mkdtempSync(path.join(tmpdir(), 'extension-')), web = http.createServer((q, r) => { if (q.url === '/to-pull') { r.writeHead(302, { location: 'http://pull.example/sent' }).end(); return; } r.writeHead(200, { 'content-type': 'text/html' }).end(q.url === '/film' ? FILM : '<title>secret title</title>x'); }); await new Promise<void>((y) => { web.listen(0, '127.0.0.1', y); });
@@ -47,7 +49,6 @@ export const test = base.extend<{ look: Look; rig: Rig }>({
     await c.close(); seen.end(); web.close(); await ours.close(); rmSync(folder, { recursive: true, force: true });
   },
 });
-test.beforeEach(({ look, browserName }) => { test.skip(look !== 'light' || browserName !== 'chromium', 'Chrome alone has it, and it looks at nothing of ours'); });
 export const names = (rows: Row[]) => [...new Set(rows.map((r) => r[0]))].sort();
 /** No two stretches share a moment, and together they are never more than the time that passed. */
 export const honest = (r: Rig, rows: Row[]) => { const s = [...rows].sort((a, b) => a[1] - b[1]); for (const [i, x] of s.entries()) expect(!i || x[1] >= s[i - 1][2], `${x[0]} shares a moment with ${s[i - 1]?.[0]}`).toBe(true); expect(s.reduce((n, x) => n + x[2] - x[1], 0)).toBeLessThanOrEqual(r.passed()); };

@@ -10,10 +10,14 @@ export const M = {
   theyWrote: (banks: string[]) => `${inList(banks)} wrote to you.`, noneFrom: (banks: string[]) => `I found no mail from ${inList(banks, 'or')}.`, none: 'I found no mail from a bank, a card or a payment app in the last 90 days.', elsewhere: 'Some of a bank’s mail is here, but it was written to another address, so I left it closed.',
   giveAddress: (banks: string[]) => `A bank writes only to an address that it has. Give ${banks.length ? inList(banks) : 'your bank'} your Gmail address, in its app, on its website or at a branch. If there is a switch for alerts by email, turn it on.`,
   orPaper: 'Until then, hand over a statement. It has every payment of its days.', orSay: 'Or tell me a payment when you make it, for example “Paid 600 for dinner”.',
-  nothingNew: 'Nothing new from your bank.', asks: 'One account I do not know yet. I ask about it under the bell.', later: 'Google gave no more for now. The rest comes with the next reading.',
+  nothingNew: 'Nothing new from your bank.', asks: 'One account I do not know yet. I ask about it under the bell.', toTheEnd: 'I have read to the end.',
+  /** Why a reading stopped before the end. Each is true of that one reason only. */
+  stop: { limit: 'Google’s limit stopped me before the end. It lets me go on after a while.', line: 'The line to Google broke before the end.', time: 'I have not come to the end yet.', leave: 'Google’s leave ran out before the end.', no: 'Google does not let me read this mailbox now.', some: 'Google did not hand over a few of the mails. I ask for them once more.' },
+  goesOn: 'What I read is kept, and the next reading goes on from there.',
   nothingOlder: 'I found nothing more from your bank in the past year.', restLater: 'I have not read the whole year yet. The rest comes when you ask for it again.',
   wrote: (bank: string) => `${bank || 'A bank'} wrote to you.`, notYours: 'Then nothing of it counts.',
   stopped: 'I no longer read your mail.', whatOf: 'What shall become of the entries I read there?', keepThem: 'Keep them', takeOut: 'Take them out', tookOut: (n: number) => `${n} ${n === 1 ? 'entry is' : 'entries are'} out. What a statement or you yourself told stays. If I read your mail again later, these do not come back. A statement can bring them.`,
   ended: (when: string) => `Mail stopped ${when}.`, endedHow: 'Google no longer lets me read it. That happens after a new password, for one. You can connect it again under “What Vidura reads”.', endedOk: 'Good to know',
+  partNote: (n: number, when: string) => `${n ? `${n} ${n === 1 ? 'entry' : 'entries'}, last` : 'Last'} read ${when}, and not to the end yet`,
   readOn: (n: number, when: string) => `${n} ${n === 1 ? 'entry' : 'entries'}, last read ${when}`, lastRead: (when: string) => `Last read ${when}. Nothing from your bank yet`, lastSeen: (when: string) => `Last read ${when}. No payment found yet`, endedNote: (when: string) => `Stopped ${when}. Connect it again`,
 };

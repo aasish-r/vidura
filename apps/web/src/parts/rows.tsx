@@ -8,6 +8,7 @@ import { run } from '../engine.ts';
 import { opens } from '../screens/left.ts';
 import { Chevron, Tick } from './icons.tsx';
 import { FileChip } from './file.tsx';
+import { wide } from './frame.tsx';
 import { To } from './link.tsx';
 import { announce } from './announce.tsx';
 import { Button, Hidden, useRefused } from './words.tsx';
@@ -122,6 +123,8 @@ export const ListRow = ({ row, lead, end }: { row: Row; lead?: ComponentChildren
 export const Rows = ({ children, label, look }: { children: ComponentChildren; label?: string; look?: 'ruled' | 'card' }) => <ul role="list" class={`rows ${look ?? 'ruled'}`} aria-label={label}>{children}</ul>;
 
 /** A task: a real checkbox, then its name, then its day. The ring follows the finger at once. If the engine says no, it goes back to what the records say. */
+/** A phone has room for one tag beside the name, and says how many more there are. A laptop shows them all. */
+const RowTags = ({ tags }: { tags: string[] }) => { const shown = wide.value ? tags : tags.slice(0, 1), over = tags.length - shown.length; return <span class="row-tags">{shown.map((t) => <span key={t} class="one-line" dir="auto">{t}</span>)}{over > 0 && <span>+{over}</span>}</span>; };
 export function TaskRow({ row, onTick }: { row: Row; onTick?: (id: string) => void }) {
   const [asked, ask] = useState<boolean>(), done = asked ?? row.tick === 'done';
   const tick = (to: boolean) => { ask(to); const back = () => { ask(undefined); }; run({ do: 'tick', id: row.id, done: to }).then(back, back); };
@@ -130,7 +133,7 @@ export function TaskRow({ row, onTick }: { row: Row; onTick?: (id: string) => vo
       {row.tick
         ? <label class="ring"><input type="checkbox" checked={done} aria-label={`Done: ${row.name}`} onChange={(e) => { onTick?.(row.id); tick(e.currentTarget.checked); }} /><i>{done && <Tick />}</i></label>
         : <span class="ring held"><i /></span>}
-      {inside(row, <><Name row={row} />{row.right && <span class="right">{row.right}</span>}</>)}
+      {inside(row, <><Name row={row} />{row.tags && <RowTags tags={row.tags} />}{row.right && <span class="right">{row.right}</span>}</>)}
     </li>
   );
 }

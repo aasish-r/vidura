@@ -1,7 +1,7 @@
 // Every sentence the engine's views say by themselves, in one place, until packages/assistant/src/lines.ts holds them.
 // Voice: docs/design/voice.md. `a` is the address with its comma (", madam") or nothing. It is left out on health, money trouble and mistakes.
 import { COMMON_PLACE } from '@vidura/assistant/remind';
-import { inWords, upper } from './format.ts';
+import { firstWord, inWords, upper } from './format.ts';
 
 export const to = (address: string): string => address ? `, ${address}` : '';
 
@@ -162,10 +162,10 @@ export const L = {
   notRead: 'Kept as you said it, and not read.',
   waitingFor: (why: string) => why === 'limit' || why === 'resting' ? 'Kept. I will read it later.' : why === 'unasked' || why === 'held' ? 'kept, and not read' : 'waiting to be read',
   // tasks
-  pile: (n: number, was: number | undefined, a: string) => `${upper(inWords(n))} of your own${a}.${was === undefined ? '' : n === was ? ' The same as a month ago.' : ` ${upper(inWords(Math.abs(n - was)))} ${n > was ? 'more' : 'fewer'} than a month ago.`}`,
-  atWork: (n: number, today: string[], a: string) => `${upper(inWords(n))} at work${a}. ${!today.length ? 'None is for today.' : today.length === 1 ? `Only ${today[0]} is for today.` : `${upper(inWords(today.length))} are for today.`}`,
-  underTag: (n: number, tag: string, today: string[], a: string) => `${upper(inWords(n))} under ${tag}${a}. ${!today.length ? 'None is for today.' : today.length === 1 ? `Only ${today[0]} is for today.` : `${upper(inWords(today.length))} are for today.`}`,
-  noneHere: 'Nothing waiting here.', notWork: 'Personal',
+  pile: (n: number, was: number | undefined, a: string) => `${firstWord(n)} of your own${a}.${was === undefined ? '' : n === was ? ' The same as a month ago.' : ` ${upper(inWords(Math.abs(n - was)))} ${n > was ? 'more' : 'fewer'} than a month ago.`}`,
+  atWork: (n: number, today: string[], a: string) => `${firstWord(n)} at work${a}. ${!today.length ? 'None is for today.' : today.length === 1 ? `Only ${today[0]} is for today.` : `${upper(inWords(today.length))} are for today.`}`,
+  underTag: (n: number, tag: string, today: string[], a: string) => `${firstWord(n)} under ${tag}${a}. ${!today.length ? 'None is for today.' : today.length === 1 ? `Only ${today[0]} is for today.` : `${upper(inWords(today.length))} are for today.`}`,
+  noneHere: 'Nothing waiting here.',
   notInPlan: 'not in your plan yet', todayLast: 'today, last day', wasDue: (d: string) => `was due ${d}`, byDay: (d: string) => `by ${d}`, lastDayToday: 'Today is the last day.',
   // what rings. A locked phone shows these to anyone: never a name, an illness or an amount
   anotherTablet: (at: string, tablet: boolean) => `Another ${tablet ? 'tablet' : 'medicine'}, ${at}`,

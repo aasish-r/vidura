@@ -2,6 +2,7 @@
 import { test as base, expect, leaveApp, type Page } from './errors.ts';
 import { SITE } from './port.ts';
 import type { Look } from './playwright.config.ts';
+import { say } from './screens.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 test.beforeEach(({ look }) => test.skip(look !== 'light' && look !== 'laptop', 'behaviour does not change with the look'));
@@ -206,7 +207,7 @@ test('ticking, choosing and undoing change the page', async ({ page }) => {
   await expect(page.getByText('sealed until you choose', { exact: false })).toBeVisible();
   await page.goto('/?demo#/tasks');
   await page.getByRole('checkbox', { name: 'Done: Book the flights' }).check();
-  await expect(page.getByText('Ten of your own', { exact: false })).toBeVisible();   // the engine has counted again
+  await expect(page.getByText('Fourteen of your own', { exact: false })).toBeVisible();   // the engine has counted again
   await expect(page.getByRole('checkbox', { name: 'Done: Book the flights' })).toBeChecked();   // and the row is still where it was
 });
 
@@ -390,4 +391,10 @@ test('whoever moves something that touches somebody else by hand is told that no
   }
   await page.goto('/?demo#/task/flats'); await page.getByRole('button', { name: 'Move', exact: true }).click(); await page.getByLabel('Day', { exact: true }).fill('2026-12-22'); await page.getByRole('button', { name: 'Move it' }).click();
   await told();
+});
+
+test('from an empty app: two of one name are both there with their hours, the answer says that the first stays, and a tick closes only its own', async ({ page }) => {
+  await page.goto('/'); await say(page, 'Call Asha tomorrow at 5 pm'); await say(page, 'Call Asha tomorrow at 6 pm'); await expect(page.locator('.turn .voice')).toContainText(/^Call Asha, .+ at (?:18:00|6(?::00)? ?pm)\. The one \S+ \d{1,2} \S+ at (?:17:00|5(?::00)? ?pm) stays as well\./i);
+  await page.goto('/#/tasks'); const both = page.getByRole('checkbox', { name: 'Done: Call Asha' }), main = page.getByRole('main'); await expect(both).toHaveCount(2); await expect(main).toContainText(/17:00|5(?::00)? ?pm/i); await expect(main).toContainText(/18:00|6(?::00)? ?pm/i);
+  await both.first().click(); await expect(page.getByRole('checkbox', { name: 'Done: Call Asha', checked: false })).toHaveCount(1);
 });

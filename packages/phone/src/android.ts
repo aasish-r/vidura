@@ -138,6 +138,7 @@ export function androidPhone(host: string, bridge: Bridge = (globalThis as unkno
     reminders: {
       leave: () => call('Reminders', 'leave'), ask: () => call('Reminders', 'ask'),
       set: (agenda: Agenda) => call('Reminders', 'set', { agenda: JSON.stringify(agenda) }),
+      notes: async () => JSON.parse((await call<{ notes: string }>('Reminders', 'notes')).notes) as unknown[],
     },
     places: {
       leave: async () => (await call<{ leave: Leave }>('Places', 'leave')).leave, ask: async () => (await call<{ leave: Leave }>('Places', 'ask')).leave,

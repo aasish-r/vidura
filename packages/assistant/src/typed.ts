@@ -14,5 +14,5 @@ export function actsOf(x: Typed, today: Day): Done[] {
   return [{ do: 'track', what: x.what }, ...(x.last ? [{ do: 'log' as const, what: x.what, day: iso(Date.UTC(y, m - 1, d - (x.last === 'yesterday' ? 1 : 0))) }] : [])];
 }
 /** The sentences that our own buttons send, letter for letter. A tap on one is no wish that has to be understood. */
-const OURS = new Map<string, Done[]>([['Plan my week', [{ do: 'plan_week' }]], ['Plan my week.', [{ do: 'plan_week' }]], ['What can you do?', [{ do: 'help' }]], ['What now?', [{ do: 'plan_now' }]], ['What do you know about me?', [{ do: 'ask_known' }]], ['Nothing else', [{ do: 'words' }]]]);
+const OURS = new Map<string, Done[]>([['Plan my week', [{ do: 'plan_week' }]], ['Plan my week.', [{ do: 'plan_week' }]], ['What can you do?', [{ do: 'help' }]], ['What now?', [{ do: 'plan_now' }]], ['What do you know about me?', [{ do: 'ask_known' }]], ['Nothing else', [{ do: 'words' }]], ['Tell us what went wrong', [{ do: 'help', what: 'fault' }]]]);
 export const ofAButton = (said: string): Done[] | undefined => OURS.get(said);

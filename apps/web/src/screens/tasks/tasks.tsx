@@ -1,9 +1,10 @@
 import { useSignal } from '@preact/signals';
-import type { Go, Out } from '@vidura/engine';
+import type { Done, Go, Out } from '@vidura/engine';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { COPY, SHARED } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
 import { groupsOn } from '../../groups-on.ts';
+import { Delete, type Deleting, Gone, useWent } from '../../parts/delete.tsx';
 import { BackBar, Page, SubWords, TopBar, wide } from '../../parts/frame.tsx';
 import { To } from '../../parts/link.tsx';
 import { Limits } from '../../parts/limits.tsx';
@@ -15,7 +16,7 @@ import { focusSay } from '../../say/say-bar.tsx';
 import { withTicked } from './ticked.ts';
 
 type Group = Out<'tasks'>['groups'][number];
-const Tasks = ({ g, onTick }: { g: Group; onTick: (id: string) => void }) => <ul role="list" class="rows plain">{g.rows.map((r) => <TaskRow key={r.id} row={r} onTick={onTick} />)}</ul>;
+const Tasks = ({ g, onTick, by }: { g: Group; onTick: (id: string) => void; by: Deleting }) => <ul role="list" class="rows plain">{g.rows.map((r) => <TaskRow key={r.id} row={r} onTick={onTick} by={by} />)}</ul>;
 
 /** What is open in the groups comes with their pages. */
 type SharedTasks = typeof import('../groups/groups.tsx')['SharedTasks'];
@@ -37,8 +38,9 @@ const Filters = ({ now, own }: { now: string; own: Out<'tasks'>['filters'] }) =>
 function OwnTasks({ at }: { at: Extract<Go, { to: 'tasks' }> }) {
   const filter = at.filter ?? '', v = useView('tasks', filter ? { filter } : {});
   const kept = useRef({ filter, ticked: new Set<string>(), groups: [] as Group[] });
+  const { by, stays } = useWent(filter, v?.ask);
   if (kept.current.filter !== filter) kept.current = { filter, ticked: new Set(), groups: [] };
-  const groups = v ? withTicked(kept.current.groups, v.groups, kept.current.ticked) : [];
+  const groups = v ? withTicked(kept.current.groups, v.groups, kept.current.ticked, stays) : [];
   if (v) kept.current.groups = groups;
   const filters = v && <Filters now={v.at} own={v.filters} />;
   const line = v?.line && <div class="line"><Voice heading>{v.line}</Voice></div>;
@@ -48,7 +50,7 @@ function OwnTasks({ at }: { at: Extract<Go, { to: 'tasks' }> }) {
       {wide.value ? <>{line && <p class="date">Tasks</p>}{line}{filters}</> : <>{filters}{line}</>}
       {v && !v.line && <h1 class="hidden" tabIndex={-1} data-lead>Tasks</h1>}
       <div class={wide.value ? 'columns' : 'gutter groups'}>
-        {groups.map((g) => <section key={g.id} class={wide.value ? 'card' : ''}><GroupHead name={g.name} kind={g.kind} go={g.go} /><Tasks g={g} onTick={(id) => kept.current.ticked.add(id)} /></section>)}
+        {groups.map((g) => <section key={g.id} class={wide.value ? 'card' : ''}><GroupHead name={g.name} kind={g.kind} go={g.go} /><Tasks g={g} by={by} onTick={(id) => kept.current.ticked.add(id)} /></section>)}
       </div>
     </Page>
   );
@@ -56,7 +58,7 @@ function OwnTasks({ at }: { at: Extract<Go, { to: 'tasks' }> }) {
 
 type Task = Out<'task'>;
 /** What can be done with it, and what was just done, with the way back. Another day or hour is a form here; saying it, or dragging its block on a laptop, does the same. */
-function Acts({ id, v }: { id: string; v: Task }) {
+function Acts({ id, v, onGone }: { id: string; v: Task; onGone: (d: Done) => void }) {
   const did = useSignal<{ change?: string; said?: string }>({}), open = useSignal(false), refused = useRefused(), place = useInPlace(), { line, say } = useSaid();
   const press = async (key: Task['buttons'][number]['key'], of = id) => {
     if (key === 'place') { focusSay(); return; }
@@ -84,8 +86,8 @@ function Acts({ id, v }: { id: string; v: Task }) {
   };
   return (
     <div class="gutter-card">
-      <Pair>{v.buttons.map((b, i) => <Button key={b.key} small look={b.key === 'early' ? 'text' : i === 0 ? 'main' : 'plain'} onClick={() => void press(b.key, b.of)}>{b.label}</Button>)}</Pair>
-      {(!v.done || v.stop || did.value.change) && (
+      {v.buttons.length > 0 && <Pair>{v.buttons.map((b, i) => <Button key={b.key} small look={b.key === 'early' ? 'text' : i === 0 ? 'main' : 'plain'} onClick={() => void press(b.key, b.of)}>{b.label}</Button>)}</Pair>}
+      {(!v.done || v.stop || v.del || did.value.change) && (
         <div class="moving">
           {did.value.said && !v.ended && <p class="undone" tabIndex={-1} ref={line}>{did.value.said}</p>}
           {did.value.change && <Undo key={did.value.change} change={did.value.change} look="text" onDone={() => { did.value = { change: did.value.change }; }} />}
@@ -97,6 +99,7 @@ function Acts({ id, v }: { id: string; v: Task }) {
             </form>
           )}
           {!open.value && v.stop && <div class="ending"><Button look="text" onClick={() => void stop()}>{v.stop}</Button></div>}
+          {!open.value && v.del && <Delete ways={v.del.ways} ask={v.del.ask} onGone={onGone} />}
         </div>
       )}
       {refused.line}
@@ -105,7 +108,9 @@ function Acts({ id, v }: { id: string; v: Task }) {
 }
 
 export function TaskScreen({ at }: { at: Extract<Go, { to: 'task' }> }) {
-  const v = useView('task', { id: at.id });
+  const v = useView('task', { id: at.id, ...(at.turn ? { turn: at.turn } : {}) }), gone = useSignal<{ id: string; d: Done } | undefined>(undefined);
+  // The line and its Undo stand where the task stood, until somebody goes on.
+  if (gone.value?.id === at.id) return <Page ready><BackBar /><div class="gutter-card"><Gone page d={gone.value.d} onBack={() => { gone.value = undefined; }} /></div></Page>;
   return (
     <Page ready={!!v} look={aboutDose(v)}>
       <BackBar right={status.value?.moment} />
@@ -124,7 +129,7 @@ export function TaskScreen({ at }: { at: Extract<Go, { to: 'task' }> }) {
             </section>
           )}
           {/* Hours of work are nothing to be done or moved: they are said anew. */}
-          {!v.limits && <Acts key={at.id} id={at.id} v={v} />}
+          {!v.limits && <Acts key={at.id} id={at.id} v={v} onGone={(d) => { gone.value = { id: at.id, d }; }} />}
           {v.testing && <StillTested line={v.testing} />}
         </>
       )}

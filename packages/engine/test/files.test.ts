@@ -91,6 +91,10 @@ test('Undo takes it back for as long as it can be undone itself, and after that 
   assert.ok((await a.e.run({ do: 'undo', change: u.change! })).ok); await quiet(a, b); alike((await take(b, id)).file?.bytes, page(2000)); const last = a.e.store.regs.get(id)!.gone?.at; await a.e.run({ do: 'undo', change }); assert.notEqual(a.e.store.regs.get(id)!.gone?.at, last); await quiet(a, b);
   t.now += 32 * DAY; await until(() => !t.files && !has(a, id) && !has(b, id), 'it stays', a, b); t.calls.length = 0; await quiet(a, b); assert.deepEqual(t.calls, [], 'and once is enough');
 });
+test('the picture of a deleted note: Undo opens it again on both, and when that is over it goes everywhere', async () => {
+  const { t, a, b } = await pair(), { id } = await hand(a, page(2000)); await until(() => cloud(b, id), 'there', a, b); const note = b.e.store.find(id)!.parent!, d = await b.e.run({ do: 'delete', id: note }); assert.ok(d.ok, d.line); await quiet(a, b); assert.equal(t.files, 1); for (const x of [a, b]) assert.equal((await take(x, id)).ok, false);
+  assert.ok((await b.e.run({ do: 'undo', change: d.change! })).ok); await quiet(a, b); for (const x of [a, b]) alike((await take(x, id)).file?.bytes, page(2000)); await b.e.run({ do: 'delete', id: note }); await quiet(a, b); t.now += 32 * DAY; await until(() => !t.files && !has(a, id) && !has(b, id), 'it stays', a, b);
+});
 test('one that is taken back before it went does not go', async () => {
   const { t, a } = await pair(); t.before = (_, call) => { if (call === 'filePut') throw new Offline('cut'); }; const { change } = await hand(a, page(2000)); await quiet(a); assert.equal(t.files, 0); await a.e.run({ do: 'undo', change }); t.before = () => {}; t.calls.length = 0;
   for (let i = 0; i < 3; i++) { t.now += 600_000; await quiet(a); } assert.deepEqual([t.files, t.calls], [0, []], 'also when the wait after the try that failed is over');

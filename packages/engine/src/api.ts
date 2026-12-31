@@ -5,6 +5,7 @@ import type { Typed } from '@vidura/assistant/typed';
 
 export type { Typed } from '@vidura/assistant/typed';
 import type { Put } from './medicine-card.ts';
+import type { Way } from './deleting.ts';
 import type { FileState } from './files.ts';
 import type { KeyBack, KeyStep } from './keys.ts';
 import type { Desk, MailBody } from './phone.ts';
@@ -15,6 +16,7 @@ import type { Drawing } from './views/track.ts';
 import type { GroupBack, GroupFrom, GroupStep } from './views/groups.ts';
 
 export type { Device, Offer } from './views/first.ts';
+export type { Fix, Wrong } from './views/wrong.ts';
 export type { Drawing } from './views/track.ts';
 export type { KeyBack, KeyStep } from './keys.ts';
 export type { GroupBack, GroupFace, GroupFrom, GroupPoint, GroupRow, GroupStep } from './views/groups.ts';
@@ -31,7 +33,7 @@ export type Line = string;
 /** Where a tap leads. A screen turns it into a link and never builds a path itself. */
 export type Go =
   | { to: 'day'; day: Day } | { to: 'week'; day: Day } | { to: 'night'; day: Day } | { to: 'words'; day: Day } | { to: 'said'; id: Id } | { to: 'turn'; id: Id } | { to: 'care' }
-  | { to: 'tasks'; filter?: string } | { to: 'task'; id: Id }
+  | { to: 'tasks'; filter?: string } | { to: 'task'; id: Id; turn?: Id }   // turn: which day of something that repeats it was opened from
   // `add`: "What would you like to keep an eye on?", or the one question about what was tapped there. What is said from there is read by the device alone.
   | { to: 'track'; page?: 'goals' | 'money' | 'body' | 'time'; add?: 'new' | 'goal' | 'weight' | 'sleep' | 'spending' | 'savings' | 'exercise' | 'headaches' | 'apps' | 'week' } | { to: 'goal'; id: Id } | { to: 'line'; id: Id } | { to: 'entries'; line?: Id; month?: string } | { to: 'haveOwe' } | { to: 'health' }
   | { to: 'notes'; filter?: string } | { to: 'note'; id: Id } | { to: 'bell' }
@@ -52,6 +54,7 @@ export interface Row {
   dose?: true;                                                   // it says something about a medicine, so its words are drawn as plainly as any on the page
   opens?: string;                                                // a file, and what kind: a tap opens it (`open`), and `where` says where its bytes lie
   where?: FileState;
+  del?: Way[];                                                   // it can be deleted where it stands: send `delete` with the id of the way. More than one is asked first
   strong?: true;                                                 // the one that matters most. One a day at most
 }
 
@@ -100,6 +103,8 @@ export interface Turn {
   fits?: Text;
   /** How long a task will take, asked once and beside the answer. Send `takes`. */
   takes?: import('./takes.ts').TakesAsk;
+  /** They said that something went wrong: the explanation stands under the line (the view `wrong`). `of`: the thing they named. */
+  wrong?: { of?: Id };
   go?: Go;                        // the page a sentence asked for: "what do you know about me"
   quote?: { intro: Text; words: Text; go?: Go };                        // the person's own words after the last choice like this one
   /** Said in a bad moment: it stands in no list, and its page is there only while it is open. The page says when it is left: `putAway`. */
@@ -141,6 +146,8 @@ export type Command =
   | { do: 'groupName'; group: string; as: string }               // my own name for it, which the others never hear. Empty takes it away
   | { do: 'letGo'; group: string }                               // a group that is over goes from this device and from my own records
   | { do: 'forget'; id: Id }                                     // for good, on every device
+  /** At once, on every device, with Undo. `id`: as the view gave it (`del`). `also`: what the answer named under `too`, and then `id` says nothing. */
+  | { do: 'delete'; id: Id; also?: Id[] }
   | { do: 'answer'; id: Id; key: string }                        // a question in the bell
   | { do: 'always'; id: Id; on: boolean }                        // on the card that goes with every answer
   | { do: 'wrong'; answer: Id; id: Id; how: 'untrue' | 'not-for-this' }
@@ -167,6 +174,9 @@ export type Command =
   | { do: 'mistake'; at: string; made: string; what: string }   // a mistake of the page's own: the hour, the version, its kind and place (src/fault.ts). It stays on this device
   /** This browser may ring. Without `at`: the key it needs first, in `Done.key`. `at`: where it is reached, said each time the page opens. null: it may not any more. `page`: the address of the app, for a tap on a ring. */
   | { do: 'ringHere'; at?: { url: string; key: Uint8Array; auth: Uint8Array } | null; page?: string }
+  | { do: 'handed' }                                           // the phone has the agenda that was drawn last. Noted in the diary of this device (diary.ts), and nowhere else
+  | { do: 'mailFailed' }                                       // the phone could not read the mailbox at all. As `handed`
+  | { do: 'lookNow' }                                           // copy, and read what waits, without waiting for the next minute
   | { do: 'ringing'; ring: 'yes' | 'ask' | 'no' }                // may this device ring? The page asks the phone or the browser and says it here. It is no record and is not kept
   | { do: 'placing'; where: 'yes' | 'ask' | 'no' | 'cannot' }    // may this phone know where it is while the app is closed? As `ringing`: said by the page, and no record
   | { do: 'placeIs'; id: Id; spot: { lat: number; lon: number; net?: string } }   // "I am there now": where a place is, in hundred-thousandths of a degree. The answer never repeats it
@@ -185,7 +195,7 @@ export interface Done { ok: boolean; /** Of `ringHere`. */ key?: Uint8Array; cha
   more?: true;                                                   // for `mail`: the year before has another stretch
   kept?: Id;                                                     // the file that was kept as it is, and not read
   still?: string;                                                // `leaveHere`: the records stay on these devices alone, and the line names them. Ask, and send it again with this
-  too?: { label: Text; ids: Id[] };                              // `forget`: what the person said about it still stands, as `line` says. One button, and each of these is forgotten as well
+  too?: { label: Text; ids: Id[] };                              // `forget` and `delete`: what the person said about it, or what came from it, still stands, as `line` says. One button, and each of these goes as well: by `forget`, or by `delete` with `also`
   files?: true;                                                  // `leaveHere`: files lie on this device alone, and nothing was changed. Ask, and send it again with `without`
   taken?: true;                                                  // one of this kind is sealed already, and nothing was changed. `line` says so. Ask, and send it again with `over`
   shown?: Text;                                                  // for `tell`: the words as they would go. The person may change them

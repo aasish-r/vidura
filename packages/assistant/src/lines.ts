@@ -207,6 +207,7 @@ export const LINES = table({
   noLaw: { en: 'Law and tax need someone who can answer for them. I can keep the date, the papers and your question.' },
   tooFast: { en: 'Kept. That was a lot at once, so I will read it in a minute.' },
   whoSees: { en: 'Nobody else sees what you write here, unless you share it with a group. What goes to the AI stands under “What leaves this device”.' },
+  whatWrong: { en: 'Let me see what happened. I look it up on this device.' },
   couldSay: { en: 'Here are a few things worth saying.' },
 
   // ---- Who somebody is, where that decides between care and watching
@@ -322,7 +323,7 @@ export const LINES = table({
   helloAddress: { en: 'How should I address you?' },
   firstSay: { en: '{Address}, then. What should I keep an eye on? One thing is enough, or everything at once.' },
   firstSayBare: { en: 'What should I keep an eye on? One thing is enough, or everything at once.' },
-  askNotifyPage: { en: 'To ring you at {time}, I need this browser\'s leave. It rings while this browser is running. Our server then keeps the hours that are waiting, to five minutes, and never the words.' },
+  askNotifyPage: { en: 'To ring you at {time}, I need this browser\'s leave. It rings while this browser is running. Our server then keeps the hours that are waiting, to the minute, and never the words.' },
   askNotify: { en: 'To ring you at {time}, I need your phone\'s leave.' },
   askLock: { en: 'Lock this with {lock}, the way you {known}. {Who} checks it, and I never receive it. Your records can then open on your other devices too.' },
   noLock: { en: 'Then this device is the only way in. You can add it from your initial, at the top.' },

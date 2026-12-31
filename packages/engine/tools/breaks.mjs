@@ -696,6 +696,8 @@ const BREAKS = [
   ['the balance of what is owed makes an account', 'packages/engine/src/deeds.ts', 'if (name && !bank && !OWN_KIND.test(name)) return undefined;', '', 'owes', 'no account of theirs'],
   ['a mark is denied on a day when nothing was due', 'packages/engine/src/look-up.ts', 'if (!t && !loose) return [];', 'if (!t) return [];', 'dose-asked', 'when nothing was due'],
   ["an answer in words does not reach the question before it", "packages/engine/src/turns.ts", "return last?.id ?? (open.length === 1", "return (open.length === 1", "typed-answer", "answered in words is over"],
+  ['a field of a group is named so that no other device takes it, and the key of the group is lost with it', 'packages/engine/src/shelf.ts', 'f.replace(ILL, (_, what', 'f.replace(/^$/, (_, what', 'shelf-browser', 'two browsers'],
+  ['a group that a browser made before stays on that browser alone', 'packages/engine/src/shelf.ts', "if (ill.some((f) => f.startsWith('dev_'))) await newDoor(one);", '', 'shelf-browser', '28 December'],
   ['an Undo of the first sentence takes the place from under all others', 'packages/core/src/store.ts', 'if (!frames.size) return changed;', 'return changed;', '../core/leans', 'what a second sentence leans on stays when the first is undone'],
   ['an Undo takes a person from under what was said later', 'packages/core/src/store.ts', 'if (!frames.size) return changed;', 'return changed;', 'leans', 'dice over whole lives'],
   ['in Health a course that is over is every day', 'packages/engine/src/answers/line.ts', 'live = all.filter((r) => !r.until || r.until >= c.today)', 'live = all', 'medicine-asked', 'in Health a course'],

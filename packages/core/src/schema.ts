@@ -40,7 +40,7 @@ export interface Base {
 
 export type Role =
   | 'person' | 'group' | 'helper' | 'place' | 'service'      // who and where
-  | 'side' | 'goal' | 'project' | 'task' | 'rhythm'          // what there is to do
+  | 'goal' | 'project' | 'task' | 'rhythm'          // what there is to do
   | 'line'                                                   // what is measured (accounts, funds, categories too)
   | 'question' | 'card' | 'known' | 'note' | 'file';         // what is asked, kept and known
 
@@ -55,8 +55,8 @@ export interface Thing extends Base {
   role: Role;
   name: string;
   text?: string;
-  parent?: Id;                   // goal, project, or one of the two sides
-  tagWords?: string[];           // note or task: the person's own tags. One that is called like a goal links to it (tags.ts). An older version shows none and keeps them
+  parent?: Id;                   // the goal or project it is part of, or the note a file hangs on
+  tagWords?: string[];           // note, task or routine: the person's own tags. One that is called like a goal links to it, and what has "Work" may lie in the hours of work (tags.ts, docs/decisions/233)
   state?: 'open' | 'done' | 'dropped' | 'waiting';
   closed?: Wall;                 // when it was done or dropped. With `made`, it says how big the pile was on any day
   // doing
@@ -66,7 +66,7 @@ export interface Thing extends Base {
   needs?: {                      // where it can go
     windows?: Window[]; notBefore?: Wall; after?: Id; energy?: 'deep' | 'light'; place?: Id;
   };
-  give?: 'fixed' | 'move' | 'skip' | 'squeeze' | 'hold';  // what a clash may do to it. squeeze: down to leastMinutes. hold: hours that are free to things on the same side (work hours)
+  give?: 'fixed' | 'move' | 'skip' | 'squeeze' | 'hold';  // what a clash may do to it. squeeze: down to leastMinutes. hold: the hours of work, free to what has the tag Work
   leastMinutes?: number;
   sameDay?: true;                // may move within its day only: a meal
   rule?: Rule;

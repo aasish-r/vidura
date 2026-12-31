@@ -96,7 +96,7 @@ try {
   for (let r = 0; r < Number(process.env.N ?? 15); r++) { yard.push(await yardstick()); for (const b of r % 2 ? B : [...B].reverse()) {
     const d = mkdtempSync(path.join(tmpdir(), 'speed-')); cpSync(b.dir, d, { recursive: true }); execFileSync('sync'); const c = await chromium.launchPersistentContext(d, LOOK), page = c.pages()[0] ?? await c.newPage(); await page.addInitScript(seeDay); const slow = await slowed(c.browser());
     await page.goto(b.at, { waitUntil: 'commit' }); await page.waitForFunction(() => window.dayAt, undefined, { timeout: 120_000 }); b.day.push(await page.evaluate(() => window.dayAt)); b.early.push((await first(page, 'Lunch 399')).answered); if (process.env.USUAL) await wait(1500);
-    await page.goto(`${b.at}/#/tasks/personal`); await page.locator('.task-row').first().waitFor({ timeout: 60_000 }); b.later.push((await first(page, 'Remind me to buy soap', LINE_OR_QUESTION)).answered);
+    await page.goto(`${b.at}/#/tasks`); await page.locator('.task-row').first().waitFor({ timeout: 60_000 }); b.later.push((await first(page, 'Remind me to buy soap', LINE_OR_QUESTION)).answered);
     await slow.stop(); await c.close(); rmSync(d, { recursive: true, force: true });
   } if (r % 5 === 4) console.log(`after ${r + 1} rounds, fixed work ${Math.round(middle(yard))} ms\n${B.map(line).join('\n')}`); }
 } finally { for (const p of SP) try { process.kill(-p.pid); } catch { /* ended */ } for (const b of B) if (b.dir) rmSync(b.dir, { recursive: true, force: true }); }

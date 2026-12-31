@@ -21,18 +21,18 @@ const ladder = (page: Page) => page.getByText('Buy a ladder', { exact: true });
 test('the app opens again, and with no connection', async ({ page, context, browserName }) => {
   await begun(page);
   // The second visit is answered from the files that were kept. A page that the site had sent on to its own name is refused here.
-  await page.goto('/#/tasks/personal'); await page.reload(); await expect(ladder(page)).toBeVisible();
+  await page.goto('/#/tasks'); await page.reload(); await expect(ladder(page)).toBeVisible();
   await page.goto('/privacy'); await page.getByRole('link', { name: 'Vidura', exact: true }).click(); await expect(page.locator('.day')).toBeVisible();
   test.skip(browserName !== 'chromium', 'WebKit in Playwright cannot go offline with a service worker');
   await context.setOffline(true);
-  await page.goto('/#/tasks/personal'); await page.reload(); await expect(ladder(page)).toBeVisible();
+  await page.goto('/#/tasks'); await page.reload(); await expect(ladder(page)).toBeVisible();
   // No AI can be asked now. The words are kept, and that is said; what never leaves is still told apart here.
   await tell(page, 'Buy a broom by Friday'); await expect(page.locator('.turn .voice')).toHaveText('I keep your words and read them when I can ask the AI.'); await page.goto('/#/'); await tell(page, 'my card is 4111 1111 1111 1111'); await expect(page.getByText('4111')).toHaveCount(0);
   for (const name of ['/privacy', '/privacy.html']) { await page.goto(name); await expect(page.getByRole('heading', { name: 'What we cannot promise' })).toBeVisible(); }
   // An invite can be opened in a train. The app keeps it until there is a connection.
   await page.goto('/i#ABCDEFGHJK'); await page.getByRole('button', { name: 'I am 18 or over. Use my invite' }).click(); await expect(page.locator('main .voice', { hasText: 'Your invite is kept.' })).toBeVisible();
   // The line is back, and what was said meanwhile is read by itself.
-  await context.setOffline(false); await page.goto('/#/tasks/personal'); await expect(page.getByText('Buy a broom', { exact: true })).toBeVisible({ timeout: 30_000 });
+  await context.setOffline(false); await page.goto('/#/tasks'); await expect(page.getByText('Buy a broom', { exact: true })).toBeVisible({ timeout: 30_000 });
 });
 
 test('opened yesterday, and today with no connection: what is said before anything else is there is kept with its day, and nothing is fetched for it', async ({ context, browserName }) => {
@@ -89,12 +89,12 @@ broken.describe('a version with a mistake of ours in it', () => {
       const says = page.getByRole('main').getByText(line); await expect(says).toBeVisible();
       if (wrong !== 'start') {
         // The rest goes on, and what is wrong is said only where it is.
-        await page.goto(`${s.at}/#/tasks/personal`); await expect(ladder(page)).toBeVisible(); await expect(says).toHaveCount(0);
+        await page.goto(`${s.at}/#/tasks`); await expect(ladder(page)).toBeVisible(); await expect(says).toHaveCount(0);
         await page.goto(`${s.at}/#/today`); await expect(says).toBeVisible();
       }
       s.put(mended); await page.reload(); await expect(says, 'a reload alone brings the same version').toBeVisible();
       await page.getByRole('main').getByRole('button', { name: 'Try again' }).click(); await expect(page.locator('.day')).toBeVisible({ timeout: 30_000 }); await expect(says).toHaveCount(0);
-      await page.goto(`${s.at}/#/tasks/personal`); await expect(ladder(page)).toBeVisible();
+      await page.goto(`${s.at}/#/tasks`); await expect(ladder(page)).toBeVisible();
       await page.goto(`${s.at}/#/leaves`); const version = /version (\w{7})\./.exec(await page.getByText('This is version', { exact: false }).innerText())![1];
       // What the page had in its drawer goes to the records after they have opened, and is found there at the next start.
       type Trace = { at: string; made: string; what: string }[]; const noted = () => s.asked.filter((f) => f.startsWith('/noted/')).map((f) => JSON.parse(decodeURIComponent(f.slice('/noted/'.length))) as Trace).at(-1) ?? [];
@@ -122,11 +122,11 @@ test.describe('a new version', () => {
     test.setTimeout(120_000);
     const s = await site(dist), old = await context.newPage(), before = only(dist, next), after = only(next, dist);
     try {
-      await begun(old, s.at); await old.goto(`${s.at}/#/tasks/personal`); await old.reload(); await expect(ladder(old)).toBeVisible();
+      await begun(old, s.at); await old.goto(`${s.at}/#/tasks`); await old.reload(); await expect(ladder(old)).toBeVisible();
       const beside = await context.newPage(); await beside.goto(`${s.at}/#/notes`); await beside.evaluate(() => { document.title = 'still here'; }); await expect(old.getByText('Moving here from your other window.')).toBeVisible({ timeout: 20_000 });
       // Half a sentence in the old window. Then a window of a later version takes the records and changes them, and the old one asks for them again.
       await front(old); await bar(old).fill('Ask Amma about the'); s.put(next);
-      const fresh = await context.newPage(); await fresh.goto(`${s.at}/fresh#/tasks/personal`); await expect(ladder(fresh)).toBeVisible({ timeout: 20_000 });
+      const fresh = await context.newPage(); await fresh.goto(`${s.at}/fresh#/tasks`); await expect(ladder(fresh)).toBeVisible({ timeout: 20_000 });
       await front(old);
       const line = old.getByRole('heading', { name: 'A newer Vidura wrote these records.', exact: false }); await expect(line).toBeVisible({ timeout: 20_000 });
       // A window that opens asks for 0.3 seconds whether another one is gone, and takes over the words of one that ends just then. Nobody presses as fast as that, and a test does: so the new window has asked first.

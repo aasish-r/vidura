@@ -214,9 +214,9 @@ function renamed<T>(x: T, now: (id: Id) => Id): T {
 /** Is this the record with that name: `address`, or the one that took its place after it was forgotten. */
 export const goesBy = (id: Id | undefined, name: Id): boolean => id === name || (!!id && id.startsWith(`${name}~`));
 /** What others stand on: a person, a group, a place, a goal, a counted line. The first sentence that needs one makes it, and later ones only name it. Taken off with the first, it left them pointing at nothing: a debt with nobody, a payment
- *  from no account, and everything of one's own in no place, so that nothing of it rang. So one that an Undo or a better answer took off stays as long as anything that stands leans on it, and goes with the last.
+ *  from no account. So one that an Undo or a better answer took off stays as long as anything that stands leans on it, and goes with the last.
  *  A task, an appointment and what repeats are not among them: an Undo of a tablet ends its ringing, whatever hangs on it. */
-const FRAMES = new Set<Role | undefined>(['side', 'person', 'group', 'goal', 'project', 'line']);
+const FRAMES = new Set<Role | undefined>(['person', 'group', 'goal', 'project', 'line']);
 /** Only planned, and nothing without the thing it is planned for. */
 const plan = (h: Happening): boolean => h.act === 'do' && h.state === 'planned' && !h.text && !!h.thing;
 /** Which records stand under a name or a day. Nearly every name has one record, so one is kept as it is and only several make a set: fifty thousand records made a hundred thousand sets each time the app opened. */
@@ -419,7 +419,7 @@ export class Store {
       const keys = 'gone' in r && Object.keys(r).length === 2 ? ['gone'] : new Set([...Object.keys(old), ...Object.keys(neu)]);
       // What this sentence had made was replaced (`agree`), and is written again: every field of it anew. Those that are the same would else belong to the change that was replaced, and go with it (#86, row 38). Not after an Undo: the one before it would no longer find its own.
       const anew = !!old.gone && !neu.gone && this.log.get(regs?.gone?.at ?? '')?.say === EVENED;
-      for (const f of keys) if (f !== 'id' && (!same(old[f], neu[f]) || (anew && neu[f] !== undefined))) ops.push({ id: r.id, f, v: neu[f], ...(anew && f !== 'gone' ? {} : { was: old[f], ...(regs?.[f] ? { wasSrc: regs[f].src } : {}) }), ...(isWords(f) ? { ...(regs?.[f] ? { over: [regs[f].at] } : {}), ...(neu.gone ? this.under(r.id) : {}) } : f === 'gone' && neu[f] ? { over: this.standing(r.id).map((x) => x.at) } : {}) });
+      for (const f of keys) if (f !== 'id' && (!same(old[f], neu[f]) || (anew && neu[f] !== undefined))) ops.push({ id: r.id, f, v: neu[f], ...(anew && f !== 'gone' ? {} : { was: old[f], ...(regs?.[f] ? { wasSrc: regs[f].src } : {}) }), ...(isWords(f) ? { ...(regs?.[f] ? { over: f === 'tagWords' ? [regs[f].at, ...(regs[f].more ?? []).map((m) => m.at)] : [regs[f].at] } : {}), ...(neu.gone ? this.under(r.id) : {}) } : f === 'gone' && neu[f] ? { over: this.standing(r.id).map((x) => x.at) } : {}) });
     }
     const c: Change = { at: ops.length ? this.stamp(ops) : '', by, ...meta, ops }; return this.keep(c);
   }
@@ -440,10 +440,10 @@ export class Store {
     for (const id of by.keys()) { const r = will(id), old = had(id); if (!r) continue; const before = new Set(old && rule(old, had)), bad = rule(r, will).filter((w) => !before.has(w)); if (bad.length) throw new Error(`not written: ${bad.length} rules would be broken`); }
   }
 
-  /** Settle two versions of a person's words: this text stands, and every other version is knowingly replaced. */
-  settle(by: Id, id: Id, f: string, v: unknown): Change {
+  /** Settle two versions of a person's words: this text stands, and every other version is knowingly replaced. A new set of tags does so by itself (`commit`): whoever takes one off has seen them all. */
+  settle(by: Id, id: Id, f: string, v: unknown, say?: string): Change {
     const reg = this.regs.get(id)![f], was = (this.recs.get(id) as unknown as Record<string, unknown>)[f];
-    const c: Change = { at: this.stamp(), by, ops: [{ id, f, v, was, wasSrc: reg.src, over: [reg.at, ...(reg.more ?? []).map((m) => m.at)] }] }; return this.keep(c);
+    const c: Change = { at: this.stamp(), by, ...(say ? { say } : {}), ops: [{ id, f, v, was, wasSrc: reg.src, over: [reg.at, ...(reg.more ?? []).map((m) => m.at)] }] }; return this.keep(c);
   }
 
   /** One field as it should be when what two devices wrote is put together. `src`: the change whose Undo takes it back from here. It is no act of anybody, so no Undo reaches for it by itself. `undoes`: it is written because this change was taken back. */

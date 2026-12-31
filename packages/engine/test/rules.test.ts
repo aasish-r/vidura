@@ -27,7 +27,7 @@ async function agree(e: Host): Promise<void> {
   for (const r of (await e.once('haveOwe', {})).have) assert.ok((await e.once('line', { id: r.id })).text.startsWith(r.right!), `${r.name}: ${r.right} in the list, and on its own page ${(await e.once('line', { id: r.id })).text}`);
   let bell = -1; e.status((s) => { bell = s.bell; })(); const b = await e.once('bell', {}); if (bell >= 0) assert.equal(bell, b.tasks.length + b.questions.filter((q) => !q.decided).length, 'the bell and its page');
   const day = await e.once('day', { day: e.ctx().today }), week = await e.once('week', { day: e.ctx().today }), loose = Number(/(\d+) without/.exec(day.rest?.next?.text ?? '')?.[1] ?? 0); assert.equal(week.noDay.count, loose, 'the week and the day count the same things without a day');
-  const w = await e.once('tasks', { side: 'work' }), p = await e.once('tasks', { side: 'personal' }); assert.deepEqual(w.counts, p.counts); const known = await e.once('known', {}); assert.equal((await e.once('you', {})).groups[0].rows[0].right, known.groups.length ? known.note.split('.')[0] : '0 things');
+  const w = await e.once('tasks', { filter: 'tag:work' }), p = await e.once('tasks', {}); assert.deepEqual(w.filters, p.filters); const known = await e.once('known', {}); assert.equal((await e.once('you', {})).groups[0].rows[0].right, known.groups.length ? known.note.split('.')[0] : '0 things');
 }
 /** Track and every page under it. A line's figure is one figure: on Track, on its goal, in what is had and owed, on its own page and at the end of its drawing. */
 async function sameEverywhere(e: Host): Promise<void> {

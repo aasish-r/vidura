@@ -67,7 +67,7 @@ async function paper(w, p) {
 }
 const ready = async (p) => { await hash(p, '#/devices'); await p.getByText(/^Last locked copy: /).first().waitFor({ timeout: 30_000 }); };
 /** The life is there: what was said on the first device stands among the tasks. */
-const whole = async (p) => { await hash(p, '#/tasks/personal'); return has(p, 'Water the plants', 20_000); };
+const whole = async (p) => { await hash(p, '#/tasks'); return has(p, 'Water the plants', 20_000); };
 /** Straight to the day, or a page with a button that leads there. */
 const inside = async (w, p) => { const done = b(p, 'Done'); if (await done.isVisible().catch(() => false)) await w.tap(p, done, () => p.waitForTimeout(100)); };
 const cameIn = (p) => Promise.race([sees(p, /^(Back\.|You are in\.)/, 15_000), p.waitForFunction(() => !!document.querySelector('.cane, .day-page, [data-in]'), undefined, { timeout: 15_000 })]);

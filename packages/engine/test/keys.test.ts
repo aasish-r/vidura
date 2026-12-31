@@ -67,7 +67,7 @@ test('an invite makes a place for what was said before it; without a connection 
   assert.equal(s.sync, 'synced'); assert.match(s.copy!, /^Last locked copy: \d/); assert.equal(s.alone, true); assert.equal(t.server.spaces.size, 1); assert.deepEqual(b.sql.all("SELECT v FROM kept WHERE k = 'invite'"), []);
 });
 test('what was said before the vault had answered can be taken back afterwards, and so can what is shown of it: joining gives every change another number', async () => {
-  const t = new Town(), a = t.device('Chrome'), said = await a.e.say('Remind me to water the plants on Friday'), there = async () => /Water the plants/.test(JSON.stringify(await a.e.once('tasks', { side: 'personal' }))); assert.ok(await there());
+  const t = new Town(), a = t.device('Chrome'), said = await a.e.say('Remind me to water the plants on Friday'), there = async () => /Water the plants/.test(JSON.stringify(await a.e.once('tasks', {}))); assert.ok(await there());
   await ok(a, { step: 'invite', code: t.server.invite() }); await round(a); const now = await a.e.once('turn', { id: said.id }); assert.notEqual(now.change, said.change, 'it has another number, or this proves nothing'); assert.ok(a.e.store.history.get(now.change!), 'and the answer says that one');
   assert.ok(!JSON.stringify([...a.e.store.log.values()]).includes(said.change!), 'nor does the old one stand in what the other devices get');
   const e = await a.e.run({ do: 'undo', change: now.change! }); assert.ok(e.ok, e.line); assert.equal(await there(), false); assert.ok((await a.e.run({ do: 'undo', change: e.change! })).ok); assert.ok(await there());

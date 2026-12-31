@@ -4,7 +4,7 @@
 import type { Hands } from '@vidura/assistant';
 import { addDays, type Ahead, ASSUMED, type Clock, type Day, dow, type Id, instant, isThing, keepAhead, limitsOf, longerDays, lookAhead, type Part, type Said, type Stamp, tookBefore, type Wall, type Wanted, wallAt } from '@vidura/core';
 import type { Done } from './api.ts';
-import { goodWorks, holdsOf, sides, workRecs } from './hours-record.ts';
+import { goodWorks, holdsOf, workRecs } from './hours-record.ts';
 import { saysIn, type Says } from './ahead-lines.ts';
 import type { AheadOut, Bar, DayBars, LimitsForm } from './views/day.ts';
 import { HOME, knowsNothing, lookGone, lookOn } from './look-open.ts';
@@ -224,14 +224,14 @@ export function choose(o: Pen, id: Id, key: string): Done {
   if (key === 'leave') { const line = say(l.task ? 'staysListed' : 'nothing'); o.write(id, { ...r, ...(l.task ? {} : { line }), look: { ...l, left: true } }); return { ok: true, line }; }
   if (key.startsWith('works:')) {
     const m = /^works:([0-6](?:\.[0-6])*)@(\d\d):(\d\d)-(\d\d):(\d\d)$/.exec(key), from = m ? +m[2] * 60 + +m[3] : 0, w = m && { on: [...new Set(m[1].split('.').map(Number))].sort((a, b) => a - b), at: `${m[2]}:${m[3]}` as Clock, minutes: (+m[4] * 60 + +m[5] - from + 1440) % 1440 }; if (!w || !goodWorks(w)) return { ok: false, line: say('hoursOdd') };
-    const ch = o.change((y) => { sides(y); return y.s.commit(y.w.me, workRecs(y, w), { from: id }); }); const { back: _b, ...on } = l; o.write(id, { ...r, look: { ...on, hours: ch.at } }); return { ok: true, change: ch.at };   // what was changed before it is older, and "undo" means the last thing
+    const ch = o.change((y) => y.s.commit(y.w.me, workRecs(y, w), { from: id })); const { back: _b, ...on } = l; o.write(id, { ...r, look: { ...on, hours: ch.at } }); return { ok: true, change: ch.at };   // what was changed before it is older, and "undo" means the last thing
   }
   if (key === 'unhours') { if (!l.hours || c.s.undone(l.hours)) return { ok: false }; o.change((y) => y.s.undo(l.hours!, y.w.me)); return { ok: true, line: say('goneHours') }; }
   if (key === 'keep' || key.startsWith('keep:')) {
     if (l.way === 'no') return choose(o, id, 'leave'); const { a } = work(c, l), { out, names } = picture(c, id, l, say); if (!out.keep) return { ok: false, line: out.line }; if (key !== 'keep' && key !== out.keep.key) return { ok: false, line: o.since };
     // The same thing, asked for twice and kept once, is not planned a second time.
     if (!l.task && l.wants.some((x) => !x.off && [...c.s.things('task')].some((t) => t.name.toLowerCase() === x.name.toLowerCase() && t.state === 'open'))) return { ok: false, line: say('already') };
-    const ch = o.change((y) => { sides(y); return keepAhead(y.s, y.w.me, a, id); }); if (!ch.ops.length) return { ok: false };
+    const ch = o.change((y) => keepAhead(y.s, y.w.me, a, id)); if (!ch.ops.length) return { ok: false };
     o.write(id, { ...r, state: 'done', ...(l.task ? {} : { line: say('kept'), change: ch.at }), of: [...new Set([...r.of ?? [], ...names])], look: { ...l, change: ch.at, kept: (({ asks, works: _w, ...x }) => ({ ...x, line: keptLine(c, l, a, say), ...(asks ? { notes: [asks.text, ...x.notes ?? []] } : {}) }))(out) } }); return { ok: true, change: ch.at, line: say('kept') };
   }
   const next = tapped(l, key); if (!next) return { ok: false, ...(key.startsWith('hours') ? { line: say('hoursBad') } : {}) };

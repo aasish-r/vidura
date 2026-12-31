@@ -64,7 +64,7 @@ async function one(seed, browser) {
     }
     if (did.half) { const g = when - (did['half done'] ?? when); const rest = [...D].findIndex((_, i) => !typed.includes(D.slice(0, i + 1))); if (rest >= 0) (g >= 400 ? wrong : early).push(`half a sentence: ${JSON.stringify(typed)} is back, the last letter was ${g} ms old`); if (times(typed, 'Ask Amma') > 1) wrong.push('half a sentence twice'); }
     if (!hello) {
-      await p.evaluate(() => { location.hash = '#/tasks/personal'; }); await wait(700); const tasks = await text(p); if (process.env.SHOW) process.stdout.write(`----\n${tasks}\n`); for (const n of ['Water the plants', 'Call Asha']) if (times(tasks, n) > 1) wrong.push(`the task "${n}" ${times(tasks, n)} times`);
+      await p.evaluate(() => { location.hash = '#/tasks'; }); await wait(700); const tasks = await text(p); if (process.env.SHOW) process.stdout.write(`----\n${tasks}\n`); for (const n of ['Water the plants', 'Call Asha']) if (times(tasks, n) > 1) wrong.push(`the task "${n}" ${times(tasks, n)} times`);
       if (saw['say A'] && !times(tasks, 'Water the plants')) wrong.push('the task "Water the plants" is not there, though it was shown');
       if (saw.may) { await p.evaluate(() => { location.hash = '#/leaves'; }); await wait(700); const sends = (await text(p)).includes('Stop sending my words'); if (sends !== yes) wrong.push(`she said ${yes ? 'yes' : 'no'} to the AI, and it stands at ${sends ? 'yes' : 'no'}`); }
       if (saw.lock) { await p.evaluate(() => { location.hash = '#/devices'; }); await wait(900); if (!/Your device’s lock/.test(await text(p))) wrong.push('the lock is not in the list, though it was said'); }

@@ -46,7 +46,7 @@ const allowed = new WeakSet<Page>(), say = async (page: Page, words: string) => 
 const goes = (page: Page, hash: string) => page.evaluate((h) => { location.hash = h; }, hash);
 const copied = (page: Page) => expect(page.locator('.title p')).toHaveText(/^Last locked copy: /, SLOW);
 /** Is it among the tasks? */
-const hasTask = async (page: Page, name: string, how: { timeout?: number } = SLOW) => { await goes(page, '#/tasks/personal'); await expect(page.getByText(name, { exact: true }).first()).toBeVisible(how); };
+const hasTask = async (page: Page, name: string, how: { timeout?: number } = SLOW) => { await goes(page, '#/tasks'); await expect(page.getByText(name, { exact: true }).first()).toBeVisible(how); };
 
 /** An invite waits for the yes on its page (198). */
 const USE = 'I am 18 or over. Use my invite', comes = async (page: Page, door = ONE, code?: string) => { await page.goto(at(door, `i#${code ?? await world<string>('invite')}`)); await button(page, USE).click(); };
@@ -107,11 +107,11 @@ test('two browsers, one life: what is said in one is in the other, and the serve
 test('one is offline: its words are kept there and said to be waiting, and arrive when it is back', async ({ context }) => {
   const page = await withFinger(context); await begun(page); await lockIt(page); await comeIn(page, TWO); const one = await context.newPage(); await one.goto(at(ONE));
   await world('cut', `${TWO}`); await say(page, 'Remind me to mend the fence'); await goes(page, '#/devices'); await expect(page.locator('.title p')).toHaveText(/^Waiting to be copied: /, SLOW); await goes(page, '#/'); await expect(page.locator('.day').getByText('Remind me to mend the fence').first()).toBeVisible();
-  await one.waitForTimeout(3000); await goes(one, '#/tasks/personal'); await expect(one.getByText('Mend the fence')).toHaveCount(0);
+  await one.waitForTimeout(3000); await goes(one, '#/tasks'); await expect(one.getByText('Mend the fence')).toHaveCount(0);
   await world('mend', `${TWO}`); await hasTask(one, 'Mend the fence', { timeout: 100_000 }); await goes(page, '#/devices'); await copied(page);
 });
 test('what is not on the server yet is said to be waiting at once, also on a page that was open before', async ({ context }) => {
-  const page = await context.newPage(); await begun(page); await goes(page, '#/tasks/personal'); await expect(page.getByText('Water the plants')).toBeVisible(); await world('cut', `${ONE}`); await say(page, 'Remind me to sweep the yard');
+  const page = await context.newPage(); await begun(page); await goes(page, '#/tasks'); await expect(page.getByText('Water the plants')).toBeVisible(); await world('cut', `${ONE}`); await say(page, 'Remind me to sweep the yard');
   // Every word that stands there, from the first frame on.
   const seen = await page.evaluate(async () => { const all = new Set<string>(); location.hash = '#/devices'; for (let i = 0; i < 40; i++) { await new Promise((r) => { requestAnimationFrame(r); }); const t = document.querySelector('.title p')?.textContent; if (t) all.add(t); } return [...all]; });
   expect(seen.length).toBeGreaterThan(0); for (const x of seen) expect(x).not.toMatch(/^Last locked copy/);
@@ -130,7 +130,7 @@ test('one is lost: it is shut out from the other, gets nothing new, and says so'
   const page = await withFinger(context); await begun(page); await lockIt(page); await comeIn(page, TWO);
   const lost = await context.newPage(); await page.goto(at(ONE, '#/devices')); await otherDevice(page).click(); await expect(page.getByText('Is it lost?')).toBeVisible(); await button(page, 'Shut it out').click(); await expect(says(page, /^Shut out\./)).toBeVisible(SLOW);
   await say(page, 'Remind me to paint the fence'); await lost.goto(at(TWO, '#/devices')); await expect(lost.locator('.title p')).toHaveText(/shut out from another one/, SLOW);
-  await goes(lost, '#/tasks/personal'); await expect(lost.getByText('Water the plants')).toBeVisible(); await expect(lost.getByText('Paint the fence')).toHaveCount(0);
+  await goes(lost, '#/tasks'); await expect(lost.getByText('Water the plants')).toBeVisible(); await expect(lost.getByText('Paint the fence')).toHaveCount(0);
 });
 test('a piece of the copy that does not open: the device says so, goes on without it after a tap, and shows the rest', async ({ context }) => {
   const page = await context.newPage(); await begun(page); const key = await paperKey(page), sent = async () => (await world<string[]>('sent')).length, before = await sent();
@@ -317,7 +317,7 @@ test('about use: a yes sends nothing on that day, and a line to the makers goes 
 test('forget everything: here, on the server, and the way back in with it', async ({ context }) => {
   const page = await withFinger(context); await begun(page); await lockIt(page); await say(page, 'Forget everything'); await page.locator('.turn, .page-in').getByRole('button', { name: /^Forget everything/ }).first().click();
   await expect(page.getByRole('group').getByText(/^Everything goes, from every device of yours/)).toBeVisible(); await sheet(page, 'closed'); await button(page, 'Yes, forget it all').click(); await expect(says(page, /lock|passkey/i)).toBeVisible(SLOW); expect(await page.getByText(/^Gone from/).count()).toBe(0); await sheet(page, 'open'); await button(page, 'Yes, forget it all').click(); await expect(page.getByText(/^Gone from this device now\./).first()).toBeVisible(SLOW);
-  await page.goto(at(ONE, '#/tasks/personal')); await expect(page.getByText('Water the plants')).toHaveCount(0); await page.goto(at(TWO, '#/enter')); await button(page, 'Use this computer’s lock').click(); await expect(page.locator('main .voice')).toBeVisible(SLOW); await expect(says(page, /^Back\./)).toHaveCount(0);
+  await page.goto(at(ONE, '#/tasks')); await expect(page.getByText('Water the plants')).toHaveCount(0); await page.goto(at(TWO, '#/enter')); await button(page, 'Use this computer’s lock').click(); await expect(page.locator('main .voice')).toBeVisible(SLOW); await expect(says(page, /^Back\./)).toHaveCount(0);
 });
 
 test('a picture handed over in one browser is opened in another, and forgotten in both; the server has it locked', { tag: '@anywhere' }, async ({ context }) => {

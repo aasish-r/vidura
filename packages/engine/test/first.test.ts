@@ -130,11 +130,11 @@ test('on Sunday evening "Plan my week" plans the week that comes', async () => {
   for (const d of await plan('2026-12-20T18:00') || []) assert.ok(d >= '2026-12-21' && d <= '2026-12-27', d); assert.equal((await plan('2026-12-20T18:00') || []).length, 2); for (const d of await plan('2026-12-18T10:00') || []) assert.ok(d <= '2026-12-20', d);
 });
 
-test('the very first sentence is taken back: what was said after it stays in the list and rings on, because the two places are nobody\'s sentence', async () => {
+test('the very first sentence is taken back: what was said after it stays in the list and rings on, because nothing hangs on the first', async () => {
   const life = () => createEngine({ clock: () => Date.UTC(2026, 11, 17, 5, 0), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }), rings = (e: ReturnType<typeof life>) => new Promise<number>((yes) => { e.agenda((a) => { yes(a.entries.filter((x) => /plants/i.test(JSON.stringify(x))).length); }); });
   const plain = life(); await plain.say('Remind me to water the plants every day at 7 pm'); const as = await rings(plain); assert.ok(as > 0, 'it rings at all');
   const e = life(), f = await e.say('Remind me to call the bank'); await e.say('Remind me to oil the door'); await e.say('Remind me to water the plants every day at 7 pm'); await e.run({ do: 'undo', change: f.change! });
-  assert.equal(await rings(e), as); const list = JSON.stringify(await e.once('tasks', { side: 'personal' })); assert.match(list, /Oil the door/); assert.doesNotMatch(list, /Call the bank/);
+  assert.equal(await rings(e), as); const list = JSON.stringify(await e.once('tasks', {})); assert.match(list, /Oil the door/); assert.doesNotMatch(list, /Call the bank/);
 });
 
 test('the first minute, with a tablet and no hour: the card asks for it, the rest is counted already, and both stand under the first answer', async () => {
@@ -142,14 +142,13 @@ test('the first minute, with a tablet and no hour: the card asks for it, the res
   assert.ok((await e.run({ do: 'medicines', turn: t.id, rows: [{ key: 'm1', times: ['08:00'] }] })).ok); const done = await e.once('turn', { id: t.id }); assert.equal(done.state, 'done'); assert.equal(done.first?.title, 'Now in your Vidura'); assert.deepEqual(done.became.map((x) => x.name).sort(), ['Blood pressure tablet', 'Migraines']); assert.equal(e.store.things('rhythm').find((x) => x.name === 'Blood pressure tablet')?.rule?.at, '08:00');
 });
 test('what is asked under the very first sentence is tapped: its task stands in the list, once, and so does all that is said later; it rings on after a tap and after an Undo of the first', async () => {
-  // The first answer makes the place "Personal", and the tap puts another answer in its stead. The place belongs to what stands now, and to every sentence after it.
   const rings = (e: Host) => new Promise<number>((yes) => { e.agenda((a) => { yes(a.entries.filter((x) => /plants/i.test(JSON.stringify(x))).length); }); }), PLANTS = 'Remind me to water the plants every day at 7 pm', plain = person('2026-12-17T10:30'); await plain.e.say(PLANTS); const as = await rings(plain.e); assert.ok(as > 0, 'it rings at all');
   for (const made of [[], [{ do: 'task', what: 'Call the landlord' }]] as Said[][]) {
     const { e, h, say } = person('2026-12-17T10:30'), t = await say('Call the landlord, or the agent', made, { sure: false, ask: 'By phone?', options: ['Yes', 'No'] }); assert.equal(t.state, 'asking');
-    const list = async () => [...JSON.stringify(await e.once('tasks', { side: 'personal' })).matchAll(/"name":"([^"]*)"/g)].map((m) => m[1]).filter((n) => n !== 'On their own' && n !== 'Personal' && n !== 'Work');
+    const list = async () => (await e.once('tasks', {})).groups.flatMap((g) => g.rows.map((r) => String(r.name)));
     h.away(); h.next(...(made.length ? [{ do: 'words' as const, what: 'Yes' }] : [{ do: 'task' as const, what: 'Call the landlord' }])); assert.ok((await e.run({ do: 'choose', turn: t.id, key: 's1' })).ok); h.away('offline'); assert.deepEqual(await list(), ['Call the landlord']);
     await e.say('Remind me to call the bank'); assert.deepEqual((await list()).sort(), ['Call the bank', 'Call the landlord']); await e.say(PLANTS); assert.equal(await rings(e), as, 'after a tap');
-    await e.run({ do: 'undo', change: (await e.once('turn', { id: t.id })).change! }); assert.ok(!(await list()).includes('Call the landlord')); assert.ok((await list()).includes('Call the bank'), 'an Undo of the first takes the first, and no place from under the second'); assert.equal(await rings(e), as, 'after an Undo of the first');
+    await e.run({ do: 'undo', change: (await e.once('turn', { id: t.id })).change! }); assert.ok(!(await list()).includes('Call the landlord')); assert.ok((await list()).includes('Call the bank'), 'an Undo of the first takes the first and nothing else'); assert.equal(await rings(e), as, 'after an Undo of the first');
   }
 });
 test('"Done" on the page of something that repeats, where its ring leads to, is today\'s turn and not the end of it', async () => {
@@ -168,13 +167,6 @@ test('a sentence is taken back after what came of it was moved, or ticked and op
   const u = await bank.run({ do: 'undo', change: t.change! }); assert.deepEqual([await rows(bank), await rings(bank), u.line, u.what], [[], 0, undefined, 'Call the bank']); await bank.run({ do: 'undo', change: u.change! }); assert.deepEqual(await rows(bank), ['2026-12-19 Call the bank'], 'and all of it is back, where it had been moved to');
   const pill = life(), p = await pill.say('Telma at 9 pm every day'), [hours] = pill.store.things('rhythm'); await pill.run({ do: 'tick', id: hours.id, done: true }); await pill.run({ do: 'tick', id: hours.id, done: false }); assert.ok(await rings(pill));
   const v = await pill.run({ do: 'undo', change: p.change! }); assert.deepEqual([await rows(pill), await rings(pill), v.line], [[], 0, undefined]);
-});
-test('a device that has lost the place to an earlier version rings again as soon as it is opened, and not only when a sentence asks for the place', async () => {
-  const o = { clock: () => Date.UTC(2026, 11, 17, 5, 0), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' }, rings = (x: ReturnType<typeof createEngine>) => new Promise<number>((yes) => { x.agenda((a) => { yes(a.entries.filter((y) => /plants/i.test(JSON.stringify(y))).length); }); });
-  const e = createEngine({ ...o }); await e.say('Remind me to water the plants every day at 7 pm'); const as = await rings(e), was = structuredClone(e.store.snapshot()), [, made] = was.regs.find(([id]) => id === 'personal')! as [string, Record<string, { at: string; src: string }>]; assert.ok(as > 0);
-  // As that version left it: the place is there, and marked as gone.
-  const gone = { ...was, recs: was.recs.map((x) => x.id === 'personal' ? { ...x, gone: true as const } : x), regs: was.regs.map(([id, x]) => id === 'personal' ? [id, { ...x, gone: { at: made.role.at, src: made.role.src, hides: [made.role.at] } }] : [id, x]) } as typeof was;
-  const records = new Store('phone1', o.clock); records.restore(gone, structuredClone([...e.store.log.values()])); assert.equal(await rings(createEngine({ ...o, records })), as);
 });
 test('a last day in the very first sentence is said back, and is no "every Tuesday" for ever', async () => {
   const { e } = person(WED); await e.run({ do: 'connect', source: 'model', on: true }); const t = await e.say('Tuition every Tuesday at 5 pm until 31 March'); assert.match(t.line!, /until Wed 31 Mar/); assert.equal(e.store.things('rhythm')[0].rule!.until, '2027-03-31');

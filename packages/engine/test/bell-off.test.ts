@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { Rec } from '@vidura/core';
 import { begun } from './begun.ts';
 
-const life = async () => { const { e } = await begun(), me = e.ctx().w.me, put = (...r: Rec[]) => e.change(() => e.store.commit(me, r)), bill = (day: string) => put({ id: 'bill', role: 'task', name: 'Gas bill', by: me, via: 'said', state: 'open', parent: 'personal', due: { day } }); put({ id: 'personal', role: 'side', name: 'Personal', by: me, via: 'said' }); bill('2026-12-30');
+const life = async () => { const { e } = await begun(), me = e.ctx().w.me, put = (...r: Rec[]) => e.change(() => e.store.commit(me, r)), bill = (day: string) => put({ id: 'bill', role: 'task', name: 'Gas bill', by: me, via: 'said', state: 'open', due: { day } }); bill('2026-12-30');
   const ask = (id: string, of: string) => put({ id, role: 'question', name: `About ${of}`, by: 'vidura', via: 'worked', state: 'open', question: { kind: 'other', of, ways: [{ label: 'Keep it' }, { label: 'Leave it' }] } } as Rec); return { e, me, put, bill, ask, bell: () => e.once('bell', {}), n: () => e.once('bell', {}).then((v) => v.tasks.length + v.questions.length) }; };
 
 test('a task that is taken off the bell stays a task, Undo brings it back, and another last day asks again', async () => {

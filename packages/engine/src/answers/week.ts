@@ -1,4 +1,4 @@
-import { addDays, unanswered, type Change, day as dayOf, dayNo, type Day, giveOf, type Happening, isDose, isNight, isPast, noDay, opens, planWeek, sideOf, span, type Thing, wall, wallAt, whatNow, instant, goesBy, livedOn } from '@vidura/core';
+import { addDays, unanswered, type Change, day as dayOf, dayNo, type Day, giveOf, type Happening, isDose, isNight, isPast, noDay, opens, planWeek, isWork, span, type Thing, wall, wallAt, whatNow, instant, goesBy, livedOn } from '@vidura/core';
 import type { FutureCard, Row } from '../api.ts';
 import { inWords, spoken, upper, weekday } from '../format.ts';
 import { P } from '../further-lines.ts';
@@ -23,7 +23,7 @@ function blocksOf(c: Ctx, d: Day): (Block & { end: number })[] {
   // A routine nobody marked on a day that is over is left out. A week of dashed boxes would say failure, and nobody said that.
   const quiet = (h: Happening) => h.state === 'planned' && h.when.day < c.today && c.s.find(h.thing)?.role === 'rhythm' && !asleep(h) && giveOf(c.s, h) !== 'hold';
   return all.filter((x) => !quiet(x.h) && (asleep(x.h) ? x.h.state === 'done' || (span(x.h.when, c.w.zone)![1] > c.w.now && !seen.some((y) => y.at < x.end && x.at < y.end))
-      : x.hold || !(holds.some((y) => y.at <= x.at && y.end >= x.end && (sideOf(c.s, c.s.find(x.h.thing)) !== 'personal')) || x.h.effects.some((e) => goesBy(e.thing, 'screen') || c.s.find(e.thing)?.serves))))
+      : x.hold || !(holds.some((y) => y.at <= x.at && y.end >= x.end && (!x.h.thing || isWork(c.s.find(x.h.thing)))) || x.h.effects.some((e) => goesBy(e.thing, 'screen') || c.s.find(e.thing)?.serves))))
     .map(({ h, at, end, hold }) => ({ id: h.id, name: asleep(h) ? h.state === 'done' && end <= 1440 && h.when.minutes ? c.f.minutes(asleepFor(h)) : 'Sleep' : nameOf(c.s, h), at: Math.max(0, at), minutes: Math.min(1440, end) - Math.max(0, at), end: Math.min(1440, end),
       kind: asleep(h) ? h.state === 'done' ? 'sleep' as const : 'sleepAhead' as const : h.state === 'done' || (hold && span(h.when, c.w.zone)![0] <= c.w.now) ? 'done' as const : hold || giveOf(c.s, h) === 'fixed' ? 'fixed' as const : isPast(c.w, h) ? 'unmarked' as const : 'planned' as const,
       time: `${c.f.clock(h.when.start!)} – ${c.f.clock(wallAt(span(h.when, c.w.zone)![1], c.w.zone))}`, ...(isDose(c.s, h) ? { dose: true as const } : {}), ...(inCalendar(h) ? { theirs: true as const } : {}), ...(unanswered(h) ? { open: true as const } : {}), ...(goTo(c, h) ? { go: goTo(c, h)! } : {}) })).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));

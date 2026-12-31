@@ -18,7 +18,7 @@ try {
     const bar = await until('the bar', () => document.querySelector('textarea'), 30_000); bar.focus(); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(bar, 'Buy a ladder by Friday'); bar.dispatchEvent(new InputEvent('input', { bubbles: true }));
     await wait(100); bar.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true })); await until('the answer', () => document.querySelector('.turn .voice'), 30_000);
   } else {
-    await until('the day', () => document.querySelector('.day'), 30_000); await opened(); const stood = empty(); location.hash = '#/tasks/personal';
+    await until('the day', () => document.querySelector('.day'), 30_000); await opened(); const stood = empty(); location.hash = '#/tasks';
     await until('the ladder', () => ladders().length, 30_000); await wait(300); await tell({ ladder: ladders().length, empty: stood(), page: document.body.innerText.slice(0, 200) });
   }
   if (n === 5) await tell({ end: true }); else { await wait(500); sessionStorage.setItem('opening', n + 1); if (n % 2) { location.hash = '#/'; await wait(100); location.reload(); } else location.href = `/?opening=${n + 1}`; }

@@ -1,6 +1,6 @@
 // What a sentence becomes. A deed is already checked: every amount, day and person in it is settled, so here is only filing.
 // All deeds of one sentence are laid on one draft and written as one change, so that one Undo takes them all back.
-import { addDays, beforeHour, canon, type Clock, type Day, dayNo, days as daysOf, digitsOf, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isMoney, isThing, mins, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, sideOf, spotOf, terms, type Thing, wall, type Window, goesBy } from '@vidura/core';
+import { addDays, beforeHour, canon, type Clock, type Day, dayNo, days as daysOf, digitsOf, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isMoney, isThing, isWork, mins, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, spotOf, terms, type Thing, wall, type Window, WORK, goesBy } from '@vidura/core';
 import { tagUnder } from './answers/tags.ts';
 import { type Deed, parseAmount, type When, type Who, whoseIs } from '@vidura/assistant';
 import { balanceOf, Draft, gaveBack, lastTime, moves, owedBy, sharedOut, sort, UNSORTED } from '@vidura/money';
@@ -203,15 +203,14 @@ class Filing {
     if (!make && (who.unsure || !/^\p{Lu}/u.test(who.name))) return undefined;       // a word that was heard wrongly must not stand among the people for good
     const p = this.thing('person', upper(who.name)); this.put(p); return p.id;
   }
-  private side(id: 'work' | 'personal'): Id { if (!this.d.get(id)) this.d.set({ id, role: 'side', name: goesBy(id, 'work') ? 'Work' : 'Personal', ...this.mine }); return id; }
   private goalHere(): Id | undefined { const h = this.here, at = this.c.s.find(h && 'id' in h ? h.id : h?.to === 'notes' ? h.filter : undefined); return at && (at.role === 'goal' || at.role === 'project') ? at.id : undefined; }
-  /** Said on a goal's page it belongs to the goal; on the page of a side, or of a task, to that side. */
-  private parent(what = ''): Id {
-    const h = this.here, g = this.goalHere(); if (g) return g;
-    if (h?.to === 'tasks' && h.side === 'work') return this.side('work');
+  /** Said on a goal's page it belongs to the goal; in the list under a tag it has that tag; on the page of a task at work it is work too. Said anywhere else it has none. */
+  private under(what = ''): Pick<Thing, 'parent' | 'tagWords'> {
+    const h = this.here, g = this.goalHere(); if (g) return { parent: g };
+    const w = h?.to === 'tasks' ? tagUnder(this.c, h.filter) : undefined; if (w) return { tagWords: [w] };
     // Told on the page of a look at work, as what else is promised: that is work too, unless its words say otherwise. What is for somebody by name is work also in a kitchen.
-    const l = h?.to === 'turn' ? lookOn(this.c, h.id) : undefined; if (l && !l.wants.every((w) => w.home) && (!HOME.test(what) || /(?<!\p{L})(?:for|para|pour|für|per|ke liye) (?:the )?\p{Lu}/u.test(what))) return this.side('work');
-    const t = h?.to === 'task' ? this.c.s.find(h.id) : undefined; return t && sideOf(this.c.s, t) === 'work' ? this.side('work') : this.side('personal');
+    const l = h?.to === 'turn' ? lookOn(this.c, h.id) : undefined, more = !!l && !l.wants.every((x) => x.home) && (!HOME.test(what) || /(?<!\p{L})(?:for|para|pour|für|per|ke liye) (?:the )?\p{Lu}/u.test(what));
+    return more || (h?.to === 'task' && isWork(this.c.s.find(h.id))) ? { tagWords: [WORK] } : {};
   }
 
   // ---- when
@@ -238,7 +237,7 @@ class Filing {
   private task(x: Deed): void {
     // One without an hour would never ring, and no hour is made up here: it is asked for before it comes this far.
     if (x.when.at && x.dose) { this.medicine(x); return; }
-    const w = x.when, who = this.person(x.who), base = { parent: this.parent(x.what), ...(who ? { about: who } : {}) };
+    const w = x.when, who = this.person(x.who), base = { ...this.under(x.what), ...(who ? { about: who } : {}) };
     const does = x.money ? { does: this.legs(x, x.money.minor, x.money.currency) } : {};
     if (x.repeat) { this.again(this.thing('rhythm', upper(x.what), { ...base, ...does, ...(x.note ? { text: x.note } : {}), ...ahead(x), give: 'move', rule: this.rule(x) }), x); return; }
     const minutes = this.minutes(w) ?? x.work?.n, t = this.thing('task', upper(x.what), { ...base, ...does, ...this.limits(w), state: 'open', minutes: minutes ?? GUESSED_MINUTES, ...(minutes && !x.byPlace?.guessed ? {} : { guessed: [...(minutes ? [] : ['minutes']), ...(x.byPlace?.guessed ? ['at'] : [])] }) }); this.put(t);
@@ -564,7 +563,7 @@ class Filing {
     const open = x.money && this.fundOf(name, x.money.currency), of = open && !open.target ? this.d.thing(open.parent ?? '') : undefined;
     if (open && of) { const { wanted: _, ...fund } = open, till = by ?? of.due?.day; this.put({ ...fund, ...(till ? { target: { value: x.money!.minor, by: till, since: this.c.today } } : { wanted: x.money!.minor }) }); if (by && !of.due) this.put({ ...of, due: { day: by } }); return; }
     // Named a moment ago without a figure: this is the figure, and not a second goal.
-    const bare = things.find((t) => t.role === 'goal' && t.state !== 'dropped' && t.name === name && !things.some((l) => l.role === 'line' && l.parent === t.id)), g = bare ?? this.thing('goal', name, { parent: this.side('personal'), ...(by ? { due: { day: by } } : {}) }); if (!bare) this.put(g);
+    const bare = things.find((t) => t.role === 'goal' && t.state !== 'dropped' && t.name === name && !things.some((l) => l.role === 'line' && l.parent === t.id)), g = bare ?? this.thing('goal', name, by ? { due: { day: by } } : {}); if (!bare) this.put(g);
     const value = x.money?.minor ?? x.measure?.n; if (value === undefined) return;
     const m = x.money ? { line: { unit: x.money.currency, shape: 'level' as const, kind: 'fund' as const }, page: 'money' as const } : { line: this.measure(x).line, page: this.measure(x).page };
     const till = by ?? g.due?.day; this.put(this.thing('line', upper(x.what), { ...m, parent: g.id, ...(till ? { target: { value, by: till, since: this.c.today } } : { wanted: value }) }));
@@ -578,7 +577,7 @@ class Filing {
   private deposit(x: Deed, name: string, by?: Day): void {
     const { minor, currency } = x.money!, things = [...this.d.things()]; let fund = this.fundOf(name, currency);
     if (!fund) {
-      const g = things.find((t) => t.role === 'goal' && t.state !== 'dropped' && t.name === name) ?? this.thing('goal', name, { parent: this.side('personal'), ...(by ? { due: { day: by } } : {}) });
+      const g = things.find((t) => t.role === 'goal' && t.state !== 'dropped' && t.name === name) ?? this.thing('goal', name, by ? { due: { day: by } } : {});
       fund = this.thing('line', name, { page: 'money', parent: g.id, line: { unit: currency, shape: 'level', kind: 'fund' } }); this.put(g); this.put(fund);
     }
     const fed = fund.id, old = things.find((t) => t.role === 'rhythm' && t.state !== 'dropped' && t.serves === fed && t.does?.some((e) => e.kind === 'moves' && e.thing === fed));
@@ -591,7 +590,7 @@ class Filing {
   private often(x: Deed, t: Thing | undefined, plan: Happening | undefined): void {
     const w = x.when, day = w.day ?? plan?.when.day, at = w.at ?? (plan?.when.start?.slice(11) as Clock | undefined), minutes = t?.minutes ?? plan?.when.minutes, who = t?.about ?? plan?.about;
     const rule = this.rule({ ...x, when: { ...w, ...(day ? { day } : {}), ...(at ? { at } : {}) } });
-    this.put(this.thing('rhythm', x.what ? upper(x.what) : t?.name ?? plan?.text ?? '', { ...(t?.parent ? { parent: t.parent } : {}), ...(who ? { about: who } : {}), ...(t?.does ? { does: t.does } : {}), give: t ? 'move' : 'fixed', rule: { ...rule, ...(at && minutes ? { minutes } : {}) } as Rule }));
+    this.put(this.thing('rhythm', x.what ? upper(x.what) : t?.name ?? plan?.text ?? '', { ...(t?.parent ? { parent: t.parent } : {}), ...(t?.tagWords ? { tagWords: t.tagWords } : {}), ...(who ? { about: who } : {}), ...(t?.does ? { does: t.does } : {}), give: t ? 'move' : 'fixed', rule: { ...rule, ...(at && minutes ? { minutes } : {}) } as Rule }));
     for (const r of [t, plan]) if (r) this.gone.push({ id: r.id, gone: true });
   }
   /** "No, it was Arjun": the record is about him, his name stands where the other stood, and what was owed is his line. The other person keeps nothing of it. */
@@ -627,7 +626,7 @@ class Filing {
   private correct(x: Deed): void {
     const { c } = this, id = x.id, rec = id ? this.d.get(id) : undefined; if (!id || !rec) return; if (onlyWhose(x) && isDose(c.s, rec)) return; 
     // "That was not a note, it is a task."
-    if (x.as && x.as !== 'part') { if (!isThing(rec) || !['task', 'note'].includes(rec.role)) this.stayed = true; else if (rec.role === x.as) this.same = true; else this.change([x.as === 'note' ? { ...rec, role: 'note', text: rec.text ?? rec.name, ...(rec.parent === 'personal' || rec.parent === 'work' ? { parent: undefined } : {}) } : { ...rec, role: 'task', parent: rec.parent ?? this.parent(rec.name) }]); return; }
+    if (x.as && x.as !== 'part') { if (!isThing(rec) || !['task', 'note'].includes(rec.role)) this.stayed = true; else if (rec.role === x.as) this.same = true; else this.change([x.as === 'note' ? { ...rec, role: 'note', text: rec.text ?? rec.name } : { ...rec, role: 'task', ...(rec.parent || rec.tagWords ? {} : this.under(rec.name)) }]); return; }
     if (x.on) { if (!this.toPlan(rec, x.on.id, x.as === 'part')) { this.stayed = true; return; } if (!x.money && !x.when.day && !x.when.at) return; const { on: _, ...more } = x; this.correct({ ...more, what: '' }); return; }
     const w = x.when, r = x.who ? this.others(rec, x.who) : rec;
     if (!x.who && isThing(r) && x.what && !isDose(c.s, r) && !x.money && !w.day && !w.at && !x.repeat && [r.name, r.text ?? ''].some((s) => fold(s.trim()) === fold(x.what!.trim()))) { this.same = true; return; }

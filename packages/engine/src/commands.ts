@@ -117,7 +117,7 @@ export function withAmount(es: Effect[], n: number): Effect[] | undefined {
 const FIELDS: Record<string, (v: unknown, c: Ctx) => boolean> = {
   name: (v) => typeof v === 'string' && !!v.trim(), text: (v) => typeof v === 'string', minutes: (v) => Number.isInteger(v) && (v as number) > 0 && (v as number) <= 1440,
   due: (v) => v === null || (!!v && typeof v === 'object' && isDay((v as { day?: unknown }).day)), day: isDay, amount: (v) => Number.isInteger(v) && (v as number) > 0,
-  parent: (v, c) => v === null || (typeof v === 'string' && ['side', 'goal', 'project'].includes(c.s.find(v)?.role ?? '')), into: (v, c) => typeof v === 'string' && (c.s.find(v)?.line?.kind === 'spend' || v === 'gift' || v === 'shopping'), givesWay: (v) => v === true,
+  parent: (v, c) => v === null || (typeof v === 'string' && ['goal', 'project'].includes(c.s.find(v)?.role ?? '')), into: (v, c) => typeof v === 'string' && (c.s.find(v)?.line?.kind === 'spend' || v === 'gift' || v === 'shopping'), givesWay: (v) => v === true,
 };
 /** This fund gives way from now on, and no other one in its currency. Empty: it is no fund that could, or it does already. */
 export function marked(c: Ctx, id: Id): Thing[] {
@@ -190,7 +190,7 @@ function wordsBehind(c: Ctx, ids: Id[], by?: Id): { itself: Id[]; left: Happenin
 const madeElse = (c: Ctx, h: Happening, but: Set<Id>, changed: Iterable<Id> = []): Rec[] => [...new Set([...c.s.witnessedBy(h.id).map((r) => r.id), ...changed])].filter((id) => id !== h.id && !but.has(id)).flatMap((id) => c.s.get(id) ?? []);
 /** Said after a forgetting when the sentence behind it still stands: first what else it made, because that stays also when it goes, and then the offer. */
 export function stillSaid(c: Ctx, left: Happening[]): { text: string; label: string; ids: Id[]; of: Id[] } | undefined {
-  if (!left.length) return undefined; const on = left[0].when.day, day = on < addDays(c.today, -1) && on > addDays(c.today, -7) ? weekday(on) : spoken(c.f, on, c.today), ids = left.map((h) => h.id), made = left.flatMap((h) => madeElse(c, h, new Set(ids))), names = [...new Set(made.flatMap((r) => ('role' in r ? r.role === 'side' ? [] : [r.name] : [nameOf(c.s, r)])).filter(Boolean))];
+  if (!left.length) return undefined; const on = left[0].when.day, day = on < addDays(c.today, -1) && on > addDays(c.today, -7) ? weekday(on) : spoken(c.f, on, c.today), ids = left.map((h) => h.id), made = left.flatMap((h) => madeElse(c, h, new Set(ids))), names = [...new Set(made.flatMap((r) => ['role' in r ? r.name : nameOf(c.s, r)]).filter(Boolean))];
   return { ...L.stillSaid(left.length, /^(today|yesterday)$/.test(day) ? day : `on ${day}`, names), ids, of: [...new Set([...ids, ...made.map((r) => r.id)])] };
 }
 export const goesWith = (c: Ctx, id: Id): Id[] => {
@@ -221,11 +221,11 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open'
     case 'undo': { const undone = c.s.numberOf(cmd.change); const all = ago(c, undone) ? [] : together(c, undone); if (!all.length || all.some((x) => ago(c, x))) return { ok: false, line: L.tooOld };
       const names = new Map<Id, string>(), ids = [...c.s.history].flatMap(([k, x]) => (all.some((u) => k === u || k.startsWith(`${u}|`)) ? x.ops.map((o) => o.id) : []));
       /** Looked at before and after: what it had made is gone afterwards, and what it had removed is there only then. The sentence itself is not what it did, and a task and its hour are one. */
-      const look = () => { for (const id of ids) { const r = c.s.get(id), [name] = r && !('act' in r && r.act === 'said') && !('role' in r && r.role === 'side') ? named(c, [id]) : []; const of = r && 'act' in r ? r.thing ?? id : id; if (name && !names.has(of)) names.set(of, name); } };
+      const look = () => { for (const id of ids) { const r = c.s.get(id), [name] = r && !('act' in r && r.act === 'said') ? named(c, [id]) : []; const of = r && 'act' in r ? r.thing ?? id : id; if (name && !names.has(of)) names.set(of, name); } };
       look(); const away = madeAnew(c, ids);
       const left0 = all.map((x) => asLeft(c, x)), took = all.map((x) => c.s.undo(x, c.w.me)), [{ change }] = took; for (const [i, x] of all.entries()) { putBack(c, x, took.map((t) => t.change)); asItWas(c, x, left0[i]); stillReplaced(c, x); } const kept = took.flatMap((x, i) => partsBack(c, all[i], x.kept)), stays = new Set(kept.map((o) => o.id)), back = ids.some((id) => !stays.has(id));
       // The account and the side that came with a lunch nobody spoke of. Another device made them too and needs them, so they stay, and nobody has changed them (proposal 049).
-      const beside = (id: Id) => { const r = c.s.get(id); return back && !!r && 'role' in r && (r.role === 'line' || r.role === 'side') && all.some((u) => c.s.history.get(u)?.ops.some((o) => o.id === id && o.f === 'role' && o.was === undefined)); }; let left = named(c, kept.map((o) => o.id).filter((id) => !beside(id))); bothParts(c); bothSaid(c); look();
+      const beside = (id: Id) => { const r = c.s.get(id); return back && !!r && 'role' in r && r.role === 'line' && all.some((u) => c.s.history.get(u)?.ops.some((o) => o.id === id && o.f === 'role' && o.was === undefined)); }; let left = named(c, kept.map((o) => o.id).filter((id) => !beside(id))); bothParts(c); bothSaid(c); look();
       // What two devices marked is put together only now, so only now it is known whether the tablet stands as they meant it.
       const mark = meant(c, change.at), dose = mark ? named(c, mark.of) : []; if (mark) left = [...left.filter((n) => !dose.includes(n)), ...mark.not ? dose.slice(0, 1) : []];
       // The other device told the same dose, so it still stands, and the person hears so.

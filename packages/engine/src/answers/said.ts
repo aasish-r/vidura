@@ -45,7 +45,7 @@ function becameText(c: Ctx, h: Happening): string {
 export function folded(rs: Rec[]): Rec[] {
   // The first reading of a line that it made itself: "Weight, 72 kg" is one thing.
   const read = new Set(rs.flatMap((r) => !isThing(r) && !r.gone && r.state === 'done' ? r.effects.filter((e) => e.kind === 'reads').map((e) => e.thing) : [])), begun = (r: Rec) => isThing(r) && r.role === 'line' && read.has(r.id);
-  const there = new Set(rs.flatMap((r) => r.gone ? [] : [r.id])), dose = new Set(rs.flatMap((r) => isThing(r) && r.role === 'rhythm' && r.serves ? [r.serves] : [])), own = (r: Rec) => isThing(r) && (r.role === 'side' || r.role === 'place');
+  const there = new Set(rs.flatMap((r) => r.gone ? [] : [r.id])), dose = new Set(rs.flatMap((r) => isThing(r) && r.role === 'rhythm' && r.serves ? [r.serves] : [])), own = (r: Rec) => isThing(r) && r.role === 'place';
   return rs.filter((r) => !own(r) && !(isThing(r) ? dose.has(r.id) || begun(r) || (r.role === 'line' && !!r.parent && there.has(r.parent)) : !!r.thing && there.has(r.thing) && r.state === 'planned'));
 }
 const madeBy = (c: Ctx, id: Id): Rec[] => folded(made(c, id));

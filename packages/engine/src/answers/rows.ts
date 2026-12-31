@@ -1,5 +1,5 @@
 // How a record looks as a row, wherever it is listed.
-import { addDays, unanswered, type Day, dayNo, doseName, type Happening, instant, isDose, isMoney, isThing, type Rec, type Rule, sideOf, span, type Store, type Thing, wall, wallAt, goesBy, livedOn } from '@vidura/core';
+import { addDays, unanswered, type Day, dayNo, doseName, type Happening, instant, isDose, isMoney, isThing, type Rec, type Rule, isWork, span, type Store, type Thing, wall, wallAt, goesBy, livedOn } from '@vidura/core';
 import type { Go, Row, Strip } from '../api.ts';
 import { weekday, tonight } from '../format.ts';
 import { ofAButton } from '@vidura/assistant/typed';
@@ -141,7 +141,7 @@ export function strip(c: Ctx, day: string): Strip {
   for (const h of c.s.between(addDays(day, -1), addDays(day, 1))) {
     if (h.act !== 'do' || h.state === 'skipped' || unanswered(h)) continue; const t = c.s.find(h.thing);
     if (goesBy(t?.serves, 'sleep') || h.effects.some((e) => goesBy(e.thing, 'sleep'))) paint(h, 3);
-    else if (t?.give === 'hold' || sideOf(c.s, t) === 'work' || h.effects.some((e) => goesBy(e.thing, 'worktime'))) paint(h, 2); else if (!t?.serves) paint(h, 1);
+    else if (isWork(t) || h.effects.some((e) => goesBy(e.thing, 'worktime'))) paint(h, 2); else if (!t?.serves) paint(h, 1);
   }
   const kinds = ['free', 'own', 'work', 'sleep'] as const, parts: Strip['parts'] = []; let start = 0;
   for (let i = 1; i <= n; i++) if (i === n || bar[i] !== bar[start]) { parts.push({ kind: kinds[bar[start]], share: (i - start) / n }); start = i; }

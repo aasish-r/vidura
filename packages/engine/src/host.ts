@@ -4,6 +4,7 @@ import { settled, VERSIONS } from './apart.ts';
 import { focusesOf, focusHere } from './focus-now.ts';
 import { ASIDE, waiting } from './answers/bell.ts';
 import { besideOf } from './beside.ts';
+import { allTags, tagsApart } from './both-tags.ts';
 import { calmly } from './calm.ts';
 import { comes, mustCome, viewOf } from './answers/index.ts';
 import { labsCome, labsLack, onLabs } from './answers/lab-here.ts';
@@ -638,6 +639,7 @@ export function createEngine(given: Options): Host {
     if (over || adrift) return; const busyHere = (id: Id) => reads?.busy(id) ?? false;
     for (let i = 0; i < 3 && uneven(ctx(), busyHere).length; i++) { const n = life.store.log.size; try { change(() => { even(ctx(), busyHere); }); } catch (e) { mistake(e); return; } if (life.store.log.size === n) break; }
     if (lostParts(ctx()).length) try { change(() => { bothParts(ctx()); }); } catch (e) { mistake(e); }
+    if (tagsApart(ctx()).length) try { change(() => { allTags(ctx()); }); } catch (e) { mistake(e); }
     const c = bare(); 
     // What was said on both, last: the parts of each are put together before two are compared. `bare`: this looks after every sentence, and needs nothing that only a page needs.
     if (saidOnBoth(c)) try { change(() => { bothSaid(bare()); }); } catch (e) { mistake(e); }

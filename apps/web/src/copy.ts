@@ -4,7 +4,7 @@
 import type { PlaceName, Word } from './routes.ts';
 
 export const WORDS: Record<Word, string> = { day: 'Day', tasks: 'Tasks', track: 'Track', notes: 'Notes' };
-export const SIDES = { work: 'Work', personal: 'Personal', shared: 'Shared' } as const;
+export const SHARED = 'Shared';
 
 export const PAGES = { goals: 'Goals', money: 'Money', body: 'Body', time: 'Time' } as const;
 

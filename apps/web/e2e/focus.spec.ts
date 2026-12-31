@@ -8,7 +8,7 @@ test.use({ timezoneId: 'Asia/Kolkata', serviceWorkers: 'block' });
 test.afterEach(({ page }) => page.unrouteAll({ behavior: 'wait' }));
 
 /** From an empty app to a focus: a task, its page, one tap. */
-const start = async (page: Page) => { await say(page, 'Finish the Meridian deck by Friday'); await page.goto('/#/tasks/personal'); await page.getByRole('main').getByRole('link', { name: /Meridian deck/ }).or(page.getByRole('main').getByRole('button', { name: /^Finish the Meridian deck/ })).first().click(); await page.getByRole('button', { name: 'Start focus' }).click(); };
+const start = async (page: Page) => { await say(page, 'Finish the Meridian deck by Friday'); await page.goto('/#/tasks'); await page.getByRole('main').getByRole('link', { name: /Meridian deck/ }).or(page.getByRole('main').getByRole('button', { name: /^Finish the Meridian deck/ })).first().click(); await page.getByRole('button', { name: 'Start focus' }).click(); };
 test('from the page of a task it stands on top of the day, and is over with one tap', async ({ page }, info) => {
   const set = await playedClock(page, '2026-12-22T10:00'); await page.goto('/'); await start(page); const card = page.locator('.focus-card'), line = page.locator('.day-line');
   await expect(card.getByRole('heading', { name: 'Finish the Meridian deck' })).toBeVisible(); await expect(card).toContainText('Since 10:00.'); await expect(card.locator('.bar')).toHaveCount(0); await expect(line).toContainText('You are on finishing the Meridian deck since 10:00.');

@@ -1,5 +1,5 @@
 // The last seven days, each as a strip of its hours (#185), with the gaps left as gaps. What was seen, what was told, what is only usual, and what nobody knows are four different things, and the sentence never counts the usual as known.
-import { addDays, type Day, goesBy, giveOf, type Happening, instant, isNight, sideOf, span, wall } from '@vidura/core';
+import { addDays, type Day, goesBy, giveOf, type Happening, instant, isNight, span, wall } from '@vidura/core';
 import type { Gap, WeekDays, WeekKind } from '../views/track.ts';
 import type { Ctx } from '../views/types.ts';
 import { isApp, READING, SITES_READ, wordOf } from '../apps.ts';
@@ -19,7 +19,7 @@ function strips(c: Ctx, from: Day, until: Day): Strip[] {
     if (h.act !== 'do' || (h.state !== 'done' && !over(h))) return undefined; const k = kindOf(h); if (!k) return undefined;
     if (goesBy(k, 'sleep')) return 'sleep'; if (h.via === 'measured') return goesBy(k, 'exercise') || k === 'exercise' ? 'exercise' : goesBy(k, 'screen') ? undefined : 'told'; return 'told';
   };
-  const near = c.s.between(addDays(from, -7), addDays(until, 2)).map((h) => ({ h, kind: kind(h) })), usual = near.filter(({ h }) => h.act === 'do' && h.state !== 'skipped' && h.state !== 'done' && giveOf(c.s, h) === 'hold' && sideOf(c.s, c.s.find(h.thing)) !== 'personal');
+  const near = c.s.between(addDays(from, -7), addDays(until, 2)).map((h) => ({ h, kind: kind(h) })), usual = near.filter(({ h }) => h.act === 'do' && h.state !== 'skipped' && h.state !== 'done' && giveOf(c.s, h) === 'hold');
   for (let d = from; d <= until; d = addDays(d, 1)) {
     const a = instant(wall(d, '00:00'), c.w.zone), b = instant(wall(addDays(d, 1), '00:00'), c.w.zone), is = new Uint8Array(b - a), paint = (k: WeekKind, x: [number, number] | undefined) => { const n = ORDER.indexOf(k) + 1; if (x) for (let t = Math.max(x[0], a); t < Math.min(x[1], b); t++) if (!is[t - a] || is[t - a] > n) is[t - a] = n; };
     for (const { h, kind: k } of near) if (k && h.when.start) paint(k, span(h.when, c.w.zone) as [number, number] | undefined); for (const { h } of usual) if (h.when.start) paint('usual', span(h.when, c.w.zone) as [number, number] | undefined);

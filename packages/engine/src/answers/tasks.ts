@@ -1,19 +1,21 @@
-import { addDays, dayNo, type Day, doseName, type Happening, isDose, isMoney, isTask, limitsOf, sameDose, sideOf, type Source, tasks as sides, type Thing, thread, livedOn, planOf } from '@vidura/core';
+import { addDays, dayNo, type Day, doseName, type Happening, isDose, isMoney, isTask, limitsOf, isWork, sameDose, type Source, tagKey, type Thing, WORK, thread, livedOn, planOf } from '@vidura/core';
 import type { Row } from '../api.ts';
 import type { TaskViews } from '../views/tasks.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { paidOn } from './paid.ts';
-import { canTag, tagsOf } from './tags.ts';
+import { canTag, tagShelves, tagsOf } from './tags.ts';
 import { spoken, upper, weekday } from '../format.ts';
 import { stillTested } from '../tested.ts';
 import { L, to } from '../lines.ts';
 import { F, focusHere } from '../focus-now.ts';
 import { dueDose, earlyDose, ends, goTo, inSentence, isDone, nextDay, nextDose, planned, ruleText, taskRow, turnNow, outsider } from './rows.ts';
 
+/** So many tags beside All and Work: more would be a list to read, and the others are found by the search. */
+const TAGS_SHOWN = 6;
 const own = (c: Ctx, t: Thing) => t.holder === undefined || t.holder === c.w.me;
 /** How many of these were open at the end of that day. Unknown if any of them never said when it was made. */
-function pileOn(c: Ctx, side: string, day: Day): number | undefined {
-  const all = c.s.things().filter((t) => (t.role === 'task' || (t.role === 'rhythm' && t.holder !== undefined)) && sideOf(c.s, t) === side && own(c, t));
+function pileOn(c: Ctx, under: (t: Thing) => boolean, day: Day): number | undefined {
+  const all = c.s.things().filter((t) => (t.role === 'task' || (t.role === 'rhythm' && t.holder !== undefined)) && under(t) && own(c, t));
   if (all.some((t) => !t.made || (!isTask(t) && !t.closed))) return undefined;
   // Nothing that was written down is as old as that: then nobody knows how many there were, and it was not none.
   if (![...c.s.things()].some((t) => !!t.made && t.by !== 'vidura' && livedOn(c.w, t.made) <= day)) return undefined;
@@ -26,15 +28,20 @@ const endClock = (at: string, n: number): string => { const m = (+at.slice(0, 2)
 export const inOrder = (c: Ctx, ts: Thing[]): Thing[] => { const key = (t: Thing) => `${t.rule ? '9' : '1'}|${nextDay(c, t)?.when.day ?? '9'}|${t.due?.day ?? '9'}|${t.made ?? '9'}|${t.id}`; return [...ts].sort((a, b) => (key(a) < key(b) ? -1 : 1)); };
 
 export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
-  tasks(c, { side }) {
-    const all = sides(c.s, c.w.me), mine = all[side], shown = c.s.things().filter((t) => isTask(t) && sideOf(c.s, t) === side), a = to(c.address);
+  tasks(c, { filter, byTag }) {
+    const all = [...c.s.things()].filter(isTask), a = to(c.address), key = (w: string) => `tag:${tagKey(w)}`, work = key(WORK), tags = new Map<string, { name: string; n: number }>([[work, { name: WORK, n: 0 }]]);
+    for (const t of all) if (own(c, t)) for (const { key: k, name } of tagShelves(c, t)) if (k.startsWith('tag:')) { const x = tags.get(k); if (x) x.n++; else tags.set(k, { name, n: 1 }); }
+    // An address may name a tag that is gone. Until the owner has seen the page by tags, `byTag` is off: then it shows what is work and what is not.
+    const at = filter === work || (byTag && tags.has(filter ?? '')) ? filter! : '', under = (t: Thing) => (at === work ? isWork(t) : at ? tagShelves(c, t).some((x) => x.key === at) : byTag ? true : !isWork(t)), shown = all.filter(under), mine = shown.filter((t) => own(c, t));
+    const [first, ...rest] = [...tags].map(([k, x]) => ({ key: k, name: x.name, count: x.n }));
     const groups = new Map<string, Thing[]>();
     for (const t of shown) { const key = planOf(c.s, t)?.id ?? ''; groups.set(key, [...groups.get(key) ?? [], t]); }
     const loose = groups.get(''); groups.delete('');
     const today = mine.filter((t) => t.due?.day === c.today || nextDay(c, t)?.when.day === c.today).map((t) => inSentence(t.name, 'the'));
     return {
-      counts: { work: all.work.length, personal: all.personal.length },
-      line: !shown.length ? L.sideEmpty : side === 'work' ? L.atWork(mine.length, today, a) : L.pile(mine.length, pileOn(c, side, addDays(c.today, -30)), a),
+      filters: byTag ? [{ key: '', name: L.all, count: all.filter((t) => own(c, t)).length }, first, ...rest.sort((x, y) => y.count - x.count || (x.name < y.name ? -1 : 1)).slice(0, TAGS_SHOWN)] : [first, { key: '', name: L.notWork, count: all.filter((t) => own(c, t) && !isWork(t)).length }],
+      at,
+      line: !shown.length ? L.noneHere : at === work ? L.atWork(mine.length, today, a) : at ? L.underTag(mine.length, tags.get(at)!.name, today, a) : L.pile(mine.length, pileOn(c, under, addDays(c.today, -30)), a),
       groups: [
         ...[...groups].sort(([x], [y]) => (age(c, x) < age(c, y) ? -1 : 1)).map(([id, ts]) => { const p = c.s.find(id)!; return { id, name: p.name, kind: p.role, go: goTo(c, p)!, rows: inOrder(c, ts).map((t) => taskRow(c, t)) }; }),
         ...(loose ? [{ id: 'on-their-own', name: 'On their own', kind: c.f.count(loose.length, 'task', 'tasks'), rows: inOrder(c, loose).map((t) => taskRow(c, t)) }] : []),
@@ -59,7 +66,7 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
       ...(t.minutes && !t.guessed?.includes('minutes') ? [{ label: 'Takes', value: planned(c, t.minutes), field: 'minutes', raw: t.minutes }] : []),
       ...(paid ? [{ label: 'Spent', value: paid.sum }] : []),
       ...(t.text ? [/^for /i.test(t.text) ? { label: 'For', value: upper(t.text.slice(4)), field: 'text', raw: t.text } : { label: 'About', value: t.text, field: 'text', raw: t.text }] : []),
-      ...(parent && parent.role !== 'side' ? [{ label: 'Part of', value: parent.name, field: 'parent', raw: parent.id }] : []),
+      ...(parent ? [{ label: 'Part of', value: parent.name, field: 'parent', raw: parent.id }] : []),
       ...(done && !t.rule ? [{ label: 'Done', value: upper(spoken(c.f, t.closed ? livedOn(c.w, t.closed) : c.today, c.today)) }] : []),
     ];
     const l = t.give === 'hold' ? limitsOf(c.s) : undefined; if (l) facts.push({ label: L.limits.day, value: L.limits.hours(l.day) }, { label: L.limits.extra, value: L.limits.hours(l.extra) });

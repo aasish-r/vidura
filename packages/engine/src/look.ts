@@ -16,7 +16,7 @@ function kindOf(r: Rec): Hit['from'] | undefined {
   if (r.gone || r.sealed) return undefined;
   if (!isThing(r)) return r.act === 'said' ? (r.text?.trim().endsWith('?') ? undefined : 'said') : r.act === 'reading' || r.act === 'answer' ? undefined : r.text ? 'record' : undefined;
   if (r.role === 'known' && r.state === 'dropped') return undefined;            // replaced or taken back: history, and never used
-  return r.role === 'note' ? 'note' : r.role === 'known' ? 'known' : ['question', 'service', 'side', 'card'].includes(r.role) ? undefined : 'record';
+  return r.role === 'note' ? 'note' : r.role === 'known' ? 'known' : ['question', 'service', 'card'].includes(r.role) ? undefined : 'record';
 }
 export const hit = (c: Ctx, r: Rec): Hit | undefined => { if (!isThing(r) && unanswered(r)) return undefined; const from = kindOf(r), text = from && searchable(r); if (!text) return undefined; const day = dayOf(c, r); return { r, at: day, day, from, text, fold: fold(text), score: 0 }; };
 

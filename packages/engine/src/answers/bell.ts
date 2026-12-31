@@ -1,4 +1,4 @@
-import { addDays, type Future, instant, isDose, isThing, noDay, type Rec, sideOf, type Thing, tooNew, weigh, livedOn } from '@vidura/core';
+import { addDays, type Future, instant, isDose, isThing, noDay, type Rec, isWork, type Thing, tooNew, weigh, livedOn } from '@vidura/core';
 import { isRepeat } from '../bank.ts';
 import { count } from '@vidura/assistant/lines';
 import type { TaskViews } from '../views/tasks.ts';
@@ -87,5 +87,5 @@ export const bellViews: Pick<Impl<TaskViews>, 'bell'> = {
 /** A task the week had no room for, at the hour its key names. The key is the hour itself, so what is chosen is what was drawn even if life has moved since. */
 export function waysToPlace(c: Ctx, t: Thing, key: string): Future | undefined {
   const at = /^at:(\d{4}-\d\d-\d\dT\d\d:\d\d)$/.exec(key)?.[1]; if (!at || t.role !== 'task' || !t.minutes || instant(at, c.w.zone) <= c.w.now) return undefined;
-  return weigh(c.w, { label: at, add: [{ name: t.name, when: { day: at.slice(0, 10), start: at, minutes: t.minutes }, ...(sideOf(c.s, t) === 'work' ? { into: t.id } : {}) }] });
+  return weigh(c.w, { label: at, add: [{ name: t.name, when: { day: at.slice(0, 10), start: at, minutes: t.minutes }, ...(isWork(t) ? { into: t.id } : {}) }] });
 }

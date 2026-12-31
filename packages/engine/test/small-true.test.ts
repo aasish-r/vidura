@@ -17,5 +17,5 @@ test('nothing is waiting: at noon it is the rest of the day that is free, in the
   }
 });
 test('nothing is set beside a month ago before there was one, and then it is', async () => {
-  const { e, say, to } = life('2026-12-01T10:00'); await say('Remind me to call the bank', { do: 'task', what: 'Call the bank' }); to('2026-12-03T10:00'); assert.doesNotMatch((await e.once('tasks', { side: 'personal' })).line ?? '', /month/); to('2027-01-05T10:00'); await say('Remind me to call Asha', { do: 'task', what: 'Call Asha' }); assert.match((await e.once('tasks', { side: 'personal' })).line!, /One more than a month ago/);
+  const { e, say, to } = life('2026-12-01T10:00'); await say('Remind me to call the bank', { do: 'task', what: 'Call the bank' }); to('2026-12-03T10:00'); assert.doesNotMatch((await e.once('tasks', {})).line ?? '', /month/); to('2027-01-05T10:00'); await say('Remind me to call Asha', { do: 'task', what: 'Call Asha' }); assert.match((await e.once('tasks', {})).line!, /One more than a month ago/);
 });

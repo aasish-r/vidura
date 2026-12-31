@@ -32,7 +32,7 @@ async function pair(): Promise<{ a: Dev; b: Dev; meet(): Promise<void>; t: { tim
   await a.d.e.run({ do: 'connect', source: 'model', on: true }); await meet(); return { a: a.d, b: b.d, meet, t };
 }
 type Pair = Awaited<ReturnType<typeof pair>>;
-const made = (d: Dev, id = 'one') => d.e.store.witnessedBy(id).filter((r) => r.id !== id && !r.gone && !(isThing(r) && r.role === 'side')), kinds = (d: Dev, id?: string) => made(d, id).map((r) => (isThing(r) ? r.role : r.act)).sort();
+const made = (d: Dev, id = 'one') => d.e.store.witnessedBy(id).filter((r) => r.id !== id && !r.gone), kinds = (d: Dev, id?: string) => made(d, id).map((r) => (isThing(r) ? r.role : r.act)).sort();
 const paid = (d: Dev, id?: string) => made(d, id).flatMap((r) => (isThing(r) ? [] : [r.effects.reduce((n, e) => (e.kind === 'moves' && e.n! > 0 ? n + e.n! : n), 0) / 100])).filter((n) => n > 0).sort((x, y) => x - y);
 /** When it rings for the medicines, every day of a week. */
 const rings = (d: Dev) => { const c = d.e.ctx(), days = Array.from({ length: 7 }, (_, i) => new Date(Date.UTC(2026, 11, 18 + i)).toISOString().slice(0, 10)); return days.map((x) => d.e.store.between(x, x).filter((h) => h.slot && h.state === 'planned' && h.when.start && h.effects.some((e) => e.unit === 'dose') && c).map((h) => h.when.start!.slice(11)).sort().join()); };

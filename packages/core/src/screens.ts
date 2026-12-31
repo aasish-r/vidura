@@ -3,8 +3,8 @@ import { isMoney } from './currency.ts';
 import { isThing, type Day, type Happening, type Id, type Thing, type Wall } from './schema.ts';
 import { goesBy, type Store } from './store.ts';
 import { isDose } from './dose.ts';
-import { taggedAs } from './tags.ts';
-import { giveOf, opens, sideOf, unanswered, upwards, weigh, without, type Future, type World } from './futures.ts';
+import { isWork, taggedAs } from './tags.ts';
+import { giveOf, opens, unanswered, upwards, weigh, without, type Future, type World } from './futures.ts';
 import { balance, history } from './lines.ts';
 import { search, why, type Block, type Item } from './plan.ts';
 import { addDays, dayNo, dayOf, instant, nightOf, offset, span, wall, wallAt } from './time.ts';
@@ -53,20 +53,15 @@ export function today(w: World): Day {
 /** The day on which something was done, as it was lived. This is the one place that turns a moment gone by into a day: its calendar day is one ahead between midnight and four. */
 export const livedOn = (w: World, at: Day | Wall): Day => nightOf(at) === at.slice(0, 10) ? at.slice(0, 10) : today({ ...w, now: instant(at, w.zone) });
 
-/** Tasks, TasksWork, TasksShared, WebTasks. A repeating chore is a task when someone holds it. */
+/** A repeating chore is a task when someone holds it. */
 export const isTask = (t: Thing) => t.state !== 'done' && t.state !== 'dropped' && (t.role === 'task' || t.role === 'rhythm' && t.holder !== undefined);
-export function tasks(s: Store, me: Id) {
-  const all = s.things().filter(isTask), own = (t: Thing) => t.holder === undefined || t.holder === me, on = (side: Id) => all.filter((t) => sideOf(s, t) === side);
-  const groups = (list: Thing[]) => { const g = new Map<Id, Thing[]>(); for (const t of list) { const up = s.find(t.parent), p = up && ['goal', 'project'].includes(up.role) ? up.id : 'on their own'; (g.get(p) ?? g.set(p, []).get(p)!).push(t); } return g; };
-  return { work: on('work').filter(own), personal: on('personal').filter(own), shared: all.filter((t) => t.with), groups: groups(on('personal')), byAudience: Map.groupBy(all.filter((t) => t.with), (t) => t.with!), mine: all.filter((t) => t.with && t.holder === me), nobody: all.filter((t) => t.holder === null) };
-}
 /** Open tasks of mine with no day at all. A day is a planned happening, so "no day" is the absence of one. */
-export const noDay = (s: Store, me: Id, from: Day): Thing[] => s.things('task').filter((t) => isTask(t) && sideOf(s, t) && (t.holder === undefined || t.holder === me) && !s.touching(t.id).some((h) => h.thing === t.id && h.act === 'do' && h.state === 'planned' && h.when.day >= from));
+export const noDay = (s: Store, me: Id, from: Day): Thing[] => s.things('task').filter((t) => isTask(t) && (t.holder === undefined || t.holder === me) && !s.touching(t.id).some((h) => h.thing === t.id && h.act === 'do' && h.state === 'planned' && h.when.day >= from));
 
 /** WhatNow. The gap until the next fixed hour, and what can be done in it at this hour. */
 export function whatNow(w: World) {
   const d = today(w), next = Math.min(...day(w, d).below.filter((h) => giveOf(w.s, h) !== 'hold' && !unanswered(h)).map((h) => span(h.when, w.zone)![0]).filter((t) => t > w.now)), can: Thing[] = [], shut: Thing[] = []; let gap = next - w.now;
-  const open = w.s.things().filter((t) => isTask(t) && t.role === 'task' && t.minutes && sideOf(w.s, t) === 'personal' && (t.holder === undefined || t.holder === w.me)).sort((a, b) => (a.due?.day ?? '9').localeCompare(b.due?.day ?? '9') || a.minutes! - b.minutes!);
+  const open = w.s.things().filter((t) => isTask(t) && t.role === 'task' && t.minutes && !isWork(t) && (t.holder === undefined || t.holder === w.me)).sort((a, b) => (a.due?.day ?? '9').localeCompare(b.due?.day ?? '9') || a.minutes! - b.minutes!);
   for (const t of open) { if (!t.needs?.windows) { if (t.minutes! <= gap && can.length < 2 && t.due) { can.push(t); gap -= t.minutes!; } continue; } const now = opens(w, t, w.now, instant(wall(d, '23:59'), w.zone)).some(([a, b]) => a - w.now < 5 && b - a >= t.minutes!); if (now && can.length < 2 && t.minutes! <= gap) { can.push(t); gap -= t.minutes!; } else if (!now && !w.s.between(d, addDays(d, 60)).some((h) => h.thing === t.id)) shut.push(t); }
   return { can, shut, left: gap };
 }
@@ -80,7 +75,7 @@ export function planWeek(w: World, a: Day, b: Day): { does: Happening[]; placed:
   const holds = timed.filter((t) => giveOf(s, t.h) === 'hold'), busy: Block[] = timed.filter((t) => !holds.includes(t)).map((t) => ({ id: t.h.id, name: name(s, t.h), from: t.a, to: t.b }));
   const items: Item[] = want.map((t) => { const h = has.get(t.id), o = opens(w, t, from, h ? Math.min(end, instant(wall(h.when.day, '23:59'), w.zone)) : end);
     // Ten minutes at the desk is allowed; anything longer that is not work stays out of work hours.
-    return { id: t.id, name: t.name, minutes: t.minutes!, opens: t.minutes! <= 15 ? o : without(o, holds.filter((x) => sideOf(s, t) !== sideOf(s, s.find(x.h.thing)))).filter(([x]) => !h || x >= instant(wall(h.when.day, '00:00'), w.zone)), ...(t.needs?.energy ? { energy: t.needs.energy } : {}), ...(t.due ? { due: instant(wall(t.due.day, t.due.at ?? '23:59'), w.zone), keep: 9000 } : {}) }; });
+    return { id: t.id, name: t.name, minutes: t.minutes!, opens: t.minutes! <= 15 ? o : without(o, isWork(t) ? [] : holds).filter(([x]) => !h || x >= instant(wall(h.when.day, '00:00'), w.zone)), ...(t.needs?.energy ? { energy: t.needs.energy } : {}), ...(t.due ? { due: instant(wall(t.due.day, t.due.at ?? '23:59'), w.zone), keep: 9000 } : {}) }; });
   const job = { items, busy, now: w.now, zone: z, step: 15, perDay: 2 }, p = search(job), placed: { t: Thing; at: string; why: string[] }[] = [], out: { t: Thing; ways: Future[] }[] = [], does: Happening[] = [];
   for (const [i, t] of want.entries()) { const at = p.at.get(t.id) ?? null; if (at === null) continue; const start = wallAt(at, w.zone), h = has.get(t.id); placed.push({ t, at: start, why: why(items[i], at, job) });
     does.push({ ...(h ?? { id: `plan:${t.id}`, act: 'do', by: 'vidura', via: 'worked', thing: t.id, state: 'planned', effects: [], ...(t.with ? { with: t.with } : {}) }), when: { day: start.slice(0, 10), start, minutes: t.minutes! } }); }
@@ -89,7 +84,7 @@ export function planWeek(w: World, a: Day, b: Day): { does: Happening[]; placed:
     const best = (x: number, y: number): Future[] => { const at = opens(w, t, x, y).flatMap(([lo, hi]) => { const r: number[] = []; for (let k = Math.ceil(lo / 60) * 60 - (z % 60 + 60) % 60; k + t.minutes! <= hi; k += 60) if (k >= lo) r.push(k); return r; });
       let top: Future | undefined;                                            // the cheapest, and the earliest of equals: a place that costs nothing ends the search
       for (const k of at.slice(0, 40)) {
-        const start = wallAt(k, w.zone), f = weigh({ ...w, plus: does, horizon: Math.max(w.horizon ?? 14, dayNo(start.slice(0, 10)) - dayNo(today(w)) + 7) }, { label: start, add: [{ name: t.name, when: { day: start.slice(0, 10), start, minutes: t.minutes! }, ...(sideOf(s, t) === 'work' ? { into: t.id } : {}) }] });
+        const start = wallAt(k, w.zone), f = weigh({ ...w, plus: does, horizon: Math.max(w.horizon ?? 14, dayNo(start.slice(0, 10)) - dayNo(today(w)) + 7) }, { label: start, add: [{ name: t.name, when: { day: start.slice(0, 10), start, minutes: t.minutes! }, ...(isWork(t) ? { into: t.id } : {}) }] });
         if (f.fits && !f.costs.some((c) => 'id' in c && c.id?.startsWith('plan:')) && (!top || f.costs.length < top.costs.length)) top = f;
         if (top && !top.costs.length) break;
       }

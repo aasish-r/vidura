@@ -7,7 +7,11 @@ export const TAG_LONG = 40, TAGS_MOST = 12;
 export const asTag = (x: string): string => x.normalize('NFC').replace(/\s+/g, ' ').trim().replace(/^#+\s*/, '').slice(0, TAG_LONG).trim();
 export const tagKey = (x: string): string => asTag(x).toLowerCase();
 export const isPlan = (t: Thing | undefined): t is Thing => t?.role === 'goal' || t?.role === 'project';
+/** The one tag that is there from the start. The hours of work rest on it: only what has it is laid into them. Its word never changes (docs/decisions/233). */
+export const WORK = 'Work';
 export const taggedAs = (t: Thing, name: string): boolean => !!t.tagWords?.some((w) => tagKey(w) === tagKey(name));
+/** Is it work? The hours of work themselves are, and whatever has the tag. All the rest is the person's own. */
+export const isWork = (t: Thing | undefined): boolean => !!t && (t.give === 'hold' || taggedAs(t, WORK));
 /** The goals and projects a tag can stand for: one's own, and still going on. */
 export const plansOf = (s: Store): Thing[] => s.things().filter((t) => isPlan(t) && !t.with && !t.sealed && t.state !== 'done' && t.state !== 'dropped').sort((a, b) => (a.name + a.id < b.name + b.id ? -1 : 1));
 /** What a note or a task belongs to: what it hangs on, or else the first goal that one of its tags names. */

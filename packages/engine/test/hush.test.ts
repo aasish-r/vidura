@@ -72,7 +72,7 @@ test('once its page was left, what is said next is an ordinary sentence, also fr
 test('said on the open care page and read by the AI as something ordinary, it is done and stands in no list, and goes to no model with the next sentence', async () => {
   const sent: string[] = [], acts: Said[] = [{ do: 'words', what: 'x' }], e = life(undefined, { relay: async (job, input, ...more) => { sent.push(JSON.stringify(input)); return heard(acts)(job, input, ...more); } }); await e.run({ do: 'connect', source: 'model', on: true });
   acts[0] = { do: 'care' }; const t = await e.say('quillwort'); assert.equal(t.state, 'care'); acts[0] = { do: 'task', what: 'Ring Asha' }; const on = await e.say('ring Asha, sorrel', { to: 'turn', id: t.id }); assert.equal(on.state, 'done', on.line); await away(e, [t.id, on.id]); assert.deepEqual(shown(await drawn(e, [t.id, on.id])), []);
-  assert.ok(JSON.stringify(await e.once('tasks', { side: 'personal' } as never)).includes('Ring Asha')); sent.length = 0; acts[0] = { do: 'words', what: 'x' }; quiet(e); await e.say('and the shoes'); assert.ok(sent.length); assert.deepEqual(holds(sent), []); e.stop();
+  assert.ok(JSON.stringify(await e.once('tasks', {} as never)).includes('Ring Asha')); sent.length = 0; acts[0] = { do: 'words', what: 'x' }; quiet(e); await e.say('and the shoes'); assert.ok(sent.length); assert.deepEqual(holds(sent), []); e.stop();
 });
 test('it is kept, and it goes with "Forget everything"', async () => {
   const e = life(); await e.run({ do: 'connect', source: 'model', on: false }); const x = await bad(e); await away(e, x.all);
@@ -81,7 +81,7 @@ test('it is kept, and it goes with "Forget everything"', async () => {
 });
 test('made a task under the quiet line, it stands among the tasks, because they asked for that, and still not among what was said', async () => {
   const e = life(); await e.run({ do: 'connect', source: 'model', on: false }); const id = quiet(e); assert.ok((await e.run({ do: 'choose', turn: id, key: 'task' })).ok); await away(e, [id]);
-  assert.ok(holds(await e.once('tasks', { side: 'personal' } as never)).includes('loosestrife')); assert.deepEqual((await e.once('words', { day: '2026-12-17' })).rows, []); assert.equal((await e.once('said', { id })).said, ''); e.stop();
+  assert.ok(holds(await e.once('tasks', {} as never)).includes('loosestrife')); assert.deepEqual((await e.once('words', { day: '2026-12-17' })).rows, []); assert.equal((await e.once('said', { id })).said, ''); e.stop();
 });
 test('read later by a model as something ordinary, a sentence that had brought up the page still stands in no list', async () => {
   let there = false; const e = life(undefined, { relay: async (job, input) => (there ? heard([{ do: 'words', what: 'x' }])(job, input) : { ok: false, why: 'offline' }) }); await e.run({ do: 'connect', source: 'model', on: true });

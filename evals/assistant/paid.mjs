@@ -1,7 +1,9 @@
 // Runs the lines of paid.txt, for .github/workflows/paid.yml. Every machine looks at all lines and at their caps together before it runs its own: PART is the number of a line that plays the personas, or `rest` for all others. `node paid.mjs parts` says which there are, and runs nothing. A line is one of the runners and its options, and names what it may spend.
 import fs from 'node:fs'; import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { at } from './phone.mjs';
+
+/** Its own, and not the one of phone.mjs: the lines are looked at before any package is there. */
+const at = (f) => new URL(f, import.meta.url);
 
 const MOST = 10;                                 // dollars for one push, all lines together
 /** A line as the public log may show it. */

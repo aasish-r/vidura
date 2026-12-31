@@ -3768,3 +3768,9 @@
 {"key":"402e03ccd5798b57","job":"act","out":{"acts":[{"do":"event","what":"Kamau wedding","day":"2027-01-09"},{"do":"note","what":"Kamau wedding 9 Jan, 60k, half paid"}],"sure":false,"ask":"Is the half of 60k money you paid, or money paid to you?","options":["I paid 30k","I received 30k"]}}
 {"key":"62f0674038cb1166","job":"act","out":{"acts":[{"do":"log","what":"Sleeping till noon","day":"2026-12-28"}],"sure":true}}
 {"key":"2b4d36aceda6fb58","job":"act","out":{"acts":[{"do":"event","what":"Saturday with Marco","who":"Marco","day":"2027-01-02"}],"sure":true}}
+{"key":"36f95d90cf0a29a7","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Milk","shared":{"how":"put","with":"family","things":["Milk"]}}],"sure":true}}
+{"key":"6953fcdd7abc3bad","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Ask sister to get milk","who":"sister","shared":{"how":"ask","asks":"sister","things":["Milk"]}}],"sure":true}}
+{"key":"d8d3491a09c2a926","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Ask Kiran to get milk","who":"P2","shared":{"how":"ask","asks":"P2","things":["Milk"]}}],"sure":true}}
+{"key":"bbb1ea6d0118062a","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Ask Kiran to take the milk","who":"P2","shared":{"how":"ask","asks":"Kiran","things":["Milk"]}}],"sure":true}}
+{"key":"d24e99db5baf9bfe","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Milk","day":"2026-12-29"}],"sure":true}}
+{"key":"6c837d4e74c9865f","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Ask the doctor about the report"}],"sure":true}}

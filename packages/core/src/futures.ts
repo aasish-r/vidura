@@ -2,6 +2,7 @@
 // Nothing here is saved until the person chooses. Choosing is one change, so it is one undo.
 import type { Day, Effect, Happening, Id, Proposal, Thing, When } from './schema.ts';
 import { goesBy, type Store } from './store.ts';
+import { isWork } from './tags.ts';
 import { isDose, isDoseId } from './dose.ts';
 import { currencyOf } from './facts.ts';
 import { balance, fresh, path, standing, type Path } from './lines.ts';
@@ -59,10 +60,8 @@ export const unanswered = (h: Happening): boolean => h.via === 'read' && h.id.st
 /** Someone else's work on a shared task is not in my hours. */
 const mine = (s: Store, h: Happening, me: Id) => { if (unanswered(h)) return false; const t = thingOf(s, h); return !t?.with || t.holder === undefined || t.holder === me; };
 
-/** Work or Personal: the side a thing sits under. */
 /** Itself and what it stands under, each of them once. */
 export function* upwards(s: Store, t?: Thing): Generator<Thing> { const seen = new Set<Id>(); for (let q = t; q && !seen.has(q.id); q = s.find(q.parent)) { seen.add(q.id); yield q; } }
-export const sideOf = (s: Store, t?: Thing): Id | undefined => { for (const q of upwards(s, t)) if (q.role === 'side') return q.id; return undefined; };
 /** Cut the given stretches out of the open ones. */
 export const without = (open: [number, number][], cut: { a: number; b: number }[]): [number, number][] => cut.reduce((o, c) => o.flatMap(([a, b]) => c.b <= a || c.a >= b ? [[a, b] as [number, number]] : [[a, c.a], [c.b, b]].filter(([x, y]) => y > x) as [number, number][]), open);
 /** Where a thing may lie from `now` to the horizon: its own hours if it has any, else nine to nine; never in sleep, never late. */
@@ -115,7 +114,7 @@ export function weigh(w0: World, asked: Proposal): Future {
   // 2. Who is in the way. Fixed things are named, never moved. Soft edges shrink. Sleep is touched only because the person asked for this hour.
   const hit = (t: { a: number; b: number }) => put.filter((q) => q.a < t.b && q.b > t.a);
   const displaced: typeof timed = [], stay: Block[] = put.map((q) => ({ id: 'new', name: q.name, from: q.a, to: q.b }));
-  for (const t of holds) if (hit(t).length && !(p.add ?? []).every((x) => x.into && sideOf(s, s.find(x.into)) === sideOf(s, thingOf(s, t.h)))) { costs.push({ k: 'clash', id: t.h.id, name: nameOf(s, t.h) }); fits = false; }
+  for (const t of holds) if (hit(t).length && !(p.add ?? []).every((x) => x.into && isWork(s.find(x.into)))) { costs.push({ k: 'clash', id: t.h.id, name: nameOf(s, t.h) }); fits = false; }
   for (const t of timed) {
     const q = hit(t);
     if (!q.length && trip && ['move', 'skip'].includes(t.give) && timed.some((x) => isSleep(x.h) && x.a < t.b && x.b > t.a)) { displaced.push(t); continue; }   // the new clock put it in the night
@@ -139,7 +138,7 @@ export function weigh(w0: World, asked: Proposal): Future {
   const item = (t: (typeof timed)[number]): Item => { const th = thingOf(s, t.h), at = there(t.a);
     const hourly = th?.role === 'rhythm' || !!th?.needs?.windows, sameDay = th?.sameDay;
     const until = sameDay ? instant(wall(addDays(t.h.when.day, 1), '00:00'), zone) : th?.role === 'rhythm' ? Math.min(end, instant(wall(addDays(t.h.when.day, 6), '23:59'), zone)) : end;
-    return { id: t.h.id, name: nameOf(s, t.h), minutes: t.b - t.a, at: t.a, opens: without(opens(w, th, sameDay ? Math.max(now + 1, instant(wall(t.h.when.day, '00:00'), zone)) : now + 1, until, th?.needs?.windows ? undefined : { ...th?.needs, windows: [{ from: '09:00', to: '21:30' }] }), holds.filter((x) => !th || sideOf(s, th) !== sideOf(s, thingOf(s, x.h)))),
+    return { id: t.h.id, name: nameOf(s, t.h), minutes: t.b - t.a, at: t.a, opens: without(opens(w, th, sameDay ? Math.max(now + 1, instant(wall(t.h.when.day, '00:00'), zone)) : now + 1, until, th?.needs?.windows ? undefined : { ...th?.needs, windows: [{ from: '09:00', to: '21:30' }] }), isWork(th) ? [] : holds),
       ...(hourly ? { want: mins(at.slice(11)) } : {}), ...(th?.needs?.energy ? { energy: th.needs.energy } : {}), ...(th?.due ? { due: instant(wall(th.due.day, th.due.at ?? '23:59'), zone) } : {}),
       ...(th?.needs?.after ? { after: th.needs.after } : {}), keep: th?.role === 'rhythm' ? 1500 : th?.due ? 9000 : 5000 }; };
   if (displaced.length) {

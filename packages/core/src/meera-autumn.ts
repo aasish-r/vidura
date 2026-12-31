@@ -98,7 +98,7 @@ export function autumn(s: Store): Rec[] {
   for (let d = '2026-10-19', i = 0; d < '2026-12-07'; d = addDays(d, 1), i++) if (!dark(d)) did(H({ day: d }, { ...measured, text: 'Screens', effects: [min('screen', (d < '2026-11-01' ? 104 : d < '2026-11-16' ? 97 : d < '2026-11-23' ? 86 : 80) + WOBBLE[i % 7])] }));
 
   // When each task was written down, which is how the pile a month ago can be counted.
-  const made: Record<string, string> = { leave: '10-12', flights: '10-12', stay: '10-12', groceries: '10-01', gift: '11-10', flats: '11-14', cousins: '12-02', electricity: '12-17', passport: '12-09', dentist: '12-09', review: '12-07', present: '12-07', appraisal: '12-01', proofs: '12-01', restaurant: '12-02', cake: '12-02', papers: '11-14', clean: '10-01' };
+  const made: Record<string, string> = { leave: '10-12', flights: '10-12', stay: '10-12', groceries: '10-01', gift: '11-10', flats: '11-14', cousins: '12-02', electricity: '12-17', passport: '12-09', dentist: '12-09', review: '12-07', present: '12-07', appraisal: '12-01', proofs: '12-01', restaurant: '12-02', cake: '12-02', papers: '11-14', clean: '10-01', call: '11-12' };
   for (const [id, d] of Object.entries(made)) change(id, { ...(out.findLast((r) => r.id === id) as Thing | undefined), made: `2026-${d}T10:00` });
   for (const [id, d] of Object.entries({ proud: '09-10', goa: '09-14', home: '11-14', q4: '12-01', bday: '12-02' })) change(id, { made: `2026-${d}T09:00` });
   change('dates', { made: '2026-10-12T10:00', closed: '2026-11-30T21:00' });

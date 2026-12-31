@@ -75,7 +75,7 @@ export async function calendarLife(): Promise<Host> {
 /** `?demo=step`: the same Thursday in the evening, with nothing in play for deep work, a higher aim, and three answers about streaming before: the coach offers a step, and a renewal is asked about with a sealed guess (#128). */
 export async function stepLife(): Promise<Host> {
   const life = await demoLife('2026-12-17T20:40'), s = life.store, base = { by: 'me', via: 'said' as const };
-  s.commit('meera', [{ id: 'step1', gone: true }, { id: 'step2', gone: true }, { ...s.find('deep')!, target: { value: 240, by: '2027-01-31', since: '2026-11-01', start: 110 } }, { ...base, id: 'netflix', role: 'rhythm', name: 'Netflix', serves: 'bills', parent: 'personal', state: 'open', rule: { freq: 'month', monthDay: 19, from: '2026-12-19' }, does: [{ thing: 'account', kind: 'moves', n: -64_900, unit: 'INR' }, { thing: 'bills', kind: 'moves', n: 64_900, unit: 'INR' }] },
+  s.commit('meera', [{ id: 'step1', gone: true }, { id: 'step2', gone: true }, { ...s.find('deep')!, target: { value: 240, by: '2027-01-31', since: '2026-11-01', start: 110 } }, { ...base, id: 'netflix', role: 'rhythm', name: 'Netflix', serves: 'bills', state: 'open', rule: { freq: 'month', monthDay: 19, from: '2026-12-19' }, does: [{ thing: 'account', kind: 'moves', n: -64_900, unit: 'INR' }, { thing: 'bills', kind: 'moves', n: 64_900, unit: 'INR' }] },
     ...['2026-09-19', '2026-10-19', '2026-11-19'].map((day, i) => ({ ...base, id: `before${i}`, role: 'question' as const, name: 'Netflix renews', state: 'done' as const, closed: `${day}T10:00`, question: { kind: 'renewal · streaming · <2000', of: `was${i}`, ways: [{ label: 'Renew' }, { label: 'Let it lapse' }], answer: 'Renew' } }))]);
   life.tick(); await life.idle(); return life;
 }

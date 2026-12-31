@@ -268,7 +268,7 @@ export function GroupOutScreen({ at }: { at: Extract<Go, { to: 'groupOut' }> }) 
   );
 }
 
-/** Under Tasks, beside Work and Personal: what is open in the groups, one after the other. */
+/** Under Tasks, beside one's own: what is open in the groups, one after the other. */
 export function SharedTasks({ v }: { v: On<Out<'shared'>> }) {
   const did = useSignal<Did | undefined>(undefined);
   return (

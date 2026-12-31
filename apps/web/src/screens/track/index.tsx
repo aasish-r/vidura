@@ -104,7 +104,8 @@ export function TrackScreen({ at }: { at: Extract<Go, { to: 'track' }> }) {
       {v && <SubWords now={page} to={(k) => ({ to: 'track', page: k })} items={(v.pages ?? []).map((k) => ({ key: k, name: PAGES[k] }))} />}
       {none ? <div class="line"><Voice heading>{COPY.begin.noGoal}</Voice></div> : v?.line ? <div class="line"><Voice heading>{v.line}</Voice></div> : v && <h1 class="hidden" tabIndex={-1} data-lead>{PAGES[page]}</h1>}
       {v && (
-        <div class={`track track-${page}`}>
+        /* With a name of its own: when the sentence above it came or went, that one took its place, and what "Take out" had just said was gone, its Undo with it. */
+        <div key={page} class={`track track-${page}`}>
           <Part v={{ ...v, groups: v.groups.filter((g) => !kept.includes(g)) }} />
           {kept.map((g) => <section key={g.name}><h2 class="label">{g.name}</h2><Rows>{g.cards.map((k) => <ListRow key={k.id} row={cardRow(k)} />)}</Rows></section>)}
           {page === 'goals' && v.groups.length > 0 && <To place={{ to: 'track', page, add: 'goal' }} class="track-more"><PlusIcon />{COPY.begin.goal}</To>}

@@ -11,7 +11,7 @@
     <!-- Switched off for people until the owner says yes (CLOSED_PHONE, decision 235). Then both go into the main manifest. -->
     <!-- To be woken by Google's service when another device changed what is to ring here (decision 235). -->
     <uses-permission android:name="com.google.android.c2dm.permission.RECEIVE" />
-    <application>
+    <application android:networkSecurityConfig="@xml/debug_network">
         <!-- Open to Google's service alone: no other app can have the right that it asks for. -->
         <receiver android:name=".WakeReceiver" android:exported="true" android:permission="com.google.android.c2dm.permission.SEND">
             <intent-filter><action android:name="com.google.android.c2dm.intent.RECEIVE" /></intent-filter>

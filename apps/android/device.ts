@@ -384,21 +384,25 @@ await noAi();
 /** Whoever has a computer as well: what is said, moved, marked and stopped there has to be right on the phone, with the app closed and nobody touching it. */
 if (!byHand) await check('A closed phone: what another device sets, moves, marks or stops is right on the locked screen at its minute', async () => {
   sh('cmd alarm set-timezone Asia/Kolkata'); must(sh('getprop persist.sys.timezone') === 'Asia/Kolkata', 'the two devices are not in one zone');
-  const host = ourHost(), s = await ourServer(host), fine = (d: { ok: boolean; line?: string }) => { must(d.ok, d.line ?? 'refused'); }; let step = 'the other device begins';
+  const host = ourHost(), s = await ourServer(host, 4270, 'own'), fine = (d: { ok: boolean; line?: string }) => { must(d.ok, d.line ?? 'refused'); }; let step = 'the other device begins';
   const at = (n: number) => { const d = new Date(Math.ceil(now() / 60_000) * 60_000 + n * 60_000 + 330 * 60_000).toISOString(); return { day: d.slice(0, 10), time: d.slice(11, 16) }; }, has = (name: string) => s.other.store.things('task').find((t) => t.name === name);
   try {
     fine(await s.other.keys({ step: 'invite', code: await s.ask<string>('invite/medicines') })); const made = await s.other.keys({ step: 'paper' }); must(made.paper, 'no key on paper'); fine(await s.other.keys({ step: 'wrote' }));
     for (const [what, n] of [['Call the bank', 90], ['Buy stamps', 9], ['Post the parcel', 9]] as const) await s.say(`Remind me: ${what}`, { do: 'task', what, ...at(n) }); await s.other.wake();
-    step = 'the phone comes in'; stop(); emptied(); internet(false); answers = s.answer; await start(); await page("localStorage.hears = 'try'"); await ownDay(); await through(host); fine(await told({ k: 'keys', s: { step: 'enter', paper: made.paper } }, 120));
+    step = 'the phone comes in'; stop(); emptied(); internet(false); answers = s.answer; await start(); await page("localStorage.hears = 'try'"); await ownDay(); await through(host);
+    // What its page asks our server is answered by the test, and what the closed app asks goes to the same server on this computer. Google is Google, and has to reach the phone.
+    adb('reverse', `tcp:${s.port}`, `tcp:${s.port}`); sh(`run-as ${APP} sh -c 'mkdir -p files && echo http://127.0.0.1:${s.port} > files/server'`); internet(true); await until('the phone has a connection', 90, () => /VALIDATED/.test(trySh('dumpsys connectivity')));
+    fine(await told({ k: 'keys', s: { step: 'enter', paper: made.paper } }, 120));
     await until('all three are to ring here', 60, async () => (await told<{ entries: Planned[] }>({ k: 'agenda' })).entries.filter((e) => ['Call the bank', 'Buy stamps', 'Post the parcel'].includes(e.title)).length === 3); await until('the alarm is set', 10, () => toRing(sh('dumpsys alarm'), APP) > 0);
-    step = 'closed'; await end(); await lock(); await wait(3000); const soon = at(2), minute = Date.parse(`${soon.day}T${soon.time}:00+05:30`);
+    step = 'Google'; await until('our server has the address at which Google reaches this phone', 90, async () => (await s.ask<string[]>('holds/fcm.googleapis.com')).length > 0); await s.other.wake();
+    step = 'closed'; await end(); await lock(); await wait(3000); must(!pid(), 'the app runs by itself'); const soon = at(2), minute = Date.parse(`${soon.day}T${soon.time}:00+05:30`);
     await s.say('Remind me to open the window', { do: 'task', what: 'Open the window', ...soon }); const id = Object.fromEntries(['Open the window', 'Call the bank', 'Buy stamps', 'Post the parcel'].map((n) => [n, has(n)!.id]));
-    fine(await s.other.run({ do: 'move', id: id['Call the bank'], day: soon.day as never, at: soon.time as never })); fine(await s.other.run({ do: 'tick', id: id['Buy stamps'], done: true })); fine(await s.other.run({ do: 'move', id: id['Post the parcel'], day: null })); await s.other.wake(); must(!pid(), 'the app runs by itself');
+    fine(await s.other.run({ do: 'move', id: id['Call the bank'], day: soon.day as never, at: soon.time as never })); fine(await s.other.run({ do: 'tick', id: id['Buy stamps'], done: true })); fine(await s.other.run({ do: 'move', id: id['Post the parcel'], day: null })); await s.other.wake();
     const lies = () => { const all = ringing(); return Object.entries(id).filter(([, i]) => all.some((x) => x.key === i)).map(([n]) => n).sort().join(', ') || 'nothing'; };
     await wait(Math.max(0, minute - now()) + 30_000); const closed = lies(); await picture('09-closed-phone'); await wait(Math.max(0, minute + 9 * 60_000 - now())); const later = lies();
-    step = 'opened'; sh(`am start -W -n ${SCREEN}`); await unlock(); await connect(); await through(host); await wait(10_000); const opened = lies(), said = `on the closed phone half a minute after the hour: ${closed}; nine minutes after it: ${later}; once the app was opened: ${opened}`;
+    step = 'opened'; internet(false); sh(`am start -W -n ${SCREEN}`); await unlock(); await connect(); await through(host); await wait(10_000); const opened = lies(), said = `on the closed phone half a minute after the hour: ${closed}; nine minutes after it: ${later}; once the app was opened: ${opened}`;
     must(closed === 'Call the bank, Open the window' && later === closed, said); return said;
-  } catch (e) { await picture(`closed-${step.replaceAll(' ', '-')}`); throw new Error(`${step}: ${(e as Error).message}`); } finally { answers = undefined; s.end(); stop(); emptied(); internet(true); await start(); await drawn(); }
+  } catch (e) { await picture(`closed-${step.replaceAll(' ', '-')}`); throw new Error(`${step}: ${(e as Error).message}`); } finally { answers = undefined; s.end(); try { adb('reverse', '--remove-all'); } catch { /* the phone is gone */ } stop(); emptied(); internet(true); await start(); await drawn(); }
 });
 await check('After a restart it rings before the phone is opened once', async () => {
   await start(); await example(); await setAgenda([ring('boot', now() + 100_000, 'boot')]); if (byHand) await please('The phone will restart. Do NOT unlock it until this asks you to.');

@@ -53,7 +53,7 @@ object News {
     }
 
     /** One look at every group. Each is kept as soon as it is known, so a phone that stops half-way asks nothing twice and rings nothing twice. */
-    fun now(ctx: Context, ask: Look.Asks = Look.Ask(Look.OURS)) {
+    fun now(ctx: Context, ask: Look.Asks = Look.Ask(Look.ours(ctx))) {
         if (front) return
         Engine(ctx).use { engine ->
             for (g in read(ctx).objects()) {

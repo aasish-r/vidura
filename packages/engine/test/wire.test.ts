@@ -8,7 +8,7 @@ import { demoEngine } from '../src/demo.ts';
 import { connect, nothingYet, serve, type Port } from '../src/wire.ts';
 
 const TODAY = '2026-12-17', rest = (ms = 30) => new Promise<void>((r) => setTimeout(r, ms));
-const VIEWS: { [K in ViewName]?: In<K>[] } = { day: [{ day: TODAY }, { day: '2026-12-19' }], tasks: [{ side: 'work' }, { side: 'personal' }], task: [{ id: 'electricity' }], track: [{ page: 'goals' }, { page: 'money' }] };
+const VIEWS: { [K in ViewName]?: In<K>[] } = { day: [{ day: TODAY }, { day: '2026-12-19' }], tasks: [{ filter: 'tag:work' }, {}], task: [{ id: 'electricity' }], track: [{ page: 'goals' }, { page: 'money' }] };
 const each = Object.entries(VIEWS).flatMap(([v, ins]) => ins.map((i) => [v as ViewName, i] as const));
 const DO: Command[] = [{ do: 'tick', id: 'electricity', done: true }, { do: 'move', id: 'call1', day: '2026-12-18' }, { do: 'tick', id: 'nothing', done: true }, { do: 'move', id: 'flights', day: '2026-12-22', at: '19:00' }];
 
@@ -35,8 +35,8 @@ test('the client and the engine give the same answers, and draw the same number 
   assert.ok(near.length > 25); assert.deepEqual(far, near);
 });
 test('what is asked before the database is open is answered when it is; a change of engine draws nothing that did not change', async () => {
-  const { s, client, close } = pair(); let draws = 0; const stop = client.watch('day', { day: TODAY }, () => { draws++; }), early = client.once('tasks', { side: 'work' }); await rest(); assert.equal(draws, 0);
-  s.attach(demoEngine()); assert.equal((await early).counts.work, 4); await rest(); assert.equal(draws, 1);
+  const { s, client, close } = pair(); let draws = 0; const stop = client.watch('day', { day: TODAY }, () => { draws++; }), early = client.once('tasks', { filter: 'tag:work' }); await rest(); assert.equal(draws, 0);
+  s.attach(demoEngine()); assert.equal((await early).filters[0].count, 4); await rest(); assert.equal(draws, 1);
   s.detach(); const held = client.run({ do: 'tick', id: 'review1', done: true }); await rest(); s.attach(demoEngine()); assert.ok((await held).ok); await rest(); assert.equal(draws, 2, 'the same day after the move, then the tick'); stop(); close();
 });
 test('today goes along with the first look: drawn at once for whoever asks, before or after, and once; when the engine is there only it says the day', async () => {
@@ -57,7 +57,7 @@ test('a window that is told that everything is forgotten keeps no day: whoever a
   client.end(nothingYet(start, { trouble: 'held' })); watch(); await rest(); assert.equal(drawn.length, 1); close();
 });
 test('a worker that never spoke did not load: the page is told, and nothing waits for ever. One that spoke is not called broken', async () => {
-  const { s, client, close } = pair(), troubles: unknown[] = []; client.status((x) => troubles.push(x.trouble)); const asked = assert.rejects(client.once('tasks', { side: 'work' }), /NotOpen/); client.broken(nothingYet({ locale: 'en-IN', zone: 'Asia/Kolkata' }, { trouble: 'broken' })); await asked; assert.deepEqual(troubles, ['broken']); await assert.rejects(client.run(DO[0]), /NotOpen/, 'nor what is asked later'); const later: unknown[] = []; client.status((x) => later.push(x.trouble)); assert.deepEqual(later, ['broken'], 'and who comes late is told');
+  const { s, client, close } = pair(), troubles: unknown[] = []; client.status((x) => troubles.push(x.trouble)); const asked = assert.rejects(client.once('tasks', { filter: 'tag:work' }), /NotOpen/); client.broken(nothingYet({ locale: 'en-IN', zone: 'Asia/Kolkata' }, { trouble: 'broken' })); await asked; assert.deepEqual(troubles, ['broken']); await assert.rejects(client.run(DO[0]), /NotOpen/, 'nor what is asked later'); const later: unknown[] = []; client.status((x) => later.push(x.trouble)); assert.deepEqual(later, ['broken'], 'and who comes late is told');
   s.attach(demoEngine()); await until(() => troubles.length > 1); client.broken(nothingYet({ locale: 'en-IN', zone: 'Asia/Kolkata' }, { trouble: 'broken' })); assert.deepEqual(troubles, ['broken', undefined]); close();
 });
 test('a fault crosses with its kind only', async () => {
@@ -65,9 +65,9 @@ test('a fault crosses with its kind only', async () => {
 });
 test('another worker takes over: watches go on, a question is asked again, and a command that was under way is not sent twice', async () => {
   const one = new MessageChannel(), two = new MessageChannel(), client = connect(one.port1 as unknown as Port), days: unknown[] = [], ran: Command[] = []; client.watch('day', { day: TODAY }, (d) => days.push(d));
-  const asked = client.once('tasks', { side: 'work' }), run = client.run(DO[0]), stopped = assert.rejects(run, /Stopped/), said = client.say('hello', undefined, undefined, 'one-id'); client.move(undefined); const late = client.run(DO[1]); await stopped;
+  const asked = client.once('tasks', { filter: 'tag:work' }), run = client.run(DO[0]), stopped = assert.rejects(run, /Stopped/), said = client.say('hello', undefined, undefined, 'one-id'); client.move(undefined); const late = client.run(DO[1]); await stopped;
   const e = demoEngine(), s = serve(two.port2 as unknown as Port); s.attach({ ...e, run: (c) => { ran.push(c); return e.run(c); } }); client.move(two.port1 as unknown as Port);
-  assert.equal((await asked).counts.work, 4); assert.equal((await said).id, 'one-id'); assert.ok((await late).ok); assert.deepEqual(ran, [DO[1]]); await rest(); assert.ok(days.length >= 1); for (const c of [one, two]) { c.port1.close(); c.port2.close(); }
+  assert.equal((await asked).filters[0].count, 4); assert.equal((await said).id, 'one-id'); assert.ok((await late).ok); assert.deepEqual(ran, [DO[1]]); await rest(); assert.ok(days.length >= 1); for (const c of [one, two]) { c.port1.close(); c.port2.close(); }
 });
 test('on the phone the page fetches and keeps the seeds, and a phone that cannot open its lock is an error and not "none"', async (t) => {
   const { port1, port2 } = new MessageChannel(), kept = new Map<string, Bytes>(); let broken = false; t.after(() => { port1.close(); port2.close(); });

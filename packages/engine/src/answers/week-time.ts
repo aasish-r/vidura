@@ -1,6 +1,6 @@
 // What the hours of a week were (#184, #185), from what is on record: the line they are counted on, their place in the hours of work, or the word of the model when it read the sentence (`job`, #192). Whatever has none of these was told and is no more than that.
 // What is somebody else's is not this person's week.
-import { type Day, giveOf, goesBy, type Happening, instant, sideOf, span, type Thing, unanswered } from '@vidura/core';
+import { type Day, giveOf, goesBy, type Happening, instant, isWork, span, type Thing, unanswered } from '@vidura/core';
 import type { Bar } from '../views/track.ts';
 import type { Ctx } from '../views/types.ts';
 import { T } from '../time-lines.ts';
@@ -19,7 +19,7 @@ export function kindsOf(c: Ctx): Kinds {
   const over = (h: Happening) => inCalendar(h) && h.state === 'planned' && !unanswered(h) && !!h.when.start && !!h.when.minutes && (span(h.when, c.w.zone)?.[1] ?? Number.POSITIVE_INFINITY) <= instant(c.now, c.w.zone);
   const guess = (h: Happening): 'work' | 'other' | undefined => {
     const t = c.s.find(h.thing); if (!mine(h) || !mine(t) || giveOf(c.s, h) === 'hold' || !h.when.minutes || h.effects.some((e) => e.kind === 'reads' && c.s.find(e.thing)?.line?.unit === 'dose')) return undefined; const x = span(h.when, c.w.zone);
-    return h.job || sideOf(c.s, t) === 'work' || (inCalendar(h) && !!x && at(h.when.day).some(([a, b]) => x[0] >= a && x[1] <= b)) || WORK.test(h.text ?? t?.name ?? '') ? 'work' : 'other';
+    return h.job || isWork(t) || (inCalendar(h) && !!x && at(h.when.day).some(([a, b]) => x[0] >= a && x[1] <= b)) || WORK.test(h.text ?? t?.name ?? '') ? 'work' : 'other';
   };
   /** Their own line of work takes it, where there is one: two parts called "Work" would be one too many. */
   const work = top.find((t) => goesBy(t.id, 'worktime'))?.id ?? 'work';

@@ -19,7 +19,7 @@ function disk() {
   return s;
 }
 /** What a page shows of the example life: its day, its tasks, a note and the state. */
-function page(e: Host) { const seen: Record<string, string[]> = { day: [], tasks: [], note: [], status: [] }; e.watch('day', DAY, (v) => { seen.day.push(canon(v)); }); e.watch('tasks', { side: 'work' } as never, (v) => { seen.tasks.push(canon(v)); }); e.status((v) => { seen.status.push(canon(v)); }); return seen; }
+function page(e: Host) { const seen: Record<string, string[]> = { day: [], tasks: [], note: [], status: [] }; e.watch('day', DAY, (v) => { seen.day.push(canon(v)); }); e.watch('tasks', { filter: 'tag:work' } as never, (v) => { seen.tasks.push(canon(v)); }); e.status((v) => { seen.status.push(canon(v)); }); return seen; }
 
 for (const [what, cmd] of [['a tick', { do: 'tick', id: 'review1', done: true }], ['a forgetting', { do: 'forget', id: 'flights' }]] as const) test(`the disk takes nothing and gives nothing: ${what} is not on the page, not on the disk, and the engine says that it is lost`, async () => {
   const d = disk(); let lost = 0; const e = createEngine({ ...base, records: meera(), sql: d.sql, lost: () => { lost++; } }), before = onDisk(d.sql), seen = page(e); await rest(); const drawn = structuredClone(seen);

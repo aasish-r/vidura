@@ -1,7 +1,7 @@
 // A record can be damaged. A thing that would stand under itself stands on its own, and every page opens, and so it is with changes that name each other.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { deviceOf, type Id, mergeOf, packChange, type Rec, sideOf, stampOf, Store, type Thing, upwards } from '@vidura/core';
+import { deviceOf, type Id, mergeOf, packChange, type Rec, stampOf, Store, type Thing, upwards } from '@vidura/core';
 import { IST, meera, NOW } from '@vidura/core/demo';
 import { comes, everyView } from '../src/answers/index.ts';
 import { createOwn as createEngine } from './ai.ts';
@@ -15,7 +15,7 @@ async function life() { let now = START; const e = createEngine({ clock: () => (
 test('a thing that would stand under itself stands on its own, and every page opens', { timeout: 20_000 }, async () => {
   for (const two of [false, true]) {
     const e = await life(), [t] = e.store.things('rhythm'), { rule } = e.store; e.store.rule = undefined; e.store.commit('me', [{ ...t, parent: two ? 'p2' : t.id }, { id: 'p2', role: 'task', name: 'Tiles', by: 'me', via: 'said', state: 'open', parent: t.id }]); e.store.rule = rule;
-    assert.equal(sideOf(e.store, e.store.thing(t.id)), undefined); assert.equal([...upwards(e.store, e.store.thing(t.id))].length, 1, 'under nothing'); await e.once('week', { day: '2026-12-24' }); await e.once('known', {}); await e.once('tasks', { side: 'personal' }); assert.ok((await e.once('day', { day: '2026-12-24' })).title); e.stop();
+    assert.equal([...upwards(e.store, e.store.thing(t.id))].length, 1, 'under nothing'); await e.once('week', { day: '2026-12-24' }); await e.once('known', {}); await e.once('tasks', {}); assert.ok((await e.once('day', { day: '2026-12-24' })).title); e.stop();
   }
 });
 test('changes that name each other are looked at once, and every page opens; an Undo counts whatever its clock says', { timeout: 20_000 }, async () => {

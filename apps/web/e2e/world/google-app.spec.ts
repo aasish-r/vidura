@@ -46,14 +46,14 @@ test('she begins in a browser, and the app on her phone opens the same records w
   await page.goto(`${WEB}/i#${await world<string>('invite')}`); await go(page).click(); await expect(bar(page)).toBeVisible(SLOW); expect([...files.keys()], 'one key in the folder').toHaveLength(1);
   await say(page, 'Remind me to water the plants'); await page.evaluate(() => { location.hash = '#/devices'; }); await expect(page.locator('.title p')).toHaveText(/^Last locked copy: /, SLOW);
   const app = await context.newPage(); await phoneApp(app, files); await app.goto(APP); await go(app).click(); await expect(bar(app)).toBeVisible(SLOW); expect(new URL(app.url()).origin).toBe(APP);
-  await app.evaluate(() => { location.hash = '#/tasks/personal'; }); await expect(app.getByText('Water the plants', { exact: true }).first()).toBeVisible(SLOW); expect([...files.keys()], 'and it is still the one key').toEqual(['web0']);
+  await app.evaluate(() => { location.hash = '#/tasks'; }); await expect(app.getByText('Water the plants', { exact: true }).first()).toBeVisible(SLOW); expect([...files.keys()], 'and it is still the one key').toEqual(['web0']);
   // No part of the key went to our server.
   const key = (JSON.parse([...files.values()][0]) as { key: string }).key; expect(await world('holds', key)).toEqual([]); await app.unrouteAll({ behavior: 'ignoreErrors' });
 });
 test('she begins in the app with an invite, and a browser opens the same records; what is said there comes to the phone', async ({ context, page }) => {
   const files: Files = new Map(), app = await context.newPage(); await phoneApp(app, files); await app.goto(`${APP}/i#${await world<string>('invite')}`); await go(app).click(); await expect(bar(app)).toBeVisible(SLOW); expect([...files.keys()]).toEqual(['app0']);
   await say(app, 'Remind me to water the plants'); await app.evaluate(() => { location.hash = '#/devices'; }); await expect(app.locator('.title p')).toHaveText(/^Last locked copy: /, SLOW);
-  await googleOnTheWeb(context, files); await page.goto(WEB); await go(page).click(); await expect(bar(page)).toBeVisible(SLOW); await page.evaluate(() => { location.hash = '#/tasks/personal'; }); await expect(page.getByText('Water the plants', { exact: true }).first()).toBeVisible(SLOW);
+  await googleOnTheWeb(context, files); await page.goto(WEB); await go(page).click(); await expect(bar(page)).toBeVisible(SLOW); await page.evaluate(() => { location.hash = '#/tasks'; }); await expect(page.getByText('Water the plants', { exact: true }).first()).toBeVisible(SLOW);
   await page.evaluate(() => { location.hash = '#/'; }); await say(page, 'Remind me to oil the gate'); await page.evaluate(() => { location.hash = '#/devices'; }); await expect(page.locator('.title p')).toHaveText(/^Last locked copy: /, SLOW);
-  await app.reload(); await app.evaluate(() => { location.hash = '#/tasks/personal'; }); await expect(app.getByText('Oil the gate', { exact: true }).first()).toBeVisible(SLOW); expect([...files.keys()]).toEqual(['app0']); await app.unrouteAll({ behavior: 'ignoreErrors' });
+  await app.reload(); await app.evaluate(() => { location.hash = '#/tasks'; }); await expect(app.getByText('Oil the gate', { exact: true }).first()).toBeVisible(SLOW); expect([...files.keys()]).toEqual(['app0']); await app.unrouteAll({ behavior: 'ignoreErrors' });
 });

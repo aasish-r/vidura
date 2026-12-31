@@ -30,6 +30,6 @@ test('when the AI cannot be reached the sentence waits, and danger in it is noti
 });
 test('a secret is caught in every language', async () => { for (const said of ['mera ATM pin 4471 hai yaad rakhna', 'mera pan AAAPZ1234C likh lo']) { const l = await life(), t = await l.say(said); assert.equal(t.state, 'stopped', said); assert.deepEqual(l.heard, []); assert.ok(!JSON.stringify(l.e.store.snapshot()).includes('4471') && !JSON.stringify(l.e.store.snapshot()).includes('AAAPZ1234C')); } });
 test('what is on record in another language stays, is shown and can be found', async () => {
-  const l = await life(); await l.say('Pay the bijli bill tomorrow', { do: 'task', what: 'Bijli ka bill bharna hai' }); const all = JSON.stringify(await l.e.once('tasks', { side: 'personal' })) + JSON.stringify(await l.e.once('find', { words: 'bijli' })); assert.match(all, /Bijli ka bill/);
+  const l = await life(); await l.say('Pay the bijli bill tomorrow', { do: 'task', what: 'Bijli ka bill bharna hai' }); const all = JSON.stringify(await l.e.once('tasks', {})) + JSON.stringify(await l.e.once('find', { words: 'bijli' })); assert.match(all, /Bijli ka bill/);
 });
 test('on Notes a note stands as it is written, in any language', async () => { const l = await life(); const t = await l.e.say('Kal bijli ka bill bharna hai', { to: 'notes' } as never); await l.e.idle(); assert.notEqual((await l.e.once('turn', { id: t.id })).line, LINE); });

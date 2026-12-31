@@ -17,7 +17,6 @@
   .look-bars .is-new { background: Highlight; color: HighlightText; forced-color-adjust: none; }
   .look-chips [aria-pressed='true'], .look-week [aria-pressed='true'] { border-color: Highlight; }
   .look-kept { outline: 1px solid CanvasText; }
-  .hours-left span:first-child { background: Highlight; color: HighlightText; forced-color-adjust: none; }
   /* What is chosen. */
   .chip[aria-pressed='true'], .segmented input:checked + span { background: Highlight; color: HighlightText; }
   /* Where the keyboard is. */

@@ -232,7 +232,7 @@ async function saidOn(day) {
   for (const { href, row } of all) { const id = idOf(href); await pageAt(`#/said/${encodeURIComponent(id)}`); out.push({ id, day, row: flat(row), text: flat(await page.locator('main .turn').first().innerText({ timeout: 5000 }).catch(() => '')), became: await page.locator('main .gutter li').evaluateAll((e) => e.map((x) => x.innerText.replace(/\s+/g, ' ').trim()).filter(Boolean)).catch(() => []) }); }
   return out;
 }
-const PAGES = { day: '#/', tasks: '#/tasks/personal', work: '#/tasks/work', goals: '#/track/goals', money: '#/track/money', body: '#/track/body', time: '#/track/time', notes: '#/notes', bell: '#/bell' };
+const PAGES = { day: '#/', tasks: '#/tasks', work: '#/tasks/tag:work', goals: '#/track/goals', money: '#/track/money', body: '#/track/body', time: '#/track/time', notes: '#/notes', bell: '#/bell' };
 /** Is somebody in, so that there are pages to look at? */
 const isIn = () => page.getByRole('textbox', { name: /./ }).count().then((n) => n > 0, () => false);
 /** The app gone through in the evening, page by page, and put back where it was. A picture of each is kept, taller than their screen, so that whoever looks afterwards sees it whole. `more`: other days that something was wanted for. */

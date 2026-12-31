@@ -105,7 +105,7 @@ test('after weeks away one line says what has a date, and it is only said that t
   assert.equal(await (await away(food, ['Dentist on 7 January at 4', A('event', { what: 'Dentist', day: '2027-01-07', time: '16:00' })])).line(), 'Two things have a date this week. The first is the dentist, on Thursday.');
   assert.equal(await (await away(food, ['Return the books by 20 December', A('task', { what: 'return the books', day: '2026-12-20' })])).line(), 'One thing has a date this week, the food card, on Friday.', 'something is late');
   assert.match((await (await away(['Buy milk', A('task', { what: 'buy milk' })])).line())!, /^Nothing is fixed today/, 'nothing has a date');
-  const p = await away(); p.write({ id: 'form', role: 'task', name: 'The passport form', by: 'me', via: 'said', made: '2026-12-16T18:42', state: 'open', parent: 'personal', due: { day: '2027-01-08' } } as Rec); assert.equal(await p.line(), 'One thing matters this week, the passport form, by Friday. The rest can wait.');
+  const p = await away(); p.write({ id: 'form', role: 'task', name: 'The passport form', by: 'me', via: 'said', made: '2026-12-16T18:42', state: 'open', due: { day: '2027-01-08' } } as Rec); assert.equal(await p.line(), 'One thing matters this week, the passport form, by Friday. The rest can wait.');
   assert.doesNotMatch((await (await away()).line())!, /this week, /, 'an empty life');
 });
 test('beside a medicine nobody is told that the rest can wait', async () => {

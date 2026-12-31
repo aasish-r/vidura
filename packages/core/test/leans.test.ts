@@ -8,7 +8,7 @@ import { mergeOf } from '../src/merge.ts';
 import { each } from '../../../tools/safe/own-time.ts';
 
 const DAY = '2026-12-17', T = (id: Id, role: Role, more: Partial<Thing> = {}): Rec => ({ id, role, name: id, by: 'me', via: 'said', ...more }) as Rec, H = (id: Id, more: Partial<Happening> = {}): Rec => ({ id, act: 'do', by: 'me', via: 'said', state: 'done', when: { day: DAY }, effects: [], ...more }) as Rec;
-const FRAMES = ['side', 'person', 'group', 'goal', 'project', 'line'];
+const FRAMES = ['person', 'group', 'goal', 'project', 'line'];
 /** Every way in which one record names another that it stands on. */
 const names = (r: Rec): Id[] => (isThing(r) ? [r.parent, r.about, r.with, r.holder, r.serves, ...(r.does ?? []).map((x) => x.thing), ...(r.members ?? [])] : [r.thing, r.about, r.with, ...r.effects.filter((x) => x.kind !== 'uses').map((x) => x.thing)]).filter((x): x is Id => !!x);
 /** What stands, by the first and slow way: over all of them again until nothing changes. */
@@ -55,7 +55,7 @@ test('a record whose lists are no lists names nobody, and everything else opens 
   }
 });
 test('dice: devices that say, undo and undo again in any order end with the same records, and none of them points at what is gone', async () => {
-  const ids = ['a', 'b', 'c', 'd', 'e'], pick = fc.constantFrom(...ids), step = fc.record({ dev: fc.nat(2), do: fc.constantFrom('say', 'say', 'say', 'undo', 'meet'), x: pick, y: pick, n: fc.nat(30), role: fc.constantFrom('person', 'line', 'goal', 'side'), how: fc.nat(4) });
+  const ids = ['a', 'b', 'c', 'd', 'e'], pick = fc.constantFrom(...ids), step = fc.record({ dev: fc.nat(2), do: fc.constantFrom('say', 'say', 'say', 'undo', 'meet'), x: pick, y: pick, n: fc.nat(30), role: fc.constantFrom('person', 'line', 'goal'), how: fc.nat(4) });
   let gone = 0, held = 0;
   await fc.assert(fc.property(fc.array(step, { minLength: 4, maxLength: 18 }), fc.integer(), (steps, order) => {
     const devs = ['aaaaaa', 'bbbbbb', 'cccccc'].map(made), logs: Change[][] = [[], [], []];
@@ -98,7 +98,7 @@ test('something planned for a thing that is up again holds up what else it names
   }
 });
 test('random small lives of things that lean on each other in every way, in rings too: what stands is what the slow way finds', async () => {
-  const n = fc.nat(7), thing = fc.record({ role: fc.constantFrom('side', 'person', 'goal', 'project', 'line', 'task', 'rhythm'), parent: fc.option(n), about: fc.option(n), serves: fc.option(n), does: fc.array(n, { maxLength: 2 }), members: fc.array(n, { maxLength: 2 }) }), hap = fc.record({ planned: fc.boolean(), thing: fc.option(n), about: fc.option(n), effects: fc.array(fc.tuple(n, fc.boolean()), { maxLength: 3 }) });
+  const n = fc.nat(7), thing = fc.record({ role: fc.constantFrom('person', 'goal', 'project', 'line', 'task', 'rhythm'), parent: fc.option(n), about: fc.option(n), serves: fc.option(n), does: fc.array(n, { maxLength: 2 }), members: fc.array(n, { maxLength: 2 }) }), hap = fc.record({ planned: fc.boolean(), thing: fc.option(n), about: fc.option(n), effects: fc.array(fc.tuple(n, fc.boolean()), { maxLength: 3 }) });
   let up = 0, down = 0;
   await fc.assert(fc.property(fc.array(thing, { minLength: 4, maxLength: 8 }), fc.array(hap, { maxLength: 3 }), fc.uniqueArray(fc.nat(10), { maxLength: 11 }), fc.array(fc.nat(10), { maxLength: 4 }), (ts, hs, offs, backs) => {
     const s = made('aaaaaa'), id = (k: number | null) => (k === null ? {} : { v: `t${k}` }).v, recs = [...ts.map((t, i) => T(`t${i}`, t.role as Role, JSON.parse(JSON.stringify({ parent: id(t.parent), about: id(t.about), serves: id(t.serves), does: t.does.map((k) => ({ thing: id(k), kind: 'serves', n: 1 })), members: t.members.map(id) })) as Partial<Thing>)), ...hs.map((h, i) => H(`h${i}`, JSON.parse(JSON.stringify({ state: h.planned ? 'planned' : 'done', thing: id(h.thing), about: id(h.about), effects: h.effects.map(([k, uses]) => ({ thing: id(k), kind: uses ? 'uses' : 'serves', n: 1 })) })) as Partial<Happening>))];

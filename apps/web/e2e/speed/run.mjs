@@ -110,7 +110,7 @@ try {
     const d = mkdtempSync(path.join(tmpdir(), 'speed-')); cpSync(away, d, { recursive: true }); execFileSync('sync');
     const c = await chromium.launchPersistentContext(d, LOOK), page = c.pages()[0] ?? await c.newPage(); await page.addInitScript(seeDay); const { held, marks } = await engineOf(page), slow = await slowed(c.browser());
     await page.goto(AT, { waitUntil: 'commit' }); await page.waitForFunction(() => window.dayAt, undefined, { timeout: 120_000 }); days.push(await page.evaluate(() => window.dayAt)); early1.push((await first(page, 'Lunch 399')).answered); when.push(await marks());
-    await page.goto(`${AT}/#/tasks/personal`); await page.locator('.task-row').first().waitFor({ timeout: 60_000 }); later.push((await first(page, 'Remind me to buy soap', LINE_OR_QUESTION)).answered); held1.push(await held()); await slow.stop(); await c.close(); rmSync(d, { recursive: true, force: true });
+    await page.goto(`${AT}/#/tasks`); await page.locator('.task-row').first().waitFor({ timeout: 60_000 }); later.push((await first(page, 'Remind me to buy soap', LINE_OR_QUESTION)).answered); held1.push(await held()); await slow.stop(); await c.close(); rmSync(d, { recursive: true, force: true });
   }
   rmSync(away, { recursive: true, force: true }); const years = `Chromium, ${SLOWER} times slower: after years away,`;
   console.log(`${years} the first day: ${days.map((x) => Math.round(x)).join(', ')} ms\n${when.join('\n')}`);
@@ -121,8 +121,8 @@ try {
     const c = await chromium.launchPersistentContext(dir, LOOK), page = c.pages()[0] ?? await c.newPage(); await page.addInitScript(seeDay); const { held, marks } = await engineOf(page), slow = await slowed(c.browser());
     await page.goto(AT, { waitUntil: 'commit' }); await page.waitForFunction(() => window.dayAt, undefined, { timeout: 120_000 }); opening.push(await page.evaluate(() => window.dayAt)); const frame = await page.evaluate(() => Math.round(window.frameAt ?? 0)); memory.push(await held());
     const f = await first(page, `Lunch ${400 + i}`); sentence.push(f.drawn); early.push(f.answered); const parts = await marks(); await wait(1500);
-    await page.goto(`${AT}/#/tasks/personal`); await page.locator('.task-row').first().waitFor({ timeout: 60_000 }); const g = await first(page, `Remind me to buy ${['milk', 'bread', 'rice', 'salt', 'tea'][i]}`, LINE_OR_QUESTION); sentence.push(g.drawn); answered.push(g.answered); await wait(1000);
-    await page.goto(`${AT}/#/tasks/personal`); await page.locator('.task-row input:not(:checked)').first().waitFor({ timeout: 60_000 }); ticks.push(await tick(page)); await wait(500); memory.push(await held());
+    await page.goto(`${AT}/#/tasks`); await page.locator('.task-row').first().waitFor({ timeout: 60_000 }); const g = await first(page, `Remind me to buy ${['milk', 'bread', 'rice', 'salt', 'tea'][i]}`, LINE_OR_QUESTION); sentence.push(g.drawn); answered.push(g.answered); await wait(1000);
+    await page.goto(`${AT}/#/tasks`); await page.locator('.task-row input:not(:checked)').first().waitFor({ timeout: 60_000 }); ticks.push(await tick(page)); await wait(500); memory.push(await held());
     console.log(`${i + 1}: the page's frame ${frame} ms, day ${Math.round(opening.at(-1))} ms, sentence ${Math.round(sentence.at(-2))} ms, answered ${Math.round(early.at(-1))} ms, a later one ${Math.round(answered.at(-1))} ms, tick ${Math.round(ticks.at(-1))} ms, engine ${memory.slice(-2).map(Math.round).join(' and ')}MB; ${parts}`);
     process_.push(Math.max(...slow.pids().map(peak))); await slow.stop(); await c.close();
   }

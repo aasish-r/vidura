@@ -20,7 +20,7 @@ usual.describe('with the files kept', () => {
     try {
       await page.goto(`${s.at}/`); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await say(page, 'Buy a ladder by Friday');
       await page.evaluate(() => navigator.serviceWorker.ready); await page.reload();
-      const all = ['/', '/index.html', '/index', '/?from=home', '/#/tasks/personal', '/index.html#/tasks/personal', '/i', '/link', '/privacy', '/privacy.html'], wrong: string[] = [];
+      const all = ['/', '/index.html', '/index', '/?from=home', '/#/tasks', '/index.html#/tasks', '/i', '/link', '/privacy', '/privacy.html'], wrong: string[] = [];
       const visit = async (how: string) => { for (const a of all) { await page.goto(`${s.at}/privacy`); const r = await page.goto(s.at + a).catch((e: Error) => e.message.split('\n')[0]); const seen = await page.locator('main, h1').first().isVisible({ timeout: 3000 }).catch(() => false) || await page.locator('main, h1').first().waitFor({ timeout: 3000 }).then(() => true, () => false); if (!seen) wrong.push(`${how} ${a}: ${typeof r === 'string' ? r : r?.status()}`); } };
       await visit('second visit');
       if (browserName === 'chromium') { await context.setOffline(true); await s.close(); await visit('offline'); }
@@ -31,7 +31,7 @@ usual.describe('with the files kept', () => {
 
 // ---- Only a keyboard
 
-const PAGES = ['', '#/tasks/personal', '#/track', '#/track/body', '#/notes', '#/note/places', '#/task/electricity', '#/bell', '#/you', '#/known', '#/entries', '#/sealed', '#/devices', '#/reads', '#/leaves', '#/line/fund', '#/goal/goa', '#/week/2026-12-17'];
+const PAGES = ['', '#/tasks', '#/track', '#/track/body', '#/notes', '#/note/places', '#/task/electricity', '#/bell', '#/you', '#/known', '#/entries', '#/sealed', '#/devices', '#/reads', '#/leaves', '#/line/fund', '#/goal/goa', '#/week/2026-12-17'];
 test('by keyboard alone everything that can be pressed is reached, seen, marked, and never lies under a bar', async ({ page, look, browserName }) => {
   on(look, 'light', 'laptop'); test.setTimeout(150_000); test.skip(browserName === 'webkit', 'this WebKit leaves links out of the Tab order, as Safari does by itself');
   const wrong: string[] = [];
@@ -80,14 +80,14 @@ test('on a laptop Tab leads from the say bar to the page', async ({ page, look, 
 
 test('Ctrl+Z right after a tick takes the tick back', async ({ page, look }) => {
   on(look, 'laptop');
-  await open(page, '#/tasks/personal'); const first = page.locator('main .ring input').first();
+  await open(page, '#/tasks'); const first = page.locator('main .ring input').first();
   await first.click(); await expect(first).toBeChecked(); await page.waitForTimeout(200); await page.keyboard.press('Control+z');
   await expect(first).not.toBeChecked();
 });
 
 test('Ctrl+Z says on the page what it took back', async ({ page, look }) => {
   on(look, 'laptop');
-  await open(page, '#/tasks/personal'); const first = page.locator('main .ring input').first(); await first.click(); await page.waitForTimeout(200);
+  await open(page, '#/tasks'); const first = page.locator('main .ring input').first(); await first.click(); await page.waitForTimeout(200);
   await first.evaluate((e: HTMLElement) => { e.blur(); }); const was = await page.locator('body').innerText();
   await page.keyboard.press('Control+z'); await expect(page.locator('[aria-live]').first()).not.toHaveText(''); const words = await page.locator('[aria-live]').first().innerText();
   expect(was).not.toContain(words); await expect(page.locator(':not(.hidden)', { hasText: words }).filter({ visible: true }).locator(`:scope:text-is(${JSON.stringify(words)}):not(.hidden)`).first(), `somebody who sees is told too: ${words}`).toBeVisible({ timeout: 1500 });

@@ -29,7 +29,7 @@ test('no address opens a way from before', async ({ page, context }) => {
   for (const at of ['/#/enter', '/#/link', '/#/recovery', `/link#${'a'.repeat(43)}`]) { await page.goto('/privacy'); await page.goto(at); await expect(google(page), at).toBeVisible(); expect((await ways(page)).length, at).toBe(2); await expect(page.locator('main'), at).not.toContainText(OLD); expect(page.url(), at).not.toMatch(/enter|link|recovery|aaaa/); }
 });
 test('somebody new meets the same page at every address, and not the app without its records', async ({ page, context }) => {
-  await oneWay(context); for (const at of ['/#/you', '/#/notes', '/#/tasks/personal', '/#/bell']) { await page.goto('/privacy'); await page.goto(at); await expect(google(page), at).toBeVisible(); expect((await ways(page)).length, at).toBe(2); }
+  await oneWay(context); for (const at of ['/#/you', '/#/notes', '/#/tasks', '/#/bell']) { await page.goto('/privacy'); await page.goto(at); await expect(google(page), at).toBeVisible(); expect((await ways(page)).length, at).toBe(2); }
 });
 test('where Google comes back to another address nothing of it is shown, and the ways from before stand there', async ({ page }) => {
   await page.goto('/'); await expect(page.getByRole('heading', { level: 1 })).toHaveText('You rule your day. Vidura counsels.'); await expect(page.getByRole('button', { name: 'I have used Vidura before' })).toBeVisible(); await expect(google(page)).toHaveCount(0);

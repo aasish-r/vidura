@@ -213,14 +213,14 @@ test('"Add a goal" asks for a goal, with its sum and its day, and then its lane 
   small(look); await page.goto('/'); await page.getByRole('button', { name: 'Madam' }).click(); await page.goto('/#/track'); await page.getByRole('link', { name: 'Add a goal' }).click(); await expect(page.getByRole('heading', { name: 'What do you want to reach?' })).toBeVisible(); await expect(page.locator('.begin-one')).toHaveText(['Savings', 'Something else']);
   await page.getByRole('button', { name: 'Savings' }).click(); const what = page.getByRole('textbox', { name: 'For what' }); await expect(what).toBeFocused(); await what.fill('trip'); await page.getByRole('textbox', { name: 'How much you need' }).fill('60,000'); await page.getByRole('combobox', { name: 'By when' }).selectOption({ index: 3 }); await page.getByRole('button', { name: 'Keep' }).click();
   // A goal and its only line have one name between them.
-  await expect(page.locator('main')).toContainText('I will keep a line for Trip on Track.'); await expect(page.locator('main')).toContainText('₹60,000 by'); await page.goto('/#/track'); const lane = page.locator('.lane', { hasText: 'Trip' }); await expect(lane).toHaveCount(1); await expect(page.getByRole('main').locator(':is(h2, strong):not(.hidden)').getByText('Trip', { exact: true })).toHaveCount(1); await expect(lane.locator('.dot.goal')).toHaveCount(1); await expect(page.locator('.lane.blank')).toHaveCount(0); await expect(page.getByRole('link', { name: 'Add yours' })).toBeVisible();
+  await expect(page.locator('main')).toContainText('I will keep a line for Trip on Track.'); await expect(page.locator('main')).toContainText('₹60,000 by'); await page.goto('/#/track'); const lane = page.locator('.lane', { hasText: 'Trip' }); await expect(lane).toHaveCount(1); await expect(page.getByRole('main').locator(':is(h2, strong):not(.hidden)').getByText('Trip', { exact: true })).toHaveCount(1); await expect(lane.locator('.dot.goal')).toHaveCount(1); await expect(page.locator('.lane.blank')).toHaveCount(0); await expect(page.getByRole('link', { name: 'Add a goal' })).toHaveCount(1); await expect(page.getByText('Add yours')).toHaveCount(0);   // an empty lane stood beside the goals until 31 December: the button is enough
 });
 test('one tap, one question, and the answer is a dot on Now: nothing is kept before it', async ({ page, look }) => {
-  small(look); await page.goto('/'); await page.getByRole('button', { name: 'Madam' }).click(); await page.goto('/#/track/body'); await page.getByRole('link', { name: 'Track something' }).click(); await expect(page.locator('.begin-one')).toHaveCount(7); await page.getByRole('button', { name: 'Weight' }).click(); await expect(page.getByRole('heading', { name: 'What do you weigh today?' })).toBeVisible();
+  // "Track something", with its list of seven, went on 31 December. That a tap there begins headaches or exercise is no longer tested here: both are said in the bar.
+  small(look); await page.goto('/'); await page.getByRole('button', { name: 'Madam' }).click(); for (const x of ['money', 'time', 'body']) { await page.goto(`/#/track/${x}`); await expect(page.locator('.lane, .seven-days li').first()).toBeVisible(); await expect(page.getByText('Track something')).toHaveCount(0); } await page.locator('.lane', { hasText: 'Weight' }).getByRole('link').click(); await expect(page.getByRole('heading', { name: 'What do you weigh today?' })).toBeVisible();
   const field = page.getByRole('textbox', { name: /^Weight, (?:kg|lb)$/ }); await expect(field).toBeFocused(); await page.getByRole('button', { name: 'I do not know it now' }).click(); await expect(page).toHaveURL(/#\/track\/body$/); await expect(page.locator('.lane .dot')).toHaveCount(0);
   await page.locator('.lane', { hasText: 'Weight' }).getByRole('link').click(); await page.getByRole('button', { name: 'Keep' }).click(); await expect(page.getByText(/^I need a figure here/)).toBeVisible(); await expect(field).toBeFocused(); await field.fill('72,5'); await page.keyboard.press('Enter');
   await expect(page.getByText(/I will draw your weight from today on/).first()).toBeVisible(); await page.goto('/#/track/body'); const lane = page.locator('.lane', { hasText: 'Weight' }); await expect(lane).toContainText('72.5'); await expect(lane.locator('.dot')).toHaveCount(1);
-  await page.getByRole('link', { name: 'Track something' }).click(); await page.getByRole('button', { name: 'Headaches' }).click(); await page.getByRole('button', { name: 'Yesterday' }).click(); await page.goto('/#/track/body'); await expect(page.getByRole('main')).toContainText('Headaches');
 });
 
 test('a statement that is chosen is read here, said, and undone', async ({ page, look }, info) => {
@@ -259,7 +259,7 @@ for (const file of ['one-road', 'on-road']) test(`when what reads a sentence can
   try {
     await medicinesOpen(page); await page.route(`**/assets/${file}-*`, (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click();
     for (const said of [DOSE, ASHA]) { await bar(page).fill(said); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toContainText(/I could not read that yet|I will read it again shortly/); }
-    await page.goto(`${s.at}/#/track`); await expect(page.getByRole('main')).not.toContainText('Metformin'); await page.goto(`${s.at}/#/tasks/personal`); await expect(page.getByRole('main')).not.toContainText('Call Asha');
+    await page.goto(`${s.at}/#/track`); await expect(page.getByRole('main')).not.toContainText('Metformin'); await page.goto(`${s.at}/#/tasks`); await expect(page.getByRole('main')).not.toContainText('Call Asha');
   } finally { await s.close(); }
 });
 
@@ -269,7 +269,7 @@ for (const [file, sentence, never] of [['answered', 'Should I call Asha tomorrow
   try {
     await page.route(`**/assets/${file}-*`, (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill(ASHA); await page.keyboard.press('Enter'); await expect(voice).toBeVisible();
     await bar(page).fill(sentence); await page.keyboard.press('Enter'); await expect(voice).toContainText(/could not read|kept/i); await expect(voice).not.toContainText(never);
-    await page.goto(`${s.at}/#/tasks/personal`); await expect(page.getByRole('main')).toContainText('Call Asha');
+    await page.goto(`${s.at}/#/tasks`); await expect(page.getByRole('main')).toContainText('Call Asha');
   } finally { await s.close(); }
 });
 test('the care page waits for no file that is fetched on demand', async ({ page, look }) => {
@@ -315,7 +315,7 @@ test('from an empty app: work is taken on and kept, money is said for it twice, 
   const n = new Date(Date.now() + 20 * 86_400_000).getUTCDate(), day = `${n}${['st', 'nd', 'rd'][[1, 21, 31].includes(n) ? 0 : [2, 22].includes(n) ? 1 : [3, 23].includes(n) ? 2 : 3] ?? 'th'}`;
   await page.goto('/'); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill(`Take on the Meridian website, 14 hours, due the ${day}`); await page.keyboard.press('Enter'); await page.getByRole('button', { name: 'Keep this plan' }).click(); await expect(page.getByRole('main')).toContainText('Kept.');
   await say(page, 'Spent 200 euros on the Meridian website'); await expect(page.locator('.turn .voice').last()).toContainText('€200 for Meridian website'); await say(page, 'Spent 40 euros on fonts for the Meridian website'); await expect(page.locator('.turn .voice').last()).toContainText('€40 for Meridian website');
-  await page.goto('/#/tasks/work'); await page.getByRole('main').getByRole('link', { name: /Meridian website/ }).first().click(); const paid = page.locator('.listed').getByRole('listitem'); await expect(paid).toHaveCount(2); await expect(page.getByRole('main')).toContainText('€240');
+  await page.goto('/#/tasks/tag:work'); await page.getByRole('main').getByRole('link', { name: /Meridian website/ }).first().click(); const paid = page.locator('.listed').getByRole('listitem'); await expect(paid).toHaveCount(2); await expect(page.getByRole('main')).toContainText('€240');
   await page.screenshot({ path: `pictures/${info.project.name}/WorkMoney.png` });
   await paid.filter({ hasText: 'Fonts' }).getByRole('link').click(); await expect(page.locator('.title')).toContainText('€40'); await page.getByRole('button', { name: 'Forget it' }).click(); await page.getByRole('button', { name: 'Forget it' }).last().click();
   await expect(paid).toHaveCount(1); await expect(page.getByRole('main')).toContainText('€200'); await expect(page.getByRole('main')).not.toContainText('€240');

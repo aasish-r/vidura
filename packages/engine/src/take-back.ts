@@ -30,7 +30,7 @@ function lastBefore(c: Ctx, own: Id): { x: Change; key: Stamp } | undefined {
 }
 /** What a change was about, by name: what happened or is planned before the things it needed. "Lunch", and not the account and the kind of spending that came with the first one. */
 function about(c: Ctx, x: Change): { what?: string; of: Id[] } {
-  const recs = [...new Set(x.ops.map((o) => o.id))].flatMap((id) => { const r = c.s.recs.get(id); return r && !words(c, id) && !(isThing(r) && r.role === 'side') ? [r] : []; });
+  const recs = [...new Set(x.ops.map((o) => o.id))].flatMap((id) => { const r = c.s.recs.get(id); return r && !words(c, id) ? [r] : []; });
   const best = [recs.filter((r) => !isThing(r)), recs.filter((r) => isThing(r) && r.role !== 'line'), recs].find((l) => l.length) ?? [], names = new Map<Id, string>();
   // A medicine is always among the names, and first: whoever reads "Lunch" would not know that a tablet no longer rings (#121).
   const doses = recs.filter((r) => isDoseId(c.s, r.id)); for (const r of [...doses, ...best]) { const name = isThing(r) ? r.name : nameOf(c.s, r) || (r.thing ? (c.s.recs.get(r.thing) as { name?: string } | undefined)?.name ?? '' : ''), of = isThing(r) ? r.id : r.thing ?? r.id; if (name && !names.has(of)) names.set(of, name); }

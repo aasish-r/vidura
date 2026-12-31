@@ -108,14 +108,15 @@ export const StripRow = ({ row, ...pressed }: { row: Row & { strip: StripShape }
 );
 
 /** The plain list row: a name, a second line, a value, and an arrow if it opens. */
-export const ListRow = ({ row, lead }: { row: Row; lead?: ComponentChildren }) => (
-  <li class={`row list-row tone-${row.tone ?? 'plain'}${aboutDose(row)}`}>
+export const ListRow = ({ row, lead, end }: { row: Row; lead?: ComponentChildren; /** A button of its own beside the row. */ end?: ComponentChildren }) => (
+  <li class={`row list-row tone-${row.tone ?? 'plain'}${aboutDose(row)}${end ? ' with-end' : ''}`}>
     {row.opens && !row.go ? <FileChip of={row} plain /> : inside(row, <>
       {(lead ?? row.lead ?? row.time?.from) && <span class="lead">{lead ?? row.lead ?? row.time?.from}</span>}
       <Name row={row} />
       {row.right && <span class="right">{row.right}</span>}
       {opens(row.go) && <Chevron />}
     </>)}
+    {end}
   </li>
 );
 export const Rows = ({ children, label, look }: { children: ComponentChildren; label?: string; look?: 'ruled' | 'card' }) => <ul role="list" class={`rows ${look ?? 'ruled'}`} aria-label={label}>{children}</ul>;

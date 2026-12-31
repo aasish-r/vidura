@@ -1,5 +1,5 @@
 // What somebody is on now, for the day, the sentence and the phone (#191). Small, because every day asks: only a day with a focus that nobody ended looks any further.
-import { addDays, type Id, isDose, openFocus, type Running, span, wallAt } from '@vidura/core';
+import { roomOf, addDays, type Id, isDose, openFocus, type Running, wallAt } from '@vidura/core';
 import { inSentence } from '@vidura/assistant/phrase';
 import type { Text } from './api.ts';
 import { upper, weekday } from './format.ts';
@@ -16,7 +16,7 @@ export const focusName = (r: Running): string => (r.h.text && r.h.text !== NO_NA
 export const MORE = 15;
 /** When did they stop, most likely? Where something else began meanwhile, then. Else when the three hours were over. It is only offered, and never counted without a tap. */
 export function aroundWhen(c: Ctx, r: Running): number {
-  const day = r.h.when.day, next = c.s.between(day, addDays(day, 1)).filter((h) => h.act === 'do' && h.id !== r.h.id && h.id !== r.h.focus?.block && h.state !== 'skipped' && !h.focus && !isDose(c.s, h) && !!h.when.start).map((h) => span(h.when, c.w.zone)![0]).filter((t) => t >= r.from + MORE && t < r.last).sort((a, b) => a - b)[0]; return next ?? r.last;
+  const day = r.h.when.day, next = c.s.between(day, addDays(day, 1)).filter((h) => h.act === 'do' && h.id !== r.h.id && h.id !== r.h.focus?.block && h.state !== 'skipped' && !h.focus && !isDose(c.s, h) && !!h.when.start).map((h) => roomOf(h, c.w.zone)![0]).filter((t) => t >= r.from + MORE && t < r.last).sort((a, b) => a - b)[0]; return next ?? r.last;
 }
 export interface FocusCard { id: Id; label: Text; name: Text; text: Text; /** How much of it is over. Only where an end was said. */ share?: number; done?: Text; more?: Text; /** Nobody ended it, and it ran for three hours. */ asks?: { text: Text; still: Text; stopped: Text; /** Opens a field for the hour: `stopped` with `at`. */ other: Text }; /** What they wanted to try, for a week. */ try?: Text }
 export function focusCard(c: Ctx): { card: FocusCard; line: Text } | undefined {
@@ -33,9 +33,9 @@ export const F = {
 export const LEFT = 'focus-left';
 /** At the hour of a task that has a stretch of its own, one quiet question. Not for a meeting, a meal, sleep or what repeats, not while something runs, and it goes away with the stretch. */
 export function focusOffer(c: Ctx): { id: Id; thing?: Id; name: string; until: number; text: Text; yes: Text; no: Text } | undefined {
-  const h = c.s.between(addDays(c.today, -1), c.today).find((x) => { const t = c.s.find(x.thing); if (x.act !== 'do' || x.state !== 'planned' || x.focus || x.via === 'read' || !x.when.start || (x.when.minutes ?? 0) < 25 || t?.role !== 'task' || t.state === 'done' || t.state === 'dropped' || (t.holder && t.holder !== c.w.me)) return false; const [a, b] = span(x.when, c.w.zone)!; return a <= c.w.now && b - c.w.now >= 10; });
+  const h = c.s.between(addDays(c.today, -1), c.today).find((x) => { const t = c.s.find(x.thing); if (x.act !== 'do' || x.state !== 'planned' || x.focus || x.via === 'read' || !x.when.start || (x.when.minutes ?? 0) < 25 || t?.role !== 'task' || t.state === 'done' || t.state === 'dropped' || (t.holder && t.holder !== c.w.me)) return false; const [a, b] = roomOf(x, c.w.zone)!; return a <= c.w.now && b - c.w.now >= 10; });
   if (!h || focusesOf(c).some((r) => r.is === 'runs') || c.s.find(LEFT)?.text === h.id || [...c.s.touching(h.thing!)].some((x) => x.focus?.block === h.id && x.state !== 'skipped')) return undefined;
-  const name = c.s.find(h.thing)!.name; return { id: h.id, thing: h.thing!, name, until: span(h.when, c.w.zone)![1], text: F.offer(inSentence(name)), yes: F.start, no: F.notNow };
+  const name = c.s.find(h.thing)!.name; return { id: h.id, thing: h.thing!, name, until: roomOf(h, c.w.zone)![1], text: F.offer(inSentence(name)), yes: F.start, no: F.notNow };
 }
 export type Why = 'stuck' | 'habit' | 'break' | 'need';
 /** One thing to try, for what pulls somebody most. Said by us and tried only after a tap. */

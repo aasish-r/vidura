@@ -75,7 +75,7 @@ test('a field that a later version writes on a line stays there when this one ti
 test('what another app made up breaks no page: a day that is none does not get in, and a name that nobody can see is shown as one', async () => {
   const { t, meera, arjun, sid, hers } = await family(), them = (await arjun.e.shelves())!, tiles = { id: 'bad', role: 'task', name: 'Tiles', state: 'open', made: '2026-12-28T09:00', by: 'x', via: 'said' }, write = (more: object) => { try { them.raw(sid, [{ ...tiles, ...more } as never]); } catch { /* it is not taken */ } };
   for (const [i, bad] of [{ made: 'never' }, { made: '2026-99-99T77:00' }, { due: { day: 'soon' } }, { due: { day: '2026-02-31' } }, { text: 9 }].entries()) write({ id: `bad${i}`, ...bad }); write({ id: 'odd', holder: 'nobody we know' }); write({ id: 'none', name: '\u202e' });
-  await t.round(meera, arjun); assert.deepEqual(hers.all()[0].items.map((i) => i.name).sort(), ['Tiles', '…']); const out = JSON.stringify([await page(meera, sid), await meera.e.once('shared', {}), await meera.e.once('groups', {})]); assert.doesNotMatch(out, /undefined|NaN|Invalid|\[object|\u202e|"name":""/);
+  await t.round(meera, arjun); assert.deepEqual(hers.all()[0].items.map((i) => i.name).sort(), ['Tiles', '…']); const out = JSON.stringify([await page(meera, sid), await meera.e.once('shared', {}), await meera.e.once('groups', {})]).replaceAll(sid, ''); assert.doesNotMatch(out, /undefined|NaN|Invalid|\[object|\u202e|"name":""/);
 });
 test('somebody who was taken out is told on the page that stands open, also when that page was drawn just before', async () => {
   const { t, arjun, sid, hers } = await family(), who = hers.all()[0].people.find((p) => p.name === 'Arjun')!.id, seen: (string | undefined)[] = [];

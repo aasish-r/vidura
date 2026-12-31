@@ -1,5 +1,5 @@
 // What stands on their own days, for a question about them (#153). The rows are those of the page of the day, so an answer cannot leave out what the page shows. The words are in assistant/own-days.ts.
-import { addDays, day as pageDay, type Day, fold, giveOf, goesBy, type Happening, type Id, instant, isDose, isNight, isTask, isThing, pageOf, span, terms, type Thing, unanswered, type Wall, wall, wallAt } from '@vidura/core';
+import { roomOf, addDays, day as pageDay, type Day, fold, giveOf, goesBy, type Happening, type Id, instant, isDose, isNight, isTask, isThing, pageOf, terms, type Thing, unanswered, type Wall, wall, wallAt } from '@vidura/core';
 import type { DaysAbout, DaysSeen, PlanRow } from '@vidura/assistant';
 import { inPassing, isSleep } from './answers/day.ts';
 import { dayRow, inCalendar, standsAt } from './answers/rows.ts';
@@ -8,10 +8,10 @@ import type { Ctx } from './views/types.ts';
 
 const PARTS = { morning: ['04:00', '12:00'], afternoon: ['12:00', '17:00'], evening: ['17:00', '28:00'], night: ['17:00', '28:00'] } as const;
 const mine = (c: Ctx, t: Thing | undefined): boolean => t?.holder === undefined || t.holder === c.w.me, holds = (c: Ctx, h: Happening): boolean => giveOf(c.s, h) === 'hold';
-/** One thing, with the hour at which it stands on the page. An hour long is what we take where nobody said how long. */
+/** One thing, with the hour at which it stands on the page. */
 function row(c: Ctx, h: Happening): PlanRow {
-  const t = c.s.find(h.thing), dose = isDose(c.s, h), end = h.when.start && h.when.minutes && !dose ? wallAt(span(h.when, c.w.zone)![1], c.w.zone) : undefined, at = (h.state === 'done' ? h.when.start : standsAt(c, h) ?? h.when.start) as Wall | undefined, gone = h.state === 'planned' && (at ? (end ?? at) <= c.now : h.when.day < c.today);
-  return { id: h.id, day: h.when.day, name: dayRow(c, h).name, ...(inCalendar(h) ? { theirs: true as const } : {}), ...(at ? { at } : {}), ...(end ? { to: end } : {}), ...(h.via === 'read' || h.when.minutes !== 60 ? { sure: true as const } : {}), ...(h.state === 'done' ? { done: true as const } : {}), ...(gone ? { over: true as const } : {}), ...(t?.role === 'rhythm' ? { each: t.id } : {}), ...(t?.role === 'task' && t.due?.day === h.when.day ? { last: true as const } : {}) };
+  const t = c.s.find(h.thing), dose = isDose(c.s, h), end = h.when.start && h.when.minutes && !dose ? wallAt(roomOf(h, c.w.zone)![1], c.w.zone) : undefined, at = (h.state === 'done' ? h.when.start : standsAt(c, h) ?? h.when.start) as Wall | undefined, gone = h.state === 'planned' && (at ? (end ?? at) <= c.now : h.when.day < c.today);
+  return { id: h.id, day: h.when.day, name: dayRow(c, h).name, ...(inCalendar(h) ? { theirs: true as const } : {}), ...(at ? { at } : {}), ...(end ? { to: end } : {}), ...(h.via === 'read' || h.when.minutes ? { sure: true as const } : {}), ...(h.state === 'done' ? { done: true as const } : {}), ...(gone ? { over: true as const } : {}), ...(t?.role === 'rhythm' ? { each: t.id } : {}), ...(t?.role === 'task' && t.due?.day === h.when.day ? { last: true as const } : {}) };
 }
 /** Everything of that day: what has an hour, what has none, and what has its last day. Hours of work and the night are the frame of a day and nothing in it.
  *  What is planned after midnight stands on the page of the evening before, and is told on both: there with these words, and by the calendar on its own day. */
@@ -30,7 +30,7 @@ function rowsOf(c: Ctx, d: Day, past: boolean, hours: boolean): PlanRow[] {
 function freeOf(c: Ctx, d: Day, rows: PlanRow[]): Pick<DaysSeen['days'][number], 'work' | 'free'> {
   const from = Math.max(instant(wall(d, '00:00'), c.w.zone), d <= c.now.slice(0, 10) ? Math.ceil(c.w.now / 5) * 5 : 0), to = instant(wall(addDays(d, 1), '00:00'), c.w.zone), n = Math.max(0, to - from), busy = new Uint8Array(n), work = new Uint8Array(n), hours: [Wall, Wall][] = []; let sleeps = false;
   for (const h of c.s.between(addDays(d, -1), addDays(d, 1))) {
-    if (h.act !== 'do' || h.state === 'skipped' || unanswered(h)) continue; const x = span(h.when, c.w.zone), t = c.s.find(h.thing); if (!x || x[1] <= from || x[0] >= to) continue; const paint = (on: Uint8Array) => { on.fill(1, Math.max(0, x[0] - from), Math.min(n, x[1] - from)); };
+    if (h.act !== 'do' || h.state === 'skipped' || unanswered(h)) continue; const x = roomOf(h, c.w.zone), t = c.s.find(h.thing); if (!x || x[1] <= from || x[0] >= to) continue; const paint = (on: Uint8Array) => { on.fill(1, Math.max(0, x[0] - from), Math.min(n, x[1] - from)); };
     if (isNight(c.s, h) || isSleep(h)) { sleeps = true; paint(busy); } else if (holds(c, h)) { paint(work); if (h.when.day === d) hours.push([h.when.start as Wall, wallAt(x[1], c.w.zone)]); } else if (!t?.serves) paint(busy);
   }
   const worked = hours.length ? { work: hours.sort() } : {}; if (rows.some((r) => !r.at && !r.last && !r.done && !isThing(c.s.get(r.id)!) && !(c.s.get(r.id) as Happening).thing) || (!sleeps && !hours.length)) return worked;
@@ -60,7 +60,7 @@ const inOrder = (rs: PlanRow[]): PlanRow[] => rs.sort((a, b) => `${a.day ?? '9'}
 const isDoseThing = (c: Ctx, t: Thing): boolean => !!t.serves && c.s.find(t.serves)?.line?.unit === 'dose';
 /** A thing with the next day on which it stands, or with the last one where that is gone and nobody marked it. */
 function ofThing(c: Ctx, t: Thing, seen: Happening[]): PlanRow {
-  const base: PlanRow = { id: t.id, name: t.name, ...(t.role === 'rhythm' ? { each: t.id } : {}), ...(t.minutes && !(t as { guessed?: unknown }).guessed ? { minutes: t.minutes } : {}) }; if (t.state === 'done') return { ...base, done: true, ...(t.closed ? { day: t.closed.slice(0, 10) as Day } : {}) };
+  const base: PlanRow = { id: t.id, name: t.name, ...(t.role === 'rhythm' ? { each: t.id } : {}), ...(t.minutes ? { minutes: t.minutes } : {}) }; if (t.state === 'done') return { ...base, done: true, ...(t.closed ? { day: t.closed.slice(0, 10) as Day } : {}) };
   const own = inOrder(seen.filter((h) => h.thing === t.id && h.state === 'planned').map((h) => row(c, h))), r = own.find((x) => !x.over) ?? own.at(-1), at = r ? { day: r.day!, ...(r.at ? { at: r.at } : {}), ...(r.over ? { over: true as const } : {}) } : undefined;
   // A last day is what was promised, and the hours that were kept for it are when they mean to do it. Both are said.
   if (t.due && t.role === 'task' && (!at || !at.at)) return { ...base, day: t.due.day, last: true }; return at ? { ...base, ...at, ...(t.due && t.role === 'task' ? { due: t.due.day } : {}) } : base;

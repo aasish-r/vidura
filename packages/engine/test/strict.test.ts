@@ -24,7 +24,7 @@ async function beside() {
   const read = async () => { let out = ''; for (let after = 0, head = 1; after < head;) { const r = await other.call('pull', { after, max: 100 }); assert.ok(!('no' in r) && !r.snap && r.rows.length); ({ head } = r); after = r.rows.at(-1)!.seq; for (const row of r.rows) out += (decode(inflateRawSync(other.lock.open({ at: 'box', dev: row.dev, n: row.n }, row.box).subarray(1))) as { changes: Uint8Array[] }).changes.map((c) => new TextDecoder().decode(c)).join('\n'); } return out; };
   return { e, sql, open, send, pack, change, read, other, later: (ms: number) => { time += ms; } };
 }
-const pages = async (e: Host) => { for (const [v, q] of [['day', { day: '2026-12-17' }], ['week', { day: '2026-12-17' }], ['bell', {}], ['tasks', { side: 'personal' }], ['notes', {}], ['you', {}], ['devices', {}]] as const) await e.once(v as never, q as never); return (await e.once('notes', {})).items.map((x) => x.title).sort(); };
+const pages = async (e: Host) => { for (const [v, q] of [['day', { day: '2026-12-17' }], ['week', { day: '2026-12-17' }], ['bell', {}], ['tasks', {}], ['notes', {}], ['you', {}], ['devices', {}]] as const) await e.once(v as never, q as never); return (await e.once('notes', {})).items.map((x) => x.title).sort(); };
 
 test('what cannot be read is left out, the bell says once whose it was, and copying goes on', async () => {
   const x = await beside(); await x.send(x.pack({ changes: [json(5)] })); await x.send(x.pack(7)); await x.send(x.pack({ changes: [x.change([['theirs', [['role', 'note'], ['name', 'After it'], ['by', 'me'], ['via', 'said']]]])] })); await x.e.wake(); await x.e.wake();

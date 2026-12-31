@@ -4,7 +4,7 @@
 import type { PlaceName, Word } from './routes.ts';
 
 export const WORDS: Record<Word, string> = { day: 'Day', tasks: 'Tasks', track: 'Track', notes: 'Notes' };
-export const SIDES = { work: 'Work', personal: 'Personal', shared: 'Shared' } as const;
+export const SHARED = 'Shared';
 
 export const PAGES = { goals: 'Goals', money: 'Money', body: 'Body', time: 'Time' } as const;
 
@@ -44,14 +44,14 @@ export const COPY = {
   asksYou: 'Vidura asks',
   cannotRing: { no: 'Notifications are off, so nothing can ring. It waits in your day.', cannot: 'This page cannot ring. It waits in your day.', ask: 'To ring you here, I need this browser’s leave. It rings while this browser is running. Our server then keeps the hours that are waiting, to five minutes, and never the words.', open: 'Open settings' },
   begin: {
-    noGoal: 'No goal yet. Each one gets a column here: how far it is, and its way to the day.', yours: 'Add yours', more: 'Track something', goal: 'Add a goal',
+    noGoal: 'No goal yet. Each one gets a column here: how far it is, and its way to the day.', goal: 'Add a goal',
   },
   there: { goOn: 'Go on', notNow: 'Not now', looking: 'Looking where you are', lost: 'Your phone could not tell where you are just now. The hour stands.' },
   toRing: (at: string) => `To ring you at ${at}, I need your phone’s leave.`, allow: 'Allow', noRing: 'Then I will not ring. It waits in your day.', willRing: 'Good. I will ring you.', rangOnce: 'Good. I have just rung once, so that you know how it looks. If you saw nothing, look in the settings of this browser and of your device.', ringFailed: 'That did not work just now. It waits in your day, and I ask again another time.', planMyWeek: 'Plan my week',
   tileThere: 'It is there. Swipe down from the top of your phone to find it.', noTile: 'Then not. The microphone here stays where it is.', tileFailed: 'Your phone did not add it.',
   first: { title: 'Welcome', yourName: 'Your name', before: 'I have used Vidura before' },
   mayGo: { older: 'Read them', task: 'Make it a task' },
-  allNotes: 'Notes', tags: 'Tags', addTag: 'Hang it on something else', changeIt: 'Change it', saveIt: 'Save', leaveIt: 'Leave it', forgetIt: 'Forget it', keepIt: 'Keep it', theNote: 'The note', theLine: 'The line',
+  allNotes: 'Notes', tags: 'Tags', addTag: 'Add a tag', newTag: 'A tag, in your own words', putTag: 'Add', isGoal: 'goal', isProject: 'project', dismiss: 'Dismiss', dismissed: 'Off the list', changeIt: 'Change it', saveIt: 'Save', leaveIt: 'Leave it', forgetIt: 'Forget it', keepIt: 'Keep it', theNote: 'The note', theLine: 'The line',
   noWords: 'There are no words to save.', changedSince: 'This was changed after you began. Both are here, and Save puts this one in its place.',
   correctIt: 'Correct it', putOnCard: 'Put it on the card that goes with every answer', offCard: 'Take it off the card', about: 'About', cameFrom: 'Came from', beforeThat: 'Before that', whereUsed: 'Where it was used',
   searchKnown: 'Search what Vidura knows', restComes: 'The rest comes only with its subject', toldMe: 'You told me', workedAfresh: 'Worked out afresh from your days',
@@ -100,7 +100,7 @@ export const COPY = {
     phone: 'This phone did not let go of all that the app keeps. Remove the app, and it is gone too.',
   },
   newer: { app: 'A newer Vidura wrote these records. Update the app on this phone to open them.', load: 'Load the page again', getting: 'Getting the newer one.', away: 'I could not get it just now. Your records are safe where they are. Try again when there is a connection.' },
-  lines: 'Lines', toDo: 'To do', given: 'Given to it so far', hoursSoFar: 'Hours so far', stepInPlay: 'The one step in play', before: 'Before', since: 'Since', figures: 'The figures', itsHours: 'Repeats', thisDay: 'Today',
+  lines: 'Lines', toDo: 'To do', given: 'Given to it so far', stepInPlay: 'The one step in play', before: 'Before', since: 'Since', figures: 'The figures', itsHours: 'Repeats', thisDay: 'Today',
   every: 'Every entry', have: 'Have', owe: 'Owe', healthRecord: 'Health record', ongoing: 'Ongoing', nothingYet: 'Nothing yet', nothingThere: 'Health Connect has nothing for these days.', whichApps: 'Which apps count', comingUp: 'Coming up', bodyAhead: 'Appointments and checks', noBodyAhead: 'Nothing yet. A check-up or a test that you tell me of stands here.', papers: 'Papers', medicinesToday: 'Medicines today', lastWeeks: 'The last twelve weeks', nothingHere: 'There is nothing here any more.',
   rowsWait: (n: number) => `${n === 1 ? 'One result waits' : `${n} results wait`} for your look.`, lookOver: 'Look them over',
   putRight: 'put right by you', thisIsRight: 'This is right', leaveOut: 'Leave it out', takeIn: 'Take it in again', whatIRead: 'What I read', labs: 'What labs measured', openNow: 'Opening it.',

@@ -12,6 +12,7 @@ import type { Weighing } from './reply.ts';
 import { medicinesOf } from './turns.ts';
 import type { Ctx } from './views/types.ts';
 
+/** What is kept clear while it is weighed, where nobody said how long it takes. It is written nowhere: what is chosen stands on the day with its hour alone. */
 const usual = (name: string): number => /\b(film|movie|cinema|concert|play|match)\b/i.test(name) ? 170 : /\b(coffee|chai|call|haircut)\b/i.test(name) ? 60 : /\b(party|wedding|picnic)\b/i.test(name) ? 180 : 90;
 const SKIP = /\b(skip|cancel|miss|drop|leave out|chhod\w*)\b/i, OUT = /\b(film|movie|cinema|dinner|lunch|party|drinks|concert|out|meet|visit|play|match|show|trip|coffee|picnic|wedding)\b/i;
 /** What is promised for a day up to this one, the nearest first. */
@@ -30,14 +31,14 @@ export function proposal(c: Ctx, q: Query): Weighing | undefined {
   // It stands on record with a day of its own: that is the day it is weighed on.
   if (q.way && plan && !w.day && !w.at && !w.week) return proposal(c, { ...q, when: { ...w, day: plan.when.day, ...(plan.when.start ? { at: plan.when.start.slice(11, 16) as `${number}:${number}` } : {}) } });
   if (!w.day && !w.at && !w.week && !q.money && !t?.minutes) return undefined;
-  const name = upper(q.who && !what.toLowerCase().includes(q.who.name.toLowerCase()) ? `${what} with ${upper(q.who.name)}` : what), day = w.day ?? w.week ?? c.today, buying = q.way ? q.way === 'buy' && !!q.money : !!q.money && !w.at && !w.part && (!w.day || w.day === c.today) && !OUT.test(name), until = w.at && w.untilAt ? mins(w.untilAt) - mins(w.at) : 0, minutes = until > 0 ? until : until < 0 ? until + 1440 : q.work?.n ?? t?.minutes ?? usual(name);
+  const name = upper(q.who && !what.toLowerCase().includes(q.who.name.toLowerCase()) ? `${what} with ${upper(q.who.name)}` : what), day = w.day ?? w.week ?? c.today, buying = q.way ? q.way === 'buy' && !!q.money : !!q.money && !w.at && !w.part && (!w.day || w.day === c.today) && !OUT.test(name), until = w.at && w.untilAt ? mins(w.untilAt) - mins(w.at) : 0, minutes = until > 0 ? until : until < 0 ? until + 1440 : q.work?.n ?? t?.minutes, long = minutes ? { minutes } : {}, room = minutes ? {} : { room: usual(name) };
   const spend = q.money ? { spend: q.money.minor, unit: q.money.currency, ...fromAccount(c, q.money.currency) } : {}, late = w.part === 'evening' || w.part === 'night' || (w.at ?? '') >= '17:00', yes = buying ? 'Buy it' : OUT.test(name) || late ? 'Go' : 'Do it', no = buying ? 'Leave it' : yes === 'Go' ? late ? 'Stay in' : 'Not this time' : 'Not now';
   const money = q.money ? { spend: { n: q.money.minor, unit: q.money.currency } } : {}, base = { no, yes: [yes], what: name, ...money };
   if (buying) return { ...base, p: { label: yes, add: [{ name, ...spend, when: { day } }] }, flexible: false };
-  if (w.at) return { ...base, p: { label: yes, add: [{ name, minutes, ...spend, when: { day, start: wall(day, w.at), minutes } }] }, flexible: false };
+  if (w.at) return { ...base, p: { label: yes, add: [{ name, ...long, ...room, ...spend, when: { day, start: wall(day, w.at), ...long } }] }, flexible: false };
   // No hour was said. The first hour of that part of the day that costs least is taken, and the card shows which.
   const hours = ({ morning: ['10:00', '09:00', '11:00', '08:00'], afternoon: ['14:00', '13:00', '15:00', '16:00'], evening: ['19:30', '19:00', '18:30', '20:00'], night: ['20:00', '19:30', '21:00'] })[w.part ?? (OUT.test(name) ? 'evening' : 'morning')].map((h) => wall(day, h)).filter((h) => h > c.now); if (!hours.length) return undefined;
-  const p = (start: string): Proposal => ({ label: yes, add: [{ name, minutes, ...spend, when: { day, start, minutes } }] }), tried = hours.map((h) => ({ h, f: ways(c.w, p(h))[0] })).sort((a, b) => +b.f.fits - +a.f.fits || a.f.costs.length - b.f.costs.length)[0];
+  const p = (start: string): Proposal => ({ label: yes, add: [{ name, ...long, ...room, ...spend, when: { day, start, ...long } }] }), tried = hours.map((h) => ({ h, f: ways(c.w, p(h))[0] })).sort((a, b) => +b.f.fits - +a.f.fits || a.f.costs.length - b.f.costs.length)[0];
   return { ...base, p: p(tried.h), flexible: true };
 }
 const fromAccount = (c: Ctx, unit: string): { from?: Id } => { const a = c.s.things().find((t) => t.line?.kind === 'account' && t.line.unit === unit && !t.with); return a ? { from: a.id } : {}; };

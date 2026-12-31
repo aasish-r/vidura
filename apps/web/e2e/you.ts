@@ -9,7 +9,7 @@ const used: Shot['act'] = async (p) => { await say(p, FILM); await p.getByRole('
 export const YOU: Shot[] = [
   { name: 'Notes', moment: FRIDAY, at: '#/notes' },
   { name: 'Note', at: '#/note/places' },
-  { name: 'NoteTags', at: '#/note/places', act: (p) => p.getByRole('button', { name: 'Hang it on something else' }).click() },
+  { name: 'NoteTags', at: '#/note/places', act: (p) => p.getByRole('button', { name: 'Add a tag' }).click() },
   { name: 'NoteForget', at: '#/note/places', act: (p) => p.getByRole('button', { name: 'Forget it' }).click() },
   { name: 'NoteLinks', at: '#/note/balcony' },
   { name: 'Find', act: (p) => say(p, 'What did I say about the Goa budget?') },

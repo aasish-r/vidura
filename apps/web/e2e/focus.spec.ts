@@ -8,7 +8,7 @@ test.use({ timezoneId: 'Asia/Kolkata', serviceWorkers: 'block' });
 test.afterEach(({ page }) => page.unrouteAll({ behavior: 'wait' }));
 
 /** From an empty app to a focus: a task, its page, one tap. */
-const start = async (page: Page) => { await say(page, 'Finish the Meridian deck by Friday'); await page.goto('/#/tasks/personal'); await page.getByRole('main').getByRole('link', { name: /Meridian deck/ }).or(page.getByRole('main').getByRole('button', { name: /^Finish the Meridian deck/ })).first().click(); await page.getByRole('button', { name: 'Start focus' }).click(); };
+const start = async (page: Page) => { await say(page, 'Finish the Meridian deck by Friday'); await page.goto('/#/tasks'); await page.getByRole('main').getByRole('link', { name: /Meridian deck/ }).or(page.getByRole('main').getByRole('button', { name: /^Finish the Meridian deck/ })).first().click(); await page.getByRole('button', { name: 'Start focus' }).click(); };
 test('from the page of a task it stands on top of the day, and is over with one tap', async ({ page }, info) => {
   const set = await playedClock(page, '2026-12-22T10:00'); await page.goto('/'); await start(page); const card = page.locator('.focus-card'), line = page.locator('.day-line');
   await expect(card.getByRole('heading', { name: 'Finish the Meridian deck' })).toBeVisible(); await expect(card).toContainText('Since 10:00.'); await expect(card.locator('.bar')).toHaveCount(0); await expect(line).toContainText('You are on finishing the Meridian deck since 10:00.');
@@ -21,7 +21,7 @@ test('one that nobody ended is asked about after three hours, and an hour of the
   await card.getByLabel('Time', { exact: true }).fill('12:30'); await card.getByRole('button', { name: 'Set it' }).click(); await expect(card).toHaveCount(0); await expect(page.locator('.day-row').filter({ hasText: '2h 30m' })).toHaveCount(1);
 });
 test('at the hour of a task it is offered once, and a tap starts it', async ({ page }, info) => {
-  const set = await playedClock(page, '2026-12-22T09:00'); await page.goto('/'); await say(page, 'Finish the Meridian deck by Friday'); await say(page, 'Plan my week'); await set('2026-12-22T09:12'); await page.goto('/#/'); await page.reload();
+  const set = await playedClock(page, '2026-12-22T09:00'); await page.goto('/'); await say(page, 'Finish the Meridian deck by Friday'); await say(page, 'Plan my week'); await page.locator('.takes').getByRole('button', { name: '1h', exact: true }).click(); await expect(page.locator('.takes-did')).toContainText('Noted: 1h.'); await set('2026-12-22T09:12'); await page.goto('/#/'); await page.reload();
   const card = page.locator('.focus-card'); await expect(card).toContainText('Start focus on'); await page.screenshot({ path: `pictures/${info.project.name}/FocusOffer.png` }); await card.getByRole('button', { name: 'Start' }).click(); await expect(card).toContainText('to go'); await page.screenshot({ path: `pictures/${info.project.name}/FocusRuns.png` }); await card.getByRole('button', { name: '15 minutes more' }).click(); await expect(card).toContainText('to go');
 });
 /** Sixteen days of an invented person: an hour each, seven answers. The day of `shows` is 17 December. */
@@ -37,9 +37,8 @@ test('a bigger task of a project is asked about once, and its hours stand on the
   const q = page.locator('.took'); await expect(q).toContainText('About how long did it take?'); await expect(q.getByRole('button')).toHaveText(['1h', '2h', '4h', 'Skip']); await expect(page.getByRole('main')).toContainText('First sketch'); for (const b of await q.getByRole('button').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); await page.screenshot({ path: `pictures/${info.project.name}/Took.png`, fullPage: true });
 });
-test('what is likely left of a project stands beside its hours, with the earlier ones it goes by', async ({ page }, info) => {
+test('a project says what has gone in, and never guesses by earlier ones what is left (234)', async ({ page }) => {
   const base = { by: 'me', via: 'said', made: '2026-11-01T09:00' }, one = (id: string, name: string, more: object = {}) => ({ ...base, id, role: 'project', name, ...more }), went = (id: string, thing: string, text: string, day: string, n: number) => ({ id, act: 'do', by: 'me', via: 'said', text, state: 'done', when: { day, minutes: n }, effects: [{ thing, kind: 'serves', n, unit: 'min' }] });
   await shows('goal', { id: 'web' }, [one('web', 'Meridian website'), one('har', 'Harbour website', { state: 'done', closed: '2026-11-20T17:00' }), one('oli', 'Olive website', { state: 'done', closed: '2026-12-02T17:00' }), went('h', 'har', 'All of it', '2026-11-19', 1140), went('o', 'oli', 'All of it', '2026-12-01', 840), went('a', 'web', 'First sketch', '2026-12-12', 300), went('b', 'web', 'Website', '2026-12-14', 240)] as never)(page); await page.goto('/#/goal/web');
-  const card = page.getByRole('region', { name: 'Hours so far' }); await expect(card.locator('span')).toHaveText(['9h done', 'about 7h left']); await expect(card).toContainText('Olive website took 14h and Harbour website took 19h, so I went by 16h.'); await expect(page.getByRole('main')).toContainText('9 hours have gone in. About 7 hours are left.');
-  for (const x of await card.locator('span').all()) expect(await x.evaluate((el) => el.scrollWidth - el.clientWidth), 'its words fit').toBeLessThanOrEqual(0); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); await page.screenshot({ path: `pictures/${info.project.name}/HoursLeft.png`, fullPage: true });
+  await expect(page.getByRole('main')).toContainText('First sketch'); await expect(page.getByRole('region', { name: 'Hours so far' })).toHaveCount(0); for (const x of [/about \d+h left/i, /went by/i]) await expect(page.getByRole('main')).not.toContainText(x);
 });

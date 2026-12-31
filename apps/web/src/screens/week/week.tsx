@@ -10,7 +10,7 @@ import { BackBar, Page, wide } from '../../parts/frame.tsx';
 import { Chevron } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
 import { SevenDays } from '../../parts/seven-days.tsx';
-import { Timetable } from '../../parts/timetable.tsx';
+import { movable, Timetable } from '../../parts/timetable.tsx';
 import { Undo, useRefused, Voice } from '../../parts/words.tsx';
 import { go } from '../../router.ts';
 import { choose } from './choose.ts';
@@ -53,7 +53,8 @@ function Movable({ v, chosen }: { v: Out<'week'>; chosen?: string }) {
       <Timetable week={v} chosen={chosen} onMove={wide.value ? move : undefined} />
       {moved.value?.change && <div class="gutter undo-row">{moved.value.line && <p class="undone">{moved.value.line}</p>}<Undo key={moved.value.change} change={moved.value.change} /></div>}
       {refused.line && <div class="gutter">{refused.line}</div>}
-      {v.noDay.count > 0 && <p class="foot">{wide.value && matchMedia('(any-pointer: fine)').matches && `${COPY.drag} `}<To place={{ to: 'tasks' }}>{v.noDay.text}</To></p>}
+      {/* What has no day is on Tasks and under the day. Here stands only what has one (the owner, 31 December). */}
+      {wide.value && matchMedia('(any-pointer: fine)').matches && v.days.some((d) => d.blocks.some(movable)) && <p class="foot">{COPY.drag}</p>}
     </>
   );
 }

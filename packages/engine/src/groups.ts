@@ -18,7 +18,7 @@ export interface GroupsHere { all(): Shelf[]; /** Some stand in this person's re
 
 const nameOf = (p: ShelfPerson | null | undefined): string => (p?.me ? G.you : p?.name || G.someone), letter = (s: string): string => ([...s.normalize('NFC')].find((x) => /[\p{L}\p{N}]/u.test(x)) ?? '·').toUpperCase();
 const others = (g: Shelf): ShelfPerson[] => g.people.filter((p) => !p.me);
-const face = (g: Shelf): GroupFace => ({ id: g.id, name: g.name, ...(g.called ? { called: g.called } : {}), people: g.people.map((p): GroupPerson => ({ id: p.id, name: p.name || G.someone, letter: letter(p.name || G.someone), ...(p.me ? { me: true as const } : {}) })), who: others(g).map(nameOf).join(', ') || G.alone, ...(g.over ? { over: g.over === 'left' ? G.left : G.out } : {}) });
+const face = (g: Shelf): GroupFace => ({ id: g.id, name: g.name, ...(g.called ? { called: g.called } : {}), people: g.people.map((p): GroupPerson => ({ id: p.id, name: p.name || G.someone, letter: letter(p.name || G.someone), ...(p.own ? { own: p.own } : {}), ...(p.me ? { me: true as const } : {}) })), who: others(g).map(nameOf).join(', ') || G.alone, ...(g.over ? { over: g.over === 'left' ? G.left : G.out } : {}) });
 /** Written within the last minutes, by this phone's clock. An hour that has not come is only its day. */
 const when = (c: Ctx, made: string): string => { const day = made.slice(0, 10); if (!day) return ''; const at = (w: string) => Date.parse(`${w}:00Z`), ago = (at(c.now) - at(made)) / 60_000; return ago >= 0 && ago < 5 ? 'just now' : spoken(c.f, day, c.today); };
 function row(c: Ctx, g: Shelf, t: ShelfItem): GroupRow {
@@ -79,11 +79,11 @@ export function stepsOf(o: { shelves(): Promise<Shelves | undefined>; ctx(): Ctx
         if (s.step === 'stop') { await end(); return { ok: true, line: G.stopped }; }
         const all = await o.shelves(); if (!all) return { ok: false, line: G.noPlace }; const called = (id: string) => all.all().find((g) => g.id === id)?.name ?? '';
         switch (s.step) {
-          case 'make': { if (!s.name.trim() || !s.from.trim()) return { ok: false, line: G.nameless }; return { ok: true, id: await all.make(s.name, s.from) }; }
+          case 'make': { if (!s.name.trim()) return { ok: false, line: G.nameless }; return { ok: true, id: await all.make(s.name, s.from) }; }
           case 'invite': { await end(); const stop = new AbortController(), mine = begins({ stop, id: s.id }); try { const { link, meeting } = await all.invite(s.id, s.base, stop.signal); meeting.catch(() => {}); if (now !== mine) { stop.abort(); return { ok: false, line: G.stopped }; } mine.meeting = meeting; return { ok: true, link }; } catch (e) { if (now === mine) now = undefined; throw e; } }
           case 'came': { const mine = now; if (!mine?.meeting) return { ok: false, line: G.met }; try { const m = await mine.meeting; if (now !== mine) { void Promise.resolve(m.no()).catch(() => {}); return { ok: false, line: G.stopped }; } mine.no = () => m.no(); mine.yes = async () => { await m.yes(); return undefined; }; return { ok: true, digits: digits(m.digits, '') }; } catch { if (now === mine) { now = undefined; return { ok: false, line: G.met }; } return { ok: false, line: G.stopped }; } }
           case 'join': {
-            if (!s.from.trim()) return { ok: false, line: G.nameless }; await end(); const stop = new AbortController(), mine = begins({ stop }), read = readLink(s.link); if (!read) { now = undefined; return { ok: false, line: G.not.link }; }
+            await end(); const stop = new AbortController(), mine = begins({ stop }), read = readLink(s.link); if (!read) { now = undefined; return { ok: false, line: G.not.link }; }
             try { const j = await all.join(s.link, s.from, stop.signal); if (now !== mine) { j.no(); return { ok: false, line: G.stopped }; } mine.yes = () => j.yes(); mine.no = () => j.no(); return { ok: true, digits: digits(j.digits, read.offer.from) }; }
             catch (e) { if (now !== mine) return { ok: false, line: G.stopped }; now = undefined; if ((e as Error)?.name === 'NotShared') throw e; return { ok: false, line: G.met }; }
           }
@@ -99,13 +99,14 @@ export function stepsOf(o: { shelves(): Promise<Shelves | undefined>; ctx(): Ctx
   };
 }
 
-type Tap = Extract<Command, { do: 'shared' | 'groupName' | 'letGo' | 'undo' }>;
+type Tap = Extract<Command, { do: 'shared' | 'groupName' | 'personName' | 'letGo' | 'undo' }>;
 /** A tap on one of these pages. */
 async function groupDone(all: Shelves | undefined, cmd: Tap, mistake: (e: unknown) => void): Promise<Done> {
   try {
     if (!all) return { ok: false, line: G.not.none };
     if (cmd.do === 'undo') return all.undo(cmd.change) ? { ok: true } : { ok: false, line: L.tooOld };
     if (cmd.do === 'groupName') { all.call(cmd.group, cmd.as); return { ok: true }; }
+    if (cmd.do === 'personName') { all.callOne(cmd.group, cmd.who, cmd.as); return { ok: true }; }
     if (cmd.do === 'letGo') { all.letGo(cmd.group); return { ok: true }; }
     if (cmd.how === 'forget') { all.forget(cmd.group, cmd.id); return { ok: true }; }
     if (cmd.how !== 'edit') return { ok: true, change: all.mark(cmd.group, cmd.id, cmd.how) };

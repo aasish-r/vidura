@@ -17,6 +17,7 @@ export const P = {
   leaveNow: 'Leave it for now',
   stillNoDay: (left?: number) => `Still no day${left === undefined ? '' : `, and ${inWords(left)} ${left === 1 ? 'day' : 'days'} left after this week`}`,
   doNow: (name: string, minutes: string, last: boolean, a: string) => `${name}${a}. ${upper(minutes)}${last ? ', and today is its last day' : ''}.`,
+  doUnknown: (n: number, a: string) => `Nothing that I know to be small is waiting${a}. ${n === 1 ? 'One thing has' : `${upper(inWords(n))} things have`} no length yet.`,
   doNothing: (a: string) => `Nothing small is waiting${a}. The time is yours.`,
   opens: (when: string) => `opens ${when}`, shut: 'not open in the next two weeks',
   stillLeaves: (left: string, next: string, at: string, some: boolean) => `That ${some ? 'still leaves' : 'is'} ${left} clear before ${next} at ${at}.`, unnamed: 'Somebody without a name',
@@ -39,6 +40,7 @@ export const P = {
   // a line and a goal
   past: {
     known: 'Your phone already knows your last thirty days.', bring: 'Bring in the last 30 days?', bringText: 'Sleep, steps, weight, cycle and exercise, from Android’s own Health Connect. Read on this phone. You can take it all out again with one tap.', yes: 'Bring them in', no: 'Not now',
+    connect: 'Connect your phone?', needsPhone: 'Sleep, steps and weight come from your phone’s Health Connect. Only the Vidura app there can read them.', onPhone: 'Sleep, steps and weight come from your phone’s Health Connect. Open Vidura there, go to Track, then Body, and say yes.', addPhone: 'Add your phone',
     health: (from: string, to: string) => from === to ? `From Health Connect, ${from}` : `From Health Connect, ${from} to ${to}`, out: 'Take out',
   },
   noneYet: 'Nothing here yet.', yet: 'nothing yet', bodyFirst: 'Tell me what you would like to follow, and I draw it here.', itsLine: 'Its line', yetThere: 'Nothing yet', firstPoint: 'Nothing on it yet. The first figure you tell me is its first point.', noLineOf: 'No line yet. Say what you want to see move, and it is drawn here.', noTodo: 'What is left to do for it stands here.', noGiven: 'The money and the time that went into it stand here.', weight: 'Weight', sleep: 'Sleep', steps: 'Steps', nothingOnIt: 'nothing noted yet', notSaid: 'Not said yet', howMuchThere: 'How much is there now?', unknown: 'not known', noReading: 'no reading', dayOne: 'day one', lately: (v: string) => `${v} on average, over the last four weeks.`,

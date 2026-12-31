@@ -71,20 +71,28 @@ object Opening {
         thread {
             val kept = when {
                 // "content" only: another app could hand us the address of one of our own files.
-                file?.scheme == "content" && intent.type == "application/pdf" -> runCatching { copy(app, file) }.getOrDefault(false)
+                file?.scheme == "content" && intent.type != "text/plain" -> runCatching { Shared.type(intent.type, app.contentResolver.getType(file))?.let { copy(app, file, it) } }.getOrNull() ?: false
                 !text.isNullOrBlank() -> { Inbox.add(app, Inbox.fact("share", "text", JSONObject().put("text", text))); true }
                 else -> false
             }
             if (kept) tell(by("share"), reopened) else activity.runOnUiThread { Toast.makeText(app, R.string.not_shared, Toast.LENGTH_LONG).show() }
         }
     }
-    private fun copy(ctx: Context, uri: Uri): Boolean = Inbox.addFile(ctx, "application/pdf", MOST) {
+    private fun copy(ctx: Context, uri: Uri, type: String): Boolean = Inbox.addFile(ctx, type, MOST) {
         val name = ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
-        (name ?: "shared.pdf") to (ctx.contentResolver.openInputStream(uri) ?: throw IOException())
+        (name ?: Shared.name(type)) to (ctx.contentResolver.openInputStream(uri) ?: throw IOException())
     }
 
     @Synchronized
     private fun tell(how: JSObject, reopened: Boolean) { val a = again; if (reopened && a != null) a(how) else last = how }
+}
+
+/** What another app may hand over as a file: a PDF, and a picture that is nothing but a picture. An SVG can hold a script, so it is not among them. */
+object Shared {
+    private val PICTURES = mapOf("image/jpeg" to "jpg", "image/png" to "png", "image/webp" to "webp", "image/gif" to "gif", "image/heic" to "heic", "image/heif" to "heif")
+    /** Many apps say only "image" and a star. Then the file's own word counts, and nothing is guessed. */
+    fun type(said: String?, own: String?): String? = listOf(said, own).firstOrNull { it == "application/pdf" || it in PICTURES }
+    fun name(type: String): String = "shared.${PICTURES[type] ?: "pdf"}"
 }
 
 /** The few things the shell remembers for itself: what was asked, what to follow, what to listen for. Nothing about a person's life. */

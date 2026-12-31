@@ -26,6 +26,7 @@ export const sharedBy = (all: Shelves, ctx: () => Ctx): Hands['shelves'] => (all
   async ask(on, id, of) { return all.ask(on, id, of); },
   async mark(on, id, how) { return all.mark(on, id, how); },
   call(on, as) { all.call(on, as); },
+  callOne(on, who, as) { all.callOne(on, who, as); },
   /** A copy of something of their own. What somebody else wrote, what is locked, a medicine, and whatever speaks of a body, of money or of a secret stays. */
   async copy(on, id) {
     const c = ctx(), t = c.s.get(id) as Thing | undefined; if (!t || !isThing(t) || !['task', 'note', 'known'].includes(t.role) || t.sealed || t.locked || t.with || t.via === 'read' || t.about || t.does?.length || isDose(c.s, t as never)) return undefined;

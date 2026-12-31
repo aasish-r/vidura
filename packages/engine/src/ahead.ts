@@ -1,8 +1,8 @@
 // A look ahead (#143): something is asked for, and before anybody answers they see their days before and after it. Nothing is saved until they keep it.
 // What was asked and how it was changed stands on the sentence. The picture is worked out from the records each time it is drawn; only what was kept is stored as it was.
 // Fetched when a sentence opens one. When it does not come nothing is changed, and that is said.
-import type { Hands } from '@vidura/assistant';
-import { addDays, type Ahead, ASSUMED, type Clock, type Day, dow, type Id, instant, isThing, keepAhead, limitsOf, longerDays, lookAhead, type Part, type Said, type Stamp, type Wall, type Wanted, wallAt } from '@vidura/core';
+import type { Answer, Hands } from '@vidura/assistant';
+import { addDays, type Ahead, ASSUMED, type Clock, type Day, dow, type Id, instant, isThing, keepAhead, limitsOf, longerDays, lookAhead, type Part, type Said, type Stamp, type Thing, type Wall, type Wanted, wallAt } from '@vidura/core';
 import type { Done } from './api.ts';
 import { goodWorks, holdsOf, workRecs } from './hours-record.ts';
 import { saysIn, type Says } from './ahead-lines.ts';
@@ -27,6 +27,7 @@ const TOO = /(?<!\p{L})(?:too|also|as well|bhi|también|também|aussi|auch|anche
 
 /** The look that a sentence opens, or nothing: then it is answered as before. `page`: where it was said. If a look is open there, "too" lays the new one beside it. */
 export function begin(c: Ctx, id: Id, asks: Asked, text: string, page?: Id, question?: true): Look | undefined {
+  const [one] = asks; if (one?.listed) { const t = c.s.find(one.listed); return t?.role === 'task' && t.state === 'open' && !t.gone && !t.with && !!t.due && t.due.day >= c.today && !hasHours(c, t.id) ? listed(t, one.minutes) : undefined; }
   const before = lookOn(c, page);
   const things = [...c.s.things('task')].filter((t) => t.state !== 'done' && t.state !== 'dropped' && !t.gone);
   const wants = asks.flatMap((x, i): Wanted[] => {
@@ -43,8 +44,12 @@ export function begin(c: Ctx, id: Id, asks: Asked, text: string, page?: Id, ques
 }
 /** A task that was filed with its hours and a last day, looked at before it has any on the plan. */
 export function fit(c: Ctx, r: Reply): Look | undefined {
-  const t = [...c.s.history.get(r.change as Stamp)?.ops ?? []].map((o) => c.s.find(o.id)).find((x) => x?.role === 'task' && x.state === 'open' && !!x.due && !!x.minutes); if (!t || c.s.touching(t.id).some((h) => h.thing === t.id && h.state === 'planned' && !!h.when.start)) return undefined;
-  return { wants: [{ id: t.id, name: t.name, minutes: t.minutes!, due: t.due!.day, mine: true, ...(t.about ? { about: t.about } : {}), ...(HOME.test(t.name) ? { home: true as const } : {}) }], said: {}, way: 'asked', task: true };
+  const t = [...c.s.history.get(r.change as Stamp)?.ops ?? []].map((o) => c.s.find(o.id)).find((x) => x?.role === 'task' && x.state === 'open' && !!x.due && !!x.minutes); if (!t || hasHours(c, t.id)) return undefined; return listed(t);
+}
+const hasHours = (c: Ctx, id: Id): boolean => c.s.touching(id).some((h) => h.thing === id && h.state === 'planned' && !!h.when.start);
+/** What stands on the list with a last day, looked at. How long it takes may not be known yet: then the page asks. */
+function listed(t: Thing, minutes = t.minutes): Look {
+  return { wants: [{ id: t.id, name: t.name, ...(minutes ? { minutes } : {}), due: t.due!.day, mine: true, ...(t.about ? { about: t.about } : {}), ...(HOME.test(t.name) ? { home: true as const } : {}) }], said: {}, way: 'asked', task: true };
 }
 /** A film in the evening is a choice like any other. Only what stands in the hours of work, or takes whole days, can push work aside. */
 const hoursOn = (c: Ctx, d: Day): { a: number; b: number }[] => { const own = new Set(holdsOf(c).map((t) => t.id)); if (!own.size) { const a = instant(`${d}T${ASSUMED.at}` as Wall, c.w.zone); return ASSUMED.on.includes(dow(d)) ? [{ a, b: a + ASSUMED.minutes }] : []; } return c.s.between(d, d).flatMap((h) => (h.act === 'do' && h.state === 'planned' && h.when.start && own.has(h.thing ?? '') ? [{ a: instant(h.when.start, c.w.zone), b: instant(h.when.start, c.w.zone) + (h.when.minutes ?? 0) }] : [])).sort((x, y) => x.a - y.a); };
@@ -218,7 +223,8 @@ export function tapped(l: Look, key: string, set?: boolean): Look | undefined {
 }
 interface Pen { ctx(): Ctx; change<T>(work: (c: Ctx) => T): T; write(id: Id, r: Reply): void; since: string }
 /** A tap on the page. Keeping is one change, so one Undo takes all of it back. */
-export function choose(o: Pen, id: Id, key: string): Done {
+/** `said`: in their own words, and not with the button. Then longer days hold for the days that were named, and said twice they stay. */
+export function choose(o: Pen, id: Id, key: string, said?: true): Done {
   const c = o.ctx(), x = lookAt(c, id); if (!x) return { ok: false }; const { r, l, say } = x; if (over(l, r, c)) return { ok: false };
   if (key === 'open') { const { left: _, ...rest } = l; o.write(id, { ...r, look: rest }); return { ok: true }; }
   if (key === 'leave') { const line = say(l.task ? 'staysListed' : 'nothing'); o.write(id, { ...r, ...(l.task ? {} : { line }), look: { ...l, left: true } }); return { ok: true, line }; }
@@ -234,14 +240,16 @@ export function choose(o: Pen, id: Id, key: string): Done {
     const ch = o.change((y) => keepAhead(y.s, y.w.me, a, id)); if (!ch.ops.length) return { ok: false };
     o.write(id, { ...r, state: 'done', ...(l.task ? {} : { line: say('kept'), change: ch.at }), of: [...new Set([...r.of ?? [], ...names])], look: { ...l, change: ch.at, kept: (({ asks, works: _w, ...x }) => ({ ...x, line: keptLine(c, l, a, say), ...(asks ? { notes: [asks.text, ...x.notes ?? []] } : {}) }))(out) } }); return { ok: true, change: ch.at, line: say('kept') };
   }
-  const next = tapped(l, key); if (!next) return { ok: false, ...(key.startsWith('hours') ? { line: say('hoursBad') } : {}) };
+  const next = tapped(l, key, said && key.startsWith('more:') ? true : undefined); if (!next) return { ok: false, ...(key.startsWith('hours') ? { line: say('hoursBad') } : {}) };
   const { line: _, ...plain } = r; o.write(id, { ...plain, look: inOrder(c, id, l, next) }); return { ok: true };
 }
 
-/** What was said on the page of a look is about the look itself: how long the new thing takes, or the answer to what else there is, in the words of its own button. Then it is as if it had been tapped. */
-export function toldOfIt(o: Pen, of: Id, text: string, minutes: number | undefined, r: Reply): Reply | undefined {
-  const x = lookAt(o.ctx(), of), none = !!x && text.trim().replace(/[.!]$/, '').toLowerCase() === x.say('noMore').toLowerCase(); if (!x || !(minutes || none)) return undefined;
-  const d = choose(o, of, none ? 'sure' : `hours:${minutes! / 60}`), { line: _, ...rest } = r; return { ...rest, state: 'done', shows: { view: 'ahead', in: { turn: of } }, ...(none && d.ok ? {} : { line: x.say(d.ok ? 'seen' : 'hoursBad') }) };
+/** What was said on the page of a look is about the look itself: how long the new thing takes, longer days, a yes to the plan, or the answer to what else there is, in the words of its own button. Then it is as if it had been tapped. */
+export function toldOfIt(o: Pen, of: Id, text: string, plan: Answer['onPlan'], r: Reply): Reply | undefined {
+  const x = lookAt(o.ctx(), of), none = !!x && text.trim().replace(/[.!]$/, '').toLowerCase() === x.say('noMore').toLowerCase(); if (!x || !(plan || none)) return undefined; const { line: _, ...rest } = r;
+  if (plan === 'keep' || plan === 'leave') { const d = choose(o, of, plan); return { ...rest, state: 'done', shows: { view: 'ahead', in: { turn: of } }, ...(d.line ? { line: d.line } : {}), ...(d.ok && d.change ? { change: d.change } : {}) }; }
+  const d = choose(o, of, none ? 'sure' : 'more' in plan! ? `more:${plan.more}@${plan.until}` : `hours:${plan!.takes / 60}`, true); return { ...rest, state: 'done', shows: { view: 'ahead', in: { turn: of } }, ...(none && d.ok ? {} : { line: x.say(d.ok ? 'seen' : 'hoursBad') }) };
 }
 
 export { beside } from './look-told.ts';
+export { onPlan } from './look-said.ts';

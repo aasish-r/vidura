@@ -72,7 +72,7 @@ test('the link to a group leads somebody who has no account through signing in a
   await expect(b.page.getByRole('heading', { level: 1 })).toHaveText('Meera wants to share Flat 402 with you', SLOW); expect(await b.page.evaluate(() => JSON.stringify([location.href, history.state, { ...sessionStorage }, { ...localStorage }]))).not.toContain(secret); await seen(b.page, 'o8-join');
   await b.page.getByLabel('Your name, if you like').fill('Arjun'); await button(b.page, 'Join').click(); for (const p of [a.page, b.page]) await button(p, 'Yes, the same').click(SLOW); await expect(b.page.getByRole('heading', { level: 1 })).toHaveText('Flat 402', SLOW);
   // It is read once: the page of the link has nothing to open afterwards.
-  await b.page.reload(); await goes(b.page, '#/join'); await expect(b.page.getByLabel('The link')).toBeVisible(SLOW); await a.context.close(); await b.context.close();
+  await b.page.reload(); await goes(b.page, '#/join'); await expect(b.page.getByLabel('The link')).toBeVisible(SLOW); await b.page.waitForTimeout(3000); await expect(b.page.getByLabel('The link'), 'a link that was kept would be read by now').toBeVisible(); await expect(b.page.getByText(/wants to share/)).toHaveCount(0); await a.context.close(); await b.context.close();
 });
 test('Share Vidura: the phone’s own sheet gets one sentence and the plain address, and without a sheet the link is copied', async ({ browser }) => {
   const { context, page } = await newcomer(browser), heard: string[] = []; await page.goto(at(ONE)); await inside(page); await say(page, 'Remind me to water the plants'); await goes(page, '#/you'); const row = button(page, /^Share Vidura/); await expect(row).toBeVisible(SLOW); await row.scrollIntoViewIfNeeded(); await wellMade(page, 'o9-share');

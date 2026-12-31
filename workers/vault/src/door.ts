@@ -52,14 +52,13 @@ export class Door extends DurableObject<Env> {
   }
 
   /**
-   * One more who begins without an invite. `place`: a keyed hash of the network address and of the day, so nobody can read the address from it or tell that two days had the same one. It goes at midnight UTC, with the day it is for.
-   * Asked and counted in one step without a pause, so many at once cannot all be the last one.
+   * One more who begins without an invite. `places`: what is counted, and how many each may have in a day: all together (no name), the address, and the network it lies in. A name is a keyed hash of that and of the day, so nobody can read the
+   * address from it or tell that two days had the same one. It goes at midnight UTC, with the day it is for. Asked and counted in one step without a pause, so many at once cannot all be the last one.
    */
-  async newcomer(place: Uint8Array, most: { all: number; one: number }): Promise<boolean> {
-    const day = today(Date.now()); this.sql.exec('DELETE FROM newcomers WHERE day <> ?', day);
-    const all = this.sql.exec<{ n: number | null }>('SELECT sum(n) AS n FROM newcomers').one().n ?? 0, one = this.sql.exec<{ n: number }>('SELECT n FROM newcomers WHERE place = ?', buf(place)).toArray()[0]?.n ?? 0;
-    if (all >= most.all || one >= most.one) return false;
-    this.sql.exec('INSERT INTO newcomers(day, place, n) VALUES(?, ?, 1) ON CONFLICT DO UPDATE SET n = n + 1', day, buf(place));
+  async newcomer(places: { name: Uint8Array; most: number }[]): Promise<boolean> {
+    const day = today(Date.now()), had = (name: Uint8Array) => this.sql.exec<{ n: number }>('SELECT n FROM newcomers WHERE place = ?', buf(name)).toArray()[0]?.n ?? 0; this.sql.exec('DELETE FROM newcomers WHERE day <> ?', day);
+    if (places.some((p) => had(p.name) >= p.most)) return false;
+    for (const p of places) this.sql.exec('INSERT INTO newcomers(day, place, n) VALUES(?, ?, 1) ON CONFLICT DO UPDATE SET n = n + 1', day, buf(p.name));
     await this.wake((day + 1) * DAY); return true;
   }
   /** One came without an invite. */

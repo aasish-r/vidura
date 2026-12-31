@@ -170,7 +170,7 @@ const controls = {
   apart: async (n) => { if (apart === Number(n)) return; apart = Number(n); await mf.setOptions(options()); },
   limits: async (json) => { if (Object.entries(JSON.parse(json)).every(([k, v]) => limits[k] === v)) return; Object.assign(limits, JSON.parse(json)); await mf.setOptions(options()); },
   /** The switches as wrangler.jsonc has them, but for the limits on one address: every test comes from one. */
-  shipped: () => controls.limits(JSON.stringify({ ...SHIPPED, NEW_A_DAY: 'none', NEW_FROM_ONE: 'none' })),
+  shipped: () => controls.limits(JSON.stringify({ ...SHIPPED, NEW_A_DAY: 'none', NEW_FROM_ONE: 'none', NEW_FROM_NET: 'none' })),
   /** Another day, for the whole server: so many milliseconds ahead of this machine. */
   ahead: async (ms) => { ahead = Number(ms); await mf.setOptions(options()); await mf.ready; },
   /** Remember the server as it is now, and later put it back to that. Nothing else changes: the same address, the same keys. */

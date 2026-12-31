@@ -54,7 +54,8 @@ test('an invite is given to the app by hand: its link or its code, and what is n
   await field.fill('https://vidura.day/privacy'); await button(page, 'Continue with it').click(); await expect(page.getByText('That is no invite.').first()).toBeVisible(); expect((await now()).asked).toEqual(['ask']);
   await field.fill(' https://vidura.day/i#ABCDEFGHJK '); await button(page, 'Continue with it').click(); await expect(page.getByRole('heading', { name: 'You said no at Google.' })).toBeVisible({ timeout: 15_000 }); await expect.poll(async () => (await now()).asked).toEqual(['ask', 'ask']);
   // It is kept, and goes along with the next try.
-  expect(await page.evaluate(() => new Promise((ok) => { const o = indexedDB.open('vidura-page'); o.onsuccess = () => { const r = o.result.transaction('kept').objectStore('kept').getAllKeys(); r.onsuccess = () => { ok((r.result as string[]).includes('invite')); o.result.close(); }; }; }))).toBe(true);
+  // The page is loaded anew on the way back, and may be just then.
+  await expect.poll(() => page.evaluate(() => new Promise((ok) => { const o = indexedDB.open('vidura-page'); o.onsuccess = () => { const r = o.result.transaction('kept').objectStore('kept').getAllKeys(); r.onsuccess = () => { ok((r.result as string[]).includes('invite')); o.result.close(); }; }; })).catch(() => false)).toBe(true);
 });
 
 interface Phone { opened(how: object): void; share(id: string, text: string): void; waiting(): number; tile(): void }

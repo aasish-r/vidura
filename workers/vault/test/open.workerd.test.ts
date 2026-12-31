@@ -5,6 +5,7 @@ import { create, holder } from '@vidura/crypto';
 import { type Kind, UNIT, dollars, howMany, readTicket, today } from '@vidura/server';
 import { LIMITS, TIMES } from '@vidura/sync/protocol';
 import { doorIsOpen } from '../src/env.ts';
+import { netOf } from '../src/index.ts';
 import { People } from '../src/people.ts';
 import { openWay } from '../src/share.ts';
 import { E, type Life, box, call, door, inside, newLife, nobodyNew, raw, session, setDoor, stubOf } from './client.ts';
@@ -25,15 +26,19 @@ describe('the switch', () => {
     for (const x of ['invite', '', 'yes', 'Open', ' open', 'true', undefined]) expect(doorIsOpen({ JOIN: x as string }), String(x)).toBe(false); expect(doorIsOpen({ JOIN: 'open' })).toBe(true);
     expect([howMany('7'), howMany('none'), howMany(''), howMany(undefined), howMany('-1'), howMany('many'), howMany('1e9')]).toEqual([7, Number.POSITIVE_INFINITY, 0, 0, 0, 0, 0]); expect([dollars('0.4'), dollars('2'), dollars('none'), dollars(''), dollars(undefined), dollars('-1'), dollars('Infinity'), dollars('2 ')]).toEqual([4000, 20_000, Number.POSITIVE_INFINITY, 0, 0, 0, 0, 0]);
   });
-  test('as it goes online the door is open, by the owner’s word, and a home full of friends never meets the limit', () => { expect(now.JOIN).toBe('open'); expect(howMany(now.NEW_FROM_ONE)).toBeGreaterThanOrEqual(10); expect(howMany(now.NEW_A_DAY)).toBeGreaterThan(howMany(now.NEW_FROM_ONE)); expect(howMany(now.NEW_FROM_ONE) * (LIMITS.fresh + LIMITS.freshShelves * LIMITS.shelf), 'room that one address can take in a day').toBeLessThanOrEqual(1e9); });
+  test('as it goes online the door is open, by the owner’s word, and a home full of friends never meets the limit', () => { expect(now.JOIN).toBe('open'); expect(howMany(now.NEW_FROM_ONE)).toBeGreaterThanOrEqual(10); expect(howMany(now.NEW_A_DAY)).toBeGreaterThan(2 * howMany(now.NEW_FROM_NET)); expect(howMany(now.NEW_FROM_NET)).toBeGreaterThan(howMany(now.NEW_FROM_ONE)); expect(howMany(now.NEW_FROM_ONE) * (LIMITS.fresh + LIMITS.freshShelves * LIMITS.shelf), 'room that one address can take in a day').toBeLessThanOrEqual(1e9); });
 });
 
 describe('who comes', () => {
   test('one home has many addresses of one network, and counts as one', async () => {
     setDoor('open', 100, 2); const from = (n: number) => said('', `2001:db8:77:1::${n}`); expect((await from(1)).vault).toBeTruthy(); expect((await from(2)).vault).toBeTruthy(); expect(await from(3)).toEqual({ no: 'tomorrow' }); expect((await said('', '2001:db8:77:2::1')).vault).toBeTruthy();
   });
+  test('a whole network has a limit of its own, so nobody with thousands of addresses takes everybody’s places', async () => {
+    setDoor('open', 100, 2, 3); const from = (net: string, n: number) => said('', `2001:db8:${net}:${n.toString(16)}::1`); const all = await Promise.all([1, 2, 3, 4, 5].map((n) => from('88', n))); expect(all.filter((x) => x.vault)).toHaveLength(3); expect(all.filter((x) => x.no === 'tomorrow')).toHaveLength(2);
+    expect((await from('89', 1)).vault).toBeTruthy(); for (const n of [1, 2, 3, 4]) expect((await said('', `198.51.100.${n}`)).vault, 'older addresses have no such network').toBeTruthy(); expect([netOf('2001:db8:88:1'), netOf('198.51.100.7'), netOf('none')]).toEqual(['2001:db8:88/48', null, null]);
+  });
   test('the door keeps no address, only a number that is another one each day, and that goes at midnight', async () => {
-    await said('', '198.51.100.7'); const rows = () => atDoor((s) => s.storage.sql.exec<{ day: number; place: ArrayBuffer; n: number }>('SELECT * FROM newcomers').toArray().map((r) => ({ ...r, place: [...new Uint8Array(r.place)].join() })));
+    await said('', '198.51.100.7'); const rows = () => atDoor((s) => s.storage.sql.exec<{ day: number; place: ArrayBuffer; n: number }>('SELECT * FROM newcomers WHERE length(place) > 0').toArray().map((r) => ({ ...r, place: [...new Uint8Array(r.place)].join() })));
     const [one] = await rows(); expect(one).toMatchObject({ day: today(NOW), n: 1 }); expect(one.place.split(',')).toHaveLength(16); expect(JSON.stringify(await rows())).not.toContain('198.51');
     const [before] = await atDoor((s) => Promise.resolve([s.storage.getAlarm()])); expect(await before).toBeLessThanOrEqual((today(NOW) + 1) * DAY);
     vi.setSystemTime((today(NOW) + 1) * DAY); await runDurableObjectAlarm(door() as never); expect(await rows()).toEqual([]); await said('', '198.51.100.7'); expect((await rows())[0].place).not.toBe(one.place);

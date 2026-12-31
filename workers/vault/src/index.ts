@@ -68,6 +68,8 @@ export function placeOf(ip: string): string {
   const all = right === undefined ? a : [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b];
   return all.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, '')).join(':');
 }
+/** The network that a provider gives out whole, the first 48 bits. Somebody who rents one has 65,536 of the networks that a home has. Older addresses have no such thing: there one address may already be a whole neighbourhood. */
+export const netOf = (place: string): string | null => (place.includes(':') ? `${place.split(':').slice(0, 3).join(':')}/48` : null);
 const addressOf = (req: Request): string => placeOf(req.headers.get('cf-connecting-ip') ?? 'none');
 async function notTooFast(limit: RateLimit, key: string): Promise<void> { if (!(await limit.limit({ key })).success) throw new Status(429, 60); }
 
@@ -121,7 +123,8 @@ async function beginNew(m: In<'begin'>, vault: Ring, sealed: Ring | null, env: E
   if (await mine.there()) return { vault: id };                                    // the same ring again: its answer was lost. That makes nothing, so neither the switch nor a limit is asked
   if (!doorIsOpen(env)) throw new Refused('code');
   const day = new Uint8Array(8); new DataView(day.buffer).setFloat64(0, today(Date.now()));
-  if (!await doorOf(env).newcomer(await mac(env.ID_KEY, 'vidura/1/place', day, new TextEncoder().encode(place)), { all: howMany(env.NEW_A_DAY), one: howMany(env.NEW_FROM_ONE) })) throw new Refused('tomorrow');
+  const named = (what: string) => mac(env.ID_KEY, 'vidura/1/place', day, new TextEncoder().encode(what)), net = netOf(place);
+  if (!await doorOf(env).newcomer([{ name: new Uint8Array(), most: howMany(env.NEW_A_DAY) }, { name: await named(place), most: howMany(env.NEW_FROM_ONE) }, ...(net ? [{ name: await named(net), most: howMany(env.NEW_FROM_NET) }] : [])])) throw new Refused('tomorrow');
   if (await mine.begin({ changes: m.ring, ring: packRing(slim(vault)) }, { changes: m.sealed, ring: sealed && packRing(slim(sealed)) }, [], true)) await doorOf(env).cameByLink();
   return { vault: id };
 }

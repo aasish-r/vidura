@@ -97,6 +97,7 @@ summary { display: flex; align-items: center; min-height: 48px; font: var(--type
 .questions h2 { font: var(--type-body-strong); }
 .makers .card { margin: 0; }
 .explained { display: grid; gap: 10px; }
+.went-wrong:has(.explained) { padding-block: 12px; }
 .explained:focus-visible { outline-offset: 2px; }
 .explained h2 { font: var(--type-body-strong); }
 .explained > .button.small { justify-self: start; }

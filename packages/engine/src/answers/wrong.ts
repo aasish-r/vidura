@@ -33,14 +33,14 @@ const good = (more: (string | undefined | false)[]): Pick<Said, 'more'> => { con
 interface Rang { key: string; t?: Thing; h?: Happening; at: Wall; dose: boolean }
 function hours(c: Ctx, marks: Mark[]): Rang[] {
   // After midnight the day that is lived is still the one before, and an hour of the new day is over all the same.
-  const from = addDays(c.today, 1 - DAYS), to = c.now.slice(0, 10), out: Rang[] = [], theirs: Rang[] = [];
+  const from = addDays(c.today, 1 - DAYS), to = c.now.slice(0, 10), out: Rang[] = [], silent: Rang[] = [];
   for (const { h, about } of doses(c, from, to)) out.push({ key: h.id, t: c.s.find(h.thing), h, at: about.slice(5), dose: true });
   for (const h of c.s.between(from, to)) {
     const t = c.s.find(h.thing); if (h.act !== 'do' || h.gone || isDose(c.s, h) || t?.give === 'hold' || t?.role === 'line' || (h.via !== 'said' && !inCalendar(h)) || !nameOf(c.s, h)) continue;
-    const at = ringsAt(c, { ...h, state: 'planned' }) ?? h.when.start; if (at) (inCalendar(h) ? theirs : out).push({ key: h.id, ...(t ? { t } : {}), h, at, dose: false });
+    const rings = ringsAt(c, { ...h, state: 'planned' }), at = rings ?? h.when.start; if (at) (rings || t?.role === 'task' ? out : silent).push({ key: h.id, ...(t ? { t } : {}), h, at, dose: false });
   }
   for (const m of marks) if (m.is === 'given') { const t = c.s.find(m.id), at = wallAt(m.to!, c.w.zone); if (t?.role === 'task' && at.slice(0, 10) >= from && !out.some((x) => x.t?.id === t.id && x.at === at)) out.push({ key: `${t.id} ${m.to}`, t, at, dose: false }); }
-  const over = (all: Rang[]) => all.filter((x) => x.at <= c.now).sort((a, b) => (a.at < b.at ? 1 : -1)), own = over(out); return [...own, ...over(theirs)].slice(0, Math.max(MOST, Math.min(own.length, 2 * MOST)));
+  const over = (all: Rang[]) => all.filter((x) => x.at <= c.now).sort((a, b) => (a.at < b.at ? 1 : -1)), own = over(out); return [...own, ...over(silent)].slice(0, Math.max(MOST, Math.min(own.length, 2 * MOST)));     // what rings comes before a dinner, a night and the calendar, which nobody asked to ring
 }
 /** Every id under which its ring may stand in the diary: the thing, its turn, the sentence that asked for it, and the same tablet written down twice. */
 function idsOf(c: Ctx, x: Rang): Set<string> {

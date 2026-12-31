@@ -62,6 +62,7 @@ test('what the records say: done before its hour, moved or written down too late
   x.to(`${D}T07:40`); await x.e.run({ do: 'tick', id: `thy@${D}`, done: true }); x.to(`${D}T09:00`); await x.e.run({ do: 'tick', id: 'plumber', done: true }); x.to(`${D}T13:00`);
   assert.equal((await x.ask('reminder', `thy@${D}`)).line, 'It was marked at 07:40, so nothing rang at 08:00.'); assert.equal((await x.ask('reminder', 'plumber')).line, 'It was marked as done at 09:00, before its hour, so nothing rang at 12:00.');
   assert.match((await x.ask('reminder', 'late-at')).line!, /^It was written down at 11:20, and its hour, 11:00, was over by then\.$/); assert.match((await x.ask('reminder', 'dentist')).line!, /^An appointment rings only when I am asked/); assert.match((await x.ask('reminder', 'cal:x')).line!, /^It stands in your calendar/);
+  assert.deepEqual((await x.ask('reminder')).which!.slice(-3).map((w) => w.label), ['Review', 'Dentist', 'Another one'], 'what never rings stands behind what does');
   await x.e.run({ do: 'move', id: 'late', day: D, at: '12:30' }); assert.match((await x.ask('reminder', 'late-at')).line!, /^It was moved to 12:30 at 13:00/);
 });
 test('just after midnight an hour of the new day is asked about as well', async () => {

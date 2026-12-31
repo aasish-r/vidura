@@ -36,6 +36,7 @@ export const TRACK: Shot[] = [
   { name: 'Lines', at: '#/track' },
   { name: 'Money', at: '#/track/money' },
   { name: 'Time', at: '#/track/time' },
+  { name: 'TimeWeek', at: '#/track/time/week' },
   { name: 'Body', at: '#/track/body' },
   { name: 'BodyIssues', own: true, at: '#/track/body', before: shows('track', { page: 'body' }, ISSUES) },
   { name: 'Goal', at: '#/goal/goa' },

@@ -298,7 +298,6 @@ const emptied = () => { trySh(`pm clear --user 0 ${APP}`); trySh(`pm grant ${APP
 /** Asked by the first check that says something. It ends with `noAi`, and then the phone belongs to nobody again. */
 async function withAi(): Promise<void> {
   if (ai) return; const host = ourHost(), s = await ourServer(host, 4300); stop(); emptied(); internet(false); answers = s.answer; ai = { s, host };
-  await s.ask(`limits/${encodeURIComponent('{"LIMIT_READ":"5000"}')}`);      // each opening of the app takes fifty of the day's, and here it is opened often
   await start(); await ownDay(); const made = await told<{ ok: boolean; line?: string }>({ k: 'keys', s: { step: 'invite', code: await s.ask<string>('invite/medicines') } }, 120); must(made.ok, `nobody could begin at our own server: ${made.line}`); await ownDay();
 }
 async function noAi(): Promise<void> { if (!ai) return; ai.s.end(); ai = undefined; answers = undefined; stop(); emptied(); internet(true); await start(); await drawn(); }

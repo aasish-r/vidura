@@ -15,7 +15,7 @@ export interface Env {
   APP_HOST: string;             // where the app lives. A sign-in names it, so a look-alike site cannot use one
   ALSO_HOSTS: string;           // other hosts that answer during a move, with spaces between
   FILES: 'object' | 'r2';
-  LIMIT_READ: string; LIMIT_WORDS: string; LIMIT_PAPER: string;   // model calls of each kind, per person per day
+  LIMIT_READ: string; LIMIT_WORDS: string; LIMIT_PAPER: string;   // tickets for model calls of each kind, per person per day. Against a loop: what they may cost together is PERSON_DOLLARS
   OPEN_FOR_ALL?: string;        // words of OPENS, with spaces between, that every vault has. Taken out again here, they close for whoever has no code for them
   JOIN: string;                 // the switch of the door: `open` lets anybody begin after signing in with Google. Anything else asks for an invite
   NEW_A_DAY: string; NEW_FROM_ONE: string;   // how many may begin without an invite in a day (UTC): in all, and from one address. `none`: as many as like

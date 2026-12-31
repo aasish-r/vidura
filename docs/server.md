@@ -95,7 +95,7 @@ A paper key counts as a way in once the person has said that it is written down.
 | | `PERSON_DOLLARS` | 2 | What one person may take of the AI in a day |
 | | `FIRST_DOLLARS`, `NEW_DOLLARS` | 2, `none` | Two brakes for a flood, both off: the share of a vault without an invite in its first 24 hours, and what all of the last seven days may take together |
 | | `OPEN_FOR_ALL` | `choices medicines` | Parts of the app that are open for everybody who is in, whatever their invite says ([190](decisions/190-one-switch-in-the-vault.md)). A word taken out closes that part again for whoever has no code for it. No medicine that rings goes silent by that |
-| | `LIMIT_READ`, `LIMIT_WORDS`, `LIMIT_PAPER` | 150, 25, 60 | Model calls for one person in a day |
+| | `LIMIT_READ`, `LIMIT_WORDS`, `LIMIT_PAPER` | 1000, 200, 200 | Tickets for model calls that one person gets in a day. Only against a loop: `PERSON_DOLLARS` is what holds the cost. A page takes ten or five at a time and loses those it did not use when it is closed |
 | | `ratelimits` | 60, 120 and 600 a minute | `BY_ADDRESS`: from one address before signing in, and refused tokens. `BY_LINK`: from one address, looking into a mailbox. `BY_SESSION`: one signed-in device. On IPv6 the first 64 bits are the address. The same numbers stand in `PER_MINUTE` in `protocol.ts`, and [a test](../packages/sync/test/suite.ts) counts them |
 | `workers/relay/wrangler.jsonc` | `DAY_DOLLARS` | `none` | What the whole service may spend on models in a day (UTC). `none` since each person has a share; a number stops everybody at once again when it is used up |
 | `packages/sync/src/protocol.ts` | `LIMITS`, `TIMES` | | Sizes and times that both sides must agree on |
@@ -205,7 +205,7 @@ Rows written, counted in Cloudflare's runtime and checked by [a test](../workers
 | Fold 102 boxes into 6 parts | 117 |
 | Sign in | 1 |
 | Let in or take out a holder | 3 or more |
-| 50 tickets | 2 |
+| Some tickets, ten at most | 2 |
 | One model call | 3, and one more after others were turned away · 2 in the vault, for the share of the day |
 | The first visit of a month, or another step of use | 1 more in the vault, and 1 or 2 at the door |
 | An answer about use · words | 2 · 3, with their ticket |

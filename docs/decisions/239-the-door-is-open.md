@@ -41,6 +41,8 @@ Whoever meets the first two reads that they can come tomorrow. A setting that is
 
 **The share is counted at the person's own vault, and the relay does not learn whose it is.** Each ticket carries a way back to the vault that gave it out, locked with a key of the vault's Worker alone, and each looks different. Before a call the relay hands that over with the most the call can cost, and hears yes or no; afterwards it says what was not needed. So many calls at once cannot take more than there is, and at the end of a day somebody may stop short of their share by the worst price of one call. When the vault does not answer, no model is asked.
 
+**How many tickets somebody gets no longer holds the cost,** so there are many of them, and they go out ten at a time. A page keeps them in memory alone. Fifty of 150 went with each opening before, and after three openings on one day the AI was silent.
+
 Weighed: *counting what each ticket may cost at most when it is given out* would leave people a small part of their share, because most calls cost a fraction of the worst. *One number for each person and day in the ticket* would let the relay see which questions belong together.
 
 ## The four questions
@@ -56,4 +58,4 @@ More than a few real people who read "come back tomorrow". Records that begin an
 
 The switch, the limits of a day and the smaller room are among the questions that the real server and the one in memory are both asked (`packages/sync/test/suite.ts`).
 
-Held by: `workers/vault/test/open.workerd.test.ts` "only one word opens the door", "the door keeps no address", "goes after thirty days", "stays with one box in it", "only they wait", "leave a part of the day to those who were there before"; `workers/relay/test/share.workerd.test.ts` "whose share is used up", "when the vault does not answer"; `apps/web/e2e/world/open-door.spec.ts` "from the link on an empty phone", "two devices that begin in the same second", "the door is closed at the server", "come back tomorrow", "keeps them, without an invite", "through signing in and then into that group", "Share Vidura"
+Held by: `workers/vault/test/open.workerd.test.ts` "only one word opens the door", "the door keeps no address", "goes after thirty days", "stays with one box in it", "only they wait", "leave a part of the day to those who were there before", "ten openings of the app on one day"; `workers/relay/test/share.workerd.test.ts` "whose share is used up", "when the vault does not answer"; `apps/web/e2e/world/open-door.spec.ts` "from the link on an empty phone", "two devices that begin in the same second", "the door is closed at the server", "come back tomorrow", "keeps them, without an invite", "through signing in and then into that group", "Share Vidura"

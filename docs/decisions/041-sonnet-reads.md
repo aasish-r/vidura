@@ -47,7 +47,7 @@ Held by: `packages/engine/test/relay.test.ts` "no wait is longer than sixteen se
 ## The limits of a day
 
 - The relay holds back the worst case before a call and settles the real one after it, in units. The worst is now 307 units for a reading, 500 for a choice and 560 for a question. The rows hold a little more (`units` in `jobs.ts`).
-- **One person:** 150 readings and 25 answers.
+- **One person:** 150 readings and 25 answers. (Until 31 December 2026: now the share of the day decides, [239](239-the-door-is-open.md).)
 - **The whole service:** `DAY_DOLLARS`. When it is used up, everybody works from the phone until midnight UTC. Since 31 December 2026 it is `none`, and each person has a share of their own instead ([239](239-the-door-is-open.md)).
 - The owner has the sums.
 

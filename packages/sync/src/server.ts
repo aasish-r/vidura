@@ -132,7 +132,8 @@ export { mayErase } from '@vidura/crypto/server';
 export const ringsFit = (all: number, rings: number, more: number): boolean => all + more <= LIMITS.vault && rings + more <= LIMITS.rings;
 export type Spent = TicketKind | 'holders' | 'links' | 'writes';
 export type Allowance = Record<Spent | 'day', number>;
-const MOST = { holders: LIMITS.newHoldersADay, links: LIMITS.linksADay, writes: LIMITS.writesADay } as const, BATCH = { read: 50, words: 5, paper: 20 } as const;
+const MOST = { holders: LIMITS.newHoldersADay, links: LIMITS.linksADay, writes: LIMITS.writesADay } as const, /** How many tickets go out at a time. A page holds them in memory alone, so what it did not use is lost when it is closed: a few, or an app that is opened often uses up a day without a word (the first release, 31 December 2026). */
+  BATCH = { read: 10, words: 5, paper: 10 } as const;
 /** Up to `n` of today's allowance, and what is written down after. All or nothing, except tickets, which come in batches. null: the day's are gone. */
 export function spendOf(kept: Allowance | undefined, day: number, what: Spent, n: number, tickets?: number, opens: string[] = []): { got: number; next: Allowance } | null {
   const a = kept?.day === day ? kept : { day, read: 0, words: 0, paper: 0, holders: 0, links: 0, writes: 0 }, left = (tickets ?? (what === 'holders' && opens.includes(SHELF) ? LIMITS.shelfHoldersADay : MOST[what as keyof typeof MOST])) - a[what];

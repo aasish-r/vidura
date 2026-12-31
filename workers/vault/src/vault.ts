@@ -4,12 +4,12 @@ import { DurableObject } from 'cloudflare:workers';
 import { type Member, type Ring, type Signed, b64, epochOf, equal, hasSpare, inviteCodeHash, newInviteCode, packRing, requestOk, sessionOf, signInOk, unb64, unpackRing } from '@vidura/crypto/server';
 import { encode } from '@vidura/sync/cbor';
 import { BY_DEVICE, type Call, type In, LIMITS, LIVE, OPEN, SHELF, type Out, READS, type Ringed, TIMES, type TicketKind, isCall } from '@vidura/sync/protocol';
-import { log, makeTicket, monthOf, stepOf, stepsFrom, today, where } from '@vidura/server';
+import { dollars, log, makeTicket, monthOf, stepOf, stepsFrom, today, where } from '@vidura/server';
 import { Refused, Status, answer, body, parse, told } from './answer.ts';
 import { type Allowance, type Spent, boxSum, goodEndpoint, hourOf, isFresh, isRepeat, type Made, makesShelf, over, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings, usedLately, type Note, isLeft, mayErase, mayLeave } from '@vidura/sync/server';
 import { type Env, doorOf, forAll, hosts, idKey } from './env.ts';
 import { Files } from './files.ts';
-import { UNIT, amount, giveBack, lockedWay, take, type Taken } from './share.ts';
+import { giveBack, lockedWay, take, type Taken } from './share.ts';
 import { PART, REMIND, RING, STEPS } from './tables.ts';
 import { sendPush } from './webpush.ts';
 
@@ -117,7 +117,7 @@ export class Vault extends DurableObject<Env> {
   /** `worst`: the most this one call can cost. `new`: it also counts towards what all new ones take together. */
   mayAsk(worst: number): 'no' | 'yes' | 'new' {
     if (!this.made) return 'no'; const { kv } = this.ctx.storage, now = Date.now(), born = this.born();
-    const next = take(kv.get<Taken>('taken'), worst, amount(born !== undefined && now - born < 86_400_000 ? this.env.FIRST_DOLLARS : this.env.PERSON_DOLLARS) * UNIT, now);
+    const next = take(kv.get<Taken>('taken'), worst, dollars(born !== undefined && now - born < 86_400_000 ? this.env.FIRST_DOLLARS : this.env.PERSON_DOLLARS), now);
     if (next) kv.put('taken', next); return !next ? 'no' : born === undefined ? 'yes' : 'new';
   }
   /** What the call did not cost. true: it counted among all new ones too. */

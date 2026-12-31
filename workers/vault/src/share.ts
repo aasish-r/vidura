@@ -6,8 +6,6 @@ import type { Env } from './env.ts';
 
 type Bytes = Uint8Array<ArrayBuffer>;
 const IV = 12, ID = 32, TAG = 16;
-/** Units in a dollar, as the relay counts them. */
-export const UNIT = 10_000;
 
 const keys = new Map<string, Promise<CryptoKey>>();
 function keyOf(env: Env): Promise<CryptoKey> {
@@ -32,8 +30,3 @@ export interface Taken { day: number; units: number }
 export const take = (had: Taken | undefined, worst: number, most: number, now: number): Taken | null => { const day = today(now), units = (had?.day === day ? had.units : 0) + worst; return units <= most ? { day, units } : null; };
 /** What a call did not cost after all. Past midnight there is nothing to give back. */
 export const giveBack = (had: Taken | undefined, day: number, units: number): Taken | null => (had?.day === day && units > 0 ? { day, units: Math.max(0, had.units - units) } : null);
-
-/** A number of the settings. Whatever is not a plain number is nothing at all, so a slip closes and does not open. */
-export const amount = (setting: string | undefined): number => (/^\d+(?:\.\d+)?$/.test(setting ?? '') ? Number(setting) : 0);
-/** The same for how many may come in a day. `none`: as many as like. */
-export const howMany = (setting: string | undefined): number => (setting === 'none' ? Number.POSITIVE_INFINITY : /^\d+$/.test(setting ?? '') ? Number(setting) : 0);

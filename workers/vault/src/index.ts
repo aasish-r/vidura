@@ -4,11 +4,10 @@ import { type Ring, b64, inviteCodeHash, isVaultId, makeVaultId, newInviteCode, 
 import { decode } from '@vidura/sync/cbor';
 import { type In, LIVE, OPEN, OPENS, SHELF, type Out, TIMES, isCall } from '@vidura/sync/protocol';
 import { takeRings } from '@vidura/sync/server';
-import { log, mac, marked, same, today, where } from '@vidura/server';
+import { howMany, log, mac, marked, same, today, where } from '@vidura/server';
 import { Refused, Status, WHY, answer, body, read, told } from './answer.ts';
 import { goodChallenge, nameOf, newChallenge } from './challenge.ts';
 import { type Env, doorIsOpen, doorOf, idKey, vaultOf } from './env.ts';
-import { howMany } from './share.ts';
 import { slim } from './vault.ts';
 import { pushKey } from './webpush.ts';
 

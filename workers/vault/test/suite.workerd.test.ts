@@ -3,9 +3,9 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { decode, encode } from '@vidura/sync/cbor';
 import { papersFor } from '@vidura/sync/protocol';
 import { type Got, QUESTIONS } from '../../../packages/sync/test/suite.ts';
-import { HOST, invite, newAddress, raw, roomInMinute, nobodyNew, setDoor as door } from './client.ts';
+import { E, HOST, invite, newAddress, raw, roomInMinute, nobodyNew, setDoor as door } from './client.ts';
 
-beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2036, 11, 17, 12) }); });
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2036, 11, 17, 12) }); E.OPEN_FOR_ALL = 'choices'; });       // one word is open for all and the other needs an invite, as the questions want it
 afterEach(async () => { vi.useRealTimers(); door('invite'); await nobodyNew(); });
 
 for (const [name, ask] of QUESTIONS) test(name, { timeout: 60_000 }, async () => {

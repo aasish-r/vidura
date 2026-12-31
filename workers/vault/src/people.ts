@@ -2,9 +2,9 @@
 // that more people gave than there were. Second: whether whoever a ticket belongs to may still ask today. It hands over the locked way back that stands in the ticket, and a price, and
 // hears yes or no and nothing else. It cannot open that way, and reaches no box, invite or mailbox from here.
 import { WorkerEntrypoint } from 'cloudflare:workers';
-import { type People as Month, today } from '@vidura/server';
+import { type People as Month, dollars, today } from '@vidura/server';
 import { type Env, doorOf } from './env.ts';
-import { UNIT, amount, openWay } from './share.ts';
+import { openWay } from './share.ts';
 import type { Vault } from './vault.ts';
 
 /** Here and not in the class: whatever stands in the class can be called by the relay, `private` or not. */
@@ -18,7 +18,7 @@ export class People extends WorkerEntrypoint<Env> {
   async mayAsk(way: Uint8Array, worst: number): Promise<'yes' | 'no'> {
     if (!Number.isSafeInteger(worst) || worst < 0) return 'no';
     const vault = await behind(this.env, way), said = vault ? await vault.mayAsk(worst) : 'no'; if (said !== 'new') return said;
-    if (await doorOf(this.env).newTake(worst, amount(this.env.NEW_DOLLARS) * UNIT)) return 'yes';
+    if (await doorOf(this.env).newTake(worst, dollars(this.env.NEW_DOLLARS))) return 'yes';
     await vault!.back(today(Date.now()), worst); return 'no';
   }
   /** What the call did not cost after all. */

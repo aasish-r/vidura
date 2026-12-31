@@ -35,7 +35,7 @@ export const hosts = (env: Env): string[] => [env.APP_HOST, ...env.ALSO_HOSTS.sp
 /** THE SWITCH for whoever comes without an invite (docs/decisions/237), and the only place that reads it. It is asked once, when a vault is begun: whoever is in never meets it. */
 export const doorIsOpen = (env: Pick<Env, 'JOIN'>): boolean => env.JOIN === 'open';
 /** What is open for everybody. It decides nothing about a vault: `decided` says that, and it is what a medicine that rings hangs on. */
-export const forAll = (env: Env): string[] => (env.OPEN_FOR_ALL ?? '').split(' ').filter((w) => (OPENS as readonly string[]).includes(w) && w !== 'medicines');
+export const forAll = (env: Env): string[] => (env.OPEN_FOR_ALL ?? '').split(' ').filter((w) => (OPENS as readonly string[]).includes(w));
 export const idKey = (env: Env): Uint8Array => {
   const k = unb64(env.ID_KEY ?? '');
   if (k.length !== 32) throw new Error('secret missing');

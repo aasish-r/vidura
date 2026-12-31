@@ -2,11 +2,11 @@
 import { createExecutionContext, runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { create, holder } from '@vidura/crypto';
-import { type Kind, readTicket, today } from '@vidura/server';
+import { type Kind, UNIT, dollars, howMany, readTicket, today } from '@vidura/server';
 import { LIMITS, TIMES } from '@vidura/sync/protocol';
 import { doorIsOpen } from '../src/env.ts';
 import { People } from '../src/people.ts';
-import { UNIT, amount, howMany, openWay } from '../src/share.ts';
+import { openWay } from '../src/share.ts';
 import { E, type Life, box, call, door, inside, newLife, nobodyNew, raw, session, setDoor, stubOf } from './client.ts';
 import { encode } from '@vidura/sync/cbor';
 
@@ -23,9 +23,9 @@ const said = async (code: string, address: string) => { const g = await create(a
 describe('the switch', () => {
   test('only one word opens the door, and a slip in the settings closes it', () => {
     for (const x of ['invite', '', 'yes', 'Open', ' open', 'true', undefined]) expect(doorIsOpen({ JOIN: x as string }), String(x)).toBe(false); expect(doorIsOpen({ JOIN: 'open' })).toBe(true);
-    expect([howMany('7'), howMany('none'), howMany(''), howMany(undefined), howMany('-1'), howMany('many'), howMany('1e9')]).toEqual([7, Number.POSITIVE_INFINITY, 0, 0, 0, 0, 0]); expect([amount('0.4'), amount('2'), amount(''), amount(undefined), amount('-1'), amount('Infinity'), amount('none')]).toEqual([0.4, 2, 0, 0, 0, 0, 0]);
+    expect([howMany('7'), howMany('none'), howMany(''), howMany(undefined), howMany('-1'), howMany('many'), howMany('1e9')]).toEqual([7, Number.POSITIVE_INFINITY, 0, 0, 0, 0, 0]); expect([dollars('0.4'), dollars('2'), dollars('none'), dollars(''), dollars(undefined), dollars('-1'), dollars('Infinity'), dollars('2 ')]).toEqual([4000, 20_000, Number.POSITIVE_INFINITY, 0, 0, 0, 0, 0]);
   });
-  test('as it goes online the door is closed, until the owner has said yes', () => { expect(now.JOIN).toBe('invite'); });
+  test('as it goes online the door is open, by the owner’s word, and a home full of friends never meets the limit', () => { expect(now.JOIN).toBe('open'); expect(howMany(now.NEW_FROM_ONE)).toBeGreaterThanOrEqual(10); expect(howMany(now.NEW_A_DAY)).toBeGreaterThan(howMany(now.NEW_FROM_ONE)); expect(howMany(now.NEW_FROM_ONE) * (LIMITS.fresh + LIMITS.freshShelves * LIMITS.shelf), 'room that one address can take in a day').toBeLessThanOrEqual(1e9); });
 });
 
 describe('who comes', () => {
@@ -87,8 +87,5 @@ describe('one person’s share of the AI', () => {
     const [spent] = await ways(crowd[all.indexOf('yes')]); await p.back(spent, today(Date.now()), 900); expect(await p.mayAsk((await ways(out))[0], 900)).toBe('yes'); expect(await p.mayAsk((await ways(out))[0], 900)).toBe('no');
   });
   test('what is left of a vault that was forgotten asks nothing more', async () => { const l = await newLife(), [way] = await ways(l); await call('erase', { sure: true }, l.phone.token); expect(await people().mayAsk(way, 1)).toBe('no'); await people().back(way, today(NOW), 1); });
-  test('as it goes online one person cannot take the day, and all the new ones together cannot either', () => {
-    const day = 2, [one, first, fresh] = [now.PERSON_DOLLARS, now.FIRST_DOLLARS, now.NEW_DOLLARS].map(amount); expect(first).toBeGreaterThan(0.142); expect(first).toBeLessThan(one); expect(one).toBeLessThanOrEqual(day / 2); expect(fresh).toBeLessThanOrEqual(day / 2);
-    expect([howMany(now.NEW_A_DAY) * (LIMITS.fresh + LIMITS.freshShelves * LIMITS.shelf) <= 5e9, howMany(now.NEW_FROM_ONE) >= 10], 'room that a day of new vaults can take, and a home full of friends').toEqual([true, true]);
-  });
+  test('as it goes online each person has a share with an end, and it is the same for whoever is new', () => { expect([now.PERSON_DOLLARS, now.FIRST_DOLLARS, now.NEW_DOLLARS].map(dollars)).toEqual([20_000, 20_000, Number.POSITIVE_INFINITY]); });
 });

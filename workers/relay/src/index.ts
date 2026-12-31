@@ -4,7 +4,7 @@ import Anthropic, { APIConnectionError, APIConnectionTimeoutError, InternalServe
 import { type Input, type JobName, jobs } from '@vidura/assistant/jobs';
 import { type Usage, body, by, check, KEPT, keep, keepWorst, nanos, reply, units } from '@vidura/assistant/relay';
 import { message as listed, picked, words as toldBy } from '@vidura/assistant/counting';
-import { type People, log, mac, marked, monthOf, readTicket, same, today, where } from '@vidura/server';
+import { type People, dollars, log, mac, marked, monthOf, readTicket, same, today, where } from '@vidura/server';
 import type { Tally } from './tally.ts';
 import { COLD, type Call, type How, type Till } from './till.ts';
 
@@ -33,7 +33,6 @@ export type No =
 type Said = ({ out: unknown } | { no: No }) & { by?: string };
 
 const MAX = 64_000;              // bytes. The largest job is 8,000 characters, and a character is at most 4
-const UNIT = 10_000;             // units in a dollar
 /** The front takes these off. If one arrives, the front is broken, and the relay could know who is asking. */
 const NOT_FOR_US = ['authorization', 'cookie', 'cf-connecting-ip', 'x-forwarded-for', 'x-real-ip'];
 
@@ -72,7 +71,7 @@ async function keepWarm(env: Env): Promise<void> {
   const till = env.TILL.getByName('till'); let cold = false;
   for (const name of await till.cooling([...KEPT]) as JobName[]) {
     const started = Date.now(), id = -started - KEPT.indexOf(name);       // no ticket: a number that no ticket can have
-    if (await till.take(id, keepWorst(name), Number(env.DAY_DOLLARS) * UNIT) !== 'ok') break;
+    if (await till.take(id, keepWorst(name), dollars(env.DAY_DOLLARS)) !== 'ok') break;
     try {
       const m = await new Anthropic({ apiKey: env.MODEL_KEY, maxRetries: 0, timeout: jobs[name].timeoutMs, logLevel: 'off' }).messages.create(keep(name));
       await till.settle(id, units(name, m.usage), callOf(name, 'kept', Date.now() - started, m.usage)); const warm = !!m.usage.cache_read_input_tokens;
@@ -147,7 +146,7 @@ async function ask(m: Asked, env: Env, ctx: ExecutionContext): Promise<Said> {
   if (mine !== 'yes') return { no: 'resting' };
   /** What was held back there and not needed. If it does not arrive, that person has a little less today, and nobody more. */
   const back = (left: number): Promise<void> => env.PEOPLE.back(ticket.way, ticket.day, left).catch((e: unknown) => { log({ event: 'error', route: 'share', code: where(e), ms: 0, version: 1 }); });
-  const till = env.TILL.getByName('till'), taken = await till.take(ticket.id, job.units, Number(env.DAY_DOLLARS) * UNIT);
+  const till = env.TILL.getByName('till'), taken = await till.take(ticket.id, job.units, dollars(env.DAY_DOLLARS));
   if (taken !== 'ok') { ctx.waitUntil(back(job.units)); return { no: taken }; }
 
   // One try only: the phone decides whether waiting longer is worth it. The library must not write logs of its own.

@@ -19,7 +19,7 @@ test('YouTube on the phone and youtube.com are one line, whichever comes first (
 });
 test('a minute at the phone and at the computer is one minute, and goes to what takes their time, whichever came first (#189)', async () => {
   const pc = sites('pc1', ['docs.google.com', at('21:00', '22:00')]); for (const order of [[phone, pc], [pc, phone]]) { const e = life(); await e.take(order, none); const t = time(e); assert.deepEqual([t.takes.minutes, t.useful.minutes, t.on], [20, 40, 'both']); }
-  const e = life(); await e.take([phone, sites('pc1', ['x.com', at('21:10', '21:40')])], none); assert.equal(time(e).takes.minutes, 40); const strip = JSON.stringify(await e.once('time', {})); assert.ok(strip.includes('seen 40m'), `and the week says the same: ${strip.slice(0, 1500)}`);
+  const e = life(); await e.take([phone, sites('pc1', ['x.com', at('21:10', '21:40')])], none); assert.equal(time(e).takes.minutes, 40); const strip = JSON.stringify(await e.once('timeWeek', {})); assert.ok(strip.includes('seen 40m'), `and the week says the same: ${strip.slice(0, 1500)}`);
 });
 test('where a phone is read, a day of which only the computer tells is not known; with a computer alone it is (#189)', async () => {
   const e = life(); await e.take([PC], none); assert.deepEqual([time(e).read, time(e).on], [[D], 'computer']); const before = { ...phone, id: 'p0', body: { ...(phone as { body: object }).body, day: '2026-12-15', apps: [] } } as unknown as Fact; await e.take([before], none);

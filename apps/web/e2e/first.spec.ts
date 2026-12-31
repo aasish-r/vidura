@@ -102,7 +102,9 @@ test('whoever takes up the phone afterwards finds nothing of it: one touch leads
   await page.goBack(); await gone(); await page.goForward(); await gone(); await page.goto(at);
   // The day already stands there while the address is still that page's. Only when the address is gone too has it been turned away, and then the next sentence is said on the day (#122).
   await expect.poll(() => page.url()).not.toBe(at); await expect(page.locator('.day')).toBeVisible(); await gone();
-  await page.goto(`${page.url().split('#')[0]}#/words/${await page.evaluate(() => new Date().toLocaleDateString('en-CA'))}`); await expect(page.getByRole('heading', { name: 'What you said' })).toBeVisible(); expect(await page.locator('main').innerText()).not.toMatch(/die tonight/);
+  await page.goto(`${page.url().split('#')[0]}#/words/2026-12-17`); await expect(page.getByRole('heading', { name: 'What you said' })).toBeVisible();
+  // The day on which this app stands, with what was said on it in an ordinary moment.
+  await expect(page.locator('main')).toContainText(HARD); expect(await page.locator('main').innerText()).not.toMatch(/die tonight/);
 });
 test('put away while it is open, the page shows nothing of it in the picture among the recent apps, and is there again on return', async ({ page }) => {
   await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, DIE); const call = page.locator('a[href="tel:14416"]'); await expect(call).toBeVisible();
@@ -179,7 +181,8 @@ test('the button for one’s own lock has the word for the device it is on', asy
     const context = await browser.newContext({ userAgent: ua, baseURL: SITE, viewport: { width: 390, height: 844 } }), page = await context.newPage(); await page.goto('/#/enter'); await expect(button(page, words)).toBeVisible(); await context.close();
   }
 });
-test('a pain in the chest, now or last week, is kept like any other note: no page, no question and no number to call (#142)', async ({ page }) => {
+// Once the AI may read, a pain in the chest opens the page, which can be closed (decision 235, care-skip.spec.ts).
+test('before anybody has said yes to the AI, a pain in the chest, now or last week, is kept like any other note: no page, no question and no number to call (#142)', async ({ page }) => {
   for (const said of ['I had chest pain last week', 'I have chest pain', 'he locked me in the room again']) { await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, said); await expect(page.locator('.turn .voice')).toContainText('I wrote that down under Notes.'); await expect(page.locator('a[href^="tel:"], .care')).toHaveCount(0); await expect(page.getByRole('button', { name: /^(?:If somebody is in danger|Yes, now)/ })).toHaveCount(0); }
 });
 

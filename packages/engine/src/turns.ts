@@ -287,6 +287,8 @@ export function turnsOf(o: Told): Turns {
     const t = await run(id, () => answer(id, text, here, undefined, held)); return held.seals && caught.has(id) ? choose(id, 'seal') : { ok: true, ...(t.line ? { line: t.line } : {}) };
   }
   const choose = async (id: Id, key: string, at?: { day: Day; now: string }, open?: Open): Promise<Done> => { const waiting = get(id) ? undefined : o.doubts.get(id); if (waiting) return answerDoubt(waiting, key, open); if (!working.has(id)) begin(id); try { return await chosen(id, key, at); } finally { if (!working.has(id)) began.delete(id); o.met(); } };
+  /** Words that are being written down as a note: a second tap meanwhile makes no second one. */
+  const noting = new Set<Id>();
   async function chosen(id: Id, key: string, at?: { day: Day; now: string }, when?: { day?: Day; at: string }): Promise<Done> {
     const h = get(id), r = replyOf(h); if (!h || !r) return { ok: false };
     if (r.sealedKind !== undefined) {
@@ -302,6 +304,14 @@ export function turnsOf(o: Told): Turns {
         o.change((c) => c.s.commit(c.w.me, [sealedLine(c, held.kind, got.locked)], { from: id }));
       }
       caught.delete(id); const line = key === 'seal' ? held ? L.isSealed : L.sayAgain : L.numberGone; write(id, { state: 'done', line }); return { ok: true, line };
+    }
+    // The page about danger was closed, and they want their words on record. Only this tap files anything, and closing it is written down nowhere.
+    if (key === 'note') {
+      if (r.state !== 'care' || !r.care?.note || !h.text || noting.has(id)) return { ok: false }; noting.add(id);
+      try {
+        const { hands, kept, why } = handsFor(id, undefined, at, () => {}), a = await road().then((m) => m.asNote(h.text!, hands)); if (!a.change) return { ok: false, ...(a.line ? { line: a.line } : {}) };
+        write(id, { ...replyFor(id, a, kept, why.last, r), tapped: true }); closed(id); return { ok: true, change: a.change, ...(a.line ? { line: a.line } : {}) };
+      } finally { noting.delete(id); }
     }
     // "Right" comes from the card alone, with its rows. No button elsewhere confirms a medicine that is not on the screen.
     if (r.medicines) return key === 'leave' ? medicines(id, null) : { ok: false, line: L.medicineRight };

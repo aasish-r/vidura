@@ -9,7 +9,8 @@ import { Refused, Status, answer, body, parse, told } from './answer.ts';
 import { type Allowance, type Spent, boxSum, goodEndpoint, isRepeat, type Made, makesShelf, over, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings, usedLately, type Note, isLeft, mayErase, mayLeave } from '@vidura/sync/server';
 import { type Env, doorOf, forAll, hosts, idKey } from './env.ts';
 import { Files } from './files.ts';
-import { LISTS, PART, REMIND, RING, STEPS } from './tables.ts';
+import { LISTS } from './lists.ts';
+import { PART, REMIND, RING, STEPS } from './tables.ts';
 import { sendPush, type Sent, wakePhone } from './webpush.ts';
 
 type Bytes = Uint8Array;

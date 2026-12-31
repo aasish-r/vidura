@@ -18,7 +18,7 @@ export interface Env {
   LIMIT_READ: string; LIMIT_WORDS: string; LIMIT_PAPER: string;   // tickets for model calls of each kind, per person per day. Against a loop: what they may cost together is PERSON_DOLLARS
   OPEN_FOR_ALL?: string;        // words of OPENS, with spaces between, that every vault has. Taken out again here, they close for whoever has no code for them
   JOIN: string;                 // the switch of the door: `open` lets anybody begin after signing in with Google. Anything else asks for an invite
-  NEW_A_DAY: string; NEW_FROM_ONE: string;   // how many may begin without an invite in a day (UTC): in all, and from one address. `none`: as many as like
+  NEW_A_DAY: string; NEW_FROM_ONE: string; NEW_FROM_NET: string;   // how many may begin without an invite in a day (UTC): in all, from one address, and from one provider's network of IPv6. `none`: as many as like
   PERSON_DOLLARS: string;       // what one person may take of the AI in a day
   FIRST_DOLLARS: string;        // the same for a vault without an invite in its first 24 hours
   NEW_DOLLARS: string;          // what all vaults of the last seven days without an invite may take together. The rest of the day is kept for those who were there before

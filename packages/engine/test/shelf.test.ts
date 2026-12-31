@@ -1,33 +1,14 @@
 // What people share (docs/decisions/212), with real keys and the server in memory: three people and a tablet, one of them taken out, and what must not leave or come in.
 import assert from 'node:assert/strict';
-import { after, test } from 'node:test';
-import { type Rec, Store, type Thing } from '@vidura/core';
+import { test } from 'node:test';
+import type { Rec, Thing } from '@vidura/core';
 import { Forgotten, Removed } from '@vidura/sync';
-import { MemoryServer } from '../../sync/src/memory.ts';
 import { STEPS_TABLES } from './shelf-tables.ts';
-import { LONGEST_TEXT, NotShared, readLink, SHARED, type Shelves, shelvesOf } from '../src/shelf.ts';
+import { LONGEST_TEXT, NotShared, readLink, SHARED } from '../src/shelf.ts';
 import { apart, dropped, TABLES } from '../src/shelf-sql.ts';
-import { load, prepare } from '../src/saved.ts';
-import type { Ctx } from '../src/views/types.ts';
+import { load } from '../src/saved.ts';
+import { BASE, DAY, type Dev, family, Town } from './shelf-homes.ts';
 import { nodeSql } from './node-sql.ts';
-
-const BASE = 'https://app.example', DAY = 86_400_000, running = new Set<{ stop(): void }>(); after(() => { for (const s of running) s.stop(); });
-class Town {
-  codes = (): string | undefined => this.server.invite(1, ['shelf']); n = 0; time = 1_797_000_000_000; wire: { call: string; bytes: Uint8Array }[] = []; off = new Set<string>(); server = new MemoryServer(() => this.time);
-  /** One device. `records`: the person's own vault, which their devices share here by sharing the store. */
-  device(name: string, records = new Store(`own${name.length}x`.slice(0, 6), () => this.time), devices: { all: string[] } = { all: [] }) {
-    const id = `d${this.n++}-${name}`, sql = nodeSql(); prepare(sql); devices.all.push(id); const transport = this.server.transport((call, bytes, after) => { if (this.off.has(id)) throw new (class extends Error {})('cut'); if (!after) this.wire.push({ call, bytes }); });
-    const make = (): Shelves => { const s = shelvesOf({ sql, transport: async () => transport, host: 'app.example', clock: () => this.time, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', wait: async (ms) => { await new Promise((d) => { setTimeout(d, ms / 1000); }); }, clockwork: { now: () => this.time, random: () => 0.5, after: () => 0, cancel: () => {} },
-      ctx: () => ({ w: { me: 'me' }, now: '2026-12-27T09:00', today: '2026-12-27', place: { kind: 'phone' }, f: { clock: (x: string) => x, day: (x: string) => x } }) as unknown as Ctx, own: () => records, code: async () => this.codes(), change: (work) => { work(records); }, refresh() {}, holders: () => ({ me: id, all: devices.all }) }); running.add(s); return s; };
-    const d = { id, sql, records, devices, shelves: make(), again: async () => { d.shelves.stop(); d.shelves = make(); await d.shelves.start(); }, shelf: () => d.shelves.all()[0], names: () => d.shelf()?.items.map((i) => i.name).sort() ?? [], item: (n: string) => d.shelf().items.find((i) => i.name === n)! }; return d;
-  }
-  async round(...ds: Dev[]) { for (let i = 0; i < 3; i++) for (const d of ds) { this.time += 1000; await d.shelves.round(); } }
-  async meet(from: Dev, to: Dev, name: string) {
-    const { link, meeting } = await from.shelves.invite(from.shelf().id, BASE), [a, b] = await Promise.all([meeting, to.shelves.join(link, name)]); assert.equal(a.digits, b.digits); await Promise.all([a.yes(), b.yes()]); return link;
-  }
-}
-type Dev = ReturnType<Town['device']>;
-const family = async () => { const t = new Town(), meera = t.device('Meera'), arjun = t.device('Arjun'), kiran = t.device('Kiran'); await meera.shelves.make('The family', 'Meera'); await t.meet(meera, arjun, 'Arjun'); await t.meet(meera, kiran, 'Kiran'); await t.round(meera, arjun, kiran); return { t, meera, arjun, kiran, all: [meera, arjun, kiran] as const, sid: meera.shelf().id }; };
 
 test('three people share a list: each sees all of it, from whom it is, and who has taken it', async () => {
   const { t, meera, arjun, kiran, all, sid } = await family(); for (const d of all) { assert.equal(d.shelf().name, 'The family'); assert.deepEqual(d.shelf().people.map((p) => p.name).sort(), ['Arjun', 'Kiran', 'Meera']); assert.equal(d.shelf().people.filter((p) => p.me).length, 1); }

@@ -405,3 +405,8 @@ test('a second vault beside one\'s own can be shared (decision 212): each sees i
   hers.forget('milk'); await rounds(hers, his, tablet); for (const d of [his, tablet]) assert.ok(!d.core.find('milk')?.name);
   for (const w of t.wire) for (const x of ['Milk', 'watch', 'litres', 'after Kiran', key, fresh]) assert.ok(!Buffer.from(w.bytes).includes(Buffer.from(x)), w.call);
 });
+test('what the devices in one vault make alike is the same on each, whenever it came in and whatever key there is now, and nobody else has it', async () => {
+  const t = new Town(), phone = await t.device(), other = await t.device(); await phone.account.begin(t.server.invite()); await other.account.begin(t.server.invite()); const was = phone.account.alike('x'); await onPaper(phone);
+  const laptop = await t.device(); await t.link(phone, laptop); assert.ok(equal(laptop.account.alike('x'), was)); assert.equal(await phone.account.remove([laptop.account.holders.find((h) => h.me)!.id]), true); const tablet = await t.device(); await t.link(phone, tablet);
+  for (const d of [phone, tablet]) assert.ok(equal(d.account.alike('x'), was)); assert.ok(!equal(phone.account.alike('y'), was)); assert.ok(!equal(other.account.alike('x'), was));
+});

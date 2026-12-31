@@ -14,8 +14,8 @@
 // what the gate gave. A no, a closed sheet or silence is never taken for "there is no lock". test/gate.test.ts tries every step at a shut gate.
 import {
   type Bytes, type Holder, type Kind, Lock, type Member, NewerKey, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Ring, RingError, QUARTER, RULES, type Sealed, type Signed, type Told, UNSURE, type Which, type With, add, apply, askPaper, b64, BARE, commitment, concat, confirm, googlesId, isGoogles, counted, create,
-  deviceId, digits, equal, hasSpare, holder, kem, known, keepKey, keptKey, isBare, isBound, cameWith, knows, numberOf, isFirst, isLock, kept, keyOf, lapsed, leadsTo, lockValue, mailboxName, waitOf, mayInSealed, mayErase, memberEntry, memberOf, nameSealed, newDeviceSeed, newMemberId, newRecoverySecret, openNote, openValue, ownerId, packRing, paperHolder, paperName, paperNote, parseRecovery,
-  passkeyHolder, prove, rand, readPaperNote, recoveryText, remove, replay, sealNote, signIn, stopPaper, text, unb64, unpackRing, utf8,
+  derive, deviceId, digits, equal, hasSpare, holder, kem, known, keepKey, keptKey, isBare, isBound, cameWith, knows, numberOf, isFirst, isLock, kept, keyOf, lapsed, leadsTo, lockValue, mailboxName, waitOf, mayInSealed, mayErase, memberEntry, memberOf, nameSealed, newDeviceSeed, newMemberId, newRecoverySecret, openNote, openValue, ownerId, packRing, paperHolder, paperName, paperNote, parseRecovery,
+  passkeyHolder, prove, rand, isTheirs, readPaperNote, recoveryText, remove, replay, saysOfItself, sealNote, signIn, stopPaper, text, unb64, unpackRing, utf8,
 } from '@vidura/crypto';
 import { decode, encode } from './cbor.ts';
 import { tagOf } from './merge.ts';
@@ -259,6 +259,14 @@ export class Account {
   }
   /** Whose tag is this, at the end of a stamp? For "another version, from your laptop". */
   holderOf(tag: string): string | undefined { return [...this.#lock.ring.joined].find(([, n]) => tagOf(n) === tag)?.[0]; }
+  /** A secret that each device in this vault makes alike, whenever it came in: from the first key there was. */
+  alike(what: string): Bytes { const { ring, key } = this.#lock; return derive(keyOf(ring, key, 1), `vidura/1/alike/${what}`); }
+  /** This device says of itself whose it is, among several people in one ring (docs/decisions/238). */
+  saysMine(person: string, name: string): string { return saysOfItself(this.#holder, this.#lock.ring.ring, this.#me, person, name); }
+  /** Has that device said so? One that has gone is asked too. */
+  said(device: string, person: string, name: string, sig: unknown): boolean { const { ring } = this.#lock; return (ring.past.get(device) ?? []).some((m) => m.kind === 'device' && isTheirs(m.sign, ring.ring, device, person, name, sig)); }
+  /** Who let a device in: the first one of all has nobody. undefined: it is no longer known. */
+  letInBy(device: string): { kind: Kind; id: string } | null | undefined { const { ring } = this.#lock; return ring.joined.get(device) === 0 ? null : ring.told.find((t) => t.did === 'add' && t.who.some((w) => w.id === device))?.by; }
   /** Losing this device would lose everything. While true, the app should offer the paper key today, and nothing can be linked: the
    *  server lets a second device in only when a passkey or a paper key could open the vault too, and says 'lone' until then. */
   get alone(): boolean { return counted(this.#lock.ring).length <= 1; }

@@ -1,4 +1,5 @@
 // The promises of the first minute, tested in a real browser on records of its own: nothing is asked for first, nothing is guessed, nothing leaves.
+import { atEleven } from './clock.ts';
 import { test as base, expect, type Page, withEar } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 import { SITE } from './port.ts';
@@ -17,7 +18,7 @@ const care = (page: Page) => page.locator('a[href="tel:14416"]');
 
 test('from nothing to a first thing in its place, in well under a minute', async ({ page, browserName }) => {
   const sent: string[] = []; page.on('request', (r) => { if (r.method() !== 'GET' || !r.url().startsWith(`${SITE}/`)) sent.push(`${r.method()} ${r.url()}`); });
-  const began = Date.now(); await page.goto('/');
+  await atEleven(page); const began = Date.now(); await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('You rule your day. Vidura counsels.');
   await expect(page.locator('.promise')).toContainText('before you say yes'); await expect(page.locator('.promise a')).toHaveAttribute('href', './privacy');
   await expect(page.getByRole('navigation')).toHaveCount(0);                      // nothing to look round in yet

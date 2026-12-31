@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 /**
- * What was set, moved, marked or stopped on another device, while the app is closed (docs/decisions/229). The other device leaves the whole list of what is to ring at our server, locked to this phone,
+ * What was set, moved, marked or stopped on another device, while the app is closed (docs/decisions/235). The other device leaves the whole list of what is to ring at our server, locked to this phone,
  * and Google wakes the phone to look. It looks by itself as well, about every half hour when Android lets it, so a phone that Google does not reach hears of it too, only later.
  */
 object Elsewhere {

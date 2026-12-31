@@ -2,6 +2,7 @@
 import { canPrf, shell } from './can-prf.ts';
 import { signal } from '@preact/signals';
 import type { Device, Engine, Out } from '@vidura/engine';
+import { CLOSED_PHONE } from '@vidura/engine/closed-phone';
 import type { Agenda, Fact, Leave, Opened, Phone, Reached, SourceName, SourceState } from '@vidura/phone';
 import type { Computer } from '@vidura/phone/computer';
 import { phoneHere } from '@vidura/phone/here';
@@ -72,8 +73,11 @@ export async function allowRinging(): Promise<'yes' | 'no' | 'failed'> {
   // The engine hears of the yes only with the place, or the answer above would say for a moment that this page cannot ring.
   const e = desks, key = (await e?.run({ do: 'ringHere' }))?.key, at = key && await reminders.reach(new Uint8Array(key)), done = !!e && !!at && await reached(e, at); hush(ring); return done ? 'yes' : 'failed';
 }
-/** So that this phone hears of what other devices change while its app is closed (229): our server is told where it is reached, and the phone with what it looks. Nobody is asked: whoever lets the phone ring means what was said elsewhere too. `placed`: Google reaches it. */
+/** Off (docs/decisions/235). `localStorage.hears = 'try'` turns it on in one app for tests, and only the debug app has the right to be woken. */
+const hearsElsewhere = (): boolean => { try { return CLOSED_PHONE || localStorage.getItem('hears') === 'try'; } catch { return CLOSED_PHONE; } };
+/** So that this phone hears of what other devices change while its app is closed (235): our server is told where it is reached, and the phone with what it looks. Nobody is asked: whoever lets the phone ring means what was said elsewhere too. `placed`: Google reaches it. */
 async function hears(e: Engine): Promise<void> {
+  if (!hearsElsewhere()) return;
   const { reminders: r } = await phone; if (!r.reach || !r.look) return;
   try {
     if ((await r.leave()).ring !== 'yes') { if ((await e.run({ do: 'ringHere', at: null })).ok) await r.look(null); placed = false; return; }

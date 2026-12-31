@@ -5,7 +5,7 @@ import {
   type Bytes, type Member, type Ring, type Signed, b64, epochOf, equal, hasSpare, inviteCodeHash, isVaultId, makeVaultId, newChallenge, newInviteCode, newSession, requestOk, sessionOf, signInOk,
 } from '@vidura/crypto/server';
 import { decode, encode } from './cbor.ts';
-import { BY_DEVICE, type Call, type In, LIMITS, SHELF, type Live, type No, OPEN, type PER_MINUTE, READS, Resting, type Ringed, type Row, SignedOut, TIMES, type Transport, fits, papersFor } from './protocol.ts';
+import { BY_DEVICE, type Call, type In, LIMITS, SHELF, type Live, type No, OPEN, type PER_MINUTE, READS, Resting, type Ringed, type Row, SignedOut, TIMES, type Transport, fits, isCall, papersFor } from './protocol.ts';
 import { type Allowance, type Changes, type Note, type Seat, type Spent, boxSum, goodEndpoint, isLeft, isRepeat, type Made, makesShelf, mayErase, mayLeave, over, ringsFit, roomFor, sizeOf, spendOf, takeFold, takePush, takeRings, usedLately } from './server.ts';
 
 interface Snapshot { id: number; upto: number; parts: number; boxes: Map<number, Bytes>; live: boolean }
@@ -79,6 +79,7 @@ export class MemoryServer {
     return { space, id: t.vault, member, keep: t.keep };
   }
   async handle(call: Call, bytes: Bytes, o: { token?: string; proof?: string; address?: string } = {}): Promise<object> {
+    if (!isCall(call)) return { no: 'bad' } satisfies No;
     let body: unknown; try { body = decode(bytes); } catch { return { no: 'bad' } satisfies No; }
     try {
       if (OPEN.has(call)) { this.#notTooFast(call === 'linkGet' ? 'link' : 'address', o.address ?? ''); return fits(call, body) ? await this.#open(call, body as never) : { no: 'bad' }; }

@@ -22,7 +22,7 @@ export interface OurServer {
 }
 /** `host`: the address that the app on the phone was built for. The keys of a vault belong to it, so both devices and the server have to say the same. */
 export async function ourServer(host: string, base = 4270): Promise<OurServer> {
-  const it = spawn(process.execPath, [fileURLToPath(new URL('../web/e2e/world/world.mjs', import.meta.url))], { env: { ...process.env, WORLD: String(base) }, stdio: ['ignore', 'pipe', 'inherit'] }), door = `http://127.0.0.1:${base + 11}`;
+  const it = spawn(process.execPath, [fileURLToPath(new URL('../web/e2e/world/world.mjs', import.meta.url))], { env: { ...process.env, WORLD: String(base), CLOSED_PHONE: 'try' }, stdio: ['ignore', 'pipe', 'inherit'] }), door = `http://127.0.0.1:${base + 11}`;
   await new Promise<void>((ok, no) => { it.on('exit', () => { no(new Error('our own server did not start')); }); it.stdout.on('data', (s) => { if (String(s).includes('the world is up')) ok(); }); });
   const ask = async <T>(what: string) => { const r = await fetch(`http://127.0.0.1:${base + 10}/${what}`); if (!r.ok) throw new Error(await r.text()); return await r.json() as T; };
   await ask(`limits/${encodeURIComponent(JSON.stringify({ APP_HOST: host }))}`);

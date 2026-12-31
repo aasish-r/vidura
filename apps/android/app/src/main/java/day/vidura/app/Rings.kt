@@ -88,7 +88,7 @@ data class Rings(val entries: List<Ring> = emptyList(), val shown: Map<String, S
         by, shown.filterValues { it.at > now - KEEP }, answers.filterValues { !it.filed }, seen,
     )
 
-    /** What becomes of a list beside the one that is here (docs/decisions/229). TAKE: it knows all that this one does. HERE: this one knows all that stands in it. NEITHER: each has read something that the other has not. */
+    /** What becomes of a list beside the one that is here (docs/decisions/235). TAKE: it knows all that this one does. HERE: this one knows all that stands in it. NEITHER: each has read something that the other has not. */
     enum class Next { TAKE, HERE, NEITHER }
     fun beside(theirs: Map<String, String>): Next = when { knows(theirs, seen) -> Next.TAKE; knows(seen, theirs) -> Next.HERE; else -> Next.NEITHER }
     /** What only this device knows of stays, whoever wrote the rest. */

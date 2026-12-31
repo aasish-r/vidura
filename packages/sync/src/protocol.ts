@@ -9,6 +9,8 @@
 //   200 with a body   the call was understood. A refusal the client can act on is a body too: { no: 'gap' }
 //   any other status  429 and 503 mean "resting": try later (Retry-After in seconds, if known). 401: sign in again.
 //                     410: this version of the protocol is no longer spoken, the app must be updated. Others: try later.
+import { CLOSED_PHONE } from './closed-phone.ts';
+export { CLOSED_PHONE };
 import type { Bytes, Signed } from '@vidura/crypto/server';
 
 /** How big things may be. The client keeps to these, and the server refuses more. */
@@ -121,7 +123,7 @@ export interface Calls {
   /** Drop every reminder waiting for another device. A phone that joins says this for each browser, so that a tablet never rings twice.
    *  A browser puts back what is still its to ring when it is next opened and has caught up. `dev` as in Ring.joined. */
   silence: { in: { dev: number }; out: Ok };
-  /** All that is to ring on a phone whose app is closed, for the phone with this number: one piece, locked to that phone, in place of the last one. Any other device leaves it once it has read what the rest wrote (docs/decisions/229).
+  /** All that is to ring on a phone whose app is closed, for the phone with this number: one piece, locked to that phone, in place of the last one. Any other device leaves it once it has read what the rest wrote (docs/decisions/235).
    *  `mark` is a number of the devices' own, made from what the piece says. `soon`: the phone is woken for it, and otherwise it is told when it wakes by itself. Without a piece it is only asked. The answer says what lies there, and what the phone last gave as a
    *  sign that it had opened one (`got`, empty when it never did). 'unknown' when no such device is in. */
   leave: { in: { dev: number } | { dev: number; mark: Bytes; body: Bytes; soon: boolean }; out: { mark: Bytes; got: Bytes } };
@@ -150,7 +152,7 @@ export const SHELF = 'shelf';
 /** Every word there is for `opens`. The app knows no other, and the server makes none. */
 export const OPENS = ['medicines', 'choices'] as const;
 /** What a token alone may do: read what is locked. */
-export const READS = new Set<Call>(['pull', 'part', 'ring', 'fileGet', 'left']);
+export const READS = new Set<Call>(['pull', 'part', 'ring', 'fileGet', ...(CLOSED_PHONE ? ['left' as const] : [])]);
 /** Calls that work without a session. Everything else needs one. */
 export const OPEN = new Set<Call>(['begin', 'challenge', 'session', 'find', 'linkPut', 'linkGet', 'pushKey']);
 
@@ -192,8 +194,10 @@ const SHAPES: Record<Call, Check> = {
   endpoint: obj({ url: (v) => v === null || str(1024)(v) }),
   remind: ((what) => { const own = obj(what), other = obj({ ...what, dev: num }); return (v) => own(v) || other(v); })({ set: list(obj({ id: num, at: num, body: bytes(1, LIMITS.reminder) }), LIMITS.reminders), drop: list(num, LIMITS.reminders) }),
 };
-export const CALLS = Object.keys(SHAPES) as Call[];
-export const isCall = (name: string): name is Call => Object.hasOwn(SHAPES, name);
+/** Behind the switch: without it nobody knows them. */
+const HELD: ReadonlySet<string> = new Set(CLOSED_PHONE ? [] : ['leave', 'left']);
+export const isCall = (name: string): name is Call => Object.hasOwn(SHAPES, name) && !HELD.has(name);
+export const CALLS = (Object.keys(SHAPES) as Call[]).filter(isCall);
 /** The server's first step on any body. False means answer { no: 'bad' } and look no further. */
 export const fits = <K extends Call>(call: K, body: unknown): body is In<K> => SHAPES[call](body);
 

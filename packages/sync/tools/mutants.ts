@@ -178,7 +178,8 @@ export const MUTANTS: Mutant[] = [
   m('asked', SESSION, 'a signature is good for one call', "vault, utf8(call), keep, body)", "vault, keep, body)"),
   m('asked', SESSION, 'and for one session', "vault, utf8(call), keep, body)", "vault, utf8(call), body)"),
   m('asked', SESSION, 'and for the very bytes that are sent', "vault, utf8(call), keep, body)", "vault, utf8(call), keep)"),
-  m('asked', PROTOCOL, 'only reading goes without a signature', "'part', 'ring', 'fileGet']", "'part', 'ring', 'fileGet', 'fileDrop']"),
+  m('asked', PROTOCOL, 'only reading goes without a signature', "'part', 'ring', 'fileGet', ...", "'part', 'ring', 'fileGet', 'fileDrop', ..."),
+  m('asked', PROTOCOL, 'what the owner has not said yes to is not taken by the server', "new Set(CLOSED_PHONE ? [] : ['leave', 'left'])", 'new Set()'),
   m('asked', MEMORY, "a made-up token does not use up the owner's minute", "if (!t) throw new SignedOut('not ours');", ''),
   m('asked', MEMORY, 'a refused token counts where it comes from', "if (e instanceof SignedOut) this.#notTooFast('address', o.address ?? '');", ''),
   // ---- the rings, on the server ----

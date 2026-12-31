@@ -116,7 +116,7 @@ const BREAKS = [
   ['vaults that nobody could count are none', 'workers/online.ts', 'if (!r.success || !Array.isArray(r.result)) throw no();', 'if (!Array.isArray(r.result)) return { result: [] };', 'workers/shared/test/online.unit.test.ts', 'before anything is changed'],
   ['a step of the tables is changed after it ran', 'workers/online.ts', 'then.every((s, i) => s === now[i])', 'true', 'workers/shared/test/online.unit.test.ts', 'a comment in the tables'],
   ['older code cannot write into a table that has a column more', 'workers/vault/src/vault.ts', 'INTO log(seq, dev, n, box) VALUES', 'INTO log VALUES', 'workers/shared/test/going-online.unit.test.ts', 'back to this version'],
-  ['a vault of the first tables misses the later ones', 'workers/vault/src/vault.ts', 'for (const s of STEPS.slice(from)) this.sql.exec(s);', 'if (!from) for (const s of STEPS) this.sql.exec(s);', 'workers/shared/test/going-online.unit.test.ts', 'three people'],
+  ['a vault of the first tables misses the later ones', 'workers/vault/src/vault.ts', 'for (const s of ALL.slice(from)) this.sql.exec(s);', 'if (!from) for (const s of ALL) this.sql.exec(s);', 'workers/shared/test/going-online.unit.test.ts', 'three people'],
   ['what the runtime ended is not told', 'workers/usage.ts', "!['success', ", "!['exceededResources', 'success', ", 'workers/shared/test/usage.unit.test.ts'],
   ['a preview that nobody could count is none', 'workers/usage.ts', '!answer.success || !Array.isArray(answer.result)', '!Array.isArray(answer.result)', 'workers/shared/test/usage.unit.test.ts'],
 ];

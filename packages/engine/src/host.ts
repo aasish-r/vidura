@@ -265,7 +265,7 @@ export function createEngine(given: Options): Host {
   let leaves: Leaves | undefined, fetching: Promise<Leaves> | undefined, stopped = (o.sql && kept<boolean>(o.sql, 'ringStopped')) ?? false;
   const theLeaves = (): Promise<Leaves> => fetching ??= import('./browser-rings.ts').then(({ leaving }) => leaves = leaving({ vault: () => (over ? undefined : vault), ctx, ready: () => !over && !adrift && vault?.heard() === true }));
   const ringBrowsers = (): void => { if (over || !vault) return; if (leaves) leaves.look(); else if (life.store.things('service').some((t) => t.id.startsWith('bell:'))) void theLeaves().then((x) => { x.look(); }).catch(() => { /* with the next change */ }); };
-  /** What rings on the person's phones while their app is closed (229). Fetched once there is such a phone beside this device. */
+  /** What rings on the person's phones while their app is closed (235). Fetched once there is such a phone beside this device. */
   let lists: Leaving | undefined, asksLists: Promise<Leaving> | undefined;
   const theLists = (): Promise<Leaving> => asksLists ??= import('./phone-rings.ts').then(({ listing }) => lists = listing({ vault: () => (over ? undefined : vault), ctx, ready: () => !over && !adrift && vault?.heard() === true, me: () => vault?.account.holders.find((h) => h.me)?.id, rings: heldThere }));
   const ringPhones = (): void => { if (over || !vault) return; if (lists) lists.look(); else { const mine = vault.account.holders.find((h) => h.me)?.id; if (life.store.things('service').some((t) => t.id.startsWith('wakes:') && t.id !== `wakes:${mine}`)) void theLists().then((x) => { x.look(); }).catch(() => { /* with the next change */ }); } };
@@ -714,8 +714,8 @@ export function createEngine(given: Options): Host {
       // Its page is fetched first. Whoever has left it by then gets nothing drawn.
       let stop: (() => void) | undefined, left = false; wants.then(() => { if (!left && !over) stop = begin(); }, (e) => { if (left || over) return; mistake(e); failed?.(); }); return () => { left = true; stop?.(); };
     },
-    // A phone is told what this list knows of: by that it sees which of two is the newer one, its own or one that another device left (229).
-    agenda: (draw: (a: Agenda) => void) => watching((c) => { const a = withFocus(c, agendaOf(listed(c))); return o.joins && c.place.kind === 'phone' ? { ...a, seen: Object.fromEntries(c.s.seen) } : a; }, draw as never),
+    // A phone is told what this list knows of: by that it sees which of two is the newer one, its own or one that another device left (235).
+    agenda: (draw: (a: Agenda) => void) => watching((c) => { const a = withFocus(c, agendaOf(listed(c))); return o.joins && c.place.kind === 'phone' && vault?.account.holders.some((h) => h.me && c.s.find(`wakes:${h.id}`)) ? { ...a, seen: Object.fromEntries(c.s.seen) } : a; }, draw as never),
     // For the phone alone, and only once the groups are open: until then nobody knows which there are, and nothing is said.
     news: (draw) => watching(() => (over || adrift ? null : groups?.now() ? toPage(groups.news()) : !(o.shelves ?? SHELVES) || !shares() ? [] : null), ((all: Watched[] | null) => { if (all) draw(all); }) as never),
     async take(facts, bytes) {

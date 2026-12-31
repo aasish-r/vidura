@@ -3,8 +3,6 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- To be woken by Google's service when another device changed what is to ring here (decision 229). -->
-    <uses-permission android:name="com.google.android.c2dm.permission.RECEIVE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- To the minute, for medicines. Android 12 has only the first of these, and a person can take it back there. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
@@ -101,11 +99,6 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
-        </receiver>
-
-        <!-- Open to Google's service alone: no other app can have the right that it asks for. -->
-        <receiver android:name=".WakeReceiver" android:exported="true" android:permission="com.google.android.c2dm.permission.SEND">
-            <intent-filter><action android:name="com.google.android.c2dm.intent.RECEIVE" /></intent-filter>
         </receiver>
 
         <receiver android:name=".PlaceReceiver" android:exported="false" />

@@ -22,7 +22,7 @@ const root = path.resolve(import.meta.dirname, '../../../..'), dist = path.join(
 /** MODEL=http://…: what the relay asks a model goes there and not to the stand-in. For the personas (evals/personas/play.mjs), which holds the key and counts the tokens. No key ever comes in here. */
 const REAL = process.env.MODEL;
 const OWNER = 'an owner key that only the tests use', settings = (f) => JSON.parse(readFileSync(path.join(root, f), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
-const bundle = async (entry, more = {}) => (await build({ ...(more.stdin ? { stdin: more.stdin } : { entryPoints: [path.join(root, entry)] }), bundle: true, format: 'esm', write: false, target: 'es2024', conditions: ['workerd', 'worker', 'browser'], external: ['cloudflare:*', 'node:*'], logLevel: 'error' })).outputFiles[0].text;
+const bundle = async (entry, more = {}) => (await build({ ...(more.stdin ? { stdin: more.stdin } : { entryPoints: [path.join(root, entry)] }), bundle: true, format: 'esm', write: false, define: { 'globalThis.CLOSED_PHONE': process.env.CLOSED_PHONE === 'try' ? 'true' : 'undefined' }, target: 'es2024', conditions: ['workerd', 'worker', 'browser'], external: ['cloudflare:*', 'node:*'], logLevel: 'error' })).outputFiles[0].text;
 
 /** The client id at Google: the switch for the one way in (issue 171). Off, as for every test that was written before it. */
 let way = '';

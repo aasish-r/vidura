@@ -205,6 +205,7 @@ await check('Speed: the page, five cold starts', async () => {
   all.sort((a, b) => a - b); must(!byHand || all[2] < 1000, `the middle one took ${all[2]} ms from the page's own start, and 1000 is the limit`); return `words on the screen after ${all.join(', ')} ms, from the page's own start`;
 });
 await check('Memory', async () => {
+  if (!pid()) { await start(); await drawn(); }      // asked for alone, nothing has opened the app before
   const of = (name: string) => Math.round(Number(trySh(`dumpsys meminfo ${name}`).match(/TOTAL PSS:\s+(\d+)/)?.[1] ?? 0) / 1024);
   const view = sh('ps -A -o PID,NAME').split('\n').filter((l) => /webview.*sandboxed_process/.test(l)).map((l) => of(l.trim().split(/\s+/)[0])), sum = of(APP) + view.reduce((a, b) => a + b, 0);
   must(sum > 0 && sum < 700, `${sum} MB, and 700 is the limit`); return `${sum} MB, of which the web view's own process ${view.join(' + ')} MB`;
@@ -388,7 +389,7 @@ if (!byHand) await check('A closed phone: what another device sets, moves, marks
   try {
     fine(await s.other.keys({ step: 'invite', code: await s.ask<string>('invite/medicines') })); const made = await s.other.keys({ step: 'paper' }); must(made.paper, 'no key on paper'); fine(await s.other.keys({ step: 'wrote' }));
     for (const [what, n] of [['Call the bank', 90], ['Buy stamps', 9], ['Post the parcel', 9]] as const) await s.say(`Remind me: ${what}`, { do: 'task', what, ...at(n) }); await s.other.wake();
-    step = 'the phone comes in'; stop(); emptied(); internet(false); answers = s.answer; await start(); await ownDay(); await through(host); fine(await told({ k: 'keys', s: { step: 'enter', paper: made.paper } }, 120));
+    step = 'the phone comes in'; stop(); emptied(); internet(false); answers = s.answer; await start(); await page("localStorage.hears = 'try'"); await ownDay(); await through(host); fine(await told({ k: 'keys', s: { step: 'enter', paper: made.paper } }, 120));
     await until('all three are to ring here', 60, async () => (await told<{ entries: Planned[] }>({ k: 'agenda' })).entries.filter((e) => ['Call the bank', 'Buy stamps', 'Post the parcel'].includes(e.title)).length === 3); await until('the alarm is set', 10, () => toRing(sh('dumpsys alarm'), APP) > 0);
     step = 'closed'; await end(); await lock(); await wait(3000); const soon = at(2), minute = Date.parse(`${soon.day}T${soon.time}:00+05:30`);
     await s.say('Remind me to open the window', { do: 'task', what: 'Open the window', ...soon }); const id = Object.fromEntries(['Open the window', 'Call the bank', 'Buy stamps', 'Post the parcel'].map((n) => [n, has(n)!.id]));

@@ -16,7 +16,8 @@ const relay = (name: string, include: string[], vars: object) => defineProject({
   plugins: [cloudflareTest({ wrangler: { configPath: './wrangler.jsonc' }, miniflare: { bindings: { TICKET_KEY: bindings.TICKET_KEY, COUNT_KEY: 'a counting key that only the tests use', ...vars }, workers: [door] } })],
   test: { name, include },
 });
-const vault = (name: string, include: string[], more: object = {}, vars: object = {}) => defineProject({
+const vault = (name: string, include: string[], more: object = {}, vars: object = {}, define: Record<string, string> = {}) => defineProject({
+  define,
   root: `${import.meta.dirname}/vault`,
   plugins: [cloudflareTest({ wrangler: { configPath: './wrangler.jsonc' }, miniflare: { bindings: { ...bindings, ...vars }, ...more } })],
   test: { name, include },
@@ -28,6 +29,8 @@ export default defineConfig({
       vault('vault', ['test/{vault,rules,suite,sync,change,people,r2}.workerd.test.ts']),
       vault('vault, files in its own database', ['test/{suite,vault}.workerd.test.ts'], {}, { FILES: 'object' }),
       vault('vault, after the move', ['test/move.workerd.test.ts'], {}, { APP_HOST: 'vidura.day', ALSO_HOSTS: 'vidura-app.pages.dev' }),
+      // What is switched off for people, switched on (docs/decisions/235).
+      vault('vault, with closed phones', ['test/{vault,rules,suite,sync}.workerd.test.ts'], {}, {}, { 'globalThis.CLOSED_PHONE': 'true' }),
       relay('relay', ['test/{relay,sums,tally}.workerd.test.ts'], { MODEL_KEY: 'a model key that only the tests use' }),
       relay('relay without a key', ['test/resting.workerd.test.ts'], {}),
     ],

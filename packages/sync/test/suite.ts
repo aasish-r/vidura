@@ -1,13 +1,14 @@
 // What a device or a stranger may ask of the server, and what it must answer. The same questions go to the vault in memory (server.test.ts) and to
 // the real Worker in its own runtime (workers/vault/test/suite.workerd.test.ts). If the one in memory were kinder, every test that uses it would
 // prove less than it says.
+import { CLOSED_PHONE } from '../src/closed-phone.ts';
 import {
   type Bytes, type Holder, type Kind, type Member, type Ring, type Signed, Lock, WAIT, add, apply, askPaper, b64, confirm, create, holder, memberEntry, nameSealed, paperName, paperNote, prove, rand, remove, signIn, stopPaper,
 } from '@vidura/crypto';
 import { sign } from '../../crypto/src/identity.ts';
 import { opMsg } from '../../crypto/src/rules.ts';
 import { follows, signed } from '../../crypto/src/ring.ts';
-import { type Call, type In, LIMITS, type No, OPEN, type Out, PER_MINUTE, type Pass, READS, TIMES } from '../src/protocol.ts';
+import { type Call, type In, LIMITS, type No, OPEN, type Out, PER_MINUTE, type Pass, READS, TIMES, isCall } from '../src/protocol.ts';
 
 export type Got<K extends Call> = Partial<Out<K>> & Partial<No> & { status?: number };
 export interface World {
@@ -65,7 +66,7 @@ const push = 'https://fcm.googleapis.com/fcm/send/x';
 const bodies = (l: Life): { [K in Call]?: In<K> } => { const name = rand(16), box = l.box(l.phone, 50, 1).box; return {
   push: { items: [{ n: 1, box }] }, pull: { after: 0, max: 0 }, part: { snap: 1, i: 0 }, foldStart: { upto: 1, parts: 1 }, foldPart: { snap: 1, i: 0, box }, foldEnd: { snap: 1 }, ring: { which: 'vault', after: -1 },
   ringAdd: { vault: [], sealed: [] }, linkOpen: { name }, paperPut: { id: l.phone.me, name, note: rand(72) }, filePut: { file: name, i: 0, parts: 1, box }, fileGet: { file: name, i: 0 }, fileDrop: { files: [name] },
-  tickets: { kind: 'read' }, endpoint: { url: null }, remind: { set: [], drop: [] }, silence: { dev: 0 }, leave: { dev: 0 }, left: { after: 0, got: new Uint8Array(0) as Bytes }, opens: { code: '' }, erase: { sure: true },
+  tickets: { kind: 'read' }, endpoint: { url: null }, remind: { set: [], drop: [] }, silence: { dev: 0 }, ...(CLOSED_PHONE ? { leave: { dev: 0 }, left: { after: 0, got: new Uint8Array(0) as Bytes } } : {}), opens: { code: '' }, erase: { sure: true },
 }; };
 
 export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
@@ -106,11 +107,11 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
       await by('for another session', (c, b) => again.prove(c, b)); await by('with rubbish', () => 'x');
     }
     w.is([(await l.call('pull', { after: 0, max: 0 }, token)).rows?.length, (await l.call('fileGet', { file, i: 0 }, token)).parts, (await l.call('ring', { which: 'vault', after: -1 }, token)).changes?.length], [1, 1, 2]);
-    w.is([...READS].sort(), ['fileGet', 'left', 'part', 'pull', 'ring'], 'and nothing is ever added to what goes without a signature. `left` is what a locked phone asks, whose key to sign with sleeps: all that it writes is a sign that means nothing unless it stood inside the list (229)'); w.is(all.length + OPEN.size, 28, 'every call was asked');
+    w.is([...READS].sort(), ['fileGet', ...(CLOSED_PHONE ? ['left'] : []), 'part', 'pull', 'ring'], 'and nothing is ever added to what goes without a signature. `left` is what a locked phone asks, whose key to sign with sleeps: all that it writes is a sign that means nothing unless it stood inside the list (235)'); w.is(all.length + OPEN.size, CLOSED_PHONE ? 28 : 26, 'every call was asked');
   }],
   ['a passkey and a paper key read, change the ring and forget, and do not write or spend', async (w) => {
     const l = await begun(w), key = await l.letIn('passkey');
-    for (const name of ['push', 'foldStart', 'foldPart', 'foldEnd', 'linkOpen', 'filePut', 'fileDrop', 'tickets', 'endpoint', 'remind', 'silence', 'leave', 'left', 'opens'] as const) w.is(await l.call(name, bodies(l)[name] as never, key.as), { no: 'bad' }, name);
+    for (const name of ['push', 'foldStart', 'foldPart', 'foldEnd', 'linkOpen', 'filePut', 'fileDrop', 'tickets', 'endpoint', 'remind', 'silence', ...(CLOSED_PHONE ? ['leave', 'left'] as const : []), 'opens'] as const) w.is(await l.call(name, bodies(l)[name] as never, key.as), { no: 'bad' }, name);
     w.is((await l.call('pull', { after: 0, max: 0 }, key.as)).ring, 1); const op = await add(l.ring, key.h, key.me, l.key, memberEntry(l.ring.ring, await holder(), 'device')); w.is(await l.add([op], [], key.as), {});
     w.is(await l.call('erase', { sure: true }, key.as), {});
   }],
@@ -344,7 +345,10 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
     w.is(await l.call('endpoint', { url: push }), {}); await l.letIn('passkey'); const tablet = await l.letIn('device'), of = (set: In<'remind'>['set'], drop: number[], dev = l.phone.dev) => l.call('remind', { dev, set, drop }, tablet.as);
     await ask(many(2, 5)); w.is(await ids(of(many(1, 9), [5])), [6, 9]); w.is(await ids(of([], [])), [6, 9]); w.is(await ask([]), 2); w.is(await of([], [], tablet.dev), { no: 'unknown' }); w.is(await of([], [], 4_000_000_000), { no: 'unknown' });
   }],
-  ['a list for a closed phone: any other device leaves it in place of the last one, the phone alone gets it, and its sign is heard by the others', async (w) => {
+  ...(CLOSED_PHONE ? [] : [['the switch for a closed phone is off: the server does not know its two calls', async (w) => {
+    const l = await begun(w), { dev } = l.phone; for (const [name, body] of [['left', { after: 0, got: new Uint8Array(0) }], ['leave', { dev }], ['leave', { dev, mark: rand(8), body: rand(50), soon: true }]] as const) w.is(await l.call(name, body as never).then((r) => ('no' in r || 'status' in r ? 'refused' : 'taken'), () => 'refused'), 'refused', name); w.is([isCall('left'), isCall('leave'), READS.has('left')], [false, false, false]);
+  }] satisfies [string, (w: World) => Promise<void>]]),
+  ...(!CLOSED_PHONE ? [] : [['a list for a closed phone: any other device leaves it in place of the last one, the phone alone gets it, and its sign is heard by the others', async (w) => {
     const l = await begun(w), none = new Uint8Array(0) as Bytes, mark = rand(8), body = rand(500), got = rand(16); await l.letIn('passkey'); const tablet = await l.letIn('device'), { dev } = l.phone, laptop = tablet.as;
     w.is(await l.call('left', { after: 0, got: none }), { n: 0 }); w.is(await l.call('leave', { dev }, laptop), { mark: none, got: none }, 'nothing lies there'); w.is(await l.call('leave', { dev, mark, body, soon: true }, laptop), { mark, got: none });
     w.is(await l.call('left', { after: 0, got: none }), { n: 1, body }); w.is(await l.call('left', { after: 1, got }), { n: 1 }, 'it has that one'); w.is(await l.call('leave', { dev }, laptop), { mark, got });
@@ -352,7 +356,7 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
     const next = rand(8), other = rand(700); w.is(await l.call('leave', { dev, mark: next, body: other, soon: false }, laptop), { mark: next, got }); w.is(await l.call('left', { after: 1, got }), { n: 2, body: other });
     for (const no of [4_000_000_000, 1]) w.is(await l.call('leave', { dev: no, mark, body, soon: true }, laptop), { no: 'unknown' }, 'no such device, and a passkey rings nowhere'); w.is(await l.call('leave', { dev, mark, body: new Uint8Array(LIMITS.list + 1) as Bytes, soon: true }, laptop), { no: 'bad' });
     const { dev: theirs } = tablet; w.is(await l.call('leave', { dev: theirs, mark, body, soon: true }), { mark, got: none }); await l.takeOut([tablet.me]); w.is(await l.call('leave', { dev: theirs }), { no: 'unknown' });
-  }],
+  }] satisfies [string, (w: World) => Promise<void>]]),
   [`${LIMITS.writesADay} other rows a day, and what is there already costs none`, async (w) => {
     const l = await begun(w), at = 2_200_000_200 - 2_200_000_200 % 300; w.is(await l.call('endpoint', { url: push }), {}); const ask = (k: number) => l.call('remind', { set: Array.from({ length: 200 }, (_, id) => ({ id, at: at + 300 * k, body: new Uint8Array([7]) as Bytes })), drop: [] });
     const most = Math.floor((LIMITS.writesADay - 1) / 200); for (let k = 0; k < most; k++) w.is('waits' in await ask(k), true, String(k)); for (let i = 0; i < 20; i++) w.is('waits' in await ask(most - 1), true, 'the same again'); w.is(await ask(most), { no: 'full' });

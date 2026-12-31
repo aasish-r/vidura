@@ -29,8 +29,10 @@ export const STEPS = [`
   -- What this month's tickets weigh together, and the step the door was told. One row, written over when a month begins. Without the row nobody is counted here: a check of ours.
   CREATE TABLE month  (one INTEGER PRIMARY KEY, month TEXT NOT NULL, weight INTEGER NOT NULL, step INTEGER) STRICT;
   INSERT INTO month(one, month, weight, step) VALUES(1, '', 0, NULL);
-`, `
+`];
+/** Behind the switch (docs/decisions/235). Whoever turns it on puts this at the end of STEPS. */
+export const LISTS = `
   -- What a closed phone is to ring, in one piece that only that phone opens. n: how often it was left. mark: the devices' own number for what it says. got: the phone's sign that it opened one.
   CREATE TABLE list   (dev INTEGER PRIMARY KEY, n INTEGER NOT NULL, mark BLOB NOT NULL, body BLOB NOT NULL, got BLOB NOT NULL) STRICT;
-`];
+`;
 export const PART = 1000, RING = 1_000_000, REMIND = 2 ** 32;

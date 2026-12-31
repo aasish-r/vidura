@@ -3,13 +3,13 @@
 import { DurableObject } from 'cloudflare:workers';
 import { type Member, type Ring, type Signed, b64, epochOf, equal, hasSpare, inviteCodeHash, newInviteCode, packRing, requestOk, sessionOf, signInOk, unb64, unpackRing } from '@vidura/crypto/server';
 import { encode } from '@vidura/sync/cbor';
-import { BY_DEVICE, type Call, type In, LIMITS, LIVE, OPEN, SHELF, type Out, READS, type Ringed, TIMES, type TicketKind, isCall } from '@vidura/sync/protocol';
+import { BY_DEVICE, CLOSED_PHONE, type Call, type In, LIMITS, LIVE, OPEN, SHELF, type Out, READS, type Ringed, TIMES, type TicketKind, isCall } from '@vidura/sync/protocol';
 import { log, makeTicket, monthOf, stepOf, stepsFrom, today, where } from '@vidura/server';
 import { Refused, Status, answer, body, parse, told } from './answer.ts';
 import { type Allowance, type Spent, boxSum, goodEndpoint, isRepeat, type Made, makesShelf, over, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings, usedLately, type Note, isLeft, mayErase, mayLeave } from '@vidura/sync/server';
 import { type Env, doorOf, forAll, hosts, idKey } from './env.ts';
 import { Files } from './files.ts';
-import { PART, REMIND, RING, STEPS } from './tables.ts';
+import { LISTS, PART, REMIND, RING, STEPS } from './tables.ts';
 import { sendPush, type Sent, wakePhone } from './webpush.ts';
 
 type Bytes = Uint8Array;
@@ -24,6 +24,8 @@ const buf = (b: Bytes): ArrayBuffer => (b.byteLength === b.buffer.byteLength ? b
 const LINES = 20;
 /** After how many seconds each a place is asked again that its maker calls gone. */
 const NOT_YET = [1, 4, 10, 15];
+/** The tables of this version: the list for a closed phone only with its switch. */
+export const ALL: readonly string[] = CLOSED_PHONE ? [...STEPS, LISTS] : STEPS;
 const which = (r: Ringed): 0 | 1 => (r === 'vault' ? 0 : 1);
 
 export class Vault extends DurableObject<Env> {
@@ -40,9 +42,9 @@ export class Vault extends DurableObject<Env> {
     if (at) this.upgrade(at);
   }
   private upgrade(from: number): void {
-    if (from < STEPS.length) this.ctx.storage.transactionSync(() => {
-      for (const s of STEPS.slice(from)) this.sql.exec(s);
-      this.ctx.storage.kv.put('step', STEPS.length);
+    if (from < ALL.length) this.ctx.storage.transactionSync(() => {
+      for (const s of ALL.slice(from)) this.sql.exec(s);
+      this.ctx.storage.kv.put('step', ALL.length);
     });
     this.made = true;
   }
@@ -306,7 +308,7 @@ export class Vault extends DurableObject<Env> {
       for (const id of took.went) {
         const dev = kept.vault.joined.get(id)!;
         this.sql.exec('DELETE FROM session WHERE member = ?', id); this.silence(dev);
-        this.sql.exec('UPDATE device SET push = NULL WHERE dev = ? AND push IS NOT NULL', dev); this.sql.exec('DELETE FROM list WHERE dev = ?', dev);
+        this.sql.exec('UPDATE device SET push = NULL WHERE dev = ? AND push IS NOT NULL', dev); if (CLOSED_PHONE) this.sql.exec('DELETE FROM list WHERE dev = ?', dev);
       }
     });
     for (const [ws, member] of this.lines()) if (took.went.includes(member)) ws.close(4001, 'signed out');

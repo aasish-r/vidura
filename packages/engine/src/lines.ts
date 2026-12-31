@@ -29,7 +29,7 @@ export const L = {
       : { text: `${made.length ? `What you said about it also made ${list}, ${stay}. ` : ''}${n} things you said about it still stand among your words.`, label: 'Forget them too' };
   },
   forgotten: (joined: boolean, deposits = false) => `Forgotten${deposits ? ', and what was to be put in each time with it' : ''}.${joined ? ' It leaves your other devices when they next open.' : ''}`,
-  // Deleted by a tap (docs/decisions/238). The name first, so that whoever slipped sees what went.
+  // Deleted by a tap (docs/decisions/240). The name first, so that whoever slipped sees what went.
   del: 'Delete', allOfThem: 'All of them', onlyOne: (day: string) => (/^(?:today|tomorrow|yesterday|tonight)$/.test(day) ? `Only ${day}’s` : `Only the one on ${day}`), whichDel: 'It repeats. Which shall go?', delToo: (n: number) => (n === 1 ? 'Delete that too' : 'Delete those too'),
   deleted: (name: string) => (name.trim() ? `Deleted: ${name.trim().replace(/[.…]+$/, '')}.` : 'Deleted.'), deletedToo: (n: number) => (n === 1 ? 'That is deleted too.' : 'Those are deleted too.'),
   deletedOne: (name: string, day: string) => `Deleted: ${name}, ${/^(?:today|tomorrow|yesterday|tonight)$/.test(day) ? `only ${day}’s` : `only the one on ${day}`}. The others stay.`,

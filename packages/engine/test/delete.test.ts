@@ -1,4 +1,4 @@
-// "Delete" (docs/decisions/238): at once, on every device, with one Undo that brings all of it back. Nothing that another device does without having heard of it brings it back, and nothing rings for it.
+// "Delete" (docs/decisions/240): at once, on every device, with one Undo that brings all of it back. Nothing that another device does without having heard of it brings it back, and nothing rings for it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { canon, type Happening, type Rec, type Thing } from '@vidura/core';

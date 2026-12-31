@@ -22,7 +22,7 @@ export interface ShelfPerson { id: Id; name: string; own?: string; me: boolean; 
 export interface ShelfItem { id: Id; role: 'task' | 'note' | 'known'; name: string; text?: string; done: boolean; holder?: ShelfPerson | null; /** Somebody was asked by name to take it, and has not said yes or no. */ asked?: ShelfPerson; by?: ShelfPerson; made: string; day?: string; also?: string[] }
 /** `over`: nothing new comes here any more. `left`: this person went. `out`: somebody took them out, or the shelf is gone. */
 /** `called`: what this person calls it for themselves. The others never hear of it. */
-export interface Shelf { id: string; name: string; called?: string; over?: 'left' | 'out'; people: ShelfPerson[]; items: ShelfItem[]; waiting: number }
+export interface Shelf { id: string; name: string; called?: string; over?: 'left' | 'out'; people: ShelfPerson[]; items: ShelfItem[]; waiting: number; /** Copying has stopped in this group alone, until somebody says how it goes on. */ stuck?: { why: 'broken' | 'update' | 'fault'; /** It is one piece that can be left out. */ goOn?: true } }
 /** What a link says before anybody says yes. It was written by whoever sent it, and proves nothing. */
 export interface Offer { from: string; shelf: string; /** How much stood there when it was sent. */ things?: number }
 export interface Meeting { digits: string; yes(): Promise<void>; no(): Promise<void> }
@@ -105,13 +105,15 @@ export function shelvesOf(o: Around) {
   /** Being asked is no yes: it stands "no one yet" until they take it. Whoever has gone is asked no more. */
   const askedOf = (t: Thing & { meant?: unknown }, all: ShelfPerson[]): { asked?: ShelfPerson } => { const p = t.role === 'task' && t.state !== 'done' && !t.holder ? all.find((x) => x.id === t.meant) : undefined; return p ? { asked: p } : {}; };
   const live = (t: Thing | undefined): t is Thing => !!t && !t.gone && ROLES.has(t.role) && typeof t.name === 'string';
+  /** Whoever is in can send something that opens nowhere, or have a device that does. It is said on the page of the group, as for one's own records, and nothing is left out by itself (084). */
+  const stuckOf = (one: One, mine: Mine | undefined): Pick<Shelf, 'stuck'> => { if (mine?.over || !one.vault.account.vault) return {}; const { stopped: why, goOn } = one.vault.status(o.ctx()); return !why || why === 'removed' || why === 'forgotten' ? {} : { stuck: { why: why === 'broken' || why === 'update' ? why : 'fault', ...(goOn ? { goOn } : {}) } }; };
   function view(one: One): Shelf {
     if (one.at) return one.at.view; const s = one.life.store, k = known(one), all = people(one, k), mine = mineOf(one.sid!);
     const items = [...s.things()].filter(live).map((t): ShelfItem => {
       const text = words(t.text), also = [...s.versions(t.id, 'name'), ...s.versions(t.id, 'text')].map((v) => words(v.v)).filter(Boolean), by = writer(all, k, t.id);
       return { id: t.id, role: t.role as ShelfItem['role'], name: line(t.name, LONGEST_NAME) || '…', ...(text ? { text } : {}), done: t.state === 'done', ...(t.holder === undefined ? {} : { holder: all.find((p) => p.id === t.holder) ?? null }), ...askedOf(t, all), ...(by ? { by } : {}), made: line(t.made, 16), ...(typeof t.due?.day === 'string' ? { day: line(t.due.day, 10) } : {}), ...(also.length ? { also } : {}) };
     }).sort((a, b) => (a.made + a.id < b.made + b.id ? -1 : 1));
-    const v: Shelf = { id: one.sid!, name: line(s.find(NAME)?.name ?? mine?.name, 80), ...(mine?.called ? { called: mine.called } : {}), ...(mine?.over ? { over: mine.over } : {}), people: all, items, waiting: one.vault.account.vault ? one.vault.unsent() : 0 }; one.at = { view: v, for: v.id }; return v;
+    const v: Shelf = { id: one.sid!, name: line(s.find(NAME)?.name ?? mine?.name, 80), ...(mine?.called ? { called: mine.called } : {}), ...(mine?.over ? { over: mine.over } : {}), people: all, items, waiting: one.vault.account.vault ? one.vault.unsent() : 0, ...stuckOf(one, mine) }; one.at = { view: v, for: v.id }; return v;
   }
 
   // ---- what each device sees to by itself, whenever something has come in
@@ -247,6 +249,8 @@ export function shelvesOf(o: Around) {
     /** What this person calls one of the others for themselves: "sister". Empty takes it away. It stays in their own vault too. */
     callOne(sid: string, who: Id, as: string): void { const p = people(by(sid)).find((x) => x.id === who); if (!mineOf(sid) || !p || p.me) throw new NotShared('none'); note(sid, { [`as_${who}`]: line(as, 80) } as object); },
     /** For good, on this device alone, and only of a shelf that is over. */
+    /** `without`: go on without the piece that does not open. The others are asked to write everything down afresh, and what was in it comes with that if one of them has it. Otherwise it is only looked at once more. True: copying goes on. */
+    async goOn(sid: string, without: boolean): Promise<boolean> { const one = by(sid); try { return (without ? await one.vault.goOn() : await one.vault.again()) && !stuckOf(one, mineOf(sid)).stuck; } finally { delete one.at; o.refresh(); } },
     letGo(sid: string): void { const one = by(sid); if (!mineOf(sid)?.over) throw new NotShared('none'); drop(one.n); o.change((s) => { s.forget([own(sid)], o.ctx().w.me); }); },
     async takeOut(sid: string, who: Id): Promise<void> { const { one } = ready(sid), p = people(one).find((x) => x.id === who); if (!p || p.me) throw new NotShared('none'); await turn(() => out(one, p.unsure ? p.devices : [...p.devices, ...known(one).with(p.devices)])); },
     /** What stood there stays to be read. The others' devices take this person's out when they hear of it. The last one there deletes the shelf at the server. */

@@ -14,7 +14,7 @@ import type { Typed } from '@vidura/assistant/typed';
 import type { Done, FutureCard, Go, Turn } from './api.ts';
 import { moment } from './answers/futures.ts';
 import { causes, doubtOf, turnOf } from './answers/said.ts';
-import { forget, goesWith, happening, marked, ownTurn, pieceMoves, stillSaid, toSave } from './commands.ts';
+import { forget, goesWith, happening, marked, ownTurn, pieceMoves, stillSaid, toSave, unmarked } from './commands.ts';
 import { toldByBank } from './bank.ts';
 import { file, legsFor } from './deeds.ts';
 import { idsFrom } from './made-of.ts';
@@ -248,7 +248,7 @@ export function turnsOf(o: Told): Turns {
     const { hands, kept, why } = handsFor(id, here, at, show, !!typed);
     const before = askedBy(o.ctx(at), id);
     // What is said while the care page is open stands in no list either, whatever it is read as (hush.ts).
-    let r: Reply; try { const a = await road().then((m) => m.oneRoad(text, hands, undefined, typed)).then(withCards); r = replyFor(id, a, kept, why.last); if (hands.me.inCare && r.state !== 'care') r.hush = true; r = await besidePicture(id, text, r, here, a.onPlan); if (a.answers && before) { const left = over(before, r.state === 'asking' && !!r.question?.options.every((x) => x.key !== 'once'), a.state === 'care'); if (left.length) r.question = { ...r.question!, next: [...r.question!.next ?? [], ...left] }; } write(id, r, a.keep); if (a.state === 'stopped') looked(id, text, r, a); }
+    let r: Reply; try { const a = await road().then((m) => m.oneRoad(text, hands, undefined, typed)).then(withCards); r = replyFor(id, a, kept, why.last); if (hands.me.inCare && r.state !== 'care') r.hush = true; r = await besidePicture(id, text, r, here, a.onPlan); if (a.answers && before) { if (doubts(a)) unmark(before); const left = over(before, r.state === 'asking' && !!r.question?.options.every((x) => x.key !== 'once'), a.state === 'care'); if (left.length) r.question = { ...r.question!, next: [...r.question!.next ?? [], ...left] }; } write(id, r, a.keep); if (a.state === 'stopped') looked(id, text, r, a); }
     catch (e) { failedAt(id, e); if (causes(o.ctx(), id).changed.length) finish(o.ctx(), id); else if (e instanceof NotRead) write(id, { state: 'kept', waits: 'late', line: L.notReadYet }); else write(id, { state: 'kept', line: say('failed', {}, voice(c, text)) }); }                       // whatever went wrong, the words are kept and that is said
     closed(id); return draw(id);
   }
@@ -290,6 +290,8 @@ export function turnsOf(o: Told): Turns {
   const choose = async (id: Id, key: string, at?: { day: Day; now: string }, open?: Open): Promise<Done> => { const waiting = get(id) ? undefined : o.doubts.get(id); if (waiting) return answerDoubt(waiting, key, open); if (!working.has(id)) begin(id); try { return await chosen(id, key, at); } finally { if (!working.has(id)) began.delete(id); o.met(); } };
   /** Words that are being written down as a note: a second tap meanwhile makes no second one. */
   const noting = new Set<Id>();
+  /** "Today's, or more than that?" was asked beside a dose, and it was more, or nobody can tell: that dose is no longer marked as taken. The AI is believed about it, and nothing reads the words. */
+  const doubts = (a: Pick<Answer, 'state' | 'beside'>): boolean => a.state === 'care' || !!a.beside, unmark = (id: Id): boolean => { const recs = unmarked(o.ctx(), id, (replyOf(get(id))?.deeds as Deed[] | undefined)?.flatMap((d) => d.dose ?? [])); if (recs.length) o.change((c) => c.s.commit(c.w.me, recs)); return !!recs.length; };
   async function chosen(id: Id, key: string, at?: { day: Day; now: string }, when?: { day?: Day; at: string }): Promise<Done> {
     const h = get(id), r = replyOf(h); if (!h || !r) return { ok: false };
     if (r.sealedKind !== undefined) {
@@ -329,10 +331,10 @@ export function turnsOf(o: Told): Turns {
     // It does something this version has never heard of. Nothing is written, so the question stays open for the one that knows (proposal 040).
     if (option && beyond(option as Option)) return { ok: false, line: L.asideNewer() };
     const b = began.get(id); if (b && r.question?.had) b.deeds = r.question.had;
-    const { hands, kept, why, behind } = handsFor(id, undefined, at, () => {}), a = await road().then((m) => task ? m.asItStands(h.text!, hands) : option?.says ? m.oneRoad(h.text ?? '', hands, { asked: r.question!.text, with: option.says, ...(r.change && r.deeds?.length ? { filed: r.deeds as Deed[] } : {}) }) : m.tapped(option as Option, h.text ?? '', hands, r.change)).then(withCards), said = replyFor(id, a, kept, why.last, r);
+    const { hands, kept, why, behind } = handsFor(id, undefined, at, () => {}), a = await road().then((m) => task ? m.asItStands(h.text!, hands) : option?.says ? m.oneRoad(h.text ?? '', hands, { asked: r.question!.text, with: option.says, ...(r.change && r.deeds?.length ? { filed: r.deeds as Deed[] } : {}) }) : m.tapped(option as Option, h.text ?? '', hands, r.change)).then(withCards), was = r.change && doubts(a) && unmark(id) ? (({ change: _, deeds, ...x }) => { const left = (deeds as Deed[] | undefined)?.filter((d) => d.dose === undefined) ?? []; return left.length ? { ...x, change: r.change, deeds: left } : x; })(r) as Reply : r, said = replyFor(id, a, kept, why.last, was);
     // What the sentence had made before it asked stays part of its answer, with its Undo.
     // A question behind which nothing is filed yet keeps its place, and what waited comes after it: a Yes that opens it is not lost (#110).
-    let next = said.change || !r.change || began.get(id)?.over ? said : { ...said, change: r.change, ...(r.deeds ? { deeds: r.deeds } : {}), ...((option as Option | undefined)?.stands && r.line ? { line: r.line } : {}) }; if (r.question?.rings) next.hour = true; if (r.question?.next?.length) if (a.state === 'asking' && a.question && !a.change) next.question = { ...next.question!, next: [...next.question!.next ?? [], ...r.question.next] }; else next = asksNext(a.question && !next.line ? { ...next, line: a.question.text } : next, r.question.next);
+    let next = said.change || !was.change || began.get(id)?.over ? said : { ...said, change: was.change, ...(was.deeds ? { deeds: was.deeds } : {}), ...((option as Option | undefined)?.stands && r.line ? { line: r.line } : {}) }; if (r.question?.rings) next.hour = true; if (r.question?.next?.length) if (a.state === 'asking' && a.question && !a.change) next.question = { ...next.question!, next: [...next.question!.next ?? [], ...r.question.next] }; else next = asksNext(a.question && !next.line ? { ...next, line: a.question.text } : next, r.question.next);
     // The sentence behind what was forgotten still stands. That is said, with one way on, after whatever else there is to ask.
     if (behind.asks) next = next.state === 'asking' && next.question ? { ...next, question: { ...next.question, next: [...next.question.next ?? [], behind.asks] } } : { ...next, state: 'asking', question: behind.asks }; if (behind.of) next = { ...next, of: [...new Set([...next.of ?? [], ...behind.of])] };
     if (next.state !== 'asking') next = { ...next, tapped: true };

@@ -22,7 +22,7 @@ export interface GroupViews {
   /** You, Your groups. `make`: there is room for one more. */
   groups: { in: Record<string, never>; out: Off | { off?: undefined; line: Text; rows: GroupFace[]; make?: Text; foot: Text } };
   /** One group. `mark`: the change that was just made, so that its row can stand out. `gone`: there is no such group here. */
-  group: { in: { id: string }; out: Off | { off?: undefined; gone: Line } | { off?: undefined; gone?: undefined; face: GroupFace; rows: GroupRow[]; done: GroupRow[]; foot: Text; waits?: Text; invite?: Text; leave?: Text; letGo?: Text } };   // waits: "2 things go out when there is a connection". invite, leave, letGo: the label of a button that may stand there
+  group: { in: { id: string }; out: Off | { off?: undefined; gone: Line } | { off?: undefined; gone?: undefined; face: GroupFace; rows: GroupRow[]; done: GroupRow[]; foot: Text; stuck?: { line: Line; goOn?: Text; again: Text }; waits?: Text; invite?: Text; leave?: Text; letGo?: Text } };   // waits: "2 things go out when there is a connection". invite, leave, letGo: the label of a button that may stand there
   /** Before somebody is invited: what they will see. */
   groupInvite: { in: { id: string }; out: Off | { off?: undefined; gone: Line } | { off?: undefined; gone?: undefined; title: Text; lead: Text; send: Text; foot: Text; points: { title: Text; rows: GroupPoint[] } } };
   /** Before somebody is taken out, or before one leaves (`who` is oneself). */
@@ -38,6 +38,7 @@ export interface GroupFrom { group: string; title: Text; letter: Text; words: Te
 export type GroupStep =
   | { step: 'make'; name: string; from: string }                  // from: the name this person gives themselves. Empty: the others see "Somebody", and may call them what they like. Answers with `id`
   | { step: 'invite'; id: string; base: string }                  // base: the address of the app. Answers with `link`, good for ten minutes and for one person
+  | { step: 'goOn' | 'again'; id: string }                         // copying has stopped in this group (`stuck`): go on without the piece that does not open, or look once more
   | { step: 'came' }                                              // after `invite`: waits until somebody has opened the link. Answers with `digits`
   | { step: 'read'; link: string }                                // on the other phone: what the link says, before anything happens. Answers with `offer`
   | { step: 'join'; link: string; from: string }                  // "Join". Answers with `digits`

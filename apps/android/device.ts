@@ -774,8 +774,8 @@ const { OVER } = process.env;
 if (!byHand && OVER) {
   await check('A newer app over this one keeps the records, the key and what is to ring', async () => {
     const code = () => Number(sh(`dumpsys package ${APP}`).match(/versionCode=(\d+)/)?.[1]), key = async () => (await kotlin<{ database: string }>('Shell', 'start')).database, number = async () => (await kotlin<{ number: number }>('Shell', 'number')).number;
-    const holds = async (when: string) => { for (const [view, word] of [['tasks', /Paint the fence/], ['entries', /Petrol/i]] as const) { const has = await records(view); must(word.test(has), `${when} the update ${view} does not have ${word}: ${has.slice(0, 300)}`); }
-      const rings = JSON.stringify(await told({ k: 'agenda' })); must(rings.includes('dose@') && rings.includes('Metformin'), `${when} the update no tablet is to ring: ${rings.slice(0, 300)}`); };
+    const holds = async (when: string) => { for (const [view, word] of [['tasks', /Paint the fence/], ['entries', /Petrol/i], ['health', /Metformin/]] as const) { const has = await records(view); must(word.test(has), `${when} the update ${view} does not have ${word}: ${has.slice(0, 300)}`); }
+      const rings = JSON.stringify(await told({ k: 'agenda' })); must(rings.includes('dose@'), `${when} the update no tablet is to ring: ${rings.slice(0, 300)}`); };
     await withAi(); await ownDay(); await say('Paint the fence', { do: 'task', what: 'Paint the fence' }); await say('Paid 500 for petrol', { do: 'spend', what: 'Petrol', sum: '500' });
     // That medicines are open for somebody comes from the server, a moment after they are in. A tablet said before that is only written down.
     let seen = ''; await until('a tablet is taken in', 60, async () => { const act = await tablet('Metformin', 5), change = await say(`Metformin every day at ${(act.times as string[])[0]}`, act); if (JSON.stringify(await told({ k: 'agenda' })).includes('dose@')) return true; seen = await records('day'); await told({ k: 'run', c: { do: 'undo', change } }); await wait(4000); return false; }).catch((e: Error) => { throw new Error(`${e.message}: ${seen.replaceAll('\n', ' ').slice(0, 1200)}`); });

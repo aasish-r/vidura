@@ -42,6 +42,7 @@ export const LINES = table({
   offFromNow: { en: '{thing}: from {first} on it does not ring.' },
   ringsOnly: { en: 'It rings {days}.' },
   todayAt: { en: 'Today it rings at {at}.' },
+  stillRings: { en: '{name} still rings at {at}. Tell me if I should stop it.' },
   ringsAgain: { en: 'It rings again on {next}.' },
   lastIs: { en: 'The last one is on {day}.' },
   goOn: { en: '{thing} rings until {day}. Shall it go on after that?' },

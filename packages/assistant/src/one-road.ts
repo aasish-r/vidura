@@ -83,7 +83,11 @@ function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
         out.deeds.push(each ? counted(d, h.me.today) : d); break; }
       case 'put_in': case 'take_out': if (of?.goal) out.deeds.push({ do: 'log', what: of.name, id: of.ids[0], ...money, flow: a.do === 'put_in' ? 'in' : 'out', when: past(a) }); else lose(); break;
       case 'remember': out.deeds.push({ do: 'remember', what: what || said, ...whose, when: {} }); break;
-      case 'avoid': out.deeds.push({ do: 'remember', what: `Must not have ${what}`, ...whose, when: {} }); break;
+      case 'avoid': {
+        // What somebody must not have can be a tablet that rings for that very person. It goes on until they say so, and that is told (159).
+        const theirs = w && !w.self ? w.name : undefined, still = h.me.noMedicines ? [] : on.on.medicines.filter((m) => m.times.length && m.whose === theirs && fold(m.name.split(',')[0]) === fold(what));
+        for (const m of still) out.lines.push(say('stillRings', { name: `${m.whose ? `${m.whose}'s ` : ''}${m.name}`, at: m.times.map((t) => h.f.clock(t)).join(' and ') }, quiet));
+        out.deeds.push({ do: 'remember', what: `Must not have ${what}`, ...whose, when: {} }); break; }
       case 'note': case 'words': out.deeds.push({ do: a.do, what: `${titled(what || said, w)}${'money' in money ? `, ${h.f.money(money.money!.minor, money.money!.currency)}` : ''}`, when: {} }); break;
       case 'correct': {
         // The thing it is about is named and nothing of it changes: the money that was told just now is for that one.
@@ -223,6 +227,8 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
   if (m.queries.length) { const choice = m.queries.filter((q) => q.do === 'choice'); const w = m.pill && choice[0] ? h.never?.(choice[0]) : undefined; if (m.pill && choice.length && !w?.warn.length && !w?.lifted.length && !w?.likely) return { ...a, state: 'done', line: say(LINE.medical, {}, plainVoice(v)) };   // whether to take, stop or change a medicine is weighed by a pharmacist, and only what they must not have is said here
     return choice.length ? (await import('./answered.ts')).answerIt(choice[0], keep, h, new Mask(h.me), v, a, false, /* an investment is not picked, and what it would cost is shown all the same */ got.acts.some((x) => x.do === 'cannot' && x.kind === 'invest') ? say('invest', {}, quiet) : undefined) : told(a, await (await import('./road-answers.ts')).answersTo(m.queries, answers ? `${keep} (${answers.with})` : keep, m.medicine, on.on.medicines, h, v, a)); }
   if (has('plan_now')) return { ...a, state: 'done', opens: 'whatNow' };
+  // Beside a remark ("I have been tired. I want to keep an eye on my health.") the wish is answered as well, and not only kept.
+  if (has('help') && !got.hard && got.acts.some((x) => x.do === 'words') && got.acts.every((x) => x.do === 'help' || x.do === 'words')) return { ...a, state: 'done', line: [a.line, say('couldSay', {}, quiet)].filter(Boolean).join(' '), opens: 'could' };
   if (has('help') && !a.line) return { ...a, state: 'done', line: say('couldSay', {}, quiet), opens: 'could' };
   return a.line ? a : { ...a, line: say('kept', {}, quiet) };
 }

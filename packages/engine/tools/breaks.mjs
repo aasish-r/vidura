@@ -38,6 +38,8 @@ const BREAKS = [
   ['the last task under a tag is ticked, and the page leaves the tag', 'packages/engine/src/answers/tasks.ts', 'tags.set(filter!, { name: word, n: 0 })', 'void word', 'tags', 'the last task under a tag'],
   ['a goal called Work takes the tag Work along', 'packages/engine/src/answers/tags.ts', '[WORK, asTag(name)]', '[asTag(name)]', 'tags', 'a goal called Work'],
   ['a medicine takes a tag', 'packages/engine/src/answers/tags.ts', "(t?.role === 'rhythm' && !t.serves && ", "(t?.role === 'rhythm' && ", 'tags', 'a routine takes tags too'],
+  ['an allergy to a tablet that rings is only kept, and nobody hears that it still rings', 'packages/assistant/src/one-road.ts', 'for (const m of still) out.lines.push(', 'for (const m of still) void (', 'still-rings', 'must not have a tablet'],
+  ['an allergy of somebody else speaks of my tablet', 'packages/assistant/src/one-road.ts', 'm.whose === theirs &&', '', 'still-rings', 'must not have a tablet'],
   ['a debt that is paid back stays open', 'packages/engine/src/deeds.ts', "x.back === 'yes' ||", 'false ||', 'one-road', 'settles the debt'],
   ['a gift from somebody who owes pays the debt', 'packages/assistant/src/one-road.ts', "a.kind === 'apart' || a.kind === 'share' ? 'no' as const", "a.kind === 'share' ? 'no' as const", 'one-road', 'for something else'],
   ['a share is a second payment', 'packages/assistant/src/one-road.ts', "share: true, ...(d.do === 'lend'", "...(d.do === 'lend'", 'one-road', 'is one payment'],

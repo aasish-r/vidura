@@ -230,3 +230,7 @@ test('"stop it from the 4th" does not ring on the 4th, and "the last one is on t
     const rings = [...l.e.ctx().s.between('2026-12-27', '2027-01-20')].filter((h) => h.act === 'do' && h.state === 'planned' && !!h.slot).map((h) => h.when.day).sort(); assert.equal(rings.at(-1) ?? '2026-12-26', last, said); l.e.stop();
   }
 });
+test('a wish for help beside a remark is answered too, and the remark is kept; on a hard day no examples are shown', async () => {
+  const l = await life(), acts: Partial<Done>[] = [{ do: 'words', what: 'I have been tired, so I had some tests done' }, { do: 'help', what: 'health' }], t = await l.say('I have been tired, so I had some tests done. I want to keep an eye on my health.', acts); assert.equal(t.line, 'Kept. Here are a few things worth saying.'); assert.ok(t.could?.length, 'with examples to tap');
+  assert.doesNotMatch((await l.say('It has been a bad week. Help me with my health', acts, { hard: true })).line ?? '', /few things/);
+});

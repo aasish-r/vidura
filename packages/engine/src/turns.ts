@@ -1,7 +1,6 @@
 // One sentence, from the moment it is said to the answer that stays with it. The assistant decides what is meant; everything it needs is given here, and every write is made here.
 // Few writes, each whole: the words at once, what goes to a model right before it goes, then the one change they caused, then the answer. A stop between any two loses nothing and does nothing twice.
 import type { Put } from './medicine-card.ts';
-import { deleted, ways } from './deleting.ts';
 import { askedAbout } from './called.ts';
 import { mustNot } from './must-not.ts';
 import { ruleText, inCalendar } from './answers/rows.ts';
@@ -144,7 +143,6 @@ export function turnsOf(o: Told): Turns {
       ...(look && !look.left && !look.kept && !look.told?.length ? { onLook: true as const } : {}), me, f: o.ctx().f,
       async send<J extends JobName>(job: J, input: Input<J>, took?: Took[]) { if (alone) { why.last = 'no'; return { ok: false, why: 'no' }; } if (job === 'weigh' || job === 'careful' || job === 'recall') from(took?.flatMap((t) => t.of) ?? []); if (namesEvent(o.ctx(at), input as object, took)) { why.last = 'no'; return { ok: false, why: 'no' }; } const r = await send(id, job, input as Input, took); if (!r.ok) why.last = r.why; return r; },
       async find(words, among) { const c = o.ctx(at); return named(listed(c), words, among).map((n) => (inCalendar(happening(c, n.id)) ? { ...n, theirs: true as const } : n)); },
-      async takeOff(what) { const all = ways(o.ctx(at), what); if (all?.length !== 1) return undefined; const d = o.change((c) => deleted(c, all[0].id)); return d.ok && d.change ? { change: d.change, line: d.line ?? '' } : undefined; },
       pays(d) { return paysNow(o.ctx(at), id, d); },
       async commit(deeds, before) {
         const bank = deeds.some((d) => d.money && !d.repeat) && toldByBank(o.ctx(at), true) ? (o.ctx(at).bank ?? await import('./bank-told.ts').catch(() => { throw new NotRead('bank'); })).explain : undefined;

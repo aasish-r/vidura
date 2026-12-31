@@ -105,8 +105,6 @@ export interface Hands {
   shelves?: { all: SharedWith[]; add(on: string, things: { role: 'task' | 'known'; name: string; text?: string; meant?: Id }[]): Promise<string>; ask(on: string, id: Id, of: Id): Promise<string>; mark(on: string, id: Id, how: 'done' | 'take' | 'give'): Promise<string>; /** What this person calls it for themselves. */ call(on: string, as: string): void; /** What they call one of the others for themselves. */ callOne(on: string, who: Id, as: string): void; copy(on: string, own: Id): Promise<string | undefined> };
   f: { money(minor: number, currency: string): string; minutes(n: number): string; amount(n: number, unit: string): string; day(d: Day, o?: { from?: Day; long?: boolean }): string; clock(c: Clock | Wall): string };
   send<J extends JobName>(job: J, input: Input<J>, took?: Took[]): Promise<Reply>;                       // through the relay, with one more try when an answer was garbled
-/** Deletes this one, as a tap does, with Undo. undefined: it is nothing that is deleted so, and then it is asked. */
-  takeOff?(id: Id): Promise<{ change: string; line: string } | undefined>;
   find(words: string, among: 'open' | 'entry' | 'known'): Promise<Named[]>;               // none, one, or several that fit equally well
   /** What is on record under the name of this payment, goes the same way, in the same currency, and still comes. Never what this very sentence has filed. */
   pays?(d: Deed): Paying[];

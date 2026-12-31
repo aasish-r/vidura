@@ -2,7 +2,7 @@
 
 **31 December 2026. The owner asked for it:** "Also allow deleting tasks on app and web", and the same for notes.
 
-Held by: `packages/engine/test/delete.test.ts` "from an empty app", "it does not come back", "the ring that is set on the phone", "when the days of the Undo are over", "a done task goes with the hours", "only this one, or all of them", "the goal says what is left", "are never deleted", "comes back whole", "what came from a note stays", "through the locked copy", "every page still opens"; `packages/engine/test/beside-online.test.ts` "what ours deletes stays gone"; `apps/web/e2e/delete.spec.ts` "deleted where it stands", "on its own page", "from the list and from its page", "asks once which"
+Held by: `packages/engine/test/delete.test.ts` "from an empty app", "it does not come back", "the ring that is set on the phone", "when the days of the Undo are over", "a done task goes with the hours", "only this one, or all of them", "the goal says what is left", "are never deleted", "comes back whole", "what came from a note stays", "through the locked copy", "every page still opens", "goes at once, with Undo"; `packages/engine/test/beside-online.test.ts` "what ours deletes stays gone"; `apps/web/e2e/delete.spec.ts` "deleted where it stands", "on its own page", "from the list and from its page", "asks once which"
 
 ## The choice
 
@@ -17,7 +17,7 @@ Held by: `packages/engine/test/delete.test.ts` "from an empty app", "it does not
 - **An appointment now has a page,** the same one as a task, with its hour, "Move" and "Delete". It had none, so there was no place to delete it.
 - **Not offered:** a medicine, its hours, what stands in a calendar, the hours of work, a step of the coach, what somebody else holds.
 - **In a group nothing changes but the word:** anyone there may delete, for everybody, and it is asked first, because there no Undo brings it back.
-- **Said, it works the same way** where the AI hears "forget" about one task or note, or "drop" about a task. Its instructions were not changed.
+- **Said, it works as before.** Where the AI hears "drop", a task is off at once, with Undo. Where it hears "forget", Vidura asks once and then it is gone for good, words and all: whoever says "forget it" is promised that, and the act does not say which of the two words was used. To tell them apart its instructions would have to change, and only a paid run shows what that does.
 
 ## Weighed
 

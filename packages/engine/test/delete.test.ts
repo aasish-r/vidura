@@ -140,8 +140,7 @@ test('through the locked copy: one device has no connection while the other dele
   }
 });
 
-test('said: "Delete the note about tiles" and "Delete the dentist task" go at once, with Undo, and nothing is asked', async () => {
-  for (const [first, made, said, act] of [['Note: tiles from Kajaria', { do: 'note', what: 'tiles from Kajaria' }, 'Delete the note about the tiles', { do: 'forget', what: 'Tiles from Kajaria' }], ['Call the dentist tomorrow at 3 pm', DENTIST, 'Delete the dentist task', { do: 'forget', of: 'Call the dentist' }], ['Call the dentist tomorrow at 3 pm', DENTIST, 'Delete the dentist task', { do: 'drop', of: 'Call the dentist' }]] as [string, Says, string, Says][]) {
-    const l = await life(); await l.say(first, made); const there = async () => (await l.tasks()).length + (await l.e.once('notes', {})).items.filter((x) => !x.own).length; assert.equal(await there(), 1); const t = await l.say(said, act); assert.equal(t.state, 'done', t.line); assert.ok(t.change); assert.equal(await there(), 0); assert.doesNotMatch(await l.rings(), /dentist/i); await l.e.run({ do: 'undo', change: t.change }); assert.equal(await there(), 1); l.e.stop();
-  }
+test('said: "Delete the dentist task" goes at once, with Undo; understood as "forget" it is asked first, because then nothing brings it back', async () => {
+  const one = await life(); await dentist(one); const t = await one.say('Delete the dentist task', { do: 'drop', of: 'Call the dentist' }); assert.equal(t.state, 'done'); assert.deepEqual(await one.tasks(), []); assert.doesNotMatch(await one.rings(), /dentist/i); await one.e.run({ do: 'undo', change: t.change! }); assert.equal((await one.tasks()).length, 1); assert.match(await one.rings(), /dentist/i); one.e.stop();
+  const two = await life(); await dentist(two); const q = await two.say('Delete the dentist task', { do: 'forget', of: 'Call the dentist' }); assert.equal(q.state, 'asking'); assert.equal((await two.tasks()).length, 1, 'nothing goes before the tap'); await two.e.run({ do: 'choose', turn: q.id, key: q.question!.options[0].key }); assert.deepEqual(await two.tasks(), []); assert.doesNotMatch(await two.rings(), /dentist/i); two.e.stop();
 });

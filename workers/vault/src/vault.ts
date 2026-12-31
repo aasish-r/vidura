@@ -4,11 +4,12 @@ import { DurableObject } from 'cloudflare:workers';
 import { type Member, type Ring, type Signed, b64, epochOf, equal, hasSpare, inviteCodeHash, newInviteCode, packRing, requestOk, sessionOf, signInOk, unb64, unpackRing } from '@vidura/crypto/server';
 import { encode } from '@vidura/sync/cbor';
 import { BY_DEVICE, type Call, type In, LIMITS, LIVE, OPEN, SHELF, type Out, READS, type Ringed, TIMES, type TicketKind, isCall } from '@vidura/sync/protocol';
-import { log, makeTicket, monthOf, stepOf, stepsFrom, today, where } from '@vidura/server';
+import { dollars, log, makeTicket, monthOf, stepOf, stepsFrom, today, where } from '@vidura/server';
 import { Refused, Status, answer, body, parse, told } from './answer.ts';
-import { type Allowance, type Spent, boxSum, goodEndpoint, isRepeat, type Made, makesShelf, over, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings, usedLately, type Note, isLeft, mayErase, mayLeave } from '@vidura/sync/server';
+import { type Allowance, type Spent, boxSum, goodEndpoint, hourOf, isFresh, isRepeat, type Made, makesShelf, over, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings, usedLately, type Note, isLeft, mayErase, mayLeave } from '@vidura/sync/server';
 import { type Env, doorOf, forAll, hosts, idKey } from './env.ts';
 import { Files } from './files.ts';
+import { giveBack, lockedWay, take, type Taken } from './share.ts';
 import { PART, REMIND, RING, STEPS } from './tables.ts';
 import { sendPush } from './webpush.ts';
 
@@ -31,7 +32,7 @@ const which = (r: Ringed): 0 | 1 => (r === 'vault' ? 0 : 1);
 export class Vault extends DurableObject<Env> {
   sql = this.ctx.storage.sql;
   private files = new Files(this.env, () => this.sql, this.ctx.id.toString(), () => this.made);
-  /** False until someone with an invite has made this vault, and again after it is forgotten. Nothing is written before. */
+  /** False until someone has made this vault, and again after it is forgotten. Nothing is written before. */
   private made = false;
   /** How many lines were opened, so that the oldest silent one is known. */
   private came = 0;
@@ -52,16 +53,19 @@ export class Vault extends DurableObject<Env> {
 
   // --- Coming in: called by the Worker, which has checked the vault's id -----------------------------------------------
 
-  /** The invite is spent and the changes are checked. A second call with the same ring is a lost answer, and changes nothing. */
-  begin(vault: { changes: Signed[]; ring: Bytes }, sealed: { changes: Signed[]; ring: Bytes | null }, opens: string[] = []): boolean {
+  there(): boolean { return this.made; }
+  /** The invite is spent, or there is room for one more without (`free`), and the changes are checked. A second call with the same ring is a lost answer, and changes nothing. */
+  async begin(vault: { changes: Signed[]; ring: Bytes }, sealed: { changes: Signed[]; ring: Bytes | null }, opens: string[] = [], free = false): Promise<boolean> {
     if (this.made) return false;
     this.upgrade(0); this.ctx.storage.kv.put('opens', opens);      // also an empty list: decided, and nothing is open
+    if (free) { this.ctx.storage.kv.put('born', hourOf(Date.now())); this.ctx.storage.kv.put('unused', Date.now() + TIMES.unused); }
     this.ctx.storage.transactionSync(() => {
       [vault, sealed].forEach((r, w) => {
         r.changes.forEach((c, n) => { this.sql.exec('INSERT INTO ring(id, body, sig) VALUES(?, ?, ?)', w * RING + n, buf(c.body), buf(c.sig)); });
         if (r.ring) this.sql.exec('INSERT INTO holders(which, state) VALUES(?, ?)', w, buf(r.ring));
       });
     });
+    if (free) await this.wake();
     return true;
   }
   /** A check of ours, and no person: it is left out of every sum. */
@@ -107,6 +111,19 @@ export class Vault extends DurableObject<Env> {
     if (!s || !ring || !member || over(ring, member.id, Date.now())) throw new Status(401);
     return { member, dev: ring.joined.get(member.id)! };
   }
+
+  // --- What this person takes of the AI in a day (share.ts). Asked by the relay, over a locked address, and never by a device ---
+
+  /** When it began, for a vault without an invite that is still new. */
+  private born(): number | undefined { const { kv } = this.ctx.storage, born = kv.get<number>('born'); if (born !== undefined && !isFresh(born, Date.now())) { kv.delete('born'); return undefined; } return born; }
+  /** `worst`: the most this one call can cost. `new`: it also counts towards what all new ones take together. */
+  mayAsk(worst: number): 'no' | 'yes' | 'new' {
+    if (!this.made) return 'no'; const { kv } = this.ctx.storage, now = Date.now(), born = this.born();
+    const next = take(kv.get<Taken>('taken'), worst, dollars(born !== undefined && now - born < 86_400_000 ? this.env.FIRST_DOLLARS : this.env.PERSON_DOLLARS), now);
+    if (next) kv.put('taken', next); return !next ? 'no' : born === undefined ? 'yes' : 'new';
+  }
+  /** What the call did not cost. true: it counted among all new ones too. */
+  back(day: number, units: number): boolean { if (!this.made) return false; const { kv } = this.ctx.storage, next = giveBack(kv.get<Taken>('taken'), day, units); if (next) kv.put('taken', next); return this.born() !== undefined; }
 
   // --- Answering ----------------------------------------------------------------------------------------------------
 
@@ -186,7 +203,7 @@ export class Vault extends DurableObject<Env> {
       const most = Number({ read: this.env.LIMIT_READ, words: this.env.LIMIT_WORDS, paper: this.env.LIMIT_PAPER }[kind]);
       const got = this.spend(kind, 0, most), day = today(Date.now());
       this.counted(got, kind, this.rows<Record<string, number>>('SELECT read, words, paper FROM allow')[0][kind] >= most ? kind : undefined);
-      return { day, tickets: await Promise.all(Array.from({ length: got }, () => makeTicket(this.env.TICKET_KEY, day, kind))) };
+      return { day, tickets: await Promise.all(Array.from({ length: got }, async () => makeTicket(this.env.TICKET_KEY, day, kind, await lockedWay(this.env, this.ctx.id.toString())))) };
     },
     endpoint: async ({ url }, who) => {
       if (url !== null && !goodEndpoint(url)) throw new Refused('bad');
@@ -220,7 +237,7 @@ export class Vault extends DurableObject<Env> {
       const all = [...new Set([...had, ...more])]; if (this.made) this.ctx.storage.kv.put('opens', all); return { opens: open(all), decided: true };
     },
     shelf: async () => {
-      const { kv } = this.ctx.storage, was = kv.get<Made>('shelves'), now = makesShelf(was, this.opened(), Date.now()); if (!now) throw new Refused(this.opened().includes(SHELF) ? 'bad' : 'full');
+      const { kv } = this.ctx.storage, was = kv.get<Made>('shelves'), now = makesShelf(was, this.opened(), Date.now(), this.born() !== undefined); if (!now) throw new Refused(this.opened().includes(SHELF) ? 'bad' : 'full');
       this.spend('writes', 1); kv.put('shelves', now); const code = newInviteCode();      // counted first: two that ask at once are two
       await doorOf(this.env).invite([inviteCodeHash(code)], Date.now() + 86_400_000, SHELF, [SHELF]); return { code };
     },
@@ -245,7 +262,7 @@ export class Vault extends DurableObject<Env> {
   }
   /** `spare`: a snapshot is written beside what it replaces, so folding must still work in a vault that is full. */
   private room(more: number, spare = 1): void {
-    if (this.sql.databaseSize + this.files.away() + more > roomFor(this.ring(0)!, this.opened()) * spare) throw new Refused('full');
+    if (this.sql.databaseSize + this.files.away() + more > roomFor(this.ring(0)!, this.opened(), this.born() !== undefined) * spare) throw new Refused('full');
   }
   /** Takes from today's allowance and says how much it got. One row for every person, whatever they do. */
   private allowed(): Allowance | undefined { return this.rows<Allowance>('SELECT day, read, words, paper, holders, links, writes FROM allow')[0]; }
@@ -397,8 +414,8 @@ export class Vault extends DurableObject<Env> {
   private silence(dev: number): void { this.sql.exec('DELETE FROM remind WHERE id >= ? AND id < ?', dev * REMIND, (dev + 1) * REMIND); }
   /** `again`: what could not be sent is tried then, and what has its hour before that still goes at its hour. `sweep`: the files wait until then. */
   private async wake(again = 0, sweep = 0): Promise<void> {
-    const ring = this.rows<{ at: number | null }>('SELECT min(at) AS at FROM remind WHERE at > ?', again ? Date.now() / 1000 : 0)[0].at, half = this.files.due(), set = await this.ctx.storage.getAlarm();
-    const all = [...(ring === null ? [] : [ring * 1000]), ...(again ? [again] : []), ...(half === null ? [] : [Math.max(half, sweep)])], next = all.length ? Math.min(...all) : null;
+    const ring = this.rows<{ at: number | null }>('SELECT min(at) AS at FROM remind WHERE at > ?', again ? Date.now() / 1000 : 0)[0].at, half = this.files.due(), unused = this.ctx.storage.kv.get<number>('unused'), set = await this.ctx.storage.getAlarm();
+    const all = [...(ring === null ? [] : [ring * 1000]), ...(again ? [again] : []), ...(half === null ? [] : [Math.max(half, sweep)]), ...(unused === undefined ? [] : [unused])], next = all.length ? Math.min(...all) : null;
     if (next === null) { if (set !== null) await this.ctx.storage.deleteAlarm(); } else if (set !== next) await this.ctx.storage.setAlarm(next);
   }
   override async alarm(): Promise<void> {
@@ -420,8 +437,17 @@ export class Vault extends DurableObject<Env> {
       if (how === 'gone') this.sql.exec('UPDATE device SET push = NULL WHERE dev = ? AND push = ?', dev, url!);
       this.sql.exec('DELETE FROM remind WHERE id = ? AND at = ?', r.id, r.at);      // unless it was replaced while we were sending
     }));
+    if (await this.neverUsed(now)) return;
     const sweep = await this.files.sweep(now) ? 0 : now + 3_600_000;
     if (this.made) await this.wake(again, sweep);
+  }
+
+  /** Somebody came without an invite, never wrote anything and has not been back for as long: this vault goes. With one box in it, or one device that still signs in, it stays, and once anything stands here nobody asks again. */
+  private async neverUsed(now: number): Promise<boolean> {
+    const { kv } = this.ctx.storage, at = kv.get<number>('unused'); if (at === undefined || at > now) return false;
+    if (this.head() > 0 || this.rows('SELECT 1 FROM file LIMIT 1').length || this.rows('SELECT 1 FROM half LIMIT 1').length) { kv.delete('unused'); return false; }
+    const last = this.rows<{ s: number | null }>('SELECT max(since) AS s FROM session')[0].s ?? 0; if (last + TIMES.unused > now) { kv.put('unused', last + TIMES.unused); return false; }
+    await this.erase(); return true;
   }
 
   // --- An open screen -------------------------------------------------------------------------------------------------

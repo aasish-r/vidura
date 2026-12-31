@@ -27,7 +27,7 @@ test('and what our server and a browser’s maker learn of a ring: the hour to i
   for (const words of [page.replace(/\s+/g, ' ').split('if you let a browser ring:')[1].slice(0, 120), COPY.cannotRing.ask, String(LINES.askNotifyPage.en)]) { assert.match(words, /the hours that are waiting/); assert.equal(words.includes('to five minutes'), !TO_THE_MINUTE, words); }
 });
 test('the page says where a file lies, and it is so: with the switch on, also what our server learns of it, and neither its name nor its contents (decisions 087, 191)', () => {
-  const all = page.replace(/<[^>]+>/g, '').replace(/\s+/g, ' '), here = /A file you hand over, such as a bank statement, stays on the device you gave it to/, there = [/how many files you keep there, how large they are, roughly, and when they came\. It cannot see their names or what is in them/, /it is then locked there and kept on our server/, /Without an invite it stays on that one device/];
+  const all = page.replace(/<[^>]+>/g, '').replace(/\s+/g, ' '), here = /A file you hand over, such as a bank statement, stays on the device you gave it to/, there = [/how many files you keep there, how large they are, roughly, and when they came\. It cannot see their names or what is in them/, /it is then locked there and kept on our server/, /Without signing in it stays on that one device/];
   if (FILES_GO) { for (const words of there) assert.match(all, words); assert.doesNotMatch(all, here); } else { assert.match(all, here); for (const words of there) assert.doesNotMatch(all, words); }
 });
 test('groups are not switched on before the page says that a group\'s key of today opens on a locked phone, and that the phone asks our server at night too (decision 218)', () => {

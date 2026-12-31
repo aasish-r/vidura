@@ -5,7 +5,7 @@ import type { Go, GroupBack, GroupFace, GroupFrom, GroupPoint, GroupRow, Out } f
 import { useEffect, useMemo, useRef } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
-import { base, opened, step } from '../../groups.ts';
+import { base, linkRead, opened, step } from '../../groups.ts';
 import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { Chevron, CrossIcon, Tick } from '../../parts/icons.tsx';
@@ -222,7 +222,7 @@ export function GroupInviteScreen({ at }: { at: Extract<Go, { to: 'groupInvite' 
 export function JoinScreen() {
   const offer = useSignal<GroupBack['offer']>(undefined), digits = useSignal<GroupBack['digits']>(undefined), line = useSignal(''), typed = useSignal(''), wrong = useSignal(''), name = useSignal(''), busy = useSignal(false), here = useRef(true), link = useRef(''), lock = useLock(true), you = useView('you', {});
   const read = async (words: string) => { const d = await step({ step: 'read', link: words.trim() }); if (!here.current) return; if (d.offer) { link.current = words.trim(); offer.value = d.offer; wrong.value = ''; typed.value = ''; } else wrong.value = d.line ?? COPY.keys.failed; };
-  useEffect(() => { here.current = true; const was = opened(); if (was) void read(was).then(() => { if (wrong.value) { line.value = wrong.value; announce(line.value); } }); return () => { here.current = false; link.current = ''; void step({ step: 'stop' }); }; }, []);
+  useEffect(() => { here.current = true; void opened().then((was) => was && here.current ? read(was).then(() => { if (!here.current) return; void linkRead(); if (wrong.value) { line.value = wrong.value; announce(line.value); } }) : undefined); return () => { here.current = false; link.current = ''; void step({ step: 'stop' }); }; }, []);
   useEffect(() => { if (!name.value && you && you.name !== 'You') name.value = you.name; }, [you]);
   const ends = (d: GroupBack) => { digits.value = undefined; offer.value = undefined; link.current = ''; line.value = d.line ?? COPY.keys.failed; announce(line.value); };
   const join = async () => { if (busy.value) return; busy.value = true; try { await lock.open(async () => { const d = await step({ step: 'join', link: link.current, from: name.value }); if (!here.current || d.need) return d; if (d.ok) digits.value = d.digits; else ends(d); return { ok: true }; }); } finally { busy.value = false; } };

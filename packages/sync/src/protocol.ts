@@ -31,6 +31,8 @@ export const LIMITS = {
   writesADay: 3_000,              // everything else that writes a row: parts of a file or a snapshot, reminders, changes to a ring
   /** What several people share is a vault of its own (docs/decisions/212). A person makes eight, and each month one more may be made. It is small, and more devices come into it in a day. */
   shelves: 8, shelf: 10_000_000, shelfHoldersADay: 24,
+  /** A vault that began without an invite holds less and makes fewer groups for as long as it is new (TIMES.fresh), so that making many of them gains nobody much room. */
+  fresh: 20_000_000, freshShelves: 2,
   reminders: 200, reminder: 4_096, // waiting for one device, and the bytes in one
 } as const;
 /** Requests in a minute. `address`: before signing in, from one address (on IPv6, one network). `link`: the same, for looking into a mailbox, which two devices
@@ -39,6 +41,8 @@ export const PER_MINUTE = { address: 60, link: 120, session: 600 } as const;
 /** `near`: so long after another device was in use nobody who came in as a guest gets a key by waiting. `again`: a device signs in anew after this, so the server knows by what it keeps
  *  anyway who has come by, give or take these days. */
 export const TIMES = { near: 30 * 86_400_000, again: 5 * 86_400_000, challenge: 2 * 60_000, session: 90 * 86_400_000, mailbox: 10 * 60_000, spentCode: 86_400_000,
+  /** So long a vault that began without an invite counts as new, and so long one is kept that nobody ever wrote in. */
+  fresh: 7 * 86_400_000, unused: 30 * 86_400_000,
   /** A file whose parts stopped coming goes away after this long, counted in whole days. */
   halfFile: 2 * 86_400_000,
   /** A reminder's hour is a multiple of this many seconds, so the server learns roughly when and not exactly. */
@@ -47,7 +51,8 @@ export const TIMES = { near: 30 * 86_400_000, again: 5 * 86_400_000, challenge: 
 /** Why the server said no. Each is something the client knows how to deal with. */
 export type Why =
   | 'near'        // ringAdd: a guest waits for a key on paper, and another device has been in use lately. It is vouched for there, and not by waiting
-  | 'code'        // begin: the invite code is unknown or already used by someone else
+  | 'code'        // begin: the invite code is unknown or already used by someone else. Without a code: nobody new comes in without an invite now
+  | 'tomorrow'    // begin without a code: enough new people came today, in all or from this address
   | 'unknown'     // there is no such vault, note or mailbox. session: this holder is not in the ring
   | 'proof'       // session: the signature or the challenge is not good. Any call that is not in READS: it is not signed by this session's holder
   | 'lone'        // linkOpen, ringAdd of a device: not before a passkey, or a paper key that has been written down, can open the vault too
@@ -69,7 +74,8 @@ export interface Row { seq: number; dev: number; n: number; box: Bytes }
 
 export interface Calls {
   // ---- before signing in ----
-  /** Make a vault. `ring` and `sealed` are the two rings, everything from the first change on, under the rules of ringAdd. Sending the same again gives the same vault, so a lost answer costs nothing. */
+  /** Make a vault. `ring` and `sealed` are the two rings, everything from the first change on, under the rules of ringAdd. Sending the same again gives the same vault, so a lost answer costs nothing.
+   *  `code`: empty for whoever comes without an invite (docs/decisions/244). The server says by a setting of its own whether that opens anything. */
   begin: { in: { code: string; ring: Signed[]; sealed: Signed[] }; out: { vault: Bytes } };
   /** One use, two minutes. */
   challenge: { in: { vault: Bytes }; out: { challenge: Bytes } };
@@ -173,7 +179,7 @@ const id16 = bytes(16), vault = bytes(32), box = bytes(46, LIMITS.box), change =
 const note = bytes(1, LIMITS.note), changes = list(change, 8), ringed = one('vault', 'sealed'), slot = one('old1', 'new1', 'old2', 'new2', 'old3');
 
 const SHAPES: Record<Call, Check> = {
-  begin: obj({ code: str(40), ring: list(change, 8, 1), sealed: changes }),
+  begin: obj({ code: (v) => v === '' || str(40)(v), ring: list(change, 8, 1), sealed: changes }),
   challenge: obj({ vault }), session: obj({ vault, key: bytes(32), challenge: bytes(32), sig: bytes(64) }),
   find: obj({ name: id16 }), linkPut: obj({ name: id16, slot, body: note }), linkGet: obj({ name: id16, slot }),
   push: obj({ items: list(obj({ n: num, box }), LIMITS.push, 1) }), pull: obj({ after: num, max: num }), part: obj({ snap: num, i: num }),

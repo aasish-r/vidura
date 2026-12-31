@@ -12,13 +12,13 @@ import { onlyGoogle } from '../../google-on.ts';
 import { begun } from '../../invited.ts';
 import { enoughToday } from '../../google-way.ts';
 import { useLock } from '../keys/gate.tsx';
-import { GoogleButton, InviteHere } from '../keys/google.tsx';
+import { GoogleButton } from '../keys/google.tsx';
 import { forgetHere } from '../keys/forget-here.ts';
 import type { Outside } from '../../signed-in.ts';
 import { comingIn } from '../../lock.ts';
 import { go } from '../../router.ts';
 import { firstPage, STORY } from '../../first-page.ts';
-import { PRIVACY } from '../../privacy.ts';
+import { EARLY, PRIVACY } from '../../privacy.ts';
 import { askingName } from '../../say/first.ts';
 import { focusSay, offer } from '../../say/say-bar.tsx';
 import { opens } from '../left.ts';
@@ -65,6 +65,7 @@ function Hello() {
             {v.ways.map((w) => <Button key={w.label} onClick={() => pick(w)}>{w.label}</Button>)}
           </section>
           {onlyGoogle && <p class="notice">{COPY.keys.google.key} <a href={PRIVACY}>{COPY.privacy}</a></p>}
+          {onlyGoogle && <p class="notice">{COPY.keys.google.before}</p>}
         </div>
       )}
     </Page>
@@ -104,12 +105,12 @@ export function SignIn({ why }: { why: Outside }) {
       {v && (
         <div class="first hello one-way">
           {/* The owner's line stands here too (31 December 2026). Whoever was in and is not any more reads why, and nothing before it. */}
-          {why === 'none' ? <><h1 class="the-line" tabIndex={-1}>{STORY.line.map((x) => <span key={x}>{x} </span>)}</h1><Voice>{enough ? G.enough : v.line}</Voice></> : <Voice heading first>{enough ? G.enough : why === 'key' ? G.keyGone : s?.copy ?? ''}</Voice>}
+          {why === 'none' ? <><h1 class="the-line" tabIndex={-1}>{STORY.line.map((x) => <span key={x}>{x} </span>)}</h1><Voice>{enough ? G.enough : v.line}</Voice>{!enough && <p class="second">{STORY.knows}</p>}</> : <Voice heading first>{enough ? G.enough : why === 'key' ? G.keyGone : s?.copy ?? ''}</Voice>}
           {(here || why === 'removed') && <p class="second">{here ? G.here : G.backIn}</p>}
-          <div class="ways">{enough ? <GoogleButton look="plain">{G.another}</GoogleButton> : <GoogleButton />}<InviteHere /></div>
+          <div class="ways">{enough ? <GoogleButton look="plain">{G.another}</GoogleButton> : <GoogleButton />}</div>
           {why === 'forgotten' && <Anew />}
-          {/* The link itself is kept nowhere, so it does not come back from Google with them. */}
           {arrived.group && <p class="second">{COPY.groups.first}</p>}
+          {why === 'none' && <p class="second"><strong>{COPY.invite.early}</strong> {COPY.invite.alone} <a class="in-line" href={EARLY}>{COPY.story.terms}</a></p>}
           <p class="notice">{G.about} {s?.forgets && COPY.forgets} <a href={PRIVACY}>{COPY.privacy}</a></p>
           <AppLine on="first" />
         </div>

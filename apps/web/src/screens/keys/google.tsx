@@ -9,7 +9,7 @@ import { Button, Field } from '../../parts/words.tsx';
 
 const G = COPY.keys.google;
 /** The one way in. Beside it nothing has to be said: what it means stands on the page about privacy. */
-export const GoogleButton = ({ how = { how: 'go' }, small, look = 'main', children }: { how?: How; small?: boolean; look?: 'main' | 'plain'; children?: string }) => <Button look={look} small={small ?? false} onClick={() => { toGoogle(how); }}>{children ?? G.go}</Button>;
+export const GoogleButton = ({ how = { how: 'go' }, small, look = 'main', children }: { how?: How; small?: boolean; look?: 'main' | 'plain'; children?: string }) => <Button look={look} small={small ?? false} onClick={() => void toGoogle(how)}>{children ?? G.go}</Button>;
 
 /** In place of every other page, from the way back until what came of it is said. */
 export const GooglePage = ({ n }: { n: Now }) => (
@@ -25,7 +25,7 @@ export const inviteIn = (typed: string): string | undefined => /^(?:\S*\/i\/?#)?
 /** In the phone's app a link opens the browser, so an invite can be given to it here. It goes on to Google with it at once. */
 export function InviteHere() {
   const open = useSignal(false), typed = useSignal(''), wrong = useSignal<string | undefined>(undefined); if (!shell) return null;
-  const use = async (e: Event) => { e.preventDefault(); const code = inviteIn(typed.value); wrong.value = undefined; if (!code) { await Promise.resolve(); wrong.value = G.inviteNot; return; } await inviteGiven(code); toGoogle({ how: 'go' }); };
+  const use = async (e: Event) => { e.preventDefault(); const code = inviteIn(typed.value); wrong.value = undefined; if (!code) { await Promise.resolve(); wrong.value = G.inviteNot; return; } await inviteGiven(code); await toGoogle({ how: 'go' }); };
   return open.value
     ? <form class="keys-form" onSubmit={(e) => void use(e)}><Field here label={G.inviteField} {...(wrong.value ? { wrong: wrong.value } : {})} value={typed.value} autocomplete="off" autocapitalize="none" spellcheck={false} onInput={(e) => { typed.value = e.currentTarget.value; }} /><Button type="submit" disabled={!typed.value.trim()}>{G.inviteUse}</Button></form>
     : <Button onClick={() => { open.value = true; }}>{G.invite}</Button>;

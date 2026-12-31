@@ -23,6 +23,7 @@ import { GoogleButton } from '../keys/google.tsx';
 import { Group } from './known.tsx';
 import { Speaks } from './speaks.tsx';
 import { Counted, TellMakers, WentWrong } from './makers.tsx';
+import { ShareRow } from './share.tsx';
 
 /** Records from before Google was the way in (issue 171). It goes once they open with the account. */
 function NotYet() {
@@ -44,6 +45,7 @@ export function YouScreen() {
           <Rows>{v.exits.map((x) => <li key={x.id} class="row list-row"><button type="button" class="row-in" onClick={() => send(x.say)}><span class="name">{x.name}<span class="note">{x.note}</span></span><Chevron /></button></li>)}</Rows>
         </section>
       )}
+      {v && <ShareRow />}
       <AppLine on="you" />
       <WentWrong />
       {firstPage() && <><p class="gutter second">{COPY.story.is}</p><p class="gutter"><a class="used" href={EARLY}>{COPY.early.page}</a></p></>}

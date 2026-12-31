@@ -39,7 +39,7 @@ Both have the app open for this, within ten minutes: in one room, or on the phon
 
 The sentence under the digits: "This makes sure that Arjun gets in, and not somebody else who got the link by mistake."
 
-**Whoever is in makes groups by themselves.** Their own vault gives an invite for one more, good for a day: eight in all, and with each month that goes by one more. A stranger still needs the owner's invite before anything. A vault that was made this way is marked from its first moment as shared: it makes none itself, or eight would make eight more each; it asks no model, or each group would be another day's allowance; it holds 10 MB and not 100; it is counted as nobody.
+**Whoever is in makes groups by themselves.** Their own vault gives an invite for one more, good for a day: eight in all, and with each month that goes by one more. A stranger needed the owner's invite before anything, until 31 December 2026 ([244](244-the-door-is-open.md)); whoever is new without one makes two groups in the first week. A vault that was made this way is marked from its first moment as shared: it makes none itself, or eight would make eight more each; it asks no model, or each group would be another day's allowance; it holds 10 MB and not 100; it is counted as nobody.
 
 ## What the server sees more than today
 
@@ -145,7 +145,7 @@ So the first page waits for nothing. Behind it each group is some 11 ms more, mo
 - **Somebody on the shelf who means harm.** They can write in another's name with a changed app and the server's help, take others out, or delete all. Then lines need signatures, and roles.
 - **A newcomer reads what was written before them.** For a circle that changes, a set of people would have to stay as it began.
 - **The two are not at their phones together.** An invite that waits for days, with the digits compared later.
-- **Somebody without Vidura** still needs the owner's invite before they can join.
+- ~~**Somebody without Vidura** still needs the owner's invite before they can join.~~ Since [244](244-the-door-is-open.md) the link to a group leads them through signing in and then into the group.
 - **Words of others and the model:** a yes of each person for their own words.
 - **Hiding from the server who shares with whom.**
 - **A record kept for somebody, a goal together, and asking the other first** (LogFor, Approve, Kept, SharedAsk).

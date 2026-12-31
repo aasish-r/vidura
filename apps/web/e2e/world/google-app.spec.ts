@@ -24,13 +24,13 @@ async function googleOnTheWeb(context: BrowserContext, files: Files) {
   await context.route(`${DRIVE}/**`, async (r) => {
     const u = new URL(r.request().url()), how = r.request().method(), id = decodeURIComponent(u.pathname.split('/').at(-1)!), open = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' }; if (how === 'OPTIONS') { await r.fulfill({ status: 204, headers: open }); return; }
     const json = (x: object) => r.fulfill({ json: x, headers: open });
-    if (how === 'POST') { const parts = r.request().postData()!.split('\r\n\r\n'), made = `web${files.size}`; expect(parts[1]).toContain('"vidura-key.json"'); files.set(made, parts[2].split('\r\n--')[0]); await json({ id: made }); }
+    if (how === 'POST') { const parts = r.request().postData()!.split('\r\n\r\n'), made = `web-${crypto.randomUUID()}`; expect(parts[1]).toContain('"vidura-key.json"'); files.set(made, parts[2].split('\r\n--')[0]); await json({ id: made }); }
     else if (how === 'DELETE') { files.delete(id); await r.fulfill({ status: 204, headers: open }); } else if (id === 'files') await json({ files: [...files.keys()].reverse().map((x) => ({ id: x })) }); else await r.fulfill({ body: files.get(id)!, headers: open });
   });
 }
 /** The app on her phone: the same built files, with the phone behind them. Inside it the page may speak to Vidura's own address, and that is the server of this test. */
 async function phoneApp(page: Page, files: Files) {
-  await page.exposeFunction('inventedGoogle', (m: string, o: { id?: string; text?: string }) => { if (m === 'write') { const id = `app${files.size}`; files.set(id, o.text!); return { id }; } if (m === 'remove') { files.delete(o.id!); return {}; } return m === 'ask' ? { is: 'yes' } : m === 'list' ? { ids: [...files.keys()] } : { text: files.get(o.id!) }; });
+  await page.exposeFunction('inventedGoogle', (m: string, o: { id?: string; text?: string }) => { if (m === 'write') { const id = `app-${crypto.randomUUID()}`; files.set(id, o.text!); return { id }; } if (m === 'remove') { files.delete(o.id!); return {}; } return m === 'ask' ? { is: 'yes' } : m === 'list' ? { ids: [...files.keys()] } : { text: files.get(o.id!) }; });
   await playShell(page); await page.addInitScript(() => {
     const g = globalThis as unknown as { inventedGoogle(m: string, o: object): Promise<unknown>; Capacitor: { nativePromise(p: string, m: string, o?: object): Promise<unknown> } }, was = g.Capacitor.nativePromise;
     g.Capacitor.nativePromise = async (p, m, o = {}) => { const x = o as { which: string; seed: string }; if (p === 'Google') return g.inventedGoogle(m, o); if (p === 'Keys' && m === 'save') { localStorage.setItem(`seed-${x.which}`, x.seed); return {}; } if (p === 'Keys' && m === 'load') { const seed = localStorage.getItem(`seed-${x.which}`); return seed ? { seed } : {}; } return was(p, m, o); };
@@ -46,17 +46,17 @@ async function phoneApp(page: Page, files: Files) {
 
 test('she begins in a browser, and the app on her phone opens the same records with the same button', async ({ context, page }) => {
   const files: Files = new Map(); await googleOnTheWeb(context, files);
-  await page.goto(`${WEB}/i#${await world<string>('invite')}`); await go(page).click(); await isIn(page); expect([...files.keys()], 'one key in the folder').toHaveLength(1);
+  await page.goto(`${WEB}/i#${await world<string>('invite')}`); await go(page).click(); await isIn(page); expect([...files.keys()], 'one key in the folder').toHaveLength(1); const [mine] = files.keys();
   await say(page, 'Remind me to water the plants'); await page.evaluate(() => { location.hash = '#/devices'; }); await expect(page.locator('.title p')).toHaveText(/^Last locked copy: /, SLOW);
   const app = await context.newPage(); await phoneApp(app, files); await app.goto(APP); await go(app).click(); await isIn(app); expect(new URL(app.url()).origin).toBe(APP);
-  await app.evaluate(() => { location.hash = '#/tasks'; }); await expect(app.getByText('Water the plants', { exact: true }).first()).toBeVisible(SLOW); expect([...files.keys()], 'and it is still the one key').toEqual(['web0']);
+  await app.evaluate(() => { location.hash = '#/tasks'; }); await expect(app.getByText('Water the plants', { exact: true }).first()).toBeVisible(SLOW); expect([...files.keys()], 'and it is still the one key').toEqual([mine]);
   // No part of the key went to our server.
   const key = (JSON.parse([...files.values()][0]) as { key: string }).key; expect(await world('holds', key)).toEqual([]); await app.unrouteAll({ behavior: 'ignoreErrors' });
 });
 test('she begins in the app with an invite, and a browser opens the same records; what is said there comes to the phone', async ({ context, page }) => {
-  const files: Files = new Map(), app = await context.newPage(); await phoneApp(app, files); await app.goto(`${APP}/i#${await world<string>('invite')}`); await go(app).click(); await isIn(app); expect([...files.keys()]).toEqual(['app0']);
+  const files: Files = new Map(), app = await context.newPage(); await phoneApp(app, files); await app.goto(`${APP}/i#${await world<string>('invite')}`); await go(app).click(); await isIn(app); expect([...files.keys()]).toEqual([expect.stringMatching(/^app-/)]); const [mine] = files.keys();
   await say(app, 'Remind me to water the plants'); await app.evaluate(() => { location.hash = '#/devices'; }); await expect(app.locator('.title p')).toHaveText(/^Last locked copy: /, SLOW);
   await googleOnTheWeb(context, files); await page.goto(WEB); await go(page).click(); await isIn(page); await page.evaluate(() => { location.hash = '#/tasks'; }); await expect(page.getByText('Water the plants', { exact: true }).first()).toBeVisible(SLOW);
   await page.evaluate(() => { location.hash = '#/'; }); await say(page, 'Remind me to oil the gate'); await page.evaluate(() => { location.hash = '#/devices'; }); await expect(page.locator('.title p')).toHaveText(/^Last locked copy: /, SLOW);
-  await app.reload(); await app.evaluate(() => { location.hash = '#/tasks'; }); await expect(app.getByText('Oil the gate', { exact: true }).first()).toBeVisible(SLOW); expect([...files.keys()]).toEqual(['app0']); await app.unrouteAll({ behavior: 'ignoreErrors' });
+  await app.reload(); await app.evaluate(() => { location.hash = '#/tasks'; }); await expect(app.getByText('Oil the gate', { exact: true }).first()).toBeVisible(SLOW); expect([...files.keys()]).toEqual([mine]); await app.unrouteAll({ behavior: 'ignoreErrors' });
 });

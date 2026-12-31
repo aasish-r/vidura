@@ -48,11 +48,11 @@ describe('people in a month', () => {
     expect(all).toEqual([['people', ['month', 'step', 'n']], ['moved', ['month', 'what', 'how', 'n']]]); expect((await own(l)).length).toBe(1);
   });
   test('who was given the last of a day\'s tickets is counted by kind, once for the day', async () => {
-    const l = await newLife(); for (let i = 0; i < 7; i++) await call('tickets', { kind: 'words' }, l.phone.token); for (let i = 0; i < 2; i++) await call('tickets', { kind: 'read' }, l.phone.token); expect((await sums())[0].last).toEqual({ words: 1 });
+    const was = E.LIMIT_WORDS; E.LIMIT_WORDS = '25'; const l = await newLife(); for (let i = 0; i < 7; i++) await call('tickets', { kind: 'words' }, l.phone.token); for (let i = 0; i < 2; i++) await call('tickets', { kind: 'read' }, l.phone.token); expect((await sums())[0].last).toEqual({ words: 1 }); E.LIMIT_WORDS = was;
   });
   test('counting that fails keeps nobody out', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {}); const l = await newLife(); await inside(l.phone.token, (_, s) => { s.storage.sql.exec('DROP TABLE month'); });
-    const s = await session(l.vault, l.phone.h); expect(s.token).toBeTruthy(); expect((await call('tickets', { kind: 'read' }, s.token)).tickets).toHaveLength(50);
+    const s = await session(l.vault, l.phone.h); expect(s.token).toBeTruthy(); expect((await call('tickets', { kind: 'read' }, s.token)).tickets).toHaveLength(10);
   });
 });
 
@@ -77,10 +77,10 @@ describe('coming and going', () => {
     for (const bad of ['medicines', ['everything'], ['medicines', 7], [['medicines']]]) expect(await ask(bad)).toEqual({ no: 'bad' }); expect(await ask(['medicines'], 'x'.repeat(40))).toBe(404); expect((await ask(['medicines']) as { codes: string[] }).codes).toHaveLength(1);
   });
   test('nobody has decided on a vault from before the switch, and that is no "no"; a new one is decided from its first day', async () => {
-    const l = await newLife(); expect(await call('opens', { code: '' }, l.phone.token)).toEqual({ opens: ['choices'], decided: true }); await inside(l.phone.token, (_, s) => { s.storage.kv.delete('opens'); }); expect(await call('opens', { code: '' }, l.phone.token)).toEqual({ opens: ['choices'], decided: false });
+    const l = await newLife(); expect(await call('opens', { code: '' }, l.phone.token)).toEqual({ opens: ['choices', 'medicines'], decided: true }); await inside(l.phone.token, (_, s) => { s.storage.kv.delete('opens'); }); expect(await call('opens', { code: '' }, l.phone.token)).toEqual({ opens: ['choices', 'medicines'], decided: false });
     const r = await raw('invites', encode({ count: 1, days: 1, opens: ['medicines'] }), { headers: { 'x-owner': E.OWNER_KEY } }), [code] = (decode(new Uint8Array(await r.arrayBuffer())) as { codes: string[] }).codes; expect(await call('opens', { code }, l.phone.token)).toEqual({ opens: ['medicines', 'choices'], decided: true });
-    // What is open for everybody is written nowhere in a vault, so it closes when the setting goes. And medicines are never among it, whatever stands there.
-    await inside(l.phone.token, (_, s) => { expect(s.storage.kv.get('opens')).toEqual(['medicines']); }); expect(E.OPEN_FOR_ALL).toBe('choices'); expect(forAll({ ...E, OPEN_FOR_ALL: 'medicines choices everything' } as never)).toEqual(['choices']); expect(forAll({ ...E, OPEN_FOR_ALL: undefined } as never)).toEqual([]);
+    // What is open for everybody is written nowhere in a vault, so it closes when the setting goes, for whoever has no invite for it. Medicines are among it since 31 December 2026, by the owner's word; a slip in the setting opens nothing.
+    await inside(l.phone.token, (_, s) => { expect(s.storage.kv.get('opens')).toEqual(['medicines']); }); expect(E.OPEN_FOR_ALL).toBe('choices medicines'); expect(forAll({ ...E, OPEN_FOR_ALL: 'medicines choices everything' } as never)).toEqual(['medicines', 'choices']); expect(forAll({ ...E, OPEN_FOR_ALL: 'choices' } as never)).toEqual(['choices']); expect(forAll({ ...E, OPEN_FOR_ALL: 'Medicines medicine medicines,choices' } as never)).toEqual([]); expect(forAll({ ...E, OPEN_FOR_ALL: undefined } as never)).toEqual([]);
   });
   test('takes only a plain word for a batch', async () => {
     for (const how of ['Asha', 'a b', 'x'.repeat(21), 7]) expect(decode(new Uint8Array(await (await raw('invites', encode({ count: 1, days: 1, how }), { headers: { 'x-owner': E.OWNER_KEY } })).arrayBuffer()))).toEqual({ no: 'bad' });
@@ -89,7 +89,7 @@ describe('coming and going', () => {
 
 test('the relay is told how many people there were and how many came, by month, and has no other way in', async () => {
   await come('friends'); await come('forum'); await come('check'); vi.setSystemTime(JUNE + 30 * DAY); const way = new People(createExecutionContext(), E as never);
-  expect(await way.months()).toEqual([{ month: '2037-06', people: 2, came: 2 }]); expect(Object.getOwnPropertyNames(People.prototype)).toEqual(['constructor', 'months']);
+  expect(await way.months()).toEqual([{ month: '2037-06', people: 2, came: 2 }]); expect(Object.getOwnPropertyNames(People.prototype)).toEqual(['constructor', 'months', 'mayAsk', 'back']);
 });
 test('the sums open with their own key, and that key makes no invites', async () => {
   for (const headers of [{}, { 'x-count': 'wrong' }, { 'x-count': E.OWNER_KEY }]) expect((await raw('people', '', { headers: headers as Record<string, string> })).status).toBe(404);

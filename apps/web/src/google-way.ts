@@ -7,6 +7,7 @@ import { COPY } from './copy.ts';
 import { type Came, type Folder, type How, withGoogle } from './google-flow.ts';
 import { b64 } from './google-key.ts';
 import { ASKED, CAME, way } from './google-on.ts';
+import { linkWaits, waited } from './groups.ts';
 import { begins, begun, inviteCode, inviteDone } from './invited.ts';
 import { cameBack, comes, shell, step } from './lock.ts';
 
@@ -14,8 +15,10 @@ const LEAVE = 'https://www.googleapis.com/auth/drive.appdata', OLD = 600_000, LO
 export interface Asked { how: How; state: string; at: number; from: string }
 
 /** Off to Google. */
-export function toGoogle(how: How): void {
-  if (shell) { if (now.value?.is !== 'busy') { now.value = { is: 'busy' }; void import('./google-app.ts').then((g) => g.byBrowser({ how, state: '', at: 0, from: location.hash })); } return; }
+export async function toGoogle(how: How): Promise<void> {
+  if (shell) { if (now.value?.is === 'busy') return; now.value = { is: 'busy' }; }
+  await linkWaits();
+  if (shell) { void import('./google-app.ts').then((g) => g.byBrowser({ how, state: '', at: 0, from: location.hash })); return; }
   const state = b64(crypto.getRandomValues(new Uint8Array(32)));
   sessionStorage.setItem(ASKED, JSON.stringify({ how, state, at: Date.now(), from: location.hash } satisfies Asked));      // without it no answer would be believed, so where nothing can be kept nobody is sent away
   location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({ client_id: way, redirect_uri: `${location.origin}/g`, response_type: 'token', scope: LEAVE, state, prompt: 'select_account' })}`);
@@ -53,8 +56,8 @@ export async function fromGoogle(engine: Promise<unknown>): Promise<void> {
 }
 export async function through(asked: Asked, f: Folder, engine: Promise<unknown>): Promise<void> {
   // Whatever becomes of it, this page keeps neither its wider right nor the leave.
-  const to = asked.how.how === 'go' ? '' : asked.how.how === 'out' ? '#/devices' : asked.from, end = (x: Came) => { clearTimeout(late); afresh(x, to, asked.how); }, late = setTimeout(() => { end({ ok: false, line: G.late }); }, LONGEST);
+  const to = asked.how.how === 'go' ? '' : asked.how.how === 'out' ? '#/devices' : asked.from, end = async (x: Came) => { clearTimeout(late); afresh(x, x.ok && asked.how.how === 'go' && await waited() ? '#/join' : to, asked.how); }, late = setTimeout(() => { void end({ ok: false, line: G.late }); }, LONGEST);
   try {
-    await engine; end(await withGoogle(f, asked.how, step, { code: inviteCode, done: inviteDone, begins, begun }));
-  } catch { end({ ok: false, line: COPY.keys.failed }); }
+    await engine; await end(await withGoogle(f, asked.how, step, { code: inviteCode, done: inviteDone, begins, begun }));
+  } catch { await end({ ok: false, line: COPY.keys.failed }); }
 }

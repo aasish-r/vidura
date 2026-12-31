@@ -1,13 +1,13 @@
 // The gate. It checks what costs nothing to check (the address, the server's own signature on an id) before anything is
 // opened, so that a stranger with a loop reaches no vault and writes no row. Everything about one person is in vault.ts.
-import { b64, inviteCodeHash, isVaultId, makeVaultId, newInviteCode, newSession, packRing, sessionOf, unb64 } from '@vidura/crypto/server';
+import { type Ring, b64, inviteCodeHash, isVaultId, makeVaultId, newInviteCode, newSession, packRing, sessionOf, unb64 } from '@vidura/crypto/server';
 import { decode } from '@vidura/sync/cbor';
 import { type In, LIVE, OPEN, OPENS, SHELF, type Out, TIMES, isCall } from '@vidura/sync/protocol';
 import { takeRings } from '@vidura/sync/server';
-import { log, mac, marked, same, where } from '@vidura/server';
+import { howMany, log, mac, marked, same, today, where } from '@vidura/server';
 import { Refused, Status, WHY, answer, body, read, told } from './answer.ts';
 import { goodChallenge, nameOf, newChallenge } from './challenge.ts';
-import { type Env, doorOf, idKey, vaultOf } from './env.ts';
+import { type Env, doorIsOpen, doorOf, idKey, vaultOf } from './env.ts';
 import { slim } from './vault.ts';
 import { pushKey } from './webpush.ts';
 
@@ -49,7 +49,7 @@ async function answerTo(name: string, req: Request, env: Env): Promise<Response>
   if (name === 'invites') { await notTooFast(env.BY_ADDRESS, addressOf(req)); return invites(req, env); }
   if (name === 'people') { await notTooFast(env.BY_ADDRESS, addressOf(req)); if (!await holds(env, req.headers.get('x-count'), env.COUNT_KEY)) throw new Status(404); return Response.json(await doorOf(env).sums(), { headers: { 'cache-control': 'no-store' } }); }
   if (!isCall(name)) throw new Status(404);
-  if (OPEN.has(name)) { await notTooFast(name === 'linkGet' ? env.BY_LINK : env.BY_ADDRESS, addressOf(req)); return answer(await open[name as Open](await read(req, name) as never, env)); }
+  if (OPEN.has(name)) { await notTooFast(name === 'linkGet' ? env.BY_LINK : env.BY_ADDRESS, addressOf(req)); return answer(await open[name as Open](await read(req, name) as never, env, addressOf(req))); }
   // Signed in: the token names the vault, and carries our mark, so one that was made up ends here. Its body is passed on unread.
   const token = /^Bearer (\S+)$/.exec(req.headers.get('authorization') ?? '')?.[1], s = token ? sessionOf(idKey(env), token) : null;
   // A refused token counts where it comes from, and never at the vault: whoever knows a vault's id cannot use up the minute of its devices.
@@ -68,14 +68,17 @@ export function placeOf(ip: string): string {
   const all = right === undefined ? a : [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b];
   return all.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, '')).join(':');
 }
+/** The network that a provider gives out whole, the first 48 bits. Somebody who rents one has 65,536 of the networks that a home has. Older addresses have no such thing: there one address may already be a whole neighbourhood. */
+export const netOf = (place: string): string | null => (place.includes(':') ? `${place.split(':').slice(0, 3).join(':')}/48` : null);
 const addressOf = (req: Request): string => placeOf(req.headers.get('cf-connecting-ip') ?? 'none');
 async function notTooFast(limit: RateLimit, key: string): Promise<void> { if (!(await limit.limit({ key })).success) throw new Status(429, 60); }
 
-const open: { [K in Open]: (m: In<K>, env: Env) => Promise<Out<K>> } = {
-  async begin(m, env) {
+const open: { [K in Open]: (m: In<K>, env: Env, place: string) => Promise<Out<K>> } = {
+  async begin(m, env, place) {
     const took = await takeRings({ vault: null, sealed: null }, { vault: m.ring, sealed: m.sealed }, Date.now());
     if ('no' in took) throw new Refused(took.no === 'behind' ? 'bad' : took.no);
     const { vault, sealed } = took;
+    if (!m.code) return beginNew(m, vault, sealed, env, place);
     // The invite is spent only once everything else is known to be right.
     if (!await doorOf(env).redeem(inviteCodeHash(m.code), unb64(vault.ring))) throw new Refused('code');
     const id = makeVaultId(idKey(env), vault.ring);
@@ -113,6 +116,18 @@ const open: { [K in Open]: (m: In<K>, env: Env) => Promise<Out<K>> } = {
   },
   pushKey: async (_, env) => ({ key: pushKey(env) }),
 };
+
+/** Without an invite (docs/decisions/244). Our server cannot see whether somebody signed in with Google, and must not: so what holds a script back is counted here, and not there. */
+async function beginNew(m: In<'begin'>, vault: Ring, sealed: Ring | null, env: Env, place: string): Promise<Out<'begin'>> {
+  const id = makeVaultId(idKey(env), vault.ring), mine = vaultOf(env, id);
+  if (await mine.there()) return { vault: id };                                    // the same ring again: its answer was lost. That makes nothing, so neither the switch nor a limit is asked
+  if (!doorIsOpen(env)) throw new Refused('code');
+  const day = new Uint8Array(8); new DataView(day.buffer).setFloat64(0, today(Date.now()));
+  const named = (what: string) => mac(env.ID_KEY, 'vidura/1/place', day, new TextEncoder().encode(what)), net = netOf(place);
+  if (!await doorOf(env).newcomer([{ name: new Uint8Array(), most: howMany(env.NEW_A_DAY) }, { name: await named(place), most: howMany(env.NEW_FROM_ONE) }, ...(net ? [{ name: await named(net), most: howMany(env.NEW_FROM_NET) }] : [])])) throw new Refused('tomorrow');
+  if (await mine.begin({ changes: m.ring, ring: packRing(slim(vault)) }, { changes: m.sealed, ring: sealed && packRing(slim(sealed)) }, [], true)) await doorOf(env).cameByLink();
+  return { vault: id };
+}
 
 /** Is this the key? Compared as signatures, which takes the same time whatever was sent. */
 async function holds(env: Env, shown: string | null, key: string | undefined): Promise<boolean> {

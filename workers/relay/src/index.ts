@@ -141,7 +141,7 @@ async function ask(m: Asked, env: Env, ctx: ExecutionContext): Promise<Said> {
   if (!ticket || ticket.kind !== job.kind) return { no: 'ticket' };
   if (ticket.day !== today(Date.now())) return { no: 'stale' };
   if (!env.MODEL_KEY) return { no: 'resting' };
-  // First this person's own share of the day (docs/decisions/237), then everybody's. When the vault does not answer nobody can say whether there is any left, so nothing is asked.
+  // First this person's own share of the day (docs/decisions/238), then everybody's. When the vault does not answer nobody can say whether there is any left, so nothing is asked.
   let mine: 'yes' | 'no'; try { mine = await env.PEOPLE.mayAsk(ticket.way, job.units); } catch (e) { log({ event: 'error', route: 'share', code: where(e), ms: 0, version: 1 }); return { no: 'busy' }; }
   if (mine !== 'yes') return { no: 'resting' };
   /** What was held back there and not needed. If it does not arrive, that person has a little less today, and nobody more. */

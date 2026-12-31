@@ -32,7 +32,7 @@ export interface Env {
   VAPID: string;                // secret: the Web Push key, a P-256 JWK
 }
 export const hosts = (env: Env): string[] => [env.APP_HOST, ...env.ALSO_HOSTS.split(' ').filter(Boolean)];
-/** THE SWITCH for whoever comes without an invite (docs/decisions/237), and the only place that reads it. It is asked once, when a vault is begun: whoever is in never meets it. */
+/** THE SWITCH for whoever comes without an invite (docs/decisions/238), and the only place that reads it. It is asked once, when a vault is begun: whoever is in never meets it. */
 export const doorIsOpen = (env: Pick<Env, 'JOIN'>): boolean => env.JOIN === 'open';
 /** What is open for everybody. It decides nothing about a vault: `decided` says that, and it is what a medicine that rings hangs on. */
 export const forAll = (env: Env): string[] => (env.OPEN_FOR_ALL ?? '').split(' ').filter((w) => (OPENS as readonly string[]).includes(w));

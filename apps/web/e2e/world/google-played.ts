@@ -18,7 +18,7 @@ export async function account(context: BrowserContext): Promise<Folder> {
   await context.route('https://www.googleapis.com/**', async (route) => {
     const r = route.request(), u = new URL(r.url()), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': '*' }; if (r.method() === 'OPTIONS') { await route.fulfill({ status: 204, headers: cors }); return; }
     if (f.down || !f.tokens.includes((r.headers().authorization ?? '').replace('Bearer ', ''))) { await route.fulfill({ status: f.down ? 503 : 401, headers: cors, body: '' }); return; }
-    if (r.method() === 'POST') { const body = r.postData()!, id = `file${++n}`; expect(body).toContain('"parents":["appDataFolder"]'); f.files.set(id, /\{"v":1[^}]*\}/.exec(body)![0]); await route.fulfill({ headers: cors, json: { id } }); return; }
+    if (r.method() === 'POST') { const body = r.postData()!, id = `file-${crypto.randomUUID()}`; expect(body).toContain('"parents":["appDataFolder"]'); f.files.set(id, /\{"v":1[^}]*\}/.exec(body)![0]); await route.fulfill({ headers: cors, json: { id } }); return; }
     const one = /\/files\/(.+)$/.exec(u.pathname)?.[1]; if (one && r.method() === 'DELETE') { f.files.delete(one); await route.fulfill({ status: 204, headers: cors }); return; } if (one) { await route.fulfill({ headers: cors, contentType: 'application/json', body: f.files.get(one)! }); return; }
     expect(u.searchParams.get('spaces')).toBe('appDataFolder'); await route.fulfill({ headers: cors, json: { files: [...f.files.keys()].reverse().map((id) => ({ id })) } });
   });

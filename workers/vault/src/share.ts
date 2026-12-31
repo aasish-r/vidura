@@ -1,4 +1,4 @@
-// What one person may take of the AI in a day (docs/decisions/237). The relay asks the model and must not learn for whom. So each ticket carries a
+// What one person may take of the AI in a day (docs/decisions/238). The relay asks the model and must not learn for whom. So each ticket carries a
 // locked address back to the vault that gave it out: only this Worker can open it, no two are alike, and the relay hands it over with a price and hears yes or no.
 import { unb64 } from '@vidura/crypto/server';
 import { today } from '@vidura/server';

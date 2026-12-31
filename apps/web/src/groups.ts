@@ -1,4 +1,4 @@
-// The page's side of letting somebody into a group. A link and six digits are for the eyes once: they stand in a page's memory, not in the address or the history. One exception (decision 237): whoever is not signed in
+// The page's side of letting somebody into a group. A link and six digits are for the eyes once: they stand in a page's memory, not in the address or the history. One exception (decision 238): whoever is not signed in
 // goes to Google first, and the page is loaded anew on the way. Then the link waits in this device's locked drawer, for as long as a link is good at all, and is taken out when it is read.
 import type { GroupBack, GroupStep } from '@vidura/engine';
 import { arrived } from './arrival.ts';

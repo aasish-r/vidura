@@ -14,7 +14,7 @@ const guests = () => import('./guest-lines.ts').then((m) => m.G, () => { throw n
 /** What the browser or the phone gave back after a finger, a face or a code. The same shape as in packages/phone. `prf` opens the vault: it is passed on at once and kept nowhere. */
 export interface Touched { credential: Bytes; host: string; vault: Bytes; stays?: boolean; prf?: { vault: Bytes; sealed: Bytes } }
 export type KeyStep =
-  | { step: 'invite'; code: string }                              // `code` empty: to begin without an invite (decision 237). From the address of an invite. Without a connection it is kept and used later
+  | { step: 'invite'; code: string }                              // `code` empty: to begin without an invite (decision 238). From the address of an invite. Without a connection it is kept and used later
   | { step: 'ask' }                                               // what a passkey has to be asked. Ask for it before the tap, because a browser opens its sheet only right after one
   | { step: 'passkey'; made: Touched; /** Google keeps it, and not the device (issue 171). */ google?: true; /** A device waits with this code. The touch that makes the very first lock lets that one in too, and opens nothing else. */ goOn?: string }                            // one was made: let it in
   | { step: 'finger'; with?: Touched; paper?: string }            // opens the lock of the sealed facts for the next step or command, for a minute at most

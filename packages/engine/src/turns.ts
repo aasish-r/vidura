@@ -140,7 +140,7 @@ export function turnsOf(o: Told): Turns {
     const from = (ids: readonly (Id | undefined)[]) => { const all = namesOf(o.ctx().s, ids.filter((x) => x !== undefined)); if (!all.length) return; for (const x of all) of.add(x); kept.of = [...of]; };
     const onIt = here?.to === 'turn' ? replyOf(get(here.id))?.shows : undefined, look = onIt?.view === 'ahead' ? replyOf(get(onIt.in.turn))?.look : undefined;
     const hands: Hands = {
-      ...(look && !look.left && !look.kept ? { onLook: { ...(look.task ? { of: look.wants[0].id } : {}), ...(look.told?.length ? { told: true as const } : {}) } } : {}), me, f: o.ctx().f,
+      ...(look && !look.left && !look.kept ? { onLook: async (acts, answers) => (await aheadOf()).onPlan(o.ctx(at), look, acts, answers) } satisfies Partial<Hands> : {}), me, f: o.ctx().f,
       async send<J extends JobName>(job: J, input: Input<J>, took?: Took[]) { if (alone) { why.last = 'no'; return { ok: false, why: 'no' }; } if (job === 'weigh' || job === 'careful' || job === 'recall') from(took?.flatMap((t) => t.of) ?? []); if (namesEvent(o.ctx(at), input as object, took)) { why.last = 'no'; return { ok: false, why: 'no' }; } const r = await send(id, job, input as Input, took); if (!r.ok) why.last = r.why; return r; },
       async find(words, among) { const c = o.ctx(at); return named(listed(c), words, among).map((n) => (inCalendar(happening(c, n.id)) ? { ...n, theirs: true as const } : n)); },
       pays(d) { return paysNow(o.ctx(at), id, d); },

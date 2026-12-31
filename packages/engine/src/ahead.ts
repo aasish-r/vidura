@@ -247,8 +247,9 @@ export function choose(o: Pen, id: Id, key: string, said?: true): Done {
 /** What was said on the page of a look is about the look itself: how long the new thing takes, longer days, a yes to the plan, or the answer to what else there is, in the words of its own button. Then it is as if it had been tapped. */
 export function toldOfIt(o: Pen, of: Id, text: string, plan: Answer['onPlan'], r: Reply): Reply | undefined {
   const x = lookAt(o.ctx(), of), none = !!x && text.trim().replace(/[.!]$/, '').toLowerCase() === x.say('noMore').toLowerCase(); if (!x || !(plan || none)) return undefined; const { line: _, ...rest } = r;
-  if (plan === 'keep') { const d = choose(o, of, 'keep'); return { ...rest, state: 'done', shows: { view: 'ahead', in: { turn: of } }, ...(d.line ? { line: d.line } : {}), ...(d.ok && d.change ? { change: d.change } : {}) }; }
+  if (plan === 'keep' || plan === 'leave') { const d = choose(o, of, plan); return { ...rest, state: 'done', shows: { view: 'ahead', in: { turn: of } }, ...(d.line ? { line: d.line } : {}), ...(d.ok && d.change ? { change: d.change } : {}) }; }
   const d = choose(o, of, none ? 'sure' : 'more' in plan! ? `more:${plan.more}@${plan.until}` : `hours:${plan!.takes / 60}`, true); return { ...rest, state: 'done', shows: { view: 'ahead', in: { turn: of } }, ...(none && d.ok ? {} : { line: x.say(d.ok ? 'seen' : 'hoursBad') }) };
 }
 
 export { beside } from './look-told.ts';
+export { onPlan } from './look-said.ts';

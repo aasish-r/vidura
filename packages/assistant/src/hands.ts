@@ -2,6 +2,7 @@
 // An engine makes one Hands for each turn, under the turn's id. That is what makes the same id twice one sentence, even after a crash.
 import type { MedicineAct } from './medicine-act.ts';
 import type { Clock, Day, Fact, Id, Often, Taken, Wall } from '@vidura/core';
+import type { Done } from './acting.ts';
 import type { Deed, Money, Query, When } from './acts.ts';
 import type { CareScreen } from './care.ts';
 import type { Input, JobName } from './jobs.ts';
@@ -93,9 +94,11 @@ export interface AppSaid { ids: Id[]; as: 'takes' | 'useful' | 'none' }
 export interface FocusSaid { do: 'begin' | 'end' | 'more' | 'spent'; name?: string; thing?: Id; day?: Day; time?: Clock; end?: Clock; minutes?: number }
 /** A thing as it stands on record: whose names it carries, whether it repeats, and its days that are still ahead, the soonest first. `over`: of today, its hour has passed and nobody has said anything. `last`: the last day it was given. `now`: the hour. */
 export interface Standing { names: string[]; repeats: boolean; first?: Day; last?: Day; now?: string; turns: { id: Id; day: Day; at?: Wall; over?: true }[] }
+/** An act with its length in minutes, 0 for none, and the records behind its sign. */
+export type SaidOnLook = Done & { long: number; ids?: Id[] };
 export interface Hands {
-  /** It is said on the page of a look ahead that is still open. `of`: what they look at stands on their list. `told`: something else was told there, so a length may be the one of that. */
-  onLook?: { of?: Id; told?: true };
+  /** Only on the page of a look ahead that is still open: is what was said about that plan itself? `answers`: it answers what was asked last. */
+  onLook?(acts: SaidOnLook[], answers: boolean): Promise<Answer['onPlan']>;
   /** What the one reader is given from the records, and what each sign stands for (#192). Only where that road is on. */
   road?(): Promise<OnRoad>;
   /** The apps that were seen on this phone. They stay on the device: no job may take them. */
@@ -152,7 +155,7 @@ export type Opens = 'could' | 'leaves' | 'reads' | 'known' | 'export' | 'forgetE
 export const WISHES = ['share', 'message', 'pay', 'book', 'forecast', 'language'] as const;
 export type Wish = (typeof WISHES)[number];
 export interface Answer {
-  onPlan?: { takes: number } | { more: number; until: Day } | 'keep';   // about the look they are on (`Hands.onLook`): how long the thing takes, so many minutes more on each day of work until then, or they keep the plan
+  onPlan?: { takes: number } | { more: number; until: Day } | 'keep' | 'leave';   // about the look they are on (`Hands.onLook`): how long the thing takes, so many minutes more on each day of work until then, or they keep the plan or leave it
   abroad?: true;                 // said in another language while Vidura works in English: the line is whole, and nothing is put beside it (#183)
   same?: Id;                     // a correction that said what stands there already: what it was about
   state: 'done' | 'choosing' | 'asking' | 'kept' | 'stopped' | 'care';

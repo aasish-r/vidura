@@ -103,9 +103,9 @@ async function readYear(e: Engine, leave: Leave, until: number): Promise<Done> {
   } while (d.more && leave()); return d;      // a stretch that is begun when the time is over ends at once, and says that there is more
 }
 /** The same in the phone's app, where the phone asks Google and this page files what comes. No leave is in here. */
-export async function yearByPhone(run: Engine['run'], past: (since: object) => Promise<object | null>): Promise<Done> {
+export async function yearByPhone(run: Engine['run'], past: (since: string) => Promise<{ body?: string }>): Promise<Done> {
   const from = Date.now(); let d: Done = { ok: false }; do {
-    const { since } = await run({ do: 'mail', older: true }); if (!since) return d; const got = await past(since) as MailBody | null; if (!got) return d.ok ? { ...d, line: M.yearBroke } : { ok: false, line: M.failed };
+    const { since } = await run({ do: 'mail', older: true }); if (!since) return d; const { body } = await past(JSON.stringify(since)), got = body && JSON.parse(body) as MailBody; if (!got) return d.ok ? { ...d, line: M.yearBroke } : { ok: false, line: M.failed };
     d = await run({ do: 'mail', read: { ...got, end: got.end === 'ended' ? 'later' : got.end, from, back: since.after! } });
   } while (d.more); return d;
 }

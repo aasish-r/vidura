@@ -1,4 +1,4 @@
-// One mailbox, read by two devices of the same person: the app on the phone by itself, and a browser when they tap (decision 237). The mails are invented.
+// One mailbox, read by two devices of the same person: the app on the phone by itself, and a browser when they tap (decision 242). The mails are invented.
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { newLinkSecret } from '@vidura/crypto';

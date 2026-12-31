@@ -1,4 +1,4 @@
-# 237: The app signs in through the browser, and reads bank mail itself
+# 242: The app signs in through the browser, and reads bank mail itself
 
 31 December 2026 · the App mail team · the owner: "Both app and website should be able to read right?", and to the swap below: "Yes swap and switch on."
 

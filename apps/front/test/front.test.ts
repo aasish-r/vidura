@@ -138,6 +138,6 @@ test('what is deployed today holds the owner’s client id for the calendar, and
 });
 test('what is deployed today offers the mail of banks to everybody in a browser (the owner, 27 December 2026), and in the phone app since 31 December (the owner: "Yes swap and switch on")', () => {
   const now = readFileSync(new URL('../google.json', import.meta.url), 'utf8'), { mail, app } = JSON.parse(now) as { mail: string; app: boolean }; assert.match(mail, /^41822090562-/);
-  assert.equal(app, true, 'the app asks for mail in the project for mail, and signs in with the web client of the other one (decision 237)'); assert.notEqual(mail.split('-')[0], (JSON.parse(now) as { way: string }).way.split('-')[0], 'mail and the way in are two projects');
+  assert.equal(app, true, 'the app asks for mail in the project for mail, and signs in with the web client of the other one (decision 242)'); assert.notEqual(mail.split('-')[0], (JSON.parse(now) as { way: string }).way.split('-')[0], 'mail and the way in are two projects');
   const f = files(site(settings, android, now)); assert.match(f._headers, /\/m\n {2}! Content-Security-Policy\n.*gmail\.googleapis\.com/); assert.match(f._redirects, /^\/m \/ 200$/m);
 });

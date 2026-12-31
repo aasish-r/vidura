@@ -172,7 +172,7 @@ trySh(`pm clear --user 0 ${APP}`);
 const sdk = Number(sh('getprop ro.build.version.sdk'));
 
 await check('The app starts, for the first time, with Continue with Google and a place for an invite', async () => { const ms = await start(); await until('the button', 30, () => page<boolean>(byGoogle)); await wait(1500); await picture('01-first'); const said = await page<string>("[...document.querySelectorAll('button, textarea')].map((b) => b.innerText.trim()).join()"); must(said === 'Continue with Google,I have an invite', said); return `${ms} ms to the first picture`; });
-// ---- the way in, through the browser and back (decision 237). Google is invented, and so is its folder; the app, the browser, the link and our server are real ----
+// ---- the way in, through the browser and back (decision 242). Google is invented, and so is its folder; the app, the browser, the link and our server are real ----
 const theFirst = () => page<string>("document.querySelector('main')?.innerText ?? ''"), tapWords = (words: string) => page(`(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent === ${JSON.stringify(words)}); if (!b) throw new Error('no button: ' + document.body.innerText.slice(0, 200)); b.click(); return 1; })()`);
 const inFrontNow = (app: string) => inFront(sh('dumpsys activity activities'), app);
 await check('The way in: where the phone would give Google’s answer to a browser, nobody is sent there, and the page says what to do', async () => {

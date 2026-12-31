@@ -22,7 +22,7 @@ export function MailRow({ r }: { r: Out<'reads'>['rows'][number] }) {
   const asking = useSignal(false), left = useSignal<Asks | undefined>(undefined), refused = useRefused();
   const stop = async () => { came.value = undefined; const d = refused.told(await run({ do: 'connect', source: 'mail', on: false })); if (!d.ok) return; left.value = d.asks; if (!d.asks) await end(); };
   const settle = async (option: string) => { const d = refused.told(await run({ do: 'paper', paper: left.value!.paper, key: left.value!.key, option })); left.value = undefined; if (d.ok) await end(); return d; };
-  const year = async () => { if (!byPhone) { await toGoogle('year'); return; } const p = await phone; came.value = undefined; inYear.value = reading.value = true; try { const d = await yearByPhone(run, (since) => p.sources.past?.(since) ?? Promise.resolve(null)); came.value = { line: d.line ?? M.failed, ...(d.change ? { change: d.change } : {}) }; } catch { came.value = { line: M.failed }; } finally { inYear.value = reading.value = false; } };
+  const year = async () => { if (!byPhone) { await toGoogle('year'); return; } const p = await phone; came.value = undefined; inYear.value = reading.value = true; try { const d = await yearByPhone(run, (since) => p.sources.past?.(since) ?? Promise.resolve({})); came.value = { line: d.line ?? M.failed, ...(d.change ? { change: d.change } : {}) }; } catch { came.value = { line: M.failed }; } finally { inYear.value = reading.value = false; } };
   return (
     <li class="row list-row used-row"><div class="row-in">
       <span class="name">{r.name}<span class="note">{reading.value ? (byPhone ? (inYear.value ? M.busyYear : M.busyPhone) : M.busy(far.value)) : r.note}</span>{refused.line}</span>

@@ -81,7 +81,7 @@ export interface Passkeys {
   get(input: PrfInput, coming?: boolean): Promise<PasskeyAnswer | null>;
 }
 
-/** The hidden folder that Google Drive keeps for Vidura in the person's own account (docs/decisions/208, 237). What stands in our file is for the caller to know.
+/** The hidden folder that Google Drive keeps for Vidura in the person's own account (docs/decisions/208, 242). What stands in our file is for the caller to know.
  *  Everything but `ask` throws with a `code`: 'offline', 'leave' (ask again), 'gone', or 'failed'. A folder that could not be read is never an empty one. */
 export interface Drawer {
   /** Google's own page, in the phone's browser, which asks for the account every time. `quiet`: in the same tap as a moment ago, so nobody is asked twice. no: closed or refused. link: the phone would not bring the answer to this app, so nobody was sent away; `settings('links')` is where that is changed. failed: Google said neither yes nor no. cannot: this phone has no browser. */
@@ -227,8 +227,8 @@ export interface Sources {
   ask(names: SourceName[]): Promise<Record<SourceName, Leave>>;
   /** Read now. The facts are to be handed on like those from the inbox. refused: the phone's own service said no to these, which it may also do while `leave` says yes. */
   read(names: SourceName[], days?: number, asked?: boolean): Promise<{ facts: Fact[]; refused: SourceName[]; /** It may be read, and there is nothing new. */ none?: SourceName[] }>;
-  /** A stretch of the past year of the mailbox, as the core asked for it (`since`). null: no line, or no leave. Left out where the page reads mail itself. */
-  past?(since: object): Promise<MailBody | null>;
+  /** A stretch of the past year of the mailbox, as the core asked for it: `since` and the answer are JSON, `MailBody`. No body: no line, or no leave. Left out where the page reads mail itself. */
+  past?(since: string): Promise<{ body?: string }>;
   /** What the phone may read by itself while the app is closed. The whole list each time; empty is none. */
   follow(names: SourceName[]): Promise<{ mailGone?: boolean } | void>;   // mailGone: mail was taken off the list, and whether Google says that the leave is gone
 }

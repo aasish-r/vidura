@@ -5,7 +5,6 @@ import type { How } from '../../google-flow.ts';
 import { now, type Now, toGoogle } from '../../google-way.ts';
 import { inviteGiven } from '../../invited.ts';
 import { shell } from '../../lock.ts';
-import { phone } from '../../phone.ts';
 import { Button, Field } from '../../parts/words.tsx';
 
 const G = COPY.keys.google;
@@ -16,7 +15,7 @@ export const GoogleButton = ({ how = { how: 'go' }, small, look = 'main', childr
 export const GooglePage = ({ n }: { n: Now }) => (
   <main class="cannot at-google" aria-busy={n.is === 'busy'}>
     {n.is === 'busy' ? <h1 class="voice">{G.busy}</h1> : <><h1 class="voice" tabIndex={-1} ref={(h) => h?.focus()}>{n.line}</h1>{n.other
-      ? <div class="ways">{n.link && <Button look="main" onClick={() => { void phone.then((p) => p.settings('links')).catch(() => {}); }}>{G.linkOpen}</Button>}<GoogleButton how={n.other} look={n.link ? 'plain' : 'main'}>{n.link ? G.linkDone : G.another}</GoogleButton><Button onClick={() => { now.value = undefined; }}>{G.notNow}</Button>{n.other.how === 'go' && !n.link && <InviteHere />}</div>
+      ? <div class="ways">{n.first && <Button look="main" onClick={n.first[1]}>{n.first[0]}</Button>}<GoogleButton how={n.other} look={n.first ? 'plain' : 'main'}>{n.first?.[2] ?? G.another}</GoogleButton><Button onClick={() => { now.value = undefined; }}>{G.notNow}</Button>{n.other.how === 'go' && !n.first && <InviteHere />}</div>
       : <Button look="main" onClick={() => { now.value = undefined; }}>{G.goOn}</Button>}</>}
   </main>
 );

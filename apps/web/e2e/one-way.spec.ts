@@ -31,6 +31,10 @@ test('no address opens a way from before', async ({ page, context }) => {
 test('somebody new meets the same page at every address, and not the app without its records', async ({ page, context }) => {
   await oneWay(context); for (const at of ['/#/you', '/#/notes', '/#/tasks', '/#/bell']) { await page.goto('/privacy'); await page.goto(at); await expect(google(page), at).toBeVisible(); expect((await ways(page)).length, at).toBe(2); }
 });
+test('no address opens an example life where Google is the way in: it looks like the app, and nothing written there stays; a trial of ours says so on the device itself', async ({ page, context }) => {
+  await oneWay(context); for (const at of ['/?demo', '/?demo=new', '/?demo=2026-12-18T07:10#/tasks', '/?demo&demo=yes']) { await page.goto('/privacy'); await page.goto(at); await expect(google(page), at).toBeVisible(); expect((await ways(page)).length, at).toBe(2); }
+  await page.evaluate(() => { localStorage.setItem('demo', 'yes'); }); await page.goto('/privacy'); await page.goto('/?demo'); await expect(page.locator('.day .row').first()).toBeVisible();
+});
 test('where Google comes back to another address nothing of it is shown, and the ways from before stand there', async ({ page }) => {
   await page.goto('/'); await expect(page.getByRole('heading', { level: 1 })).toHaveText('You rule your day. Vidura counsels.'); await expect(page.getByRole('button', { name: 'I have used Vidura before' })).toBeVisible(); await expect(google(page)).toHaveCount(0);
 });

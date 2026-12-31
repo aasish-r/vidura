@@ -188,8 +188,9 @@ export class Account {
     this.#token = t ? text(t) : null; this.#sealed = r ? unpackRing(r) : null;
   }
 
-  /** Open what this device has, or start a new vault that lives only here until `begin`. Needs no network. */
-  static async open(s: Setup): Promise<Account> {
+  /** Open what this device has, or start a new vault that lives only here until `begin`. Needs no network.
+   *  `back`: a lock that opens these records, for a device whose own key has gone. It comes in once more with it, and what is here stays. */
+  static async open(s: Setup, back?: Passkeys): Promise<Account> {
     const seeds = await s.seeds.load('vault'), kept = s.store.slot('ring.vault'), mine = s.store.slot('me');
     if (seeds && kept && mine) {
       const ring = unpackRing(kept), me = text(mine), entry = ring.members.get(me);
@@ -202,8 +203,10 @@ export class Account {
       }
     }
     // The vault is there and this device's key to it is not. A new ring here would pass for the vault's own, and be refused for ever.
-    if (s.store.slot('vault')) throw new KeyLost('no key');
+    if (s.store.slot('vault') && !back) throw new KeyLost('no key');
     const fresh = newDeviceSeed(), h = await holder(fresh), g = await create(h, 'device', idFor(s.seeds, fresh), (s.now ?? Date.now)());
+    // Nothing is written before the lock has opened them: if it does not, this device is as it was.
+    if (back) { const here = new Account(s, g.me, h, fresh, new Lock(g.state, g.key)); if (!await here.comeBack(back)) throw new KeyLost('no key'); return here; }
     await s.seeds.save('vault', fresh);
     s.store.write({ slots: { me: utf8(g.me), key: keepKey(g.state, h, g.key), 'ring.vault': packRing(g.state), 'new.vault': cbor([g.op]), 'ring.sealed': null, 'new.sealed': null, coming: null, opens: null } });
     return new Account(s, g.me, h, fresh, new Lock(g.state, g.key));
@@ -705,6 +708,13 @@ export class Account {
     await this.#enter(a.vault, await passkeyHolder(a.prf, 'vault'), await passkeyHolder(a.prf, 'sealed'));
     return true;
   }
+  /** This device was in and is not any more: it was taken out, or its own key has gone. With a lock that opens the same records it comes in as a new one, and what was written here meanwhile goes with it, as after `renew`.
+   *  null and false as in `enterWithPasskey`. A lock of other records is refused: what is here would be mixed with somebody else's. */
+  async comeBack(p: Passkeys): Promise<boolean | null> {
+    const a = await p.get(PRF_INPUT); if (!a) return null; if (!a.prf) return false;
+    if (!equal(a.vault, this.#needVault())) throw new Refused('unknown');
+    await this.#come(a.vault, await passkeyHolder(a.prf, 'vault'), await passkeyHolder(a.prf, 'sealed')); return true;
+  }
   /** Was there ever a key at Google for these records? By the ring as this device has it, those that have gone included. */
   get hadGoogle(): boolean { return [...this.#lock.ring.past.keys()].some(isGoogles); }
   /** No other device was ever in here, so whatever there is was written on this one. A key at Google or on paper writes nothing. */
@@ -725,12 +735,15 @@ export class Account {
   }
   /** Come in as a holder that already belongs, and let this device in beside it. Work already done here is kept: Sync gives it the new number. */
   async #enter(vault: Bytes, h: Holder, s: Holder): Promise<void> {
-    this.#mustBeNew();
+    this.#mustBeNew(); return this.#come(vault, h, s);
+  }
+  async #come(vault: Bytes, h: Holder, s: Holder): Promise<void> {
     const as = await this.#session(h, vault);
     if ('no' in as) throw new Refused(as.no);
     const read = () => this.#read(as);
     for (let have = await read(), tries = 0; ; have = await read(), tries++) {
       const by = memberOf(have.vault, h), other = have.sealed && memberOf(have.sealed, s); if (!by) throw new Refused('unknown');
+      if (have.vault.members.has(this.#me)) return;                                     // it is in after all, and needs no second place
       const next = await this.#next(have.vault.ring), seed = newDeviceSeed(), sealed = { seed, h: await holder(seed) };
       const d = await draft(have, { me: by.id, h }, other ? { me: other.id, h: s } : null, async (v, x) => {
         // What came in is the lock itself. A new key on paper is not confirmed by it: that is said on a device that was in before.

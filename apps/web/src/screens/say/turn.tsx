@@ -1,6 +1,7 @@
 // The answer to one sentence. The words are there at once; what they became, and what Vidura says, arrive under them.
 
 import { onlyGoogle } from '../../google-on.ts';
+import { isIn } from '../../signed-in.ts';
 import { type Signal, signal, useSignal } from '@preact/signals';
 import type { Command, Done, FutureCard, Go, Out, Row, Turn } from '@vidura/engine';
 import { useEffect, useState } from 'preact/hooks';
@@ -167,8 +168,8 @@ const Care = ({ care, of }: { care: NonNullable<Turn['care']>; of: Turn }) => (
     <ul role="list">{care.calls.map((c) => <li key={c.tel}><a href={`tel:${c.tel}`}><strong>{c.say ?? COPY.call(c.tel)}</strong><span>{[c.name, c.note].filter(Boolean).join('. ')}</span></a></li>)}</ul>
     {care.danger && <p>{care.danger.split(/(\d{3,})/).map((part, i) => (i % 2 ? <a key={part} href={`tel:${part}`} class="number">{part}</a> : part))}</p>}
     {care.foot && <p class="second">{care.foot}</p>}
-    {care.stay && <Button look="text" onClick={focusSay}>{care.stay}</Button>}
-    {care.can && <Button look="text" class="quiet" onClick={() => void offer('What can you do?')}>{care.can}</Button>}
+    {care.stay && isIn() && <Button look="text" onClick={focusSay}>{care.stay}</Button>}
+    {care.can && isIn() && <Button look="text" class="quiet" onClick={() => void offer('What can you do?')}>{care.can}</Button>}
     {care.put && <Button look="text" class="quiet" onClick={() => void run({ do: 'choose', turn: of.id, key: 'put' })}>{care.put}</Button>}
   </div>
 );

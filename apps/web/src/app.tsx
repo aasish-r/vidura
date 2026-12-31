@@ -2,7 +2,7 @@ import { effect, signal } from '@preact/signals';
 import type { FunctionComponent } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { COPY } from './copy.ts';
-import { emptied, failed, known, run, status, stillHere, tookBack } from './engine.ts';
+import { emptied, failed, known, status, stillHere, tookBack } from './engine.ts';
 import { inShell } from './offline.ts';
 import { Announcer } from './parts/announce.tsx';
 import { CannotShow, Safe, TryAgain } from './parts/cannot-show.tsx';
@@ -19,7 +19,7 @@ import { SayBar } from './say/say-bar.tsx';
 import { BellScreen } from './screens/bell/bell.tsx';
 import { DayScreen, NightScreen } from './screens/day/day.tsx';
 import { SaidScreen, WordsScreen } from './screens/day/said.tsx';
-import { FirstMinute, OneButton } from './screens/first/first.tsx';
+import { FirstMinute, SignIn } from './screens/first/first.tsx';
 import { InvitePage } from './screens/first/invite.tsx';
 import { AskedCard, CameBack } from './screens/keys/asked.tsx';
 import { DeviceScreen, DevicesScreen } from './screens/keys/devices.tsx';
@@ -31,9 +31,12 @@ import { GoogleButton, GooglePage } from './screens/keys/google.tsx';
 import { EnterScreen, LinkScreen } from './screens/keys/link.tsx';
 import { RecoveryScreen } from './screens/keys/recovery.tsx';
 import { SealedScreen } from './screens/keys/sealed.tsx';
+import { forgetHere } from './screens/keys/forget-here.ts';
 import type { Left } from './screens/left.ts';
 import { NoteScreen, NotesScreen } from './screens/notes/notes.tsx';
 import { TurnScreen } from './screens/say/turn.tsx';
+import { answers } from './say/say.ts';
+import { who } from './signed-in.ts';
 import { GoalScreen, LineScreen, TrackScreen } from './screens/track/index.tsx';
 import { EntriesScreen, HaveOweScreen, HealthScreen } from './screens/track/records.tsx';
 import { TaskScreen, TasksScreen } from './screens/tasks/tasks.tsx';
@@ -109,8 +112,6 @@ const WAITS = new Set<string>(['elsewhere', 'forgetting', 'held']);
 /** The records are not to be had here, and may come back from the locked copy. Only while an engine is there to take them: without one it may be a mistake of ours, and the records are good. */
 const away = (why?: string) => !!status.value?.ready && (why === 'lost' || why === 'unreadable');
 
-/** The box on that page is the second question already. A phone asks for its own lock then. */
-const forgetHere = async () => { const d = await run({ do: 'forgetEverything', sure: true }); return d.again ? run({ do: 'forgetEverything', sure: true, again: true }) : d; };
 /** In place of the screens when the records are not at hand. It never looks like a new beginning. */
 function CannotOpen({ why }: { why: keyof typeof COPY.trouble }) {
   const lock = useLock(true);
@@ -149,7 +150,12 @@ export function App() {
   // Whoever has just come in is told so while their records open. The button again, or a day that is empty, looked as if it had not worked (issue 174).
   if (onlyGoogle && (cameBack.value ? !status.value?.ready || status.value.opening : status.value?.start && status.value.opening)) return <main class={cameBack.value ? 'cannot at-google' : 'opening'} aria-busy="true">{cameBack.value ? <h1 class="voice">{COPY.keys.google.opening}</h1> : <p class="wordmark">Vidura</p>}</main>;
   // The one button and nothing beside it, not even the bar. At whatever address somebody new comes in: a link to a group, or a page that somebody sent them.
-  if (onlyGoogle && status.value?.start && status.value.sync === 'none') return <><div class="phone beginning"><main><CannotShow /><Safe><OneButton /></Safe></main></div><Announcer /></>;
+  // Also whoever has records here and is not signed in: what they write would never reach another device (decision 236).
+  if (who.value !== 'in') {
+    // Numbers that somebody may need this minute wait for no account.
+    if (at.to === 'turn' && answers.value.get(at.id)?.state === 'care') return <><div class="phone"><main><Safe key="care"><TurnScreen at={at} /></Safe></main></div><Announcer /></>;
+    return who.value === 'opening' ? <main class="opening" aria-busy="true"><p class="wordmark">Vidura</p></main> : <><div class="phone beginning"><main><CannotShow /><Safe><SignIn why={who.value} /></Safe></main></div><Announcer /></>;
+  }
   // One tree at both widths, so that turning the phone keeps the page and what is on it. By keyboard the bar comes first on a wide page and last on a phone.
   // Under a finger the page is dim behind the open examples, and nothing there can be read or pressed. By keyboard it is neither: Tab goes on to it, and the examples close.
   // `page` and `heard` stay side by side: whatever changes round them, it is then the bar that is moved and never the page.

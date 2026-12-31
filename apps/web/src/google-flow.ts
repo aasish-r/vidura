@@ -26,6 +26,9 @@ export async function withGoogle(f: Folder, o: How, step: Step, here: Here): Pro
     if (o.how === 'open') { const d = await by(mine, step, (t) => ({ step: 'finger', with: t })); if (!d.ok) return said(d); await hold(mine); return { ok: true, line: '' }; }
     return shutOut(f, mine, o.id, step);
   }
+  // This device was in and is not any more (decision 236). It comes in once more with the key of the same records, and what is here goes with it. Without this it was told that it is in, and was not.
+  if (now?.out === 'forgotten') return { ok: false, line: G.over, other: true };
+  if (now?.out) { if (!mine) return { ok: false, line: G.none, other: true }; const d = await by(mine, step, (t) => ({ step: 'back', with: t })); if (d.ok) await hold(mine); return d.whole ? { ok: true, line: G.back } : d.later ? { ok: false, line: G.enough, later: true } : { ...said(d), ...(d.ok ? { comes: true } : {}) }; }
   if (mine) { await hold(mine); await here.begins(false); return { ok: true, line: G.back }; }
   if (vault && !await here.begun()) {
     // Google's key was there once, so this is another account, and none of its folder's business.

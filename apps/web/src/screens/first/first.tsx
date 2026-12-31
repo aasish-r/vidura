@@ -4,13 +4,16 @@ import { arrived } from '../../arrival.ts';
 import { COPY } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
 import { Page } from '../../parts/frame.tsx';
-import { Button, FootNote, Voice } from '../../parts/words.tsx';
+import { Button, FootNote, Forget, Voice } from '../../parts/words.tsx';
 import { useSignal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
 import { onlyGoogle } from '../../google-on.ts';
 import { begun } from '../../invited.ts';
 import { enoughToday } from '../../google-way.ts';
+import { useLock } from '../keys/gate.tsx';
 import { GoogleButton, InviteHere } from '../keys/google.tsx';
+import { forgetHere } from '../keys/forget-here.ts';
+import type { Outside } from '../../signed-in.ts';
 import { comingIn } from '../../lock.ts';
 import { go } from '../../router.ts';
 import { firstPage, STORY } from '../../first-page.ts';
@@ -19,6 +22,7 @@ import { askingName } from '../../say/first.ts';
 import { focusSay, offer } from '../../say/say-bar.tsx';
 import { opens } from '../left.ts';
 
+const G = COPY.keys.google;
 type Way = Out<'hello'>['ways'][number];
 /** A name is typed in the say bar, where everything is typed. */
 const pick = (w: Way) => {
@@ -85,18 +89,21 @@ function FirstSay() {
   );
 }
 
-/** Google is the one way in (issue 171): who this is, one button, and the small print. Nothing can be told to it before, because nothing would keep it. */
-export function OneButton() {
-  const v = useView('hello', {});
+/** Google is the one way in (issue 171): who this is, one button, and the small print. Nothing can be told to it before, because nothing would keep it.
+ *  Whoever has records here already reads that they are here and what becomes of them, and whoever was in reads why they are not any more (decision 236). */
+export function SignIn({ why }: { why: Outside }) {
+  const v = useView('hello', {}), s = status.value, lock = useLock(true), enough = enoughToday(), here = why === 'none' && !s?.start;
   return (
     <Page ready={!!v}>
       {v && (
         <div class="first hello one-way">
-          <Voice heading first>{enoughToday() ? COPY.keys.google.enough : v.line}</Voice>
-          <div class="ways">{enoughToday() ? <GoogleButton look="plain">{COPY.keys.google.another}</GoogleButton> : <GoogleButton />}<InviteHere /></div>
+          <Voice heading first>{enough ? G.enough : why === 'none' ? v.line : why === 'key' ? G.keyGone : s?.copy ?? ''}</Voice>
+          {(here || why === 'removed') && <p class="second">{here ? G.here : G.backIn}</p>}
+          <div class="ways">{enough ? <GoogleButton look="plain">{G.another}</GoogleButton> : <GoogleButton />}<InviteHere /></div>
+          {why === 'forgotten' && <><p class="second">{G.anew}</p><Forget ask={G.forgetHere} onYes={async () => { const d = await forgetHere(); if (!d.need) return d; lock.ask(forgetHere); return { ok: true }; }} />{lock.gate}</>}
           {/* The link itself is kept nowhere, so it does not come back from Google with them. */}
           {arrived.group && <p class="second">{COPY.groups.first}</p>}
-          <p class="notice">{COPY.keys.google.about} {status.value?.forgets && COPY.forgets} <a href={PRIVACY}>{COPY.privacy}</a></p>
+          <p class="notice">{G.about} {s?.forgets && COPY.forgets} <a href={PRIVACY}>{COPY.privacy}</a></p>
         </div>
       )}
     </Page>

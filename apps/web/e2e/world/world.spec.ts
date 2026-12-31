@@ -1,5 +1,5 @@
 // One person, several browsers, and a server that is ours in every line: from the invite to a lost phone. Each door is a device of its own.
-import { mayGo, mayGoAlready } from './may-go.ts';
+import { mayGo, mayGoAlready, taken } from './may-go.ts';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -77,7 +77,7 @@ async function onlyLocked(...words: string[]) {
 }
 for (const width of [320, 360, 390]) test(`the yes and the no of the lock are seen together at ${width}, however large the text`, async ({ context }, info) => {
   const page = await withFinger(context); await page.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '200%'; }); }); await page.setViewportSize({ width, height: 780 });
-  await comes(page); await say(page, 'Buy milk'); const yes = button(page, 'Lock it'), no = page.locator('.lock-offer').getByRole('button', { name: 'Not now' }); await expect(yes).toBeVisible(SLOW);
+  await taken(page, () => comes(page)); await say(page, 'Buy milk'); const yes = button(page, 'Lock it'), no = page.locator('.lock-offer').getByRole('button', { name: 'Not now' }); await expect(yes).toBeVisible(SLOW);
   await expect(page.locator('.lock-offer')).toContainText('Lock this with this computer’s lock, the way you sign in to it. The computer checks it, and I never receive it.');
   const [a, b] = await Promise.all([yes, no].map((x) => x.evaluate((e) => { const r = e.getBoundingClientRect(); return { top: Math.round(r.top), bottom: Math.round(r.bottom), left: r.left, right: r.right, cut: e.scrollWidth > e.clientWidth }; })));
   expect([b.top, b.bottom], 'one row').toEqual([a.top, a.bottom]); expect(a.right).toBeLessThan(b.left); expect(b.right).toBeLessThanOrEqual(width); expect([a.cut, b.cut]).toEqual([false, false]);

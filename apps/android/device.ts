@@ -334,7 +334,9 @@ await check('The phone noted when it rang and that it was answered, and no word 
   const at = now() + 20_000; await setAgenda([ring('off', at, 'off')]); trySh(`pm revoke ${APP} android.permission.POST_NOTIFICATIONS`); await wait(at + 8000 - now()); trySh(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`); await start(); await until('the note', 20, async () => (await noted()).some((n) => n.is === 'shut' && n.id === 'off')); await setAgenda([], ['off']); return undefined;
 });
 await check('A reminder opens the app when it is pressed', async () => {
-  if (locked()) await unlock(); await connect(); const at = now() - 1000; await setAgenda([{ ...ring('open', at, 'open'), go: '{"to":"tasks"}' }]); must(ringing().some((x) => x.key === 'open'), 'it did not ring'); sh('input keyevent 3'); sh('cmd statusbar expand-notifications'); await wait(1200); await picture('04-shade');
+  if (locked()) await unlock(); await connect();
+  // The check before this one opened the app anew, and a page that has just opened gives the phone its own agenda: what does not stand there goes, and so did this one, two seconds after it rang (31 December). So it has to stay.
+  await until('a ring that stays', 40, async () => { await setAgenda([{ ...ring('open', now() - 1000, 'open'), go: '{"to":"tasks"}' }]); must(ringing().some((x) => x.key === 'open'), 'it did not ring'); await wait(4000); return ringing().some((x) => x.key === 'open'); }); sh('input keyevent 3'); sh('cmd statusbar expand-notifications'); await wait(1200); await picture('04-shade');
   if (byHand) await please('Press the Vidura notification itself.'); else await press('Vitamin D, one tablet');
   await until('the app', 10, () => sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0].includes(APP)); trySh('cmd statusbar collapse'); await setAgenda([], ['open']); return undefined;
 });
@@ -494,7 +496,7 @@ await check('After a restart it rings before the phone is opened once', async ()
   sh('sync'); trySh('reboot'); await wait(15_000); adb('wait-for-device'); await until('the phone is up', 240, () => sh('getprop sys.boot_completed') === '1');
   const r = await until('the ring', 200, () => ringing().find((x) => x.key === 'boot')); must(r.title === 'Tablet, 08:00' && !r.text, `it says "${r.title}" and "${r.text}"`); must(locked() || /RUNNING_LOCKED/.test(sh('dumpsys user')), 'the phone was opened already');
   sh('input keyevent 224'); await wait(1500); await picture('05-restarted');
-  if (byHand) await please('Press "Taken", still without unlocking.'); else { await press('Expand', 45); await wait(800); await press('Taken', 45); }      // a phone that has just started needs seconds for each look at its screen: on 25 December "Taken" stood there, and 12 were over
+  if (byHand) await please('Press "Taken", still without unlocking.'); else { await press('Expand', 90); await wait(800); await press('Taken', 90); }      // a phone that has just started needs seconds for each look at its screen: on 25 December "Taken" stood there, and 12 were over; on 31 December 45
   await until('the ring goes away', 10, () => !ringing().some((x) => x.key === 'boot')); await unlock(); await wait(3000); await start(); await example();
   const f = (await inbox()).filter((x) => x.body.entry === 'boot'); must(f.length === 1, 'the tap is not in the inbox'); await kotlin('Inbox', 'done', { ids: f.map((x) => x.id) }); const n = await noted(); must(n.some((x) => x.is === 'started') && n.some((x) => x.is === 'rang' && x.id === 'boot'), `noted: ${JSON.stringify(n)}`); return undefined;
 });

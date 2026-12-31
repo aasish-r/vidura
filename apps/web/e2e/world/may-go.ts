@@ -10,3 +10,5 @@ export async function mayGo(page: Page, slow: { timeout: number }): Promise<void
 }
 /** For a test that gives the yes at another place. */
 export const mayGoAlready = (page: Page): void => { allowed.add(page); };
+/** The way in by an invite alone, which is switched off online: there somebody can write before our server has taken the invite. What is said in that moment is kept as a note and never asked about, so a test that is about something else waits for it. */
+export async function taken(page: Page, use: () => Promise<void>): Promise<void> { const begun = page.waitForResponse((r) => r.url().endsWith('/v1/begin') && r.ok(), { timeout: 45_000 }); await use(); await begun; await page.waitForTimeout(500); }

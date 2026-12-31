@@ -1,6 +1,6 @@
 // Google is the one way in (issue 171), played whole: our own servers, and an invented Google. Its two addresses are played here: the page where somebody picks an account, and the hidden folder.
 // The policy of our own page is the real one, so what it refuses never gets this far.
-import { mayGo, mayGoAlready } from './may-go.ts';
+import { mayGo, mayGoAlready, taken } from './may-go.ts';
 import type { BrowserContext } from '@playwright/test';
 import { expect, type Page, test } from '../errors.ts';
 import { account, APP, at, button, first, goes, google, hasTask, inside, LEAVE, ONE, say, says, seal, seen, SLOW, THREE, TWO, window_, world } from './google-played.ts';
@@ -50,7 +50,7 @@ test('a no at Google, a box that is not ticked, an answer nobody asked for, Goog
 /** Records of the old kind, begun while the switch was off, in a browser that holds them still. `lock`: with a lock of their own, which holds the copy on the server. */
 async function before(context: BrowserContext, lock = false, code?: string) {
   await world('google'); const page = await context.newPage(); if (lock) { const cdp = await context.newCDPSession(page); await cdp.send('WebAuthn.enable'); await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', ctap2Version: 'ctap2_1', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true, hasPrf: true } }); }
-  await page.goto(at(ONE, `i#${code ?? await world<string>('invite')}`)); await button(page, 'I am 18 or over. Use my invite').click(); await expect.poll(() => page.url()).toBe(at(ONE)); await say(page, 'Remind me to paint the fence'); await goes(page, '#/devices'); if (lock) { await button(page, 'Lock it').click(); await expect(page.getByText(/^Locked with this computer’s lock/).first()).toBeVisible(SLOW); } await expect(page.locator('.title p')).toHaveText(/^Last locked copy: /, SLOW); return page;
+  await page.goto(at(ONE, `i#${code ?? await world<string>('invite')}`)); await taken(page, () => button(page, 'I am 18 or over. Use my invite').click()); await expect.poll(() => page.url()).toBe(at(ONE)); await say(page, 'Remind me to paint the fence'); await goes(page, '#/devices'); if (lock) { await button(page, 'Lock it').click(); await expect(page.getByText(/^Locked with this computer’s lock/).first()).toBeVisible(SLOW); } await expect(page.locator('.title p')).toHaveText(/^Last locked copy: /, SLOW); return page;
 }
 /** Records that Google does not open yet have the button on the page You. */
 const fromYou = async (page: Page) => { await goes(page, '#/you'); await expect(page.getByText('Then your records open on your other devices too.')).toBeVisible(SLOW); };

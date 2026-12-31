@@ -27,6 +27,8 @@ const LINES = 20;
 const NOT_YET = [1, 4, 10, 15];
 /** The tables of this version: the list for a closed phone only with its switch. */
 export const ALL: readonly string[] = CLOSED_PHONE ? [...STEPS, LISTS] : STEPS;
+/** And so many seconds after its hour a reminder is still tried at such a place. What cannot be sent is tried again after `RETRY`. */
+const NEW = 600, RETRY = 60;
 const which = (r: Ringed): 0 | 1 => (r === 'vault' ? 0 : 1);
 
 export class Vault extends DurableObject<Env> {
@@ -417,31 +419,33 @@ export class Vault extends DurableObject<Env> {
     log({ event: how, route: 'leave', code: 0, ms: Date.now() - now, version: 1 }); if (how === 'gone') this.sql.exec('UPDATE device SET push = NULL WHERE dev = ? AND push = ?', dev, url);
   }
   private silence(dev: number): void { this.sql.exec('DELETE FROM remind WHERE id >= ? AND id < ?', dev * REMIND, (dev + 1) * REMIND); }
-  private async wake(notBefore = 0): Promise<void> {
-    const ring = this.rows<{ at: number | null }>('SELECT min(at) AS at FROM remind')[0].at, half = this.files.due(), set = await this.ctx.storage.getAlarm();
-    const all = [...(ring === null ? [] : [ring * 1000]), ...(half === null ? [] : [half])], next = all.length ? Math.max(Math.min(...all), notBefore) : null;
+  /** `again`: what could not be sent is tried then, and what has its hour before that still goes at its hour. `sweep`: the files wait until then. */
+  private async wake(again = 0, sweep = 0): Promise<void> {
+    const ring = this.rows<{ at: number | null }>('SELECT min(at) AS at FROM remind WHERE at > ?', again ? Date.now() / 1000 : 0)[0].at, half = this.files.due(), set = await this.ctx.storage.getAlarm();
+    const all = [...(ring === null ? [] : [ring * 1000]), ...(again ? [again] : []), ...(half === null ? [] : [Math.max(half, sweep)])], next = all.length ? Math.min(...all) : null;
     if (next === null) { if (set !== null) await this.ctx.storage.deleteAlarm(); } else if (set !== next) await this.ctx.storage.setAlarm(next);
   }
   override async alarm(): Promise<void> {
     if (!this.made) return;
     const now = Date.now();
     let again = 0;
-    for (const r of this.rows<{ id: number; at: number; body: ArrayBuffer }>('SELECT id, at, body FROM remind WHERE at <= ? ORDER BY at LIMIT 40', now / 1000)) {
-      const dev = Math.floor(r.id / REMIND), url = this.rows<{ push: string | null }>('SELECT push FROM device WHERE dev = ?', dev)[0]?.push;
+    // Side by side: one place that does not answer holds up nobody else's hour.
+    await Promise.all(this.rows<{ id: number; at: number; body: ArrayBuffer }>('SELECT id, at, body FROM remind WHERE at <= ? ORDER BY at LIMIT 40', now / 1000).map(async (r) => {
+      const dev = Math.floor(r.id / REMIND), url = this.rows<{ push: string | null }>('SELECT push FROM device WHERE dev = ?', dev)[0]?.push, late = now / 1000 - r.at;
       // A reminder an hour late is no longer a reminder.
-      let how = !url || now / 1000 - r.at > 3600 ? 'no' : await sendPush(this.env, url, r.body, now);
-      // Google's service turns some places away in their first seconds, as if they were gone. So it is asked again before that is believed, and only for what still waits: a dose may be marked meanwhile.
-      for (const seconds of NOT_YET) {
+      let how = !url || late > 3600 ? 'no' : await sendPush(this.env, url, r.body, now);
+      // Google's service turns some places away in their first seconds, as if they were gone. So it is asked again before that is believed, at once and then each minute, and only for what still waits: a dose may be marked meanwhile.
+      for (const seconds of late < 60 ? NOT_YET : []) {
         if (how !== 'gone') break; await new Promise((go) => { setTimeout(go, seconds * 1000); });
         const still = this.rows<{ body: ArrayBuffer }>('SELECT body FROM remind WHERE id = ? AND at = ?', r.id, r.at)[0]; how = still ? await sendPush(this.env, url!, still.body, Date.now()) : 'no';
       }
       log({ event: how, route: 'reminder', code: 0, ms: Date.now() - now, version: 1 });
-      if (how === 'later') { again = now + TIMES.reminderStep * 1000; continue; }
+      if (how === 'later' || (how === 'gone' && late < NEW)) { again = Date.now() + RETRY * 1000; return; }
       if (how === 'gone') this.sql.exec('UPDATE device SET push = NULL WHERE dev = ? AND push = ?', dev, url!);
       this.sql.exec('DELETE FROM remind WHERE id = ? AND at = ?', r.id, r.at);      // unless it was replaced while we were sending
-    }
-    if (!await this.files.sweep(now)) again = Math.max(again, now + 3_600_000);
-    if (this.made) await this.wake(again);
+    }));
+    const sweep = await this.files.sweep(now) ? 0 : now + 3_600_000;
+    if (this.made) await this.wake(again, sweep);
   }
 
   // --- An open screen -------------------------------------------------------------------------------------------------

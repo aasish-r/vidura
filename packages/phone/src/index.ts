@@ -182,6 +182,8 @@ export interface Reminders {
   /** Shows the system's question. Ask after a sentence that has a time in it, never at the first start. */
   ask(): Promise<{ ring: Leave; exact: boolean }>;
   set(agenda: Agenda): Promise<void>;
+  /** Only a browser has it: the ring to try it has come from its maker. Asked for before it is sent. */
+  came?(): Promise<void>;
   /** Where this device is reached while the app is closed. A browser: its maker wakes it with each ring. A phone: it is woken to look whether another device changed something, and an empty `url` says that Google does not reach it. `reach`: for the server with this key; null when it may not or cannot. `reached`: the same, if that was done already. */
   reach?(key: Bytes): Promise<Reached | null>; reached?(): Promise<Reached | null>;
   /** Only a phone has this: with this token it fetches what was left for it, now and then and whenever it is woken. null ends it, and its key goes. */

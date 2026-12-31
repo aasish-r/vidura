@@ -11,6 +11,7 @@
 //                     410: this version of the protocol is no longer spoken, the app must be updated. Others: try later.
 import { CLOSED_PHONE } from './closed-phone.ts';
 export { CLOSED_PHONE };
+import { TO_THE_MINUTE } from './to-the-minute.ts';
 import type { Bytes, Signed } from '@vidura/crypto/server';
 
 /** How big things may be. The client keeps to these, and the server refuses more. */
@@ -44,7 +45,7 @@ export const TIMES = { near: 30 * 86_400_000, again: 5 * 86_400_000, challenge: 
   /** A file whose parts stopped coming goes away after this long, counted in whole days. */
   halfFile: 2 * 86_400_000,
   /** A reminder's hour is a multiple of this many seconds, so the server learns roughly when and not exactly. */
-  reminderStep: 300 } as const;
+  reminderStep: TO_THE_MINUTE ? 60 : 300 } as const;
 
 /** Why the server said no. Each is something the client knows how to deal with. */
 export type Why =

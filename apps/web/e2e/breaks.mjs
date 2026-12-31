@@ -30,6 +30,7 @@ const BREAKS = [
   ['an example life opens at an address where Google is the way in', 'src/asked.ts', 'asked !== null && may() ? asked', 'asked !== null ? asked', 'no address opens an example life'],
   ['somebody who is not signed in gets no number in a bad moment', 'src/app.tsx', "answers.value.get(at.id)?.state === 'care') return", "answers.value.get(at.id)?.state === 'care' && !at) return", 'somebody with records who is not signed in'],
   ['the line of the owner does not stand over the button', 'src/screens/first/first.tsx', "{why === 'none' ? <><h1", "{!why ? <><h1", 'one button, the page about privacy, and nothing else to press'],
+  ['the numbers are gone where there is no bar', 'src/screens/say/turn.tsx', "if (bar) seen.observe(bar); else", 'seen.observe(bar!); if (!bar)', 'somebody with records who is not signed in'],
   ['a look at the page with the button makes a key', 'src/screens/first/first.tsx', "{why === 'forgotten' && <Anew />}", '<Anew />', 'gets no key on the phone'],
   ['a tap on a reminder leads past the page with the button', 'src/app.tsx', "if (who.value !== 'in') {", "if (who.value !== 'in' && at.to === 'today') {", 'somebody with records who is not signed in'],
   ['with Google as the way in an address still opens the pages from before', 'src/app.tsx', '...(onlyGoogle ? SHUT : [])', '', 'no address opens a way from before'],

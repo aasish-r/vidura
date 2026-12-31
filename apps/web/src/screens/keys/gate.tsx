@@ -26,7 +26,7 @@ export function useLock(ways = false, needed = true) {
     waits.value = undefined; line.value = ''; wrong.value = '';
     const d = await what();
     // The key that Google keeps lies here, so nobody is asked: it stands behind this, once.
-    if (d.need && onlyGoogle && passkeys.value && !again) { const e = await touch((a) => ({ step: 'finger', with: a })); if (e.ok) return work(what, true); void hold(undefined); passkeys.value = false; }
+    if (d.need && onlyGoogle && passkeys.value !== false && !again) { const e = await touch((a) => ({ step: 'finger', with: a })); if (e.ok) return work(what, true); void hold(undefined); passkeys.value = false; }
     waits.value = d.need ? what : undefined;
     if (d.need) say(onlyGoogle ? COPY.keys.google.gate : d.line ?? G.finger); else say(d.ok ? undefined : d.line);
   };

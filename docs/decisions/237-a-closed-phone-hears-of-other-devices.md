@@ -1,6 +1,6 @@
 # 237: A phone whose app is closed hears of what was changed elsewhere
 
-**31 December 2026.** Built on 28 December for [#67](https://github.com/aasish-r/vidura/issues/67), finished and joined **switched off** (`CLOSED_PHONE`). More leaves the devices with it than today, so the owner decides whether it is switched on.
+**31 December 2026.** Built on 28 December for [#67](https://github.com/aasish-r/vidura/issues/67), finished and joined **switched off** (`CLOSED_PHONE`). More leaves the devices with it than before. **The owner has said yes to that on 31 December. It stays off all the same, because Google's wake-up has not worked yet.**
 
 Held by: `packages/engine/test/phone-rings.test.ts` "is left for the phone, just as its own page would have it", "wakes the phone only then", "a phone that knows more by itself", "only when the phone has shown that it opened the list", "gets no list, until it may again"; `packages/sync/test/closed-phone-off.test.ts` "switched off, nobody knows the two calls"; `workers/vault/test/rules.workerd.test.ts` "a phone is woken with nothing in the message"
 
@@ -44,6 +44,13 @@ With it off, our server has no table for lists and does not know the two calls. 
 - *Only the phone's own look every half hour, without Google.* Nothing goes to Google. But a tablet that was marked ten minutes before its hour rings all the same, and a sleeping phone may look only once in some hours. It is the smaller step if the owner does not want Google in it.
 - *Google's library for messages.* A new package, a project and an identifier of the app at Google. The phone's service can be asked without all that.
 - *The words in the message to Google, locked.* One step less on the phone. Google would then keep locked words, and learn how long they are.
+
+## What was tried, and what does not work yet
+
+- **On a simulated phone** the closed app was woken by the cable. The check `A closed phone` in `apps/android/device.ts` then holds that it fetches the list, opens it, says so, and rings by it.
+- **Google's wake-up did not work there.** Google's service on the phone gave an address each time, and Google's server then called it gone ("410, unsubscribed or expired"): at once, and for ten minutes. It was the same for an address from the phone's first minute, for one that was asked for after the service had brought itself up to date, with and without content, and at both forms of the address. What is asked of the service is the same as in the open library of UnifiedPush, version 3.1.0. Why it is so is not known.
+- **What is next:** the same check on a real phone, with its owner's leave. If it is the same there, the phone's own look every half hour remains, or Google's library.
+- Our server asks for ten minutes before it believes that a new address is gone.
 
 ## Not covered
 

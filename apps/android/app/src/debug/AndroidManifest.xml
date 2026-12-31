@@ -16,5 +16,7 @@
         <receiver android:name=".WakeReceiver" android:exported="true" android:permission="com.google.android.c2dm.permission.SEND">
             <intent-filter><action android:name="com.google.android.c2dm.intent.RECEIVE" /></intent-filter>
         </receiver>
+        <!-- For whoever holds the cable: only the shell of the phone has this right. -->
+        <receiver android:name=".LookNow" android:exported="true" android:permission="android.permission.DUMP" />
     </application>
 </manifest>

@@ -31,6 +31,7 @@ import { type Doubts, doubtsOf } from './doubt.ts';
 import { noted, wished } from './answers/first.ts';
 import { NotRead } from './not-read.ts';
 import { hushed, listed } from './hush.ts';
+import { type Diary, diaryOf, type Here } from './diary.ts';
 import { faultOf, isMistake, type Mistake, withMistake } from './fault.ts';
 import { countryOf, currencyOf } from './place.ts';
 import { agrees, CONSENT, covered, isHeld, replyOf, waits, WAITS_DAYS } from './reply.ts';
@@ -259,6 +260,15 @@ export function createEngine(given: Options): Host {
   /** Why a reading of mail stopped stands there too, three of them at most, so that they push out no mistake of ours for long. */
   const noteMail = (what: string) => { const old = mistakes.filter((m) => m.what.startsWith('Mail ')); if (old.length > 2) mistakes = mistakes.filter((m) => m !== old[0]); note({ at: wallAt(Math.floor(o.clock() / 60_000), o.zone).slice(0, 13), made: o.made ?? '', what }); };
   const mistake = (e: unknown) => { if (!(e instanceof TooLong)) note({ at: wallAt(Math.floor(o.clock() / 60_000), o.zone).slice(0, 13), made: o.made ?? '', what: faultOf(e) }); };
+  /** What the app itself did here, for whoever asks what went wrong. It is read when the first line is written, and it goes with everything else. */
+  const diary: Diary = diaryOf({ read: () => o.sql && kept(o.sql, 'diary'), write(all) { if (!over && !adrift) o.sql?.transaction([keep('diary', all)]); }, clock: () => Math.floor(o.clock() / 60_000), known: (id) => !!life.store.get(id) });
+  let ringing: Agenda | undefined;
+  /** How things stand at this moment. Only the view that explains gets it. */
+  const hereNow = (c: Ctx): Here => {
+    const v = vault?.status(bare()), k = o.sql ? kept<MailKept>(o.sql, 'mail') : undefined, copied = vault?.copied() ?? (o.sql && kept<number>(o.sql, 'copied')), last = new Map<string, number>();
+    for (const [tag, at] of life.store.seen) { const id = vault?.account.holderOf(tag), ms = timeOf(at) / 1000; if (id && ms > (last.get(id) ?? 0)) last.set(id, ms); }
+    return { marks: diary.all(), sync: v?.sync ?? 'offline', ...(v?.copy ? { copy: v.copy } : {}), stopped: !!v?.stopped, unsent: vault?.unsent() ?? 0, ...(copied ? { copied } : {}), heard: [...last].map(([id, at]) => ({ id, at })), ...(o.mail ? { mail: { on: c.s.find('reads:mail')?.state === 'open', ...(k?.after === undefined ? {} : { after: k.after }), ...(k?.part === undefined ? {} : { part: k.part }), ...(k?.ended ? { ended: k.ended.at } : {}) } } : {}) };
+  };
   const steady = calmly(() => life.store, mistake);
   /** Still thrown where it is seen, on its own. */
   const cannotDraw = (w: Watch, e: unknown) => { delete w.last; mistake(e); w.failed?.(); queueMicrotask(() => { throw e; }); };
@@ -267,7 +277,7 @@ export function createEngine(given: Options): Host {
   let leave: Place['ring'], where: Place['where'];
   /** What rings in browsers, for this one and the others of the person. Fetched once one of them may ring, and there is a vault. */
   let leaves: Leaves | undefined, fetching: Promise<Leaves> | undefined, stopped = (o.sql && kept<boolean>(o.sql, 'ringStopped')) ?? false;
-  const theLeaves = (): Promise<Leaves> => fetching ??= import('./browser-rings.ts').then(({ leaving }) => leaves = leaving({ vault: () => (over ? undefined : vault), ctx, ready: () => !over && !adrift && vault?.heard() === true }));
+  const theLeaves = (): Promise<Leaves> => fetching ??= import('./browser-rings.ts').then(({ leaving }) => leaves = leaving({ vault: () => (over ? undefined : vault), ctx, ready: () => !over && !adrift && vault?.heard() === true, left: (holder, entries) => { if (!vault?.account.holders.some((h) => h.me && h.id === holder)) return; if (entries) diary.given(entries); else diary.left(); } }));
   const ringBrowsers = (): void => { if (over || !vault) return; if (leaves) leaves.look(); else if (life.store.things('service').some((t) => t.id.startsWith(RINGS))) void theLeaves().then((x) => { x.look(); }).catch(() => { /* with the next change */ }); };
   const ringHere = async (cmd: Extract<Command, { do: 'ringHere' }>): Promise<Done> => {
     if (!o.joins || !(vault || hasPlace())) return { ok: false }; const v = vault ?? await joined(), mine = v.account.vault ? v.account.holders.find((h) => h.me)?.id : undefined; if (!mine) return { ok: false };
@@ -364,7 +374,7 @@ export function createEngine(given: Options): Host {
   /** What this thread holds beside the records goes with them. */
   /** Goes up when everything is forgotten: what was still being fetched then writes nothing any more. */
   let forgets = 0;
-  const nothingHeld = () => { forgets++; soFar = undefined; heard = undefined; askedOpens = -Infinity; doubts.empty(); depot.clear(); papers?.clear(); mail?.clear(); beside.clear(); taken = []; mistakes = []; counting = nothing(); };
+  const nothingHeld = () => { forgets++; soFar = undefined; heard = undefined; askedOpens = -Infinity; doubts.empty(); depot.clear(); papers?.clear(); mail?.clear(); beside.clear(); taken = []; mistakes = []; diary.clear(); counting = nothing(); };
   const theKeys = async () => {
     // Fetched first, and only then looked: two steps at once would each make their own, and a link begun in one is not known to the other.
     const { keysOf } = await import('./keys.ts');
@@ -455,6 +465,7 @@ export function createEngine(given: Options): Host {
   const answer = <K extends ViewName>(c: Ctx, view: K, input: In<K>): Out<K> => {
     const fn = viewOf(view) as ((c: Ctx, input: In<K>) => Out<K>) | undefined; if (!fn) throw new Error(`no such view: ${view}`);
     // The one page that shows such a sentence is its own, while it is open.
+    if (view === 'wrong') return fn({ ...listed(c), here: hereNow(c) }, input);
     return fn(view === 'turn' && onShow.has((input as In<'turn'>).id) ? c : listed(c), input);
   };
   /** Draw again only what really changed. Views are pure, so the same records and clock give the same text. */
@@ -515,7 +526,7 @@ export function createEngine(given: Options): Host {
         const t = life.store.find(cmd.id), was = forgets, bytes = t?.role === 'file' && t.file ? await depot.open(cmd.id) : undefined; if (typeof bytes === 'string') return { ok: false, line: bytes }; const paper = await paperwork().catch(() => undefined); if (was !== forgets) return { ok: false }; if (!paper || !bytes || !t?.file) return { ok: false, line: L.paper.noReader };
         return paper.hand({ bytes, type: t.file.type, name: t.name, from: [t.id] });
       }
-      case 'mail': { if (!o.mail) return { ok: false }; const m = await theMail(); if (cmd.read) return m.take(cmd.read as MailRead); const since = cmd.older ? m.older() : m.since(); return { ok: m.on(), ...(since ? { since } : {}) }; }
+      case 'mail': { if (!o.mail) return { ok: false }; const m = await theMail(); if (cmd.read) { const d = await m.take(cmd.read as MailRead); readMail(cmd.read as MailRead); return d; } diary.mail('begun', Math.floor(o.clock() / 60_000)); const since = cmd.older ? m.older() : m.since(); return { ok: m.on(), ...(since ? { since } : {}) }; }
       case 'paper': if (cmd.key === ASIDE && life.store.newer(cmd.paper)) return { ok: false, line: L.asideNewer() };
         if (cmd.key === BOTH) return change(() => answerBoth(ctx(), cmd.paper, cmd.option));
         if (cmd.key === REPEATS) { const { answerRepeat } = await bankTold(); return change(() => answerRepeat(ctx(), cmd.paper, cmd.option)); }
@@ -596,7 +607,10 @@ export function createEngine(given: Options): Host {
       case 'greet': { const as = (await read()).addressIn(cmd.said); return as === undefined ? { ok: false } : change(() => run(ctx(), { do: 'address', as })); }
       case 'mistake': { const { at, made, what } = cmd, m = { at, made, what }; if (!isMistake(m)) return { ok: false }; note(m); return { ok: true }; }
       case 'ringHere': return ringHere(cmd);
-      case 'ringing': if (leave !== cmd.ring) { leave = cmd.ring; refresh(); } return { ok: true };
+      case 'handed': if (ringing) diary.given(ringing.entries); return { ok: true };
+      case 'mailFailed': diary.mail('failed'); return { ok: true };
+      case 'lookNow': await wake(); if (!over) readWaiting(true); return { ok: true };
+      case 'ringing': diary.may(cmd.ring); if (leave !== cmd.ring) { leave = cmd.ring; refresh(); } return { ok: true };
       case 'placing': if (where !== cmd.where) { where = cmd.where; refresh(); } return { ok: true };
       case 'offered': return change(() => { const c = ctx(), rs = cmd.key === 'wish' ? wished(c, cmd.turn, cmd.how) : noted(c, cmd.key, cmd.how); if (rs.length) c.s.commit(me, rs); return { ok: true }; });
       case 'putAway': onShow.delete(cmd.turn); refresh(); return { ok: true };
@@ -611,13 +625,14 @@ export function createEngine(given: Options): Host {
   /** What the phone and the extension get of a focus. Fetched when one runs, and the list goes out once more with it. */
   let handing: typeof import('./focus-handed.ts') | undefined; const focusWords = async () => (handing ??= await import('./focus-handed.ts'));
   const withFocus = (c: Ctx, a: Agenda): Agenda => { if (!focusHere(c)) return a; if (!handing) { busy(focusWords().then(() => { if (!over) refresh(); }).catch(() => { /* the next look asks again. Without it nothing is asked over an app */ })); return a; } const f = handing.focusing(c); return f ? { ...a, focus: f } : a; };
+  const readMail = (r: MailRead): void => { diary.mail(r.end === 'all' ? 'all' : r.more ? 'more' : r.why ?? r.end, Math.floor(r.from / 60_000), r.read, r.of); };
   /** One fact, in one transaction with the note that it was seen. */
   const file = async (f: Fact, bytes: (id: string) => Promise<Bytes | null>): Promise<void> => {
     if (taken.includes(f.id)) return; const hour = f.source === 'reminder' ? /^hour@(.+)$/.exec(f.body.about ?? '')?.[1] : undefined;
     // Which hour a medicine has was answered on the reminder. It is the button of that sentence, pressed at that minute.
     if (hour && f.source === 'reminder') { const m = Math.floor(Math.min(f.at, o.clock()) / 60_000); await (await read()).turns.choose(hour, f.body.button, { day: dayToday({ ...ctx().w, now: m }), now: wallAt(m, o.zone) }); }
     // What a mailbox said has its own way: its rules are fetched first, and one reading is one change.
-    if (f.source === 'mail') { const next = [...taken, f.id].slice(-1000); await (await theMail()).take(f.body as MailRead, () => [keep('taken', next)]); taken = [...taken, f.id].slice(-1000); return; }
+    if (f.source === 'mail') { const next = [...taken, f.id].slice(-1000); await (await theMail()).take(f.body as MailRead, () => [keep('taken', next)]); readMail(f.body as MailRead); taken = [...taken, f.id].slice(-1000); return; }
     const shared = f.source === 'share' && f.kind === 'file' ? await bytes(f.id) : undefined;
     // Fetched with the first fact. When it does not come the fact stays in the phone's inbox, and is handed over again.
     const { filed } = await import('./inbox.ts'), paper = shared && String.fromCharCode(...shared.subarray(0, 5)) === '%PDF-' ? await paperwork() : undefined;
@@ -685,7 +700,7 @@ export function createEngine(given: Options): Host {
       // Three times, with a pause for a disk that is only busy. After that no undo and no forgetting would work here, and nobody would know why.
       for (let failed = 0; !over && !adrift;) try { if (life.store.log.step()) { if (leaving && !tidying) again(); paceLater(); return; } await quiet(); } catch { if (++failed === 3) { drift('old'); return; } await new Promise((r) => { setTimeout(r, 250); }); }
     },
-    async wake() { void ahead(); const was = forgets; await wake(); if (!over) { readWaiting(true); countNow(); if (was === forgets) openShelves(); } }, shelves: sharedToo, stop() { over = true; onLabs.delete(labsIn); groups?.stop(); clearTimeout(lateAt); clearTimeout(soon); soon = undefined; keys?.end(); vault?.stop(); },
+    async wake() { void ahead(); const was = forgets; await wake(); if (!over) { readWaiting(true); countNow(); if (was === forgets) openShelves(); } }, shelves: sharedToo, stop() { diary.flush(); over = true; onLabs.delete(labsIn); groups?.stop(); clearTimeout(lateAt); clearTimeout(soon); soon = undefined; keys?.end(); vault?.stop(); },
     async keys(s: KeyStep): Promise<KeyBack> {
       if (!o.joins) return { ok: false, line: o.about?.().forgets ? L.keys.privateWindow : L.keys.noVault };
       const p = theKeys().then((k) => k.step(s)).catch((): KeyBack => ({ ok: false, line: L.keys.failed })); said.add(p); try { return await p; } finally { said.delete(p); }
@@ -698,7 +713,7 @@ export function createEngine(given: Options): Host {
       // Its page is fetched first. Whoever has left it by then gets nothing drawn.
       let stop: (() => void) | undefined, left = false; wants.then(() => { if (!left && !over) stop = begin(); }, (e) => { if (left || over) return; mistake(e); failed?.(); }); return () => { left = true; stop?.(); };
     },
-    agenda: (draw: (a: Agenda) => void) => watching((c) => withFocus(c, agendaOf(listed(c))), draw as never),
+    agenda: (draw: (a: Agenda) => void) => watching((c) => withFocus(c, agendaOf(listed(c))), ((a: Agenda) => { ringing = a; draw(a); }) as never),
     // For the phone alone, and only once the groups are open: until then nobody knows which there are, and nothing is said.
     news: (draw) => watching(() => (over || adrift ? null : groups?.now() ? toPage(groups.news()) : !(o.shelves ?? SHELVES) || !shares() ? [] : null), ((all: Watched[] | null) => { if (all) draw(all); }) as never),
     async take(facts, bytes) {
@@ -706,7 +721,7 @@ export function createEngine(given: Options): Host {
     },
     async once(view, input) { used++; const wants = lacks(view); if (wants) await wants; const n = life.store.aside().length, out = steady(() => answer(ctx(), view, input)); if (life.store.aside().length > n) later(refresh); return out; },
     async vault(setup) {
-      const { openVault } = await import('./vault.ts'); const opened = await openVault({ ...setup, ...(o.sql ? { sql: o.sql } : {}), clock: o.clock, life: () => life, refresh() { refresh(); later(() => { met(); sayAgain(); filesGo(); }); }, up: () => { readWaiting(true); void askOpens(); }, land(more) { try { land(more); } catch (e) { reload(); throw e; } } });
+      const { openVault } = await import('./vault.ts'); const opened = await openVault({ ...setup, ...(o.sql ? { sql: o.sql } : {}), clock: o.clock, life: () => life, refresh() { refresh(); later(() => { met(); sayAgain(); filesGo(); }); }, stood: (how, n) => { if (!over) diary.sync(how, n); }, up: () => { readWaiting(true); void askOpens(); }, land(more) { try { land(more); } catch (e) { reload(); throw e; } } });
       // The records went to another window while this opened: the copy here must not go on.
       if (over) { opened.stop(); throw new Error('the records are elsewhere now'); } vault = opened;
       // It said that it was closed, and here it is: it was not emptied.

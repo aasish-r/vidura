@@ -15,6 +15,7 @@ import type { Drawing } from './views/track.ts';
 import type { GroupBack, GroupFrom, GroupStep } from './views/groups.ts';
 
 export type { Device, Offer } from './views/first.ts';
+export type { Fix, Wrong } from './views/wrong.ts';
 export type { Drawing } from './views/track.ts';
 export type { KeyBack, KeyStep } from './keys.ts';
 export type { GroupBack, GroupFace, GroupFrom, GroupPoint, GroupRow, GroupStep } from './views/groups.ts';
@@ -100,6 +101,8 @@ export interface Turn {
   fits?: Text;
   /** How long a task will take, asked once and beside the answer. Send `takes`. */
   takes?: import('./takes.ts').TakesAsk;
+  /** They said that something went wrong: the explanation stands under the line (the view `wrong`). `of`: the thing they named. */
+  wrong?: { of?: Id };
   go?: Go;                        // the page a sentence asked for: "what do you know about me"
   quote?: { intro: Text; words: Text; go?: Go };                        // the person's own words after the last choice like this one
   /** Said in a bad moment: it stands in no list, and its page is there only while it is open. The page says when it is left: `putAway`. */
@@ -167,6 +170,9 @@ export type Command =
   | { do: 'mistake'; at: string; made: string; what: string }   // a mistake of the page's own: the hour, the version, its kind and place (src/fault.ts). It stays on this device
   /** This browser may ring. Without `at`: the key it needs first, in `Done.key`. `at`: where it is reached, said each time the page opens. null: it may not any more. `page`: the address of the app, for a tap on a ring. */
   | { do: 'ringHere'; at?: { url: string; key: Uint8Array; auth: Uint8Array } | null; page?: string }
+  | { do: 'handed' }                                           // the phone has the agenda that was drawn last. Noted in the diary of this device (diary.ts), and nowhere else
+  | { do: 'mailFailed' }                                       // the phone could not read the mailbox at all. As `handed`
+  | { do: 'lookNow' }                                           // copy, and read what waits, without waiting for the next minute
   | { do: 'ringing'; ring: 'yes' | 'ask' | 'no' }                // may this device ring? The page asks the phone or the browser and says it here. It is no record and is not kept
   | { do: 'placing'; where: 'yes' | 'ask' | 'no' | 'cannot' }    // may this phone know where it is while the app is closed? As `ringing`: said by the page, and no record
   | { do: 'placeIs'; id: Id; spot: { lat: number; lon: number; net?: string } }   // "I am there now": where a place is, in hundred-thousandths of a degree. The answer never repeats it

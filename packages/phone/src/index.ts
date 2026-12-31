@@ -180,6 +180,8 @@ export interface Reminders {
   /** Shows the system's question. Ask after a sentence that has a time in it, never at the first start. */
   ask(): Promise<{ ring: Leave; exact: boolean }>;
   set(agenda: Agenda): Promise<void>;
+  /** What rang and when, what could not be shown, which button was pressed and when the phone was switched on: minutes, kinds and the names of the rings, for fourteen days at most. Asked for when somebody says that a reminder did not come, and never before. Left out in a browser. */
+  notes?(): Promise<unknown[]>;
   /** Only a browser has it: the ring to try it has come from its maker. Asked for before it is sent. */
   came?(): Promise<void>;
   /** Only a browser has these: a page that is closed cannot ring, so its maker wakes it. `reach`: where it is reached, for the server with this key; null when it may not or cannot. `reached`: the same, if that was done already. */

@@ -82,7 +82,7 @@ export interface Vault {
   /** How many changes made here the server does not have yet. */
   unsent(): number;
 }
-interface Around { /** The connection is back, or this device has just come in. */ up?(): void; sql?: Sql; clock(): number; life(): Life; refresh(): void; /** Write what the records took in, and these, in one transaction. */ land(more: Statement[]): void }
+interface Around { /** How copying stands, after each round: for the diary of this device. */ stood?(how: string, unsent: number): void; /** The connection is back, or this device has just come in. */ up?(): void; sql?: Sql; clock(): number; life(): Life; refresh(): void; /** Write what the records took in, and these, in one transaction. */ land(more: Statement[]): void }
 
 const SAID: Partial<Record<State, Status['sync']>> = { none: 'none', synced: 'synced', waiting: 'waiting', offline: 'offline', resting: 'resting' };
 
@@ -121,7 +121,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
     const late = first ? [] : o.life().store.log.here().map(([, c]) => c).filter((c) => !c.old && c.at > last() && deviceOf(c.at) === o.life().store.device).sort((a, b) => (a.at < b.at ? -1 : 1));
     if (all.length) sync.add(all.map((change) => ({ at: openChange(change).at, change }))); else if (late.length) landed(send(late)); else landed([]);
     if (first) { told = o.life().store.seen.get(o.life().store.device) ?? ''; landed([keep('told', told)]); }
-    loop = new Loop(sync, () => !!account.vault, (s) => { if (GONE.has(s.state)) { hush(); quiet = true; } else if (quiet && s.state === 'synced') hear(); seen = false; heard(s.state, s.last); o.refresh(); }, o.clockwork);
+    loop = new Loop(sync, () => !!account.vault, (s) => { if (GONE.has(s.state)) { hush(); quiet = true; } else if (quiet && s.state === 'synced') hear(); seen = false; heard(s.state, s.last); if (s.state !== 'working' && s.state !== 'none') o.stood?.(SAID[s.state] ?? 'stopped', sync?.waiting ?? 0); o.refresh(); }, o.clockwork);
     let quiet = false; const hear = () => { quiet = false; hush = account.listen((head, ring) => loop?.heard(head, ring !== undefined && ring > account.lock.ring.n)); }; hear();
   }
   let copied = o.sql ? kept<number>(o.sql, 'copied') : undefined, was: State = 'none';

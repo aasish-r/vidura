@@ -1,15 +1,17 @@
 // The part of "What leaves" that goes to the people who make Vidura: one answer a week, and a line by a tap. The engine picks, words and sends;
 // here it is only shown. docs/measuring/how.md has the reasons.
 import { useSignal } from '@preact/signals';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { Out } from '@vidura/engine';
 import { COPY } from '../../copy.ts';
-import { run, status, useView } from '../../engine.ts';
+import { run, status } from '../../engine.ts';
+import { byPhone, mailClient, onlyGoogle } from '../../google-on.ts';
 import { invited } from '../../invited.ts';
 import { firstPage } from '../../first-page.ts';
 import { keep, read } from '../../keep.ts';
 import { announce } from '../../parts/announce.tsx';
 import { EARLY } from '../../privacy.ts';
+import { Chevron } from '../../parts/icons.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
 import { Button, FootNote, Pair } from '../../parts/words.tsx';
 import { send } from '../../say/say.ts';
@@ -52,15 +54,13 @@ export function TellForm({ note, max, start, done }: { note?: string; max: numbe
 }
 export const TellMakers = ({ v }: { v: NonNullable<Leaves['tell']> }) => <section class="gutter group makers"><h2 class="label">{v.title}</h2><TellForm note={v.note} max={v.max} /></section>;
 
-/** It takes the cursor, or what is typed next would land in the bar below and be filed. */
-function Form({ done }: { done: (line: string) => void }) {
-  const t = useView('leaves', {})?.tell, box = useRef<HTMLDivElement>(null); useEffect(() => { const x = box.current; if (!t || !x) return; x.querySelector('textarea')?.focus({ preventScroll: true }); x.scrollIntoView({ block: 'nearest' }); }, [!!t]);
-  return <div ref={box}>{t && <TellForm note={t.note} max={t.max} done={done} />}</div>;
-}
-/** One tap away under every answer and behind the initial. Only somebody with an invite has a way to send. */
-export function WentWrong() {
-  const open = useSignal(false), said = useSignal(''); if (!status.value?.tells) return null;
-  return <div class="gutter makers went-wrong">{open.value ? <Form done={(line) => { open.value = false; said.value = line; }} /> : <Button look="text" class="quiet" onClick={() => { said.value = ''; open.value = true; }}>{COPY.early.wrong}</Button>}{said.value && <p class="second">{said.value}</p>}</div>;
+type Explained = typeof import('./wrong.tsx')['Explained'];
+/** One tap away under every answer and behind the initial: what happened, looked up on this device, and below it the line to the makers. `at`: a sentence has asked for it, so it stands open, and `of` is what it named. */
+export function WentWrong({ at }: { at?: { of?: string } }) {
+  const open = useSignal(!!at), [Here, came] = useState<Explained>(), [failed, fails] = useState(false), ready = !!status.value?.ready;
+  useEffect(() => { let here = true; if (open.value && !Here) import('./wrong.tsx').then((m) => { if (here) came(() => m.Explained); }, () => { if (here) { fails(true); open.value = false; } }); return () => { here = false; }; }, [open.value]);
+  if (!ready) return null;
+  return <div class="gutter makers went-wrong">{open.value && Here ? <Here Tell={TellForm} Arrow={Chevron} google={{ byPhone, mailClient, onlyGoogle }} {...(at?.of ? { of: at.of } : {})} close={() => { open.value = false; }} /> : <Button look="text" class="quiet" onClick={() => { fails(false); open.value = true; }}>{COPY.early.wrong}</Button>}{failed && <p class="second">{COPY.notFinished}</p>}</div>;
 }
 
 /** Somebody without an invite has met no page that says whom Vidura is for. So it stands once, under the first answer, with the way to the terms, and never beside a hard moment. Somebody with an invite reads it before it is used. */

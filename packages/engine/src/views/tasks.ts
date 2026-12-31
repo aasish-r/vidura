@@ -1,16 +1,18 @@
 import type { Asks, FutureCard, Go, Line, Row, Text } from '../api.ts';
 import type { LimitsForm } from './day.ts';
+import type { Way } from '../deleting.ts';
 import type { Tag } from './notes.ts';
 
 export interface TaskViews {
   /** `filter`: a tag, as `tag:work`; without it, everything. `at`: the filter that is shown. */
-  tasks: { in: { filter?: string }; out: { filters: { key: string; name: Text; count: number }[]; at: string; line?: Line; groups: { id: string; name: Text; kind?: Text; go?: Go; rows: Row[] }[] } };
-  task: { in: { id: string }; out: {
+  tasks: { in: { filter?: string }; out: { filters: { key: string; name: Text; count: number }[]; at: string; line?: Line; groups: { id: string; name: Text; kind?: Text; go?: Go; rows: Row[] }[]; ask: Text } };   // ask: over the ways of a row that repeats
+  task: { in: { id: string; turn?: string }; out: {
     title: Text; tags?: Tag[]; dose?: true; testing?: Line; done: boolean; notes: { text: Text; tone?: 'attention' }[]; line?: Line;
     limits?: LimitsForm;                                                          // on the page of the hours of work: how long a day may become. Send `limits`
     facts: { label: Text; value: Text; field?: string; raw?: unknown }[];         // field: may be edited with `edit`
     source?: { text: Text; go?: Go }; thread: { who: Text; when: Text; text: Text }[];
     buttons: { key: 'done' | 'early' | 'not-today' | 'place' | 'reopen' | 'focus'; label: Text; of?: string }[];   // of: that very dose, so that a press never means another one than the button named
+    del?: { ask: Text; ways: Way[] };   // it can be deleted, with `delete`
     given?: Row[];                    // what was told to be spent on it: each entry leads to its own page
     stop?: Text; ended?: true;       // stop: it repeats, and may end here. ended: it was stopped, and nothing can be done with it any more but Undo
   } };

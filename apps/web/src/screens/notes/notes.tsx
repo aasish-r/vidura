@@ -1,8 +1,10 @@
 // Notes, and one note. Whatever is written here is a note as it stands; it is read only when the person asks about it.
 import { useSignal } from '@preact/signals';
+import { useRef } from 'preact/hooks';
 import type { Done, Go, Out } from '@vidura/engine';
 import { COPY } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
+import { DeletableRow, Delete, type Deleting, Gone, useWent } from '../../parts/delete.tsx';
 import { BackBar, Page, SubWords, TopBar } from '../../parts/frame.tsx';
 import { FileChip } from '../../parts/file.tsx';
 import { Chevron } from '../../parts/icons.tsx';
@@ -10,28 +12,29 @@ import { To } from '../../parts/link.tsx';
 import { Rewrite, useRewrite } from '../../parts/rewrite.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
 import { Tags } from '../../parts/tags.tsx';
-import { Button, Forget, Pair, StillSaid } from '../../parts/words.tsx';
+import { Button, Pair } from '../../parts/words.tsx';
 import { leave } from '../../rewrites.ts';
-import { back } from '../../router.ts';
+import { withGone } from '../tasks/ticked.ts';
 
 type Item = Out<'notes'>['items'][number];
-const Kept = ({ n }: { n: Item }) => (
-  <li class={`row list-row note-row${n.own ? ' own' : ''}`}>
+const Kept = ({ n, by }: { n: Item; by: Deleting }) => (
+  <DeletableRow id={n.id} name={n.title} ways={n.del && [{ id: n.id, label: COPY.del }]} by={by} class={`row list-row note-row${n.own ? ' own' : ''}`}>
     <To place={n.go} class="row-in">
       <span class="lead">{n.day}</span>
       <span class="name" dir="auto"><b>{n.title}</b>{n.text && <span class="note one-line">{n.text}</span>}<span class="note">{n.mark}</span></span>
     </To>
-  </li>
+  </DeletableRow>
 );
 
 export function NotesScreen({ at }: { at: Extract<Go, { to: 'notes' }> }) {
-  const v = useView('notes', at.filter ? { filter: at.filter } : {});
+  const v = useView('notes', at.filter ? { filter: at.filter } : {}), { by, stays } = useWent(at.filter ?? ''), kept = useRef<{ filter?: string; items: Item[] }>({ items: [] });
+  const items = v ? withGone(kept.current.filter === at.filter ? kept.current.items : [], v.items, stays) : []; if (v) kept.current = { filter: at.filter, items };
   return (
     <Page ready={!!v}>
       <TopBar />
       <h1 class="hidden" tabIndex={-1} data-lead>{COPY.allNotes}</h1>
       {v && <SubWords items={v.filters} now={at.filter ?? ''} to={(filter) => ({ to: 'notes', ...(filter ? { filter } : {}) })} />}
-      {v && v.items.length > 0 && <div class="gutter notes"><Rows label={COPY.allNotes}>{v.items.map((n) => <Kept key={n.id} n={n} />)}</Rows></div>}
+      {items.length > 0 && <div class="gutter notes"><Rows label={COPY.allNotes}>{items.map((n) => <Kept key={n.id} n={n} by={by} />)}</Rows></div>}
     </Page>
   );
 }
@@ -57,8 +60,8 @@ const Written = ({ v, changed }: { v: Note; changed?: true }) => (
 
 export function NoteScreen({ at }: { at: Extract<Go, { to: 'note' }> }) {
   const v = useView('note', { id: at.id }), of = `note:${at.id}` as const, change = useRewrite(of);
-  const still = useSignal<{ id: string; d: Done } | undefined>(undefined), forget = async () => { const d = await run({ do: 'forget', id: at.id }); if (d.ok) { leave(of); if (d.too) still.value = { id: at.id, d }; else back(); } return d; };
-  if (still.value?.id === at.id) return <Page ready><BackBar /><StillSaid d={still.value.d} onForgotten={back} /></Page>;
+  const gone = useSignal<{ id: string; d: Done } | undefined>(undefined);
+  if (gone.value?.id === at.id) return <Page ready><BackBar /><div class="gutter-card"><Gone page d={gone.value.d} onBack={() => { gone.value = undefined; }} /></div></Page>;
   return (
     <Page ready={!!v}>
       <BackBar right={v?.when} />
@@ -76,7 +79,7 @@ export function NoteScreen({ at }: { at: Extract<Go, { to: 'note' }> }) {
       {v?.tags && <Tags id={at.id} tags={v.tags} />}
       {v?.other && <Other id={at.id} other={v.other} />}
       {v?.links && <section class="gutter group"><h2 class="label">{v.links.title}</h2><Rows>{v.links.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
-      {v?.ask && !change.open && <div class="under note-under"><Button look="text" ref={change.button} onClick={change.begin}>{COPY.changeIt}</Button><Forget key={at.id} ask={v.ask} look="text" onYes={forget} /></div>}
+      {v?.del && !change.open && <div class="under note-under"><Button look="text" ref={change.button} onClick={change.begin}>{COPY.changeIt}</Button><Delete key={at.id} ask="" ways={[{ id: at.id, label: COPY.del }]} onGone={(d) => { leave(of); gone.value = { id: at.id, d }; }} /></div>}
     </Page>
   );
 }

@@ -60,7 +60,7 @@ function Shared({ r, short, over, onDid }: { r: GroupRow; short?: boolean; over?
           {short && <p class="second" dir="auto">{r.note}{r.text ? `. ${r.text}` : ''}</p>}
           {r.take && <Button small onClick={() => void tap(r.take!.how, r.take!.how === 'take' ? G.took(r.name) : G.gave(r.name))}>{r.take.label}</Button>}
           <Button look="text" ref={place.button} onClick={() => { editing.value = true; place.opened(); }}>{G.edit}</Button>
-          <Button look="text" onClick={() => { asking.value = true; place.opened(); }}>{COPY.forgetIt}</Button>
+          <Button look="text" onClick={() => { asking.value = true; place.opened(); }}>{COPY.del}</Button>
         </div>
       )}
       {editing.value && (
@@ -72,7 +72,7 @@ function Shared({ r, short, over, onDid }: { r: GroupRow; short?: boolean; over?
       )}
       {asking.value && (
         <fieldset class="forget" aria-label={G.forgetAsk} tabIndex={-1} ref={place.box as { current: HTMLFieldSetElement | null }}>
-          <p>{G.forgetAsk}</p><Pair><Button look="firm" onClick={() => void tap('forget', G.forgot(r.name))}>{COPY.forgetIt}</Button><Button onClick={() => { asking.value = false; place.closed(); }}>{COPY.keepIt}</Button></Pair>
+          <p>{G.forgetAsk}</p><Pair><Button look="firm" onClick={() => void tap('forget', G.forgot(r.name))}>{COPY.del}</Button><Button onClick={() => { asking.value = false; place.closed(); }}>{COPY.keepIt}</Button></Pair>
         </fieldset>
       )}
       {refused.line}

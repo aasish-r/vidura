@@ -648,6 +648,7 @@ export function createEngine(given: Options): Host {
   const met = () => {
     if (over || adrift) return; const busyHere = (id: Id) => reads?.busy(id) ?? false;
     for (let i = 0; i < 3 && uneven(ctx(), busyHere).length; i++) { const n = life.store.log.size; try { change(() => { even(ctx(), busyHere); }); } catch (e) { mistake(e); return; } if (life.store.log.size === n) break; }
+    if (life.store.upAgain().length) try { change(() => { life.store.takeOffAgain(me); }); } catch (e) { mistake(e); }
     if (lostParts(ctx()).length) try { change(() => { bothParts(ctx()); }); } catch (e) { mistake(e); }
     if (tagsApart(ctx()).length) try { change(() => { allTags(ctx()); }); } catch (e) { mistake(e); }
     const c = bare(); 

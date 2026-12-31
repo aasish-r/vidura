@@ -219,6 +219,8 @@ export const goesBy = (id: Id | undefined, name: Id): boolean => id === name || 
 const FRAMES = new Set<Role | undefined>(['person', 'group', 'goal', 'project', 'line']);
 /** Only planned, and nothing without the thing it is planned for. */
 const plan = (h: Happening): boolean => h.act === 'do' && h.state === 'planned' && !h.text && !!h.thing;
+/** What goes with a deleted thing, whichever device wrote it: its hours, done or not, and what was said on it. Money that moved has moved, and stays. */
+const hangsOn = (h: Happening): boolean => h.act !== 'said' && (h.state === 'planned' || !listed(h.effects).some((e) => e?.kind === 'moves'));
 /** Which records stand under a name or a day. Nearly every name has one record, so one is kept as it is and only several make a set: fifty thousand records made a hundred thousand sets each time the app opened. */
 class Under<K extends string> {
   private readonly all = new Map<K, Id | Set<Id>>();
@@ -329,7 +331,14 @@ export class Store {
   private blind?: Set<Id>;
   private hidden(r: Rec): boolean { return this.odd.has(r.id) || this.left.get(r.id) === r || !!this.blind?.has(r.id) || this.idle(r); }
   /** Still planned, for something that was taken back. It had been moved, or ticked and opened again, so the Undo left it alone: a row without a name, and a tablet that rang for nothing. It stands again when its thing does. */
-  private idle(r: Rec): boolean { return !isThing(r) && plan(r) && this.ended(this.recs.get(r.thing!)); }
+  private idle(r: Rec): boolean { if (isThing(r) || !r.thing) return false; const t = this.recs.get(r.thing); return (plan(r) && this.ended(t)) || (hangsOn(r) && !!t?.gone && !!t.deleted); }
+  /** Deleted, and up again: a device that had not heard of it wrote a word in it, or ticked it. */
+  upAgain(): Id[] { const out: Id[] = []; for (const r of this.recs.values()) if (r.deleted && !r.gone && !tooNew(r)) out.push(r.id); return out; }
+  /** Takes these off once more, over everything that stands in them now. It belongs to the change that deleted them, so the one Undo still brings all of it back, with what was written since. An older version, which knows nothing of `deleted`, follows. */
+  takeOffAgain(by: Id): void {
+    const ops: Op[] = this.upAgain().map((id) => { const regs = this.regs.get(id)!; return { id, f: 'gone', v: true, src: regs.deleted.src, ...(regs.gone ? { wasSrc: regs.gone.src } : {}), over: this.standing(id).map((x) => x.at) }; });
+    if (ops.length) this.receive({ at: this.stamp(ops), by, say: EVENED, ops });
+  }
   /** Taken back, or something that repeats and was stopped. */
   private ended(t: Rec | undefined): boolean { return !!t && (!!t.gone || (isThing(t) && t.role === 'rhythm' && t.state === 'dropped')); }
   aside(): Rec[] { return [...new Set([...this.odd, ...this.left.keys()])].map((id) => this.recs.get(id)).filter((r): r is Rec => !!r && !r.gone && this.hidden(r)); }
@@ -665,6 +674,7 @@ export class Store {
    *   on whichever device that was, and what is not there to be seen cannot be forgotten by hand;
    * - when the taking back is older than `before`, and can itself not be undone any more.
    * What somebody can still see stays, as ever: a payment is not gone because the sentence is. So does what something in sight hangs on, such as the account of another payment.
+   * What a person deleted goes when its days are over, whatever still names it.
    * A day of something that still runs stays as well, as long as that does.
    * And what a source brought (a statement, a calendar) does not go by its age: it would never come back, also when somebody hands the same paper over again.
    */
@@ -678,10 +688,12 @@ export class Store {
     for (let more = true; more;) {                                              // what is forgotten may have stood behind something else
       more = false;
       for (const r of gone) {
-        if (out.has(r.id) || o.of?.has(r.id) || named(r.id)) continue;
+        if (out.has(r.id) || o.of?.has(r.id) || (!r.deleted && named(r.id))) continue;
         const off = this.regs.get(r.id)?.gone?.at ?? '', by = makers(r), all = by.length > 0 && by.every((id) => now(id) || this.forgotten.has(id)) && by.some((id) => now(id) || at(id) > off);
-        const old = !runs(r) && !!o.before && off < o.before && this.history.past(off) && (['said', 'sent'].includes(r.via) || ('act' in r && r.act === 'do' && r.via === 'worked'));
+        const old = !runs(r) && !!o.before && off < o.before && this.history.past(off) && (r.deleted || ['said', 'sent'].includes(r.via) || ('act' in r && r.act === 'do' && r.via === 'worked'));
         if (all || old) { out.add(r.id); more ||= all; }
+        // With what was deleted go the hours that another device wrote on it, and the mail it was read from: the next reading would write it down again.
+        if (old && r.deleted) { for (const x of this.byThing.get(r.id) ?? []) { const h = this.recs.get(x); if (h && !isThing(h) && h.thing === r.id && hangsOn(h)) out.add(x); } for (const x of r.from ?? []) if (x.id.startsWith('mail:')) out.add(x.id); }
       }
     }
     return [...out];

@@ -1,9 +1,8 @@
-// Whose device is whose where several people share one ring (docs/decisions/237). A person has a key of their own there, and is called by it: so nobody else can speak for them.
-import { type Bytes, b64, derive, lp, rand, unb64, utf8 } from './bytes.ts'
+// Whose device is whose where several people share one ring (docs/decisions/238). A person has a key of their own there, and is called by it: so nobody else can speak for them.
+import { type Bytes, b64, derive, lp, unb64, utf8 } from './bytes.ts'
 import { type Holder, sign, verify } from './identity.ts'
 import { ed25519 } from '@noble/curves/ed25519.js'
 
-export const newPersonKey = (): Bytes => rand(32)
 const secretOf = (key: Bytes): Bytes => derive(key, 'vidura/1/person')
 /** The name that this key has among the others: its public half. */
 export const personOf = (key: Bytes): string => b64(ed25519.getPublicKey(secretOf(key)))

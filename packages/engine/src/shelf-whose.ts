@@ -1,4 +1,4 @@
-// Whose device is whose on a shelf (docs/decisions/237). It reads, and writes nothing: shelf.ts does that.
+// Whose device is whose on a shelf (docs/decisions/238). It reads, and writes nothing: shelf.ts does that.
 import type { Id, Store, Thing } from '@vidura/core';
 import { hasLeft, isTheirs } from '@vidura/crypto';
 import type { Account } from '@vidura/sync';

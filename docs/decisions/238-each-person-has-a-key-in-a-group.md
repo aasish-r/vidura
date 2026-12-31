@@ -1,4 +1,4 @@
-# 237: Each person has a key of their own in a group
+# 238: Each person has a key of their own in a group
 
 **The Mending team, 31 December 2026.** Devices of a group are told apart more strictly than [212](212-sharing-between-people.md) did it.
 

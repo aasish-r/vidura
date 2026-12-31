@@ -258,7 +258,7 @@ export class Account {
   holderOf(tag: string): string | undefined { return [...this.#lock.ring.joined].find(([, n]) => tagOf(n) === tag)?.[0]; }
   /** A secret that each device in this vault makes alike, whenever it came in: from the first key there was. */
   alike(what: string): Bytes { const { ring, key } = this.#lock; return derive(keyOf(ring, key, 1), `vidura/1/alike/${what}`); }
-  /** This device says of itself whose it is, among several people in one ring (docs/decisions/237). */
+  /** This device says of itself whose it is, among several people in one ring (docs/decisions/238). */
   saysMine(person: string, name: string): string { return saysOfItself(this.#holder, this.#lock.ring.ring, this.#me, person, name); }
   /** Has that device said so? One that has gone is asked too. */
   said(device: string, person: string, name: string, sig: unknown): boolean { const { ring } = this.#lock; return (ring.past.get(device) ?? []).some((m) => m.kind === 'device' && isTheirs(m.sign, ring.ring, device, person, name, sig)); }

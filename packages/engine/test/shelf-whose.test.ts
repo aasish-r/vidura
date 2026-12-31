@@ -1,4 +1,4 @@
-// Whose device is whose in a group (docs/decisions/237), with real keys, the server in memory, and devices of the version online beside ours.
+// Whose device is whose in a group (docs/decisions/238), with real keys, the server in memory, and devices of the version online beside ours.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type Rec, Store } from '@vidura/core';

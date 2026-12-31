@@ -54,6 +54,10 @@ function tickedPiece(c: Ctx, t: Thing, h: Happening | undefined, done: boolean):
   const at = [...c.s.history.fresh()].filter((x) => x.ops.some((o) => o.id === t.id && o.f === 'state' && o.v === 'done')).sort((a, b) => (a.at < b.at ? -1 : 1)).at(-1), with_ = new Set(at?.ops.filter((o) => o.f === 'state' && o.was === 'planned').map((o) => o.id));
   return [...back, ...all.filter((x) => with_.has(x.id) && x.state !== 'planned').map((x): Happening => ({ ...x, state: 'planned' }))];
 }
+/** The doses that this sentence has marked as taken, as they were before it. `names`: what it called them, for one that stands on no list and is only words. For words that turned out to be about too many tablets, or about one that nobody can say was taken. What else the sentence filed stays, and so does one that was put right by hand since. */
+export function unmarked(c: Ctx, sentence: Id, names: string[] = []): Rec[] {
+  return [...new Set(c.s.causedBy(sentence).filter((x) => !x.undoes && !c.s.undone(x.at)).flatMap((x) => x.ops.filter((o) => o.f === 'state' && o.v === 'done' && c.s.wrote(o.id, 'state') === x.at).map((o) => o.id)))].flatMap((id): Rec[] => { const h = happening(c, id); return !h || h.state !== 'done' || !(isDose(c.s, h) || (!h.thing && !h.effects.length && names.some((n) => sameDose(h.text ?? '', n)))) ? [] : h.thing ? ticked(c, id, false) : [{ ...h, gone: true }]; });
+}
 /** Ticking a task ticks the day it was planned for, and does what doing it does: a bill that is paid is an entry. */
 export function ticked(c: Ctx, id: Id, done: boolean): Rec[] {
   const h = happening(c, id), t = h ? c.s.find(h.thing) : c.s.find(id), start = c.now;

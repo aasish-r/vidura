@@ -128,6 +128,32 @@ the number for the cash machine is [sixty three oh nine]
 [ocean ladder velvet amber tunnel pistol garden orbit canvas ribbon lemon stove]`, false);
   gone('my seed phrase is [ocean ladder velvet amber tunnel pistol garden orbit canvas ribbon lemon stove]\nrecovery words: 1. [ocean 2. ladder 3. velvet 4. amber 5. tunnel 6. pistol 7. garden 8. orbit 9. canvas 10. ribbon 11. lemon 12. stove]', true, 'password');
 });
+test('a password is asked about wherever its name stands, and the words in question are the right ones', () => {
+  const n = gone(`for the portal it is [blarg zeep], that is the password
+for the portal it is [blarg zeep], password I mean
+for the portal it is [blarg zeep] - the password
+it's [blarg zeep] for the portal, password
+[blarg zeep] for the portal, the password
+[blarg zeep]. That is the password for the portal
+[blarg zeep], that's the password
+remember [blarg zeep] for the portal password
+keep [purple kettle seven] as password for the school site
+I use [blarg zeep] as password for the portal
+use [purplekettle] as the password
+[blarg zeep] as the portal password
+portal password, [blarg zeep]
+My wifi password, [purplekettle].
+buy milk. for the portal it is [blarg zeep], that is the password`, false, 'password'); assert.equal(n, 15);
+  for (const s of ['for the portal it is blarg zeep, that is the password', "it's blarg zeep for the portal, password"]) assert.deepEqual(sealed(s).map((h) => h.text), ['blarg zeep'], s);
+});
+test('a word as sites ask for it is asked about by its shape', () => {
+  assert.equal(gone(`for the portal it is [Tr0ub4dor&3]
+the school site: [Blue#Moon9]
+[Train@2028x!] for irctc
+for irctc it is [Train@2028]
+meera / [Kettle99+Blue]
+note [aB3$efgh]`, false, 'password'), 6);
+});
 test('the number of a card and of a paper is known by its shape or beside its word', () => {
   for (const [kind, rows] of [['card', `my card is [4111 1111 1111 1111]
 [4111-1111-1111-1111] exp 09/29
@@ -258,6 +284,24 @@ rents 1200 a month
 sip 5000 on 5 10 15 20
 one two three testing
 two two rupees
+call Ravi for the wifi password
+ask Kiran for the gate password
+call the bank, forgot the password
+keep Friday free for the password reset
+remember the wifi password
+note Asha has the wifi password
+I use Bitwarden as password manager
+it is raining. the password is wrong
+buy milk, change the password
+Ravi called, password reset is done
+meet Asha at the bank for the password
+pay Netflix, password later
+paid 500 for Netflix, the password is with Kiran
+dinner with Kiran@7pm
+Invoice#A2204 is paid
+mail Meera.Rao2@example.org
+see https://example.org/Trip?Day=2&Place=Goa7
+#GoaTrip2027
 lift 60 kg 8 8 6 5 reps
 seats 14 15 16 17
 sizes 34 36 38 40

@@ -33,7 +33,7 @@ export const GUESTS = {
 /** `seeds`: where this device keeps its keys. `host`: the app's full host name. `clockwork`: timers, for tests. */
 /** `transport` may be a promise of one, so that nobody without a vault loads what only a vault needs. */
 export type Out = 'removed' | 'forgotten';
-export interface VaultSetup { /** The lock with which a device comes back whose own key has gone. */ back?: Passkeys; seeds: Seeds; transport: Transport | (() => Promise<Transport>); host: string; clockwork?: Clockwork; wait?: (ms: number) => Promise<void> }
+export interface VaultSetup { /** The lock with which a device comes back whose own key has gone. */ back?: Passkeys; seeds: Seeds; transport: Transport | (() => Promise<Transport>); host: string; clockwork?: Clockwork; wait?: (ms: number) => Promise<void>; /** As in `Setup` of @vidura/sync. */ first?: () => string }
 /** Nobody answered, or the server asks for a rest. */
 
 export interface Vault {
@@ -105,7 +105,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
   if (o.sql) { const { sql } = o; real = sqlStore((q, args) => sql.all(q, args), (mine) => { if (gather) gather.push(...mine); else { landed(mine); } }); }
   else { const memory = new MemoryStore(); real = { slot: (n) => memory.slot(n), pending: (n) => memory.pending(n), boxes: (n) => memory.boxes(n), waiting: () => memory.waiting(), write(w) { memory.write(w); if (!gather) landed([]); } }; }
   const store: Store = { slot(n) { open(); return real.slot(n); }, pending(n) { open(); return real.pending(n); }, boxes(n) { open(); return real.boxes(n); }, waiting() { open(); return real.waiting(); }, write(w) { open(); real.write(w); } };
-  const account = await Account.open({ store, seeds: o.seeds, transport: typeof o.transport === 'function' ? await o.transport() : o.transport, host: o.host, now: o.clock, ...(o.wait ? { wait: o.wait } : {}) }, o.back);
+  const account = await Account.open({ store, seeds: o.seeds, transport: typeof o.transport === 'function' ? await o.transport() : o.transport, host: o.host, now: o.clock, ...(o.first ? { first: o.first } : {}), ...(o.wait ? { wait: o.wait } : {}) }, o.back);
   /** What others wrote is drawn once a round has taken it in, and not after each of the small things sync keeps for itself. */
   type Whole = ConstructorParameters<typeof Sync>[0]['merge'];
   const face = { receive: (cs: Uint8Array[], from?: string[]) => { open(); seen = true; return merge.receive(cs, from); }, parts: () => merge.parts(), join: (p: Uint8Array) => { open(); seen = true; return merge.join(p); }, face: () => merge.face(), trim: (b: number) => { merge.trim(b); }, renumber: (t: string, u: Uint8Array[]) => merge.renumber(t, u), lack: (id: string, tags: string[]) => { merge.lack(id, tags); }, lacking: (ids: string[]) => { merge.lacking(ids); } } satisfies Record<keyof Whole, unknown> as Whole;

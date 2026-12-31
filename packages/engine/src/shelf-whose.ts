@@ -1,6 +1,6 @@
 // Whose device is whose on a shelf (docs/decisions/238). It reads, and writes nothing: shelf.ts does that.
 import type { Id, Store, Thing } from '@vidura/core';
-import { hasLeft, isTheirs, QUARTER } from '@vidura/crypto';
+import { hasLeft, isKeyed, isTheirs, QUARTER } from '@vidura/crypto';
 import type { Account } from '@vidura/sync';
 
 /**
@@ -15,7 +15,7 @@ export type Says = Thing & { as?: unknown; sig?: unknown; ok?: unknown };
 export interface Whose { id: Id; name: string; sure: boolean; says?: string }
 
 export const WHO = 'who:', DEV = 'dev:', YES = 'yes:', BYE = 'bye:';
-/** Whoever came in before that may have come with a version that knew no keys of persons: the device nobody has spoken for yet, and the person whose first device has gone. */
+/** Whoever came in before that may have come with a version that knew no keys of persons: the device nobody has spoken for yet, and the person whose first device has gone. A group that this version made has no such time. */
 export const UNTIL = Date.parse('2027-01-15T00:00:00Z');
 const MADE = /^who:[\w-]{43}$/, pub = (who: Id): string => who.slice(WHO.length);
 /** Is this the name of a key? */
@@ -39,7 +39,7 @@ export function whoseOn({ s, account, mine, held, line }: Around) {
   const spoken = (device: Id) => { const w = word(device); return w && (w.both || claimed(device) === w.who) ? w : undefined; };
   /** Let in by somebody who stood beside it, and not with the key on paper that everybody there knows. */
   const met = (device: Id): boolean => { const by = account.letInBy(device); return by === null || by?.kind === 'device'; };
-  const early = (device: Id): boolean => (since.get(device) ?? 0) * QUARTER < UNTIL;
+  const always = isKeyed(account.lock.ring), early = (device: Id): boolean => !always && (since.get(device) ?? 0) * QUARTER < UNTIL;
   /** The key on paper brings somebody's next device, and nobody new: one device of this person, here or gone, was let in by somebody who stood beside it. */
   const began = (who: Id): boolean => [...past.keys()].some((d) => { const is = mine?.[`is_${d}`]; return (byKey(is) ? is : spoken(d)?.who) === who && (met(d) || account.letInBy(d) === undefined); });
   const devices = () => account.holders.filter((h) => h.kind === 'device').map((h) => h.id);

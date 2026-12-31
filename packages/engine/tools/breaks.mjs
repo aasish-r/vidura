@@ -645,6 +645,7 @@ const BREAKS = [
   ['devices of a group: what was known is not kept', 'packages/engine/src/shelf.ts', 'set[`is_${h.id}`] = w.id; if (w.name', 'void 0; if (w.name', 'shelf-whose', 'later on'],
   ['devices of a group: those without a word stay', 'packages/engine/src/shelf.ts', 'p.unsure ? p.devices : [...p.devices, ...known(one).with(p.devices)]', 'p.devices', 'shelf-whose', 'one more device'],
   ['devices of a group: a next device may be somebody new', 'packages/engine/src/shelf-whose.ts', '(early(device) || began(said.who))', 'true', 'shelf-whose', 'somebody new'],
+  ['devices of a group: a new one has a time of changing over', 'packages/engine/src/shelf-whose.ts', '!always && (since', '(since', 'shelf-whose', 'has no time of changing over'],
   ['devices of a group: what counts as mine', 'packages/engine/src/shelf-whose.ts', 'said && said.who !== mine?.who && (early(device) || began(said.who)) ? said.who : was', 'said ? said.who : claimed(device) ?? was', 'shelf-whose', 'a group of two'],
   ['devices of a group: the word about leaving is not looked at', 'packages/engine/src/shelf-whose.ts', '(by !== undefined && theirs.includes(by))', 'by !== undefined', 'shelf-whose', 'names and lines'],
   ['devices of a group: a person from before gets a key by chance', 'packages/engine/src/shelf.ts', 'o.alike(`person ${sid}`)', 'o.random(32)', 'shelf-whose', 'at the same moment stay one person'],

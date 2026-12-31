@@ -185,8 +185,8 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
     if (long && a.do === 'correct' && !h.onLook.told && (!a.id || (!!h.onLook.of && !!on.is.get(a.id)?.ids.includes(h.onLook.of)))) return { ...b, state: 'done', onPlan: { takes: long } };
     // More hours on the days of work, in the half hours of the page's own button. The usual hours stay what they are.
     if (until && until >= h.me.today && (a.do === 'plan_week' || a.do === 'plan_day') && long >= 30 && long <= 1440 && long % 30 === 0) return { ...b, state: 'done', onPlan: { more: long, until } };
-    // A yes to this plan and to nothing else. One that names a thing, a day or a sum is about that.
-    if (a.do === 'choice' && a.kind === 'go' && got.answers && !a.what && !a.id && !a.who && !a.day && !a.until && !a.time && a.n === undefined && a.sum === undefined) return { ...c, state: 'done', onPlan: 'keep' }; }
+    // A yes to this plan and to nothing else, in the word that the instructions give for it. One that names a thing, a day or a sum is about that.
+    if (a.do === 'choice' && a.kind === 'go' && got.answers && (!a.what || a.what.trim().toLowerCase() === 'this plan') && !a.id && !a.who && !a.day && !a.until && !a.time && a.n === undefined && a.sum === undefined) return { ...c, state: 'done', onPlan: 'keep' }; }
   // A value of a lab stands on the line of its reports, in their unit, and the table of what a lab measures is asked on this device.
   if (h.lab && got.acts.length && got.acts.every((x) => x.do === 'log' && x.what && x.n !== undefined && !x.whose && !x.who)) { const l = await h.lab(got.acts.map((x) => ({ what: x.what!, n: x.n!, ...(x.unit ? { unit: x.unit } : {}), day: x.day ?? h.me.today }))); if (l) return { ...b, state: 'done', ...l }; }
   // What is for others is looked up on the device, for somebody who is in a group. The model has not heard of any.

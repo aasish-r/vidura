@@ -29,7 +29,9 @@ export async function answerIt(choice: Query, said: string, h: Hands, mask: Mask
   // Giving or eating is not weighed while a warning stands: the warning is the answer.
   const all = refusal ? undefined : h.never?.(choice), never = all && !all.warn.length && !all.lifted.length && !all.asked && !all.likely && !all.unsure && !choice.eats ? undefined : all;
   // Something that takes hours is laid into their days, and nothing is saved by looking (#143). No model is asked and nothing is advised, so the switch below does not close it. A warning or a price goes before it.
-  if (h.ahead && !refusal && !never?.warn.length && !tender(said) && !grief(said)) { const x = (await import('./work-said.ts')).looksAhead(choice, true, said); if (x && await h.ahead([x], true)) return { ...a, state: 'done', opens: 'ahead' }; }
+  if (h.ahead && !refusal && !never?.warn.length && !tender(said) && !grief(said)) { const x = (await import('./work-said.ts')).looksAhead(choice, true, said); if (x && await h.ahead([x], true)) return { ...a, state: 'done', opens: 'ahead' };
+    // It stands on their list with a last day only: it is laid into their days too, and how long it takes is asked there.
+    if (choice.of && choice.way === 'go' && !choice.money && !choice.when.day && !choice.when.at && await h.ahead([{ name: choice.what, listed: choice.of, ...(choice.work?.n ? { minutes: choice.work.n } : {}) }], true)) return { ...a, state: 'done', opens: 'ahead' }; }
   if (never && !never.beside && (never.warn.length || never.lifted.length || never.likely)) return { ...a, state: 'done', show: never.ids ?? [], line: neverLine(never, quiet) };
   const w = await h.futures(choice);
   // "Nothing you have told me bears on this" is untrue where something stands on record that may be a warning in words nobody here knows.

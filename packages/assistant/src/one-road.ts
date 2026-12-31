@@ -180,8 +180,13 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
   if (!asks.length && !answers && !typed && !ours && got.acts.some((x) => x.sum !== undefined)) { const x = amiss(keep, got.acts, [input.medicines, input.open, input.goals, input.before].map((t) => shown(t ?? '')).join(' ; ')), of = x?.is.currency ?? h.me.last?.in ?? h.me.currency, says = (n: number) => h.f.money(Math.round(n * 10 ** decimals(of)), of); if (x) return { ...b, state: 'asking', question: { text: say('whichSum', { one: says(x.theirs), two: says(x.its) }, quiet), options: [x.theirs, x.its].map((n, i): Option => ({ key: `s${i + 1}`, label: says(n), says: says(n) })) } }; }
   // What lies further back, or is a medicine with something said since, is named with its hour, and nothing is taken back before the tap.
   if (has('undo') && got.acts.length === 1) return { ...b, ...await takenBack(h, v) };
-  // "It takes 10 hours", on the page of a look: that is the thing they look at, and nothing that is on record.
-  if (h.onLook && got.acts.length === 1) { const a = got.acts[0], n = a.do === 'correct' && !a.id && a.n !== undefined && a.sum === undefined ? parseMeasure(`${a.n} ${a.unit ?? ''}`.trim()) : undefined; if (n?.unit === 'min') return { ...b, state: 'done', takes: n.n }; }
+  // "It takes 10 hours", on the page of a look: that is the thing they look at. The same for a yes to the plan, and for longer days.
+  if (h.onLook && got.acts.length === 1) { const a = got.acts[0], { answers: _, ...c } = b, n = a.n !== undefined && a.sum === undefined ? parseMeasure(`${a.n} ${a.unit ?? ''}`.trim()) : undefined, long = (n?.unit === 'min' && n.n) || 0, until = a.until ?? (a.do === 'plan_day' ? a.day : undefined);
+    if (long && a.do === 'correct' && !h.onLook.told && (!a.id || (!!h.onLook.of && !!on.is.get(a.id)?.ids.includes(h.onLook.of)))) return { ...b, state: 'done', onPlan: { takes: long } };
+    // More hours on the days of work, in the half hours of the page's own button. The usual hours stay what they are.
+    if (until && until >= h.me.today && (a.do === 'plan_week' || a.do === 'plan_day') && long >= 30 && long <= 1440 && long % 30 === 0) return { ...b, state: 'done', onPlan: { more: long, until } };
+    // A yes to this plan and to nothing else. One that names a thing, a day or a sum is about that.
+    if (a.do === 'choice' && a.kind === 'go' && got.answers && !a.what && !a.id && !a.who && !a.day && !a.until && !a.time && a.n === undefined && a.sum === undefined) return { ...c, state: 'done', onPlan: 'keep' }; }
   // A value of a lab stands on the line of its reports, in their unit, and the table of what a lab measures is asked on this device.
   if (h.lab && got.acts.length && got.acts.every((x) => x.do === 'log' && x.what && x.n !== undefined && !x.whose && !x.who)) { const l = await h.lab(got.acts.map((x) => ({ what: x.what!, n: x.n!, ...(x.unit ? { unit: x.unit } : {}), day: x.day ?? h.me.today }))); if (l) return { ...b, state: 'done', ...l }; }
   // What is for others is looked up on the device, for somebody who is in a group. The model has not heard of any.

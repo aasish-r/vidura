@@ -5,6 +5,7 @@ import { life as begin } from './acted.ts';
 import { IST } from '@vidura/core/demo';
 import type { Out } from '../src/api.ts';
 import { createOwn as createEngine } from './ai.ts';
+import { begun as fresh } from './begun.ts';
 import { hands, type Told } from './hands.ts';
 import { nodeSql } from './node-sql.ts';
 
@@ -122,4 +123,11 @@ test('"undo", said on that page, takes back what was kept and nothing older', as
 });
 test('shoes that are taken off are no day off', async () => {
   const l = await begin('2026-12-17T10:00'); assert.equal((await l.say('Can I take my shoes off on Friday?', [{ do: 'choice', kind: 'go', what: 'Take my shoes off', day: '2026-12-18' }])).shows, undefined); assert.ok((await l.say('Can I take Friday off?', [{ do: 'choice', kind: 'go', what: 'Take Friday off', day: '2026-12-18' }])).shows);
+});
+test('what is on the list with a last day only is weighed on the page of the plan: how long it takes is asked there, and kept it has its hours', async () => {
+  const h = hands(), l = await fresh(h); await l.say('40 costumes for a school, by 23 January', [{ do: 'task', what: '40 costumes for a school', until: '2027-01-23' }]); const t = await l.say('Can I say yes to forty costumes?', [{ do: 'choice', of: '40 costumes for a school', what: '40 costumes for a school', kind: 'go' }]);
+  assert.deepEqual(t.shows, { view: 'ahead', in: { turn: t.id } }); assert.match((await l.see(t.id)).line, /how long will it take/i); assert.equal((await l.see(t.id)).keep, undefined);
+  // The AI may give the task on the list as what the length is about: it is what they look at.
+  await l.say('It takes 30 hours', [{ do: 'correct', of: '40 costumes for a school', n: 30, unit: 'hours' }], t.id); assert.deepEqual(l.tasks(), [['40 costumes for a school', undefined, '2027-01-23']], 'nothing is written before a yes'); await l.tap(t.id, 'sure'); const v = await l.see(t.id); assert.match(v.line, /would be ready on/); assert.equal((await l.tap(t.id, v.keep!.key)).ok, true); assert.deepEqual(l.tasks(), [['40 costumes for a school', 1800, '2027-01-23']], 'and it is still one');
+  assert.equal((await l.say('Can I skip the costumes?', [{ do: 'choice', of: '40 costumes for a school', what: '40 costumes for a school', kind: 'skip' }])).shows?.view, undefined);
 });

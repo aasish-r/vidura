@@ -94,8 +94,8 @@ export interface FocusSaid { do: 'begin' | 'end' | 'more' | 'spent'; name?: stri
 /** A thing as it stands on record: whose names it carries, whether it repeats, and its days that are still ahead, the soonest first. `over`: of today, its hour has passed and nobody has said anything. `last`: the last day it was given. `now`: the hour. */
 export interface Standing { names: string[]; repeats: boolean; first?: Day; last?: Day; now?: string; turns: { id: Id; day: Day; at?: Wall; over?: true }[] }
 export interface Hands {
-  /** It is said on the page of a look ahead at one new thing, and nothing else was told there yet. */
-  onLook?: true;
+  /** It is said on the page of a look ahead that is still open. `of`: what they look at stands on their list. `told`: something else was told there, so a length may be the one of that. */
+  onLook?: { of?: Id; told?: true };
   /** What the one reader is given from the records, and what each sign stands for (#192). Only where that road is on. */
   road?(): Promise<OnRoad>;
   /** The apps that were seen on this phone. They stay on the device: no job may take them. */
@@ -132,7 +132,7 @@ export interface Hands {
   worksAt?(rule: { on: number[]; at: Clock; minutes: number; more?: { at: Clock; minutes: number } }, most?: number): Promise<string>;
   /** The longest day of work that they allow themselves, in minutes. A line that says why, where it cannot be. */
   atMost?(minutes: number): Promise<{ change?: string; line: string }>;
-  ahead?(asks: { name: string; minutes?: number; due?: Day; at?: { start: Wall; minutes: number }[]; about?: Id; /** Whole days off work. Their hours are the hours of work on record. */ off?: Day[] }[], question?: true): Promise<boolean>;
+  ahead?(asks: { name: string; minutes?: number; due?: Day; at?: { start: Wall; minutes: number }[]; about?: Id; /** It stands on their list, with a last day and no hours in the plan yet. */ listed?: Id; /** Whole days off work. Their hours are the hours of work on record. */ off?: Day[] }[], question?: true): Promise<boolean>;
   /** What is promised for a day up to this one, the nearest first. */
   due?(until: Day): Promise<{ name: string; day: Day }[]>;
   never?(q: Query, how?: 'task' | 'unread' | 'own'): MustNot | undefined;
@@ -152,7 +152,7 @@ export type Opens = 'could' | 'leaves' | 'reads' | 'known' | 'export' | 'forgetE
 export const WISHES = ['share', 'message', 'pay', 'book', 'forecast', 'language'] as const;
 export type Wish = (typeof WISHES)[number];
 export interface Answer {
-  takes?: number;                // so many minutes is what the thing takes that they look at (`Hands.onLook`)
+  onPlan?: { takes: number } | { more: number; until: Day } | 'keep';   // about the look they are on (`Hands.onLook`): how long the thing takes, so many minutes more on each day of work until then, or they keep the plan
   abroad?: true;                 // said in another language while Vidura works in English: the line is whole, and nothing is put beside it (#183)
   same?: Id;                     // a correction that said what stands there already: what it was about
   state: 'done' | 'choosing' | 'asking' | 'kept' | 'stopped' | 'care';

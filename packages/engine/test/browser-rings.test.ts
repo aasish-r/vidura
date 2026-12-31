@@ -108,7 +108,9 @@ test('beside the app on a phone the tablet rings there and not in the browser, o
   // A second medicine, told in the browser while the phone is closed: nobody else knows of it.
   b.d.cut = true; await a.say('BP tablet at 9 am every day'); await go(a); assert.deepEqual(await first(), ['12-18T09:00']); b.d.cut = false; await go(b, a); assert.deepEqual(await first(), []);
   // Nothing has come from that phone for as long as a phone rings by itself.
-  b.d.cut = true; t.now += 22 * 864e5; a.e.tick(); await go(a); assert.equal((await first()).length, 1);
+  b.d.cut = true; t.now += 22 * 864e5; a.e.tick(); await go(a);
+  // waits: on a busy machine the ring reaches the server up to a tenth of a second after everything else is quiet. Two runs in 24 looked before it (31 December 2026).
+  for (let i = 0; i < 100 && !(await first()).length; i++) await new Promise((r) => { setTimeout(r, 50); }); assert.equal((await first()).length, 1);
 });
 // Seen on an emulator on 28 December 2026: the phone wrote down that it rings while the medicine itself was still being written. The card said "I could not write that down", and the medicine was not on the disk.
 test('a medicine that is told on the phone is written whole, and then the phone says that it rings for it', async () => {

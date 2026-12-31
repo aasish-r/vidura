@@ -20,7 +20,7 @@ const W = {
 
 const HERE = machine(navigator);
 if (shell) void lookForNewer();
-const Asks = () => <><p>{W.asks[0]}</p><ol>{W.asks[1].map((x) => <li key={x}>{x}</li>)}</ol><p>{W.asks[2]}</p><a class="button plain small" href="./vidura.apk" download="vidura.apk">{W.get}</a></>;
+const Asks = () => <><p>{W.asks[0]}</p><ol role="list">{W.asks[1].map((x) => <li key={x}>{x}</li>)}</ol><p>{W.asks[2]}</p><a class="button plain small" href="./vidura.apk" download="vidura.apk">{W.get}</a></>;
 const Newer = () => <><p>{W.keeps}</p><a class="button plain small" href={FROM} target="_blank" rel="noreferrer">{W.getNewer}</a></>;
 
 const Row = ({ name, children }: { name: string; children: ComponentChildren }) => <section class="gutter group"><Rows><li class="row list-row"><details class="the-app row-in"><summary>{name}</summary>{children}</details></li></Rows></section>;

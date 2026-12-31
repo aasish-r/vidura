@@ -150,6 +150,7 @@ export function androidPhone(host: string, bridge: Bridge = (globalThis as unkno
       leave: () => call<Record<SourceName, Leave>>('Sources', 'leave', { names: [] }),
       ask: (names) => call<Record<SourceName, Leave>>('Sources', 'ask', { names }),
       read: async (names, days = 30, asked = false) => { const raw = JSON.parse((await call<{ raw: string }>('Sources', 'read', { names, days, asked })).raw) as Raw; return { facts: facts(raw), refused: (raw.refused ?? []) as SourceName[] }; },
+      past: (since) => call('Sources', 'past', { since }),
       follow: (names) => call('Sources', 'follow', { names }),
     },
     tile: async () => (await call<{ tile: 'yes' | 'ask' | 'cannot' }>('Shell', 'tile')).tile,

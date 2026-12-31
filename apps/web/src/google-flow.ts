@@ -2,7 +2,7 @@
 // One key opens everything. Whoever has records gets theirs; whoever has an invite begins; and a device that is shut out takes the old key with it, so a new one takes its place.
 import type { KeyBack, KeyStep } from '@vidura/engine';
 import { COPY } from './copy.ts';
-import { CLAIM, held, hold, isClaim, type Key, newKey, readKey, touched, written } from './google-key.ts';
+import { type Claim, claimed, held, hold, type Key, newClaim, newKey, readClaim, readKey, touched, written } from './google-key.ts';
 
 /** The hidden folder of this app in the person's own Drive. The newest file first. Each fails with an error when Google does not answer. */
 export interface Folder { all(): Promise<{ id: string; words: string }[]>; put(words: string): Promise<string>; drop(id: string): Promise<void> }
@@ -10,8 +10,8 @@ export interface Folder { all(): Promise<{ id: string; words: string }[]>; put(w
 export type How = { how: 'go' } | { how: 'open' } | { how: 'out'; id: string };
 /** `other`: it may be the wrong account, so another one is offered. */
 export interface Came { ok: boolean; line: string; other?: true; /** In, and the records are still to come. */ comes?: true; /** Enough devices came in with this account today. */ later?: true }
-/** What this device itself holds: the code it was opened with, and whether it began records under Google already. */
-export interface Here { code(): Promise<string | undefined>; done(): void; begins(yes: boolean): Promise<void>; begun(): Promise<boolean> }
+/** What this device itself holds: the code it was opened with, and the word under which it begins records, for as long as they have no key at Google. `true`: a version before began them, and left no word. */
+export interface Here { code(): Promise<string | undefined>; done(): void; begins(as: string | false): Promise<void>; begun(): Promise<string | boolean> }
 const nothing = (keys: Key[]): Came => ({ ok: false, line: keys.length ? G.over : 'Capacitor' in globalThis ? G.noRecordsApp : G.noRecords, other: true });
 type Step = (s: KeyStep) => Promise<KeyBack>;
 const G = COPY.keys.google, clean = (t: Awaited<ReturnType<typeof touched>>) => { t.prf?.vault.fill(0); t.prf?.sealed.fill(0); };
@@ -21,9 +21,13 @@ const same = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every(
 const keysIn = (files: { id: string; words: string }[]): Key[] => files.flatMap(({ id, words }) => { const k = readKey(words); return k ? [{ ...k, id }] : []; });
 /** How often, and after how long each time, a device looks whether another one of the same person that began a moment earlier has its key there. */
 export const LOOKS = { times: 15, apart: 2000 };
+/** A word counts for as long as whoever left it can still be at it: their page ends after five minutes. */
+const FRESH = 6 * 60_000, isFresh = (c: Claim): boolean => Math.abs(Date.now() - c.at) < FRESH;
+type Word = Claim & { id: string };
+const wordsIn = (files: { id: string; words: string }[]): Word[] => files.flatMap(({ id, words }) => { const c = readClaim(words); return c ? [{ ...c, id }] : []; });
 
 export async function withGoogle(f: Folder, o: How, step: Step, here: Here): Promise<Came> {
-  let keys: Key[]; try { keys = keysIn(await f.all()); } catch { return { ok: false, line: G.noAnswer }; }
+  let keys: Key[], words: Word[]; try { const all = await f.all(); keys = keysIn(all); words = wordsIn(all); } catch { return { ok: false, line: G.noAnswer }; }
   const now = (await step({ step: 'ask' })).ask; const vault = now?.user, mine = vault && keys.find((x) => same(x.vault, vault));
   if (o.how !== 'go') {
     if (!mine) return { ok: false, line: G.none, other: true };
@@ -34,16 +38,22 @@ export async function withGoogle(f: Folder, o: How, step: Step, here: Here): Pro
   if (now?.out === 'forgotten') return { ok: false, line: G.over, other: true };
   if (now?.out) { if (!mine) return { ok: false, line: G.none, other: true }; const d = await by(mine, step, (t) => ({ step: 'back', with: t })); if (d.ok) await hold(mine); return d.whole ? { ok: true, line: G.back } : d.later ? { ok: false, line: G.enough, later: true } : { ...said(d), ...(d.ok ? { comes: true } : {}) }; }
   if (mine) { await hold(mine); await here.begins(false); return { ok: true, line: G.back }; }
-  if (vault && !await here.begun()) {
+  const as = await here.begun(), own = words.find((x) => x.begins === as);
+  if (vault) {
     // Google's key was there once, so this is another account, and none of its folder's business.
-    if (now!.google) return { ok: false, line: G.none, other: true };
+    if (now!.google && !own && as !== true) return { ok: false, line: G.none, other: true };
     // Records from before Google stay, and get their key beside the ways they have. Not in a folder that opens others: a new device would come into the newest and never see those.
     for (const k of keys) { const d = await by(k, step, (t) => ({ step: 'whose', with: t })); if (!d.nothing) return d.ok ? { ok: false, line: G.others, other: true } : said(d); }
+    // Records that were begun here go on only in the folder in which they were begun.
+    if (typeof as === 'string' && !own) return { ok: false, line: G.none, other: true };
+    const d = await lay(f, vault, step, here); if (d.ok && own) await f.drop(own.id).catch(() => { /* it opens nothing */ }); return d;
   }
-  if (vault) return lay(f, vault, step, here);
   const inside = await enter(keys, step); if (inside) return inside;
-  let word: string; try { word = await f.put(CLAIM); } catch { return { ok: false, line: G.noAnswer }; }
-  try { return await meanwhile(f, word, keys, step) ?? await beginNow(f, keys, step, here); } catch { return { ok: false, line: G.noAnswer }; } finally { await f.drop(word).catch(() => { /* whoever begins next takes it away */ }); }
+  // An old word of this device counts with nobody any more, so it says it anew.
+  if (own && !isFresh(own)) await f.drop(own.id).catch(() => {}); let word = own && isFresh(own) ? own.id : ''; if (!word) { const c = newClaim(); await here.begins(c.begins); try { word = await f.put(claimed(c)); } catch { await here.begins(false); return { ok: false, line: G.noAnswer }; } }
+  let may = false; try { const came = await meanwhile(f, word, keys, step); if (came) return came; may = true; return await beginNow(f, keys, step, here); } catch { return { ok: false, line: G.noAnswer }; }
+  // Records without a key at Google keep the word there: it shows whose folder this is.
+  finally { if (!may) await here.begins(false); if (!await here.begun()) await f.drop(word).catch(() => { /* whoever begins next takes it away */ }); }
 }
 
 /** The newest first. One that opens nothing any more is passed over: its records were forgotten. A server that does not answer is no such thing. */
@@ -55,16 +65,19 @@ async function enter(keys: Key[], step: Step): Promise<Came | undefined> {
  *  goes on, and the other waits for its key and comes in with it. The order is Google's own, so it is the same for both. undefined: this device may begin. */
 async function meanwhile(f: Folder, word: string, known: Key[], step: Step): Promise<Came | undefined> {
   for (let look = 0; ; look++) {
-    const all = await f.all(), words = all.filter((x) => isClaim(x.words)), mine = words.some((x) => x.id === word);
+    const all = await f.all().catch((e: unknown) => { if (look >= LOOKS.times) throw e; });      // a file may go while it is being read
+    if (!all) { await new Promise((r) => { setTimeout(r, LOOKS.apart); }); continue; }
+    const words = wordsIn(all), at = words.findIndex((x) => x.id === word), before = at < 0 ? [] : words.slice(at + 1);
     const came = await enter(keysIn(all).filter((k) => !known.some((x) => x.id === k.id)), step); if (came) return came;
-    if (mine && words.at(-1)!.id === word) return undefined;
-    // Whoever left the older word never came to it: a window that was closed.
-    if (look >= LOOKS.times) { for (const x of words) if (x.id !== word) await f.drop(x.id); return undefined; }
+    // Whoever left an old word never came to it: a window that was closed.
+    if (at >= 0 && !before.some(isFresh)) { for (const x of before) await f.drop(x.id).catch(() => { /* gone already */ }); return undefined; }
+    // Another one is still at it. To begin beside it would make a second set of records.
+    if (look >= LOOKS.times) return { ok: false, line: G.beside };
     await new Promise((r) => { setTimeout(r, LOOKS.apart); });
   }
 }
 async function beginNow(f: Folder, keys: Key[], step: Step, here: Here): Promise<Came> {
-  const code = await here.code(); await here.begins(true); let d = await step({ step: 'invite', code: code ?? '' });
+  const code = await here.code(); let d = await step({ step: 'invite', code: code ?? '' });
   // An invite that somebody has used, or that is over, is as good as none. Whether anybody comes in without one is the server's to say.
   const spent = !!code && !!d.used; if (spent) { here.done(); d = await step({ step: 'invite', code: '' }); }
   if (!d.ok) { await here.begins(false); return !d.shut ? said(d) : spent ? { ok: false, line: G.used } : nothing(keys); }

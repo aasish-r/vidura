@@ -14,7 +14,11 @@ test('Kotlin fetches what the rules ask for, step by step, and every one of thes
 test('the leave goes to Google\'s two addresses and nowhere else: to no file, no log, no fact and no page', () => {
   const uses = kotlin.split('\n').filter((l) => /\btoken\b|accessToken/.test(l) && !/^\s*(\/\/|\*|\/\*)/.test(l)); assert.ok(uses.length > 4);
   for (const l of uses) assert.doesNotMatch(l, /Log\.|println|Inbox|putString|resolve|json\(/, l); assert.doesNotMatch(kotlin, /android\.util\.Log|getServerAuthCode|requestOfflineAccess/);
-  assert.deepEqual([...new Set(kotlin.match(/https:\/\/[^"\s]+/g))].sort(), ['https://gmail.googleapis.com/gmail/v1/users/me/', 'https://oauth2.googleapis.com/revoke', 'https://www.googleapis.com/auth/gmail.readonly']);
+  assert.deepEqual([...new Set(kotlin.match(/https:\/\/[^"\s]+/g))].sort(), ['https://gmail.googleapis.com/gmail/v1/users/me/', 'https://www.googleapis.com/auth/gmail.readonly']);
+  // Whose it is and that it is over is asked at one more address of Google's, in a file of its own, and in the body and never in the address.
+  const whose = readFileSync(new URL('../app/src/main/java/day/vidura/app/MailLeave.kt', import.meta.url), 'utf8'); assert.deepEqual(whose.match(/https?:\/\/[^"\s]+/g), ['https://oauth2.googleapis.com']); assert.doesNotMatch(whose, /\bLog\.|println|putString|Inbox/); assert.match(whose, /instanceFollowRedirects = false/); assert.doesNotMatch(whose, /\?(?:access_)?token=/);
+  // Before it is used, and before it is given back, Google has said that it belongs to the project for mail. Nothing takes a leave from Google's library past that.
+  assert.match(kotlin, /return when \(google\.whose\(t\)\)/); assert.match(kotlin, /google\.giveBack\(t\)/); assert.doesNotMatch(kotlin, /\/revoke|revokeAccess/); assert.equal(kotlin.match(/\.accessToken/g)!.length, 2, 'in `token` and in `stop`');
 });
 test('step by step as Kotlin goes: below Google\'s limit, with the waits of the rules, until its eight minutes are over, and the next reading brings the rest', async () => {
   const mails = Array.from({ length: 600 }, (_, i) => mail('hdfc', `Rs.${i + 1}.00 has been debited from account 1234 to SHOP SAMPLE on 17-12-26.`)), limit = playLimit('any 60 seconds', { refusals: true }), c = playClock(5_000); type Done = { facts: { id: string }[]; seen: string[]; end: string; why?: string }; const MOST = Number(/MOST = (\d+) \* 60_000L/.exec(kotlin)![1]) * 60_000; assert.ok(MOST < 9.5 * 60_000, 'Android ends such work after ten');
@@ -22,5 +26,5 @@ test('step by step as Kotlin goes: below Google\'s limit, with the waits of the 
   const one = await reads([]); assert.deepEqual([one.end, one.why], ['later', 'time']); assert.ok(one.facts.length > 350, `${one.facts.length}`); const two = await reads(one.seen); assert.equal(two.end, 'all'); assert.equal(new Set([...one.facts, ...two.facts].map((f) => f.id)).size, 600); assert.equal(one.facts.length + two.facts.length, 600); assert.equal(limit.refused, 0);
 });
 test('Kotlin does what the rules cannot: it tells the time, waits as long as they say, hands them Google\'s word for a no, and keeps what was read when Android ends the work', () => {
-  for (const x of [/mailStart\(.*elapsedRealtime\(\)/, /mailNext\(.*elapsedRealtime\(\)/, /delay\(wait\)/, /errorStream/, /CancellationException\) \{ runCatching \{ cut\(JSONObject\(js\.run\("mailStop\(\)"\)\)\) \}; throw e \}/]) assert.match(kotlin, x);
+  for (const x of [/mailStart\(.*elapsedRealtime\(\)/, /mailNext\(.*elapsedRealtime\(\)/, /delay\(wait\)/, /errorStream/, /CancellationException\) \{ runCatching \{ piece\(JSONObject\(js\.run\("mailStop\(\)"\)\)\) \}; throw e \}/]) assert.match(kotlin, x);
 });

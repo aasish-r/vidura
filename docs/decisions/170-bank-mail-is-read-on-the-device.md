@@ -2,7 +2,7 @@
 
 23 December 2026 · team P1 · [issue 78](https://github.com/aasish-r/vidura/issues/78) · the code is in `packages/money/src/{signed,posts,alert,gmail,gmail-pace,mail,mail-file,plain-words}.ts`, `packages/engine/src/bank-mail.ts`, `apps/web/src/mail.ts` and `apps/android/.../Mail.kt`
 
-**Switched on in the browser** on 27 December 2026, by the owner: `mail` in `apps/front/google.json` holds the client id. It begins only when a person taps *Connect* and says yes at Google. **Off in the phone app** (`app` is false), because the app's client at Google belongs to the project of the way in ([google.md](../google.md)). No real mailbox had been read when it was switched on.
+**Switched on in the browser** on 27 December 2026, by the owner: `mail` in `apps/front/google.json` holds the client id. It begins only when a person taps *Connect* and says yes at Google. **In the phone app** since 31 December ([247](247-the-app-signs-in-through-the-browser-and-reads-mail.md)): the way in left the app's client free for it. No real mailbox had been read when it was switched on.
 
 **Choice.** With `gmail.readonly`, and only where there is a client id (`apps/front/google.json`) and at the one address Google comes back to, `vidura.day`. The page learns both from its own head. At any other address of ours nothing is offered, and one line leads there. The rules are written once, in TypeScript, and say what to ask Gmail next. The page or Kotlin fetches it. On the phone the rules run in Android's background engine, without network and files. In a browser the whole page goes to Google and comes back to `/m`, the one address that may speak to Gmail; afterwards the app is loaded afresh.
 
@@ -12,7 +12,7 @@
 4. **What it writes:** one reading is one change. An account nobody has confirmed is asked about first. What a payment app tells never makes an entry; it is one more witness to the bank's.
 5. **What is kept:** the entry, the id of the mail and one sentence, in the records. On the device also the ids of the mails looked at.
 
-6. **How far back:** the first reading takes the last 90 days, so that nobody waits for it. The rest of a year is read only when somebody asks for it, on Money or under "What Vidura reads" ([issue 186](https://github.com/aasish-r/vidura/issues/186)). It goes in stretches of 90 days, the newest first. Each is filed as one change when it is read, so a break loses nothing, and the next time goes on from there. Of the past only payments count: a bill from last spring is no news. While more than 500 payments wait for an answer about their account, it stops. Afterwards one line on Money says from when to when, with "Take out"; what the person changed stays. The phone's app does not go back further than 90 days yet.
+6. **How far back:** the first reading takes the last 90 days, so that nobody waits for it. The rest of a year is read only when somebody asks for it, on Money or under "What Vidura reads" ([issue 186](https://github.com/aasish-r/vidura/issues/186)). It goes in stretches of 90 days, the newest first. Each is filed as one change when it is read, so a break loses nothing, and the next time goes on from there. Of the past only payments count: a bill from last spring is no news. While more than 500 payments wait for an answer about their account, it stops. Afterwards one line on Money says from when to when, with "Take out"; what the person changed stays. The phone's app does the same.
 
 7. **How fast** (31 December 2026): see "Read to the end" below.
 

@@ -82,6 +82,18 @@
             </intent-filter>
         </activity>
 
+        <!-- Google's answer to "Continue with Google", and nothing else (docs/decisions/247). -->
+        <activity android:name=".BackActivity" android:exported="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:launchMode="singleTask" android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density">
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="${host}" />
+                <data android:path="/ga" />
+            </intent-filter>
+        </activity>
+
         <activity android:name=".WhyActivity" android:exported="true" android:label="@string/why_title">
             <intent-filter><action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" /></intent-filter>
         </activity>

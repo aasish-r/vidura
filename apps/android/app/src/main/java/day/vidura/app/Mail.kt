@@ -12,6 +12,7 @@ import androidx.javascriptengine.JavaScriptSandbox
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.auth.GoogleAuthUtil
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.Scope
 import com.google.android.gms.tasks.Tasks
@@ -31,7 +32,6 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.net.URL
-import java.net.URLEncoder
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.HttpsURLConnection
@@ -43,19 +43,36 @@ import javax.net.ssl.HttpsURLConnection
 object Mail {
     private const val LEAVE = "https://www.googleapis.com/auth/gmail.readonly"
     private const val GMAIL = "https://gmail.googleapis.com/gmail/v1/users/me/"
-    private const val REVOKE = "https://oauth2.googleapis.com/revoke"
     private const val LARGEST = 600_000; private const val REFUSAL = 16_384
-    private const val AFTER = "mail.after"; private const val HAVE = "mail.have"; private const val READ = "mail.read"; private const val HARD = "mail.hard"
+    private const val AFTER = "mail.after"; private const val HAVE = "mail.have"; private const val READ = "mail.read"; private const val HARD = "mail.hard"; private const val LEFT = "mail.left"
     private const val IDS = 3000
     private const val SOON = 15 * 60_000L
+    /** Mails in one piece, as in a browser (`PIECE` in packages/money): about a minute, so that is the most that has to be read again when Android ends the app without a word. */
+    private const val PIECE = 50
+    /** The inbox is emptied by the time of each fact. The pieces come before the end of the same reading, whose time is a little earlier than `from`. */
+    private const val BEFORE = 100_000L
     /** Android ends work with no screen after ten minutes. A long mailbox takes several readings, and each goes on where the last one stopped. */
     private const val MOST = 8 * 60_000L
     private val one = Mutex()
+    private val google = MailLeave(BuildConfig.MAIL_PROJECT)
+    /** An invented mailbox for our own tests on an emulator, where no Google account is. Only the debug build looks at it, and only code of the app itself can set it. */
+    @Volatile internal var played: ((String) -> JSONObject)? = null
+    private fun played() = if (BuildConfig.DEBUG) played else null
 
     private fun ask(ctx: Context): AuthorizationResult = try { Tasks.await(Identity.getAuthorizationClient(ctx).authorize(AuthorizationRequest.builder().setRequestedScopes(listOf(Scope(LEAVE))).build()), 30, TimeUnit.SECONDS) } catch (e: ExecutionException) { throw e.cause ?: e }
 
-    /** yes, ask, or cannot: no Google on this phone, or an app that Google does not know. Asked only of somebody who wants mail read. */
-    fun leave(ctx: Context): String = try { if (ask(ctx).hasResolution()) "ask" else "yes" } catch (_: ApiException) { "cannot" } catch (_: Exception) { "ask" }
+    /** The leave, if there is one and it is one for mail. One of another project is thrown away, or Google's library would hand it out for an hour after the app was moved. */
+    private fun token(ctx: Context): String? {
+        if (played() != null) return "invented"
+        val t = ask(ctx).let { if (it.hasResolution()) null else it.accessToken } ?: return null
+        return when (google.whose(t)) { MailLeave.Whose.MAIL -> t; MailLeave.Whose.GONE -> { forget(ctx, t); null }; MailLeave.Whose.OTHER -> { forget(ctx, t); throw Unknown() } }
+    }
+    private fun forget(ctx: Context, t: String) { try { GoogleAuthUtil.clearToken(ctx, t) } catch (_: Exception) { /* it ends within the hour */ } }
+    /** Google does not know this app for mail: it stands in no project of ours, or in the one of the way in. */
+    private class Unknown : Exception()
+
+    /** yes, ask, or cannot: no Google on this phone, or an app that Google does not know for mail. Asked only of somebody who wants mail read. */
+    fun leave(ctx: Context): String = try { if (token(ctx) == null) "ask" else "yes" } catch (_: ApiException) { "cannot" } catch (_: Unknown) { "cannot" } catch (_: Exception) { "ask" }
 
     /** Google's own page. What the person says there is learned by asking once more, and not from the answer that comes back. */
     suspend fun show(activity: Activity, sheet: ActivityResultLauncher<IntentSenderRequest>, closed: CompletableDeferred<ActivityResult>) {
@@ -69,28 +86,41 @@ object Mail {
     suspend fun read(ctx: Context, now: Boolean): JSONObject? = one.withLock { withContext(Dispatchers.IO) {
         val kept = Kept.of(ctx); val from = System.currentTimeMillis()
         if (!now && from - kept.getLong(READ, 0) in 0 until SOON) return@withContext nothing(from, "all")
-        val got = try { ask(ctx) } catch (_: Exception) { return@withContext null }
-        val token = if (got.hasResolution()) null else got.accessToken
-        if (token == null) return@withContext nothing(from, "ended")
         if (!JavaScriptSandbox.isSupported()) return@withContext null
-        val have = kept.getStringSet(HAVE, null).orEmpty()
-        val since = JSONObject().put("have", JSONArray(have)).put("hard", JSONArray(kept.getStringSet(HARD, null).orEmpty())).apply { kept.getLong(AFTER, 0).let { if (it > 0) put("after", it) } }
+        // An app that Google does not know for mail is no end of the leave: nothing is said of it here, and the row says it (`leave`).
+        val token = try { token(ctx) } catch (e: Exception) { unfinished(ctx, e !is ApiException && e !is Unknown); return@withContext null }
+        if (token == null) { unfinished(ctx, false); return@withContext nothing(from, "ended") }
+        unfinished(ctx, true)
+        var have: List<String> = kept.getStringSet(HAVE, null).orEmpty().toList()
+        val since = JSONObject().put("have", JSONArray(have)).put("hard", JSONArray(kept.getStringSet(HARD, null).orEmpty())).put("piece", PIECE).apply { kept.getLong(AFTER, 0).let { if (it > 0) put("after", it) } }
         fun keep(body: JSONObject) = kept.edit().apply {
-            // One that ran out of time goes on as soon as somebody looks again.
-            putLong(READ, if (body.optString("why") == "time") 0 else from); putStringSet(HAVE, (body.getJSONArray("seen").strings() + have).take(IDS).toSet()); putStringSet(HARD, body.optJSONArray("failed")?.strings().orEmpty().toSet())
+            // One that did not come to its end goes on as soon as somebody looks again, and by itself when there is a line (`Follow.goOn`).
+            val left = body.getString("end") == "later" && body.optString("why") != "some"
+            have = (body.getJSONArray("seen").strings() + have).take(IDS); putBoolean(LEFT, left); putLong(READ, if (left) 0 else from); putStringSet(HAVE, have.toSet()); putStringSet(HARD, body.optJSONArray("failed")?.strings().orEmpty().toSet())
             // A day over: a mail may be on its way for hours.
             if (body.getString("end") == "all") putLong(AFTER, from / 1000 - 86_400)
         }.commit()
-        // Android takes the work away in the middle: nobody waits for the answer any more, so what was read goes to the inbox by itself.
-        fun cut(left: JSONObject) { if (left.getJSONArray("seen").length() > 0) { Inbox.add(ctx, Inbox.fact("mail", "read", left.put("from", from), "mail:$from", from)); keep(left) } }
-        val body = steps(ctx, since, token, ::cut).put("from", from)
+        // A piece, or what was read when Android took the work away: it goes to the inbox by itself, each beside the others, and is remembered as read only once it lies there.
+        var n = 0
+        fun piece(left: JSONObject) { if (left.getJSONArray("seen").length() > 0) { Inbox.add(ctx, Inbox.fact("mail", "read", left.put("from", from), "mail:$from.${n++}", from - BEFORE + n)); keep(left) } }
+        val body = steps(ctx, since, token, ::piece).put("from", from)
         keep(body)
         body
     } }
+    /** Is there more to read, or was there no line? Then the phone goes on by itself. */
+    fun unfinished(ctx: Context): Boolean = Kept.of(ctx).getBoolean(LEFT, false)
+    private fun unfinished(ctx: Context, yes: Boolean) { Kept.of(ctx).edit().putBoolean(LEFT, yes).commit() }
+
+    /** A stretch of the past year, asked for by the page, which knows how far back it came and files it (issue 186). Nothing of it is remembered here. */
+    suspend fun past(ctx: Context, since: JSONObject): JSONObject? = one.withLock { withContext(Dispatchers.IO) {
+        if (!JavaScriptSandbox.isSupported()) return@withContext null
+        val from = System.currentTimeMillis(); val token = try { token(ctx) } catch (_: Exception) { return@withContext null } ?: return@withContext null
+        steps(ctx, since, token) {}.put("from", from)
+    } }
     private fun nothing(from: Long, end: String) = JSONObject().put("from", from).put("facts", JSONArray()).put("seen", JSONArray()).put("opened", 0).put("others", 0).put("end", end)
 
-    /** The rules say what to ask next and when, and get the answers, until they are done or the time is over. `cut`: what was read when the work was taken away. */
-    private suspend fun steps(ctx: Context, since: JSONObject, token: String, cut: (JSONObject) -> Unit): JSONObject {
+    /** The rules say what to ask next and when, and get the answers, until they are done or the time is over. `piece`: what was read since the last one, also when the work is taken away. */
+    private suspend fun steps(ctx: Context, since: JSONObject, token: String, piece: (JSONObject) -> Unit): JSONObject {
         val until = SystemClock.elapsedRealtime() + MOST
         val script = ctx.assets.open("mail.js").use { String(it.readBytes()) }
         JavaScriptSandbox.createConnectedInstanceAsync(ctx).get(30, TimeUnit.SECONDS).use { box ->
@@ -101,6 +131,7 @@ object Mail {
                 try {
                     var step = JSONObject(js.run("mailStart(${JSONObject.quote(since.toString())}, ${SystemClock.elapsedRealtime()})"))
                     while (!step.has("done")) {
+                        step.optJSONObject("piece")?.let(piece)
                         // How long to wait is part of the rules: Google counts what is asked in a minute.
                         val wait = step.optLong("wait"); if (SystemClock.elapsedRealtime() + wait > until) return JSONObject(js.run("mailStop()")); if (wait > 0) delay(wait)
                         val paths = step.getJSONArray("ask").strings()
@@ -108,7 +139,7 @@ object Mail {
                         step = JSONObject(js.run("mailNext(${JSONObject.quote(JSONArray(answers).toString())}, ${SystemClock.elapsedRealtime()})"))
                     }
                     return step.getJSONObject("done")
-                } catch (e: CancellationException) { runCatching { cut(JSONObject(js.run("mailStop()"))) }; throw e }
+                } catch (e: CancellationException) { runCatching { piece(JSONObject(js.run("mailStop()"))) }; throw e }
             }
         }
     }
@@ -119,6 +150,7 @@ object Mail {
 
     private fun get(path: String, token: String): JSONObject {
         if (!allowed(path)) return answer(400)
+        played()?.let { return it(path) }
         val c = URL(GMAIL + path).openConnection() as HttpsURLConnection
         return try {
             c.connectTimeout = 20_000; c.readTimeout = 30_000; c.instanceFollowRedirects = false; c.useCaches = false; c.setRequestProperty("Authorization", "Bearer $token")
@@ -133,15 +165,10 @@ object Mail {
     private fun InputStream.upTo(most: Int): ByteArray { val out = ByteArrayOutputStream(); val b = ByteArray(16_384); while (out.size() <= most) { val n = read(b); if (n < 0) break; out.write(b, 0, n) }; return out.toByteArray() }
     private fun answer(status: Int) = JSONObject().put("status", status)
 
-    /** The person stopped it. Google takes the leave back, and what was kept about the mailbox goes. false: Google did not say so. */
-    suspend fun stop(ctx: Context): Boolean = one.withLock { withContext(Dispatchers.IO) {
-        Kept.of(ctx).edit().remove(AFTER).remove(HAVE).remove(HARD).remove(READ).commit()
-        val token = try { ask(ctx).let { if (it.hasResolution()) null else it.accessToken } } catch (_: Exception) { return@withContext false } ?: return@withContext true
-        val c = URL(REVOKE).openConnection() as HttpsURLConnection
-        try {
-            c.requestMethod = "POST"; c.doOutput = true; c.connectTimeout = 20_000; c.readTimeout = 30_000; c.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
-            c.outputStream.use { it.write("token=${URLEncoder.encode(token, "UTF-8")}".toByteArray()) }
-            c.responseCode == 200
-        } catch (_: Exception) { false } finally { c.disconnect() }
+    /** The person stopped it. Google takes the leave back, and what was kept about the mailbox goes. false: Google did not say so. null: Google does not know this app for mail, so there was none to take back. */
+    suspend fun stop(ctx: Context): Boolean? = one.withLock { withContext(Dispatchers.IO) {
+        Kept.of(ctx).edit().remove(AFTER).remove(HAVE).remove(HARD).remove(READ).remove(LEFT).commit()
+        try { val t = ask(ctx).let { if (it.hasResolution()) null else it.accessToken } ?: return@withContext true; google.giveBack(t).also { forget(ctx, t) } }
+        catch (_: ApiException) { null } catch (_: Exception) { false }
     } }
 }

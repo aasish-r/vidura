@@ -80,10 +80,12 @@ export function files(s: Site): Record<string, string> {
     [NEWEST_AT.slice(1)]: JSON.stringify({ number: s.android.app?.number ?? 0 }),
     _headers: [rule('/*', HEADERS), rule('/.well-known/*', { 'Content-Type': 'application/json' }), rule(NEWEST_AT, { 'Access-Control-Allow-Origin': 'https://localhost', 'Cache-Control': 'no-cache' }),
       ...(s.android.app ? [rule(APP_AT, { 'Content-Type': 'application/vnd.android.package-archive', 'Content-Disposition': 'attachment; filename="vidura.apk"', 'Cache-Control': 'no-cache' })] : []), rule('/assets/*', { 'Cache-Control': 'public, max-age=31536000, immutable' }),
+      // Google's answer for the phone's app, if the phone opens it in a browser all the same: the page there may do nothing that it may not do elsewhere, and nobody keeps a copy of it.
+      ...(s.way ? ['/ga\n  Cache-Control: no-store\n'] : []),
       // Pages joins a header that two rules give, and a browser then keeps to both. So the first is taken off here (`!`). If that ever fails the stricter one stands, and nothing is read at Google.
       ...([[s.calendar, '/calendar', AT_CALENDAR], [s.way, '/g', AT_WAY], [s.mail, '/m', AT_MAIL]] as const).flatMap(([on, at, policy]) => (on ? [`${at}\n  ! Content-Security-Policy\n  Content-Security-Policy: ${policy}\n  Cache-Control: no-store\n`] : []))].join('\n'),
     // They have paths of their own so that the phone app can answer to them. What follows the # never reaches a server.
-    _redirects: [...PLACES, ...(s.calendar ? ['/calendar'] : []), ...(s.way ? ['/g'] : []), ...(s.mail ? ['/m'] : [])].map((p) => `${p} / 200\n`).join(''),
+    _redirects: [...PLACES, ...(s.calendar ? ['/calendar'] : []), ...(s.way ? ['/g', '/ga'] : []), ...(s.mail ? ['/m'] : [])].map((p) => `${p} / 200\n`).join(''),
     // Only these addresses run code and count as requests. Files are free.
     '_routes.json': JSON.stringify({ version: 1, include: ['/v1/*'], exclude: [] }),
   };

@@ -3,17 +3,21 @@
 // The leave is in no record, in no storage and in no message to our server. It stays in this file for as long as one reading takes.
 import { signal } from '@preact/signals';
 import type { Command, Done, Engine } from '@vidura/engine';
+import type { Pace, ReadBox } from '@vidura/money/gmail';
 type MailBody = NonNullable<Extract<Command, { do: 'mail' }>['read']>;
 import { arrived } from './arrival.ts';
 import { M } from './mail-copy.ts';
 import { mailClient as client } from './google-on.ts';
 import { came } from './mail-said.ts';
-import { go } from './router.ts';
+import { go, place } from './router.ts';
+import { hearing } from './say/draft.ts';
 
 /** What is going on, for the row of "What Vidura reads". */
 export const reading = signal(false);
+/** How many mails were looked at, and how many there are once that is known. */
+export const far = signal<{ read: number; of?: number } | undefined>(undefined);
 
-const ASKED = 'mail-asked', CAME = 'mail-came', OLD = 600_000;
+const ASKED = 'mail-asked', CAME = 'mail-came', OLD = 600_000, MINUTE = 60_000, STILL = 20_000;
 type How = 'read' | 'year' | 'stop';
 interface Asked { how: How; state: string; at: number }
 const fresh = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
@@ -37,7 +41,15 @@ async function answer(): Promise<{ how: How; leave?: string; line?: string } | u
 }
 
 /** The end of it: what came of it is said by an app that was loaded afresh and can no longer speak to Google. */
-function afresh(x: NonNullable<typeof came.value>): void { try { sessionStorage.setItem(CAME, JSON.stringify(x)); } catch { /* then it is not said */ } history.replaceState(null, '', '/#/reads'); location.reload(); }
+function afresh(x: NonNullable<typeof came.value>): void { try { sessionStorage.setItem(CAME, JSON.stringify(x)); } catch { /* then it is not said */ } history.replaceState(null, '', `/${location.hash.startsWith('#/') ? location.hash : '#/reads'}`); location.reload(); }
+/** While it reads, somebody may be on any other page of ours. The page has to be loaded afresh at the end, because only that takes away its right to speak to Google; the leave itself is forgotten before. So that waits for a moment in which
+ *  nobody loses anything: they look at the mail again, or they put the app away or touch nothing for a while, and write and say nothing. Not beyond `end`: the wider right has its limit. They come back to the place where they were. */
+async function quiet(end: number, touched: () => number): Promise<void> {
+  const writes = () => { const at = document.activeElement; return hearing.value || (at instanceof HTMLElement && (at.isContentEditable || ((at instanceof HTMLInputElement || at instanceof HTMLTextAreaElement) && !!at.value))); };
+  while (Date.now() < end && (writes() || (place.value.to !== 'reads' && !document.hidden && Date.now() - touched() < STILL))) await new Promise((go) => { setTimeout(go, 500); });
+}
+/** When somebody last touched this page. */
+function touches(): () => number { let at = Date.now(); const now = () => { at = Date.now(); }; for (const x of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'scroll']) addEventListener(x, now, { capture: true, passive: true }); return () => at; }
 export function after(): void {
   try { const s = sessionStorage.getItem(CAME); if (!s) return; sessionStorage.removeItem(CAME); const m = JSON.parse(s) as Record<string, unknown>; if (typeof m.line === 'string') came.value = { line: m.line, ...(typeof m.change === 'string' ? { change: m.change } : {}), ...(m.revoke ? { revoke: true as const } : {}) }; } catch { /* nothing to say */ }
 }
@@ -50,34 +62,45 @@ export async function turnedAway(first: Promise<unknown>): Promise<void> {
 /** Back from Google with the leave. `engine`: the records, once they are open. */
 export async function fromGoogle(engine: Promise<Engine>): Promise<void> {
   const a = back; back = undefined; if (!a?.leave) return; go({ to: 'reads' }, { replace: true }); let leave: string | undefined = a.leave; delete a.leave;
-  // Whatever becomes of it, this page does not keep its wider right.
-  const late = setTimeout(() => { leave = undefined; afresh({ line: M.late }); }, 900_000);
+  // Whatever becomes of it, this page does not keep its wider right. A minute before that the reading ends by itself, and says how far it came.
+  const began = Date.now(), until = began + 14 * MINUTE, touched = touches();
+  const late = setTimeout(() => { leave = undefined; afresh({ line: M.late }); }, 15 * MINUTE);
   try {
     if (a.how === 'stop') { const gone = await giveBack(leave); leave = undefined; afresh({ line: gone ? M.gaveBack : M.notBack, ...(gone ? {} : { revoke: true }) }); return; }
-    reading.value = true; const d = await (a.how === 'year' ? readYear : read)(await engine, () => leave); leave = undefined; afresh({ line: d.line ?? M.failed, ...(d.change ? { change: d.change } : {}) });
+    reading.value = true; const e = await engine, d = await alone(() => (a.how === 'year' ? readYear : read)(e, () => leave, until)); leave = undefined; clearTimeout(late); await quiet(began + 15 * MINUTE, touched); afresh({ line: d.line ?? M.failed, ...(d.change ? { change: d.change } : {}) });
   } catch { leave = undefined; afresh({ line: M.failed }); } finally { clearTimeout(late); }
 }
 type Leave = () => string | undefined;
-/** One question to the mailbox, and all that comes of it. An hour is all that this leave lasts, so its end says nothing about whether the person still wants this. */
-async function ask(since: NonNullable<Done['since']>, leave: Leave): Promise<MailBody | undefined> {
-  const { GMAIL, gmailReader, readBox } = await import('@vidura/money/gmail'), from = Date.now();
+type Since = NonNullable<Done['since']>;
+/** One window at a time: two would ask for the same mails and use up what Google allows for both. */
+async function alone(work: () => Promise<Done>): Promise<Done> { const locks = navigator.locks as LockManager | undefined; return locks ? locks.request('mail', { ifAvailable: true }, (mine) => (mine ? work() : { ok: true, line: M.elsewhere })) : work(); }
+/** One question to the mailbox, and all that comes of it. `file` keeps a piece as soon as it is read, so a page that is closed loses a minute at most. */
+async function ask(since: Since, leave: Leave, o: { until: number; from: number; pace: Pace; file: (got: MailBody) => Promise<Done>; far: (read: number, of?: number) => void }): Promise<Done | undefined> {
+  const { GMAIL, gmailReader, LARGEST, PIECE, readBox } = await import('@vidura/money/gmail');
   const get = async (path: string) => {
     const t = leave(); if (!t) return { status: 0 };
-    try { const r = await fetch(GMAIL + path, { ...plain, headers: { authorization: `Bearer ${t}` }, signal: AbortSignal.timeout(30_000) }); return { status: r.status, ...(r.ok ? { body: await r.json() as unknown } : {}) }; } catch { return { status: 0 }; }
+    try {
+      const r = await fetch(GMAIL + path, { ...plain, headers: { authorization: `Bearer ${t}` }, signal: AbortSignal.timeout(30_000) }), text = await r.text(); if (r.ok && text.length > LARGEST) return { status: 413 };
+      // Of a no only Google's one word for it is looked at (gmail-pace.ts). One without a body we can read is a no all the same.
+      let body: unknown; try { body = JSON.parse(text) as unknown; } catch { if (r.ok) return { status: 0 }; } return { status: r.status, body };
+    } catch { return { status: 0 }; }
   };
-  const got = await readBox(gmailReader(since), get, (ms) => new Promise((go) => { setTimeout(go, ms); }), () => leave() !== undefined);
-  return got && { ...got, end: got.end === 'ended' ? 'later' : got.end, from };
+  // An hour is all that this leave lasts, so its end says nothing about whether the person still wants this.
+  const kept = (got: ReadBox) => o.file({ ...got, end: got.end === 'ended' ? 'later' : got.end, from: o.from });
+  const got = await readBox(gmailReader({ ...since, most: Infinity, piece: PIECE, pace: o.pace }), get, (ms) => new Promise((go) => { setTimeout(go, ms); }), () => leave() !== undefined, { now: Date.now, until: o.until, piece: async (x) => (await kept(x)).ok, far: o.far });
+  return got && kept(got);
 }
-async function read(e: Engine, leave: Leave): Promise<Done> {
-  const on = await e.run({ do: 'connect', source: 'mail', on: true }); if (!on.ok) return on;
-  const { since } = await e.run({ do: 'mail' }), got = await ask(since ?? { have: [] }, leave); return got ? e.run({ do: 'mail', read: got }) : { ok: false };
+async function read(e: Engine, leave: Leave, until: number): Promise<Done> {
+  const on = await e.run({ do: 'connect', source: 'mail', on: true }); if (!on.ok) return on; const { pace } = await import('@vidura/money/gmail');
+  const { since } = await e.run({ do: 'mail' }); return await ask(since ?? { have: [] }, leave, { until, from: Date.now(), pace: pace(), file: (got) => e.run({ do: 'mail', read: got }), far: (read, of) => { far.value = { read, ...(of === undefined ? {} : { of }) }; } }) ?? { ok: false };
 }
-/** The year before, stretch by stretch, the newest first (#186). Each is filed when it is read, so whatever ends this leaves what was read until then, and the next time goes on from there. */
-async function readYear(e: Engine, leave: Leave): Promise<Done> {
-  let d: Done = { ok: false }; do {
-    const { since } = await e.run({ do: 'mail', older: true }); if (!since) return d; const got = await ask(since, leave); if (!got) return d;
-    d = await e.run({ do: 'mail', read: { ...got, back: since.after! } });
-  } while (d.more && leave()); return d;
+/** The year before, stretch by stretch, the newest first (#186). Whatever ends this leaves what was read until then, and the next time goes on from there. How many there are in all of it is not known before the last stretch, so only what was read is said. */
+async function readYear(e: Engine, leave: Leave, until: number): Promise<Done> {
+  const { pace } = await import('@vidura/money/gmail'), one = pace(), from = Date.now(); let d: Done = { ok: false }, before = 0, now = 0; do {
+    const { since } = await e.run({ do: 'mail', older: true }); if (!since) return d;
+    // A piece that says that enough waits for an answer ends it here: `more` is missing then.
+    const got = await ask(since, leave, { until, from, pace: one, file: async (x) => { d = await e.run({ do: 'mail', read: { ...x, back: since.after! } }); return x.more && !d.more ? { ...d, ok: false } : d; }, far: (read) => { now = read; far.value = { read: before + read }; } }); if (!got) return d; before += now; now = 0;
+  } while (d.more && leave()); return d;      // a stretch that is begun when the time is over ends at once, and says that there is more
 }
 /** Google answers this without a word that a page may read. So it is asked for something afterwards, and only a no to that says that the leave is gone. */
 async function giveBack(leave: string): Promise<boolean> {

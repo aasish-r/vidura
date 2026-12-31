@@ -1,4 +1,5 @@
 // One person, several browsers, and a server that is ours in every line: from the invite to a lost phone. Each door is a device of its own.
+import { mayGo, mayGoAlready } from './may-go.ts';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -41,8 +42,7 @@ const says = (page: Page, words: string | RegExp) => page.locator('main').getByT
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name });
 /** An answer, or the question back. Only the AI reads what is said (#192), so whoever is asked for a yes gives it, but for the tests that ask what happens before one. */
 const tell = async (page: Page, words: string) => { await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(words); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice, .gutter-card .voice').first()).toBeVisible(); };
-/** The first sentence on a device asks whether an AI may read it, and that question comes only when the invite has been taken, which is some seconds on a busy machine. An Undo says that it was read. Once it has had its yes, nobody waits for it any more. Ten seconds were too few under load: the yes was passed over, the sentence stayed unread, and it looked as if a second device had got no tasks (31 December). */
-const allowed = new WeakSet<Page>(), say = async (page: Page, words: string) => { await tell(page, words); if (allowed.has(page)) return; const yes = page.locator('.may-go').getByRole('button', { name: 'Yes, you may' }); await yes.or(page.locator('main').getByRole('button', { name: 'Undo' })).first().waitFor({ timeout: 45_000 }).catch(() => {}); if (await yes.isVisible()) { allowed.add(page); await yes.click(); await expect(yes).toBeHidden(SLOW); } };
+const say = async (page: Page, words: string) => { await tell(page, words); await mayGo(page, SLOW); };
 const goes = (page: Page, hash: string) => page.evaluate((h) => { location.hash = h; }, hash);
 const copied = (page: Page) => expect(page.locator('.title p')).toHaveText(/^Last locked copy: /, SLOW);
 /** Is it among the tasks? */
@@ -232,7 +232,7 @@ test('two tabs of one browser: the vault goes with the records to the tab in fro
   const page = await withFinger(context); await begun(page); await lockIt(page); await comeIn(page, TWO); const tab = await context.newPage(); await tab.goto(at(TWO)); await say(tab, 'Remind me to wash the car'); await goes(tab, '#/devices'); await copied(tab); await expect(tab.locator('.list-row')).toHaveCount(3);
   const one = await context.newPage(); await one.goto(at(ONE)); await hasTask(one, 'Wash the car'); await expect(one.getByText('Wash the car', { exact: true })).toHaveCount(1);
 });
-const sayYes = async (page: Page) => { await goes(page, '#/leaves'); await button(page, 'Yes, my words may go').click(); await expect(button(page, 'Stop sending my words')).toBeVisible(); allowed.add(page); };
+const sayYes = async (page: Page) => { await goes(page, '#/leaves'); await button(page, 'Yes, my words may go').click(); await expect(button(page, 'Stop sending my words')).toBeVisible(); mayGoAlready(page); };
 const HARD = 'zephyr quilt marmalade ponder', heard = () => world<string[]>('heard');
 test('a sentence that the device cannot read goes to the model only after a yes, and nothing with it says who asks', async ({ context }) => {
   const page = await context.newPage(); await begun(page, tell); await tell(page, HARD); await expect(says(page, 'I wrote that down under Notes. I do not understand it without help.')).toBeVisible(); await page.waitForTimeout(1500); expect(await heard()).toEqual([]);
@@ -351,7 +351,7 @@ test('a page that may ring: asked under the answer, it rings once at once, and t
     const it = { pushManager }; navigator.serviceWorker.getRegistration = async () => it as never; Object.defineProperty(navigator.serviceWorker, 'ready', { get: async () => it });
   });
   const page = await context.newPage(); await begun(page); await goes(page, '#/'); await say(page, 'Remind me to call the bank tomorrow at 6 pm'); const ask = page.locator('.offer', { hasText: 'I need this browser’s leave' }).or(page.locator('.offer', { hasText: "I need this browser's leave" })); await expect(ask).toBeVisible(SLOW); await expect(ask).toContainText('never the words');
-  await expect(page.locator('main')).not.toContainText('cannot ring'); await button(page, 'Allow').click(); await expect(says(page, /I have just rung once/)).toBeVisible(SLOW);
+  await expect(page.locator('main')).not.toContainText('cannot ring'); await button(page, 'Allow').click(); await expect(says(page, /I am ringing once now/)).toBeVisible(SLOW);
   await expect.poll(() => world<{ to: string; long: number; how: string }[]>('pushed'), SLOW).toEqual([{ to: 'https://fcm.googleapis.com/fcm/send/world', long: 1127, how: 'aes128gcm' }]); await onlyLocked('call the bank', 'A reminder');
 });
 

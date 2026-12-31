@@ -34,7 +34,7 @@ test('ID_KEY: put back from its copy, it finds every vault again as it was', asy
 });
 
 test('TICKET_KEY: a ticket from before is refused, and one from after is good', async () => {
-  const day = today(Date.now()), before = await makeTicket(E.TICKET_KEY, day, 'read'), next = 'a second ticket key that only this test uses';
+  const day = today(Date.now()), before = await makeTicket(E.TICKET_KEY, day, 'read', new Uint8Array(60)), next = 'a second ticket key that only this test uses';
   expect(await readTicket(next, before)).toBeNull();
-  expect((await readTicket(next, await makeTicket(next, day, 'read')))!.kind).toBe('read');
+  expect((await readTicket(next, await makeTicket(next, day, 'read', new Uint8Array(60))))!.kind).toBe('read');
 });

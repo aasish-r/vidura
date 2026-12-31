@@ -56,10 +56,12 @@ object Bell {
         // The next alarm first. Should showing one fail, the ones after it still come.
         arm(ctx, rings, now)
         val due = rings.due(now)
-        if (due.isEmpty() || !notes(ctx).areNotificationsEnabled()) return
+        if (due.isEmpty()) return
+        if (!notes(ctx).areNotificationsEnabled()) { Notes.add(ctx) { shut(now, due) }; return }
         channels(ctx)
         for (r in due) notes(ctx).notify(r.key, TAG_ID, notification(ctx, r))
         write(ctx, rings.shown(due))
+        Notes.add(ctx) { rang(now, due) }
     }
 
     /** For `Places`, which has to know what still waits. */
@@ -73,6 +75,7 @@ object Bell {
         channels(ctx)
         for (r in due) notes(ctx).notify(r.key, TAG_ID, notification(ctx, r, now))
         write(ctx, rings.shown(due).also { arm(ctx, it, now) })
+        Notes.add(ctx) { rang(now, due) }
     }
 
     /** A button was pressed. The answer goes to the inbox first; if that fails the ring stays where it is, to be pressed again. */
@@ -85,6 +88,7 @@ object Bell {
         write(ctx, rings)
         notes(ctx).cancel(key, TAG_ID)
         arm(ctx, rings, System.currentTimeMillis())
+        if (about != null) Notes.add(ctx) { with(System.currentTimeMillis(), "answered", about, if (closes) "later" else "done") }
     }
 
     /** The core has these answers on disk. */
@@ -138,9 +142,11 @@ object Bell {
 /** An alarm went off, a button was pressed, the phone started or the app was updated. Alarms do not live through the last two. */
 class RingReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
+        val woken = System.currentTimeMillis()
         if (intent.action == Bell.PRESS) Bell.answer(ctx, intent.getStringExtra("entry") ?: return, intent.getStringExtra("key") ?: return, intent.getStringExtra("button") ?: return, intent.getBooleanExtra("closes", false))
         else Bell.ring(ctx)
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) runCatching { Focus.wake(ctx) }
+        if (intent.action == Intent.ACTION_LOCKED_BOOT_COMPLETED || intent.action == Intent.ACTION_BOOT_COMPLETED) Notes.add(ctx) { with(woken, "started") }
         // The hours are set. What a place has to say comes after them, and cannot hold them up. Before the first unlock it has nothing to say.
         runCatching { waitFor(Places.wake(ctx, anew = intent.action != Bell.PRESS && intent.action != Bell.RING, restarted = intent.action == Intent.ACTION_BOOT_COMPLETED)) }
     }

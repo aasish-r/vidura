@@ -7,6 +7,7 @@ import { COPY } from './copy.ts';
 import { type Came, type Folder, type How, withGoogle } from './google-flow.ts';
 import { b64 } from './google-key.ts';
 import { ASKED, CAME, way } from './google-on.ts';
+import { linkWaits, waited } from './groups.ts';
 import { begins, begun, inviteCode, inviteDone } from './invited.ts';
 import { cameBack, comes, shell, step } from './lock.ts';
 import { phone } from './phone.ts';
@@ -15,7 +16,8 @@ const LEAVE = 'https://www.googleapis.com/auth/drive.appdata', DRIVE = 'https://
 interface Asked { how: How; state: string; at: number; from: string }
 
 /** Off to Google. */
-export function toGoogle(how: How): void {
+export async function toGoogle(how: How): Promise<void> {
+  await linkWaits();
   if (shell) { void overSheet({ how, state: '', at: 0, from: location.hash }); return; }
   const state = b64(crypto.getRandomValues(new Uint8Array(32)));
   sessionStorage.setItem(ASKED, JSON.stringify({ how, state, at: Date.now(), from: location.hash } satisfies Asked));      // without it no answer would be believed, so where nothing can be kept nobody is sent away
@@ -76,8 +78,8 @@ async function overSheet(asked: Asked): Promise<void> {
 }
 async function through(asked: Asked, f: Folder, engine: Promise<unknown>): Promise<void> {
   // Whatever becomes of it, this page keeps neither its wider right nor the leave.
-  const to = asked.how.how === 'go' ? '' : asked.how.how === 'out' ? '#/devices' : asked.from, end = (x: Came) => { clearTimeout(late); afresh(x, to, asked.how); }, late = setTimeout(() => { end({ ok: false, line: G.late }); }, LONGEST);
+  const to = asked.how.how === 'go' ? '' : asked.how.how === 'out' ? '#/devices' : asked.from, end = async (x: Came) => { clearTimeout(late); afresh(x, x.ok && asked.how.how === 'go' && await waited() ? '#/join' : to, asked.how); }, late = setTimeout(() => { void end({ ok: false, line: G.late }); }, LONGEST);
   try {
-    await engine; end(await withGoogle(f, asked.how, step, { code: inviteCode, done: inviteDone, begins, begun }));
-  } catch { end({ ok: false, line: COPY.keys.failed }); }
+    await engine; await end(await withGoogle(f, asked.how, step, { code: inviteCode, done: inviteDone, begins, begun }));
+  } catch { await end({ ok: false, line: COPY.keys.failed }); }
 }

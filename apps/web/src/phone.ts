@@ -6,7 +6,7 @@ import type { Agenda, Fact, Leave, Opened, Phone, Reached, SourceName, SourceSta
 import type { Computer } from '@vidura/phone/computer';
 import { phoneHere } from '@vidura/phone/here';
 import { join, type Reader, reader } from '@vidura/phone/join';
-import { demoAt } from './keep.ts';
+import { demoAt, keep, readAll } from './keep.ts';
 import { doorIn, placeIn } from './opened.ts';
 import { came } from './mail-said.ts';
 import { speaksOften } from './say/spoken.ts';
@@ -18,7 +18,7 @@ declare const __HOSTS__: string[];
 /** How it stands with the records, for a page that rings by itself. One that another tab has taken over from says nothing any more, and a tablet may be marked elsewhere while this one is out of touch. */
 let now: Pick<Status, 'sync' | 'trouble'> | undefined;
 /** Passkeys belong to Vidura's address. In the shell the page's own is `localhost`, so there it is the one the app was built for. */
-const device: Promise<Phone> = phoneHere('Capacitor' in globalThis ? __HOSTS__[0] : location.hostname, typeof __HOSTS__ === 'undefined' ? [] : __HOSTS__, (medicine) => !!now && !now.trouble && (!medicine || now.sync === 'synced'));      // no build made this page: a test on Node
+const device: Promise<Phone> = phoneHere('Capacitor' in globalThis ? __HOSTS__[0] : location.hostname, typeof __HOSTS__ === 'undefined' ? [] : __HOSTS__, (medicine) => !!now && !now.trouble && (!medicine || now.sync === 'synced'), (id) => { const at = Math.floor(Date.now() / 60_000); void keep(`rang:${String(at).padStart(9, '0')}:${crypto.randomUUID()}`, { at, is: 'rang', id }); });      // no build made this page: a test on Node
 /** The extension that counts time on websites (issue 189). A page has a way to it only where the browser has one that lets our address speak to it, and nothing of it is fetched anywhere else. */
 const counter: Promise<Computer | undefined> = demoAt === null && !shell && typeof (globalThis as { chrome?: { runtime?: { sendMessage?: unknown } } }).chrome?.runtime?.sendMessage === 'function'
   ? Promise.all([device, import('@vidura/phone/computer'), import('./whose.ts')]).then(([p, c, w]) => c.withComputer(p, w.whose), () => undefined) : Promise.resolve(undefined);
@@ -53,6 +53,8 @@ const hush = (ring: Leave) => { may = ring; tell(ring); silent.value = shell ? (
 export const tried = signal<'sent' | 'came' | 'lost' | undefined>(undefined);
 const TRIES = 75_000;
 /** The phone's own page where notifications are switched on again. */
+/** What this phone or this browser noted of its rings while the app was closed. Only for whoever asks what went wrong; the engine looks at each line before it believes it. */
+export const notes = async (): Promise<unknown[]> => (demoAt !== null ? [] : shell ? await (await phone).reminders.notes?.().catch(() => []) ?? [] : readAll('rang:'));
 export const letItRing = async () => (await phone).settings('reminders');
 async function mayRing(p: Phone, a: Agenda) {
   const first = a.entries.find((x) => x.about && !x.after), ring = first && hush((await p.reminders.leave()).ring);
@@ -151,10 +153,12 @@ export async function joinPhone(engine: Promise<Engine>, offer: (words: string) 
       const taken = rest.length ? await e.take(rest, bytes) : [], picture = rest.findLast((f) => f.source === 'share' && f.kind === 'file' && f.body.type.startsWith('image/') && taken.includes(f.id)); if (picture) show?.(`in:${picture.id}:note`);   // they shared it a moment ago, so they see where it went (inbox.ts names it)
       return [...offered, ...taken];   // the engine may still be opening. An app that is closed in that time would put the same words in the bar twice
     },
+    // In a browser the engine notes it itself, when the hours lie at the server.
+    ...(shell ? { handed: () => { void e.run({ do: 'handed' }).catch(() => { /* it is only a note */ }); } } : {}),
     ...(e.news ? { news: (draw: Parameters<NonNullable<Engine['news']>>[0]) => e.news!(draw) } : {}),
     agenda: (draw) => e.agenda((a) => { draw(a); tell(may); void mayRing(p, a); }),   // said again each time: the engine may be a new one
   });
-  const read = reader(p, (facts) => e.take(facts, none), (states) => { sources.value = states; }, (gone) => { void import('./mail-copy.ts').then(({ M }) => { came.value = gone ? { line: M.gaveBack } : { line: M.notBack, revoke: true }; }); });
+  const read = reader(p, (facts) => e.take(facts, none), (states) => { sources.value = states; if (states.mail === 'failed') void e.run({ do: 'mailFailed' }).catch(() => { /* it is only a note */ }); }, (gone) => { void import('./mail-copy.ts').then(({ M }) => { came.value = gone ? { line: M.gaveBack } : { line: M.notBack, revoke: true }; }); });
   desk = read;
   void counter.then(async (c) => { if (!c || !await c.there()) return; counts.value = true; const tell = () => { void c.tell((ids) => e.once('sites', { ids })).catch(() => { /* its window goes by our first guess */ }); }; tell(); document.addEventListener('visibilitychange', () => { if (document.hidden) tell(); }); }).catch(() => {});
   e.watch('reads', {}, ({ rows }) => { void read.list(rows.filter((r) => r.on).flatMap((r) => READS[r.source])); });

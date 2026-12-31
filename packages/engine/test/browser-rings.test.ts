@@ -57,7 +57,7 @@ test('what has just had its hour, and the ring to try it, may be on their way st
   t.now = ist('2026-12-18T17:01'); await go(b); await change(b, 'call Meera'); assert.deepEqual((await waits(s)).map((r) => r.at), ['12-18T17:00', '12-18T18:00', '12-19T21:00']);
   await b.e.run({ do: 'tick', id: b.e.store.things('task').find((x) => /rent/i.test(x.name))!.id, done: true }); await go(b); assert.deepEqual((await waits(s)).map((r) => r.at), ['12-18T18:00', '12-19T21:00'], 'done: it is not to ring');
 });
-test('it rings at its own minute once the switch is on, also one that is a minute or two away; until then our server is told of no hour more finely than five minutes', async () => {
+test('it rings at its own minute, also one that is a minute or two away; turned off, our server is told of no hour more finely than five minutes', async () => {
   const { t, a, go, space, waits } = await town(), s = await subscription(), mine = a.v.account.holders.find((h) => h.me)!.id, old = `bell:${mine}`; if (TO_THE_MINUTE) a.e.store.commit('meera', [{ id: old, role: 'service', name: 'bell', by: 'meera', via: 'said', made: '2026-12-17T09:00' } as never]); await allowed(a, s); assert.equal(!!a.e.store.find(old), !TO_THE_MINUTE, 'what a version from before left of this browser is gone');
   for (const [i, at] of ['10:01', '10:02', '10:04', '10:07'].entries()) await a.say(`Remind me ${i}`, A('task', { what: `thing ${i}`, day: 'today', time: at })); await go(a); const there = (await waits(s)).map((r) => [r.at, r.title]);
   if (TO_THE_MINUTE) assert.deepEqual(there, [['12-17T10:01', 'A reminder, 10:01'], ['12-17T10:02', 'A reminder, 10:02'], ['12-17T10:04', 'A reminder, 10:04'], ['12-17T10:07', 'A reminder, 10:07']]);

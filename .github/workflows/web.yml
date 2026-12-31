@@ -189,8 +189,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy: { fail-fast: false, matrix: { walk: "${{ fromJSON(inputs.walk == 'all' && '[\"tasks\",\"medicines\",\"groups\",\"open\",\"minutes\"]' || format('[\"{0}\"]', inputs.walk)) }}" } }
-    # `minutes` tries what is switched off for people: our server is told the minute of an hour. `open` tries the same reminders as people have them today.
-    env: { TO_THE_MINUTE: "${{ matrix.walk == 'minutes' && 'try' || '' }}" }
+    # `open` tries what an open page does by itself. For that our server is told five minutes and no less, so that Google brings nothing for what is near.
+    env: { TO_THE_MINUTE: "${{ matrix.walk == 'open' && 'off' || '' }}" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }

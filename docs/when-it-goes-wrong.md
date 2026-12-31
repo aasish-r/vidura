@@ -81,7 +81,7 @@ It comes to **Security, Advisories** of the repository ([SECURITY.md](https://gi
 
 1. Answer within a day: thank them, say when they will hear more, and ask them to keep it to themselves until it is mended. Promise nothing else.
 2. Nothing in public: no issue, no line on the board. Give it to the lead, who tries it and says how heavy it is.
-3. Critical or high: stop invites and joining. If records can be read or lost through it now, take the page back to a version without it.
+3. Critical or high: stop invites and joining: `JOIN` to `invite` in `workers/vault/wrangler.jsonc`, and deploy. If records can be read or lost through it now, take the page back to a version without it.
 4. Mend it with a test that fails before. The commit says what the code does now.
 5. Deploy, and look whether it still works on the live service, with an account of your own.
 6. Tell people if anything of theirs could have been seen. The law may ask for a notice within three days, in Europe and in India: ask somebody who knows it on the first day, and not on the third.

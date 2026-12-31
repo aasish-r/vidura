@@ -21,14 +21,16 @@ This is the whole list. A new column in [`tables.ts`](../workers/vault/src/table
 - Which devices, passkeys and paper keys may open the vault: a random id, two public keys, the kind, and which of them let which in. The id of a browser says that it is one. Of a paper key also whether it has been written down, and there is a second list of those that open sealed values. When each of them came or went, to the quarter hour, and whether a browser asked for a new paper key. Nobody could count three days without that. ([085](decisions/085-one-gate-for-who-can-open.md))
 - When each device last signed in.
 - How many files there are, in how many parts, and how large ([191](decisions/191-a-file-has-its-home-at-the-server.md): since then the app sends them by itself). Boxes and files are padded, so sizes are rough. Of a file that is not whole yet, the date it goes if no more of it comes. With `FILES = "r2"` the bucket also notes when each part came, which the vault itself does not.
-- For a browser that may ring: the address of its push service, and for each hour that waits a number that says nothing, the time to five minutes, and a locked text, equally long for all. Any device of the person leaves them and takes them away. One that was sent is deleted.
+- For a browser that may ring: the address of its push service, and for each hour that waits a number that says nothing, its minute, and a locked text, equally long for all. Any device of the person leaves them and takes them away. One that was sent is deleted.
 - Whether several people share it ([212](decisions/212-sharing-between-people.md)), and for a person's own vault how many such groups they have made lately. Not which ones, and not who is in them. It could conclude it, because one phone asks for all of them at the same moment.
-- Which parts of an early version are open for it, today medicines and help with choices ([190](decisions/190-one-switch-in-the-vault.md)). Not whether it uses them.
+- Which parts of an early version were opened for it by an invite, medicines and help with choices ([190](decisions/190-one-switch-in-the-vault.md)). Not whether it uses them. For everybody both are open since 31 December 2026.
+- For one that began without an invite: in which hour, for a week, and until when it goes if nothing is ever written in it ([244](decisions/244-the-door-is-open.md)).
+- How much of today's share of the AI it has used, one number. It is written over the next day.
 - How many model calls of each kind it took tickets for today, and one number for this month: what those tickets weigh together, each kind with a weight of its own. It is written over when the next month begins.
 
-**Before signing in** (one shared database): invite codes as hashes; a locked note for each paper key, and in the vault which holder left it; mailboxes that live ten minutes while two devices meet. For a day after an invite is used, the server can tell which vault it made. Then that goes.
+**Before signing in** (one shared database): invite codes as hashes; a locked note for each paper key, and in the vault which holder left it; mailboxes that live ten minutes while two devices meet. For a day after an invite is used, the server can tell which vault it made. Then that goes. Until midnight UTC, for each network address from which somebody began without an invite, and for the provider's network it lies in: a number made from it with our key and that day's date, and how many began. And one number for the day: what all vaults of the last seven days took of the AI together, if that brake is on.
 
-**For the model:** the masked words, while the call lasts. They are not stored or logged. The day's used tickets are kept until midnight UTC, and a ticket names nobody. For each of three jobs the relay keeps when anybody last asked for it, to ten minutes, for the whole service together.
+**For the model:** the masked words, while the call lasts. They are not stored or logged. The day's used tickets are kept until midnight UTC, and a ticket names nobody: it carries a way back to its vault that only the vault's Worker can open, and that looks different on every ticket. The relay hands it over with a price and hears yes or no. For each of three jobs the relay keeps when anybody last asked for it, to ten minutes, for the whole service together.
 
 **Sums** (no person, no id, and no time finer than what is said here; [how it is measured](measuring/how.md)):
 
@@ -39,7 +41,7 @@ This is the whole list. A new column in [`tables.ts`](../workers/vault/src/table
 
 An answer and a wish leave no line in the log. Months go after three years. Nothing is given out before a month is over, no split of people below twenty, no question about Vidura below fifty answers and none about a life below a hundred, and nothing of a quarter in which a question had more answers than there were people. For that the relay asks the vault's Worker for two totals of each month, how many people there were and how many came. It has a way in of its own for this (`People`), with nothing else behind it.
 
-**Cloudflare itself** sees each request's internet address, as any host does. We keep none. The vault uses the address for one minute, to slow down strangers.
+**Cloudflare itself** sees each request's internet address, as any host does. We keep none. The vault uses the address for one minute, to slow down strangers, and what stays for the rest of the day when somebody begins without an invite stands above.
 
 **The log** has one line for a request, with five fields: what happened, the name of the call, the status, how long it took, and the protocol's version. No ids, no addresses, no words. One function writes it ([`log.ts`](../workers/shared/src/log.ts)), and tests read every line. Cloudflare's own request logs and traces are off.
 
@@ -68,15 +70,15 @@ They are in `LIMITS` in [`protocol.ts`](../packages/sync/src/protocol.ts). A day
 | Boxes a day, all devices together | 2,000 |
 | Other rows a day: parts of a file or a snapshot, files dropped, reminders, notes, changes to a ring | 3,000 |
 | New holders a day · mailboxes a day | 7 · 20 |
-| The whole vault · while one device alone can open it | 100 MB · 5 MB |
+| The whole vault · while one device alone can open it · in the first week of one without an invite | 100 MB · 5 MB · 20 MB |
 | All changes to both rings, which count towards the vault · one change | 8 MB · 56,500 bytes |
-| Groups that one person makes | 8, and one more with each month |
+| Groups that one person makes · in the first week without an invite | 8, and one more with each month · 2 |
 | What a group may hold · new holders in it a day · model calls | 10 MB · 24 · none |
 | Reminders waiting for one browser | 200 |
 | Parts in one snapshot · holders in one ring | 200 · 32 |
 | Lines open at once, and as many that have not shown a token yet | 20 |
 
-Three things never wait for tomorrow: taking a holder out, switching reminders off, and forgetting everything. Taking a holder out does not wait for room either, and nothing else in the same request goes uncounted with it ([086](decisions/086-a-change-to-a-ring-has-a-known-size.md)). What is on the server already is not written again and costs nothing. Forgetting a vault ends its invite, so the same one opens no second vault with a new day's allowance.
+Three things never wait for tomorrow: taking a holder out, switching reminders off, and forgetting everything. Taking a holder out does not wait for room either, and nothing else in the same request goes uncounted with it ([086](decisions/086-a-change-to-a-ring-has-a-known-size.md)). What is on the server already is not written again and costs nothing. Forgetting a vault ends its invite, so the same one opens no second vault with a new day's allowance. Without an invite the next one counts among the new ones of the day. One in which nothing was ever written goes 30 days after somebody last signed in to it.
 
 A paper key counts as a way in once the person has said that it is written down. Until then no second device is let in and the vault stays small. One that nobody confirms ends after a day, when something else opens the vault.
 
@@ -88,10 +90,14 @@ A paper key counts as a way in once the person has said that it is written down.
 | | `ALSO_HOSTS` | `vidura-app.pages.dev` | Other addresses that still answer, with spaces between ([moving.md](moving.md)). One that somebody has used is never taken out in a hurry |
 | | `FILES` | `r2` | Where locked files sit: in the person's own database, or in a bucket bound as `BUCKET`. See [Files in a bucket](#files-in-a-bucket) |
 | | `VERSION`, and in the relay too | empty | Set by the script that puts it online: the commit. Every answer names it in the header `x-vidura-version` |
-| | `OPEN_FOR_ALL` | `choices` | Parts of the app that are open for everybody who is in, whatever their invite says ([190](decisions/190-one-switch-in-the-vault.md)). Empty closes them again for whoever has no code for them. `medicines` is ignored here |
-| | `LIMIT_READ`, `LIMIT_WORDS`, `LIMIT_PAPER` | 150, 25, 60 | Model calls for one person in a day |
+| | `JOIN` | `open` | **The switch of the door.** `open`: anybody begins after signing in with Google. Any other word: only with an invite. Whoever is in never meets it ([244](decisions/244-the-door-is-open.md)) |
+| | `NEW_A_DAY`, `NEW_FROM_ONE`, `NEW_FROM_NET` | 300, 20, 60 | How many may begin without an invite in a day (UTC): in all, from one address, and from one network of the first 48 bits of IPv6. `none`: as many as like. Whatever is no number is 0 |
+| | `PERSON_DOLLARS` | 2 | What one person may take of the AI in a day |
+| | `FIRST_DOLLARS`, `NEW_DOLLARS` | 2, `none` | Two brakes for a flood, both off: the share of a vault without an invite in its first 24 hours, and what all of the last seven days may take together |
+| | `OPEN_FOR_ALL` | `choices medicines` | Parts of the app that are open for everybody who is in, whatever their invite says ([190](decisions/190-one-switch-in-the-vault.md)). A word taken out closes that part again for whoever has no code for it. No medicine that rings goes silent by that |
+| | `LIMIT_READ`, `LIMIT_WORDS`, `LIMIT_PAPER` | 1000, 200, 200 | Tickets for model calls that one person gets in a day. Only against a loop: `PERSON_DOLLARS` is what holds the cost. A page takes ten or five at a time and loses those it did not use when it is closed |
 | | `ratelimits` | 60, 120 and 600 a minute | `BY_ADDRESS`: from one address before signing in, and refused tokens. `BY_LINK`: from one address, looking into a mailbox. `BY_SESSION`: one signed-in device. On IPv6 the first 64 bits are the address. The same numbers stand in `PER_MINUTE` in `protocol.ts`, and [a test](../packages/sync/test/suite.ts) counts them |
-| `workers/relay/wrangler.jsonc` | `DAY_DOLLARS` | 2 | What the whole service may spend on models in a day (UTC). The owner has the sums ([decision 041](decisions/041-sonnet-reads.md)) |
+| `workers/relay/wrangler.jsonc` | `DAY_DOLLARS` | `none` | What the whole service may spend on models in a day (UTC). `none` since each person has a share; a number stops everybody at once again when it is used up |
 | `packages/sync/src/protocol.ts` | `LIMITS`, `TIMES` | | Sizes and times that both sides must agree on |
 | `apps/front/android.json` | `certs`, `app` | the final one, none | SHA-256 of the phone app's signing certificate, and the published app that the site offers ([phone-app.md](phone-app.md)) |
 
@@ -135,7 +141,7 @@ node -e "crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true,
 
 `Deploy, look` says whether it is set, and the deployment asks the vault for its open half and stops when that is no key. Nothing else is needed for rings in a browser: no account at Google, and no switch.
 
-Before setting `MODEL_KEY`, set a monthly spending limit at the provider. It is the last stop behind `DAY_DOLLARS`.
+Before setting `MODEL_KEY`, set a monthly spending limit at the provider. With `DAY_DOLLARS` at `none` it is the only stop for all together.
 
 ## Deploying
 
@@ -164,7 +170,7 @@ OWNER_KEY=... node workers/invite.ts https://vidura.day 5 14     # five codes, g
 OWNER_KEY=... node workers/invite.ts https://vidura.day 50 14 forum     # the same with a word for the batch, to see later how many of them came
 ```
 
-In an early version medicines and help with choices are open only for whom the owner opens them ([190](decisions/190-one-switch-in-the-vault.md)):
+Nobody needs an invite while `JOIN` is `open`. When medicines or help with choices are taken out of `OPEN_FOR_ALL`, an invite opens them for one person ([190](decisions/190-one-switch-in-the-vault.md)):
 
 ```sh
 OWNER_KEY=... node workers/invite.ts https://vidura.day 1 14 "" medicines,choices     # for the owner alone
@@ -199,8 +205,8 @@ Rows written, counted in Cloudflare's runtime and checked by [a test](../workers
 | Fold 102 boxes into 6 parts | 117 |
 | Sign in | 1 |
 | Let in or take out a holder | 3 or more |
-| 50 tickets | 2 |
-| One model call | 3, and one more after others were turned away |
+| Some tickets, ten at most | 2 |
+| One model call | 3, and one more after others were turned away · 2 in the vault, for the share of the day |
 | The first visit of a month, or another step of use | 1 more in the vault, and 1 or 2 at the door |
 | An answer about use · words | 2 · 3, with their ticket |
 | A reminder · the next one due | 1 · 2 |

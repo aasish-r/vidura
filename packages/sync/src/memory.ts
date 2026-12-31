@@ -6,7 +6,7 @@ import {
 } from '@vidura/crypto/server';
 import { decode, encode } from './cbor.ts';
 import { BY_DEVICE, type Call, type In, LIMITS, SHELF, type Live, type No, OPEN, type PER_MINUTE, READS, Resting, type Ringed, type Row, SignedOut, TIMES, type Transport, fits, isCall, papersFor } from './protocol.ts';
-import { type Allowance, type Changes, type Note, type Seat, type Spent, boxSum, goodEndpoint, isLeft, isRepeat, type Made, makesShelf, mayErase, mayLeave, over, ringsFit, roomFor, sizeOf, spendOf, takeFold, takePush, takeRings, usedLately } from './server.ts';
+import { type Allowance, type Changes, type Note, type Seat, type Spent, boxSum, goodEndpoint, hourOf, isFresh, isLeft, isRepeat, type Made, makesShelf, mayErase, mayLeave, over, ringsFit, roomFor, sizeOf, spendOf, takeFold, takePush, takeRings, usedLately } from './server.ts';
 
 interface Snapshot { id: number; upto: number; parts: number; boxes: Map<number, Bytes>; live: boolean }
 /** One person's vault, as the server sees it. */
@@ -21,6 +21,7 @@ export class Space {
   lists = new Map<number, { n: number; mark: Bytes; body: Bytes; got: Bytes }>(); woken: { dev: number; soon: boolean }[] = [];
   lines = new Set<{ member: string; heard: (l: Live) => void; ended: () => void }>();
   /** How many shared vaults it made. */ shelves?: Made;
+  /** When it began without an invite. */ born?: number;
   /** What the owner of the service opened for this vault. Undefined: a vault from before anybody decided. */ opens?: string[];
   get live(): Snapshot | undefined { return this.snaps.find((s) => s.live); }
   get ringBytes(): number { return [...this.rings.vault.changes, ...this.rings.sealed.changes].reduce((n, c) => n + sizeOf(c), 0); }
@@ -48,6 +49,8 @@ export class MemoryServer {
   constructor(now: () => number = Date.now) { this.now = now; }
   /** What is open for everybody, as OPEN_FOR_ALL at the real one. */
   forAll: string[] = [];
+  /** Whether anybody begins without an invite, and how many in a day, in all and from one address: JOIN, NEW_A_DAY and NEW_FROM_ONE at the real one. */
+  join: 'invite' | 'open' = 'invite'; newADay = { all: 100, one: 20 }; #new = new Map<string, number>();
   invite(days = 30, opens?: string[]): string { const c = newInviteCode(); this.codes.set(b64(inviteCodeHash(c)), { until: this.now() + days * 86_400_000, ring: null, ...(opens ? { opens } : {}) }); return c; }
 
   /** `sent` sees the bytes of every request, and may throw to play a dead network before or after the server has acted. Each transport has an address of its own. */
@@ -82,7 +85,7 @@ export class MemoryServer {
     if (!isCall(call)) return { no: 'bad' } satisfies No;
     let body: unknown; try { body = decode(bytes); } catch { return { no: 'bad' } satisfies No; }
     try {
-      if (OPEN.has(call)) { this.#notTooFast(call === 'linkGet' ? 'link' : 'address', o.address ?? ''); return fits(call, body) ? await this.#open(call, body as never) : { no: 'bad' }; }
+      if (OPEN.has(call)) { this.#notTooFast(call === 'linkGet' ? 'link' : 'address', o.address ?? ''); return fits(call, body) ? await this.#open(call, body as never, o.address ?? '') : { no: 'bad' }; }
       const t = o.token ? sessionOf(this.secret, o.token) : null; if (!t) throw new SignedOut('not ours'); this.#notTooFast('session', b64(t.keep));
       const who = this.#signedIn(o.token);
       if (BY_DEVICE.has(call) && who.member.kind !== 'device') return { no: 'bad' };
@@ -92,7 +95,12 @@ export class MemoryServer {
     } catch (e) { if (e instanceof No_) return e.no; if (e instanceof SignedOut) this.#notTooFast('address', o.address ?? ''); throw e; }        // a refused token counts where it comes from
   }
 
-  async #open(call: Call, body: never): Promise<object> {
+  /** One more new person today, if there is room for them. */
+  #newcomer(address: string, now: number): boolean {
+    const day = Math.floor(now / 86_400_000), all = `${day}`, one = `${day} ${address}`, n = (k: string) => this.#new.get(k) ?? 0;
+    if (n(all) >= this.newADay.all || n(one) >= this.newADay.one) return false; this.#new.set(all, n(all) + 1); this.#new.set(one, n(one) + 1); return true;
+  }
+  async #open(call: Call, body: never, address: string): Promise<object> {
     const now = this.now();
     switch (call) {
       case 'begin': {
@@ -100,6 +108,11 @@ export class MemoryServer {
         if ('no' in took) return took.no === 'behind' ? { no: 'bad' } : took;
         s.rings = { vault: { ring: took.vault, changes: ring }, sealed: { ring: took.sealed, changes: sealed } };
         const name = took.vault.ring, used = this.codes.get(key), id = makeVaultId(this.secret, name);
+        if (!code) {
+          if (this.spaces.has(b64(id))) return { vault: id };                  // its answer was lost
+          if (this.join !== 'open') return { no: 'code' }; if (!this.#newcomer(address, now)) return { no: 'tomorrow' };
+          s.opens = []; s.born = hourOf(now); this.spaces.set(b64(id), s); return { vault: id };
+        }
         if (!used || used.until <= now || (used.ring !== null && used.ring !== name)) return { no: 'code' };
         if (!used.ring) this.codes.set(key, { ...used, until: now + TIMES.spentCode, ring: name }); s.opens = used.opens ?? [];
         if (!this.spaces.has(b64(id))) this.spaces.set(b64(id), s);
@@ -169,7 +182,7 @@ export class MemoryServer {
   async #inside(call: Call, body: never, who: Who): Promise<object> {
     const { space: s, id, member } = who;
     const ring = () => s.rings.vault.ring!, now = this.now(), dev = ring().joined.get(member.id)!, day = Math.floor(now / 86_400_000);
-    const room = (more: number, spare = 1) => { if (s.bytes + more > roomFor(ring(), s.opens) * spare) refuse('full'); };
+    const room = (more: number, spare = 1) => { if (s.bytes + more > roomFor(ring(), s.opens, isFresh(s.born, now)) * spare) refuse('full'); };
     const newestKey = (box: Bytes) => {
       let epoch = 0; try { epoch = epochOf(box); } catch { refuse('bad'); }
       if (epoch !== ring().epoch) refuse(epoch < ring().epoch ? 'old-key' : 'bad', epoch < ring().epoch ? { epoch: ring().epoch } : {});
@@ -273,7 +286,7 @@ export class MemoryServer {
         if (!this.tickets || s.opens?.includes(SHELF)) return { no: 'full' };
         this.#spend(s, (body as In<'tickets'>).kind, 0, 400); return { day, tickets: this.tickets() };
       }
-      case 'shelf': { const next = makesShelf(s.shelves, s.opens ?? [], now); if (!next) return refuse(s.opens?.includes(SHELF) ? 'bad' : 'full'); this.#spend(s, 'writes', 1); s.shelves = next; return { code: this.invite(1, [SHELF]) }; }
+      case 'shelf': { const next = makesShelf(s.shelves, s.opens ?? [], now, isFresh(s.born, now)); if (!next) return refuse(s.opens?.includes(SHELF) ? 'bad' : 'full'); this.#spend(s, 'writes', 1); s.shelves = next; return { code: this.invite(1, [SHELF]) }; }
       case 'opens': {
         const { code } = body as In<'opens'>, key = code && b64(inviteCodeHash(code)), used = key ? this.codes.get(key) : undefined, name = s.rings.vault.ring!.ring; const withAll = (own: string[]) => [...new Set([...own, ...this.forAll])]; if (!code) return { opens: withAll(s.opens ?? []), decided: !!s.opens };
         this.#spend(s, 'writes', 1); if (!used?.opens?.length || used.opens.includes(SHELF) || used.until <= now || (used.ring !== null && used.ring !== name)) return { no: 'code' };

@@ -24,7 +24,7 @@ const test = base.extend<{ quiet: undefined }>({
     context.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|WebSocket connection/.test(m.text())) wrong.push(m.text()); });
     await use(undefined);
     for (const door of [ONE, TWO, THREE]) await world('mend', `${door}`);
-    await world('mode', 'reads'); await world('key', 'yes'); await world('ends', '0'); await world('apart', '0'); await world('forgetHeard'); await world('limits', '{"LIMIT_READ":"150"}'); await world('leak'); await world('forgetSent');
+    await world('mode', 'reads'); await world('key', 'yes'); await world('ends', '0'); await world('apart', '0'); await world('forgetHeard'); await world('limits', '{"LIMIT_READ":"1000"}'); await world('leak'); await world('forgetSent');
     expect(wrong, 'no error in any page').toEqual([]);
   }, { auto: true }],
 });
@@ -253,7 +253,7 @@ test('said without a connection: it is not in the list of what left until it has
 test('a server that cannot be reached, a busy model and a used-up day are each said in their own words, and what was kept is read later', async ({ context }) => {
   const page = await context.newPage(); await begun(page, tell); await sayYes(page); await world('cut', `${ONE}`); await tell(page, HARD); await expect(says(page, 'Kept on this device. I could not reach the server that reads, and I try again.')).toBeVisible(SLOW); expect(await heard()).toEqual([]);
   await world('mend', `${ONE}`); await hasTask(page, 'Oil the gate', { timeout: 110_000 });
-  await world('limits', '{"LIMIT_READ":"0"}'); await comes(page, TWO); await goes(page, '#/devices'); await copied(page); await sayYes(page); await tell(page, HARD); await expect(says(page, /^Kept\. I will read it after \d/)).toBeVisible(SLOW); await world('limits', '{"LIMIT_READ":"150"}');
+  await world('limits', '{"LIMIT_READ":"0"}'); await comes(page, TWO); await goes(page, '#/devices'); await copied(page); await sayYes(page); await tell(page, HARD); await expect(says(page, /^Kept\. I will read it after \d/)).toBeVisible(SLOW); await world('limits', '{"LIMIT_READ":"1000"}');
 });
 test('before there is a key for the model: everything but its answers works and that is what stands there, and once a key is set the words are read with nothing else done', async ({ context }) => {
   await world('key', 'no'); const page = await context.newPage(); await begun(page); const paper = await paperKey(page), other = await context.newPage(); await other.goto(at(TWO, '#/enter')); await typeKey(other, paper); await expect(says(other, /^Back\. Everything is here/)).toBeVisible(SLOW); await goes(other, '#/'); await expect(other.locator('.day').getByText('Remind me to water the plants').first()).toBeVisible(SLOW); await other.close();      // it would read the words too
@@ -336,7 +336,7 @@ test('a picture handed over in one browser is opened in another, and deleted in 
 test('somebody new with an ordinary invite: a tablet is not taken in, a word about a mistake arrives, and after "Forget everything" nothing is left here or there', async ({ context }) => {
   const page = await context.newPage(), was = Object.keys(await world<object>('changes')); await begun(page); const mine = async () => Object.keys(await world<object>('changes')).filter((x) => !was.includes(x)); await expect.poll(mine, SLOW).toHaveLength(1);
   await goes(page, '#/'); await say(page, 'Remind me to take my BP tablet at 8 every night'); await expect(says(page, /I am not ready for medicines yet\. Please keep the alarm you have for them\./)).toBeVisible(SLOW); await goes(page, '#/health'); await expect(page.locator('main')).not.toContainText('BP tablet');
-  await goes(page, '#/you'); await button(page, 'Tell us what went wrong').click(); const form = page.locator('.went-wrong form'); await form.locator('textarea').fill('The bank stood on the wrong day'); await button(page, 'Show me what goes').click(); await button(page, 'Send it').click(); await expect(page.getByText('Sent. I cannot tell you if or when something comes of it.').first()).toBeVisible(SLOW);
+  await goes(page, '#/you'); await button(page, 'Tell us what went wrong').click(); await button(page, 'Write to the people who make Vidura').click(); const form = page.locator('.went-wrong form'); await form.locator('textarea').fill('The bank stood on the wrong day'); await button(page, 'Show me what goes').click(); await button(page, 'Send it').click(); await expect(page.getByText('Sent. I cannot tell you if or when something comes of it.').first()).toBeVisible(SLOW);
   await goes(page, '#/notes'); await expect(page.locator('main')).toContainText('BP tablet');   // the words are kept all the same
   await goes(page, '#/'); await say(page, 'Forget everything'); await page.locator('.turn, .page-in').getByRole('button', { name: /^Forget everything/ }).first().click(); await button(page, 'Yes, forget it all').click(); await expect(page.getByText(/^Gone from this device now\./).first()).toBeVisible(SLOW);
   await expect.poll(async () => { const all = await world<Record<string, unknown[]>>('changes'); return (Object.entries(all).filter(([k]) => !was.includes(k)).flatMap(([, v]) => v)).length; }, SLOW).toBe(0); await page.goto(at(ONE)); await expect(button(page, 'Madam')).toBeVisible(SLOW);

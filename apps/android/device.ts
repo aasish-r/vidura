@@ -164,7 +164,7 @@ else { trySh(`locksettings set-pin ${PIN}`); sh('settings put global window_anim
 trySh(`pm clear --user 0 ${APP}`);
 const sdk = Number(sh('getprop ro.build.version.sdk'));
 
-await check('The app starts, for the first time, with Continue with Google and a place for an invite', async () => { const ms = await start(); await until('the button', 30, () => page<boolean>(byGoogle)); await wait(1500); await picture('01-first'); const said = await page<string>("[...document.querySelectorAll('button, textarea')].map((b) => b.innerText.trim()).join()"); must(said === 'Continue with Google,I have an invite', said); return `${ms} ms to the first picture`; });
+await check('The app starts, for the first time, with Continue with Google, and nobody needs an invite', async () => { const ms = await start(); await until('the button', 30, () => page<boolean>(byGoogle)); await wait(1500); await picture('01-first'); const said = await page<string>("[...document.querySelectorAll('button, textarea')].map((b) => b.innerText.trim()).join()"); must(said === 'Continue with Google', said); return `${ms} ms to the first picture`; });
 await check('Where there is no Google account it says so, and nothing is changed', async () => {
   if (byHand) return 'left out: this phone has an account, and its folder is somebody’s own';
   await page("(() => { globalThis.google = 'waits'; Capacitor.nativePromise('Google', 'ask', {}).then((x) => { globalThis.google = x.is + (x.code === undefined ? '' : `, ${x.code}`); }, (e) => { globalThis.google = `thrown: ${e.code || e.message}`; }); })()"); await wait(6000); await picture('01-google');
@@ -270,6 +270,12 @@ await check('"Taken" works on the locked phone, without opening it, and ends the
   await until('the ring goes away', 10, () => !ringing().some((x) => x.key === 'tablet')); must(locked(), 'the phone was opened'); await wait(byHand ? 70_000 : 65_000); must(ringing().length === 0, 'it rang again');
   await unlock(); await connect(); const f = (await inbox()).filter((x) => x.source === 'reminder'); must(f.length === 1 && f[0].body.entry === 'one' && f[0].body.button === 'taken', `in the inbox: ${f.length}`); await kotlin('Inbox', 'done', { ids: f.map((x) => x.id) }); return undefined;
 });
+/** What the bell noted of itself, for whoever asks why a reminder did not come (docs/decisions/242). */
+const noted = async (): Promise<{ at: number; is: string; id?: string; why?: string }[]> => JSON.parse((await kotlin<{ notes: string }>('Reminders', 'notes')).notes);
+await check('The phone noted when it rang and that it was answered, and no word of the reminder; and one whose hour came while notifications were off is noted as that', async () => {
+  if (locked()) await unlock(); await connect(); const about = (n: { id?: string }) => n.id === 'tablet', first = await noted(); must(first.some((n) => n.is === 'rang' && about(n)) && first.some((n) => n.is === 'answered' && about(n) && n.why === 'done'), `noted: ${JSON.stringify(first)}`); must(!/Tablet|Vitamin|08:00/.test(JSON.stringify(first)), 'a word is in it');
+  const at = now() + 20_000; await setAgenda([ring('off', at, 'off')]); trySh(`pm revoke ${APP} android.permission.POST_NOTIFICATIONS`); await wait(at + 8000 - now()); trySh(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`); await start(); await until('the note', 20, async () => (await noted()).some((n) => n.is === 'shut' && n.id === 'off')); await setAgenda([], ['off']); return undefined;
+});
 await check('A reminder opens the app when it is pressed', async () => {
   if (locked()) await unlock(); await connect(); const at = now() - 1000; await setAgenda([{ ...ring('open', at, 'open'), go: '{"to":"tasks"}' }]); must(ringing().some((x) => x.key === 'open'), 'it did not ring'); sh('input keyevent 3'); sh('cmd statusbar expand-notifications'); await wait(1200); await picture('04-shade');
   if (byHand) await please('Press the Vidura notification itself.'); else await press('Vitamin D, one tablet');
@@ -300,7 +306,6 @@ const emptied = () => { trySh(`pm clear --user 0 ${APP}`); trySh(`pm grant ${APP
 /** Asked by the first check that says something. It ends with `noAi`, and then the phone belongs to nobody again. */
 async function withAi(): Promise<void> {
   if (ai) return; const host = ourHost(), s = await ourServer(host, 4300); stop(); emptied(); internet(false); answers = s.answer; ai = { s, host };
-  await s.ask(`limits/${encodeURIComponent('{"LIMIT_READ":"5000"}')}`);      // each opening of the app takes fifty of the day's, and here it is opened often
   await start(); await ownDay(); const made = await told<{ ok: boolean; line?: string }>({ k: 'keys', s: { step: 'invite', code: await s.ask<string>('invite/medicines') } }, 120); must(made.ok, `nobody could begin at our own server: ${made.line}`); await ownDay();
 }
 async function noAi(): Promise<void> { if (!ai) return; ai.s.end(); ai = undefined; answers = undefined; stop(); emptied(); internet(true); await start(); await drawn(); }
@@ -444,37 +449,6 @@ if (!byHand && process.env.ONLY?.includes('address that Google')) await check('T
   for (const l of trySh("logcat -d -v time | grep -E ' [A-Z]/(GCM|GCM-GMS|Checkin|CheckinService|GmsPackageM|FirebaseInst)' | tail -40").split('\n')) line(`note  ${l.slice(0, 260)}`);
   throw new Error(said.join('; '));
 });
-/** Whoever has a computer as well: what is said, moved, marked and stopped there has to be right on the phone, with the app closed and nobody touching it. */
-if (!byHand) await check('A closed phone: what another device sets, moves, marks or stops is right on the locked screen at its minute', async () => {
-  sh('cmd alarm set-timezone Asia/Kolkata'); must(sh('getprop persist.sys.timezone') === 'Asia/Kolkata', 'the two devices are not in one zone');
-  const host = ourHost(), s = await ourServer(host, 4270, 'own'), fine = (d: { ok: boolean; line?: string }) => { must(d.ok, d.line ?? 'refused'); }; let step = 'the other device begins';
-  const at = (n: number) => { const d = new Date(Math.ceil(now() / 60_000) * 60_000 + n * 60_000 + 330 * 60_000).toISOString(); return { day: d.slice(0, 10), time: d.slice(11, 16) }; }, has = (name: string) => s.other.store.things('task').find((t) => t.name === name);
-  try {
-    fine(await s.other.keys({ step: 'invite', code: await s.ask<string>('invite/medicines') })); const made = await s.other.keys({ step: 'paper' }); must(made.paper, 'no key on paper'); fine(await s.other.keys({ step: 'wrote' }));
-    step = 'the phone comes in'; stop(); emptied(); internet(false); answers = s.answer; await start(); await page("localStorage.hears = 'try'"); await ownDay(); await through(host);
-    // What its page asks our server is answered by the test, and what the closed app asks goes to the same server on this computer. Google is Google, and has to reach the phone.
-    adb('reverse', `tcp:${s.port}`, `tcp:${s.port}`); sh(`run-as ${APP} sh -c 'mkdir -p files && echo http://127.0.0.1:${s.port} > files/server'`); internet(true); await until('the phone has a connection', 90, () => /VALIDATED/.test(trySh('dumpsys connectivity')));
-    fine(await told({ k: 'keys', s: { step: 'enter', paper: made.paper } }, 120));
-    step = 'Google'; await until('our server has the address at which Google reaches this phone', 90, async () => { await s.other.wake(); return (await s.ask<string[]>('holds/fcm.googleapis.com')).length > 0; });
-    step = 'three on the phone'; for (const [what, n] of [['Call the bank', 90], ['Buy stamps', 9], ['Post the parcel', 9]] as const) await s.say(`Remind me: ${what}`, { do: 'task', what, ...at(n) }); await s.other.wake();
-    sh('input keyevent 3'); await wait(1500); sh(`am start -W -n ${SCREEN}`);
-    await until('all three are to ring here', 60, async () => (await told<{ entries: Planned[] }>({ k: 'agenda' })).entries.filter((e) => ['Call the bank', 'Buy stamps', 'Post the parcel'].includes(e.title)).length === 3); await until('the alarm is set', 10, () => toRing(sh('dumpsys alarm'), APP) > 0);
-    step = 'closed'; await end(); await lock(); await wait(3000); must(!pid(), 'the app runs by itself'); const soon = at(2), minute = Date.parse(`${soon.day}T${soon.time}:00+05:30`);
-    await s.say('Remind me to open the window', { do: 'task', what: 'Open the window', ...soon }); const id = Object.fromEntries(['Open the window', 'Call the bank', 'Buy stamps', 'Post the parcel'].map((n) => [n, has(n)!.id]));
-    fine(await s.other.run({ do: 'move', id: id['Call the bank'], day: soon.day as never, at: soon.time as never })); fine(await s.other.run({ do: 'tick', id: id['Buy stamps'], done: true })); fine(await s.other.run({ do: 'move', id: id['Post the parcel'], day: null })); await s.other.wake();
-    // Whether Google wakes the phone is a check of its own, below. Here it is woken by the cable, and all that follows is the same.
-    await wait(4000); sh(`am broadcast --include-stopped-packages -n ${APP}/day.vidura.app.LookNow`); await until('the phone has opened the list and said so', 60, () => s.told.filter((l) => /"route":"left"/.test(l) && /"code":200/.test(l)).length >= 2);
-    const lies = () => { const all = ringing(); return Object.entries(id).filter(([, i]) => all.some((x) => x.key === i)).map(([n]) => n).sort().join(', ') || 'nothing'; };
-    await wait(Math.max(0, minute - now()) + 30_000); const closed = lies(); await picture('09-closed-phone'); await wait(Math.max(0, minute + 9 * 60_000 - now())); const later = lies();
-    step = 'opened'; internet(false); sh(`am start -W -n ${SCREEN}`); await unlock(); await connect(); await through(host); await wait(10_000); const opened = lies(), said = `on the closed phone half a minute after the hour: ${closed}; nine minutes after it: ${later}; once the app was opened: ${opened}`;
-    if (closed !== 'Call the bank, Open the window' || later !== closed) {
-      // Which of the links did not hold: the other device left a list, Google was asked, the phone was woken, it asked our server, and it rang by what it got.
-      const calls = Map.groupBy(s.told.map((l) => JSON.parse(l) as { event: string; route: string; code: number }).filter((x) => ['leave', 'left', 'endpoint'].includes(x.route)), (x) => `${x.route} ${x.event} ${x.code}`); line(`note  our server: ${[...calls].map(([k, v]) => `${k}, ${v.length} times`).join('; ') || 'nobody asked for a list'}`);
-      for (const l of trySh("logcat -d -v time | grep -iE 'GCM|c2dm|ElsewhereWorker|Elsewhere|WakeReceiver|BroadcastQueue.*vidura|cleartext|vidura.*(Exception|Error)' | grep -v ' V/' | tail -40").split('\n')) line(`note  ${l.slice(0, 260)}`);
-    }
-    must(closed === 'Call the bank, Open the window' && later === closed, said); return said;
-  } catch (e) { await picture(`closed-${step.replaceAll(' ', '-')}`); throw new Error(`${step}: ${(e as Error).message}`); } finally { answers = undefined; s.end(); try { adb('reverse', '--remove-all'); } catch { /* the phone is gone */ } stop(); emptied(); internet(true); await start(); await drawn(); }
-});
 await check('Somebody with records who is not signed in sees the one button, also after a tap on a reminder and with words shared; what was set rings, and the records are there afterwards (decision 240)', async () => {
   await ownDay(); const t = await told<Turn>({ k: 'say', text: 'Close the window' }), made = await told<{ ok: boolean; id?: string }>({ k: 'run', c: { do: 'choose', turn: t.id, key: 'task' } }); must(made.ok, 'no task was made');
   const named = (x: unknown): string | undefined => { if (!x || typeof x !== 'object') return undefined; const { id, name } = x as { id?: string; name?: string }; return name === 'Close the window' && id ? id : Object.values(x).map(named).find(Boolean); };
@@ -493,7 +467,7 @@ await check('After a restart it rings before the phone is opened once', async ()
   sh('input keyevent 224'); await wait(1500); await picture('05-restarted');
   if (byHand) await please('Press "Taken", still without unlocking.'); else { await press('Expand', 45); await wait(800); await press('Taken', 45); }      // a phone that has just started needs seconds for each look at its screen: on 25 December "Taken" stood there, and 12 were over
   await until('the ring goes away', 10, () => !ringing().some((x) => x.key === 'boot')); await unlock(); await wait(3000); await start(); await example();
-  const f = (await inbox()).filter((x) => x.body.entry === 'boot'); must(f.length === 1, 'the tap is not in the inbox'); await kotlin('Inbox', 'done', { ids: f.map((x) => x.id) }); return undefined;
+  const f = (await inbox()).filter((x) => x.body.entry === 'boot'); must(f.length === 1, 'the tap is not in the inbox'); await kotlin('Inbox', 'done', { ids: f.map((x) => x.id) }); const n = await noted(); must(n.some((x) => x.is === 'started') && n.some((x) => x.is === 'rang' && x.id === 'boot'), `noted: ${JSON.stringify(n)}`); return undefined;
 });
 
 // ---- places. A made-up way in the middle of a sea: nobody lives there ----
@@ -613,6 +587,37 @@ if (!byHand) await check('A picture from another device opens on this phone, a p
   } catch (e) { await picture(`cloud-${at.replaceAll(' ', '-')}`); throw new Error(`${at}: ${(e as Error).message}`); } finally { answers = undefined; s.end(); stop(); trySh(`pm clear --user 0 ${APP}`); internet(true); await start(); await drawn(); }      // this phone belongs to nobody again
 });
 // An invented report. The LEAD's condition for switching this on (27 December): the whole way, from another app to an answer, and back out again.
+/** Whoever has a computer as well: what is said, moved, marked and stopped there has to be right on the phone, with the app closed and nobody touching it. */
+if (!byHand) await check('A closed phone: what another device sets, moves, marks or stops is right on the locked screen at its minute', async () => {
+  sh('cmd alarm set-timezone Asia/Kolkata'); must(sh('getprop persist.sys.timezone') === 'Asia/Kolkata', 'the two devices are not in one zone');
+  const host = ourHost(), s = await ourServer(host, 4270, 'own'), fine = (d: { ok: boolean; line?: string }) => { must(d.ok, d.line ?? 'refused'); }; let step = 'the other device begins';
+  const at = (n: number) => { const d = new Date(Math.ceil(now() / 60_000) * 60_000 + n * 60_000 + 330 * 60_000).toISOString(); return { day: d.slice(0, 10), time: d.slice(11, 16) }; }, has = (name: string) => s.other.store.things('task').find((t) => t.name === name);
+  try {
+    fine(await s.other.keys({ step: 'invite', code: await s.ask<string>('invite/medicines') })); const made = await s.other.keys({ step: 'paper' }); must(made.paper, 'no key on paper'); fine(await s.other.keys({ step: 'wrote' }));
+    step = 'the phone comes in'; stop(); emptied(); internet(false); answers = s.answer; await start(); await page("localStorage.hears = 'try'"); await ownDay(); await through(host);
+    // What its page asks our server is answered by the test, and what the closed app asks goes to the same server on this computer. Google is Google, and has to reach the phone.
+    adb('reverse', `tcp:${s.port}`, `tcp:${s.port}`); sh(`run-as ${APP} sh -c 'mkdir -p files && echo http://127.0.0.1:${s.port} > files/server'`); internet(true); await until('the phone has a connection', 90, () => /VALIDATED/.test(trySh('dumpsys connectivity')));
+    fine(await told({ k: 'keys', s: { step: 'enter', paper: made.paper } }, 120));
+    step = 'Google'; await until('our server has the address at which Google reaches this phone', 90, async () => { await s.other.wake(); return (await s.ask<string[]>('holds/fcm.googleapis.com')).length > 0; });
+    step = 'three on the phone'; for (const [what, n] of [['Call the bank', 90], ['Buy stamps', 9], ['Post the parcel', 9]] as const) await s.say(`Remind me: ${what}`, { do: 'task', what, ...at(n) }); await s.other.wake();
+    sh('input keyevent 3'); await wait(1500); sh(`am start -W -n ${SCREEN}`);
+    await until('all three are to ring here', 60, async () => (await told<{ entries: Planned[] }>({ k: 'agenda' })).entries.filter((e) => ['Call the bank', 'Buy stamps', 'Post the parcel'].includes(e.title)).length === 3); await until('the alarm is set', 10, () => toRing(sh('dumpsys alarm'), APP) > 0);
+    step = 'closed'; await end(); await lock(); await wait(3000); must(!pid(), 'the app runs by itself'); const soon = at(2), minute = Date.parse(`${soon.day}T${soon.time}:00+05:30`);
+    await s.say('Remind me to open the window', { do: 'task', what: 'Open the window', ...soon }); const id = Object.fromEntries(['Open the window', 'Call the bank', 'Buy stamps', 'Post the parcel'].map((n) => [n, has(n)!.id]));
+    fine(await s.other.run({ do: 'move', id: id['Call the bank'], day: soon.day as never, at: soon.time as never })); fine(await s.other.run({ do: 'tick', id: id['Buy stamps'], done: true })); fine(await s.other.run({ do: 'move', id: id['Post the parcel'], day: null })); await s.other.wake();
+    // Whether Google wakes the phone is a check of its own, below. Here it is woken by the cable, and all that follows is the same.
+    await wait(4000); sh(`am broadcast --include-stopped-packages -n ${APP}/day.vidura.app.LookNow`); await until('the phone has opened the list and said so', 60, () => s.told.filter((l) => /"route":"left"/.test(l) && /"code":200/.test(l)).length >= 2);
+    const lies = () => { const all = ringing(); return Object.entries(id).filter(([, i]) => all.some((x) => x.key === i)).map(([n]) => n).sort().join(', ') || 'nothing'; };
+    await wait(Math.max(0, minute - now()) + 30_000); const closed = lies(); await picture('09-closed-phone'); await wait(Math.max(0, minute + 9 * 60_000 - now())); const later = lies();
+    step = 'opened'; internet(false); sh(`am start -W -n ${SCREEN}`); await unlock(); await connect(); await through(host); await wait(10_000); const opened = lies(), said = `on the closed phone half a minute after the hour: ${closed}; nine minutes after it: ${later}; once the app was opened: ${opened}`;
+    if (closed !== 'Call the bank, Open the window' || later !== closed) {
+      // Which of the links did not hold: the other device left a list, Google was asked, the phone was woken, it asked our server, and it rang by what it got.
+      const calls = Map.groupBy(s.told.map((l) => JSON.parse(l) as { event: string; route: string; code: number }).filter((x) => ['leave', 'left', 'endpoint'].includes(x.route)), (x) => `${x.route} ${x.event} ${x.code}`); line(`note  our server: ${[...calls].map(([k, v]) => `${k}, ${v.length} times`).join('; ') || 'nobody asked for a list'}`);
+      for (const l of trySh("logcat -d -v time | grep -iE 'GCM|c2dm|ElsewhereWorker|Elsewhere|WakeReceiver|BroadcastQueue.*vidura|cleartext|vidura.*(Exception|Error)' | grep -v ' V/' | tail -40").split('\n')) line(`note  ${l.slice(0, 260)}`);
+    }
+    must(closed === 'Call the bank, Open the window' && later === closed, said); return said;
+  } catch (e) { await picture(`closed-${step.replaceAll(' ', '-')}`); throw new Error(`${step}: ${(e as Error).message}`); } finally { answers = undefined; s.end(); try { adb('reverse', '--remove-all'); } catch { /* the phone is gone */ } stop(); emptied(); internet(true); await start(); await drawn(); }
+});
 await check('A lab report shared from another app is read, asked about in the bell, kept after a yes, shown under Body, each value on its own line, and gone when it is forgotten', async () => {
   await start(); await example(); share('vidura-try-lab.pdf', BIG.pdf); await until('the paper in the inbox', 15, async () => (await inbox()).some((x) => x.kind === 'file')); await toRecords('vidura-try-lab.pdf');
   const text = (of: string) => page<string>(`[...document.querySelectorAll('${of}')].map((x) => x.innerText).join(' | ')`), press = (name: string) => page(`[...document.querySelectorAll('.question button')].find((b) => b.innerText.trim().startsWith(${JSON.stringify(name)}))?.click()`), labs = async () => (await told<{ labs?: { cards: { name: string; value: string }[]; row?: { id: string; right: string } } }>({ k: 'once', view: 'track', input: { page: 'body' } })).labs;
@@ -867,6 +872,25 @@ if (!byHand) await check('The tests for a phone leave everything as it was, and 
   const read = run(['onlyTheseDoorsStandOpenToOtherApps', 'theAppAsksAndroidForNoMoreThanThis', 'nothingGoesIntoABackup'].map((t) => `${SAFE}#${t}`).join(',').replace(/^/, '-e class ')); must(/^OK \(3 tests\)/m.test(read), read.slice(-300)); must(all() === files && rings() === had, 'a test that only reads has changed something');
   // These open the app, which does then what it does whenever it is opened.
   const seen = run(`-e class ${SAFE}`); must(/^OK \(6 tests\)/m.test(seen), seen.slice(-300)); const keys = (s: string) => s.split('\n').filter((l) => l.includes('no_backup/keys')).join(); const after = keys(all()); must(after === keys(files), `a key has changed: ${keys(files)} was, ${after} is`); return `${[...refused].map((c) => c.split('.').at(-1)).join(' and ')} refused`;
+});
+/** Google's sheet and the hidden folder, played in the page: an emulator has no account. What stands in the folder outlives a new start of the page. */
+const GOOGLE = `(() => { const wait = setInterval(() => { const c = globalThis.Capacitor; if (typeof c?.nativePromise !== 'function') return; clearInterval(wait); const was = c.nativePromise.bind(c), read = () => JSON.parse(localStorage.getItem('invented-google') ?? '{}'), keep = (f) => localStorage.setItem('invented-google', JSON.stringify(f));
+  c.nativePromise = async (p, m, o = {}) => { if (p !== 'Google') return was(p, m, o); const f = read(); if (m === 'ask') return { is: 'yes' }; if (m === 'list') return { ids: Object.keys(f) }; if (m === 'read') return { text: f[o.id] };
+    if (m === 'write') { const id = 'f' + Date.now() + Math.random(); f[id] = o.text; keep(f); return { id }; } if (m === 'remove') delete f[o.id]; keep(f); return {}; }; }, 1); })()`;
+if (!byHand) await check('Whoever is new comes in with the one button and no invite: from the empty app to the first kept task and a medicine that rings, and the phone’s own sheet for sharing opens with the link (decision 244)', async () => {
+  await noAi(); const host = ourHost(), s = await ourServer(host, 4340); await s.ask('shipped'); stop(); emptied(); internet(false); const went: string[] = [], t0 = Date.now(); answers = async (h) => { const at = Date.now(), x = await s.answer(h).catch((e: Error) => { went.push(`${h.request.url} failed: ${e.message}`); throw e; }); went.push(`${h.request.method} ${new URL(h.request.url).pathname} ${x.responseCode} at ${Math.round((at - t0) / 1000)} s`); return x; }; ai = { s, host };
+  try {
+    await start(); await until('the one button', 45, () => page<boolean>(byGoogle)); await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: GOOGLE }); workers = []; await send('Page.reload'); await wait(1500); await through(host); await until('the one button again', 45, () => page<boolean>(byGoogle)); await picture('09-new');
+    must(!/invite/i.test(await page<string>('document.body.innerText')), 'something is said of an invite'); await page("[...document.querySelectorAll('.one-way button')].find((b) => /Continue with Google/.test(b.innerText)).click(); 1");
+    // Whoever lays a new key beside their records shows once that the phone is theirs: Android's own prompt asks for its code.
+    await until('the phone asks for its own code', 60, () => /Biometric|ConfirmDevice|ConfirmLock/i.test(sh('dumpsys window').split('\n').filter((l) => /mCurrentFocus|mFocusedApp|mFocusedWindow/.test(l)).join())); await wait(1000); await picture('09-code'); sh(`input text ${PIN}`); sh('input keyevent 66');
+    const shows = () => page<string>("document.body.innerText.slice(0, 300) + ' | ' + location.href + ' | ' + Object.keys(localStorage)", 5).catch((e: Error) => e.message);
+    try { await until('they are in', 90, () => page<boolean>("/You are in\\./.test(document.querySelector('main')?.innerText ?? '') && !!document.querySelector('.say textarea')", 5)); } catch (e) { await picture('09-stuck'); throw new Error(`${(e as Error).message}. The page shows: ${await shows()}. Our server was asked: ${went.join(', ') || 'nothing'}`); } await picture('09-in'); must(await page<number>("Object.keys(JSON.parse(localStorage.getItem('invented-google'))).length") === 1, 'not one key in the folder');
+    workers = []; await told({ k: 'run', c: { do: 'connect', source: 'model', on: true } }); await say('Water the plants on Sunday', { do: 'task', medicine: 'no', what: 'Water the plants' }); must((await records('tasks')).includes('Water the plants'), 'the first task is not there');
+    await say('Take my BP tablet every day in a few minutes', await tablet('BP tablet', 3)); const { entries } = await told<{ entries: Planned[] }>({ k: 'agenda' }), dose = entries.filter((x) => x.about?.startsWith('dose@')).sort((a, b) => a.at - b.at)[0]; must(dose, `nothing is to ring for the tablet, but ${JSON.stringify(entries).slice(0, 300)}. Open here: ${JSON.stringify(await told({ k: 'keys', s: { step: 'ask' } })).slice(0, 80)}. The day: ${(await records('day')).slice(0, 400)}`); await until('the alarm is set', 10, () => toRing(sh('dumpsys alarm'), APP) > 0);
+    await kotlin('Shell', 'share', { words: 'Vidura keeps your days.', url: `https://${host}` }); await until('the sheet for sharing', 15, () => /(?:Chooser|Resolver)Activity|intentresolver/i.test(sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0] ?? '')); await wait(800); await picture('09-share'); sh('input keyevent 4');
+    await until('the app is in front again', 15, () => inFront(sh('dumpsys activity activities'), APP)); await end(); const r = await until('the ring', 300, () => ringing().find((x) => x.key === dose.about)), late = (now() - dose.at) / 1000; must(late < 5, `${late.toFixed(1)} s late`); must(!r.whole.includes('BP tablet') || !locked(), 'the locked screen names it'); return `${late.toFixed(1)} s after its minute`;
+  } finally { await noAi(); }
 });
 await check('Forget everything leaves nothing behind', async () => {
   await start(); await example(); const before = (await kotlin<{ database: string }>('Shell', 'start')).database; await setAgenda([ring('gone', now() + 3_600_000, 'gone')]); must(toRing(sh('dumpsys alarm'), APP) > 0, 'there is no alarm to lose, so this proves nothing'); kotlin('Shell', 'forget').catch(() => {}); await wait(3000);

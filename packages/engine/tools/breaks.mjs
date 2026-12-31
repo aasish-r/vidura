@@ -20,6 +20,15 @@ async function main(only, since) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a word stands in the diary of the device', 'packages/engine/src/diary.ts', "(WHYS[(m as Mark).is] as readonly string[]).includes((m as Mark).why ?? '')", 'true', 'wrong', 'nothing of a person'],
+  ['a word passes for the id of a record in the diary', 'packages/engine/src/diary.ts', '(m.id === undefined || known(thingOf(m.id)))', 'true', 'wrong', 'nothing of a person'],
+  ['a diary that cannot be written stops what rings', 'packages/engine/src/diary.ts', 'try { work(); } catch { /* it is only a diary */ }', 'work();', 'wrong', 'damaged, missing or full'],
+  ['a damaged diary is believed', 'packages/engine/src/diary.ts', 'was.filter(isMark)', 'was as Mark[]', 'wrong', 'nothing of a person'],
+  ['a name is noted as if it were a record', 'packages/engine/src/diary.ts', '|| !o.known(id)) continue;', ') continue;', 'wrong', 'nothing of a person'],
+  ['the diary is kept for ever', 'packages/engine/src/diary.ts', '.filter((m) => Math.max(m.at, m.to ?? 0) >= now - KEPT)', '', 'wrong', 'fourteen days'],
+  ['the diary is written again after Forget everything', 'packages/engine/src/host.ts', 'mistakes = []; diary.clear();', 'mistakes = [];', 'wrong', 'fourteen days'],
+  ['where nobody knows why it did not ring, something is made up', 'packages/engine/src/answers/wrong.ts', '{ line: R.unknown, more:', '{ line: R.offNow, more:', 'wrong', 'does not know, says so'],
+  ['what came to this phone too late is a riddle', 'packages/engine/src/answers/wrong.ts', 'heard !== undefined && heard > at', 'heard !== undefined && heard < 0', 'wrong', 'heard of it after its hour'],
   ['delete: what another device wrote brings it back', 'packages/core/src/store.ts', "if (r.deleted && !r.gone && !tooNew(r)) out.push(r.id);", "if (r.deleted && !r.gone && tooNew(r)) out.push(r.id);", 'delete', 'it does not come back'],
   ['delete: it comes back through the locked copy', 'packages/engine/src/host.ts', "if (life.store.upAgain().length) try", "if (false) try", 'delete', 'through the locked copy'],
   ['delete: a turn that another device ticked stands without its name', 'packages/core/src/store.ts', "|| (hangsOn(r) && !!t?.gone && !!t.deleted); }", "; }", 'delete', 'a turn that the other device ticked'],
@@ -266,9 +275,9 @@ const BREAKS = [
   ['an evening with a concert in it is called free', 'packages/engine/src/answers/day.ts', 'if (big.length === 1 && !evening)', 'if (big.length === 1)', 'calendar', 'is not called free'],
   ['the week does not mark what is the calendar\'s', 'packages/engine/src/answers/week.ts', '...(inCalendar(h) ? { theirs: true as const } : {}), ', '', 'calendar', 'marked as the calendar'],
   ['a closed browser rings at the old hour', 'packages/engine/src/browser-rings.ts', 'drop = there.filter((x) => !want.has(x))', 'drop = there.filter(() => false)', 'browser-rings', 'while the browser is closed'],
-  ['a reminder that is three minutes away never comes, though the switch is on', 'packages/sync/src/protocol.ts', 'TO_THE_MINUTE ? 60 : 300', 'TO_THE_MINUTE ? 300 : 300', 'own-minute', 'it rings at its own minute'],
-  ['our server is told the minute of a reminder before anybody has said yes to that', 'packages/sync/src/protocol.ts', 'TO_THE_MINUTE ? 60 : 300', 'TO_THE_MINUTE ? 60 : 60', 'browser-rings', 'it rings at its own minute'],
-  ['what a version from before left goes on beside ours', 'packages/engine/src/host.ts', 'rings } as Thing & { rings: Rings }, ...before]', 'rings } as Thing & { rings: Rings }]', 'own-minute', 'it rings at its own minute'],
+  ['a reminder that is three minutes away never comes', 'packages/sync/src/protocol.ts', 'TO_THE_MINUTE ? 60 : 300', 'TO_THE_MINUTE ? 300 : 300', 'browser-rings', 'it rings at its own minute'],
+  ['turned off, our server is told the minute all the same', 'packages/sync/src/protocol.ts', 'TO_THE_MINUTE ? 60 : 300', 'TO_THE_MINUTE ? 60 : 60', 'five-minutes', 'it rings at its own minute'],
+  ['what a version from before left goes on beside ours', 'packages/engine/src/host.ts', 'rings } as Thing & { rings: Rings }, ...before]', 'rings } as Thing & { rings: Rings }]', 'browser-rings', 'it rings at its own minute'],
   ['the ring to try it goes with the next look', 'packages/engine/src/browser-rings.ts', 'new Set([await tryOut(r), ', 'new Set([', 'browser-rings', 'may be on their way still'],
   ['a clock that goes before takes an hour off the server', 'packages/engine/src/browser-rings.ts', '...[...hours, ...passed].map(', '...[...hours].map(', 'browser-rings', 'may be on their way still'],
   ['what was done a moment after its hour rings when it is tried again', 'packages/engine/src/browser-rings.ts', 'some = [...hours, ...passed]', 'some = [...hours]', 'browser-rings', 'may be on their way still'],

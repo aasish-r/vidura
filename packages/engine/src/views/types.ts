@@ -11,6 +11,7 @@ import type { OwnLock } from '../own-lock.ts';
 import type { Format } from '../format.ts';
 import type { Sql } from '../sql.ts';
 import type { Vault } from '../vault.ts';
+import type { Here } from '../diary.ts';
 
 /** What only the place it runs in can know. `devices`: those let into the vault, from sync. `paper`: a recovery key has been made. `notice`: the locked copy is days old, or stopped. `ways`: what else opens the vault: passkeys, and the key on paper. */
 export interface Place { kind: 'web' | 'phone'; /** May it ring? Said by the page. Left out: not known yet, or a browser that cannot. */ ring?: 'yes' | 'ask' | 'no'; /** A browser that has its place at the server: what is to ring there waits there. */ rings?: true; /** May it know where it is while the app is closed? Said by the page, as `ring` is, and no record. Only `yes` counts. */ where?: 'yes' | 'ask' | 'no' | 'cannot'; devices?: { id: string; name: string; note: string; thisOne: boolean; /** The app on a phone, which rings for medicines: for these (`doseKey`), by its own word. `true`: it is from before it said so, and counts for all. Left out: a browser, or a phone that rings for none. */ phone?: true | string[]; /** It came in with a key that nobody has confirmed. */ guest?: true; /** By its own word it closed itself, and holds nothing any more. */ closed?: true; /** It knows the key on paper that counts now. */ key?: true; /** Six digits that stand on that device too. */ number?: string }[]; paper?: boolean; vault?: boolean; /** What somebody's own lock is on this device, for the words. */ own?: OwnLock; /** A window that keeps nothing after it closes. */ forgets?: true; /** This device came in with a key that nobody has confirmed, and nothing else opens the vault yet. */ guest?: true; /** Nothing opens what was sealed before. */ sealedGone?: true; /** Others hold these records, and this device has never had all of them: what is not here is not known. */ coming?: true; /** Others may have written since: the server is being asked, or cannot be heard. */ behind?: true; alone?: boolean; copy?: string; notice?: string; lock?: 'here' | 'passkey' | 'paper' | 'none'; ways?: { id: string; name: string; note: string; unsure?: true; /** On one device only: it goes when that goes. */ stays?: true; /** On paper, or its keeper has a second copy. */ lasts?: true }[];
@@ -49,6 +50,8 @@ export interface Ctx { s: Store; w: World; /** The money this person counts in. 
   coach?: Coach;
   /** What is asked and said about payments that the bank has told of. There once its file is (bank-told.ts), for whoever has such payments. */
   bank?: typeof import('../bank-told.ts');
+  /** For the explanation of what went wrong, and for no other view: the diary, and how copying and mail stand. */
+  here?: Here;
   model?: 'ask' | 'yes' | 'no' }                                          // whether words may go to a model. Absent: there is no way to one from here
 /** One area's views: a function for each, from the records and an input to something ready to draw. */
 export type Impl<V> = { [K in keyof V]: V[K] extends { in: infer I; out: infer O } ? (c: Ctx, input: I) => O | Promise<O> : never };

@@ -21,24 +21,27 @@
       <p>What you tell Vidura is kept on your device: tasks, notes, money, health, people and your own words.</p>
       <p>In a browser it is locked, but the key is in the same browser. So whoever can use your browser can open it. The browser may also clear it. In the phone app it is locked too, and the phone holds the key.</p>
       <p data-unless="google-way">What you put under Sealed has a second lock. A browser never keeps the key to it: each time, your passkey or your key on paper opens it.</p>
-      <p>A file you hand over, such as a bank statement, is read on the device you gave it to. If you have joined with an invite, it is then locked there and kept on our server, so that all your devices can open it. Without an invite it stays on that one device.</p>
+      <p>A file you hand over, such as a bank statement, is read on the device you gave it to. Once you have signed in, it is then locked there and kept on our server, so that all your devices can open it. Without signing in it stays on that one device.</p>
       <p>Vidura has an extension for Chrome that counts time on websites. It counts only after you tap Connect in Vidura: which site is in front, such as youtube.com, and from when to when. Not the page, not its title, not what you type, and nothing in a private window. Chrome calls this “Read your browsing history”.</p>
       <p>The extension sends nothing over the network. What it counted lies on that computer, and it is not locked there: whoever can use your browser can read it. So can they read which of these sites you said take your time, and your hours of work of the day you last opened Vidura there. Each day is taken into your locked records when you open Vidura in that browser, and then it is gone from the list. After 14 days it is gone in any case.</p>
       <p>During a focus that you started, the extension also asks what pulled you to a site that takes your time. For that it is told the name of what you focus on and until when. Which site it was and what you answered, your own words too, lie there with the rest until you open Vidura.</p>
       <p>What you say to Vidura’s own microphone is turned into words on your device. If the device cannot do that, Vidura does not listen. The microphone on your keyboard is not ours. Its maker decides where your voice goes and what is kept of it, and Vidura gets only the words.</p>
 
       <h2>The locked copy</h2>
-      <p data-unless="google-way">If you join with an invite, your records are also copied to our server, so that your other devices can have them. They are locked on your device first. The keys stay with your devices, your passkey and your paper key. We cannot open the copy, and we cannot give you a new key.</p>
+      <p data-unless="google-way">Once you have joined, your records are also copied to our server, so that your other devices can have them. They are locked on your device first. The keys stay with your devices, your passkey and your paper key. We cannot open the copy, and we cannot give you a new key.</p>
       <p>Our server can see:</p>
       <ul>
         <li>how many locked boxes you sent, from which of your devices, in which order, and roughly how large they are</li>
         <li>which devices, passkeys and paper keys may open the copy, which of them let in which, whether a paper key has been written down, which of the devices are browsers, and when each device last signed in</li>
-        <li>for a day, which invite you used</li>
+        <li>for a day, which invite you used, if you came with one, and otherwise for a week in which hour you began</li>
         <li>which parts of an early version are open for you, such as medicines, and whether anybody has decided that</li>
+        <li>how much of your share of the AI you have used today, as one number</li>
         <li>how many files you keep there, how large they are, roughly, and when they came. It cannot see their names or what is in them</li>
-        <li>if you let a browser ring: the hours that are waiting, to five minutes, and that browser’s address at its maker</li>
+        <li>if you let a browser ring: the hours that are waiting, each to its minute, and that browser’s address at its maker. It cannot see what a reminder says</li>
         <li>how many questions of each kind you could ask a model today, and one number for how much you used it this month, which is written over when the next month begins</li>
       </ul>
+
+      <p>Nobody needs an invite, and anybody can pass on the link to Vidura. It is the same for everybody. We do not learn who gave it to you, and you do not hear who came by yours. When somebody begins, our server keeps a number made from their internet address until midnight (UTC), so that nobody makes places by the hundred. The address cannot be read from that number. With our own key we could test whether it was made from a certain one. A copy in which nothing was ever written goes after 30 days in which nobody signed in.</p>
 
       <p>The words of such a ring are locked, and only that browser opens them. Its maker, such as Google, Mozilla or Microsoft, passes it on. It sees when something rings, and not what. Hours that come every day can hint at a habit, or at a medicine. What has rung is deleted at once.</p>
 
@@ -52,7 +55,7 @@
       <h2>Your Google account</h2>
       <p><strong>Whoever gets into your Google account gets into Vidura, and without that account your records cannot be opened.</strong></p>
       <p>Your records are locked with a key that is made on your device. It lies in a hidden folder that Vidura has in your own Google Drive, and on each device where you signed in. Google could read that folder. The locked records themselves lie with us, and we do not have the key, so we cannot open them, and we cannot give you a new key. For our server your account looks like a passkey.</p>
-      <p>Your Google account opens everything you keep in Vidura, also what you put under Sealed. <strong>A browser in which you are signed in shows everything, also what is under Sealed, to whoever sits at it.</strong> If you join with an invite, your records are copied to our server, locked on your device first, so that your other devices can have them.</p>
+      <p>Your Google account opens everything you keep in Vidura, also what you put under Sealed. <strong>A browser in which you are signed in shows everything, also what is under Sealed, to whoever sits at it.</strong> Your records are copied to our server, locked on your device first, so that your other devices can have them.</p>
       <p>Vidura sees nothing else in your Drive. It asks Google for no name and no address. Google learns that you use Vidura, and when you sign in.</p>
       </section>
       <section data-when="google-calendar" hidden>
@@ -68,6 +71,7 @@
       <p><strong>With each sentence you say, the model also gets:</strong> the names of your medicines, whose they are, their strength, hours and days, and what is marked for today; the titles of up to 40 open things with their day; your goals and what you count; when you work; how the people on your list are related to you; and your last three sentences with the answers, from the last half hour. Without them it could not tell what “had it” or “move it to Friday” means. What came from your calendar, your mail or a statement is not among them.</p>
       <p>Your device first swaps some things for signs such as P1: the people and places you have on record, your own name, addresses, links, and account and phone numbers by their shape, and very large amounts. <strong>A name that Vidura does not know yet goes as you typed it.</strong> Everyday amounts, dates and the rest of your words are not swapped. The model reads them.</p>
       <p>A sentence in which your device finds a PAN, a bank card, an Aadhaar, a password or a one-time code is stopped there. It looks for them by their shape and their name, in English, and it can miss one. So keep those under Sealed, and out of what you say. Anything else you say goes with the sentence, a birth date too if its shape is not recognised. What you keep under Sealed never goes to a model.</p>
+      <p>Each day has a share of the AI for you. With a question goes a ticket from our server. In it, locked, stands whose share it counts towards. The part of our server that asks the model cannot open that. It hands it back with the price of the question, and hears only yes or no.</p>
       <p>What you write in Notes does not go when you write it. When you ask about your past, the notes and the sentences that have to do with it go with your question. That includes older ones that no model has read.</p>
       <p>A statement you hand over does not go. Its entries are records like the others: ask about a shop, and the shop’s name and the day can go. The sum is left out and filled in on your device.</p>
       <p>Under an answer that a model worded, “What I used” shows word for word what was sent. Everything else that left stands under “What leaves”, just as it went. What you forget is taken out of both.</p>
@@ -81,7 +85,7 @@
       </section>
 
       <h2>How we learn how Vidura is used</h2>
-      <p>Our servers keep sums: how many questions of each kind went to the model in an hour, how long they took, how many people used Vidura in a month, how much they used it in a few steps, how many came with an invite and how many forgot everything. No sum holds a name, an account or your words.</p>
+      <p>Our servers keep sums: how many questions of each kind went to the model in an hour, how long they took, how many people used Vidura in a month, how much they used it in a few steps, how many came, with an invite or without, and how many forgot everything. No sum holds a name, an account or your words.</p>
       <p><strong>Only after you have said yes</strong>, your device sends one small answer in seven days at most. It says that you are still here, in which month you began, and whether something you gave Vidura earlier was of use. Or it says yes or no to one question from a list that you can read under “What leaves”. Either way it also says whether you use the Android app, an iPhone or a browser. You see it there a day before it goes, and can hold it back. A no costs you nothing, and you are not asked again.</p>
       <p>Some questions are about Vidura, such as whether a task was ticked. Those answers are plain. A few touch your life, such as money or the body. There your device gives the wrong answer one time in four, by chance, so one answer proves little about you. Nothing is asked about a medicine, a sealed fact or a hard moment.</p>
       <p>Our server gets such an answer without your name or your account, adds it to a number and keeps nothing else of it. But the same people run the way it comes in and the locked copy. Somebody who watched both at one moment could guess whose answer it was.</p>
@@ -91,10 +95,11 @@
       <p>Vidura is made by one person. <a href="https://github.com/aasish-r/vidura">Its code is public</a>. Its servers run on Cloudflare. The model is Claude, by Anthropic.</p>
       <ul>
         <li><strong>Our own log</strong> has one line for each request: what kind it was, whether it worked, how long it took. It has no name, no internet address and none of your words.</li>
-        <li><strong>Cloudflare</strong> sees the internet address that a request comes from, as every host does. We do not keep it.</li>
+        <li><strong>Cloudflare</strong> sees the internet address that a request comes from, as every host does. We keep no address. What stays of it for a day when somebody begins stands under “The locked copy”.</li>
         <li><strong>Anthropic</strong> gets the question from our server, without your account, your internet address or your device. It <a href="https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data">deletes requests and answers within 30 days</a>. If its safety systems flag one, it may keep it for up to two years, and the score they gave it for up to seven. It may keep one longer where the law asks for that. It says that it <a href="https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training">does not train its models on them</a> by default.</li>
       </ul>
       <p>There are no ads and no trackers of anybody else here. When something of ours breaks, nothing is reported to us by itself. Your device keeps a note of the last ten: when it was, which version of Vidura, and the place in our code. It holds none of your words, and stays on that device.</p>
+      <p>So that Vidura can explain what went wrong when you ask, your device also keeps a diary of what Vidura itself did there, such as when a reminder was set or rang and when your devices last exchanged changes: it holds hours and none of your words, stays on that device, and each entry goes 14 days after the hour it is about.</p>
 
       <h2>Taking it away, and ending it</h2>
       <p>Vidura cannot give you all your records as a file yet. You can read them in the app, and end everything at any time.</p>
@@ -112,7 +117,7 @@
         <li>Vidura is new, and nobody from outside has checked its security.</li>
       </ul>
 
-      <p class="when">This page describes the app as it was built on 27 December 2026. When the app changes, this page changes with it.</p>
+      <p class="when">This page describes the app as it was built on 31 December 2026. When the app changes, this page changes with it.</p>
     </main>
   </body>
 </html>

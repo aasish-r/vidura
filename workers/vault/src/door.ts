@@ -3,14 +3,18 @@
 // not have never writes a row. Beside them stand three sums of people (docs/measuring/how.md): the door is told that somebody moved, and not who.
 import { DurableObject } from 'cloudflare:workers';
 import { SHELF, TIMES } from '@vidura/sync/protocol';
-import { group, monthOf, stepsFrom } from '@vidura/server';
+import { group, monthOf, stepsFrom, today } from '@vidura/server';
 import type { Env } from './env.ts';
+import { giveBack, take, type Taken } from './share.ts';
 
+const DAY = 86_400_000;
 const buf = (b: Uint8Array): ArrayBuffer => b.slice().buffer as ArrayBuffer;
 const same = (a: ArrayBuffer, b: Uint8Array): boolean => { const x = new Uint8Array(a); return x.length === b.length && x.every((v, i) => v === b[i]); };
 
 /** The word for invites of our own checks. Whoever comes with one is no person, and is counted nowhere. */
 export const CHECK = 'check';
+/** The word under which those are counted who came without an invite. */
+export const LINK = 'link';
 /** The word for an invite that makes a shelf, which several people share (docs/decisions/212). A shelf is no person either. */
 export const NOBODY = new Set([CHECK, SHELF]);
 
@@ -24,6 +28,7 @@ export class Door extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS box(name BLOB NOT NULL, slot TEXT NOT NULL, until INTEGER NOT NULL, body BLOB, PRIMARY KEY(name, slot)) STRICT, WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS way(code BLOB PRIMARY KEY, how TEXT NOT NULL) STRICT, WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS opens(code BLOB PRIMARY KEY, what TEXT NOT NULL) STRICT, WITHOUT ROWID;
+      CREATE TABLE IF NOT EXISTS newcomers(day INTEGER NOT NULL, place BLOB NOT NULL, n INTEGER NOT NULL, PRIMARY KEY(day, place)) STRICT, WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS people(month TEXT NOT NULL, step INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY(month, step)) STRICT, WITHOUT ROWID;
       CREATE TABLE IF NOT EXISTS moved(month TEXT NOT NULL, what TEXT NOT NULL, how TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY(month, what, how)) STRICT, WITHOUT ROWID;`);
   }
@@ -45,6 +50,22 @@ export class Door extends DurableObject<Env> {
     await this.wake(now + TIMES.spentCode);
     return true;
   }
+
+  /**
+   * One more who begins without an invite. `places`: what is counted, and how many each may have in a day: all together (no name), the address, and the network it lies in. A name is a keyed hash of that and of the day, so nobody can read the
+   * address from it or tell that two days had the same one. It goes at midnight UTC, with the day it is for. Asked and counted in one step without a pause, so many at once cannot all be the last one.
+   */
+  async newcomer(places: { name: Uint8Array; most: number }[]): Promise<boolean> {
+    const day = today(Date.now()), had = (name: Uint8Array) => this.sql.exec<{ n: number }>('SELECT n FROM newcomers WHERE place = ?', buf(name)).toArray()[0]?.n ?? 0; this.sql.exec('DELETE FROM newcomers WHERE day <> ?', day);
+    if (places.some((p) => had(p.name) >= p.most)) return false;
+    for (const p of places) this.sql.exec('INSERT INTO newcomers(day, place, n) VALUES(?, ?, 1) ON CONFLICT DO UPDATE SET n = n + 1', day, buf(p.name));
+    await this.wake((day + 1) * DAY); return true;
+  }
+  /** One came without an invite. */
+  cameByLink(): void { this.count('came', LINK); }
+  /** What the vaults that are new take of the AI together. Which of them it was is not said here. */
+  newTake(worst: number, most: number): boolean { const { kv } = this.ctx.storage, now = take(kv.get<Taken>('taken'), worst, most, Date.now()); if (now) kv.put('taken', now); return !!now; }
+  newBack(day: number, units: number): void { const { kv } = this.ctx.storage, now = giveBack(kv.get<Taken>('taken'), day, units); if (now) kv.put('taken', now); }
 
   /** What this code opens for the vault that it makes. All its words stand in one row, or only the first would be kept. */
   opensOf(code: Uint8Array): string[] { return this.sql.exec<{ what: string }>('SELECT what FROM opens WHERE code = ?', buf(code)).toArray().flatMap((r) => r.what.split(' ')); }
@@ -128,7 +149,8 @@ export class Door extends DurableObject<Env> {
     this.sql.exec('DELETE FROM invite WHERE until <= ?', now);
     for (const t of ['way', 'opens']) this.sql.exec(`DELETE FROM ${t} WHERE code NOT IN (SELECT code FROM invite)`);
     this.sql.exec('DELETE FROM box WHERE until <= ?', now);
-    const next = this.sql.exec<{ at: number | null }>('SELECT min(until) AS at FROM (SELECT until FROM invite UNION ALL SELECT until FROM box)').one().at;
+    this.sql.exec('DELETE FROM newcomers WHERE day < ?', today(now));
+    const next = this.sql.exec<{ at: number | null }>(`SELECT min(until) AS at FROM (SELECT until FROM invite UNION ALL SELECT until FROM box UNION ALL SELECT (day + 1) * ${DAY} FROM newcomers)`).one().at;
     if (next !== null) await this.ctx.storage.setAlarm(next);
   }
 }

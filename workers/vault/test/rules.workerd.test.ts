@@ -99,16 +99,17 @@ describe('the log', () => {
 
 describe('tickets', () => {
   test('come in batches up to the day\'s number, and start again tomorrow', async () => {
+    const was = E.LIMIT_WORDS; E.LIMIT_WORDS = '25';
     const l = await newLife(), t = l.phone.token, day = NOON / 86_400_000 | 0, got: string[] = [];
     for (const n of [5, 5, 5, 5, 5]) { const r = await call('tickets', { kind: 'words' }, t); expect(r.day).toBe(day); expect(r.tickets).toHaveLength(n); got.push(...r.tickets!); }
     expect(await call('tickets', { kind: 'words' }, t)).toEqual({ no: 'full' });
-    expect((await call('tickets', { kind: 'read' }, t)).tickets).toHaveLength(50);
-    expect((await call('tickets', { kind: 'paper' }, t)).tickets).toHaveLength(20);
+    expect((await call('tickets', { kind: 'read' }, t)).tickets).toHaveLength(10);
+    expect((await call('tickets', { kind: 'paper' }, t)).tickets).toHaveLength(10);
     expect(new Set(got).size).toBe(25);
     const read = await readTicket(E.TICKET_KEY, got[0]);
     expect([read?.day, read?.kind]).toEqual([day, 'words']);
     vi.setSystemTime(NOON + 86_400_000);
-    expect((await call('tickets', { kind: 'words' }, t)).tickets).toHaveLength(5);
+    expect((await call('tickets', { kind: 'words' }, t)).tickets).toHaveLength(5); E.LIMIT_WORDS = was;
   });
   test('cannot be made or changed without the key', async () => {
     const l = await newLife(), [t] = (await call('tickets', { kind: 'words' }, l.phone.token)).tickets!;

@@ -8,7 +8,8 @@ test.beforeEach(({ look }) => test.skip(look !== 'light', 'behaviour does not ch
 interface Google { says: { is: string; code?: number }; files: Record<string, string>; down?: string; asked: string[] }
 /** The app with this way in switched on, on a phone whose Google answers so. What was asked for is kept over a new start of the page. */
 async function app(page: Page, google: Partial<Google>) {
-  await wire(page); await playShell(page);
+  // Our server's word that the door is closed (decision 244) is played too: no server is here. The open door is walked in world/open-door.spec.ts.
+  await wire(page, { keys: { invite: { ok: false, shut: true } } }); await playShell(page);
   await page.addInitScript((given) => {
     const read = () => JSON.parse(localStorage.getItem('invented-google') ?? JSON.stringify({ says: { is: 'yes' }, files: {}, asked: [], ...given })) as Google, c = (globalThis as unknown as { Capacitor: { nativePromise(p: string, m: string, o?: object): Promise<unknown> } }).Capacitor, was = c.nativePromise;
     c.nativePromise = async (p, m, o = {}) => {
@@ -22,13 +23,15 @@ async function app(page: Page, google: Partial<Google>) {
   // The way through Google changes the page. Asked in that very moment, the old page is gone and the new one not there yet: once more, then.
   return async () => (JSON.parse(await read().catch(async (e: Error) => { if (!/navigation/.test(e.message)) throw e; await page.waitForLoadState(); return read(); })) as Google);
 }
+const TRY = ['ask', 'list', 'write', 'list', 'read', 'remove'];
 const go = (page: Page) => page.getByRole('button', { name: 'Continue with Google', exact: true });
 
 for (const [what, google, line, asked] of [
   ['somebody closes the sheet', { says: { is: 'no' } }, 'You said no at Google. Nothing was changed.', ['ask']],
   ['there is no connection', { says: { is: 'offline' } }, 'Google did not answer. Nothing was changed. Please try again.', ['ask']],
   ['Google does not know the app', { says: { is: 'cannot', code: 10 } }, 'This phone could not ask Google, with the number 10. Nothing was changed.', ['ask']],
-  ['the folder is empty and there is no invite', {}, 'There are no records for this Google account yet. Was it another account?', ['ask', 'list']],
+  // It says in the folder that it begins, looks whether another device was quicker, asks our server, and takes its word away again.
+  ['the folder is empty, there is no invite and the door is closed', {}, 'There are no records for this Google account yet, and nobody new can come in without an invite just now. Was it another account?', TRY],
   ['the folder could not be read, which is not an empty one', { down: 'offline' }, 'Google did not answer. Nothing was changed. Please try again.', ['ask', 'list']],
 ] as const) test(`in the app: ${what}, and they stand where they stood`, async ({ page }) => {
   const now = await app(page, google as Partial<Google>), at = page.url(); await expect(go(page)).toBeVisible({ timeout: 15_000 }); await go(page).click();
@@ -40,17 +43,19 @@ for (const [what, google, line, asked] of [
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 test('the wrong one of four accounts: "Use another account" asks the phone again, looks into the folder again, and says what is there now', async ({ page }) => {
   const now = await app(page, {}); await go(page).click(); await expect(button(page, 'Use another account')).toBeVisible({ timeout: 15_000 });
-  await button(page, 'Use another account').click(); await expect.poll(async () => (await now()).asked.join()).toBe('ask,list,ask,list'); await expect(button(page, 'Use another account')).toBeVisible();
+  await button(page, 'Use another account').click(); await expect.poll(async () => (await now()).asked.join()).toBe([...TRY, ...TRY].join()); await expect(button(page, 'Use another account')).toBeVisible();
   // The other account has something in its folder by now. It is read, and the old line is gone.
   await page.evaluate(() => { const g = JSON.parse(localStorage.getItem('invented-google')!) as Google; g.files = { f1: 'no key of ours' }; localStorage.setItem('invented-google', JSON.stringify(g)); });
-  await button(page, 'Use another account').click(); await expect.poll(async () => (await now()).asked.slice(4).join()).toBe('ask,list,read');
+  await button(page, 'Use another account').click(); await expect.poll(async () => (await now()).asked.slice(12).join()).toBe('ask,list,read,write,list,read,read,remove');
 });
 test('an invite is given to the app by hand: its link or its code, and what is none is said so', async ({ page }) => {
-  const now = await app(page, { says: { is: 'no' } }); await button(page, 'I have an invite').click(); const field = page.getByRole('textbox', { name: 'The link of your invite, or its code' }); await expect(field).toBeFocused();
-  await field.fill('https://vidura.day/privacy'); await button(page, 'Continue with it').click(); await expect(page.getByText('That is no invite.').first()).toBeVisible(); expect((await now()).asked).toEqual([]);
-  await field.fill(' https://vidura.day/i#ABCDEFGHJK '); await button(page, 'Continue with it').click(); await expect(page.getByRole('heading', { name: 'You said no at Google.' })).toBeVisible({ timeout: 15_000 }); expect((await now()).asked).toEqual(['ask']);
+  // Nobody needs one on the first page. It is offered where the way without one did not work.
+  const now = await app(page, { says: { is: 'no' } }); await expect(button(page, 'I have an invite')).toHaveCount(0); await go(page).click(); await button(page, 'I have an invite').click({ timeout: 15_000 }); const field = page.getByRole('textbox', { name: 'The link of your invite, or its code' }); await expect(field).toBeFocused();
+  await field.fill('https://vidura.day/privacy'); await button(page, 'Continue with it').click(); await expect(page.getByText('That is no invite.').first()).toBeVisible(); expect((await now()).asked).toEqual(['ask']);
+  await field.fill(' https://vidura.day/i#ABCDEFGHJK '); await button(page, 'Continue with it').click(); await expect(page.getByRole('heading', { name: 'You said no at Google.' })).toBeVisible({ timeout: 15_000 }); await expect.poll(async () => (await now()).asked).toEqual(['ask', 'ask']);
   // It is kept, and goes along with the next try.
-  expect(await page.evaluate(() => new Promise((ok) => { const o = indexedDB.open('vidura-page'); o.onsuccess = () => { const r = o.result.transaction('kept').objectStore('kept').getAllKeys(); r.onsuccess = () => { ok((r.result as string[]).includes('invite')); o.result.close(); }; }; }))).toBe(true);
+  // The page is loaded anew on the way back, and may be just then.
+  await expect.poll(() => page.evaluate(() => new Promise((ok) => { const o = indexedDB.open('vidura-page'); o.onsuccess = () => { const r = o.result.transaction('kept').objectStore('kept').getAllKeys(); r.onsuccess = () => { ok((r.result as string[]).includes('invite')); o.result.close(); }; }; })).catch(() => false)).toBe(true);
 });
 
 interface Phone { opened(how: object): void; share(id: string, text: string): void; waiting(): number; tile(): void }

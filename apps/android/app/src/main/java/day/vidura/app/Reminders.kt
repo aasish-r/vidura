@@ -32,6 +32,10 @@ class RemindersPlugin : Plugin() {
     @PermissionCallback
     fun answered(call: PluginCall) { Bell.ring(context); leave(call) }
 
+    /** Only when somebody asks what went wrong. */
+    @PluginMethod
+    fun notes(call: PluginCall) = call.answer { json("notes" to Notes.read(context).json()) }
+
     @PluginMethod
     fun set(call: PluginCall) = call.answer {
         val agenda = JSONObject(call.getString("agenda")!!); Bell.set(context, agenda)

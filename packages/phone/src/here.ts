@@ -5,9 +5,9 @@ import type { Passkeys, Phone } from './index.ts';
  *  touch the reader there. No list: no build made this page, as in a test. */
 export const ours = (host: string, hosts: readonly string[]): boolean => !hosts.length || hosts.includes(host) || host === 'localhost';
 const NOWHERE: Passkeys = { create: async () => { throw new Error('not at this address'); }, get: async () => null };
-/** `host`: the app's full host name, to which its passkeys belong. On the phone the page's own address is `localhost`, so it has to be told. `hosts`: every address that the app answers at. A page that stands at none of them opens no sheet at all. `speaks`: for a page that rings by itself (open-rings.ts). */
-export async function phoneHere(host: string, hosts: readonly string[] = [], speaks?: (medicine: boolean) => boolean): Promise<Phone> {
+/** `host`: the app's full host name, to which its passkeys belong. On the phone the page's own address is `localhost`, so it has to be told. `hosts`: every address that the app answers at. A page that stands at none of them opens no sheet at all. `speaks`: for a page that rings by itself (open-rings.ts), and `rang` hears what it has rung. */
+export async function phoneHere(host: string, hosts: readonly string[] = [], speaks?: (medicine: boolean) => boolean, rang?: (id: string) => void): Promise<Phone> {
   const also = hosts.includes(host) ? hosts.filter((h) => h !== host) : [];
   if ('Capacitor' in globalThis) return (await import('./android.ts')).androidPhone(host, undefined, also);
-  const web = (await import('./web.ts')).webPhone(host, also, speaks); return ours(host, hosts) ? web : { ...web, passkeys: NOWHERE };
+  const web = (await import('./web.ts')).webPhone(host, also, speaks, rang); return ours(host, hosts) ? web : { ...web, passkeys: NOWHERE };
 }

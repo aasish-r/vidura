@@ -1,7 +1,7 @@
 // A phone whose app is closed sets its alarms from a list, and hears of no change by itself. So every other device of the person leaves the whole list for it at the vault, locked to that one phone (docs/decisions/248).
 // The phone takes it only when it knows all that the phone knew already. What rings is reckoned here from the same records, exactly as the phone's own page does it.
-import { type Id, instant, today as dayToday, type Thing, type World, wall, wallAt } from '@vidura/core';
-import { b64, equal, unb64 } from '@vidura/crypto';
+import { addDays, canon, type Day, type Id, instant, type Store, today as dayToday, type Thing, type World, wall, wallAt } from '@vidura/core';
+import { b64, equal, rand, unb64 } from '@vidura/crypto';
 import { lockList } from '@vidura/sync/push-lock';
 import { LIMITS } from '@vidura/sync/protocol';
 import { agendaOf } from './agenda.ts';
@@ -9,6 +9,7 @@ import { createFormat } from './format.ts';
 import { listed } from './hush.ts';
 import { doseKey } from './open-hour.ts';
 import { liveOnes } from './opens.ts';
+import type { Done } from './api.ts';
 import type { Agenda } from './phone.ts';
 import type { Vault } from './vault.ts';
 import type { Ctx } from './views/types.ts';
@@ -72,4 +73,21 @@ export function listing(o: { vault: () => Vault | undefined; ctx: () => Ctx; rea
   };
   const look = () => { if (over) return; if (busy) { again = true; return; } busy = run().finally(() => { busy = undefined; if (again) look(); }); };
   return { look, async idle() { while (busy) await busy; }, stop() { over = true; end(); } };
+}
+
+type Change = (work: () => void) => void;
+/** That phone has a list with these medicines in it, so it rings for them, and no browser does. It would say so itself when it is next opened. `rang`: the day on which this was last seen, once a week at most. */
+export const held = (store: () => Store | undefined, change: Change, me: Id, today: () => string) => (holder: Id, medicines: string[]): void => {
+  const s = store(), t = s?.find(`holder:${holder}`) as (Thing & { rings?: 'no' | string[]; rang?: string }) | undefined, day = today(); if (!s || !t || !Array.isArray(t.rings)) return;
+  if (canon(t.rings) !== canon(medicines) || (medicines.length && (t.rang ?? '') < addDays(day as Day, -7))) try { change(() => { s.commit(me, [{ ...t, rings: medicines, rang: day } as Thing]); }); } catch { /* the disk is full: with the next list */ }
+};
+/** This phone says where it is reached, and with which key what is left for it is locked. It is no question to anybody: whoever let the phone ring wants it to ring for what was said elsewhere too. */
+export async function wakeHere(at: { url: string; key: Uint8Array; auth: Uint8Array } | null | undefined, o: { v: Vault; mine: Id; store: () => Store; change: Change; me: Id; now: string; zone: string; locale: string }): Promise<Done> {
+  const id = wakesId(o.mine), old = o.store().find(id) as (Thing & { rings?: Wakes }) | undefined;
+  if (at === undefined) { const key = await o.v.pushKey(); return key ? { ok: true, key } : { ok: false }; }
+  if (at === null) { if (old) { o.change(() => { o.store().commit(o.me, [{ id, gone: true }]); }); await o.v.reach(null); } return { ok: true }; }
+  // Without an address at Google it is not woken, and looks by itself.
+  if (!await o.v.reach(at.url || null)) return { ok: false }; const key = b64(at.key), auth = b64(at.auth), was = old?.rings;
+  if (was?.key !== key || was.auth !== auth || was.zone !== o.zone || was.locale !== o.locale) { const rings: Wakes = { key, auth, salt: b64(rand(12)), zone: o.zone, locale: o.locale }; o.change(() => { o.store().commit(o.me, [{ id, role: 'service', name: WAKES.slice(0, -1), by: o.me, via: 'said', made: o.now, rings } as Thing & { rings: Wakes }]); }); }
+  const token = o.v.reading()?.token; return { ok: true, ...(token ? { token } : {}) };
 }

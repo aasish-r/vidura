@@ -49,6 +49,13 @@ class ShellPlugin : Plugin() {
     @PluginMethod
     fun copy(call: PluginCall) = call.answer { Guard.copy(activity, call.getString("secret")!!); null }
 
+    /** Android's own sheet, with one sentence and one link. Where they go is picked there, and the app is not told. */
+    @PluginMethod
+    fun share(call: PluginCall) = call.answer {
+        val words = "${call.getString("words")!!} ${call.getString("url")!!}"
+        activity.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, words), null)); null
+    }
+
     @PluginMethod
     fun tile(call: PluginCall) = call.resolve(json("tile" to if (Kept.of(context).getBoolean(SayTile.THERE, false)) "yes" else if (Build.VERSION.SDK_INT < 33) "cannot" else "ask"))
     @PluginMethod

@@ -140,6 +140,7 @@ export function androidPhone(host: string, bridge: Bridge = (globalThis as unkno
       set: (agenda: Agenda) => call('Reminders', 'set', { agenda: JSON.stringify(agenda) }),
       async place(key): Promise<Reached> { const r = await call<{ url?: string; key: string; auth: string }>('Reminders', 'reach', { key: b64url(key) }); return { url: r.url ?? '', key: unb64(r.key), auth: unb64(r.auth) }; },
       look: (token) => call('Reminders', 'look', token ? { token } : {}),
+      notes: async () => JSON.parse((await call<{ notes: string }>('Reminders', 'notes')).notes) as unknown[],
     },
     places: {
       leave: async () => (await call<{ leave: Leave }>('Places', 'leave')).leave, ask: async () => (await call<{ leave: Leave }>('Places', 'ask')).leave,
@@ -154,6 +155,7 @@ export function androidPhone(host: string, bridge: Bridge = (globalThis as unkno
     tile: async () => (await call<{ tile: 'yes' | 'ask' | 'cannot' }>('Shell', 'tile')).tile,
     number: async () => (await call<{ number: number }>('Shell', 'number')).number,
     copy: (secret) => call('Shell', 'copy', { secret }),
+    share: async (words, url) => { await call('Shell', 'share', { words, url }); return true; },
     offerTile: async () => (await call<{ tile: 'added' | 'no' | 'cannot' }>('Shell', 'offerTile')).tile,
     settings: (of) => call('Shell', 'settings', { of } satisfies Json),
     forget: () => call('Shell', 'forget'),

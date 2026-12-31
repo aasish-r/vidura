@@ -38,6 +38,8 @@ export interface Phone {
   number?(): Promise<number>;
   /** Puts a secret on the clipboard. On the phone no preview shows it, and it is taken off again after a minute, once Vidura is looked at. A browser can do neither. */
   copy(secret: string): Promise<void>;
+  /** Opens the phone's own sheet for sharing with one sentence and one link, and whoever holds the phone picks where they go. false: there is no such sheet here. What was picked is not told, and nobody asks. */
+  share(words: string, url: string): Promise<boolean>;
   /** The "Say it" tile among the phone's quick settings. ask: it could be there and is not. */
   tile(): Promise<Exclude<Leave, 'no'>>;
   /** Shows the phone's own question about it. Once, and only after a yes to ours. */
@@ -184,6 +186,8 @@ export interface Reminders {
   /** Shows the system's question. Ask after a sentence that has a time in it, never at the first start. */
   ask(): Promise<{ ring: Leave; exact: boolean }>;
   set(agenda: Agenda): Promise<void>;
+  /** What rang and when, what could not be shown, which button was pressed and when the phone was switched on: minutes, kinds and the names of the rings, for fourteen days at most. Asked for when somebody says that a reminder did not come, and never before. Left out in a browser. */
+  notes?(): Promise<unknown[]>;
   /** Only a browser has it: the ring to try it has come from its maker. Asked for before it is sent. */
   came?(): Promise<void>;
   /** Only a browser has these: a page that is closed cannot ring, so its maker wakes it. `reach`: where it is reached, for the server with this key; null when it may not or cannot. `reached`: the same, if that was done already. */

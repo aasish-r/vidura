@@ -64,7 +64,8 @@ const copied = async (page) => { await goes(page, '#/devices'); await until('the
 async function allowed(chrome, page, opens = 'choices,medicines') {
   await page.goto(at(ONE, `i#${await world('invite', opens)}`)); await button(page, 'I am 18 or over. Use my invite').click();
   // What is said before the invite is taken waits under Notes, and nobody asks whether the AI may read it. A person is slower than this script.
-  await copied(page); await say(page, 'Remind me to water the plants'); await copied(page);
+  // And the page loads itself afresh once the invite is taken: what is typed before that goes with the old one (31 December).
+  await copied(page); await wait(4000); await copied(page); await say(page, 'Remind me to water the plants'); await copied(page);
   await so('the page has not been allowed anything yet', async () => { const p = await page.evaluate(() => Notification.permission); if (p !== 'default') throw new Error(p); });
   const far = Date.now() + 5 * 3_600_000; await say(page, `Remind me to feed the cat on ${day(far)} at ${clock(far)}`);
   await so('under the answer it asks, and Chrome shows its own question', async () => { await button(page, 'Allow').click({ timeout: 30_000 });

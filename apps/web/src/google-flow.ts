@@ -51,7 +51,7 @@ export async function withGoogle(f: Folder, o: How, step: Step, here: Here): Pro
   const inside = await enter(keys, step); if (inside) return inside;
   // An old word of this device counts with nobody any more, so it says it anew.
   if (own && !isFresh(own)) await f.drop(own.id).catch(() => {}); let word = own && isFresh(own) ? own.id : ''; if (!word) { const c = newClaim(); await here.begins(c.begins); try { word = await f.put(claimed(c)); } catch { await here.begins(false); return { ok: false, line: G.noAnswer }; } }
-  let may = false; try { const came = await meanwhile(f, word, keys, step); if (came) return came; may = true; return await beginNow(f, keys, step, here); } catch { return { ok: false, line: G.noAnswer }; }
+  let may = false; try { const came = await meanwhile(f, word, words.some((x) => x.id !== own?.id && isFresh(x)) ? [] : keys, step); if (came) return came; may = true; return await beginNow(f, keys, step, here); } catch { return { ok: false, line: G.noAnswer }; }
   // Records without a key at Google keep the word there: it shows whose folder this is.
   finally { if (!may) await here.begins(false); if (!await here.begun()) await f.drop(word).catch(() => { /* whoever begins next takes it away */ }); }
 }
@@ -62,7 +62,7 @@ async function enter(keys: Key[], step: Step): Promise<Came | undefined> {
   return undefined;
 }
 /** Two devices of one person may tap the button in the same moment (decision 244). Each would begin records of its own, and the two would never meet. So each first leaves a word in the folder that it begins. The one whose word came first
- *  goes on, and the other waits for its key and comes in with it. The order is Google's own, so it is the same for both. undefined: this device may begin. */
+ *  goes on, and the other waits for its key and comes in with it. `known`: keys that open nothing any more. None of them is known while another one is at it: its key lies there a moment before it opens anything. The order is Google's own, so it is the same for both. undefined: this device may begin. */
 async function meanwhile(f: Folder, word: string, known: Key[], step: Step): Promise<Came | undefined> {
   for (let look = 0; ; look++) {
     const all = await f.all().catch((e: unknown) => { if (look >= LOOKS.times) throw e; });      // a file may go while it is being read

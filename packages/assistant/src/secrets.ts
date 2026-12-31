@@ -51,7 +51,7 @@ function byShape(text: string): Hit[] {
   // Without its word a right check digit is a doubt: one in ten of all numbers has one. A mobile number with 91 in front has twelve figures too, and so has a payment, which says so.
   for (const m of text.matchAll(re(`(?<!\\d[ .-]?)${row(12, 12)}(?![ .-]?\\d)`, 'gu'))) { const said = AADHAAR.test(text), n = digits(m); if (said || (verhoeff(n) && /^[2-9]/.test(n) && !/^91[6-9]/.test(n) && /^(?:\d{4}(\D*)\d{4}\1\d{4}|\d(?:\D+\d){11})\D*$/.test(m[0]) && !NUMBER_OF.test(before(m)))) put('aadhaar', m, !said); }
   // Small and large letters, a figure and a sign in one word, as sites ask for: nobody calls it a password, and it may be one. An address, a link, a room and an hour are none.
-  for (const m of text.matchAll(/\S{8,64}/gu)) { const s = bare(m[0]), i = m.index + m[0].indexOf(s); if (s.length > 7 && MIXED.test(s) && !NO_MIX.test(s)) out.push({ kind: 'password', at: i, to: i + s.length, doubt: true }); }
+  for (const m of text.matchAll(/\S{8,64}/gu)) { const s = bare(m[0]), i = m.index + m[0].indexOf(s); if (s.length > 7 && MIXED.test(s) && !NO_MIX.test(s) && !/\d[ .-]?$/.test(text.slice(0, i)) /* the end of a number that began before it */) out.push({ kind: 'password', at: i, to: i + s.length, doubt: true }); }
   for (const [kind, shape] of SHAPES) for (const m of text.matchAll(shape)) put(kind, m); return out;
 }
 const MIXED = /^(?=.*\p{Ll})(?=.*\p{Lu})(?=.*\d)(?=.*[!#$%^&*@~+=?])[\p{L}\d!#$%^&*@~+=?_-]+$/u, NO_MIX = /^(?:[#@]|\d+%|\p{L}+(?:#\p{L}?\d+\p{L}?|[@+&=-]?\d{1,2}(?:[ap]m|\p{L})?)$)|[?&]\p{L}+=|^\S+@\p{L}+$/u;

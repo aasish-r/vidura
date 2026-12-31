@@ -239,7 +239,7 @@ const BREAKS = [
   ['a newer note is not shown', 'src/parts/rewrite.tsx', 'newer = words !== from.was && words !== from.text', 'newer = false', 'never saves over a newer note'],
   ['a rewrite outlives its note', 'src/rewrites.ts', 'if (there) seen = true; else if (seen || !cleared) leave(of, true);', '', 'never saves over a newer note'],
   ['a tablet stands as "not marked", and nothing on the Day page can mark it', 'src/parts/rows.tsx', '{marks && marking(row) && <Mark row={row} />}', '', 'marked the next morning on the Day page'],
-  ['the way back from "Stop this" is hidden when today was done', 'src/screens/tasks/tasks.tsx', '(!v.done || v.stop || v.del || did.value.change) &&', '(!v.done || v.stop || v.del) &&', 'marked the next morning on the Day page'],
+  ['the way back from "Stop this" is hidden when today was done', 'src/screens/tasks/tasks.tsx', '{did.value.change && <Undo', '{!v.done && did.value.change && <Undo', 'marked the next morning on the Day page'],
   ['a mark on the Day page loses the focus', 'src/parts/rows.tsx', "?.focus({ preventScroll: true }); });", '; });', 'marked the next morning on the Day page'],
   ['an unchanged note is sent to be saved', 'src/parts/rewrite.tsx', 'if (text.trim() === words.trim()) { end(); return; }', '', 'without a change closes'],
   ['a refusal is only spoken', 'src/parts/words.tsx', '{why}</p> : null', '{why && null}</p> : null', 'said where it was pressed'],

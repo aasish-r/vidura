@@ -1,4 +1,4 @@
-// What people have until the owner has said yes (docs/decisions/235). The same is asked of the server itself in suite.ts.
+// What people have until the owner has said yes (docs/decisions/237). The same is asked of the server itself in suite.ts.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';

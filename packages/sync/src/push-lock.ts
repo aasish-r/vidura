@@ -14,7 +14,7 @@ async function derived(secret: BufferSource, salt: Bytes, info: Bytes, n: number
 export const lockPush = (text: string, to: PushKey, pad = PUSH_TEXT, mine?: { salt: Bytes; pair: CryptoKeyPair }): Promise<Bytes> => lockBytes(utf8(text), to, pad, RECORD, mine);
 /** The steps in which the length of a phone's list grows. The server sees the step, and not how much is to ring. */
 export const LIST_STEP = 8192;
-/** All that is to ring on a phone, squeezed and locked to that phone in the same way, as one long record (docs/decisions/235). */
+/** All that is to ring on a phone, squeezed and locked to that phone in the same way, as one long record (docs/decisions/237). */
 export async function lockList(text: string, to: PushKey): Promise<Bytes> {
   const small = new Uint8Array(await new Response(new Blob([utf8(text)]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()), pad = Math.ceil((small.length + 1) / LIST_STEP) * LIST_STEP - 1;
   return lockBytes(small, to, pad, pad + 1 + 16);

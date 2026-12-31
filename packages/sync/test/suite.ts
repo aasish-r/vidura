@@ -107,7 +107,7 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
       await by('for another session', (c, b) => again.prove(c, b)); await by('with rubbish', () => 'x');
     }
     w.is([(await l.call('pull', { after: 0, max: 0 }, token)).rows?.length, (await l.call('fileGet', { file, i: 0 }, token)).parts, (await l.call('ring', { which: 'vault', after: -1 }, token)).changes?.length], [1, 1, 2]);
-    w.is([...READS].sort(), ['fileGet', ...(CLOSED_PHONE ? ['left'] : []), 'part', 'pull', 'ring'], 'and nothing is ever added to what goes without a signature. `left` is what a locked phone asks, whose key to sign with sleeps: all that it writes is a sign that means nothing unless it stood inside the list (235)'); w.is(all.length + OPEN.size, CLOSED_PHONE ? 28 : 26, 'every call was asked');
+    w.is([...READS].sort(), ['fileGet', ...(CLOSED_PHONE ? ['left'] : []), 'part', 'pull', 'ring'], 'and nothing is ever added to what goes without a signature. `left` is what a locked phone asks, whose key to sign with sleeps: all that it writes is a sign that means nothing unless it stood inside the list (237)'); w.is(all.length + OPEN.size, CLOSED_PHONE ? 28 : 26, 'every call was asked');
   }],
   ['a passkey and a paper key read, change the ring and forget, and do not write or spend', async (w) => {
     const l = await begun(w), key = await l.letIn('passkey');

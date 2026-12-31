@@ -1,4 +1,4 @@
-// A phone whose app is closed sets its alarms from a list, and hears of no change by itself. So every other device of the person leaves the whole list for it at the vault, locked to that one phone (docs/decisions/235).
+// A phone whose app is closed sets its alarms from a list, and hears of no change by itself. So every other device of the person leaves the whole list for it at the vault, locked to that one phone (docs/decisions/237).
 // The phone takes it only when it knows all that the phone knew already. What rings is reckoned here from the same records, exactly as the phone's own page does it.
 import { type Id, instant, today as dayToday, type Thing, type World, wall, wallAt } from '@vidura/core';
 import { b64, equal, unb64 } from '@vidura/crypto';

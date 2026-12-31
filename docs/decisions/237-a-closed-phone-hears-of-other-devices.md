@@ -1,4 +1,4 @@
-# 235: A phone whose app is closed hears of what was changed elsewhere
+# 237: A phone whose app is closed hears of what was changed elsewhere
 
 **31 December 2026.** Built on 28 December for [#67](https://github.com/aasish-r/vidura/issues/67), finished and joined **switched off** (`CLOSED_PHONE`). More leaves the devices with it than today, so the owner decides whether it is switched on.
 

@@ -25,7 +25,7 @@ import javax.crypto.spec.PSource
  * | inbox  | locks always, opens as `open` does           | facts that came while the app was closed   |
  * | agenda | always, also before the first unlock         | the words of the reminders, nothing else   |
  * | news   | after the first unlock                       | what is needed to look at one's groups (218) |
- * | lists  | after the first unlock                       | the key and the token for the list that another device leaves for this phone (235) |
+ * | lists  | after the first unlock                       | the key and the token for the list that another device leaves for this phone (237) |
  * | near   | after the first unlock, because of where its file lies | the circles of reminders that a place may bring forward |
  * | focus  | after the first unlock                       | the focus that runs, and what was answered in it (issue 191) |
  *

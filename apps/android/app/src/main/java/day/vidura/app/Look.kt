@@ -55,7 +55,7 @@ object Look {
     fun interface Asks { fun pull(token: String, after: Long): Map<*, *> }
     class Ask(private val at: String, private val wait: Int = 20_000) : Asks {
         override fun pull(token: String, after: Long): Map<*, *> = ask("pull", token, Cbor.pull(after, MOST.toLong()))
-        /** What another device left for this phone after that number (235). `got`: the sign that it opened the last one. */
+        /** What another device left for this phone after that number (237). `got`: the sign that it opened the last one. */
         fun left(token: String, after: Long, got: ByteArray?): Map<*, *> = ask("left", token, Cbor.left(after, got ?: ByteArray(0)))
         private fun ask(call: String, token: String, body: ByteArray): Map<*, *> {
             val c = URL("$at/v1/$call").openConnection() as HttpURLConnection

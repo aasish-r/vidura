@@ -29,7 +29,7 @@ class PhoneSafeTest : Screens() {
             "day.vidura.app.WhyHealth" to "android.permission.START_VIEW_PERMISSION_USAGE",                     // the same, for Android itself
             "day.vidura.app.SayTile" to "android.permission.BIND_QUICK_SETTINGS_TILE",                          // the tile, for Android itself
             "androidx.health.platform.client.impl.sdkservice.HealthDataSdkService" to null,                     // Google's, before Android 14: it answers the Health Connect app and refuses every other
-            "day.vidura.app.WakeReceiver" to "com.google.android.c2dm.permission.SEND",                          // Google's service says "look" (decision 235). The debug app's own while that is switched off
+            "day.vidura.app.WakeReceiver" to "com.google.android.c2dm.permission.SEND",                          // Google's service says "look" (decision 237). The debug app's own while that is switched off
             // From Google's libraries, each behind a right that no ordinary app can have.
             "androidx.work.impl.background.systemjob.SystemJobService" to "android.permission.BIND_JOB_SERVICE",
             "androidx.work.impl.diagnostics.DiagnosticsReceiver" to "android.permission.DUMP",

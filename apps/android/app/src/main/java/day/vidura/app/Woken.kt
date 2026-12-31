@@ -14,7 +14,7 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 
 /**
- * Where Google's service reaches this phone, for our own server alone (docs/decisions/235). It is asked by the same messages by which Chrome and UnifiedPush's embedded distributor (Apache 2.0) ask it:
+ * Where Google's service reaches this phone, for our own server alone (docs/decisions/237). It is asked by the same messages by which Chrome and UnifiedPush's embedded distributor (Apache 2.0) ask it:
  * with the public key of our server, and with no project, no account and no library of Google's. What comes is empty: it only says "look".
  */
 object Woken {

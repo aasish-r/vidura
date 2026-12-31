@@ -73,9 +73,9 @@ export async function allowRinging(): Promise<'yes' | 'no' | 'failed'> {
   // The engine hears of the yes only with the place, or the answer above would say for a moment that this page cannot ring.
   const e = desks, key = (await e?.run({ do: 'ringHere' }))?.key, at = key && await reminders.reach(new Uint8Array(key)), done = !!e && !!at && await reached(e, at); hush(ring); return done ? 'yes' : 'failed';
 }
-/** Off (docs/decisions/235). `localStorage.hears = 'try'` turns it on in one app for tests, and only the debug app has the right to be woken. */
+/** Off (docs/decisions/237). `localStorage.hears = 'try'` turns it on in one app for tests, and only the debug app has the right to be woken. */
 const hearsElsewhere = (): boolean => { try { return CLOSED_PHONE || localStorage.getItem('hears') === 'try'; } catch { return CLOSED_PHONE; } };
-/** So that this phone hears of what other devices change while its app is closed (235): our server is told where it is reached, and the phone with what it looks. Nobody is asked: whoever lets the phone ring means what was said elsewhere too. `placed`: Google reaches it. */
+/** So that this phone hears of what other devices change while its app is closed (237): our server is told where it is reached, and the phone with what it looks. Nobody is asked: whoever lets the phone ring means what was said elsewhere too. `placed`: Google reaches it. */
 async function hears(e: Engine): Promise<void> {
   if (!hearsElsewhere()) return;
   const { reminders: r } = await phone; if (!r.reach || !r.look) return;

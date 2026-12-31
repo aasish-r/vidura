@@ -401,6 +401,11 @@ if (!byHand) await check('A closed phone: what another device sets, moves, marks
     const lies = () => { const all = ringing(); return Object.entries(id).filter(([, i]) => all.some((x) => x.key === i)).map(([n]) => n).sort().join(', ') || 'nothing'; };
     await wait(Math.max(0, minute - now()) + 30_000); const closed = lies(); await picture('09-closed-phone'); await wait(Math.max(0, minute + 9 * 60_000 - now())); const later = lies();
     step = 'opened'; internet(false); sh(`am start -W -n ${SCREEN}`); await unlock(); await connect(); await through(host); await wait(10_000); const opened = lies(), said = `on the closed phone half a minute after the hour: ${closed}; nine minutes after it: ${later}; once the app was opened: ${opened}`;
+    if (closed !== 'Call the bank, Open the window' || later !== closed) {
+      // Which of the links did not hold: the other device left a list, Google was asked, the phone was woken, it asked our server, and it rang by what it got.
+      const calls = Map.groupBy(s.told.map((l) => JSON.parse(l) as { event: string; route: string; code: number }).filter((x) => ['leave', 'left', 'endpoint'].includes(x.route)), (x) => `${x.route} ${x.event} ${x.code}`); line(`note  our server: ${[...calls].map(([k, v]) => `${k}, ${v.length} times`).join('; ') || 'nobody asked for a list'}`);
+      for (const l of trySh("logcat -d -v time | grep -iE 'GCM|c2dm|ElsewhereWorker|Elsewhere|WakeReceiver|BroadcastQueue.*vidura|cleartext|vidura.*(Exception|Error)' | grep -v ' V/' | tail -40").split('\n')) line(`note  ${l.slice(0, 260)}`);
+    }
     must(closed === 'Call the bank, Open the window' && later === closed, said); return said;
   } catch (e) { await picture(`closed-${step.replaceAll(' ', '-')}`); throw new Error(`${step}: ${(e as Error).message}`); } finally { answers = undefined; s.end(); try { adb('reverse', '--remove-all'); } catch { /* the phone is gone */ } stop(); emptied(); internet(true); await start(); await drawn(); }
 });

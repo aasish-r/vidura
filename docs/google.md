@@ -96,20 +96,21 @@ Use an account of yours that will stay, with two-step sign-in on. If Google asks
 
 ## The app moves to the project for mail
 
-For the owner, in this order. **Nobody has seen the console for this list**, so a button may have another name.
+For the owner, in this order. **Nobody of us has seen the console for this list**, so a button may have another name. The final key was made on 31 December 2026, and Google has never seen it. So nothing has to be deleted: the app that is signed with it is only added, and in one project.
 
-1. **At any time, it changes nothing by itself.** Project *Vidura sign-in* → *Clients* → the **web** client → *Authorised redirect URIs* → *Add* → `https://vidura.day/ga` → *Save*. Leave the lines that are there. Google may need some minutes. **Without this line the new app cannot sign in**: Google then says `redirect_uri_mismatch`.
-2. **The new version of the site is online**, and the new app is on the phone. The lead does both, after your yes.
-3. **On the phone:** *Continue with Google*. Until the site names the app's signature, the app first asks for a setting and opens it: let links open in the app, *Add link*, tick `vidura.day`, come back. Google's page opens in the browser, asks which account, and Vidura is in front again by itself. *Right:* your records are there.
-   Whoever is signed in already stays so and need not do this.
-4. **Only when step 3 has worked:** project *Vidura sign-in* → *Clients* → delete the clients of the kind **Android**. Not the web client.
-5. Project *Vidura mail* → *Clients* → *Create client* → **Android**, with the same package name and the same SHA-1 as the one deleted. If Google says that they are in use, wait, and try again later: I could not check how long it holds on to them.
-6. **On the phone:** *You → What Vidura reads → Mail → Connect*. *Right:* Google's sheet warns that it has not checked the app, and asks for one thing, to see your mail. Then the row says that it reads.
-   Tapped before step 5 it says "Google does not know this app for mail yet". Nothing else changes. Please do not tap *Connect* in the app before step 5: Google could ask for the leave in the wrong project. Vidura would not use it, and it would stand in your list at Google.
+1. **At any time, it changes nothing by itself.** Project *Vidura sign-in* → *Clients* → the **web** client → *Authorised redirect URIs* → *Add* → `https://vidura.day/ga` → *Save*. Leave the lines that are there. Google may need some minutes. **Without this line nobody can sign in with the new app:** Google then says `redirect_uri_mismatch`.
+2. **The new version of the site goes online.** It names the app that is signed with the final key, and it has the page `/ga`. Android reads that when an app is installed, so the site comes before the app.
+3. **The new app, signed with the final key, goes on the phone.** It is another app than the one of the test builds and stands beside it. Tap *Continue with Google* and choose your account. *Right:* Google's page opens in the browser, Vidura comes back by itself, and your records are there. Then the old app can go.
+   If Vidura asks for a setting first, Android has not read the site yet. The page says what to tap.
+4. **Project *Vidura mail*** → *Clients* → *Create client* → **Android**. Package name `day.vidura.app`, and the SHA-1 of the final key. **Never in *Vidura sign-in*:** there "Stop reading mail" would end the way in.
+5. **On the phone:** *You → What Vidura reads → Mail → Connect*. *Right:* Google warns that it has not checked the app, and asks for one thing, to see your mail. Then the row says that it reads.
+   Before step 4 it says "Google does not know this app for mail yet". Nothing else changes, and you stay signed in.
 
-**Which app?** The rule below stands: a leave for real mail belongs to an app that only we can sign. The trial app's key is no secret. So steps 4 and 5 are for the app that is signed with the real key. To do them with the trial app is a choice that only the owner can make.
+**The app of the test builds** can sign in too, once the person has let it open links of `vidura.day` in the phone's settings; the app says how. It cannot read mail, and stays out of *Vidura mail*: its key is no secret. Its Android clients in *Vidura sign-in* are needed only by apps from before this change. **Leave them until nobody uses one,** and then delete them.
 
-**The way back:** delete the Android client in *Vidura mail*. The app then says again that Google does not know it for mail, and everybody stays signed in. The older app, which signs in by Google's sheet, needs its Android client in *Vidura sign-in* again. The line `/ga` can stay.
+**If the same name and signature ever has to move** from one project to another, delete it in the first and make it in the second. I could not check whether Google lets it be used again at once.
+
+**The way back:** delete the Android client in *Vidura mail*. The app then says again that Google does not know it for mail, and everybody stays signed in. The line `/ga` can stay.
 
 ## The signing key comes first
 

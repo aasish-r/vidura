@@ -17,7 +17,9 @@
 
 **The way back.** An address of its own, `https://vidura.day/ga`. Android gives it to the app only where the site names the app and its signature, or where the person said so in the phone's settings; since Android 12 any other link opens in the browser. The app looks that up **before** it sends anybody to Google. If it is not so, nobody is sent, and the page says which setting to change and opens it.
 
-**The site names no trial build.** The key of the trial builds is no secret, and the rule that its signature never stands at the address people use is kept. A trial build therefore needs the setting once. The app signed with the real key is named in `apps/front/android.json`, and then nobody has to do anything.
+**The door is open before the browser is.** Android 17 writes the whole address of a screen that a link has opened into the phone's log, the part behind the `#` too. We saw it on the emulator. A screen that is there already only gets the link handed over, and then it is not written. So the app opens a small screen without a picture (`BackActivity`), that one opens the browser, and the answer comes back to it.
+
+**The site names no test build.** Their key is no secret, and the rule stands that its certificate is never listed at the address people use. The app that is signed with the final key is listed, and then nobody has to do anything. In a test build the person switches the link on once in the phone's settings.
 
 **Mail, only with a leave for mail.** Before a leave is used or given back, Google is asked which project it belongs to (`MailLeave`). Until the owner has moved the app it is the wrong one or none. Then nothing is read, nothing is taken back, and the row says that Google does not know the app for mail yet.
 
@@ -29,7 +31,7 @@
 
 - **What new can be read, by whom?** By the app: the person's Gmail, after a yes, as in a browser. By the browser on the phone: that somebody signs in, and Google's answer on its way through. By our server: nothing. What stands behind the `#` is not sent. It may be asked for the bare page `/ga`, without the answer.
 - **Who could misuse it?** Another app that sends an answer of its own, or wants to catch ours; a page that leads somebody here with a false answer; somebody with an old answer.
-- **What stops them?** The question is 256 bits of chance, lies in memory alone, and is good once and for ten minutes. An answer that does not fit does nothing and leaves the question open. The answer comes through a door of its own (`BackActivity`) that hands it over inside the app and is gone from the list of recent apps; the web view, its page and its bridge never see it. The account is chosen every time.
+- **What stops them?** The question is 256 bits of chance, lies in memory alone, and is good once and for ten minutes. An answer that does not fit lets nobody in. It does end the question, because Android closes the browser for it; any app can do that much by opening Vidura. The answer comes through a door of its own that hands it over inside the app; the web view, its page and its bridge never see it. The account is chosen every time.
 - **When that fails?** Without the link nobody is sent to Google. If the answer reaches a browser all the same, the page there drops it before anything else runs, asks nobody for anything, and says what to do. If the app was closed meanwhile, no answer fits, and the person taps once more. If Google does not say whose a leave is, it is not used.
 
 **No new package, no new permission.** One new address on the site (`/ga`, under the ordinary rules of every page), and one more question to Google (`tokeninfo`).
@@ -47,5 +49,6 @@ The Kotlin half is held by `WayTest.kt`, `MailLeaveTest.kt` and, on an emulator,
 ## Not known
 
 - No real Google account has been through this, and no real mailbox was read by the app.
-- Whether Google takes the same name and signature in the second project at once after they were deleted in the first.
+- Whether Google lets a name and signature be used in a second project at once after they were deleted in the first. With the final key nobody needs that.
+- What the maker of another phone or browser writes into its log. We looked at Android 17 with Chrome.
 - Whether Android gives a new leave in the background on every phone. Google says "without any user interaction".

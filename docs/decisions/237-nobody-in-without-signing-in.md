@@ -30,6 +30,16 @@ The owner, 31 December 2026: "Tasks on web and my phone are not matching. Maybe 
 
 **Can somebody tell that two devices are in one account?** You, then Your devices, on both: each has to name the other, and the line at the top says when the last locked copy was made. No page says which Google account it is, because we ask Google for no name.
 
+**Other reasons why two signed-in devices differ, and what is seen of them today**
+
+| Reason | What is seen |
+| --- | --- |
+| Two Google accounts | An account without records says "Was it another account?". One with other records opens those without a word, and only the list of devices tells |
+| Two sets of records in one account | The newest is opened, without a word. It cannot come about any more by signing in, because a new one begins only where no key opens anything. The list of devices tells |
+| The web is newer than the app | In the bell and under Your devices: "A newer Vidura is needed", and nothing more is copied until then |
+| Changes that wait | Under Your devices at once: "Waiting to be copied", with their number. In the bell after three days |
+| A sentence that no AI has read yet | It stands on its day as "kept, and not read", and no task comes of it on any device until it is read |
+
 **What would change our mind:** people without a Google account at hand who need something that lies on their device at that moment.
 
 Held by: `apps/web/e2e/world/signed-in.spec.ts` "a device with records and no account", "keys, a file dropped on the page", "what was written on two devices apart", "leave the records where they are", "whoever is signed in gets in without a connection", "a device that was shut out says so", "everything was forgotten from another device"; `apps/web/e2e/google-app.spec.ts` "somebody with records who is not signed in"; `apps/web/e2e/one-way.spec.ts` "no address opens an example life"; `packages/engine/test/keys.test.ts` "two devices that each wrote tasks apart", "medicines ring on a device that is in no account", "does not come back with the lock of other records", "whose own key has gone says so", "is brought back by no lock"

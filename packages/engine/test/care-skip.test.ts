@@ -15,7 +15,7 @@ async function life(acts?: Said[]): Promise<Host> {
 const notes = (e: Host) => [...e.store.things('note')], words = async (e: Host) => JSON.stringify(await e.once('notes', {} as never));
 
 test('the page for a pain in the chest opens with its numbers, one word closes it, and until a tap nothing is filed', async () => {
-  const e = await life([{ do: 'care' }]), t = await e.say(CHEST); assert.equal(t.state, 'care'); assert.deepEqual(t.care!.calls.map((c) => c.tel), ['14416']); assert.match(t.care!.danger, /call 112\.$/);
+  const e = await life([{ do: 'care' }]), t = await e.say(CHEST); assert.equal(t.state, 'care'); assert.deepEqual(t.care!.calls.map((c) => c.tel), ['14416', '112']); assert.equal(t.care!.danger, undefined, 'the number is a button, and in no smaller line beside it');
   assert.equal(t.care!.close, 'Close this page'); assert.deepEqual(t.care!.note, { ask: 'Shall I keep your words as a note?', yes: 'Keep as a note', no: 'No' });
   assert.deepEqual([t.became, t.change, notes(e).length, [...e.store.haps()].filter((h) => h.act !== 'said').length], [[], undefined, 0, 0]);
   // Leaving it, by whichever way, files nothing either.

@@ -1,4 +1,4 @@
-import { addDays, dayNo, type Day, doseName, type Happening, isDose, isMoney, isTask, limitsOf, isWork, plansOf, sameDose, type Source, tagKey, type Thing, WORK, thread, livedOn, planOf } from '@vidura/core';
+import { addDays, dayNo, type Day, doseName, fold, type Happening, isDose, isMoney, isTask, limitsOf, isWork, plansOf, sameDose, type Source, tagKey, type Thing, WORK, thread, livedOn, planOf } from '@vidura/core';
 import type { Row } from '../api.ts';
 import type { TaskViews } from '../views/tasks.ts';
 import type { Ctx, Impl } from '../views/types.ts';
@@ -25,6 +25,13 @@ const age = (c: Ctx, id: string) => `${c.s.find(id)?.made ?? '9'}|${id}`;
 const endClock = (at: string, n: number): string => { const m = (+at.slice(0, 2) * 60 + +at.slice(3, 5) + n) % 1440; return `2026-12-27T${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 export const inOrder = (c: Ctx, ts: Thing[]): Thing[] => { const key = (t: Thing) => `${t.rule ? '9' : '1'}|${nextDay(c, t)?.when.day ?? '9'}|${t.due?.day ?? '9'}|${t.made ?? '9'}|${t.id}`; return [...ts].sort((a, b) => (key(a) < key(b) ? -1 : 1)); };
 
+/** Rows for the page. Two of one name that would read the same get their hour, so that nobody ticks the wrong one (docs/decisions/229). */
+function rowsOf(c: Ctx, shown: Thing[], row: (t: Thing) => Row): (ts: Thing[]) => Row[] {
+  const face = (r: Row) => `${fold(String(r.name))}|${r.right ?? ''}`, rows = new Map(shown.map((t) => [t.id, row(t)])), seen = new Map<string, number>();
+  for (const r of rows.values()) seen.set(face(r), (seen.get(face(r)) ?? 0) + 1);
+  return (ts) => inOrder(c, ts).map((t) => { const r = rows.get(t.id)!, at = t.rule ? undefined : nextDay(c, t)?.when.start; return at && seen.get(face(r))! > 1 && !String(r.right).includes(c.f.clock(at)) ? { ...r, right: `${r.right} ${c.f.clock(at)}` } : r; });
+}
+
 export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
   tasks(c, { filter }) {
     const all = [...c.s.things()].filter(isTask), a = to(c.address), work = `tag:${tagKey(WORK)}`, tags = new Map<string, { name: string; n: number }>([[work, { name: WORK, n: 0 }]]);
@@ -38,15 +45,15 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
     const row = (t: Thing): Row => { const more = on.get(t.id)!.filter((x) => x.key !== at).map((x) => x.name); return { ...taskRow(c, t), ...(more.length ? { tags: more } : {}) }; };
     const groups = new Map<string, Thing[]>();
     for (const t of shown) { const key = planOf(c.s, t)?.id ?? ''; groups.set(key, [...groups.get(key) ?? [], t]); }
-    const loose = groups.get(''); groups.delete('');
+    const loose = groups.get(''), rows = rowsOf(c, shown, row); groups.delete('');
     const today = mine.filter((t) => t.due?.day === c.today || nextDay(c, t)?.when.day === c.today).map((t) => inSentence(t.name, 'the'));
     return {
       filters: [{ key: '', name: L.all, count: all.filter((t) => own(c, t)).length }, first, ...rest.sort((x, y) => y.count - x.count || (x.name < y.name ? -1 : 1))],
       at,
       line: !shown.length ? L.noneHere : at === work ? L.atWork(mine.length, today, a) : at ? L.underTag(mine.length, tags.get(at)!.name, today, a) : L.pile(mine.length, pileOn(c, under, addDays(c.today, -30)), a),
       groups: [
-        ...[...groups].sort(([x], [y]) => (age(c, x) < age(c, y) ? -1 : 1)).map(([id, ts]) => { const p = c.s.find(id)!; return { id, name: p.name, kind: p.role, go: goTo(c, p)!, rows: inOrder(c, ts).map(row) }; }),
-        ...(loose ? [{ id: 'on-their-own', name: 'On their own', kind: c.f.count(loose.length, 'task', 'tasks'), rows: inOrder(c, loose).map(row) }] : []),
+        ...[...groups].sort(([x], [y]) => (age(c, x) < age(c, y) ? -1 : 1)).map(([id, ts]) => { const p = c.s.find(id)!; return { id, name: p.name, kind: p.role, go: goTo(c, p)!, rows: rows(ts) }; }),
+        ...(loose ? [{ id: 'on-their-own', name: 'On their own', kind: c.f.count(loose.length, 'task', 'tasks'), rows: rows(loose) }] : []),
       ],
     };
   },

@@ -31,6 +31,7 @@ import { sealedAt, sealedLine, sealedValues } from './sealed.ts';
 import type { Ctx } from './views/types.ts';
 import { kept as keeps } from './clean.ts';
 import { faultOf } from './fault.ts';
+import { hadHour, sameName } from './one-name.ts';
 import { asPlanned, untold } from './untold.ts';
 import { hasLabs } from './answers/lab-here.ts';
 import { NotRead } from './not-read.ts';
@@ -151,7 +152,7 @@ export function turnsOf(o: Told): Turns {
           const now = at ? o.ctx(at) : c;
           // "7 pm", said after "Remind me to call Asha", replaces what the earlier sentence had made. That is no other reading of this one, so it is taken back like anything else.
           if (instead) { if (causedBy(c, id).some((x) => x.at === instead)) replace(c, id, instead); else c.s.undo(instead, c.w.me); }
-          const f = file(now, deeds, id, me.currency, here, bank), by = deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week') ? 'vidura' : c.w.me, was = asPlanned(c, f.recs.map((x) => x.id)), piece = deeds.length === 1 && deeds[0].do === 'move' && deeds[0].when.day && deeds[0].id && !deeds[0].dose ? pieceMoves(c, deeds[0].id) : undefined, met = deeds.length === 1 && deeds[0].do === 'move' && deeds[0].id && !deeds[0].dose ? ownTurn(c, deeds[0].turns?.length === 1 ? deeds[0].turns[0] : deeds[0].id, deeds[0].when.day) : undefined, ch = f.recs.length ? c.s.commit(by, f.recs, { from: id }) : undefined;
+          const f = file(now, deeds, id, me.currency, here, bank), by = deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week') ? 'vidura' : c.w.me, was = asPlanned(c, f.recs.map((x) => x.id)), piece = deeds.length === 1 && deeds[0].do === 'move' && deeds[0].when.day && deeds[0].id && !deeds[0].dose ? pieceMoves(c, deeds[0].id) : undefined, met = deeds.length === 1 && deeds[0].do === 'move' && deeds[0].id && !deeds[0].dose ? ownTurn(c, deeds[0].turns?.length === 1 ? deeds[0].turns[0] : deeds[0].id, deeds[0].when.day) : undefined, had = piece || met ? undefined : hadHour(c, deeds, f.recs), stays = sameName(c, deeds), ch = f.recs.length ? c.s.commit(by, f.recs, { from: id }) : undefined;
           const touches = deeds.some((d) => d.do === 'move' || d.do === 'drop') ? untold(now, was) : undefined;
           if (f.forget.length) {
             // What came back for the sentence that asked for it is about what is gone.
@@ -162,7 +163,7 @@ export function turnsOf(o: Told): Turns {
           const at_ = piece && ch ? happening(c, piece.id)?.when.day : undefined;   // read back from the records
           // A new hour without a day stays on the day that the record has, and the answer names it.
           const days = deeds.map((d) => { if (!['move', 'correct'].includes(d.do) || !d.id || !d.when.at || d.when.day) return undefined; const r = c.s.get(d.id), h = r && isThing(r) ? r.role === 'rhythm' ? undefined : c.s.touching(r.id).find((x) => x.act === 'do' && x.thing === r.id && x.state === 'planned') : r; return h?.act === 'do' && h.state === 'planned' ? h.when.day : undefined; });
-          return { ...(days.some(Boolean) ? { days } : {}), ...(rings.length ? { rings } : {}), ...(f.cannot ? { cannot: f.cannot } : {}), change: ch?.ops.length ? ch.at : '', ...(ch?.ops.length && touches !== undefined ? { untold: touches } : {}), ...(f.placed !== undefined ? { placed: f.placed, left: f.left ?? 0, ...(f.unknown ? { unknown: f.unknown } : {}) } : {}), ...(f.rest ? { now: f.now ?? '', rest: f.rest } : {}), ...(f.same ? { same: true as const } : {}), ...(f.told ? { told: f.told } : {}), ...(f.settled ? { settled: f.settled } : {}), ...(met && ch?.ops.length ? { met: happening(c, met.id)!.when } : {}), ...(at_ ? { part: { to: at_, n: piece!.n, from: piece!.from, stays: piece!.stays } } : {}) };
+          return { ...(days.some(Boolean) ? { days } : {}), ...(rings.length ? { rings } : {}), ...(f.cannot ? { cannot: f.cannot } : {}), change: ch?.ops.length ? ch.at : '', ...(ch?.ops.length && touches !== undefined ? { untold: touches } : {}), ...(f.placed !== undefined ? { placed: f.placed, left: f.left ?? 0, ...(f.unknown ? { unknown: f.unknown } : {}) } : {}), ...(f.rest ? { now: f.now ?? '', rest: f.rest } : {}), ...(f.same ? { same: true as const } : {}), ...(f.told ? { told: f.told } : {}), ...(f.settled ? { settled: f.settled } : {}), ...(met && ch?.ops.length ? { met: happening(c, met.id)!.when } : {}), ...(ch?.ops.length && had ? { had } : {}), ...(ch?.ops.length && stays ? { stays } : {}), ...(at_ ? { part: { to: at_, n: piece!.n, from: piece!.from, stays: piece!.stays } } : {}) };
         });
       },
       async road() { const m = await import('./on-road.ts').catch(() => { throw new NotRead('what is on record did not come'); }), c = listed(o.ctx(at)), { onRecord } = await cardsOf(), r = m.onRoad(c, { currency: me.currency, ...(me.hours ? { hours: me.hours } : {}) }, saidBefore(o.ctx(at), id).slice(-3), onRecord(c));

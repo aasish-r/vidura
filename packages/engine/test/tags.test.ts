@@ -68,3 +68,7 @@ test('the last task under a tag is ticked: the list stays and is empty, and Undo
   const l = await own(); for (const x of ['Mend the gate', 'Call Asha']) await l.say(x, [{ do: 'task', what: x }]); await l.put('Mend the gate', 'Garden'); const d = await l.e.run({ do: 'tick', id: l.find('Mend the gate').id, done: true }); const v = await l.e.once('tasks', { filter: 'tag:garden' });
   assert.deepEqual([v.at, v.groups, String(v.line)], ['tag:garden', [], 'Nothing waiting here.']); assert.deepEqual(v.filters.map((f) => [f.name, f.count]), [['All', 1], ['Work', 0], ['Garden', 0]]); await l.e.run({ do: 'undo', change: d.change! }); assert.deepEqual(await l.names('tag:garden'), ['Mend the gate']);
 });
+test('two tasks of one name keep their hours on the page beside their tags', async () => {
+  const l = await own(); for (const time of ['17:00', '18:00']) await l.say(`Call Asha on the 20th at ${time}`, [{ do: 'task', what: 'Call Asha', day: '2027-01-20', time }]); const both = [...l.e.store.things('task')].filter((t) => t.name === 'Call Asha'); assert.equal(both.length, 2); for (const t of both) assert.ok((await l.e.run({ do: 'tag', id: t.id, name: 'Family', on: true })).ok);
+  const rows = await l.rows(); assert.deepEqual(rows.map((r) => r.tags), [['Family'], ['Family']]); assert.deepEqual(rows.map((r) => /17:00|18:00/.exec(String(r.right))?.[0]).sort(), ['17:00', '18:00']);
+});

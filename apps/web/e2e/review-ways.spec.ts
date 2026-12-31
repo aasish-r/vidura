@@ -120,7 +120,7 @@ for (const [name, width, height] of [['small phone', 320, 640], ['usual Android 
     wrong.push(...await page.evaluate((at) => {
       const out: string[] = [], w = document.documentElement.clientWidth; if (document.documentElement.scrollWidth > w) out.push(`page ${document.documentElement.scrollWidth} of ${w}`);
       const top = Math.max(0, ...[...document.querySelectorAll('.top-bar, .back-bar')].map((e) => e.getBoundingClientRect().height)), say = document.querySelector('.say')!.getBoundingClientRect().height, free = innerHeight - top - say; if (free < innerHeight * 0.33) out.push(`bars leave ${Math.round(free)} of ${innerHeight}`);
-      for (const e of document.querySelectorAll<HTMLElement>('main button, main a, .top-bar a, .back-bar *')) { if (e.closest('.lane-row, .timetable, .hidden, svg')) continue; const b = e.getBoundingClientRect(); if (b.width && b.right > w + 1) out.push(`${e.className || e.tagName} ends at ${Math.round(b.right)}: ${e.textContent?.slice(0, 30)}`); }
+      for (const e of document.querySelectorAll<HTMLElement>('main button, main a, .top-bar a, .back-bar *')) { if (e.closest('.lane-row, .timetable, .hidden, svg, .can-del > .row-del')) continue; /* it waits beyond the end of its row until that is drawn aside, and that it is reached then is in delete.spec.ts */ const b = e.getBoundingClientRect(); if (b.width && b.right > w + 1) out.push(`${e.className || e.tagName} ends at ${Math.round(b.right)}: ${e.textContent?.slice(0, 30)}`); }
       return out.map((o) => `${at || '#/'} ${o}`);
     }, at));
   }

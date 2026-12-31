@@ -8,6 +8,8 @@ export interface Desk {
   take(facts: Fact[], bytes: (id: string) => Promise<Bytes | null>): Promise<string[]>;
   /** Drawn now, and again whenever what is to ring has changed. */
   agenda(draw: (a: Agenda) => void): () => void;
+  /** The phone has the agenda that was drawn last. */
+  handed?(): void;
   /** What to look for while the app is closed. The whole list each time, and an empty one ends it. */
   news?(draw: (all: Watched[]) => void): () => void;
 }
@@ -37,7 +39,7 @@ export function join(phone: Phone, desk: Desk): () => void {
     if (writing) return;
     writing = true;
     void (async () => {
-      while (next && !over) { const { focus, ...rings } = next; next = undefined; await phone.reminders.set(rings).catch(() => {}); await phone.focus?.set(focus ?? null).catch(() => { /* then nothing is asked, and the hours ring all the same */ }); }
+      while (next && !over) { const { focus, ...rings } = next; next = undefined; await phone.reminders.set(rings).then(() => { desk.handed?.(); }).catch(() => {}); await phone.focus?.set(focus ?? null).catch(() => { /* then nothing is asked, and the hours ring all the same */ }); }
       writing = false;
     })();
   });

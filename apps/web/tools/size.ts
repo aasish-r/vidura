@@ -5,7 +5,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-const LIMIT = 93_500;   // Half a KB for the question that is asked once more, until everybody has answered it (#192), and one for what somebody reads who is not signed in: it has to be there before anything else is (decision 240). One more for the line about the phone app: what it says is fetched only where there is one (decision 239). Another for whoever comes by the link: the first page, the link to a group that waits, and the row that shares it (decision 244).
+const LIMIT = 95_500;   // Half a KB for the question that is asked once more, until everybody has answered it (#192), and one for what somebody reads who is not signed in: it has to be there before anything else is (decision 240). One more for the line about the phone app: what it says is fetched only where there is one (decision 239). One and a half for "Delete" with its line and its Undo on two lists and two pages (decision 243): fetched at the press it saved 0.1. And half a one for what rang in this browser and what the phone was handed, which has to be noted when it happens (docs/decisions/242). One more for whoever comes by the link: the first page, the link to a group that waits, and the row that shares it (decision 244).
 const dist = path.resolve(import.meta.dirname, '../dist');
 type Chunk = { file: string; imports?: string[]; isEntry?: boolean };
 const chunks = JSON.parse(readFileSync(path.join(dist, '.vite/manifest.json'), 'utf8')) as Record<string, Chunk>;
@@ -61,8 +61,9 @@ const PARTS: Part[] = [
   { what: 'what looks things up', when: 'in the quiet after the first day', is: /^look-up-/, most: 16_800, quiet: true, without: ["what stands on one's own days"] },
   { what: BANK, when: 'when a paper has told of payments, in the quiet or with the next one that is said', is: /^bank-told-/, most: 13_000, without: [PAPER] },
   { what: 'the reports of labs', when: 'when one is handed over or spoken of', is: /^(?:lab|lab-said|lab-units)-[\w-]{8}\.js$/, most: 51_500, files: 0, without: [PAPER] },
+  { what: 'what explains when something went wrong', when: 'when somebody asks', is: /^wrong-/, most: 18_000, files: 0 },
   { what: 'what was different in a week', when: 'when somebody goes back to a week that is over, or asks about one', is: /^different-/, most: 14_500 },
-  { what: 'the one road', when: 'when a sentence is said (#192)', is: /^one-road-/, most: 43_300 },   // 3 KB more since it keeps the longest day of work, compares a sum with the sentence and says where it stopped reading; the four rows that grew hold what every opening had fetched before the old reading left; an opening is 470 KB lighter for it (#192)
+  { what: 'the one road', when: 'when a sentence is said (#192)', is: /^one-road-/, most: 43_500 },   // 3 KB more since it keeps the longest day of work, compares a sum with the sentence and says where it stopped reading; the four rows that grew hold what every opening had fetched before the old reading left; an opening is 470 KB lighter for it (#192)
   { what: 'what the one reader is given', when: 'with that', is: /^on-road-/, most: 4_300 },   // a plan that is on the screen is told as one
   { what: 'a question on the one road', when: 'when one is asked there', is: /^road-answers-/, most: 4_000 },
   { what: 'the card of a medicine', when: 'when a sentence speaks of one', is: /^medicine-card-/, most: 26_500, without: [PAPER] },

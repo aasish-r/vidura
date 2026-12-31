@@ -6,6 +6,9 @@ import { careful, pick } from '../../tools/safe/changed.ts';
 
 const here = import.meta.dirname, code = join(here, 'app/src/main/java/day/vidura/app');
 const BREAKS = [
+  ['a note of a ring holds its words', 'Notes.kt', 'n.with(at, "rang", r.about)', 'n.with(at, "rang", r.about, r.title)'],
+  ['a ring that could not be shown is noted each time', 'Notes.kt', 'it.kind == "shut" && it.id == r.about', 'false'],
+  ['what the bell did is kept for ever', 'Notes.kt', '.filter { it.at >= at / MINUTE - KEPT }', ''],
   ['an answer does not end the second ring', 'Rings.kt', 'it.id !in shown && it.key !in done', 'it.id !in shown'],
   ['a ring is shown again', 'Rings.kt', 'it.id !in shown && it.key !in done', 'it.key !in done'],
   ['a new agenda forgets an answer nobody has filed', 'Rings.kt', 'answers.filterValues { !it.filed }', 'emptyMap()'],

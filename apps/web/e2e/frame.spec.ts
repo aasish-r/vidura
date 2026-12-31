@@ -138,14 +138,14 @@ test('a note that is being changed does not hand its words to the next note', as
   await expect(page.getByRole('textbox', { name: 'The note' })).toHaveCount(0);
 });
 
-test('whether to forget one note is not asked about the next note', async ({ page }) => {
+test('what was deleted on one note is not said on the next note', async ({ page }) => {
   await open(page, '#/note/rasam');
   await goes(page, '#/note/places');                                         // both were seen before, so nothing is asked for again
-  await inside(page, 'button').filter({ hasText: 'Forget it' }).click();
-  await expect(inside(page, '.forget')).toBeVisible();
+  await inside(page, 'button').filter({ hasText: /^Delete$/ }).click();
+  await expect(inside(page, '.gone')).toBeVisible();
   await goes(page, '#/note/rasam');
   await expect(page.getByRole('heading', { name: 'Amma\'s rasam' })).toBeVisible();
-  await expect(inside(page, '.forget')).toHaveCount(0);
+  await expect(inside(page, '.gone')).toHaveCount(0);
 });
 
 test('the field for a new tag closes with its note', async ({ page }) => {

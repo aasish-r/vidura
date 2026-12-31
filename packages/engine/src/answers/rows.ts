@@ -1,4 +1,5 @@
 // How a record looks as a row, wherever it is listed.
+import { alone } from '../deleting.ts';
 import { roomOf, addDays, unanswered, type Day, dayNo, doseName, type Happening, instant, isDose, isMoney, isThing, type Rec, type Rule, isWork, type Store, type Thing, wall, wallAt, goesBy, livedOn } from '@vidura/core';
 import type { Go, Row, Strip } from '../api.ts';
 import { weekday, tonight } from '../format.ts';
@@ -27,7 +28,7 @@ export function goTo(c: Ctx, r: Rec | undefined): Go | undefined {
     const t = c.s.find(r.thing), line = r.effects.map((e) => c.s.find(e.thing)).find((x) => x?.role === 'line' && x.page);
     // Money leads to the plan it was for, and any other payment to its own page: the account it left holds many (#142).
     if (r.act === 'do' && r.effects.some((e) => isMoney(e.unit))) { const plan = c.s.find(r.effects.find((e) => e.kind === 'serves' && isMoney(e.unit))?.thing); return (t && goTo(c, t)) ?? (plan ? goTo(c, plan) : undefined) ?? { to: 'line', id: r.id }; }
-    return goTo(c, t) ?? (line ? { to: 'line', id: line.id } : undefined);
+    const go = goTo(c, t); return go?.to === 'task' && t?.role === 'rhythm' && r.slot && !isDose(c.s, r) ? { ...go, turn: r.id } : go ?? (line ? { to: 'line', id: line.id } : alone(c, r) ? { to: 'task', id: r.id } : undefined);
   }
   switch (r.role) {
     case 'task': return { to: 'task', id: r.id };

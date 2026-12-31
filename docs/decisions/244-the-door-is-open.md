@@ -51,7 +51,7 @@ Weighed: *counting what each ticket may cost at most when it is given out* would
 - **What new can be read, and by whom?** By our server: how much of the share a person has used today, one number; for whoever began without an invite, the hour of it for a week, which their keys say already; and until midnight UTC a number made from the internet address of whoever begins, with our key and another one each day. By others: nothing. The link says nothing about who sent it.
 - **Who could misuse it?** Somebody with a script who begins many; one person who asks without end; somebody who holds a device with a group's link on it.
 - **What stops them?** The table above. Each limit is counted in one step, so asking at once does not help. The group's link needs the six digits as before.
-- **When that fails?** Somebody with many addresses can use up the new people of a day, and then new ones wait until tomorrow while all others go on. They can also collect shares of the AI: then the brakes, `DAY_DOLLARS` and the switch are there, each a setting, and the limit at the provider behind them.
+- **When that fails?** The places of a day can be full, and then new people wait until tomorrow while all others go on. For the AI there are the two brakes, `DAY_DOLLARS` and the switch, each a setting that needs no new version of the app, and the limit at the provider behind them.
 
 ## What would change our mind
 

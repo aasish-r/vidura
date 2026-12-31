@@ -84,7 +84,7 @@ const canRing = () => (RINGS || tried()) && 'Notification' in globalThis && 'Pus
 const files = async () => (canRing() ? navigator.serviceWorker.getRegistration().catch(() => undefined) : undefined);
 const where = (s: PushSubscription | null | undefined): Reached | null => { const key = s?.getKey('p256dh'), auth = s?.getKey('auth'); return s && key && auth ? { url: s.endpoint, key: new Uint8Array(key), auth: new Uint8Array(auth) } : null; };
 const ring = (): Leave => (!canRing() ? 'cannot' : Notification.permission === 'granted' ? 'yes' : Notification.permission === 'denied' ? 'no' : 'ask');
-let own: OpenRings | undefined, mine: Agenda['entries'] = [], sure = (_medicine: boolean): boolean => true; const heard = new Set<(tag: string) => void>();
+let own: OpenRings | undefined, mine: Agenda['entries'] = [], sure = (_medicine: boolean): boolean => true, noted = (_id: string): void => {}; const heard = new Set<(tag: string) => void>();
 /** The name of the one ring to try it (browser-rings.ts). */
 const TRY = 'once';
 const reminders: Reminders = {
@@ -95,7 +95,7 @@ const reminders: Reminders = {
   async set({ over, entries }) {
     mine = entries; const gone = new Set(over); for (const n of await (await files())?.getNotifications() ?? []) if (gone.has(n.tag)) n.close();
     // While it is open the page rings by itself for what does not come from its maker.
-    if (ring() === 'yes' && entries.length) own ??= (await import('./open-rings.ts').catch(() => undefined))?.openRings({ files, may: () => ring() === 'yes', sure: (medicine) => sure(medicine), lang: 'en', home: new URL('./', location.href).href }); own?.set(mine);
+    if (ring() === 'yes' && entries.length) own ??= (await import('./open-rings.ts').catch(() => undefined))?.openRings({ files, may: () => ring() === 'yes', sure: (medicine) => sure(medicine), rang: (id) => noted(id), lang: 'en', home: new URL('./', location.href).href }); own?.set(mine);
   },
   came: () => new Promise((yes) => { const hear = (tag: string) => { if (tag === TRY) { heard.delete(hear); yes(); } }; heard.add(hear); }),
   async reach(key) {
@@ -126,7 +126,7 @@ function opened(): Opened {
 const none = () => Object.fromEntries(SOURCES.map((s) => [s, 'cannot'])) as Record<SourceName, Leave>;
 
 /** `speaks`: see `sure` in open-rings.ts. */
-export const webPhone = (host: string, also: readonly string[] = [], speaks: (medicine: boolean) => boolean = () => true): Phone => { sure = speaks; return {
+export const webPhone = (host: string, also: readonly string[] = [], speaks: (medicine: boolean) => boolean = () => true, rang: (id: string) => void = () => {}): Phone => { sure = speaks; noted = rang; return {
   kind: 'web',
   start: async () => ({ opened: opened(), facts: 0 }),
   // A ring was tapped while a window was open: the thread that showed it says so.

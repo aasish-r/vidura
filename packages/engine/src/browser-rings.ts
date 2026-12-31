@@ -52,7 +52,7 @@ const pushKey = (r: Rings): PushKey => ({ key: unb64(r.key), auth: unb64(r.auth)
 
 export interface Leaves { /** Something may have changed. Looks once this device has everything the others wrote. */ look(): void; /** Rings here once, now, so that the person sees whether it comes. */ once(holder: Id, r: Rings): Promise<boolean>; idle(): Promise<void> }
 /** Leaves for each browser what is to ring there. `ready`: this device has read all that the others wrote; before that it would put back what they have moved. */
-export function leaving(o: { vault: () => Vault | undefined; ctx: () => Ctx; ready: () => boolean; later?: number }): Leaves {
+export function leaving(o: { vault: () => Vault | undefined; ctx: () => Ctx; ready: () => boolean; later?: number; /** What came of leaving the hours of a browser, for the diary of this device: what waits there now, or nothing when it could not be left. */ left?: (holder: Id, entries?: Entry[]) => void }): Leaves {
   const done = new Map<Id, { all: string; at: number; hours: number[] }>(); let busy: Promise<void> | undefined, again = false;
   /** What is to ring in that browser, unless this device has left just that not long ago. Nothing for one that was shut out: the server has dropped what waited there. */
   const news = async (v: Vault, c: Ctx, holder: Id, r: Rings) => {
@@ -66,13 +66,13 @@ export function leaving(o: { vault: () => Vault | undefined; ctx: () => Ctx; rea
     if (!await news(v, o.ctx(), holder, r)) return;
     // Somebody may have moved it a moment ago on another device. So everything is taken in first, and only then it is reckoned what is written.
     await v.go(); if (!o.ready()) return; const n = await news(v, o.ctx(), holder, r); if (!n) return; const { dev, hours, passed, all, at } = n;
-    const there = await v.remind({ dev, set: [], drop: [] }); if (there) {
+    const there = await v.remind({ dev, set: [], drop: [] }); if (!there) o.left?.(holder); if (there) {
       const waits = new Set(there), want = new Set([await tryOut(r), ...[...hours, ...passed].map((h) => h.id)]), drop = there.filter((x) => !want.has(x)), set = await Promise.all(hours.filter((h) => !waits.has(h.id)).map(async (h) => ({ id: h.id, at: h.at, body: await lockPush(h.text, pushKey(r)) })));
-      if (!o.ready()) return; if ((drop.length || set.length) && !await v.remind({ dev, set, drop })) return;
+      if (!o.ready()) return; if ((drop.length || set.length) && !await v.remind({ dev, set, drop })) { o.left?.(holder); return; } o.left?.(holder, agendaOf(seenThere(o.ctx(), r)).entries);
     }
     done.set(holder, { all, at: v.now(), hours: at });
   };
-  const run = async () => { do { again = false; const v = o.vault(); if (!v || !o.ready()) return; for (const b of browsers(o.ctx())) try { await one(v, b.holder, b.rings); } catch { /* no connection, or the day's allowance: with the next change, or in the next minute */ } } while (again); };
+  const run = async () => { do { again = false; const v = o.vault(); if (!v || !o.ready()) return; for (const b of browsers(o.ctx())) try { await one(v, b.holder, b.rings); } catch { o.left?.(b.holder); /* no connection, or the day's allowance: with the next change, or in the next minute */ } } while (again); };
   const look = () => { if (busy) { again = true; return; } busy = run().finally(() => { busy = undefined; if (again) look(); }); };
   return {
     look, async idle() { while (busy) await busy; },

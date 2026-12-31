@@ -90,3 +90,13 @@ export async function tries({ mode, send, opt, show, wide }) {
   if (mode === 'live') { const file = new URL('../assistant/recorded/tries.jsonl', import.meta.url), old = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim().split('\n').filter((l) => l && !mine.some((x) => x.id === JSON.parse(l).id)) : []; fs.writeFileSync(file, `${[...old, ...all.map((y) => JSON.stringify(y))].join('\n')}\n`); }
   for (const e of open) e.stop(); return red;
 }
+
+/** Every saved answer of one paid run, played through the app as it is now. Nobody is asked, so a mend in the app is seen with the real answers. An answer to a life with several medicines holds signs of its own, so those are looked up by name. */
+export async function replay(file) {
+  let red = 0, n = 0; for (const l of fs.readFileSync(file, 'utf8').trim().split('\n').map((x) => JSON.parse(x))) {
+    const x = rows.find((y) => y.id === l.id); if (!x || !l.out) continue; const of = /^AI: (.*)$/m.exec(l.told[0])?.[1] ?? ''; n++;
+    const r = await play(x, async (job, _, signed) => (job !== 'act' ? { ok: false, why: 'late' } : { ok: true, out: { ...l.out, acts: l.out.acts.map((a, i) => { const name = a.id?.[0] === 'M' ? /"of":"([^"]+)"/.exec(of.split(' | ')[i] ?? '')?.[1] : undefined; return name ? signed([{ ...a, id: undefined, of: name }])[0] : a; }) } })), bad = wrong(x, r);
+    if (bad.length) { red++; console.log(`${x.id} ${JSON.stringify(x.text)}: ${bad.join('; ')}\n     ${told(r).join('\n     ')}`); }
+  }
+  console.log(`${n - red} of ${n} real answers hold in the app as it is now.`); for (const e of open) e.stop(); return red;
+}

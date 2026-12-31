@@ -1,2 +1,1 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-../road/run.mjs --part tries --ids plan1,more1,plan2,plan3,plan5,plan6,plan8,plan9,plan10,wish3,real15,only9,only6,told5,whose1,whose10,spent4,more3 --show --max-dollars 0.32

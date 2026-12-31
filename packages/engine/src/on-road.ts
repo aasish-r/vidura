@@ -36,7 +36,5 @@ function told(c: Ctx, h: Happening): string[] {
   if (read) return [`They said: ${h.text}. Vidura answered from their calendar or papers`];
   // What a group is called, who is in it and what stands there does not go along: only what this person said themselves.
   if (r.from?.length || (typeof r.change === 'string' && r.change.startsWith('shelf:')) || r.question?.options.some((x) => 'shares' in x)) return [`They said: ${h.text}. Vidura ${r.question ? 'asked something, and nothing of it is written down yet' : 'did it'}`];
-  // A plan that is on the screen and not kept: what comes next may be about it ("it takes 20 hours").
-  if (r.look && !r.look.kept && !r.look.left) return [`They said: ${h.text}. Vidura showed what that does to their days, and they are looking at it now. Nothing of it is written down yet`];
   return [`They said: ${h.text}${r.change && !c.s.undone(r.change as never) ? '' : r.state === 'asking' ? '. Nothing of it is written down yet' : ''}. Vidura ${r.question ? `asked: ${r.question.text}` : `answered: ${r.line ?? 'done'}`}`];
 }

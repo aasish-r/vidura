@@ -20,7 +20,7 @@ It is switched on for everybody in a browser, at `https://vidura.day` only, once
 | 1 | *You*, *What Vidura reads* | A row *Mail*, with *Connect* |
 | 2 | *Connect*, read what is said, *Go on to Google* | Google asks which account |
 | 3 | Google says that it has not checked this app: *Advanced*, then go on | One box: to see your mail. Google has no smaller leave. **Tick it** |
-| 4 | *Continue* | Back in Vidura, which reads. Keep the page open |
+| 4 | *Continue* | Back in Vidura, which reads and says how far it is, about 55 mails a minute. The other pages can be used; keep the window open |
 | 5 | Open the bell | "HDFC wrote to you", or another bank, and whether the account is yours |
 | 6 | *Yes, mine* | How many entries came |
 | 7 | *Track*, all entries. Hold five of them against your bank's app | **Every sum is right.** "Why do you think this?" shows the sentence of the mail |
@@ -37,6 +37,7 @@ It is switched on for everybody in a browser, at `https://vidura.day` only, once
 | "I found no mail from a bank ..." | Your bank writes to another address, or not at all. What helps stands beneath it | You |
 | Mails that "I could not read for certain" | A wording that no rule knows. Tell us the bank and what the mail was about, in your own words | V2 |
 | "Google sent an answer that this window did not ask for" | More than ten minutes went by at Google, or it came back in another window. Tap *Connect* again | You |
+| "... before the end. What I read is kept" | It names what stopped it: Google's limit, the line, or the leave. Tap *Read new mail*, and it goes on from there. After a quarter of an hour it stops by itself | You |
 | Step 1 shows no such row | The version is not online yet, or this is not `vidura.day` | The lead |
 
 ## Good to know

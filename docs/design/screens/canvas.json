@@ -831,7 +831,7 @@
    "y": 4600,
    "w": 390,
    "fill": "gray",
-   "text": "Why: you said Work and Personal are enough, so there is no All. The Day is the view of everything. A task you share shows who else is on it: a dark letter holds the task, a plain letter shares it, a dashed ring means no one has it yet. Tasks someone else holds are grey and are not in your count. A chore needs no goal."
+   "text": "Changed on 31 December 2026: tags took the place of Work and Personal, and the page opens on All (docs/decisions/233). As it was drawn before: you said Work and Personal are enough, so there is no All. The Day is the view of everything. A task you share shows who else is on it: a dark letter holds the task, a plain letter shares it, a dashed ring means no one has it yet. Tasks someone else holds are grey and are not in your count. A chore needs no goal."
   },
   "n_TasksWork": {
    "x": 1410,
@@ -901,7 +901,7 @@
    "y": 6460,
    "w": 390,
    "fill": "gray",
-   "text": "Why: Time is the fourth page of Track. It shows where the week went, and the hours Vidura did not see are drawn as unseen, never as zero. Deep work is measured anyway, so its line lives here and also shows under the goal that targets it."
+   "text": "Why: Time is the fourth page of Track. Since 31 December it begins with today, counted until now, and below it stand two trends of whole weeks: deep work, and the apps that took one's time. The week hour by hour is one tap down. Hours that Vidura did not see are drawn as unseen, never as zero. Sleep has its place there and no figure: it is counted on Body. This picture shows the page before that (docs/decisions/236)."
   },
   "t5": {
    "x": 0,

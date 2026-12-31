@@ -25,13 +25,13 @@ test('the day, as drawn, with the lead\'s corrections', async () => {
   for (const r of d.rest!.rows) assert.ok(Math.abs(r.strip.parts.reduce((n, p) => n + p.share, 0) - 1) < 1e-9);
 });
 test('tasks, a task, and the four pages of Track', async () => {
-  const e = demoEngine(), p = await e.once('tasks', {}); assert.deepEqual(p.filters.map((f) => [f.key, f.name, f.count]), [['tag:work', 'Work', 4], ['', 'Personal', 11]]); assert.equal(p.line, 'Eleven of your own, madam. Three more than a month ago.'); assert.deepEqual(p.groups.map((g) => g.name), ['Goa trip', 'Home together', "Amma's birthday dinner", 'On their own']);
+  const e = demoEngine(), p = await e.once('tasks', {}); assert.deepEqual(p.filters.map((f) => [f.key, f.name, f.count]), [['', 'All', 15], ['tag:work', 'Work', 4]]); assert.equal(p.line, 'Fifteen of your own, madam. Seven more than a month ago.'); assert.deepEqual(p.groups.map((g) => g.name), ['Goa trip', 'Home together', 'Q4 plan', "Amma's birthday dinner", 'On their own']); assert.deepEqual(p.groups.flatMap((g) => g.rows).filter((r) => r.tags).map((r) => r.tags), Array(4).fill(['Work']));
   assert.equal((await e.once('tasks', { filter: 'tag:work' })).line, 'Four at work, madam. Only the review is for today.');
   assert.deepEqual((await e.once('task', { id: 'electricity' })).facts.slice(0, 2).map((f) => f.value), ['₹1,840', 'Today, 17 December']);
   const page = async (x: 'goals' | 'money' | 'body' | 'time') => e.once('track', { page: x }), cards = (t: Out<'track'>) => Object.fromEntries(t.groups.flatMap((g) => g.cards.map((c) => [c.name, c.value])));
   assert.equal((await page('goals')).line, 'All three on course, madam. 10K has the least room.'); assert.equal((await page('body')).line, 'Weight is 1.7 kg lower than in October. Sleep is 25 minutes longer.');
   const money = await page('money'); assert.equal(cards(money).Spending, '₹31,600 in Dec'); assert.equal(money.line, 'December is ₹4,000 over the usual by this day, madam. Shopping accounts for it.');
-  const { week } = await e.once('time', {}); assert.deepEqual(week.kinds.map((k) => `${k.label} ${k.text}`), ['Sleep, seen 49h', 'Exercise, seen 4h', 'Apps that take your time, seen 10h', 'Useful apps, seen 6h', 'Told to me, or in your calendar 32h', 'Work, as you usually do 17h', 'Not known 50h']); assert.equal(week.kinds.reduce((n, k) => n + parseInt(k.text), 0), 168);
+  const { week } = await e.once('timeWeek', {}); assert.deepEqual(week.kinds.map((k) => [k.label, k.text].filter(Boolean).join(' ')), ['Asleep', 'Exercise, seen 4h', 'Apps that take your time, seen 10h', 'Useful apps, seen 6h', 'Told to me, or in your calendar 32h', 'Work, as you usually do 17h', 'Not known 50h']); assert.equal(week.kinds.reduce((n, k) => n + (k.text ? parseInt(k.text) : 0), 0), 168 - 49, 'the nights have their place and no figure (236)');
 });
 test('watch draws again only when the answer changed, and undo brings the first answer back', async () => {
   const e = demoEngine(), days: Out<'day'>[] = [], pages: Out<'track'>[] = [];

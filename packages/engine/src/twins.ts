@@ -37,9 +37,15 @@ function answerWith(c: Ctx, id: Id, at: Stamp): Reply | undefined {
   return best?.r;
 }
 
+/** One reading of mail, filed in pieces: all of them, the latest first, because it may stand on what the ones before had written. The same for the undo of such a reading. What was undone, forgotten or is too old is left out. */
+function piecesWith(c: Ctx, at: Stamp): Stamp[] {
+  const all = new Set(c.along?.map((x) => c.s.numberOf(x))), back = c.s.history.get(at)?.undoes, there = (x: Stamp) => { const y = c.s.history.get(x); return !!y && !y.old && !y.forget && !c.s.undone(x); };
+  const some = all.has(at) ? [...all] : back && all.has(back) ? [...c.s.history.values()].filter((x) => x.undoes && all.has(x.undoes)).map((x) => x.at) : []; return some.filter((x) => x === at || there(x)).sort().reverse();
+}
 /** The change, and what is taken back with it. The answer to the question below adds to what stood when it was asked, so it is one answer in two changes: an Undo that took only the second would leave a sum that nobody confirmed.
  *  And what a sentence did at once beside the card of its medicine goes with that card: "undone", and the medicine rang on, or stayed silent. */
 export function together(c: Ctx, at: Stamp): Stamp[] {
+  const along = piecesWith(c, at); if (along.length > 1) return along;
   const id = c.s.history.get(at)?.from, same = (x: Stamp) => timeIn(x) === timeIn(at);
   for (const k of id ? c.s.writes(id) : []) for (const o of c.s.history.get(k)?.ops ?? []) {
     const r = o.id === id && o.f === 'reply' ? o.v as Reply | undefined : undefined; const was = o.was as Reply | undefined, card = !!was?.medicines && !!was.change && !r?.medicines && !!r?.change && same(r.change); if (!r?.change || (!card && (!same(r.change) || !was?.question?.options.some((x) => x.key === 'stands')))) continue;

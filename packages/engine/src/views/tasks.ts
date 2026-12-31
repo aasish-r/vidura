@@ -3,8 +3,8 @@ import type { LimitsForm } from './day.ts';
 import type { Tag } from './notes.ts';
 
 export interface TaskViews {
-  /** `filter`: a tag, as `tag:work`. `byTag`: the page with every tag, off until the owner has seen it; without it, what is work and what is not. `at`: the filter that is shown. */
-  tasks: { in: { filter?: string; byTag?: true }; out: { filters: { key: string; name: Text; count: number }[]; at: string; line?: Line; groups: { id: string; name: Text; kind?: Text; go?: Go; rows: Row[] }[] } };
+  /** `filter`: a tag, as `tag:work`; without it, everything. `at`: the filter that is shown. */
+  tasks: { in: { filter?: string }; out: { filters: { key: string; name: Text; count: number }[]; at: string; line?: Line; groups: { id: string; name: Text; kind?: Text; go?: Go; rows: Row[] }[] } };
   task: { in: { id: string }; out: {
     title: Text; tags?: Tag[]; dose?: true; testing?: Line; done: boolean; notes: { text: Text; tone?: 'attention' }[]; line?: Line;
     limits?: LimitsForm;                                                          // on the page of the hours of work: how long a day may become. Send `limits`

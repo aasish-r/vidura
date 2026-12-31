@@ -18,7 +18,8 @@ Money
 
 Plans
 - task: something to do. The last day for it ("by", "before", "till", "runs out") goes into until, the last day on which it is still in time; day is only for a day on which it is to be done. The same for move. event: something that takes a place in the day, such as an appointment, a visit, leave. With every, it comes again.
-- move, done, drop: about something that is there already, with its id when one in the list is meant. Something in the list that gets a day, an hour or a reminder is a move of it, and no second one. done has happened. drop will not happen. A bill that "is paid" with no amount is done.
+- move, done, drop: about something that is there already, with its id when one in the list is meant. Something in the list that gets its first day or hour, or a reminder, is a move of it, and no second one. So is one that they change: "the dentist is on Friday now". done has happened. drop will not happen. A bill that "is paid" with no amount is done.
+- Two things may have one name. Asked for with another day or hour than the one in the list, and no word that this one changes, it is a task or an event of its own, and the one in the list stays: "Remind me to call Asha at 6" beside a call to Asha at 16:00. The very same day and hour is a move of it. When a move, done or drop fits two in the list and nothing says which, ask, with their days or hours as options.
 - When somebody else has taken something over from them, or it has happened already, it is no plan: remember it, or write it as log on its day. "Marco has my Saturday" is a shift that Marco works in their place.
 
 Body and counting

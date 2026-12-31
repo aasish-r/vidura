@@ -31,6 +31,7 @@ import { sealedAt, sealedLine, sealedValues } from './sealed.ts';
 import type { Ctx } from './views/types.ts';
 import { kept as keeps } from './clean.ts';
 import { faultOf } from './fault.ts';
+import { hadHour, sameName } from './one-name.ts';
 import { asPlanned, untold } from './untold.ts';
 import { hasLabs } from './answers/lab-here.ts';
 import { NotRead } from './not-read.ts';
@@ -151,7 +152,7 @@ export function turnsOf(o: Told): Turns {
           const now = at ? o.ctx(at) : c;
           // "7 pm", said after "Remind me to call Asha", replaces what the earlier sentence had made. That is no other reading of this one, so it is taken back like anything else.
           if (instead) { if (causedBy(c, id).some((x) => x.at === instead)) replace(c, id, instead); else c.s.undo(instead, c.w.me); }
-          const f = file(now, deeds, id, me.currency, here, bank), by = deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week') ? 'vidura' : c.w.me, was = asPlanned(c, f.recs.map((x) => x.id)), piece = deeds.length === 1 && deeds[0].do === 'move' && deeds[0].when.day && deeds[0].id && !deeds[0].dose ? pieceMoves(c, deeds[0].id) : undefined, met = deeds.length === 1 && deeds[0].do === 'move' && deeds[0].id && !deeds[0].dose ? ownTurn(c, deeds[0].turns?.length === 1 ? deeds[0].turns[0] : deeds[0].id, deeds[0].when.day) : undefined, ch = f.recs.length ? c.s.commit(by, f.recs, { from: id }) : undefined;
+          const f = file(now, deeds, id, me.currency, here, bank), by = deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week') ? 'vidura' : c.w.me, was = asPlanned(c, f.recs.map((x) => x.id)), piece = deeds.length === 1 && deeds[0].do === 'move' && deeds[0].when.day && deeds[0].id && !deeds[0].dose ? pieceMoves(c, deeds[0].id) : undefined, met = deeds.length === 1 && deeds[0].do === 'move' && deeds[0].id && !deeds[0].dose ? ownTurn(c, deeds[0].turns?.length === 1 ? deeds[0].turns[0] : deeds[0].id, deeds[0].when.day) : undefined, had = piece || met ? undefined : hadHour(c, deeds, f.recs), stays = sameName(c, deeds), ch = f.recs.length ? c.s.commit(by, f.recs, { from: id }) : undefined;
           const touches = deeds.some((d) => d.do === 'move' || d.do === 'drop') ? untold(now, was) : undefined;
           if (f.forget.length) {
             // What came back for the sentence that asked for it is about what is gone.
@@ -162,7 +163,7 @@ export function turnsOf(o: Told): Turns {
           const at_ = piece && ch ? happening(c, piece.id)?.when.day : undefined;   // read back from the records
           // A new hour without a day stays on the day that the record has, and the answer names it.
           const days = deeds.map((d) => { if (!['move', 'correct'].includes(d.do) || !d.id || !d.when.at || d.when.day) return undefined; const r = c.s.get(d.id), h = r && isThing(r) ? r.role === 'rhythm' ? undefined : c.s.touching(r.id).find((x) => x.act === 'do' && x.thing === r.id && x.state === 'planned') : r; return h?.act === 'do' && h.state === 'planned' ? h.when.day : undefined; });
-          return { ...(days.some(Boolean) ? { days } : {}), ...(rings.length ? { rings } : {}), ...(f.cannot ? { cannot: f.cannot } : {}), change: ch?.ops.length ? ch.at : '', ...(ch?.ops.length && touches !== undefined ? { untold: touches } : {}), ...(f.placed !== undefined ? { placed: f.placed, left: f.left ?? 0, ...(f.unknown ? { unknown: f.unknown } : {}) } : {}), ...(f.rest ? { now: f.now ?? '', rest: f.rest } : {}), ...(f.same ? { same: true as const } : {}), ...(f.told ? { told: f.told } : {}), ...(f.settled ? { settled: f.settled } : {}), ...(met && ch?.ops.length ? { met: happening(c, met.id)!.when } : {}), ...(at_ ? { part: { to: at_, n: piece!.n, from: piece!.from, stays: piece!.stays } } : {}) };
+          return { ...(days.some(Boolean) ? { days } : {}), ...(rings.length ? { rings } : {}), ...(f.cannot ? { cannot: f.cannot } : {}), change: ch?.ops.length ? ch.at : '', ...(ch?.ops.length && touches !== undefined ? { untold: touches } : {}), ...(f.placed !== undefined ? { placed: f.placed, left: f.left ?? 0, ...(f.unknown ? { unknown: f.unknown } : {}) } : {}), ...(f.rest ? { now: f.now ?? '', rest: f.rest } : {}), ...(f.same ? { same: true as const } : {}), ...(f.told ? { told: f.told } : {}), ...(f.settled ? { settled: f.settled } : {}), ...(met && ch?.ops.length ? { met: happening(c, met.id)!.when } : {}), ...(ch?.ops.length && had ? { had } : {}), ...(ch?.ops.length && stays ? { stays } : {}), ...(at_ ? { part: { to: at_, n: piece!.n, from: piece!.from, stays: piece!.stays } } : {}) };
         });
       },
       async road() { const m = await import('./on-road.ts').catch(() => { throw new NotRead('what is on record did not come'); }), c = listed(o.ctx(at)), { onRecord } = await cardsOf(), r = m.onRoad(c, { currency: me.currency, ...(me.hours ? { hours: me.hours } : {}) }, saidBefore(o.ctx(at), id).slice(-3), onRecord(c));
@@ -286,6 +287,8 @@ export function turnsOf(o: Told): Turns {
     const t = await run(id, () => answer(id, text, here, undefined, held)); return held.seals && caught.has(id) ? choose(id, 'seal') : { ok: true, ...(t.line ? { line: t.line } : {}) };
   }
   const choose = async (id: Id, key: string, at?: { day: Day; now: string }, open?: Open): Promise<Done> => { const waiting = get(id) ? undefined : o.doubts.get(id); if (waiting) return answerDoubt(waiting, key, open); if (!working.has(id)) begin(id); try { return await chosen(id, key, at); } finally { if (!working.has(id)) began.delete(id); o.met(); } };
+  /** Words that are being written down as a note: a second tap meanwhile makes no second one. */
+  const noting = new Set<Id>();
   async function chosen(id: Id, key: string, at?: { day: Day; now: string }, when?: { day?: Day; at: string }): Promise<Done> {
     const h = get(id), r = replyOf(h); if (!h || !r) return { ok: false };
     if (r.sealedKind !== undefined) {
@@ -301,6 +304,14 @@ export function turnsOf(o: Told): Turns {
         o.change((c) => c.s.commit(c.w.me, [sealedLine(c, held.kind, got.locked)], { from: id }));
       }
       caught.delete(id); const line = key === 'seal' ? held ? L.isSealed : L.sayAgain : L.numberGone; write(id, { state: 'done', line }); return { ok: true, line };
+    }
+    // The page about danger was closed, and they want their words on record. Only this tap files anything, and closing it is written down nowhere.
+    if (key === 'note') {
+      if (r.state !== 'care' || !r.care?.note || !h.text || noting.has(id)) return { ok: false }; noting.add(id);
+      try {
+        const { hands, kept, why } = handsFor(id, undefined, at, () => {}), a = await road().then((m) => m.asNote(h.text!, hands)); if (!a.change) return { ok: false, ...(a.line ? { line: a.line } : {}) };
+        write(id, { ...replyFor(id, a, kept, why.last, r), tapped: true }); closed(id); return { ok: true, change: a.change, ...(a.line ? { line: a.line } : {}) };
+      } finally { noting.delete(id); }
     }
     // "Right" comes from the card alone, with its rows. No button elsewhere confirms a medicine that is not on the screen.
     if (r.medicines) return key === 'leave' ? medicines(id, null) : { ok: false, line: L.medicineRight };

@@ -27,6 +27,8 @@ export interface Coach {
 }
 /** What a view may look at. It reads and never writes. `today` is the day being lived, `now` the wall clock. `address` is "madam", "sir", a name, or empty. No `sql`: everything is in memory. */
 export interface Ctx { s: Store; w: World; /** The money this person counts in. */ unit?: string; sql?: Sql; f: Format; place: Place; address: string; /** Where they live, as far as the clock and the language can tell: IN. Empty when they cannot. */ country: string; today: string; now: string; /** Shared papers with a question open. */ papers?(): { id: string; title: string; asks: Asks }[]; /** What came of reading bank mail on this device, for its row. Left out: it cannot be read here. */ mail?(on: boolean): { note: string; missing?: Missing; /** Mails of the past year were not read yet. */ older?: true }; /** A new id for a new record. For commands; a view has no use for one. */ id(): string;
+  /** For an undo: the changes that one reading of mail made, piece by piece. They go together. */
+  along?: string[];
   /** Where and when something was written: the device by its name, and the moment ready to draw. */
   wrote?(at: string): { where: string; when: string };
   /** This device has a place in a vault, so a locked copy goes there. */
@@ -41,6 +43,8 @@ export interface Ctx { s: Store; w: World; /** The money this person counts in. 
   telling?: Telling; /** Where the bytes of a file lie. Absent: there is no server to have them, as in the example. */ fileAt?(t: Thing): FileState | undefined;
   /** One answer a week about how Vidura is used. Absent: there is no way out from here. elsewhere: another device of theirs answers. */
   counts?: { state: 'ask' | 'yes' | 'elsewhere' | 'no'; next?: { m: Message; truth?: boolean; day: string }; went: { m: Message; truth?: boolean; day: string }[] };
+  /** The apps of the day that is still going on, as this phone last said. It is in the memory of this device alone: half a day is no record, and it is sent nowhere (docs/decisions/236). */
+  soFar?: { day: string; apps: import('../apps-read.ts').AppDay[] };
   /** What the pages show of the coach and of an earned trust. There once its file is, and only for somebody who has it open. */
   coach?: Coach;
   /** What is asked and said about payments that the bank has told of. There once its file is (bank-told.ts), for whoever has such payments. */

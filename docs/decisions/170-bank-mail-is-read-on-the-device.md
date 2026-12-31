@@ -1,6 +1,6 @@
 # 170 · Bank mail is read on the device, and counts only when it is plain
 
-23 December 2026 · team P1 · [issue 78](https://github.com/aasish-r/vidura/issues/78) · the code is in `packages/money/src/{signed,posts,alert,gmail,mail,mail-file,plain-words}.ts`, `packages/engine/src/bank-mail.ts`, `apps/web/src/mail.ts` and `apps/android/.../Mail.kt`
+23 December 2026 · team P1 · [issue 78](https://github.com/aasish-r/vidura/issues/78) · the code is in `packages/money/src/{signed,posts,alert,gmail,gmail-pace,mail,mail-file,plain-words}.ts`, `packages/engine/src/bank-mail.ts`, `apps/web/src/mail.ts` and `apps/android/.../Mail.kt`
 
 **Switched on in the browser** on 27 December 2026, by the owner: `mail` in `apps/front/google.json` holds the client id. It begins only when a person taps *Connect* and says yes at Google. **Off in the phone app** (`app` is false), because the app's client at Google belongs to the project of the way in ([google.md](../google.md)). No real mailbox had been read when it was switched on.
 
@@ -14,6 +14,8 @@
 
 6. **How far back:** the first reading takes the last 90 days, so that nobody waits for it. The rest of a year is read only when somebody asks for it, on Money or under "What Vidura reads" ([issue 186](https://github.com/aasish-r/vidura/issues/186)). It goes in stretches of 90 days, the newest first. Each is filed as one change when it is read, so a break loses nothing, and the next time goes on from there. Of the past only payments count: a bill from last spring is no news. While more than 500 payments wait for an answer about their account, it stops. Afterwards one line on Money says from when to when, with "Take out"; what the person changed stays. The phone's app does not go back further than 90 days yet.
 
+7. **How fast** (31 December 2026): see "Read to the end" below.
+
 **No mail goes to a model.** The research (R5) planned that for wordings nobody has seen. The rules read by meaning and not by a form for each bank, so for now an unknown wording is unread.
 
 ## Weighed
@@ -22,6 +24,33 @@
 - *A model that points at words in the mail.* Reads more. But text of mails would leave the device.
 - *Reading by what must be proved (chosen).* Works for a bank nobody has looked at. The price is mails left unread.
 - *Google's own script in our page*, or *a secret on our server*, for the leave in a browser. The first can read what stands in our page, the second sees every token. Google advises against the way we take ([google.md](../google.md)).
+
+## Read to the end (31 December 2026)
+
+**What happened.** In the owner's browser a reading stopped after 97 opened mails. Google had begun to refuse after some 20 seconds, each time with *rateLimitExceeded*, and Vidura gave up within a minute. [Google's page](https://developers.google.com/workspace/gmail/api/reference/quota) gives one person 6,000 units a minute in one project; the head of a mail costs 20 and a whole mail 60.
+
+**Choice.**
+
+- **The reader keeps its own pace** (`gmail-pace.ts`): at most 5,000 units in any 61 seconds and 4,500 over a long reading, so about 56 bank mails a minute. The first few mails do not wait. Another device may read at the same time; whoever is refused halves its pace and waits a minute and a random part of ten seconds, two minutes the next time. After four refusals in a row it stops.
+- **A no is told by Google's word for it.** Too fast is waited out. 401, or a 403 of any other kind, ends the reading at once. A 403 without a word is waited out twice. A broken line and an error of Google's are waited out for some four minutes.
+- **One mail that does not come stops no other.** It is asked for again in the next reading, and if it fails again it is counted as unread.
+- **It is filed in pieces of 50 mails**, newest first, each before more is asked, so closing the page loses a minute at most. All pieces are one reading: said once, and one Undo takes all of them back. "Up to when was read" moves only at the very end.
+- **The page still lives 15 minutes at most.** The reading ends by itself after 14, says that it is not the end, and the next one goes on from there. On the phone it is 8, because Android ends work in the background after 10.
+- **The other pages can be used meanwhile.** The end loads the page afresh, because only that takes its right to speak to Google away. It waits until nobody writes or speaks and nothing was touched for 20 seconds, within the 15 minutes, and comes back to the same page.
+- **Why it stopped is kept in the log of our mistakes on the device**: a kind, counts, statuses, and Google's word if it is on our list. Never an address, an id, a subject or a sum. It is sent nowhere.
+
+**On a clock of the test, with invented mails:** 400 mails 6.9 minutes, 1,000 mails 17.6, so two readings. No refusal, whether a minute is any 60 seconds, a minute of the clock or refilled steadily.
+
+**Weighed.** *Opening a mail without looking at its head first* would save a quarter of the units and is not done: rule 2 is a promise. *Whole conversations in one question* may cost less, but would open mails that nobody has proved. *Going up to the limit* saves a minute in ten and leaves nothing for a second device. *Keeping the leave, so that it goes on without the page* needs a wider leave or our server.
+
+**The four questions.** Nothing new can be read, and nothing more leaves the device. Of a refusal the device now looks at one word. When the pace fails, Google refuses and the reading waits. When the log's list fails, a word of Google's would stand on the person's own device.
+
+Held by: `packages/money/test/mail-pace.test.ts` "400 mails are read to the end below Google's limit"
+Held by: `packages/money/test/mail-pace.test.ts` "a real no ends it at once"
+Held by: `packages/money/test/mail-pace.test.ts` "the line for the log holds"
+Held by: `packages/engine/test/bank-mail.test.ts` "a long reading in pieces"
+Held by: `packages/engine/test/bank-mail.test.ts` "the page is closed in the middle"
+Held by: `apps/android/test/mail.test.ts` "step by step as Kotlin goes"
 
 ## Counted
 

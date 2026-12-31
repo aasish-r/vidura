@@ -33,7 +33,7 @@ export type Go =
   | { to: 'day'; day: Day } | { to: 'week'; day: Day } | { to: 'night'; day: Day } | { to: 'words'; day: Day } | { to: 'said'; id: Id } | { to: 'turn'; id: Id } | { to: 'care' }
   | { to: 'tasks'; filter?: string } | { to: 'task'; id: Id }
   // `add`: "What would you like to keep an eye on?", or the one question about what was tapped there. What is said from there is read by the device alone.
-  | { to: 'track'; page?: 'goals' | 'money' | 'body' | 'time'; add?: 'new' | 'goal' | 'weight' | 'sleep' | 'spending' | 'savings' | 'exercise' | 'headaches' | 'apps' } | { to: 'goal'; id: Id } | { to: 'line'; id: Id } | { to: 'entries'; line?: Id; month?: string } | { to: 'haveOwe' } | { to: 'health' }
+  | { to: 'track'; page?: 'goals' | 'money' | 'body' | 'time'; add?: 'new' | 'goal' | 'weight' | 'sleep' | 'spending' | 'savings' | 'exercise' | 'headaches' | 'apps' | 'week' } | { to: 'goal'; id: Id } | { to: 'line'; id: Id } | { to: 'entries'; line?: Id; month?: string } | { to: 'haveOwe' } | { to: 'health' }
   | { to: 'notes'; filter?: string } | { to: 'note'; id: Id } | { to: 'bell' }
   | { to: 'you' } | { to: 'known'; about?: Id } | { to: 'card' } | { to: 'fact'; id: Id } | { to: 'used'; answer: Id } | { to: 'sealed' } | { to: 'reads' } | { to: 'leaves' } | { to: 'recovery' }
   | { to: 'devices' } | { to: 'device'; id: string } | { to: 'link' } | { to: 'enter' }
@@ -43,6 +43,7 @@ export type Go =
 export interface Row {
   id: Id; name: Text; note?: Text; right?: Text; go?: Go;
   tone?: 'plain' | 'done' | 'attention' | 'plan' | 'unknown' | 'theirs';   // theirs: it stands in the person's calendar, and Vidura only shows it. unknown: not marked, not seen, no data. Never drawn as zero
+  tags?: Text[];                                                 // on the page of tasks: its tags, without the one the page is open on and the goal it stands under
   under?: Text;                                                  // the title of an invitation that nobody has answered: a stranger's words, shown after a tap
   tick?: 'open' | 'done';                                        // present only when it can be ticked
   mark?: Text;                                                   // the word on that control, where it is not a plain ring: "Taken". On a row of tone 'plan' it is said before its hour, and quietly
@@ -103,7 +104,7 @@ export interface Turn {
   quote?: { intro: Text; words: Text; go?: Go };                        // the person's own words after the last choice like this one
   /** Said in a bad moment: it stands in no list, and its page is there only while it is open. The page says when it is left: `putAway`. */
   apart?: true;
-  care?: { stay: Text; danger: Text; calls: { name: Text; tel: string; note?: Text; /** What stands on the button, where it is not English. */ say?: Text }[]; foot?: Text; can?: Text; /** The last line of the page: the appointment in the sentence, filed after a tap (`choose` with the key `put`). */ put?: Text; /** It was filed: it stands under the page, with its Undo. */ filed?: true };   // state `care`: who to call. Fixed words, never from a model
+  care?: { stay: Text; /** One tap closes the page. */ close?: Text; /** After that: may the words stand as a note? `choose` with the key `note` files it, and nothing else does. */ note?: { ask: Line; yes: Text; no: Text }; danger: Text; calls: { name: Text; tel: string; note?: Text; /** What stands on the button, where it is not English. */ say?: Text }[]; foot?: Text; can?: Text; /** The last line of the page: the appointment in the sentence, filed after a tap (`choose` with the key `put`). */ put?: Text; /** It was filed: it stands under the page, with its Undo. */ filed?: true };   // state `care`: who to call. Fixed words, never from a model
   mayRing?: true;                 // the question about the hour of a medicine is to ring here. A device that cannot ring says so under it
   ringsOff?: true;                // the line says that notifications are off on this phone. The way to its settings belongs under it
   provisional?: true;             // read without a model; will be read again
@@ -153,7 +154,7 @@ export type Command =
   | { do: 'read'; id: Id }                                       // read a file that is kept already, such as one shared from another app
   | { do: 'paper'; paper: Id; key: string; option: string }      // the answer to `asks`. The next question, or what was filed, comes back
   | { do: 'connect'; source: 'calendar' | 'health' | 'mail' | 'screen' | 'model' | 'counts'; on: boolean }   // counts: whether this device may answer a question about how Vidura is used, once a week at most. model: whether words may go to one. Nothing goes before a yes
-  /** One reading of the mailbox, from the page that did it. Without `read` the answer is `since`: where the next one begins. `older`: a stretch of the year before instead, and no `since` when all of it was read. */
+  /** One reading of the mailbox, from the page that did it. Without `read` the answer is `since`: where the next one begins. A long one comes in pieces with one `from`, and each is kept when it comes: all but the last say `more`. `older`: a stretch of the year before instead, and no `since` when all of it was read. */
   | { do: 'mail'; read?: MailBody; older?: true }
   | { do: 'gap'; how: 'yes' | 'leave' | 'else' | 'ask'; day?: Day; from?: Clock; to?: Clock }     // the one question about hours nobody knows. `else`: they say it themselves. `ask`: ask me again
   | { do: 'focus'; id: Id; at?: Clock; how: 'done' | 'more' | 'still' | 'stopped' | 'start' | 'leave' | 'try' | 'notNow' }      // `start` and `leave`: the offer at the hour of a task, with the id of what stands there, and `start` with the id of a task. `at`: when they stopped, in their own hour. `try` and `notNow`: the one thing to try, with its own. Else the card of a focus that runs, or that nobody ended (#191). `stopped`: at the hour its question names
@@ -180,7 +181,7 @@ export type Command =
 
 export interface Done { ok: boolean; /** Of `ringHere`. */ key?: Uint8Array; /** Of `ringHere` on a phone: with this it looks while the app is closed. It only reads. */ token?: string; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array }; asks?: Asks;
   what?: Text;                                                   // what an undo took back: its name, and how many more there were
-  since?: { after?: number; before?: number; have: string[] };   // for `mail`
+  since?: { after?: number; before?: number; have: string[]; hard?: string[] };   // for `mail`. hard: what Google did not hand over the last time
   more?: true;                                                   // for `mail`: the year before has another stretch
   kept?: Id;                                                     // the file that was kept as it is, and not read
   still?: string;                                                // `leaveHere`: the records stay on these devices alone, and the line names them. Ask, and send it again with this

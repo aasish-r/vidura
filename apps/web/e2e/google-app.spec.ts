@@ -1,11 +1,11 @@
-// "Continue with Google" in the phone's own app (#171, decision 208): Google's sheet asks, and the phone does what is to be done in the folder. The phone and Google are invented here.
+// "Continue with Google" in the phone's own app (#171, decision 235): Google's page asks in the phone's browser, and the phone does what is to be done in the folder. The phone and Google are invented here.
 import { test as base, expect, type Page } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 import { playShell, wire } from './wire.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 test.beforeEach(({ look }) => test.skip(look !== 'light', 'behaviour does not change with the look'));
-interface Google { says: { is: string; code?: number }; files: Record<string, string>; down?: string; asked: string[] }
+interface Google { says: { is: string }; files: Record<string, string>; down?: string; asked: string[] }
 /** The app with this way in switched on, on a phone whose Google answers so. What was asked for is kept over a new start of the page. */
 async function app(page: Page, google: Partial<Google>) {
   await wire(page); await playShell(page);
@@ -25,9 +25,9 @@ async function app(page: Page, google: Partial<Google>) {
 const go = (page: Page) => page.getByRole('button', { name: 'Continue with Google', exact: true });
 
 for (const [what, google, line, asked] of [
-  ['somebody closes the sheet', { says: { is: 'no' } }, 'You said no at Google. Nothing was changed.', ['ask']],
-  ['there is no connection', { says: { is: 'offline' } }, 'Google did not answer. Nothing was changed. Please try again.', ['ask']],
-  ['Google does not know the app', { says: { is: 'cannot', code: 10 } }, 'This phone could not ask Google, with the number 10. Nothing was changed.', ['ask']],
+  ['somebody closes the browser', { says: { is: 'no' } }, 'You said no at Google. Nothing was changed.', ['ask']],
+  ['Google says neither yes nor no', { says: { is: 'failed' } }, 'Google did not answer. Nothing was changed. Please try again.', ['ask']],
+  ['the phone has no browser', { says: { is: 'cannot' } }, 'This phone has no browser that could ask Google. Nothing was changed.', ['ask']],
   ['the folder is empty and there is no invite', {}, 'There are no records for this Google account yet. Was it another account?', ['ask', 'list']],
   ['the folder could not be read, which is not an empty one', { down: 'offline' }, 'Google did not answer. Nothing was changed. Please try again.', ['ask', 'list']],
 ] as const) test(`in the app: ${what}, and they stand where they stood`, async ({ page }) => {
@@ -37,6 +37,13 @@ for (const [what, google, line, asked] of [
   await page.getByRole('button', { name: /^(Go on|Not now)$/ }).click(); await expect(go(page)).toBeVisible();
 });
 
+test('in the app: the phone would give the answer to a browser. The page says which setting, opens it, and the way goes on from there', async ({ page }) => {
+  const now = await app(page, { says: { is: 'link' } }); await page.evaluate(() => { const c = (globalThis as unknown as { Capacitor: { nativePromise(p: string, m: string, o?: object): Promise<unknown> } }).Capacitor, was = c.nativePromise; c.nativePromise = async (p, m, o) => { if (m !== 'settings') return was(p, m, o); (globalThis as unknown as { opened: unknown }).opened = o; return {}; }; });
+  await go(page).click(); await expect(page.getByRole('heading', { name: /choose vidura\.example\. Come back after that\.$/ })).toBeFocused({ timeout: 15_000 });
+  await button(page, 'Open the settings').click(); await expect.poll(() => page.evaluate(() => (globalThis as unknown as { opened: unknown }).opened)).toEqual({ of: 'links' }); await expect(button(page, 'Use another account')).toHaveCount(0);
+  await page.evaluate(() => { const g = JSON.parse(localStorage.getItem('invented-google')!) as Google; g.says = { is: 'yes' }; localStorage.setItem('invented-google', JSON.stringify(g)); }); await button(page, 'It is switched on').click();
+  await expect(page.getByRole('heading', { name: 'There are no records for this Google account yet.' })).toBeVisible({ timeout: 15_000 }); expect((await now()).asked).toEqual(['ask', 'ask', 'list']);
+});
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 test('the wrong one of four accounts: "Use another account" asks the phone again, looks into the folder again, and says what is there now', async ({ page }) => {
   const now = await app(page, {}); await go(page).click(); await expect(button(page, 'Use another account')).toBeVisible({ timeout: 15_000 });
@@ -51,4 +58,12 @@ test('an invite is given to the app by hand: its link or its code, and what is n
   await field.fill(' https://vidura.day/i#ABCDEFGHJK '); await button(page, 'Continue with it').click(); await expect(page.getByRole('heading', { name: 'You said no at Google.' })).toBeVisible({ timeout: 15_000 }); expect((await now()).asked).toEqual(['ask']);
   // It is kept, and goes along with the next try.
   expect(await page.evaluate(() => new Promise((ok) => { const o = indexedDB.open('vidura-page'); o.onsuccess = () => { const r = o.result.transaction('kept').objectStore('kept').getAllKeys(); r.onsuccess = () => { ok((r.result as string[]).includes('invite')); o.result.close(); }; }; }))).toBe(true);
+});
+test('Google’s answer for the app comes to a browser: it is kept nowhere, asks nobody for anything, and the page says what to do', async ({ page }) => {
+  const LEAVE = 'a-leave-for-the-app', out: string[] = []; await wire(page); page.on('request', (r) => { out.push(`${r.url()} ${r.postData() ?? ''} ${JSON.stringify(r.headers())}`); });
+  await page.route((u) => ['/', '/ga'].includes(u.pathname), async (r) => { const at = new URL(r.request().url()), a = await r.fetch({ url: `${at.origin}/` }); await r.fulfill({ response: a, body: (await a.text()).replace('<meta name="google-way" content="" />', `<meta name="google-way" content="1-a.apps.googleusercontent.com" data-at="${at.origin}" />`) }); });
+  await page.goto(`/ga#state=app-x&access_token=${LEAVE}&token_type=Bearer&scope=https://www.googleapis.com/auth/drive.appdata`);
+  await expect(page.getByRole('heading', { name: /^Google’s answer was for the Vidura app on this phone/ })).toBeVisible({ timeout: 15_000 }); expect(new URL(page.url()).pathname + new URL(page.url()).hash).not.toContain('ga');
+  expect(await page.evaluate(() => JSON.stringify([location.href, history.state, document.body.innerText, { ...localStorage }, { ...sessionStorage }]))).not.toContain(LEAVE); expect(out.filter((x) => /googleapis|accounts\.google/.test(x) || x.slice(x.indexOf(' ')).includes(LEAVE))).toEqual([]);
+  await button(page, 'Go on').click(); await expect(go(page)).toBeVisible();
 });

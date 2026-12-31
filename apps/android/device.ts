@@ -146,6 +146,14 @@ async function start(): Promise<number> { if (locked()) await unlock(); const ms
 async function example(place = '') { await page(`location.href = '/?demo${place}'`); await wait(1500); await connect(); await drawn(); }
 const stop = () => { sh(`am force-stop ${APP}`); };
 
+const internet = (on: boolean) => { for (const x of ['wifi', 'data']) trySh(`svc ${x} ${on ? 'enable' : 'disable'}`); }, ourHost = () => site(readFileSync(join(import.meta.dirname, '../../workers/vault/wrangler.jsonc'), 'utf8'), readFileSync(join(import.meta.dirname, '../front/android.json'), 'utf8')).hosts[0];
+/** Our server answers this page. A page that was opened anew has to be told so again. */
+const through = (host: string) => send('Fetch.enable', { patterns: [{ urlPattern: `https://${host}/v1/*` }] });
+/** Android takes the leaves along with the records, and without this one nothing rings. */
+const emptied = () => { trySh(`pm clear --user 0 ${APP}`); trySh(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`); };
+/** Swiped away, or closed by Android to have its memory: the process is gone, and what it asked of Android stays. "Force stop" in the settings is something else, and takes the alarms along. */
+const end = async () => { sh('input keyevent 3'); await wait(1500); await until('the app has ended', 20, () => { sh(`am kill ${APP}`); return !pid(); }); };
+
 interface Fact { id: string; at: number; source: string; kind: string; body: Record<string, unknown> }
 const inbox = async () => (await kotlin<{ facts: string[] }>('Inbox', 'take')).facts.map((f) => JSON.parse(f) as Fact);
 const ring = (id: string, at: number, about: string) => ({ id, at, until: at + 3_600_000, exact: true, about, title: 'Vidura', body: 'Vitamin D, one tablet', locked: 'Tablet, 08:00', buttons: [{ key: 'taken', label: 'Taken', whileLocked: true }] });
@@ -323,11 +331,6 @@ interface Turn { id?: string; state: string; change?: string; medicines?: { rows
 /** Only the AI reads what is said (#192). So for the checks that begin with a sentence the phone belongs to somebody at our own server on this computer, whose relay asks a stand-in for the model.
  *  The app is the one that people get, and the phone has no internet meanwhile. */
 let ai: { s: OurServer; host: string } | undefined;
-const internet = (on: boolean) => { for (const x of ['wifi', 'data']) trySh(`svc ${x} ${on ? 'enable' : 'disable'}`); }, ourHost = () => site(readFileSync(join(import.meta.dirname, '../../workers/vault/wrangler.jsonc'), 'utf8'), readFileSync(join(import.meta.dirname, '../front/android.json'), 'utf8')).hosts[0];
-/** Our server answers this page. A page that was opened anew has to be told so again. */
-const through = (host: string) => send('Fetch.enable', { patterns: [{ urlPattern: `https://${host}/v1/*` }] });
-/** Android takes the leaves along with the records, and without this one nothing rings. */
-const emptied = () => { trySh(`pm clear --user 0 ${APP}`); trySh(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`); };
 /** Asked by the first check that says something. It ends with `noAi`, and then the phone belongs to nobody again. */
 async function withAi(): Promise<void> {
   if (ai) return; const host = ourHost(), s = await ourServer(host, 4300); stop(); emptied(); internet(false); answers = s.answer; ai = { s, host };
@@ -349,8 +352,6 @@ const say = async (text: string, ...acts: Act[]) => {
   must(change, `"${text}" was not filed: ${JSON.stringify(d ?? t).slice(0, 300)}`); return change;
 };
 const planned = async (title: string) => { const e = (await told<{ entries: Planned[] }>({ k: 'agenda' })).entries.filter((x) => x.title === title); must(e.length === 1, `${e.length} are to ring for ${title}, and not one`); return e[0]; };
-/** Swiped away, or closed by Android to have its memory: the process is gone, and what it asked of Android stays. "Force stop" in the settings is something else, and takes the alarms along. */
-const end = async () => { sh('input keyevent 3'); await wait(1500); await until('the app has ended', 20, () => { sh(`am kill ${APP}`); return !pid(); }); };
 /** Groups are switched off, so this one phone switches them on for itself, as `apps/web/src/groups-on.ts` says, and off again. The link is a whole one, of invented people: what it says is read on the phone, and nobody is asked. */
 if (!byHand) await check('Groups: a link opens the app where one joins, with the app closed and with it open, and what a notice about a group names is the page that comes', async () => {
   const [host] = site(readFileSync(join(import.meta.dirname, '../../workers/vault/wrangler.jsonc'), 'utf8'), readFileSync(join(import.meta.dirname, '../front/android.json'), 'utf8')).hosts, b64 = (b: Uint8Array | string) => Buffer.from(b).toString('base64url');

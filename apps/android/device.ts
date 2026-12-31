@@ -774,7 +774,8 @@ const { OVER } = process.env;
 if (!byHand && OVER) {
   await check('A newer app over this one keeps the records, the key and what is to ring', async () => {
     const code = () => Number(sh(`dumpsys package ${APP}`).match(/versionCode=(\d+)/)?.[1]), key = async () => (await kotlin<{ database: string }>('Shell', 'start')).database, number = async () => (await kotlin<{ number: number }>('Shell', 'number')).number;
-    const holds = async (when: string) => { for (const [view, word] of [['tasks', /Paint the fence/], ['entries', /Petrol/i], ['health', /Metformin/]] as const) must(word.test(await records(view)), `${when} the update ${view} does not have ${word}`); };
+    const holds = async (when: string) => { for (const [view, word] of [['tasks', /Paint the fence/], ['entries', /Petrol/i]] as const) { const has = await records(view); must(word.test(has), `${when} the update ${view} does not have ${word}: ${has.slice(0, 300)}`); }
+      const rings = JSON.stringify(await told({ k: 'agenda' })); must(rings.includes('dose@') && rings.includes('Metformin'), `${when} the update no tablet is to ring: ${rings.slice(0, 300)}`); };
     await withAi(); await say('Paint the fence', { do: 'task', what: 'Paint the fence' }); await say('Paid 500 for petrol', { do: 'spend', what: 'Petrol', sum: '500' }); await say('Metformin every day', await tablet('Metformin', 5));
     await holds('before'); const was = code(), lock = await key(), dose = (await told<{ entries: Planned[] }>({ k: 'agenda' })).entries.find((x) => x.about?.startsWith('dose@') && x.at > now()); must(dose, 'the tablet is not to ring'); must(await number() === was, 'the app does not know its own number');
     await until('the alarm is set', 20, () => toRing(sh('dumpsys alarm'), APP) > 0); await wait(5000); await picture('30-before'); await end();

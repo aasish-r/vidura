@@ -32,7 +32,7 @@
 
 Held by: `apps/front/test/front.test.ts` "the site refuses the certificate of the test key", "the final certificate is the one that the owner sent", "offered only when it is named whole", "the app that lies there is the one that was named", "friends get the app only when it signs in through the browser"
 Held by: `apps/android/test/shell.test.ts` "the app for people: signed with the one certificate", "looked at after it is signed and before it is kept", "the app installs nothing by itself"
-Held by: `apps/web/e2e/phone-app.spec.ts` "the first page has one quiet line", "a row under You", "nothing is offered", "it is said where the phone app is spoken of already", "a newer one is said once on the day"
+Held by: `apps/web/e2e/phone-app.spec.ts` "the first page has one quiet line", "a row under You", "nothing is offered on the first page", "nothing is offered under You", "it is said where the phone app is spoken of already", "a newer one is said once on the day"
 Held by: `tools/safe/test/workflows.test.ts` "it is found"
 
 On an emulator the job `way` of `android.yml` walks all of it but the publishing, with a key that is made in the run and thrown away (`apps/android/way.sh`).

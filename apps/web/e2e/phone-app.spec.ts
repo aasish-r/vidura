@@ -36,8 +36,11 @@ test.describe('on an Android phone', () => {
 });
 test.describe('on an iPhone', () => {
   test.use({ userAgent: IPHONE, viewport: { width: 390, height: 844 } });
-  test('nothing is offered, on the first page or anywhere else', async ({ page, context }) => {
+  test('nothing is offered on the first page', async ({ page, context }) => {
     await site(context, { way: true }); await page.goto('/'); await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeVisible(); await page.waitForLoadState('networkidle'); await expect(page.locator('.the-app')).toHaveCount(0);
+  });
+  test('nothing is offered under You and where the phone app is spoken of', async ({ page, context }) => {
+    await site(context, {}); await page.goto('/'); await page.getByRole('button', { name: 'Madam' }).click(); for (const at of ['/#/reads', '/#/you']) { await page.goto(at); await expect(page.getByRole('heading', { level: 1 })).toBeVisible(); await page.waitForLoadState('networkidle'); await expect(page.locator('.the-app'), at).toHaveCount(0); }
   });
 });
 test.describe('at a computer', () => {

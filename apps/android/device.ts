@@ -385,13 +385,18 @@ await noAi();
 if (!byHand) await check('The address that Google gives this phone is one that Google knows', async () => {
   internet(true); await start(); await until('the phone has a connection', 90, () => /VALIDATED/.test(trySh('dumpsys connectivity')));
   // As text, because the servers' files are looked at with types of their own.
-  const { pushKey, wakePhone } = await import(String('../../workers/vault/src/webpush.ts')) as { pushKey(env: never): Uint8Array; wakePhone(env: never, url: string, soon: boolean, now: number): Promise<string> };
+  const { pushKey, sendPush, wakePhone } = await import(String('../../workers/vault/src/webpush.ts')) as { pushKey(env: never): Uint8Array; sendPush(env: never, url: string, body: ArrayBuffer, now: number): Promise<string>; wakePhone(env: never, url: string, soon: boolean, now: number): Promise<string> };
   const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']), env = { APP_HOST: 'localhost', VAPID: JSON.stringify(await crypto.subtle.exportKey('jwk', pair.privateKey)) } as never, key = pushKey(env);
-  const { url } = await kotlin<{ url?: string }>('Reminders', 'reach', { key: Buffer.from(key).toString('base64url') }); must(url, 'Google gave no address'); const token = url!.split('/').pop()!, shape = token.replace(/[A-Za-z0-9_-]+/g, (x) => (x.length < 8 ? x : `<${x.length}>`));
-  const said: string[] = [], send = async (to: string) => { const real = globalThis.fetch; let words = ''; globalThis.fetch = async (...a) => { const r = await real(...a); words = `${r.status} ${(await r.clone().text()).slice(0, 100).replaceAll('\n', ' ')}`; return r; }; try { const how = await wakePhone(env, to, true, Date.now()); said.push(`${how} (${words})`); return how === 'sent'; } finally { globalThis.fetch = real; } };
-  for (const seconds of [0, 5, 15, 40]) { await wait(seconds * 1000); if (await send(url!)) return `after ${said.length} tries, shape ${shape}`; }
-  said.push('at /wp/'); await send(`https://fcm.googleapis.com/wp/${token}`);
-  throw new Error(`shape ${shape}: ${said.join('; ')}`);
+  const said: string[] = [], words = { last: '' }, send = async (how: () => Promise<string>) => { const real = globalThis.fetch; globalThis.fetch = async (...a) => { const r = await real(...a); words.last = `${r.status} ${(await r.clone().text()).slice(0, 80).replaceAll('\n', ' ')}`; return r; }; try { return await how(); } finally { globalThis.fetch = real; } };
+  let before = ''; const from = now(), gms = () => trySh('dumpsys package com.google.android.gms').match(/versionName=(\S+)/)?.[1] ?? '?';
+  // Google's service on a phone that has just been set up brings itself up to date, and what it gave before that is worth nothing afterwards. So the address is asked for anew each time.
+  for (const seconds of [0, 20, 40, 60, 90, 120, 180]) {
+    await wait(seconds * 1000); const { url } = await kotlin<{ url?: string }>('Reminders', 'reach', { key: Buffer.from(key).toString('base64url') }, 60); if (!url) { said.push('no address'); continue; }
+    const empty = await send(() => wakePhone(env, url, true, Date.now())), full = await send(() => sendPush(env, url, crypto.getRandomValues(new Uint8Array(200)).buffer, Date.now()));
+    said.push(`${Math.round((now() - from) / 1000)} s, ${url === before ? 'the same address' : 'a new address'}, service ${gms()}: empty ${empty}, full ${full} (${words.last})`); before = url; if (empty === 'sent') return said.join('; ');
+  }
+  for (const l of trySh("logcat -d -v time | grep -E ' [A-Z]/(GCM|GCM-GMS|Checkin|CheckinService|GmsPackageM|FirebaseInst)' | tail -40").split('\n')) line(`note  ${l.slice(0, 260)}`);
+  throw new Error(said.join('; '));
 });
 /** Whoever has a computer as well: what is said, moved, marked and stopped there has to be right on the phone, with the app closed and nobody touching it. */
 if (!byHand) await check('A closed phone: what another device sets, moves, marks or stops is right on the locked screen at its minute', async () => {

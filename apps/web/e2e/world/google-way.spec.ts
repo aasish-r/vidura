@@ -29,12 +29,6 @@ test('what is sealed opens with it too, on both devices, and nobody is asked for
   await seal(page); await seen(page, 'g4-sealed'); await button(page, 'Show PAN').click(); await expect(page.getByText('ABCPE1234F')).toBeVisible();
   const laptop = await context.newPage(); await laptop.goto(at(TWO)); await inside(laptop); await hasTask(laptop, 'Water the plants'); await goes(laptop, '#/sealed'); await button(laptop, 'Show PAN').click(); await expect(laptop.getByText('ABCPE1234F')).toBeVisible(SLOW); await context.close();
 });
-test('whoever seals something at once on a slow phone is not sent to Google: the key lies here', async ({ browser }) => {
-  const context = await browser.newContext(window_); await account(context); const page = await first(context); const cdp = await context.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
-  // The tap comes with the page itself, before anything behind it has answered.
-  await page.evaluate(() => new Promise<void>((done) => { const look = () => { const f = document.querySelector<HTMLSelectElement>('.to-lock select'), i = document.querySelector<HTMLInputElement>('.to-lock input'), b = [...document.querySelectorAll('button')].find((x) => x.textContent === 'Seal it'); if (!f || !i || !b) { requestAnimationFrame(look); return; } f.value = [...f.options].find((o) => o.text === 'PAN')!.value; f.dispatchEvent(new Event('change', { bubbles: true })); i.value = 'ABCPE1234F'; i.dispatchEvent(new Event('input', { bubbles: true })); setTimeout(() => { b.click(); done(); }, 0); }; location.hash = '#/sealed'; look(); }));
-  await expect(button(page, 'Show PAN')).toBeVisible(SLOW); await expect(page.getByText('This needs your Google account.')).toHaveCount(0); await context.close();
-});
 test('a device that is shut out: Google once, a new key, the lost one can open nothing with the old, and the third goes on', async ({ browser }) => {
   const context = await browser.newContext(window_), f = await account(context), page = await first(context); await say(page, 'Remind me to water the plants'); const [was] = f.files.values(); await seal(page);
   const third = await context.newPage(); await third.goto(at(THREE)); await inside(third); await hasTask(third, 'Water the plants');

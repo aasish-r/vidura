@@ -14,7 +14,8 @@ export class People extends WorkerEntrypoint { months() { if (!months) throw new
 export default { fetch: () => new Response(null, { status: 404 }) };` };
 const relay = (name: string, include: string[], vars: object) => defineProject({
   root: `${import.meta.dirname}/relay`,
-  plugins: [cloudflareTest({ wrangler: { configPath: './wrangler.jsonc' }, miniflare: { bindings: { TICKET_KEY: bindings.TICKET_KEY, COUNT_KEY: 'a counting key that only the tests use', ...vars }, workers: [door] } })],
+  plugins: [cloudflareTest({ wrangler: { configPath: './wrangler.jsonc' }, miniflare: { // The common limit is a number here, or its tests would prove nothing. As it goes online there is none, and share.workerd.test.ts plays that.
+    bindings: { TICKET_KEY: bindings.TICKET_KEY, COUNT_KEY: 'a counting key that only the tests use', DAY_DOLLARS: '2', ...vars }, workers: [door] } })],
   test: { name, include },
 });
 const vault = (name: string, include: string[], more: object = {}, vars: object = {}) => defineProject({

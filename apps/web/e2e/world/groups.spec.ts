@@ -2,6 +2,7 @@
 import { mayGo } from './may-go.ts';
 import AxeBuilder from '@axe-core/playwright';
 import type { Browser, BrowserContext } from '@playwright/test';
+import { decode, encode } from '../../../../packages/sync/src/cbor.ts';
 import { expect, type Page, test } from '../errors.ts';
 
 const BASE = Number(process.env.WORLD ?? 4170), ONE = BASE + 11, SLOW = { timeout: 60_000 };
@@ -96,4 +97,12 @@ test('with Google as the way in nobody is asked for a lock on the way into a gro
     await arjun.goto('about:blank'); await arjun.goto(link); await arjun.getByLabel('Your name, if you like').fill('Arjun'); await button(arjun, 'Join').click(); expect(await digits(arjun)).toBe(await digits(meera)); await button(meera, 'Yes, the same').click(); await button(arjun, 'Yes, the same').click(); await expect(arjun.getByRole('heading', { level: 1 })).toHaveText('Flat 402', SLOW);
     await goes(meera, '#/groups'); await meera.getByRole('link', { name: /Flat 402/ }).click(); await meera.locator('.group-row').getByRole('button', { name: /Arjun/ }).click(); await meera.getByRole('link', { name: 'Take out', exact: true }).click(); await button(meera, 'Take Arjun out').click(); await expect(says(meera, 'Arjun gets nothing new from Flat 402 now.')).toBeVisible(SLOW); await a.context.close(); await b.context.close();
   } finally { await world('google'); }
+});
+test('one piece of a group does not open: the page says so in place of "no connection", and one tap goes on', async ({ browser }) => {
+  const a = await person(browser), b = await person(browser), meera = a.page, arjun = b.page; await makes(meera, 'Flat 402', 'Meera'); await button(meera, 'Invite somebody').click(); await expect(meera.locator('.code')).toBeVisible(SLOW); const link = await linkOf(meera);
+  await arjun.goto('about:blank'); await arjun.goto(link); await arjun.getByLabel('Your name, if you like').fill('Arjun'); await button(arjun, 'Join').click(); await digits(meera); await digits(arjun); await button(meera, 'Yes, the same').click(); await button(arjun, 'Yes, the same').click(); await expect(arjun.getByRole('heading', { level: 1 })).toHaveText('Flat 402', SLOW); await arjun.waitForTimeout(4000);
+  // What comes to her from now on is changed on its way. His page has the group open and writes one more thing there.
+  await goes(meera, '#/groups'); await a.context.route('**/v1/pull', async (r) => { const got = await r.fetch(), body = await got.body(); let out = body; try { const x = decode(new Uint8Array(body)) as { rows?: { box?: Uint8Array }[] }; for (const row of x.rows ?? []) if (row.box) row.box[row.box.length - 9] ^= 255; out = Buffer.from(encode(x as never)); } catch { /* not of ours */ } await r.fulfill({ response: got, body: out }); });
+  await say(arjun, 'Add milk to the Flat 402 list'); await meera.getByRole('link', { name: /Flat 402/ }).click(); await expect(meera.locator('[data-stuck]')).toContainText('does not open here', SLOW); await seen(meera, 's1-stuck');
+  await button(meera, 'Go on without it').click(); await expect(meera.locator('[data-stuck]')).toHaveCount(0, SLOW); await a.context.close(); await b.context.close();
 });

@@ -36,6 +36,14 @@ test('whatever stands in the head of a mail, no domain is believed but one with 
       assert.ok(!signers({ id: 'm', headers: [['Authentication-Results', h]] }).some((d) => d === bank || d.endsWith(`.${bank}`)), h);
   }), { numRuns: 20_000 });
 });
+test('a line of the head that is longer than what is looked through is judged by nobody, wherever it could be parted, and one that just fits is read', () => {
+  const by = (headers: [string, string][]) => { const f = readMail({ ...MAILS[0].mail, headers }, { me: ME }); return f.is === 'nothing' ? f.why : f.is; }, base = signed('hdfcbank.net'), but = (k: string, v: string): [string, string][] => base.map(([n, w]) => [n, n === k ? v : w]);
+  const good = ' dkim=pass header.i=@hdfcbank.net', long = (n: number) => { let out = 'mx.google.com;'; const one = ' dkim=pass header.i=@evil.example;'; while (out.length + one.length < n) out += one; return out; };
+  for (let at = 19_900; at < 20_060; at++) { const start = `mx.google.com;${' '.repeat(Math.max(0, at - 14 - good.length))}${good}`; assert.ok(!signers({ id: 'm', headers: [['Authentication-Results', `${start}.evil.example header.s=k; spf=pass smtp.mailfrom=x@evil.example; ${long(300)}`]] }).includes('hdfcbank.net'), `${at}`); }
+  assert.equal(by(but('Authentication-Results', `mx.google.com;${good}`)), 'entry'); assert.equal(by(but('Authentication-Results', `mx.google.com;${good};${' '.repeat(20_000)}`)), by(but('Authentication-Results', 'mx.google.com')));
+  const sig = 'v=1; d=hdfcbank.net; h=from:subject; b=x', made: [string, string] = ['DKIM-Signature', 'v=1; d=hdfcbank.net; h=from:to; b=x']; for (const pad of ['', ' '.repeat(21_000)]) assert.equal(by([...base.filter(([k]) => k !== 'DKIM-Signature'), made, ['DKIM-Signature', sig.replace('; d=', `;${pad}d=`)]]), 'not to you');
+  assert.equal(by(but('To', `${ME}${' '.repeat(21_000)}, kiran@mail.example`)), 'not to you'); assert.equal(by(but('To', `"a\\" ${ME} \\"b"@evil.example`)), 'not to you');
+});
 test('a mail to somebody else is not this person\'s, and a signature that leaves something out is not enough', () => {
   const m = (more: [string, string][], drop: string[] = []) => ({ ...MAILS[0].mail, headers: [...signed('hdfcbank.net').filter(([k]) => !drop.includes(k)), ...more] }), is = (x: ReturnType<typeof m>, me = ME) => { const f = readMail(x, { me }); return f.is === 'nothing' ? f.why : f.is; };
   assert.equal(is(m([])), 'entry'); assert.equal(is(m([]), 'arjun@mail.example'), 'not to you'); assert.equal(is(m([], ['To'])), 'not to you'); assert.equal(is(m([['To', 'kiran@mail.example']])), 'not to you', 'two of them'); assert.equal(is(m([['To', `Kiran <kiran@mail.example>, ${ME}`]], ['To'])), 'not to you');

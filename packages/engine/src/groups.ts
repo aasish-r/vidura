@@ -35,7 +35,7 @@ export const groupViews: Impl<GroupViews> = {
   groups(c) { if (!c.groups) return OFF; const all = c.groups.all(); return { line: c.groups.coming() ? G.opening : G.each, rows: all.map(face), ...(all.filter((g) => !g.over).length < MOST_GROUPS ? { make: G.make } : {}), foot: G.foot }; },
   group(c, { id }) {
     if (!c.groups) return OFF; const g = of(c, id); if (isGone(g)) return g; const rows = [...g.items].reverse().map((t) => row(c, g, t));      // the newest first
-    return { face: face(g), rows: rows.filter((r) => r.tick !== 'done'), done: rows.filter((r) => r.tick === 'done'), foot: g.over ? '' : G.sees, ...(g.waiting && !g.over ? { waits: G.waits(g.waiting) } : {}), ...(g.over ? { letGo: G.letGo } : { ...(g.people.length < MOST_IN ? { invite: G.invite } : {}), leave: G.leave }) };
+    return { face: face(g), rows: rows.filter((r) => r.tick !== 'done'), done: rows.filter((r) => r.tick === 'done'), foot: g.over ? '' : G.sees, ...(g.stuck ? { stuck: { line: G.stuck[g.stuck.why], ...(g.stuck.goOn ? { goOn: G.goOn } : {}), again: G.again } } : g.waiting && !g.over ? { waits: G.waits(g.waiting) } : {}), ...(g.over ? { letGo: G.letGo } : { ...(g.people.length < MOST_IN ? { invite: G.invite } : {}), leave: G.leave }) };
   },
   groupInvite(c, { id }) { if (!c.groups) return OFF; const g = of(c, id); if (isGone(g)) return g; if (g.over) return { gone: G.not.over }; return { title: G.inviteTo(g.name), lead: G.inviteHow, send: G.send, foot: G.inviteFoot, points: { title: G.theySee, rows: [{ yes: true, text: G.all(g.name), note: G.things(g.items.length) }, { yes: false, text: G.nothingElse, note: G.notYour }] } }; },
   groupOut(c, { id, who }) {
@@ -92,6 +92,7 @@ export function stepsOf(o: { shelves(): Promise<Shelves | undefined>; ctx(): Ctx
             const mine = now; if (!mine?.yes) return { ok: false, line: G.met }; const { yes } = mine; delete mine.yes; delete mine.no;      // a second tap lets nobody else in
             try { const id = await yes() ?? mine.id!; if (now === mine) now = undefined; return { ok: true, id, line: mine.id ? G.in(called(id)) : G.joined(called(id)) }; } catch (e) { if (now === mine) now = undefined; else return { ok: false, line: G.stopped }; return { ok: false, line: e instanceof SaidNo ? G.saidNo : G.met }; }
           }
+          case 'goOn': case 'again': { const on = await all.goOn(s.id, s.step === 'goOn'); return { ok: on, line: !on ? G.still : s.step === 'goOn' ? G.wentOn : G.fits }; }
           case 'takeOut': { const p = all.all().find((g) => g.id === s.id)?.people.find((x) => x.id === s.who); await all.takeOut(s.id, s.who); const left = all.all().find((g) => g.id === s.id)?.people.some((x) => x.unsure); return { ok: true, line: `${G.wentOut(nameOf(p), called(s.id))}${left ? ` ${G.unsaid}` : ''}` }; }
           case 'leave': { const name = called(s.id); if (now?.id === s.id) await end(); await all.leave(s.id); return { ok: true, line: G.leftNow(name) }; }
         }

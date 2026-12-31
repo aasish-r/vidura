@@ -88,6 +88,11 @@ const Points = ({ of }: { of: { title: string; rows: GroupPoint[] } }) => (
     <ul role="list" class="rows ruled points">{of.rows.map((p) => <li key={p.text} class="row"><span class={p.yes ? 'plan' : 'second'}>{p.yes ? <Tick /> : <CrossIcon />}</span><span class="name">{p.text}{p.note && <span class="note" dir="auto">{p.note}</span>}</span></li>)}</ul>
   </Card>
 );
+/** Copying has stopped in this group alone. The same words and the same two ways as for one's own records. */
+function Stuck({ group, v }: { group: string; v: { line: string; goOn?: string; again: string } }) {
+  const busy = useSignal(false), said = useSignal(''), ask = async (what: 'goOn' | 'again') => { if (busy.value) return; busy.value = true; try { said.value = (await step({ step: what, id: group })).line ?? ''; if (said.value) announce(said.value); } finally { busy.value = false; } };
+  return <section class="gutter-card stack" data-stuck><p role="status">{said.value || v.line}</p>{v.goOn && <Button look="main" disabled={busy.value} onClick={() => void ask('goOn')}>{v.goOn}</Button>}<Button disabled={busy.value} onClick={() => void ask('again')}>{v.again}</Button></section>;
+}
 /** Two buttons, one under the other, as wide as the page. */
 const Two = ({ yes, no, busy, onYes, onNo }: { yes: string; no: string; busy?: boolean; onYes: () => void; onNo: () => void }) => <div class="gutter-card stack"><Button look="main" disabled={busy ?? false} onClick={onYes}>{yes}</Button><Button onClick={onNo}>{no}</Button></div>;
 
@@ -161,6 +166,7 @@ export function GroupScreen({ at }: { at: Extract<Go, { to: 'group' }> }) {
       <DidLine did={did.value} />
       {v.rows.length > 0 && <section class="gutter shared-list"><List rows={v.rows} over={over} onDid={onDid} /></section>}
       {!v.rows.length && !over && <section class="gutter people-say works" aria-label={G.nothing}><p class="second">{G.nothing}</p><button type="button" onClick={() => void put(G.example(face.name))}>“{G.example(face.name)}”</button></section>}
+      {v.stuck && <Stuck group={at.id} v={v.stuck} />}
       {v.waits && <p class="gutter second" role="status">{v.waits}</p>}
       {v.foot && <FootNote>{v.foot}</FootNote>}
       {v.done.length > 0 && <details class="gutter shared-done"><summary>{G.doneOf(v.done.length)}</summary><List rows={v.done} over={over} onDid={onDid} /></details>}

@@ -1,4 +1,4 @@
-// "Share Vidura" (decision 239): one link for everybody, which is the address of the app and says nothing about who shares it. The phone's own sheet takes it, or the clipboard.
+// "Share Vidura" (decision 244): one link for everybody, which is the address of the app and says nothing about who shares it. The phone's own sheet takes it, or the clipboard.
 // Nothing is written down: not that it was tapped, not where it went, and nobody hears who came by it.
 import { useSignal } from '@preact/signals';
 import { COPY } from '../../copy.ts';

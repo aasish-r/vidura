@@ -1,4 +1,4 @@
-# 239: Anybody comes in by one link, and everybody can share it
+# 244: Anybody comes in by one link, and everybody can share it
 
 The owner, 31 December 2026: "I need a link which I can share with people which they can join in once they click. Let everyone using the app share/invite people using link. We don't need to keep it strictly by invite only from me." And on the ticket the same evening: the door is open for everyone, each person has a share of the AI for themselves and there is no common limit, and medicines are open for everyone.
 

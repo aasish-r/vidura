@@ -13,7 +13,7 @@ const google = (page: Page) => page.getByRole('button', { name: 'Continue with G
 const ways = (page: Page) => page.locator('button:visible, a:visible, input:visible, textarea:visible').allInnerTexts();
 
 test('the first page: who this is, one button, the page about privacy, and nothing else to press', async ({ page, context }) => {
-  // And, since anybody may come by the link (decision 239): what Vidura is, that it is early, and the way to the terms.
+  // And, since anybody may come by the link (decision 244): what Vidura is, that it is early, and the way to the terms.
   await oneWay(context); await page.goto('/'); await expect(page.getByRole('heading', { level: 1 })).toHaveText('You rule your day. Vidura counsels.'); await expect(page.locator('main')).toContainText('I am Vidura.'); await expect(google(page)).toBeVisible();
   expect((await ways(page)).map((x) => x.trim())).toEqual(['Continue with Google', 'What it cannot do yet, and the terms', 'Privacy, in plain words']); await expect(page.locator('main')).toContainText('It knows what else is on your plate, and shows how your plan changes.'); await expect(page.locator('main')).toContainText('This is an early version. Please do not rely on it alone.'); await expect(page.locator('main')).not.toContainText(/invite/i); await expect(page.locator('main')).not.toContainText(OLD);
   for (const words of ['software that uses AI', 'adults, 18 and over', 'the key lies in your own Google account', 'before you say yes']) await expect(page.locator('.notice')).toContainText(words);

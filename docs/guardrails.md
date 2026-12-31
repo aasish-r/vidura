@@ -38,7 +38,7 @@ A number to call may stand in a line only when the person wrote it down themselv
 
 ## Limits on amount
 
-For each person: jobs a day (there now), jobs a minute, one at a time for the heavy ones, length of a sentence, invitations and asks a day. A share of the AI for each person and day, counted at their own vault ([239](decisions/239-the-door-is-open.md)). For everybody together: dollars a day, switched off since that share is there. A limit that is reached is said calmly, and what was said is kept. Someone who reaches one in ordinary use has shown us a wrong limit.
+For each person: jobs a day (there now), jobs a minute, one at a time for the heavy ones, length of a sentence, invitations and asks a day. A share of the AI for each person and day, counted at their own vault ([244](decisions/244-the-door-is-open.md)). For everybody together: dollars a day, switched off since that share is there. A limit that is reached is said calmly, and what was said is kept. Someone who reaches one in ordinary use has shown us a wrong limit.
 
 ## Privacy of all this
 

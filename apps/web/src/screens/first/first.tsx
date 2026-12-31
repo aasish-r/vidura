@@ -3,6 +3,7 @@ import type { Out } from '@vidura/engine';
 import { arrived } from '../../arrival.ts';
 import { COPY } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
+import { AppLine } from '../../parts/app-line.tsx';
 import { Page } from '../../parts/frame.tsx';
 import { Button, FootNote, Forget, Voice } from '../../parts/words.tsx';
 import { useSignal } from '@preact/signals';
@@ -111,6 +112,7 @@ export function SignIn({ why }: { why: Outside }) {
           {arrived.group && <p class="second">{COPY.groups.first}</p>}
           {why === 'none' && <p class="second"><strong>{COPY.invite.early}</strong> {COPY.invite.alone} <a class="in-line" href={EARLY}>{COPY.story.terms}</a></p>}
           <p class="notice">{G.about} {s?.forgets && COPY.forgets} <a href={PRIVACY}>{COPY.privacy}</a></p>
+          <AppLine on="first" />
         </div>
       )}
     </Page>

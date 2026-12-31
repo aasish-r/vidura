@@ -6,7 +6,7 @@ import { expect, test as base, usualWindow } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 import { SITE } from './port.ts';
 import { playShell } from './wire.ts';
-import { gmailReader, readBox } from '@vidura/money';
+import { type Asked, gmailReader, readBox } from '@vidura/money';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] }).extend(usualWindow);
 test.beforeEach(({ look }) => test.skip(look === 'laptop' || look === 'zoomed', 'behaviour does not change with the rest'));
@@ -14,8 +14,8 @@ const CLIENT = '1234-abc.apps.googleusercontent.com', TOKEN = 'a-leave-that-only
 const spent = (n: string, shop: string, ends = '4321') => mail('hdfc', `Rs.${n} is debited from your HDFC Bank Credit Card ending ${ends} towards ${shop} on ${new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(Date.now()).replace(/ (?=\d{4}$)/, ', ')} at 00:10:00.`);
 
 /** Google as far as this page meets it. `says`: what its page answers. */
-async function google(context: BrowserContext, mails: Parameters<typeof playGmail>[0]['mails'], says: 'yes' | 'no' | 'unticked' | 'forged' = 'yes', there = SITE) {
-  const g = playGmail({ me: ME, mails }), went = { asked: [] as URLSearchParams[], revoked: 0, else: [] as string[], says };
+async function google(context: BrowserContext, mails: Parameters<typeof playGmail>[0]['mails'], says: 'yes' | 'no' | 'unticked' | 'forged' = 'yes', there = SITE, trouble?: (path: string, nth: number) => Asked | undefined) {
+  const g = playGmail({ me: ME, mails }, trouble ? { trouble } : {}), went = { asked: [] as URLSearchParams[], revoked: 0, else: [] as string[], says };
   await context.route((u) => u.origin !== SITE, (r) => { went.else.push(r.request().url()); return r.abort(); });
   for (const [path, policy] of [['/', HEADERS['Content-Security-Policy']], ['/m', AT_MAIL]] as const) await context.route((u) => u.origin === SITE && u.pathname === path, async (r) => {
     const got = await r.fetch({ url: `${SITE}/` }), html = (await got.text()).replace('name="google-mail" content=""', `name="google-mail" content="${CLIENT}" data-at="${there}"`); await r.fulfill({ status: 200, headers: { ...HEADERS, 'Content-Security-Policy': policy, 'content-type': 'text/html; charset=utf-8' }, body: html });
@@ -47,6 +47,33 @@ test('before Google\'s page opens it is said what comes, no is as easy as yes, a
   await page.goto('/#/bell'); await expect(page.getByText('HDFC wrote to you.')).toBeVisible(); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}-mail-bell.png`, fullPage: true }); await page.getByRole('button', { name: 'Yes, mine' }).click(); await expect(page.getByText('2 entries from your mail.').first()).toBeVisible();
   await page.goto('/#/entries'); const entry = page.locator('.entry').filter({ hasText: 'Sample Bistro' }); await entry.getByText('Why do you think this?').click(); await expect(entry).toContainText('Rs.612.40 is debited from your HDFC Bank Credit Card ending 4321'); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}-mail-why.png`, fullPage: true });
   await open(page); await row(page).getByRole('button', { name: 'Read new mail' }).click(); await expect(row(page)).toContainText('Nothing new from your bank.', { timeout: 20_000 }); expect(g.asked.filter((p) => p.includes('format=full'))).toHaveLength(2); expect(went.else).toEqual([]); await page.screenshot({ path: `pictures/${info.project.name}-mail-on.png`, fullPage: true });
+});
+// Google's limit is kept by waiting. The page's own clock is moved on here, so that minutes of waiting take seconds.
+const lot = (n: number) => Array.from({ length: n }, (_, i) => spent(`${i + 1}.00`, `SHOP SAMPLE ${String.fromCharCode(65 + (i % 26))}`));
+const connect = async (page: Page) => { await open(page); await row(page).getByRole('button', { name: 'Connect' }).click(); await page.getByRole('button', { name: 'Go on to Google' }).click(); };
+/** Moves the page's clock on, some seconds at a time, until this stands on the row. */
+const until = (page: Page, what: RegExp, by = 4000) => expect.poll(async () => { await page.clock.fastForward(by).catch(() => { /* it is being loaded afresh */ }); return row(page).innerText({ timeout: 2000 }).catch(() => ''); }, { timeout: 60_000, intervals: [120] }).toMatch(what);
+test('a long mailbox: the row says how far it is, Google\'s limit is waited out, and it reads to the end', async ({ page, context }, info) => {
+  let refused = 0; const { g } = await google(context, lot(70), 'yes', SITE, (_, n) => { if (n < 60 || n > 63) return undefined; refused++; return { status: 403, body: { error: { code: 403, errors: [{ domain: 'usageLimits', reason: 'rateLimitExceeded' }] } } }; }); await page.clock.install(); await connect(page);
+  await expect(row(page)).toContainText(/Reading, \d+ of 70 read\. You can use the other pages meanwhile\. Keep this window open\./, { timeout: 20_000 }); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}-mail-far.png`, fullPage: true }); await until(page, /I have read to the end\./); expect(refused).toBeGreaterThan(0); expect(g.opened.size).toBe(70); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}-mail-end.png`, fullPage: true });
+  await page.goto('/#/bell'); await page.getByRole('button', { name: 'Yes, mine' }).click(); await expect(page.getByText('70 entries from your mail.').first()).toBeVisible({ timeout: 15_000 }); expect(await held(page)).not.toContain(TOKEN);
+});
+test('the page is loaded anew in the middle: what was read stays, the row says that it is not the end, and the next reading goes on from there', async ({ page, context }) => {
+  const { g } = await google(context, lot(75)); await page.clock.install(); await connect(page); await until(page, /(?:5\d|6\d) of 75 read/, 1500); const n = g.opened.size, asked = g.asked.length; await page.reload(); await page.goto('/#/reads'); await expect(row(page)).toContainText('and not to the end yet', { timeout: 15_000 }); expect(n).toBeGreaterThanOrEqual(50);
+  await row(page).getByRole('button', { name: 'Read new mail' }).click(); await until(page, /I have read to the end\./); expect(g.asked.slice(asked).filter((p) => p.includes('format=full')).length, 'what was filed is not opened again').toBeLessThanOrEqual(25); await page.goto('/#/bell'); await page.getByRole('button', { name: 'Yes, mine' }).click(); await expect(page.getByText('75 entries from your mail.').first()).toBeVisible({ timeout: 15_000 });
+});
+test('two windows at once: the records go with the one that is looked at, so the reading waits in the first, the second says so, and nothing is read twice', async ({ page, context }) => {
+  const { g } = await google(context, lot(18)); await connect(page); await expect(row(page)).toContainText(/of 18 read/, { timeout: 20_000 }); const other = await context.newPage(); await open(other); await row(other).getByRole('button', { name: 'Read new mail' }).click(); await expect(row(other)).toContainText('Another window is reading your mail already. Go back to that one', { timeout: 20_000 }); await other.close(); await page.bringToFront();
+  await expect(row(page)).toContainText('One account I do not know yet', { timeout: 40_000 }); expect(g.asked.filter((p) => p.includes('format=full'))).toHaveLength(18);
+});
+test('while it reads the other pages work, and its end throws nobody out: words that stand in a field are left alone, and afterwards the page is where they were and may no longer speak to Gmail', async ({ page, context }) => {
+  const { g } = await google(context, lot(20)); await page.clock.install(); await connect(page); await expect(row(page)).toContainText(/of 20 read/, { timeout: 20_000 }); await page.evaluate(() => { location.hash = '#/tasks'; Object.assign(globalThis, { same: true }); });
+  const bar = page.locator('textarea').first(); await bar.fill('Call Asha'); await expect.poll(async () => { await page.clock.fastForward(3000); return g.opened.size; }, { timeout: 40_000 }).toBe(20); for (let i = 0; i < 12; i++) await page.clock.fastForward(5000);
+  const same = () => page.evaluate(() => (globalThis as { same?: true }).same === true).catch(() => true); expect(await same(), 'somebody is writing').toBe(true); await expect(bar).toHaveValue('Call Asha'); await bar.fill(''); await expect.poll(async () => { await page.clock.fastForward(5000).catch(() => {}); return same(); }, { timeout: 30_000 }).toBe(false);
+  expect(new URL(page.url()).hash).toBe('#/tasks'); expect(await page.evaluate((u) => fetch(u).then(() => 'spoke', () => 'refused'), 'https://gmail.googleapis.com/gmail/v1/users/me/profile')).toBe('refused'); await page.evaluate(() => { location.hash = '#/reads'; }); await expect(row(page)).toContainText('One account I do not know yet', { timeout: 15_000 });
+});
+test('the leave runs out in the middle: that is said, and not that it was the limit', async ({ page, context }) => {
+  await google(context, lot(30), 'yes', SITE, (_, n) => (n > 30 ? { status: 401 } : undefined)); await page.clock.install(); await connect(page); await until(page, /Google’s leave ran out before the end\. What I read is kept/);
 });
 test('stopping: one tap, what becomes of the entries, and Google takes the leave back', async ({ page, context }, info) => {
   const { went } = await google(context, [spent('50.00', 'A SAMPLE')]); await open(page); await row(page).getByRole('button', { name: 'Connect' }).click(); await page.getByRole('button', { name: 'Go on to Google' }).click(); await expect(row(page)).toContainText('One account', { timeout: 20_000 });

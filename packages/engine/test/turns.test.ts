@@ -60,7 +60,7 @@ test('a loan comes back: what is owed goes to nothing, and it is not income', as
 });
 test('a new life: the first sentences make what they need, and an account with no figure has no balance', async () => {
   const e = createEngine({ clock: () => NOW * 60_000, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', relay: reads(A('spend', { what: 'dinner', sum: '600', day: '2026-12-17' }), A('task', { what: 'passport' })) }); await yes(e); const t = await e.say('Paid 600 for dinner, and passport'); assert.equal(t.state, 'done', t.line); sound(e.store);
-  const acct = [...e.store.things()].find((x) => x.line?.kind === 'account')!; assert.equal(balance(e.store, acct, '2026-12-17'), null); assert.equal((await e.once('tasks', {})).filters[1].count, 1); assert.match((await e.once('track', { page: 'money' })).line!, /₹600, food, today/);
+  const acct = [...e.store.things()].find((x) => x.line?.kind === 'account')!; assert.equal(balance(e.store, acct, '2026-12-17'), null); assert.equal((await e.once('tasks', {})).filters[0].count, 1); assert.match((await e.once('track', { page: 'money' })).line!, /₹600, food, today/);
 });
 
 test('twenty euros abroad: a line of its own, and the total at home does not move', async () => { const e = demoEngine({ relay: reads(A('spend', { what: 'coffee', sum: '20', currency: 'EUR', day: '2026-12-17' })) }), was = (await e.once('track', { page: 'money' })).groups[0].cards[0].value, t = await e.say('Coffee €20'); assert.deepEqual(flow(haps(e, t.id)[0])!.map((x) => x[1]), [-2_000, 2_000]); assert.equal((await e.once('track', { page: 'money' })).groups[0].cards[0].value, was); sound(e.store); });

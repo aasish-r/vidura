@@ -29,3 +29,28 @@ export function playGmail(box: Box, o: { page?: number; trouble?: (path: string,
     },
   };
 }
+
+// ---- Google's limit, played on a clock of its own, so that ten minutes of reading take a moment.
+/** What Google's page says one question costs: https://developers.google.com/workspace/gmail/api/reference/quota (looked at on 31 December 2026). */
+export const unitsOf = (path: string): number => (path.startsWith('profile') ? 1 : path.startsWith('messages?') ? 5 : path.includes('format=full') ? 60 : 20);
+export const REFUSED: Asked = { status: 403, body: { error: { code: 403, message: 'Quota exceeded for the mailbox of meera@mail.example', errors: [{ domain: 'usageLimits', reason: 'rateLimitExceeded' }], status: 'PERMISSION_DENIED' } } };
+/** Google's page does not say how it counts a minute, so it is counted in every way it could be. */
+export const COUNTS = ['any 60 seconds', 'minutes of the clock', 'refilled steadily'] as const;
+export function playLimit(how: (typeof COUNTS)[number], o: { units?: number; /** A refused question costs as much as one that is answered. */ refusals?: boolean } = {}) {
+  const units = o.units ?? 6000, spent: [at: number, n: number][] = []; let level = units, last = 0, refused = 0;
+  return {
+    get refused() { return refused; }, spent,
+    /** Is this question let through at this moment? */
+    lets(at: number, path: string): boolean {
+      const n = unitsOf(path), sum = (from: number) => spent.reduce((s, [t, x]) => (t > from ? s + x : s), 0); level = Math.min(units, level + ((at - last) * units) / 60_000); last = at;
+      const ok = how === 'refilled steadily' ? level >= n : sum(how === 'any 60 seconds' ? at - 60_000 : Math.floor(at / 60_000) * 60_000 - 1) + n <= units;
+      if (ok || o.refusals) { spent.push([at, n]); level = Math.max(0, level - n); } if (!ok) refused++; return ok;
+    },
+  };
+}
+/** A clock that several readers share: when nothing else runs, the earliest wait is over. Nothing waits in truth. */
+export function playClock(from = 1_790_000_000_000) {
+  let now = from, set = false; const waits: { at: number; go: () => void }[] = [];
+  const turn = () => { set = false; const w = waits.sort((a, b) => a.at - b.at).shift(); if (!w) return; now = Math.max(now, w.at); w.go(); next(); }, next = () => { if (!set && waits.length) { set = true; setImmediate(turn); } };
+  return { now: () => now, rest: (ms: number): Promise<void> => new Promise((go) => { waits.push({ at: now + ms, go }); next(); }) };
+}

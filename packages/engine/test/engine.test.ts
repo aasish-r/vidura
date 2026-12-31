@@ -25,7 +25,7 @@ test('the day, as drawn, with the lead\'s corrections', async () => {
   for (const r of d.rest!.rows) assert.ok(Math.abs(r.strip.parts.reduce((n, p) => n + p.share, 0) - 1) < 1e-9);
 });
 test('tasks, a task, and the four pages of Track', async () => {
-  const e = demoEngine(), p = await e.once('tasks', {}); assert.deepEqual(p.filters.map((f) => [f.key, f.name, f.count]), [['tag:work', 'Work', 4], ['', 'Personal', 11]]); assert.equal(p.line, 'Eleven of your own, madam. Three more than a month ago.'); assert.deepEqual(p.groups.map((g) => g.name), ['Goa trip', 'Home together', "Amma's birthday dinner", 'On their own']);
+  const e = demoEngine(), p = await e.once('tasks', {}); assert.deepEqual(p.filters.map((f) => [f.key, f.name, f.count]), [['', 'All', 15], ['tag:work', 'Work', 4]]); assert.equal(p.line, 'Fifteen of your own, madam. Seven more than a month ago.'); assert.deepEqual(p.groups.map((g) => g.name), ['Goa trip', 'Home together', 'Q4 plan', "Amma's birthday dinner", 'On their own']); assert.deepEqual(p.groups.flatMap((g) => g.rows).filter((r) => r.tags).map((r) => r.tags), Array(4).fill(['Work']));
   assert.equal((await e.once('tasks', { filter: 'tag:work' })).line, 'Four at work, madam. Only the review is for today.');
   assert.deepEqual((await e.once('task', { id: 'electricity' })).facts.slice(0, 2).map((f) => f.value), ['₹1,840', 'Today, 17 December']);
   const page = async (x: 'goals' | 'money' | 'body' | 'time') => e.once('track', { page: x }), cards = (t: Out<'track'>) => Object.fromEntries(t.groups.flatMap((g) => g.cards.map((c) => [c.name, c.value])));

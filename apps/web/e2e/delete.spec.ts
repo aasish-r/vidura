@@ -48,6 +48,10 @@ test('something that repeats asks once which, in the place itself, from the day 
   await button(page, 'Delete').click(); await which.getByRole('button', { name: /^Only / }).click(); await expect(page.getByRole('heading', { name: /, only .*The others stay\.$/ })).toBeFocused(); await button(page, 'Undo').click(); await button(page, 'Delete').click(); await button(page, 'All of them').click(); await expect(page.getByRole('heading', { name: /all of them/ })).toBeFocused();
 });
 
+test('under another tag, and in another place, nothing is said of it any more: what repeats stands there as ever', async ({ page, look }) => {
+  test.skip(look !== 'light' && look !== 'laptop', 'the same in every look'); await page.goto('/?demo#/tasks'); const del = main(page).getByRole('button', { name: 'Delete: Groceries', exact: true }), row = main(page).locator('.task-row').filter({ hasText: 'Groceries' }); await expect(row).toHaveCount(1); await del.focus(); await page.keyboard.press('Enter');
+  await main(page).getByRole('button', { name: /^Only / }).click(); await expect(main(page).locator('.gone')).toContainText('The others stay.'); await to(page, '#/tasks/tag:work'); await expect(main(page).locator('.gone')).toHaveCount(0); await to(page, '#/tasks'); await expect(row).toHaveCount(1); await expect(main(page).locator('.gone')).toHaveCount(0);
+});
 test('a medicine and what stands in the calendar offer no Delete', async ({ page, look }) => {
   test.skip(look !== 'light' && look !== 'laptop', 'the same words in every look'); await page.goto('/?demo#/tasks'); await expect(main(page).locator('.task-row').first()).toBeVisible(); await expect(main(page).locator('.about-dose .row-del')).toHaveCount(0);
 });

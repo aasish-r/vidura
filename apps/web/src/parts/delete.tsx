@@ -50,9 +50,9 @@ export function Delete({ ways, ask, onGone }: { ways: Way[]; ask: string; onGone
 /** What was deleted on a list since the page was opened, by the id of its row. */
 export type Went = ReadonlyMap<string, Done>;
 export interface Deleting { ask: string; went: Went; put: (id: string, d?: Done) => void; /** Called at the press. */ going: (id: string) => void }
-/** For a list that keeps the place of what was deleted on it. `stays`: the engine draws its list without the row before the answer is here, so its place is kept from the press on. */
-export function useWent(ask = ''): { by: Deleting; stays: { has(id: string): boolean } } {
-  const went = useSignal<Went>(new Map()), going = useRef(new Set<string>());
+/** For a list that keeps the place of what was deleted on it. `stays`: the engine draws its list without the row before the answer is here, so its place is kept from the press on. `under`: the filter. Under another one none of it is said. */
+export function useWent(under: string, ask = ''): { by: Deleting; stays: { has(id: string): boolean } } {
+  const went = useSignal<Went>(new Map()), going = useRef(new Set<string>()), at = useRef(under); if (at.current !== under) { at.current = under; going.current = new Set(); went.value = new Map(); }
   return { stays: going.current, by: { ask, went: went.value, going: (id) => { going.current.add(id); }, put: (id, d) => { const next = new Map(went.value); if (d) next.set(id, d); else { next.delete(id); going.current.delete(id); } went.value = next; } } };
 }
 /** A row of a list that can be deleted where it stands. With a mouse or a keyboard the word stands at its end when the row is meant; a finger draws the row aside, and the word lies under it. Whoever listens always hears it. */

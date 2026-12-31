@@ -38,7 +38,7 @@ const Filters = ({ now, own }: { now: string; own: Out<'tasks'>['filters'] }) =>
 function OwnTasks({ at }: { at: Extract<Go, { to: 'tasks' }> }) {
   const filter = at.filter ?? '', v = useView('tasks', filter ? { filter } : {});
   const kept = useRef({ filter, ticked: new Set<string>(), groups: [] as Group[] });
-  const { by, stays } = useWent(v?.ask);
+  const { by, stays } = useWent(filter, v?.ask);
   if (kept.current.filter !== filter) kept.current = { filter, ticked: new Set(), groups: [] };
   const groups = v ? withTicked(kept.current.groups, v.groups, kept.current.ticked, stays) : [];
   if (v) kept.current.groups = groups;

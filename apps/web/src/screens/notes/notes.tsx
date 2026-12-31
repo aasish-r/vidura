@@ -27,7 +27,7 @@ const Kept = ({ n, by }: { n: Item; by: Deleting }) => (
 );
 
 export function NotesScreen({ at }: { at: Extract<Go, { to: 'notes' }> }) {
-  const v = useView('notes', at.filter ? { filter: at.filter } : {}), { by, stays } = useWent(), kept = useRef<{ filter?: string; items: Item[] }>({ items: [] });
+  const v = useView('notes', at.filter ? { filter: at.filter } : {}), { by, stays } = useWent(at.filter ?? ''), kept = useRef<{ filter?: string; items: Item[] }>({ items: [] });
   const items = v ? withGone(kept.current.filter === at.filter ? kept.current.items : [], v.items, stays) : []; if (v) kept.current = { filter: at.filter, items };
   return (
     <Page ready={!!v}>

@@ -15,6 +15,8 @@ export interface World {
   /** What came back, or `{ status }` where the server answered with nothing but a number. */
   call<K extends Call>(name: K, body: In<K>, as?: Pass | string, address?: string): Promise<Got<K>>;
   invite(days?: number, opens?: string[]): Promise<string>;
+  /** The switch of the door, and how many may come in a day without an invite: in all, and from one address. */
+  join(how: 'invite' | 'open', all?: number, one?: number): void;
   later(ms: number): void;
   /** `got` is exactly `want`. */
   is(got: unknown, want: unknown, note?: string): void;
@@ -28,8 +30,8 @@ class Life {
   w: World; vault!: Bytes; ring!: Ring; key!: Bytes; phone!: Seat; code = ''; first!: Signed;
   constructor(w: World) { this.w = w; }
   /** `id`: a browser's begins with a wave. */
-  async begin(id?: string): Promise<this> {
-    const h = await holder(), g = await create(h, 'device', id); this.code = await this.w.invite(); this.first = g.op;
+  async begin(id?: string, free = false): Promise<this> {
+    const h = await holder(), g = await create(h, 'device', id); this.code = free ? '' : await this.w.invite(); this.first = g.op;
     this.vault = (await this.w.call('begin', { code: this.code, ring: [g.op], sealed: [] })).vault!; this.ring = g.state; this.key = g.key;
     this.phone = { h, me: g.me, as: (await this.signIn(h)).as, dev: 0, n: 0 }; return this;
   }
@@ -76,6 +78,29 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
     w.later(TIMES.spentCode); w.is(await w.call('begin', { code, ring: [g.op], sealed: [] }), { no: 'code' });
     const old = await w.invite(1); w.later(86_400_000); w.is(await w.call('begin', { code: old, ring: [other.op], sealed: [] }), { no: 'code' });
     w.is(await w.call('begin', { code: 'ABCDEFGHJK', ring: [other.op], sealed: [] }), { no: 'code' });
+  }],
+  ['without an invite a vault begins only while the door is open, and whoever is in stays in when it closes', async (w) => {
+    const h = await holder(), g = await create(h), other = await create(await holder()), free = (op: Signed) => w.call('begin', { code: '', ring: [op], sealed: [] }); w.join('invite');
+    w.is(await free(g.op), { no: 'code' }); w.join('open'); const got = await free(g.op); w.is(got.vault?.length, 32); w.is(await free(g.op), got, 'its answer was lost');
+    w.is(await w.call('begin', { code: 'ABCDEFGHJK', ring: [other.op], sealed: [] }), { no: 'code' }, 'a made-up invite is still none');
+    w.join('invite'); w.is(await free(other.op), { no: 'code' }); w.is(await free(g.op), got, 'closed, and the same ring again');
+    const { challenge } = await w.call('challenge', { vault: got.vault! }), s = await w.call('session', { vault: got.vault!, key: h.signPub, challenge: challenge!, sig: signIn(h, w.host, got.vault!, challenge!) }); w.is(typeof s.token, 'string', 'who is in signs in with the door closed');
+    w.is(await w.call('opens', { code: '' }, { token: s.token!, prove: (c, b) => prove(h, s.token!, c, b) }), { opens: ['choices'], decided: true }, 'no part that is not open for everybody');
+    const code = await w.invite(); w.is((await w.call('begin', { code, ring: [other.op], sealed: [] })).vault?.length, 32, 'an invite opens it as before');
+  }],
+  ['without an invite so many come in a day, in all and from one address, also when all ask at once, and an invite is not counted', async (w) => {
+    const ops = await Promise.all(Array.from({ length: 12 }, async () => (await create(await holder())).op)), free = (op: Signed, at: string) => w.call('begin', { code: '', ring: [op], sealed: [] }, undefined, at), said = (all: Got<'begin'>[]) => [all.filter((x) => x.vault).length, all.filter((x) => x.no === 'tomorrow').length];
+    w.join('open', 5, 3); w.is(said(await Promise.all(ops.slice(0, 6).map((op) => free(op, '192.0.2.1')))), [3, 3], 'from one address'); w.is(said(await Promise.all(ops.slice(6, 10).map((op, i) => free(op, `192.0.2.${i + 10}`)))), [2, 2], 'and in all');
+    w.is((await w.call('begin', { code: await w.invite(), ring: [ops[10]], sealed: [] }, undefined, '192.0.2.1')).vault?.length, 32); w.is(await free({ ...ops[11], sig: rand(64) }, '192.0.2.99'), { no: 'bad' });
+    w.later(86_400_000); w.is(said(await Promise.all([ops[11], ...ops.slice(0, 6)].map((op) => free(op, '192.0.2.1'))))[0] >= 3, true, 'tomorrow there is room again');
+    w.join('open', 0, 3); w.is(await free((await create(await holder())).op, '192.0.2.50'), { no: 'tomorrow' });
+  }],
+  ['a vault without an invite holds less and makes fewer groups while it is new, and then as much as any', async (w) => {
+    w.join('open'); const l = await new Life(w).begin(undefined, true), m = await begun(w), makes = async (x: Life) => { let n = 0; while (!('no' in await x.call('shelf', {}))) n++; return n; };
+    w.is([await makes(l), await makes(m)], [LIMITS.freshShelves, LIMITS.shelves]); for (const x of [l, m]) await x.letIn('passkey');
+    const file = (x: Life) => x.box(x.phone, 1_000_000, 1).box, fill = async (x: Life, most: number) => { for (let n = 0; n < most; n++) { const got = await x.call('filePut', { file: rand(16), i: 0, parts: 1, box: file(x) }); if ('no' in got) return [n, got.no]; } return [most]; };
+    const [n, why] = await fill(l, 25); w.is([(n as number) >= 15 && (n as number) <= 20, why], [true, 'full'], `${n} of a megabyte`); w.is(await fill(m, 25), [25]);
+    w.later(TIMES.fresh); w.is(await fill(l, 5), [5]); w.is(await makes(l), LIMITS.shelves - LIMITS.freshShelves);
   }],
   ['a vault does not begin with a ring that breaks its rules, and the invite is not spent', async (w) => {
     const code = await w.invite(), h = await holder(), g = await create(h), lone = await add(g.state, h, g.me, g.key, memberEntry(g.state.ring, await holder(), 'device')), s = await create(h, 'device', g.me);

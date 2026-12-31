@@ -118,10 +118,14 @@ export const isLeft = (ring: Ring, p: Note, by: string): boolean => !ring.member
 // ---- what a vault may hold, and what a day gives ----
 
 /** While one device alone opens it, a vault stays small: nobody could open it without that device. */
-export const roomFor = (ring: Ring, opens: string[] = []): number => (counted(ring).length <= 1 ? LIMITS.lone : opens.includes(SHELF) ? LIMITS.shelf : LIMITS.vault);
+export const roomFor = (ring: Ring, opens: string[] = [], fresh = false): number => (counted(ring).length <= 1 ? LIMITS.lone : opens.includes(SHELF) ? LIMITS.shelf : fresh ? LIMITS.fresh : LIMITS.vault);
+/** Is this vault still new? `born`: when it began without an invite, to the hour. Undefined for all others, which never count as new. */
+export const isFresh = (born: number | undefined, now: number): boolean => born !== undefined && now - born < TIMES.fresh;
+/** The hour in which a vault began. The changes to its ring say that more exactly already. */
+export const hourOf = (now: number): number => Math.floor(now / 3_600_000) * 3_600_000;
 /** How many shared vaults this one has made lately, one more now. Each month that went by takes one off. null: as many as there may be, or it is such a vault itself, or eight would make eight more each. */
 export interface Made { n: number; month: number }
-export function makesShelf(kept: Made | undefined, opens: string[], now: number): Made | null { const d = new Date(now), month = d.getUTCFullYear() * 12 + d.getUTCMonth(), n = kept ? Math.max(0, kept.n - Math.max(0, month - kept.month)) : 0; return opens.includes(SHELF) || n >= LIMITS.shelves ? null : { n: n + 1, month }; }
+export function makesShelf(kept: Made | undefined, opens: string[], now: number, fresh = false): Made | null { const d = new Date(now), month = d.getUTCFullYear() * 12 + d.getUTCMonth(), n = kept ? Math.max(0, kept.n - Math.max(0, month - kept.month)) : 0; return opens.includes(SHELF) || n >= (fresh ? LIMITS.freshShelves : LIMITS.shelves) ? null : { n: n + 1, month }; }
 export { mayErase } from '@vidura/crypto/server';
 /** May a vault of `all` bytes, `rings` of them changes to its two rings, take `more` of those? They are never folded, and a device fetches them in one answer,
  *  so they have a limit of their own beside that of the vault. Not `lone`: what ends that is a change to the ring. */

@@ -4,7 +4,7 @@ import type { Env } from '../src/index.ts';
 
 export const E = env as unknown as Env;
 export const main = (exports as unknown as { default: { fetch(r: Request): Promise<Response> } }).default;
-export const ticket = (kind: Kind = 'read', day = today(Date.now()), key = E.TICKET_KEY) => makeTicket(key, day, kind);
+export const ticket = (kind: Kind = 'read', day = today(Date.now()), key = E.TICKET_KEY) => makeTicket(key, day, kind, crypto.getRandomValues(new Uint8Array(60)));
 export const post = (body: unknown, headers: Record<string, string> = {}) => {
   const text = typeof body === 'string' ? body : JSON.stringify(body);
   return main.fetch(new Request('https://vidura-app.pages.dev/v1/ask', { method: 'POST', body: text, headers: { 'content-type': 'application/json', 'content-length': String(new TextEncoder().encode(text).length), ...headers } }));

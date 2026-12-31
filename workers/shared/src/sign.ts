@@ -40,22 +40,26 @@ function unb64u(s: string): Bytes | null {
 
 export const today = (now: number): number => Math.floor(now / 86_400_000);   // days since 1970, UTC, when the free plan's limits reset too
 
-// A ticket: 6 random bytes, the day (2), the kind (1), then the signature (16). It names nobody.
+// A ticket: 6 random bytes, the day (2), the kind (1), a locked way back to the vault that gave it out (60), then the signature (16). It names nobody:
+// the way back can be opened by the vault's Worker alone, and no two are alike, so whoever reads tickets cannot tell which two are one person's.
 // The vault Worker makes it, the relay Worker checks it, and only the secret is shared between them.
 export const KINDS = ['read', 'words', 'paper'] as const;
 export type Kind = (typeof KINDS)[number];
 
-export async function makeTicket(secret: string, day: number, kind: Kind): Promise<string> {
-  const b = new Uint8Array(25);
+const WAY = 60, HEAD = 9, LONG = HEAD + WAY + 16;
+export async function makeTicket(secret: string, day: number, kind: Kind, way: Uint8Array): Promise<string> {
+  if (way.length !== WAY) throw new Error('no way back');
+  const b = new Uint8Array(LONG);
   crypto.getRandomValues(b.subarray(0, 6));
   new DataView(b.buffer).setUint16(6, day);
   b[8] = KINDS.indexOf(kind);
-  b.set(await mac(secret, 'vidura/1/ticket', b.subarray(0, 9)), 9);
+  b.set(way, HEAD);
+  b.set(await mac(secret, 'vidura/2/ticket', b.subarray(0, HEAD + WAY)), HEAD + WAY);
   return b64u(b);
 }
-export async function readTicket(secret: string, ticket: string): Promise<{ id: number; day: number; kind: Kind } | null> {
-  const b = ticket.length === 34 ? unb64u(ticket) : null;
-  if (!b || !same(b.subarray(9), await mac(secret, 'vidura/1/ticket', b.subarray(0, 9)))) return null;
+export async function readTicket(secret: string, ticket: string): Promise<{ id: number; day: number; kind: Kind; way: Bytes } | null> {
+  const b = ticket.length === Math.ceil(LONG * 4 / 3) ? unb64u(ticket) : null;
+  if (b?.length !== LONG || !same(b.subarray(HEAD + WAY), await mac(secret, 'vidura/2/ticket', b.subarray(0, HEAD + WAY)))) return null;
   const d = new DataView(b.buffer), kind = KINDS[b[8]];
-  return kind ? { id: d.getUint16(0) * 2 ** 32 + d.getUint32(2), day: d.getUint16(6), kind } : null;
+  return kind ? { id: d.getUint16(0) * 2 ** 32 + d.getUint32(2), day: d.getUint16(6), kind, way: b.slice(HEAD, HEAD + WAY) } : null;
 }

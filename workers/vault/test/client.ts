@@ -92,3 +92,8 @@ export async function rowsWritten(object: DurableObjectStub, f: () => Promise<un
   return rows + alarms;
 }
 export const door = () => E.DOOR.getByName('door') as unknown as DurableObjectStub;
+
+/** The switch of the door and its two numbers, as wrangler.jsonc would set them. */
+export const setDoor = (how: string, all = 1000, one = 1000): void => { Object.assign(E, { JOIN: how, NEW_A_DAY: String(all), NEW_FROM_ONE: String(one) }); };
+/** Every test begins on a day on which nobody has come yet and nobody has asked. */
+export const nobodyNew = (): Promise<unknown> => runInDurableObject(door() as never, (_: unknown, s: DurableObjectState) => { s.storage.sql.exec('DELETE FROM newcomers'); s.storage.kv.delete('taken'); });

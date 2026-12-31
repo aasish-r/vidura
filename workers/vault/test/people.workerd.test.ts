@@ -89,7 +89,7 @@ describe('coming and going', () => {
 
 test('the relay is told how many people there were and how many came, by month, and has no other way in', async () => {
   await come('friends'); await come('forum'); await come('check'); vi.setSystemTime(JUNE + 30 * DAY); const way = new People(createExecutionContext(), E as never);
-  expect(await way.months()).toEqual([{ month: '2037-06', people: 2, came: 2 }]); expect(Object.getOwnPropertyNames(People.prototype)).toEqual(['constructor', 'months']);
+  expect(await way.months()).toEqual([{ month: '2037-06', people: 2, came: 2 }]); expect(Object.getOwnPropertyNames(People.prototype)).toEqual(['constructor', 'months', 'mayAsk', 'back']);
 });
 test('the sums open with their own key, and that key makes no invites', async () => {
   for (const headers of [{}, { 'x-count': 'wrong' }, { 'x-count': E.OWNER_KEY }]) expect((await raw('people', '', { headers: headers as Record<string, string> })).status).toBe(404);

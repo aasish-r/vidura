@@ -14,8 +14,8 @@ export { Till } from './till.ts';
 export interface Env {
   TILL: DurableObjectNamespace<Till>;
   TALLY: DurableObjectNamespace<Tally>;
-  /** The vault's Worker, by a way in of its own that gives the totals of a month and nothing else. */
-  PEOPLE: { months(): Promise<People[]> };
+  /** The vault's Worker, by a way in of its own: the totals of a month, and whether whoever a ticket belongs to may still ask today. `way` is locked, and only the vault's Worker opens it: this one hears yes or no, and not who. */
+  PEOPLE: { months(): Promise<People[]>; mayAsk(way: Uint8Array, worst: number): Promise<'yes' | 'no'>; back(way: Uint8Array, day: number, units: number): Promise<void> };
   DAY_DOLLARS: string;
   TICKET_KEY: string;           // secret, shared with the vault
   MODEL_KEY?: string;           // secret. Without it the relay rests
@@ -27,7 +27,7 @@ export interface Env {
 export type No =
   | 'early' | 'version' | 'input' // not something this relay does. `early`: the app is newer than the relay, and waits for it. `version`: the app is the older one
   | 'ticket' | 'stale' | 'spent' // not ours or for another kind of job; from another day; used before
-  | 'resting'                    // the day's money is gone, or there is no model to ask. Work without one until tomorrow
+  | 'resting'                    // the day's money is gone, this person's share of it or all of it, or there is no model to ask. Work without one until tomorrow
   | 'busy' | 'late'              // the model's side is too busy, or took too long
   | 'refused' | 'garbled';       // the model declined; its answer was cut short or not in the agreed shape
 type Said = ({ out: unknown } | { no: No }) & { by?: string };
@@ -142,13 +142,18 @@ async function ask(m: Asked, env: Env, ctx: ExecutionContext): Promise<Said> {
   if (!ticket || ticket.kind !== job.kind) return { no: 'ticket' };
   if (ticket.day !== today(Date.now())) return { no: 'stale' };
   if (!env.MODEL_KEY) return { no: 'resting' };
+  // First this person's own share of the day (docs/decisions/237), then everybody's. When the vault does not answer nobody can say whether there is any left, so nothing is asked.
+  let mine: 'yes' | 'no'; try { mine = await env.PEOPLE.mayAsk(ticket.way, job.units); } catch (e) { log({ event: 'error', route: 'share', code: where(e), ms: 0, version: 1 }); return { no: 'busy' }; }
+  if (mine !== 'yes') return { no: 'resting' };
+  /** What was held back there and not needed. If it does not arrive, that person has a little less today, and nobody more. */
+  const back = (left: number): Promise<void> => env.PEOPLE.back(ticket.way, ticket.day, left).catch((e: unknown) => { log({ event: 'error', route: 'share', code: where(e), ms: 0, version: 1 }); });
   const till = env.TILL.getByName('till'), taken = await till.take(ticket.id, job.units, Number(env.DAY_DOLLARS) * UNIT);
-  if (taken !== 'ok') return { no: taken };
+  if (taken !== 'ok') { ctx.waitUntil(back(job.units)); return { no: taken }; }
 
   // One try only: the phone decides whether waiting longer is worth it. The library must not write logs of its own.
   const model = new Anthropic({ apiKey: env.MODEL_KEY, maxRetries: 0, timeout: job.timeoutMs, logLevel: 'off' }), from = Date.now();
   /** The real price, and one more in the sum of this hour. What was said is not here, and neither is the ticket. */
-  const settle = (how: How, cost: number, use?: Usage) => ctx.waitUntil(till.settle(ticket.id, cost, callOf(name, how, Date.now() - from, use, cost), use && KEPT.includes(name) ? name : undefined));
+  const settle = (how: How, cost: number, use?: Usage) => { ctx.waitUntil(back(job.units - cost)); ctx.waitUntil(till.settle(ticket.id, cost, callOf(name, how, Date.now() - from, use, cost), use && KEPT.includes(name) ? name : undefined)); };
   try {
     const message = await model.messages.create(body(name, input));
     const said = reply(message);

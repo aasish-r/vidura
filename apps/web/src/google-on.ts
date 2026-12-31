@@ -24,6 +24,8 @@ const asBefore = (): boolean => { try { return localStorage.getItem('ways-before
 const key = meta('way'), site = key?.dataset.at ?? '';
 /** The client id, at the one address that Google comes back to. In the phone's app Google's own sheet asks and no address is needed: there it only says that this is the way in. Empty: switched off, and the ways from before stand there. */
 export const way: string = site && (inApp ? !asBefore() : site === location.origin) ? key!.content : '';
+/** The address by its name, for a line that tells where to look. */
+export const siteName: string = site.replace('https://', '');
 /** Google is the way in, on this device. */
 export const onlyGoogle: boolean = !!way;
 /** The pages of the ways from before: a key on paper, a code between two devices, "I have used Vidura before". Where Google is the way in no address opens them. */

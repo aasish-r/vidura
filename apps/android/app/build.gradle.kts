@@ -2,6 +2,8 @@ plugins { id("com.android.application") }
 
 // The app's address is set in one place, the vault's settings. Links and passkeys belong to it.
 val host = Regex("\"APP_HOST\"\\s*:\\s*\"([^\"]+)\"").find(file("../../../workers/vault/wrangler.jsonc").readText())!!.groupValues[1]
+// The web client of the way in, as the page has it. It is public.
+val way = Regex("\"way\"\\s*:\\s*\"([^\"]*)\"").find(file("../../front/google.json").readText())!!.groupValues[1]
 // The number of the CI run, so that every build can be installed over the one before.
 val build = providers.environmentVariable("BUILD_NUMBER").orElse("1").get().toInt()
 
@@ -17,6 +19,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["host"] = host
         buildConfigField("String", "HOST", "\"$host\"")
+        buildConfigField("String", "WAY", "\"$way\"")
     }
     buildFeatures { buildConfig = true }   // for the one line of log that only the debug app writes, and for our address
     buildTypes {

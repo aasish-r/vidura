@@ -44,7 +44,7 @@ export interface Phone {
    *  After anything but 'saved' and 'half' nothing of it is left there. `on`: so many bytes are there. */
   save(file: { name: string; type: string; bytes: Bytes }, watch?: { on(done: number): void; stop: AbortSignal }): Promise<Saved>;
   /** The page of the device's settings where a no can be turned round. */
-  settings(of: 'app' | 'reminders' | 'health' | 'screen' | 'over'): Promise<void>;
+  settings(of: 'app' | 'reminders' | 'health' | 'screen' | 'over' | 'links'): Promise<void>;
   /** The last step of "Forget everything", after the engine's own. On the phone Android empties the app and closes it, so this never answers there. */
   forget(): Promise<void>;
 }
@@ -81,11 +81,11 @@ export interface Passkeys {
   get(input: PrfInput, coming?: boolean): Promise<PasskeyAnswer | null>;
 }
 
-/** The hidden folder that Google Drive keeps for Vidura in the person's own account (docs/decisions/208). What stands in our file is for the caller to know.
+/** The hidden folder that Google Drive keeps for Vidura in the person's own account (docs/decisions/208, 235). What stands in our file is for the caller to know.
  *  Everything but `ask` throws with a `code`: 'offline', 'leave' (ask again), 'gone', or 'failed'. A folder that could not be read is never an empty one. */
 export interface Drawer {
-  /** The list of accounts, every time, and then Google's own sheet where the account they chose has not said yes yet. `quiet`: in the same tap as a moment ago, so nobody is asked twice. no: closed or refused. cannot: no Google on this phone, or Google does not know this app. `code` is Google's number for it. */
-  ask(quiet?: true): Promise<{ is: 'yes' | 'no' | 'offline' | 'cannot'; code?: number }>;
+  /** Google's own page, in the phone's browser, which asks for the account every time. `quiet`: in the same tap as a moment ago, so nobody is asked twice. no: closed or refused. link: the phone would not bring the answer to this app, so nobody was sent away; `settings('links')` is where that is changed. failed: Google said neither yes nor no. cannot: this phone has no browser. */
+  ask(quiet?: true): Promise<{ is: 'yes' | 'no' | 'link' | 'failed' | 'cannot' }>;
   /** Our files in there, the oldest first. */
   list(): Promise<string[]>;
   read(id: string): Promise<string>;

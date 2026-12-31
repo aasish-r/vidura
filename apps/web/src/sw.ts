@@ -10,7 +10,7 @@ const PAGE = './';
 /** Addresses that open the same page: an invite, and the link for a second device. */
 const SAME = ['./i', './link', './with'];
 /** Where Google comes back with a leave behind the `#`, which this file may see in the address it is asked for. It does nothing there: no answer, nothing kept, and the site itself gives the page, with the policy that belongs to it. */
-const NEVER = ['./calendar', './g'];
+const NEVER = ['./calendar', './g', './ga'];
 
 here.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELF).then((shelf) => shelf.addAll([new Request(PAGE, { cache: 'reload' }), ...FILES])));

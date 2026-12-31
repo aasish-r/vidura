@@ -42,7 +42,7 @@ followKeyboard();
 startKeys();
 takeDrops();
 void connect(() => opening);
-void google?.fromGoogle(engine); if (onlyGoogle && !google) void import('./google-way.ts').then((g) => { g.saidThen(); });
+void google?.fromGoogle(engine); if (onlyGoogle && !google) void import('./google-way.ts').then((g) => { if (arrived.phone) g.forTheApp(); else g.saidThen(); });
 startInvite(useInvite, !!google);
 // Words shared from another app come after a half-written sentence is back in the bar. `offer` puts them under it.
 void resume().then(() => joinPhone(engine, (words) => offer(words, 'shared'), (id) => go({ to: 'note', id })));

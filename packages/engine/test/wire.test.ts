@@ -36,7 +36,7 @@ test('the client and the engine give the same answers, and draw the same number 
 });
 test('what is asked before the database is open is answered when it is; a change of engine draws nothing that did not change', async () => {
   const { s, client, close } = pair(); let draws = 0; const stop = client.watch('day', { day: TODAY }, () => { draws++; }), early = client.once('tasks', { filter: 'tag:work' }); await rest(); assert.equal(draws, 0);
-  s.attach(demoEngine()); assert.equal((await early).filters[0].count, 4); await rest(); assert.equal(draws, 1);
+  s.attach(demoEngine()); assert.equal((await early).filters.find((f) => f.key === 'tag:work')!.count, 4); await rest(); assert.equal(draws, 1);
   s.detach(); const held = client.run({ do: 'tick', id: 'review1', done: true }); await rest(); s.attach(demoEngine()); assert.ok((await held).ok); await rest(); assert.equal(draws, 2, 'the same day after the move, then the tick'); stop(); close();
 });
 test('today goes along with the first look: drawn at once for whoever asks, before or after, and once; when the engine is there only it says the day', async () => {
@@ -67,7 +67,7 @@ test('another worker takes over: watches go on, a question is asked again, and a
   const one = new MessageChannel(), two = new MessageChannel(), client = connect(one.port1 as unknown as Port), days: unknown[] = [], ran: Command[] = []; client.watch('day', { day: TODAY }, (d) => days.push(d));
   const asked = client.once('tasks', { filter: 'tag:work' }), run = client.run(DO[0]), stopped = assert.rejects(run, /Stopped/), said = client.say('hello', undefined, undefined, 'one-id'); client.move(undefined); const late = client.run(DO[1]); await stopped;
   const e = demoEngine(), s = serve(two.port2 as unknown as Port); s.attach({ ...e, run: (c) => { ran.push(c); return e.run(c); } }); client.move(two.port1 as unknown as Port);
-  assert.equal((await asked).filters[0].count, 4); assert.equal((await said).id, 'one-id'); assert.ok((await late).ok); assert.deepEqual(ran, [DO[1]]); await rest(); assert.ok(days.length >= 1); for (const c of [one, two]) { c.port1.close(); c.port2.close(); }
+  assert.equal((await asked).filters.find((f) => f.key === 'tag:work')!.count, 4); assert.equal((await said).id, 'one-id'); assert.ok((await late).ok); assert.deepEqual(ran, [DO[1]]); await rest(); assert.ok(days.length >= 1); for (const c of [one, two]) { c.port1.close(); c.port2.close(); }
 });
 test('on the phone the page fetches and keeps the seeds, and a phone that cannot open its lock is an error and not "none"', async (t) => {
   const { port1, port2 } = new MessageChannel(), kept = new Map<string, Bytes>(); let broken = false; t.after(() => { port1.close(); port2.close(); });

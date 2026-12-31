@@ -86,4 +86,7 @@ export function spoken(f: Format, d: Day, today: Day, start?: string): string {
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 /** Small numbers are words in a sentence. */
 export const inWords = (n: number): string => WORDS[n] ?? String(n);
+const TEENS = ['thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+/** One that a sentence begins with: a word for longer, as it is drawn on the page of tasks. */
+export const firstWord = (n: number): string => upper(TEENS[n - 13] ?? inWords(n));
 export const upper = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);

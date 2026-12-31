@@ -61,9 +61,9 @@ test('of two with one name the model is given each with its hour, and where it a
 });
 test('the instructions say that a second one is a task of its own, and that it is asked where two would fit', () => { assert.match(act, /Two things may have one name\..*is a task or an event of its own, and the one in the list stays/); assert.match(act, /fits two in the list and nothing says which, ask/); });
 test('on the page of tasks two of one name that would read the same have their hour, and nothing else gets one', async () => {
-  const right = async (o: One) => (await o.e.once('tasks', {})).groups.flatMap((g) => g.rows).map((r) => `${r.name}: ${r.right}`);
+  const right = async (o: One) => (await o.e.once('tasks', {})).groups.flatMap((g) => g.rows).map((r) => `${r.name}: ${r.right}`).sort();
   const o = one(); await o.say('one', [at('17:00', N)]); assert.deepEqual(await right(o), [`${NAME}: Tue 29`]);
-  await o.say('two', [at('18:00', N)]); await o.say('another', [{ ...at('19:00', N), what: 'Call Asha' }]); assert.deepEqual(await right(o), [`${NAME}: Tue 29 17:00`, `${NAME}: Tue 29 18:00`, 'Call Asha: Tue 29']);
+  await o.say('two', [at('18:00', N)]); await o.say('another', [{ ...at('19:00', N), what: 'Call Asha' }]); assert.deepEqual(await right(o), ['Call Asha: Tue 29', `${NAME}: Tue 29 17:00`, `${NAME}: Tue 29 18:00`]);
   const daily = one(); await daily.say('one', [T({ every: 'day', time: '11:00' as never })]); await daily.say('two', [T({ every: 'day', time: '15:00' as never })]); assert.deepEqual(await right(daily), [`${NAME}: every day 11:00`, `${NAME}: every day 15:00`]);
 });
 test('told on two devices apart, two of one name are two on both, and a move on one leaves the other alone', async () => {

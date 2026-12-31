@@ -237,7 +237,7 @@ export function JoinScreen() {
           <Title note={o.lead}><span dir="auto">{o.title}</span></Title>
           <Points of={o.points} />
           <FootNote>{o.model}</FootNote>
-          {known(you) ? <p class="gutter second">{G.seenAs(known(you))}</p> : <div class="gutter-card"><Field label={o.name} maxLength={80} autocomplete="given-name" value={name.value} wrong={wrong.value} onInput={(e) => { name.value = e.currentTarget.value; wrong.value = ''; }} /><p class="second">{G.noName}</p></div>}
+          {known(you) ? <p class="gutter second">{G.seenAs(known(you))}</p> : <div class="gutter-card stack"><Field label={o.name} maxLength={80} autocomplete="given-name" value={name.value} wrong={wrong.value} onInput={(e) => { name.value = e.currentTarget.value; wrong.value = ''; }} /><p class="second">{G.noName}</p></div>}
           <Two yes={o.yes} no={o.no} busy={busy.value || unready()} onYes={() => void join()} onNo={back} />
           {busy.value && !lock.gate && <p class="gutter second" role="status">{G.looks}</p>}
           {lock.gate}

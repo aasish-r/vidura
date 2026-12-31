@@ -1,4 +1,4 @@
-// "Delete" (docs/decisions/240): a task, something that repeats, an appointment or a note goes at once, on every device, with one Undo that brings all of it back.
+// "Delete" (docs/decisions/241): a task, something that repeats, an appointment or a note goes at once, on every device, with one Undo that brings all of it back.
 // It is taken off and marked as deleted, and not forgotten yet: forgetting cannot be undone. When the days of the Undo are over, it is forgotten as anything else is (`leavings` in the core).
 // A medicine, what stands in a calendar and what somebody else holds are never deleted here.
 import { type Happening, type Id, isDose, isNight, isThing, planOf, pulls, type Rec, type Thing } from '@vidura/core';

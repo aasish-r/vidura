@@ -5,7 +5,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-const LIMIT = 92_000;   // Half a KB for the question that is asked once more, until everybody has answered it (#192). One for "Delete" with its line and its Undo on two lists and two pages (decision 240): fetched at the press it saved 0.1. Half of one more for what else came in on 31 December 2026.
+const LIMIT = 92_000;   // Half a KB for the question that is asked once more, until everybody has answered it (#192). One for "Delete" with its line and its Undo on two lists and two pages (decision 241): fetched at the press it saved 0.1. Half of one more for what else came in on 31 December 2026.
 const dist = path.resolve(import.meta.dirname, '../dist');
 type Chunk = { file: string; imports?: string[]; isEntry?: boolean };
 const chunks = JSON.parse(readFileSync(path.join(dist, '.vite/manifest.json'), 'utf8')) as Record<string, Chunk>;

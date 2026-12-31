@@ -206,7 +206,7 @@ export const L = {
   answerGone: 'This answer used something you have since forgotten.',
   // keys, devices and the copy on the server
   copy: {
-    none: 'These records are on this device only.', soon: 'The first locked copy is on its way.', last: (when: string) => `Last locked copy: ${when}.`, waiting: (n: number) => `Waiting to be copied: ${things(n)}.`, notYet: 'There is no locked copy yet.', orWithout: 'I can also go on without it, if you say so.',
+    none: 'These records are on this device only.', closed: 'I could not open your account just now, so nothing new is copied yet. I try again when you come back to this page.', soon: 'The first locked copy is on its way.', last: (when: string) => `Last locked copy: ${when}.`, waiting: (n: number) => `Waiting to be copied: ${things(n)}.`, notYet: 'There is no locked copy yet.', orWithout: 'I can also go on without it, if you say so.',
     refused: (copied: boolean) => `For an hour the server has not taken what is here, so ${copied ? 'the locked copy is an older one' : 'there is no locked copy yet'}. Your records are safe on this device. I try again every quarter of an hour.`,
     rests: (at: string) => `The server rests until ${at}.`, offline: 'It goes when there is a connection.',
     /** A passkey or a key on paper that was used here and is of no use on a new device any more. */

@@ -176,6 +176,7 @@ export interface Answer {
   show?: string[];               // ids of the found lines to draw under an answer
   /** Filed, and big enough that somebody may want to see how it fits into their days. */
   fits?: true;
+  /** With `could`: the part of life that the examples are for. */ about?: 'body' | 'money';
   opens?: Opens | 'whatNow' | 'planned' | 'ahead' | 'different'; address?: string; /** With `different`: the Monday of the week that is shown. */ week?: Day;
   sent: Sent[];                                                                           // word for word what left this phone, as far as the turn knows. The engine keeps its own list
   uses: Id[];                    // records whose words went with it

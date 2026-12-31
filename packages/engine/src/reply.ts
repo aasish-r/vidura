@@ -25,7 +25,7 @@ export interface Reply {
   from?: { on: string; id: string }[];   // things in groups that were the answer. Their words are not kept here
   sums?: { value: string; covers: string }[];   // the figures behind a line, as they were worked out then
   ask?: Thing['ask'];            // what `pin` keeps
-  shows?: Turn['shows']; go?: Go; could?: true; /** `export`: asked before that was taken out, and by an app that still has it. */ leaving?: Turn['leaving'] | 'export';
+  shows?: Turn['shows']; go?: Go; could?: true | 'body' | 'money'; /** `export`: asked before that was taken out, and by an app that still has it. */ leaving?: Turn['leaving'] | 'export';
   fit?: true;                    // a task with its hours, filed at once: the answer offers to show how it fits (ahead.ts)
   look?: Look;                   // a look ahead: what was asked for, how it was changed, and once it is kept the picture as it was (ahead.ts)
   here?: Go;                     // state `reading`, said on Notes: where, so that it is still a note if the app ended before it was filed

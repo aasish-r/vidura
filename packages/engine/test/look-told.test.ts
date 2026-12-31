@@ -70,3 +70,6 @@ test('"undo", said beside the picture of something that was told there, takes it
   // What was done before it is no part of the picture: then the answer is only said.
   const m = await open(), v = await m.tell('undo', { do: 'undo' }); assert.equal(v.shows, undefined); m.e.stop();
 });
+test('"no work on Tuesday": the day is taken out of the hours of work, and the picture stays in view and has changed by it', async () => {
+  const l = await open(); await l.tell('I work Monday to Friday, 9 to 5', { do: 'work_hours', on: [1, 2, 3, 4, 5], time: '09:00', end: '17:00' }); const was = await l.see(), t = await l.tell('No work on Tuesday', { do: 'drop', of: 'Work', in: 1 }); assert.deepEqual(t.shows, { view: 'ahead', in: { turn: l.id } }); assert.notDeepEqual((await l.see()).days, was.days); assert.match((await l.see()).line, /ready on Wednesday 30/);
+});

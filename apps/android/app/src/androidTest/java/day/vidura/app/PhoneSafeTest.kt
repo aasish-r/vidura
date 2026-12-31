@@ -25,6 +25,7 @@ class PhoneSafeTest : Screens() {
             p.receivers.orEmpty().filter { it.exported }.map { it.name to it.permission } + p.providers.orEmpty().filter { it.exported }.map { it.name to it.readPermission }).toMap()
         assertEquals(mapOf(
             "day.vidura.app.MainActivity" to null,                                                              // to start it, share to it, and open an invitation
+            "day.vidura.app.BackActivity" to null,                                                              // Google's answer comes here (decision 242). What fits no question lets nobody in
             "day.vidura.app.WhyActivity" to null,                                                               // Health Connect asks why; it shows fixed words
             "day.vidura.app.WhyHealth" to "android.permission.START_VIEW_PERMISSION_USAGE",                     // the same, for Android itself
             "day.vidura.app.SayTile" to "android.permission.BIND_QUICK_SETTINGS_TILE",                          // the tile, for Android itself

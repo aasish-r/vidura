@@ -2,6 +2,7 @@ package day.vidura.app
 
 import android.content.Context
 import android.os.ParcelFileDescriptor
+import androidx.javascriptengine.JavaScriptSandbox
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.work.WorkInfo
@@ -16,6 +17,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.ClassRule
 import org.junit.Test
@@ -32,10 +34,12 @@ class MailGoesOnTest {
     private val test = InstrumentationRegistry.getInstrumentation()
     private val ctx: Context = test.targetContext
     private fun shell(command: String) = ParcelFileDescriptor.AutoCloseInputStream(test.uiAutomation.executeShellCommand(command)).use { String(it.readBytes()) }
-    private fun line(on: Boolean) { for (x in listOf("wifi", "data")) shell("svc $x ${if (on) "enable" else "disable"}") }
+    @Volatile private var there = true
+    private fun line(on: Boolean) { there = on; for (x in listOf("wifi", "data")) shell("svc $x ${if (on) "enable" else "disable"}") }
     private fun until(what: String, seconds: Int, ask: () -> Boolean) { val end = System.currentTimeMillis() + seconds * 1000L; while (!ask()) { assertTrue("$what: not within $seconds s", System.currentTimeMillis() < end); Thread.sleep(500) } }
     private val asked = ConcurrentHashMap<String, Int>()
     private fun mailbox(path: String): JSONObject {
+        if (!there) return JSONObject().put("status", 0)
         val body = when {
             path.startsWith("profile") -> JSONObject().put("emailAddress", "meera@example.com")
             path.startsWith("messages?") -> JSONObject().put("messages", JSONArray((1..ALL).map { JSONObject().put("id", "m%04d".format(it)) }))
@@ -46,7 +50,11 @@ class MailGoesOnTest {
     private fun seen() = Inbox.take(ctx).filter { it.getString("source") == "mail" }.flatMap { it.getJSONObject("body").getJSONArray("seen").strings() }
     private fun waits() = WorkManager.getInstance(ctx).getWorkInfosForUniqueWork("follow-mail").get().map { it.state }
 
-    @Before fun begin() { end(); Follow.set(ctx, setOf("mail")); Mail.played = ::mailbox }
+    @Before fun begin() {
+        assumeTrue("this web view is too old to read with", JavaScriptSandbox.isSupported())
+        // Switched on without the round every six hours, which would read beside this and hide whether the phone goes on by itself.
+        end(); Kept.of(ctx).edit().putStringSet("follow", setOf("mail")).commit(); Mail.played = ::mailbox
+    }
     @After fun end() { line(true); Mail.played = null; Follow.set(ctx, emptySet()); Follow.done(ctx); Kept.of(ctx).edit().apply { Kept.of(ctx).all.keys.filter { it.startsWith("mail.") }.forEach(::remove) }.commit(); Inbox.done(ctx, Inbox.take(ctx).mapTo(HashSet()) { it.getString("id") }) }
 
     @Test fun aLongMailboxIsReadOnAfterItWasBrokenOffAndEveryMailOnce() {

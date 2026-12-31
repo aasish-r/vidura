@@ -93,7 +93,7 @@ A paper key counts as a way in once the person has said that it is written down.
 | | `ratelimits` | 60, 120 and 600 a minute | `BY_ADDRESS`: from one address before signing in, and refused tokens. `BY_LINK`: from one address, looking into a mailbox. `BY_SESSION`: one signed-in device. On IPv6 the first 64 bits are the address. The same numbers stand in `PER_MINUTE` in `protocol.ts`, and [a test](../packages/sync/test/suite.ts) counts them |
 | `workers/relay/wrangler.jsonc` | `DAY_DOLLARS` | 2 | What the whole service may spend on models in a day (UTC). The owner has the sums ([decision 041](decisions/041-sonnet-reads.md)) |
 | `packages/sync/src/protocol.ts` | `LIMITS`, `TIMES` | | Sizes and times that both sides must agree on |
-| `apps/front/android.json` | `certs` | empty | SHA-256 of the phone app's signing certificate |
+| `apps/front/android.json` | `certs`, `app` | the final one, none | SHA-256 of the phone app's signing certificate, and the published app that the site offers ([phone-app.md](phone-app.md)) |
 
 ## Files in a bucket
 

@@ -81,7 +81,7 @@ jobs:
           [ ! -f ~/test.keystore ] || { echo "::error::The old test key is still there, so no new one is made."; exit 1; }
           keytool -genkeypair -keystore ~/test.keystore -storetype PKCS12 -storepass not-a-secret -alias test -keyalg EC -groupname secp256r1 -validity 10000 -dname "CN=Vidura test build"
           echo "::warning::A new test key was made. Put its fingerprint into apps/android/signed-by.txt and into both Android clients at Google. An app from an earlier build has to be removed before this one installs."
-          keytool -list -v -keystore ~/test.keystore -storepass not-a-secret | grep 'SHA1:' | tee -a "$GITHUB_STEP_SUMMARY"
+          keytool -list -v -keystore ~/test.keystore -storepass not-a-secret | grep -E 'SHA(1|256):' | tee -a "$GITHUB_STEP_SUMMARY"
       - name: The test key is the one that Google knows
         if: ${{ !inputs.new_key }}
         run: apps/android/signed-by.sh ~/test.keystore

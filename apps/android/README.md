@@ -35,7 +35,7 @@ CI (`.github/workflows/android.yml`) builds both APKs, runs the Kotlin tests, br
 The build never meets our signing key. Gradle signs with a stand-in, and [`sign.sh`](sign.sh) puts the right signature in its place, in a job of its own that installs no package:
 
 - **For testing**, on every branch: a test key, made once and kept in the workflow's cache, so that an update installs over the last build (`apks`). What to do when it is gone: "The test key", below. The test key is not a secret. Its certificate must never be listed for the address that people use.
-- **For people**, on `main` only, started by hand with `release`, after the emulator has passed: the real key (`release`). It lies in the GitHub environment `signing` as `ANDROID_KEYSTORE` (the file, in base64), `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS`. Before the key is put there, that environment has to be limited to the branch `main`, or any branch could ask for it. Without a key the job makes nothing.
+- **For people**, on `main` only, started by hand with `release`, after the emulator has passed: the real key (`release`). Every step up to a friend's phone: [phone-app.md](../../docs/phone-app.md). It lies in the GitHub environment `signing` as `ANDROID_KEYSTORE` (the file, in base64), `ANDROID_KEYSTORE_PASSWORD` and `ANDROID_KEY_ALIAS`. Before the key is put there, that environment has to be limited to the branch `main`, or any branch could ask for it. Without a key the job makes nothing. After signing, [`final.sh`](final.sh) holds the app against the certificate that the site names, and what does not fit is not kept. [`way.sh`](way.sh) walks the whole way with a key that is made in the run and thrown away: start the workflow with `way`.
 
 ### The test key
 
@@ -43,6 +43,6 @@ Google lets the app in by its name and its signature (issue 171). So every build
 
 When it is gone:
 1. Start the workflow Android on `main` by hand, with `new_key`. Its summary shows the new SHA-1.
-2. Put that into `signed-by.txt`.
+2. Put that into `signed-by.txt`, and its SHA-256 too, there and in `TEST_CERTIFICATE` in `apps/front/build.ts`, so that the site goes on refusing it.
 3. The owner changes the fingerprint of both Android clients at Google (`day.vidura.app` and `day.vidura.app.debug`).
 4. The app has to be taken off a phone before the new one installs. The records come back with Google.

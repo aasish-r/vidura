@@ -114,6 +114,10 @@ test('the site refuses the certificate of the test key, whose key is no secret',
   const listed = /^SHA256: (.*)$/m.exec(readFileSync(new URL('../../android/signed-by.txt', import.meta.url), 'utf8'))?.[1]; assert.equal(listed, TEST_CERTIFICATE, 'the two places name one test key');
   for (const certs of [[TEST_CERTIFICATE], [CERT, TEST_CERTIFICATE]]) for (const app of [null, APP]) assert.throws(() => site(settings, named(certs, app)), /test key/);
 });
+test('the final certificate is the one that the owner sent on 31 December 2026, and no other stands beside it', () => {
+  // A new one is a new app for everybody: docs/when-it-goes-wrong.md, "The signing key of the phone app".
+  assert.deepEqual((JSON.parse(android) as { certs: string[] }).certs, ['11:E2:D0:F5:D8:31:0F:B0:4C:6F:CD:6D:05:A4:CD:1F:A1:2D:40:18:D9:11:2B:74:60:7B:3D:82:80:DC:B2:6D']);
+});
 test('the phone app is offered only when it is named whole, with the certificate that signed it', () => {
   const html = '<meta name="phone-app" content="" />', at = (certs: string[], app: unknown) => site(settings, named(certs, app));
   for (const bad of [{ number: 0, sha256: APP.sha256 }, { number: 1.5, sha256: APP.sha256 }, { number: '512', sha256: APP.sha256 }, { number: 512 }, { number: 512, sha256: 'A'.repeat(64) }]) assert.throws(() => at([CERT], bad));

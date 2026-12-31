@@ -14,6 +14,8 @@ const BREAKS = [
   ['Time says that only the phone can see it, beside an extension that counts', 'src/screens/track/time.tsx', "counts.value ? { sites:", "false ? { sites:", 'and gone from the extension'],
   ['a tab in the background counts', '../extension/src/browser.ts', '{ active: true, windowId: w.id }', '{ windowId: w.id }', 'only the active tab of the one in front'],
   ['a day that is in the records stays in the extension', '../../packages/phone/src/computer.ts', 'if (!ids.includes(d.id)) break;', 'break;', 'and gone from the extension'],
+  ['the phone app is offered on an iPhone', 'src/phone-app.ts', '/iPhone|iPad|iPod/.test(n.userAgent)', 'false', 'nothing is offered, on the first page or anywhere else'],
+  ['a newer app is said at every opening', 'src/newer-app.ts', 'read(TOLD) < newest', 'true', 'a newer one is said once on the day'],
   ['after an empty folder no other account is offered', 'src/google-flow.ts', ': G.noRecords, other: true });', ': G.noRecords });', 'the wrong one of four accounts'],
   ['an invite given by hand is lost on the way to Google', 'src/invited.ts', "invited.value = code; await keep('invite', code); };", 'invited.value = code; };', 'an invite is given to the app by hand'],
   ['"Not now" to a leave for focus is asked about with the next focus', 'src/screens/day/focus-leave.tsx', "no(which); void look();", "asks.value = undefined;", 'is not asked about again, and the focus runs'],

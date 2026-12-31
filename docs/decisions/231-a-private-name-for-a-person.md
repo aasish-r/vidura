@@ -1,4 +1,4 @@
-# 230: What I call somebody in a group stays with me
+# 231: What I call somebody in a group stays with me
 
 **31 December 2026, asked for by the owner:** "assign it to sister", in a group where nobody is called so. It goes on from [212](212-sharing-between-people.md) and [228](228-the-ai-hears-of-no-group.md).
 

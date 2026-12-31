@@ -1,4 +1,4 @@
-# 229: Tags are a person's own words, and one that is called like a goal links to it
+# 230: Tags are a person's own words, and one that is called like a goal links to it
 
 **31 December 2026, asked for by the owner.** The code is in `packages/core/src/tags.ts`, `packages/engine/src/answers/tags.ts` and `apps/web/src/parts/tags.tsx`.
 

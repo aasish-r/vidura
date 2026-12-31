@@ -1,4 +1,4 @@
-// Tags in a person's own words, and the link to a goal that comes of a name (docs/decisions/229). It begins on an empty app.
+// Tags in a person's own words, and the link to a goal that comes of a name (docs/decisions/230). It begins on an empty app.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { begun } from './begun.ts';

@@ -1,4 +1,4 @@
-// Tags are a person's own words on a note or a task. One that is called like a goal is the link to that goal: nothing else is written for it, so it holds also when the goal comes later (docs/decisions/229).
+// Tags are a person's own words on a note or a task. One that is called like a goal is the link to that goal: nothing else is written for it, so it holds also when the goal comes later (docs/decisions/230).
 import type { Thing } from './schema.ts';
 import type { Store } from './store.ts';
 

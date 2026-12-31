@@ -1,4 +1,4 @@
-// The tags of a note or a task (docs/decisions/229). They are the person's own words, and one that is called like a goal links to that goal.
+// The tags of a note or a task (docs/decisions/230). They are the person's own words, and one that is called like a goal links to that goal.
 import { useSignal } from '@preact/signals';
 import type { Out } from '@vidura/engine';
 import { COPY } from '../copy.ts';

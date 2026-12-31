@@ -1,4 +1,4 @@
-import { addDays, unanswered, type Change, day as dayOf, dayNo, type Day, giveOf, type Happening, isDose, isNight, isPast, noDay, opens, planWeek, isWork, span, type Thing, wall, wallAt, whatNow, instant, goesBy, livedOn } from '@vidura/core';
+import { roomOf, addDays, unanswered, type Change, day as dayOf, dayNo, type Day, giveOf, type Happening, isDose, isNight, isPast, noDay, opens, planWeek, isWork, type Thing, wall, wallAt, whatNow, instant, goesBy, livedOn } from '@vidura/core';
 import type { FutureCard, Row } from '../api.ts';
 import { inWords, spoken, upper, weekday } from '../format.ts';
 import { P } from '../further-lines.ts';
@@ -15,18 +15,18 @@ type Block = DayViews['week']['out']['days'][number]['blocks'][number];
 const minuteOf = (w: string, d: Day) => (dayNo(w.slice(0, 10)) - dayNo(d)) * 1440 + +w.slice(11, 13) * 60 + +w.slice(14, 16);
 /** The blocks of one column, in minutes of the clock on that day. What lies inside work hours and is work is not drawn twice. */
 function blocksOf(c: Ctx, d: Day): (Block & { end: number })[] {
-  const hs = c.s.between(addDays(d, -1), addDays(d, 1)).filter((h) => h.act === 'do' && h.state !== 'skipped' && h.when.start && h.when.minutes), asleep = (h: Happening) => isNight(c.s, h) || h.effects.some((e) => goesBy(e.thing, 'sleep'));
-  const one = (h: Happening) => { const at = minuteOf(wallAt(span(h.when, c.w.zone)![0], c.w.zone), d), end = minuteOf(wallAt(span(h.when, c.w.zone)![1], c.w.zone), d); return { h, at, end, hold: giveOf(c.s, h) === 'hold' }; };
+  const hs = c.s.between(addDays(d, -1), addDays(d, 1)).filter((h) => h.act === 'do' && h.state !== 'skipped' && h.when.start && (roomOf(h, c.w.zone)?.[1] ?? 0) > (roomOf(h, c.w.zone)?.[0] ?? 0)), asleep = (h: Happening) => isNight(c.s, h) || h.effects.some((e) => goesBy(e.thing, 'sleep'));
+  const one = (h: Happening) => { const at = minuteOf(wallAt(roomOf(h, c.w.zone)![0], c.w.zone), d), end = minuteOf(wallAt(roomOf(h, c.w.zone)![1], c.w.zone), d); return { h, at, end, hold: giveOf(c.s, h) === 'hold' }; };
   const all = hs.map(one).filter((x) => x.end > 0 && x.at < 1440 && (asleep(x.h) || x.h.when.day === d)), holds = all.filter((x) => x.hold);
   // A measured night and the plan for the same night are one night, and the measured one is what happened.
   const nights = all.filter((x) => asleep(x.h)), seen = nights.filter((x) => x.h.state === 'done');
   // A routine nobody marked on a day that is over is left out. A week of dashed boxes would say failure, and nobody said that.
   const quiet = (h: Happening) => h.state === 'planned' && h.when.day < c.today && c.s.find(h.thing)?.role === 'rhythm' && !asleep(h) && giveOf(c.s, h) !== 'hold';
-  return all.filter((x) => !quiet(x.h) && (asleep(x.h) ? x.h.state === 'done' || (span(x.h.when, c.w.zone)![1] > c.w.now && !seen.some((y) => y.at < x.end && x.at < y.end))
+  return all.filter((x) => !quiet(x.h) && (asleep(x.h) ? x.h.state === 'done' || (roomOf(x.h, c.w.zone)![1] > c.w.now && !seen.some((y) => y.at < x.end && x.at < y.end))
       : x.hold || !(holds.some((y) => y.at <= x.at && y.end >= x.end && (!x.h.thing || isWork(c.s.find(x.h.thing)))) || x.h.effects.some((e) => goesBy(e.thing, 'screen') || c.s.find(e.thing)?.serves))))
     .map(({ h, at, end, hold }) => ({ id: h.id, name: asleep(h) ? h.state === 'done' && end <= 1440 && h.when.minutes ? c.f.minutes(asleepFor(h)) : 'Sleep' : nameOf(c.s, h), at: Math.max(0, at), minutes: Math.min(1440, end) - Math.max(0, at), end: Math.min(1440, end),
-      kind: asleep(h) ? h.state === 'done' ? 'sleep' as const : 'sleepAhead' as const : h.state === 'done' || (hold && span(h.when, c.w.zone)![0] <= c.w.now) ? 'done' as const : hold || giveOf(c.s, h) === 'fixed' ? 'fixed' as const : isPast(c.w, h) ? 'unmarked' as const : 'planned' as const,
-      time: `${c.f.clock(h.when.start!)} – ${c.f.clock(wallAt(span(h.when, c.w.zone)![1], c.w.zone))}`, ...(isDose(c.s, h) ? { dose: true as const } : {}), ...(inCalendar(h) ? { theirs: true as const } : {}), ...(unanswered(h) ? { open: true as const } : {}), ...(goTo(c, h) ? { go: goTo(c, h)! } : {}) })).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
+      kind: asleep(h) ? h.state === 'done' ? 'sleep' as const : 'sleepAhead' as const : h.state === 'done' || (hold && roomOf(h, c.w.zone)![0] <= c.w.now) ? 'done' as const : hold || giveOf(c.s, h) === 'fixed' ? 'fixed' as const : isPast(c.w, h) ? 'unmarked' as const : 'planned' as const,
+      time: h.when.minutes ? `${c.f.clock(h.when.start!)} – ${c.f.clock(wallAt(roomOf(h, c.w.zone)![1], c.w.zone))}` : c.f.clock(h.when.start!), ...(isDose(c.s, h) ? { dose: true as const } : {}), ...(inCalendar(h) ? { theirs: true as const } : {}), ...(unanswered(h) ? { open: true as const } : {}), ...(goTo(c, h) ? { go: goTo(c, h)! } : {}) })).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
 }
 
 /** What is there on every day of the week, by name, with the hour it has on most of them. Worked out each time and kept nowhere. It counts by the day a routine was meant for,
@@ -118,11 +118,11 @@ export const weekViews: Pick<Impl<DayViews>, 'week' | 'night' | 'changed' | 'pla
   },
 
   whatNow(c) {
-    const { can, shut, left } = whatNow(c.w), a = to(c.address), first = can[0], next = dayOf(c.w, c.today).below.filter((h) => giveOf(c.s, h) !== 'hold' && !unanswered(h) && span(h.when, c.w.zone)![0] > c.w.now)[0];
+    const { can, shut, left, unknown } = whatNow(c.w), a = to(c.address), first = can[0], next = dayOf(c.w, c.today).below.filter((h) => giveOf(c.s, h) !== 'hold' && !unanswered(h) && roomOf(h, c.w.zone)![0] > c.w.now)[0];
     const row = (t: Thing): Row => ({ id: t.id, name: t.name, go: { to: 'task', id: t.id }, tick: 'open', note: [length(c, t.minutes!), ...(t.due && t.due.day !== c.today ? [`due ${spoken(c.f, t.due.day, c.today)}`] : [])].join(', '), ...(nextDay(c, t)?.when.day === c.today ? { tone: 'attention' as const } : {}) });
     const opening = (t: Thing) => { const [o] = opens(c.w, t, c.w.now, instant(wall(addDays(c.today, 14), '23:59'), c.w.zone)); return o ? P.opens(moment(c, { day: wallAt(o[0], c.w.zone).slice(0, 10), start: wallAt(o[0], c.w.zone) })) : P.shut; };
     return {
-      line: first ? P.doNow(first.name, `${inWords(first.minutes!)} ${first.minutes === 1 ? 'minute' : 'minutes'}`, first.due?.day === c.today, a) : P.doNothing(a), can: can.map(row),
+      line: first ? P.doNow(first.name, `${inWords(first.minutes!)} ${first.minutes === 1 ? 'minute' : 'minutes'}`, first.due?.day === c.today, a) : unknown ? P.doUnknown(unknown, a) : P.doNothing(a), can: can.map(row),
       shut: shut.slice(0, 3).map((t) => ({ id: t.id, name: t.name, go: { to: 'task' as const, id: t.id }, tone: 'unknown' as const, note: opening(t) })),
       left: next && Number.isFinite(left) ? P.stillLeaves(c.f.minutes(left), nameOf(c.s, next), c.f.clock(next.when.start!), !!can.length) : L.nothingAhead,
     };

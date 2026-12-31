@@ -17,6 +17,7 @@ export const P = {
   leaveNow: 'Leave it for now',
   stillNoDay: (left?: number) => `Still no day${left === undefined ? '' : `, and ${inWords(left)} ${left === 1 ? 'day' : 'days'} left after this week`}`,
   doNow: (name: string, minutes: string, last: boolean, a: string) => `${name}${a}. ${upper(minutes)}${last ? ', and today is its last day' : ''}.`,
+  doUnknown: (n: number, a: string) => `Nothing that I know to be small is waiting${a}. ${n === 1 ? 'One thing has' : `${upper(inWords(n))} things have`} no length yet.`,
   doNothing: (a: string) => `Nothing small is waiting${a}. The time is yours.`,
   opens: (when: string) => `opens ${when}`, shut: 'not open in the next two weeks',
   stillLeaves: (left: string, next: string, at: string, some: boolean) => `That ${some ? 'still leaves' : 'is'} ${left} clear before ${next} at ${at}.`, unnamed: 'Somebody without a name',

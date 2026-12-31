@@ -97,6 +97,8 @@ export interface Turn {
   from?: GroupFrom[];
   /** Filed, and its days can be looked at. Send `choose` with the key `fit`. */
   fits?: Text;
+  /** How long a task will take, asked once and beside the answer. Send `takes`. */
+  takes?: import('./takes.ts').TakesAsk;
   go?: Go;                        // the page a sentence asked for: "what do you know about me"
   quote?: { intro: Text; words: Text; go?: Go };                        // the person's own words after the last choice like this one
   /** Said in a bad moment: it stands in no list, and its page is there only while it is open. The page says when it is left: `putAway`. */
@@ -155,6 +157,7 @@ export type Command =
   | { do: 'mail'; read?: MailBody; older?: true }
   | { do: 'gap'; how: 'yes' | 'leave' | 'else' | 'ask'; day?: Day; from?: Clock; to?: Clock }     // the one question about hours nobody knows. `else`: they say it themselves. `ask`: ask me again
   | { do: 'focus'; id: Id; at?: Clock; how: 'done' | 'more' | 'still' | 'stopped' | 'start' | 'leave' | 'try' | 'notNow' }      // `start` and `leave`: the offer at the hour of a task, with the id of what stands there, and `start` with the id of a task. `at`: when they stopped, in their own hour. `try` and `notNow`: the one thing to try, with its own. Else the card of a focus that runs, or that nobody ended (#191). `stopped`: at the hour its question names
+  | { do: 'takes'; id: Id; minutes: number; plan?: { from: Day; to: Day } }   // how long a task will take, as `takes` of an answer asks. 0: skipped, and not asked again. `plan`: it is placed there
   | { do: 'took'; id: Id; minutes: number }                    // how long a task took that was ticked off (#144). 0: skipped, and not asked again
   | { do: 'appsRight' }                                          // our guesses about the apps were looked at, and stand
   | { do: 'appWord'; id: Id; as: 'takes' | 'useful' | 'none' }     // what the time in an app of the phone is to them (#185)

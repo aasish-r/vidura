@@ -60,8 +60,8 @@ test('counted things: a month with nothing noted says so, and minutes too few fo
   const parts = async (x: ReturnType<typeof demoEngine>) => (await x.once('time', {})).week.days.find((d) => d.day === '2026-12-11')!.parts; assert.ok(!(await parts(demoEngine())).some((p) => p.is === 'told' && Math.round(p.from * 1440) === 1200)); assert.ok((await parts(e)).some((p) => p.is === 'told' && Math.round(p.from * 1440) === 1200 && Math.round(p.to * 1440) === 1205), 'five minutes are five minutes');
 });
 test('a payment cannot be moved to a day that has not come', async () => { const e = demoEngine(), was = e.store.face(); assert.equal((await e.run({ do: 'move', id: 'h24', day: '2026-12-20' })).ok, false); assert.equal((await e.run({ do: 'edit', id: 'h24', set: { day: '2026-12-20' } })).ok, false); assert.equal(e.store.face(), was); assert.ok((await e.run({ do: 'move', id: 'h24', day: '2026-12-12' })).ok); });
-test('an opened task reads like a note: what is due, what it costs, and no guess shown as a fact', async () => {
-  const e = demoEngine(), t = await e.once('task', { id: 'electricity' }); assert.deepEqual(t.facts.map((f) => [f.label, f.value]), [['Amount', '₹1,840'], ['Due', 'Today, 17 December'], ['For', 'November']]);
+test('an opened task reads like a note: what is due, what it costs, and how long it takes as she said it', async () => {
+  const e = demoEngine(), t = await e.once('task', { id: 'electricity' }); assert.deepEqual(t.facts.map((f) => [f.label, f.value]), [['Amount', '₹1,840'], ['Due', 'Today, 17 December'], ['Takes', '5 min'], ['For', 'November']]);
   await e.run({ do: 'edit', id: 'electricity', set: { minutes: 15 } }); assert.ok((await e.once('task', { id: 'electricity' })).facts.some((f) => f.label === 'Takes' && f.value === '15 min'));
 });
 test('the first day of a life claims no missed night and shows no empty week; both come when there is something to say', async () => {

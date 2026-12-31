@@ -1,8 +1,8 @@
 import type { FileState } from '../files.ts';
 import type { Go, Line, Row, Text } from '../api.ts';
 
-/** A tag in the person's own words. `goal`: it is called like a goal of theirs, and so it links to it. */
-export interface Tag { name: Text; on: boolean; goal?: true }
+/** A tag in the person's own words. `goal`: it is called like a goal or a project of theirs, and so it links to it; `project` says that it is the second. */
+export interface Tag { name: Text; on: boolean; goal?: true; project?: true }
 export interface NoteViews {
   notes: { in: { filter?: string }; out: { filters: { key: string; name: Text }[]; items: { id: string; day: Text; title: Text; text?: Text; mark: Text; own: boolean; go: Go }[] } };
   note: { in: { id: string }; out: { title: Text; text: Text; when: Text;

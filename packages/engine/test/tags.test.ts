@@ -20,6 +20,9 @@ test('a tag that is called like a goal is the link to it, also when the goal com
   const t = await l.e.once('tasks', { filter: 'tag:work' }); assert.deepEqual(t.groups.map((x) => [x.name, x.rows.length]), [['Goa trip', 1]], 'it stays with work, under its goal');
   await l.e.run({ do: 'edit', id: 'goa', set: { name: 'Goa in May' } }); assert.deepEqual(await l.on(), ['Goa in May'], 'a goal that is renamed keeps its links'); await l.tag('book', 'Goa in May', false); assert.deepEqual((await l.e.once('goal', { id: 'goa' })).todo, []);
 });
+test('a project is proposed like a goal, and is said to be a project', async () => {
+  const l = await life(); const me = l.e.ctx().w.me; l.e.change(() => l.e.store.commit(me, [{ id: 'recipes', role: 'project', name: 'Recipes', by: me, via: 'said', state: 'open' }])); assert.deepEqual((await l.task()).tags, [{ name: 'Work', on: true }, { name: 'Recipes', on: false, goal: true, project: true }]);
+});
 test('a task that hung on a goal from the beginning is taken off by the same tap', async () => {
   const l = await life(); l.goal('Goa trip'); await l.e.run({ do: 'edit', id: 'book', set: { parent: 'goa' } }); assert.deepEqual((await l.task()).tags!.filter((t) => t.on), [{ name: 'Goa trip', on: true, goal: true }, { name: 'Work', on: true }]);
   await l.tag('book', 'Goa trip', false); assert.equal(l.e.store.thing('book').parent, undefined); assert.deepEqual((await l.task()).tags!.filter((t) => t.on), [{ name: 'Work', on: true }]);

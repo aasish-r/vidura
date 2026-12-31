@@ -62,7 +62,7 @@ export interface Thing extends Base {
   // doing
   due?: { day: Day; at?: Clock };         // a real deadline from outside. A day you merely picked is a happening
   minutes?: number;
-  guessed?: string[];            // fields Vidura filled in by itself, such as the minutes. A screen does not show a guess as something the person said
+  guessed?: string[];            // fields Vidura filled in by itself, never how long something takes (docs/decisions/234). A screen does not show a guess as something the person said
   needs?: {                      // where it can go
     windows?: Window[]; notBefore?: Wall; after?: Id; energy?: 'deep' | 'light'; place?: Id;
   };
@@ -90,7 +90,7 @@ export interface Thing extends Base {
   locked?: string;               // on a sealed record: the value under its second lock, base64url. No list, search, export or model ever gets it
   // a place
   spot?: Spot;                   // where it is, once the person has said "I am there now". Without it the hour alone counts
-  asked?: number;                // a place: how often they were asked where it is. Twice at most, whatever they answered
+  asked?: number;                // a place: how often they were asked where it is. Twice at most, whatever they answered. A task: 1, they skipped the question how long it takes, and it does not come back
   // knowing and asking
   always?: true;                 // goes with every answer; twenty at most
   question?: { kind: string; ways: Proposal[]; of?: Id; expires?: Wall; guess?: string; right?: boolean; answer?: string;
@@ -181,7 +181,7 @@ export const isWords = (f: string): boolean => WORDS.has(f) || f.endsWith('Words
 /** What the language model may hand the core. It names things; it never does arithmetic or picks a slot. */
 export interface Proposal {
   label: string;
-  add?: { name: string; when?: When; minutes?: number; travel?: number; spend?: number; unit?: Unit; into?: Id;   // unit: the currency of `spend` and `earn`, when it is not rupees
+  add?: { name: string; when?: When; minutes?: number; /** Nobody said how long: so much is kept clear while it is weighed, and it is written nowhere. */ room?: number; travel?: number; spend?: number; unit?: Unit; into?: Id;   // unit: the currency of `spend` and `earn`, when it is not rupees
     from?: Id; windows?: Window[]; allDay?: true; earn?: { n: number; fund: Id; from?: Id } }[];                   // earn: money it would bring, and the fund that is for
   move?: { id: Id; to: When }[];
   drop?: Id[];                   // planned happenings that will not happen

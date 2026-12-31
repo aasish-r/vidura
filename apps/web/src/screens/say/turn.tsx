@@ -13,7 +13,7 @@ import { Futures } from '../../parts/futures.tsx';
 import { LockIcon } from '../../parts/icons.tsx';
 import { LetRing, MakeTask, MayGo, NoRing, Older } from '../../parts/leave.tsx';
 import { To } from '../../parts/link.tsx';
-import { OfferCard, useAsks } from '../../parts/offer.tsx';
+import { OfferCard, offering, useAsks } from '../../parts/offer.tsx';
 import { DayRow, ListRow, NowRow, Rows, SleepBand } from '../../parts/rows.tsx';
 import { Button, Card, FootNote, StillTested, Pair, Said, Undo, useInPlace, useRefused, Voice } from '../../parts/words.tsx';
 import { back, go, place } from '../../router.ts';
@@ -141,6 +141,13 @@ function Medicines({ t, card }: { t: Turn; card: NonNullable<Turn['medicines']> 
   return <>{t.question && t.question.text !== t.line && <div class="gutter-card"><Voice heading={!t.line}>{t.question.text}</Voice></div>}{Here ? <Here turn={t.id} card={card} /> : failed && <div class="gutter-card"><p class="second">{COPY.groups.notHere}</p><Button onClick={() => void decide({ do: 'choose', turn: t.id, key: 'leave' })}>{COPY.there.notNow}</Button></div>}</>;
 }
 
+/** The question how long a task takes comes when there is one, and stays with what was answered. */
+type TakesOf = typeof import('../../parts/takes.tsx')['Takes'];
+function Length({ t }: { t: Turn }) {
+  const [Here, came] = useState<TakesOf>(), wanted = !!t.takes; useEffect(() => { let here = true; if (wanted && !Here) import('../../parts/takes.tsx').then((m) => { if (here) came(() => m.Takes); }, () => { /* it is only a question: the answer above is whole without it */ }); return () => { here = false; }; }, [wanted]);
+  return Here ? <Here q={t.takes} waits={!!offering.value} /> : null;
+}
+
 /** A question back, or a number that was stopped before it went anywhere. */
 function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['question']> }) {
   useAsks(); const lock = useLock(false, !!t.doubt || q.options.some((o) => o.key === 'seal')), refused = useRefused(), choose = (key: string) => async () => { const d = await decide({ do: 'choose', turn: t.id, key }); if (t.state !== 'stopped' && !d.ok && d.line) refused.say(d.line); return d; };
@@ -242,6 +249,7 @@ export function Answer({ t }: { t: Turn }) {
       {t.lists?.map((l) => <section key={l.title} class="gutter moved"><h2 class="label">{l.title}</h2><Rows>{l.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>)}
       {t.change && !t.first && (t.state === 'done' || t.state === 'asking' || t.care?.filed) && t.shows?.view !== 'planned' && t.shows?.view !== 'ahead' && <div class="gutter undo-row"><Undo key={t.change} change={t.change} /></div>}
       {t.fits && !beside && <div class="gutter see-fit"><Button small onClick={() => void decide({ do: 'choose', turn: t.id, key: 'fit' })}>{t.fits}</Button></div>}
+      {t.state === 'done' && !care && !beside && <Length t={t} />}
       {(t.state === 'done' || t.became.length > 0) && !care && t.shows?.view !== 'ahead' && <OfferCard key={t.id} turn={t.id} />}
       {t.testing && <StillTested line={t.testing} />}
       {(t.first?.foot ?? t.foot) && <FootNote>{t.first?.foot ?? t.foot}</FootNote>}

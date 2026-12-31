@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as fc from 'fast-check';
-import { type Ahead, keepAhead, longerDays, lookAhead, type Said, tookBefore, type Wanted } from '../src/look-ahead.ts';
+import { type Ahead, keepAhead, longerDays, lookAhead, type Said, type Wanted } from '../src/look-ahead.ts';
 import { LIMIT_IDS } from '../src/limits.ts';
 import { IST } from '../src/meera.ts';
 import type { Day, Rec, Wall } from '../src/schema.ts';
@@ -37,10 +37,9 @@ test('8. no room at all: the first day that has some', () => is(look(life([11, 1
 test('9. a day off stays empty', () => is(look(life([off('am', 15, '10:00', 180), off('pm', 15, '14:00', 240)], ['review']), [site(14)]), '11 2, 12 4, 14 5, 18 3 | 18 13:00', '', 17));
 test('9b. a day they keep free gets no work', () => { const at = look(life(), [site(14)], { free: [D(12)] }); assert.deepEqual([sums(at), at.fresh[0].pieces.some((p) => p.start.startsWith(D(12)))], ['11 2, 14 5, 15 6, 18 1 | 18 11:00', false]); });
 test('10. it fits on the last day, and the weekend stays empty', () => is(look(life(), [site(20, 18)]), '11 2, 12 4, 14 5, 15 6, 18 3 | 18 13:00 last', '', 17));
-test('11. nobody said how long it takes: nothing is worked out, and what is free is known', () => { const a = look(life(), [site(undefined)]); assert.equal(a.fresh[0].unknown, true); assert.equal(a.recs.length, 0); is(a, '', '', 37); assert.equal(tookBefore(life(), 'Meridian website'), undefined); });
-test('12. a guess comes from what they finished, and one tap corrects it', () => {
-  const s = life([task('asha', 'Website for Asha', 840, { state: 'done', closed: '2026-11-20T17:00' }), task('old', 'Website, a try', 30, { state: 'done', guessed: ['minutes'], closed: '2026-12-20T17:00' })]), g = tookBefore(s, 'Meridian website')!; assert.deepEqual(g, { minutes: 840, name: 'Website for Asha' });
-  is(look(s, [{ ...site(14), guessed: true }]), '11 2, 12 4, 14 5, 15 3 | 15 13:00', '', 23); is(look(s, [site(24)]), '11 2, 12 4, 14 5, 15 6, 18 7 | 18 18:00', '', 13);
+test('11. nobody said how long it takes: nothing is worked out, and what is free is known', () => { const a = look(life(), [site(undefined)]); assert.equal(a.fresh[0].unknown, true); assert.equal(a.recs.length, 0); is(a, '', '', 37); });
+test('12. one of the same kind that took fourteen hours is no guess for this one (234)', () => {
+  const s = life([task('asha', 'Website for Asha', 840, { state: 'done', closed: '2026-11-20T17:00' })]), a = look(s, [site(undefined)]); assert.equal(a.fresh[0].unknown, true); assert.equal(a.recs.length, 0); is(look(s, [site(24)]), '11 2, 12 4, 14 5, 15 6, 18 7 | 18 18:00', '', 13);
 });
 test('13. "Keep the pricing page on Tuesday"', () => is(look(life(), [site(40)], { keep: ['pricing'] }), '11 2, 12 4, 14 5, 15 6, 18 7, 19 6, 20 7, 21 3 | 21 13:00 late 1', '', 0));
 test("14. Rohan's logo, five hours, by Friday", () => is(look(life(), [{ id: 'logo', name: 'Rohan ka logo', minutes: 300, due: D(15) }]), '11 2, 12 3 | 12 17:00', '', 32));
@@ -62,7 +61,7 @@ test('what was said to the picture: the older promise may wait, and Saturday is 
   const wait = look(life(), [site(44)], { waits: ['draft'] }); assert.match(sums(wait), /20 7 \| 20 18:00 last$/); assert.match(moves(wait), /^Ravi's draft > 21 10:00|^Ravi's draft > 21 14:00/); assert.ok(wait.moved[0].late! >= 7, 'its new day stands first');
   is(look(life(), [site(20, 18)], { offers: [D(16)] }), '11 2, 12 4, 14 5, 15 6, 16 3 | 16 12:00', '', 27);
 });
-test('what is in the plan without a length is named and not counted, and a tablet is no part of it', () => { const a = look(life([task('bank', 'Call the bank', undefined, { due: { day: D(14) } }), task('form', 'The form', 30, { due: { day: D(15) }, guessed: ['minutes'] })]), [site(14)]); assert.deepEqual(a.uncounted.sort(), ['Call the bank', 'The form']); is(a, '11 2, 12 4, 14 5, 15 3 | 15 13:00', '', 23); });
+test('what is in the plan without a length is named and not counted, and a tablet is no part of it', () => { const a = look(life([task('bank', 'Call the bank', undefined, { due: { day: D(14) } }), task('form', 'The form', undefined, { due: { day: D(15) } })]), [site(14)]); assert.deepEqual(a.uncounted.sort(), ['Call the bank', 'The form']); is(a, '11 2, 12 4, 14 5, 15 3 | 15 13:00', '', 23); });
 /** Every free quarter of an hour of work, counted one by one: slow, and none of it is the reckoning's own. */
 const quarters = (s: Store, to: Day, out: Set<string>, extra: { start: string; minutes: number }[] = []): number => {
   const taken = new Set<number>(), work = new Set<number>(), mark = (set: Set<number>, start: string, n: number) => { for (let t = instant(start as Wall, IST); t < instant(start as Wall, IST) + n; t += 15) set.add(t); }; for (const h of s.between(D(11), to)) if (h.act === 'do' && h.state === 'planned' && h.when.start) { if (h.thing === 'am' || h.thing === 'pm') mark(work, h.when.start, h.when.minutes!); else if (!out.has(h.id)) mark(taken, h.when.start, h.when.minutes!); } for (const x of extra) mark(taken, x.start, x.minutes);

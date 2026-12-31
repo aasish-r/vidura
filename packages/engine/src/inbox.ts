@@ -36,7 +36,7 @@ export function filed(c: Ctx, f: Fact, bytes?: Uint8Array | null): Id | undefine
       if (!bytes) return; const fits = bytes.length > 0 && bytes.length <= LARGEST;
       // A picture stands with the notes, as one that is handed over there does: nothing else in the app shows a picture by itself.
       if (fits && picture) { const note = `${base.id}:note`; c.s.commit(c.w.me, [{ ...base, id: note, role: 'note', name: title(f.body.name.replace(/\.[^.]+$/, '')) || L.aPicture }, { ...base, role: 'file', name: titled(f.body.name), parent: note, file: { type: f.body.type, size: bytes.length } }]); return base.id; }
-      c.s.commit(c.w.me, [fits ? { ...base, role: 'file', name: titled(f.body.name), file: { type: f.body.type, size: bytes.length } } : { ...base, role: 'note', name: title(f.body.name), text: L.fileSize }]);
+      c.s.commit(c.w.me, [fits ? { ...base, role: 'file', name: titled(f.body.name), file: { type: f.body.type, size: bytes.length } } : { ...base, ...(picture ? { id: `${base.id}:note` } : {}), role: 'note', name: title(f.body.name), text: L.fileSize }]);
       return fits ? base.id : undefined;
     }
     case 'calendar': {

@@ -1,5 +1,5 @@
 // How a record looks as a row, wherever it is listed.
-import { addDays, unanswered, type Day, dayNo, doseName, type Happening, instant, isDose, isMoney, isThing, type Rec, type Rule, isWork, span, type Store, type Thing, wall, wallAt, goesBy, livedOn } from '@vidura/core';
+import { roomOf, addDays, unanswered, type Day, dayNo, doseName, type Happening, instant, isDose, isMoney, isThing, type Rec, type Rule, isWork, type Store, type Thing, wall, wallAt, goesBy, livedOn } from '@vidura/core';
 import type { Go, Row, Strip } from '../api.ts';
 import { weekday, tonight } from '../format.ts';
 import { ofAButton } from '@vidura/assistant/typed';
@@ -77,7 +77,7 @@ export function dayRow(c: Ctx, h: Happening): Row {
   const t = c.s.find(h.thing), row: Row = { id: h.id, name: nameOf(c.s, h), tone: 'plain', ...(goTo(c, h) ? { go: goTo(c, h)! } : {}) };
   // Done on another day than this one was planned for. It is not open here either.
   if (h.state === 'planned' && t?.role === 'task' && t.state === 'done' && h.when.day < c.today) return { ...row, tone: 'done', tick: 'done' };
-  const x = span(h.when, c.w.zone);
+  const x = roomOf(h, c.w.zone);
   if (h.when.start) row.time = { from: c.f.clock(h.when.start) };
   // A meeting is over when it is over. Nobody is asked whether it was done.
   if (inCalendar(h)) { row.tone = 'theirs'; if (h.when.minutes && h.when.start) { row.note = `till ${c.f.clock(end(c, h))}`; row.time!.to = c.f.clock(end(c, h)); } if (unanswered(h)) row.under = oneLine(h.text ?? ''); return row; }
@@ -93,7 +93,7 @@ export function dayRow(c: Ctx, h: Happening): Row {
   if (!h.when.start && t?.due?.day === c.today) { row.right = 'last day'; row.tone = 'attention'; }
   return row;
 }
-const end = (c: Ctx, h: Happening): string => wallAt(span(h.when, c.w.zone)![1], c.w.zone);
+const end = (c: Ctx, h: Happening): string => wallAt(roomOf(h, c.w.zone)![1], c.w.zone);
 
 export function ruleText(c: Ctx, r: Rule): string {
   if (r.until && r.until === r.from) return c.f.day(r.from, { from: c.today });   // one evening's tablet
@@ -111,7 +111,7 @@ export const dueDose = (c: Ctx, t: Thing): Happening | undefined => c.s.between(
 /** The next dose whose hour is still to come. */
 export const nextDose = (c: Ctx, t: Thing): Happening | undefined => c.s.between(c.today, addDays(c.today, 40)).find((h) => h.act === 'do' && h.thing === t.id && h.state === 'planned' && !!h.when.start && h.when.start > c.now);
 /** That one, where somebody may say that they took it already: only in the last four hours before it, also today: a slip in the morning would silence the evening. The one after it is never meant. */
-export const earlyDose = (c: Ctx, t: Thing): Happening | undefined => { const h = nextDose(c, t); return h && (span(h.when, c.w.zone)?.[0] ?? Infinity) <= c.w.now + 240 ? h : undefined; };
+export const earlyDose = (c: Ctx, t: Thing): Happening | undefined => { const h = nextDose(c, t); return h && (roomOf(h, c.w.zone)?.[0] ?? Infinity) <= c.w.now + 240 ? h : undefined; };
 /** Which turn of something that repeats is meant by "Done": the first of today that is still open, or else the next one, which is then done early. For opening it again, the last of today that was done. */
 export const turnNow = (c: Ctx, t: Thing, done: boolean): Happening | undefined => {
   if (isDose(c.s, t)) { const h = dueDose(c, t); return h?.state === (done ? 'planned' : 'done') ? h : undefined; }
@@ -137,7 +137,7 @@ export function taskRow(c: Ctx, t: Thing): Row {
 /** A day as one thin bar from midnight to midnight, with sleep at both ends: asleep, at work, taken, free. */
 export function strip(c: Ctx, day: string): Strip {
   const from = instant(wall(day, '00:00'), c.w.zone), to = instant(wall(addDays(day, 1), '00:00'), c.w.zone), n = to - from, bar = new Uint8Array(n);
-  const paint = (h: Happening, k: number) => { const x = span(h.when, c.w.zone); if (x) for (let i = Math.max(0, x[0] - from); i < Math.min(n, x[1] - from); i++) if (k > bar[i]) bar[i] = k; };
+  const paint = (h: Happening, k: number) => { const x = roomOf(h, c.w.zone); if (x) for (let i = Math.max(0, x[0] - from); i < Math.min(n, x[1] - from); i++) if (k > bar[i]) bar[i] = k; };
   for (const h of c.s.between(addDays(day, -1), addDays(day, 1))) {
     if (h.act !== 'do' || h.state === 'skipped' || unanswered(h)) continue; const t = c.s.find(h.thing);
     if (goesBy(t?.serves, 'sleep') || h.effects.some((e) => goesBy(e.thing, 'sleep'))) paint(h, 3);

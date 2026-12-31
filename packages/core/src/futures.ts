@@ -50,6 +50,8 @@ export interface World { s: Store; now: number; zone: string; me: Id; horizon?: 
 
 const STEP = 5, up = (t: number) => Math.ceil(t / STEP) * STEP, down = (t: number) => Math.floor(t / STEP) * STEP;
 const thingOf = (s: Store, h: Happening): Thing | undefined => s.find(h.thing), nameOf = (s: Store, h: Happening) => thingOf(s, h)?.name ?? h.text ?? '';
+/** What is kept clear for it: from its hour to its end. Nobody said how long it takes? Then an hour for an appointment and half an hour for a thing to do, so that nothing is laid on top of it. That is room and no length: it is written nowhere, and no page says it (docs/decisions/234). A focus that runs and an event of a calendar without an end get none. */
+export const roomOf = (h: Happening, zone: string): [number, number] | undefined => span(h.when.minutes !== undefined || !h.when.start || h.act !== 'do' || h.focus || h.via === 'read' ? h.when : { ...h.when, minutes: !h.thing || h.slot ? 60 : 30 }, zone);
 export const giveOf = (s: Store, h: Happening): NonNullable<Thing['give']> => {
   const t = thingOf(s, h);
   return h.give ?? t?.give ?? (h.via === 'read' ? 'fixed' : t?.role === 'rhythm' ? 'skip' : t?.role === 'task' ? 'move' : 'fixed');
@@ -86,7 +88,7 @@ export function weigh(w0: World, asked: Proposal): Future {
   const today = wallAt(now, zone).slice(0, 10), days = w.horizon ?? 14, last = addDays(today, days), zoff = offset(zone, now);
   const costs: Cost[] = [], does: Happening[] = [], tell: string[] = [], ask = new Set<Id>(); let fits = true, proven = true;
   const all = [...s.between(addDays(today, -1), last).filter((h) => !w.plus?.some((x) => x.id === h.id)), ...(w.plus ?? [])].filter((h) => h.act === 'do' && h.state === 'planned' && !isDose(s, h) && !p.drop?.includes(h.id) && !p.move?.some((m) => m.id === h.id));
-  const timed = all.flatMap((h) => { const x = span(h.when, zoneAt(h.when.day)); return x && x[1] > x[0] && x[1] > now && mine(s, h, w.me) ? [{ h, a: x[0], b: x[1], give: giveOf(s, h) }] : []; });
+  const timed = all.flatMap((h) => { const x = roomOf(h, zoneAt(h.when.day)); return x && x[1] > x[0] && x[1] > now && mine(s, h, w.me) ? [{ h, a: x[0], b: x[1], give: giveOf(s, h) }] : []; });
   const holds = timed.filter((t) => t.give === 'hold'); for (const t of holds) timed.splice(timed.indexOf(t), 1);
   const isSleep = (h: Happening) => goesBy(thingOf(s, h)?.serves, 'sleep');
 
@@ -96,12 +98,12 @@ export function weigh(w0: World, asked: Proposal): Future {
   for (const { x, when: at, id } of newOnes) {
     let when = at;
     if (x?.windows && !when?.start) {                                         // "sometime on Saturday": take its first free place
-      const o = starts({ id: 'new', name: x.name, minutes: x.minutes ?? 60, opens: opens(w, undefined, now, instant(wall(last, '23:59'), zone), { windows: x.windows }) }, timed.map((t) => ({ id: t.h.id, name: '', from: t.a, to: t.b })), STEP);
-      if (o.length) { const q = wallAt(Math.min(...o), zone); when = { day: q.slice(0, 10), start: q, minutes: x.minutes ?? 60 }; }
+      const o = starts({ id: 'new', name: x.name, minutes: x.minutes ?? x.room ?? 60, opens: opens(w, undefined, now, instant(wall(last, '23:59'), zone), { windows: x.windows }) }, timed.map((t) => ({ id: t.h.id, name: '', from: t.a, to: t.b })), STEP);
+      if (o.length) { const q = wallAt(Math.min(...o), zone); when = { day: q.slice(0, 10), start: q, ...(x.minutes ? { minutes: x.minutes } : {}) }; }
     }
     const old = id ? s.get(id) as Happening | undefined ?? all.find((h) => h.id === id) ?? s.between(addDays(today, -1), last).find((h) => h.id === id) : undefined;
     const name = x?.name ?? (old ? nameOf(s, old) : ''), day = when?.day ?? today;
-    if (when?.start) { const [a, b] = span({ ...when, minutes: when.minutes ?? x?.minutes ?? old?.when.minutes ?? 60 }, zone)!; put.push({ a: a - (x?.travel ?? 0), b: b + (x?.travel ?? 0), name }); }
+    if (when?.start) { const [a, b] = span({ ...when, minutes: when.minutes ?? x?.minutes ?? old?.when.minutes ?? x?.room ?? 60 }, zone)!; put.push({ a: a - (x?.travel ?? 0), b: b + (x?.travel ?? 0), name }); }
     else if (x?.allDay) put.push({ a: instant(wall(day, '07:00'), zone), b: instant(wall(day, '22:00'), zone), name });
     if (old) does.push({ ...old, when: { ...old.when, ...when! }, moves: [...(old.moves ?? []), { from: old.when, at: wallAt(now, zone), by: w.me }] });
     else if (x) {

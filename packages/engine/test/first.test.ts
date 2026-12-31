@@ -126,7 +126,7 @@ test('one question at a time: whatever would be offered beside an answer or on t
   assert.equal((await e.once('day', { day: '2026-12-20' })).asks?.length, 1); assert.equal(await day(), undefined); await e.run({ do: 'choose', turn: t.id, key: 'leave' }); assert.equal((await e.once('day', { day: '2026-12-20' })).asks, undefined); assert.equal(await day(), 'place');
 });
 test('on Sunday evening "Plan my week" plans the week that comes', async () => {
-  const plan = async (at: string) => { const { e, to } = person('2026-12-18T10:00'); await e.say('Call the landlord'); await e.say('Buy milk'); to(at); const t = await e.say('Plan my week'); return (await e.once('planned', { change: t.change! })).placed.length && [...e.store.haps()].filter((h) => h.act === 'do' && h.state === 'planned').map((h) => h.when.day).sort(); };
+  const plan = async (at: string) => { const { e, to } = person('2026-12-18T10:00'); await e.say('Call the landlord'); await e.say('Buy milk'); for (const x of [...e.store.things('task')]) await e.run({ do: 'takes', id: x.id, minutes: 30 }); to(at); const t = await e.say('Plan my week'); return (await e.once('planned', { change: t.change! })).placed.length && [...e.store.haps()].filter((h) => h.act === 'do' && h.state === 'planned').map((h) => h.when.day).sort(); };
   for (const d of await plan('2026-12-20T18:00') || []) assert.ok(d >= '2026-12-21' && d <= '2026-12-27', d); assert.equal((await plan('2026-12-20T18:00') || []).length, 2); for (const d of await plan('2026-12-18T10:00') || []) assert.ok(d <= '2026-12-20', d);
 });
 

@@ -4,7 +4,7 @@ import { isThing, type Day, type Happening, type Id, type Thing, type Wall } fro
 import { goesBy, type Store } from './store.ts';
 import { isDose } from './dose.ts';
 import { isWork, taggedAs } from './tags.ts';
-import { giveOf, opens, unanswered, upwards, weigh, without, type Future, type World } from './futures.ts';
+import { giveOf, opens, roomOf, unanswered, upwards, weigh, without, type Future, type World } from './futures.ts';
 import { balance, history } from './lines.ts';
 import { search, why, type Block, type Item } from './plan.ts';
 import { addDays, dayNo, dayOf, instant, nightOf, offset, span, wall, wallAt } from './time.ts';
@@ -29,7 +29,7 @@ export function pageOf(w: World, h: Happening): Day {
   return instant(start, w.zone) <= w.now ? livedOn(w, start) : today(w) >= day ? day : nightOf(start);
 }
 /** Has its hour gone by? What lasts is over at its end. A tablet is a moment: the length it is given only makes room for it on a page. */
-export const isPast = (w: World, h: Happening): boolean => { const x = span(h.when, w.zone); return !!x && x[isDose(w.s, h) ? 0 : 1] <= w.now; };
+export const isPast = (w: World, h: Happening): boolean => { const x = roomOf(h, w.zone); return !!x && x[isDose(w.s, h) ? 0 : 1] <= w.now; };
 /** One day: done above, not marked, planned below, and what has a day but no hour. */
 export function day(w: World, d: Day) {
   const all = w.s.between(d, addDays(d, 1)).filter((h) => pageOf(w, h) === d && h.act === 'do' && h.state !== 'skipped' && onMyDay(w, h));
@@ -61,17 +61,18 @@ export const noDay = (s: Store, me: Id, from: Day): Thing[] => s.things('task').
 /** WhatNow. The gap until the next fixed hour, and what can be done in it at this hour. */
 export function whatNow(w: World) {
   const d = today(w), next = Math.min(...day(w, d).below.filter((h) => giveOf(w.s, h) !== 'hold' && !unanswered(h)).map((h) => span(h.when, w.zone)![0]).filter((t) => t > w.now)), can: Thing[] = [], shut: Thing[] = []; let gap = next - w.now;
-  const open = w.s.things().filter((t) => isTask(t) && t.role === 'task' && t.minutes && !isWork(t) && (t.holder === undefined || t.holder === w.me)).sort((a, b) => (a.due?.day ?? '9').localeCompare(b.due?.day ?? '9') || a.minutes! - b.minutes!);
+  const all = w.s.things().filter((t) => isTask(t) && t.role === 'task' && !isWork(t) && (t.holder === undefined || t.holder === w.me)).sort((a, b) => (a.due?.day ?? '9').localeCompare(b.due?.day ?? '9') || (a.minutes ?? 0) - (b.minutes ?? 0));
+  const open = all.filter((t) => t.minutes);
   for (const t of open) { if (!t.needs?.windows) { if (t.minutes! <= gap && can.length < 2 && t.due) { can.push(t); gap -= t.minutes!; } continue; } const now = opens(w, t, w.now, instant(wall(d, '23:59'), w.zone)).some(([a, b]) => a - w.now < 5 && b - a >= t.minutes!); if (now && can.length < 2 && t.minutes! <= gap) { can.push(t); gap -= t.minutes!; } else if (!now && !w.s.between(d, addDays(d, 60)).some((h) => h.thing === t.id)) shut.push(t); }
-  return { can, shut, left: gap };
+  return { can, shut, left: gap, unknown: all.length - open.length };
 }
 
-/** PlanWeek, "Place them", "plan tomorrow". Places what has no hour around what stands (a task with a day before this stretch has a day, and is left alone); what does not fit comes back as futures. */
-export function planWeek(w: World, a: Day, b: Day): { does: Happening[]; placed: { t: Thing; at: string; why: string[] }[]; out: { t: Thing; ways: Future[] }[] } {
+/** PlanWeek, "Place them", "plan tomorrow". Places what has no hour around what stands (a task with a day before this stretch has a day, and is left alone); what does not fit comes back as futures, and what has no length as `unknown`: how long it takes is asked and never guessed. */
+export function planWeek(w: World, a: Day, b: Day): { does: Happening[]; placed: { t: Thing; at: string; why: string[] }[]; out: { t: Thing; ways: Future[] }[]; unknown: Thing[] } {
   const { s } = w, end = instant(wall(b, '23:59'), w.zone), from = Math.max(w.now, instant(wall(a, '00:00'), w.zone)), z = offset(w.zone, w.now);
   const has = new Map(s.between(a, b).filter((h) => h.act === 'do' && h.state === 'planned' && h.thing && !h.when.start).map((h) => [h.thing!, h]));
-  const want = [...noDay(s, w.me, today(w)), ...[...has.keys()].map((id) => s.find(id)).filter((t): t is Thing => t?.role === 'task')].filter((t) => t.minutes && (has.has(t.id) || !t.needs?.notBefore || instant(t.needs.notBefore, w.zone) <= end));   // what may only begin later is not looked at yet
-  const timed = s.between(addDays(a, -1), b).filter((h) => h.act === 'do' && h.state === 'planned' && !isDose(s, h) && !unanswered(h)).flatMap((h) => { const x = span(h.when, w.zone); return x && x[1] > x[0] ? [{ h, a: x[0], b: x[1] }] : []; });
+  const all = [...noDay(s, w.me, today(w)), ...[...has.keys()].map((id) => s.find(id)).filter((t): t is Thing => t?.role === 'task')].filter((t) => has.has(t.id) || !t.needs?.notBefore || instant(t.needs.notBefore, w.zone) <= end), want = all.filter((t) => t.minutes);   // what may only begin later is not looked at yet
+  const timed = s.between(addDays(a, -1), b).filter((h) => h.act === 'do' && h.state === 'planned' && !isDose(s, h) && !unanswered(h)).flatMap((h) => { const x = roomOf(h, w.zone); return x && x[1] > x[0] ? [{ h, a: x[0], b: x[1] }] : []; });
   const holds = timed.filter((t) => giveOf(s, t.h) === 'hold'), busy: Block[] = timed.filter((t) => !holds.includes(t)).map((t) => ({ id: t.h.id, name: name(s, t.h), from: t.a, to: t.b }));
   const items: Item[] = want.map((t) => { const h = has.get(t.id), o = opens(w, t, from, h ? Math.min(end, instant(wall(h.when.day, '23:59'), w.zone)) : end);
     // Ten minutes at the desk is allowed; anything longer that is not work stays out of work hours.
@@ -90,7 +91,7 @@ export function planWeek(w: World, a: Day, b: Day): { does: Happening[]; placed:
       }
       return top ? [top] : []; };
     let ways: Future[] | undefined; out.push({ t, get ways() { if (!ways) { let later: Future[] = []; for (let i = 0; i < 4 && !later.length; i++) later = best(end + i * 7 * 1440, end + (i + 1) * 7 * 1440); ways = [...best(from, end), ...later]; } return ways; } }); }   // weighed only when somebody looks
-  return { does, placed: placed.sort((x, y) => (x.at < y.at ? -1 : 1)), out };
+  return { does, placed: placed.sort((x, y) => (x.at < y.at ? -1 : 1)), out, unknown: all.filter((t) => !t.minutes) };
 }
 
 /** Goal: what serves it, and what went into it. No one links these by hand twice: they are effects with kind 'serves'. Money is in the currency they live in; what was paid in others stands beside it, in its own. */

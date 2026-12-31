@@ -304,8 +304,3 @@
 .took-ways { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .took-ways .button { padding-inline: 6px; }
 [data-text='large'] .took-ways { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-/* What has gone into a project beside what is likely left, as far as they are long (#144). */
-.hours-left { display: grid; gap: 12px; margin-bottom: 16px; }
-.hours-left div { display: flex; flex-wrap: wrap; gap: 4px; }
-.hours-left span { display: grid; place-items: center; flex: 1 0 0; min-width: max-content; min-height: 40px; padding: 4px 10px; border: 1px solid var(--field); border-radius: 8px; font: var(--type-second); font-weight: 600; }
-.hours-left span:first-child { border-color: var(--plan); background: var(--plan); color: var(--on-attention-fill); }

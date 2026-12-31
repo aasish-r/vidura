@@ -33,13 +33,14 @@ test('what is written on Notes is a note, and it can be changed and forgotten', 
   await expect(page.getByRole('link', { name: 'Amma\'s rasam', exact: false })).toHaveCount(0);
 });
 
-test('a note is hung on something else by its tag', async ({ page }) => {
+// Until 31 December the plus opened a list of goals and nothing else. Now it is a field for any word, with the goals below it.
+test('a goal is one of the tags of a note, taken off and put on again', async ({ page }) => {
   await page.goto('/?demo#/note/places');
   await expect(page.locator('.link-card')).toContainText('Goa trip');
   await page.getByRole('button', { name: 'Goa trip', pressed: true }).click();
   await expect(page.locator('.link-card')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Hang it on something else' }).click();
-  await page.getByRole('button', { name: 'Goa trip', pressed: false }).click();
+  await page.getByRole('button', { name: 'Add a tag' }).click();
+  await page.getByRole('button', { name: 'Goa trip goal', pressed: false }).click();
   await expect(page.locator('.link-card')).toContainText('Goa trip');
 });
 

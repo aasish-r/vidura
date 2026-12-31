@@ -148,11 +148,11 @@ test('whether to forget one note is not asked about the next note', async ({ pag
   await expect(inside(page, '.forget')).toHaveCount(0);
 });
 
-test('the list of what a note can hang on closes with its note', async ({ page }) => {
+test('the field for a new tag closes with its note', async ({ page }) => {
   await open(page, '#/note/rasam');
   await goes(page, '#/note/places');
   await inside(page, '.tags .add').click();
-  await expect(inside(page, '.tags .add')).toHaveCount(0);                  // the whole list is open
+  await expect(inside(page, '.tags .add')).toHaveCount(0);                  // the field is open in its place
   await goes(page, '#/note/rasam');
   await expect(page.getByRole('heading', { name: 'Amma\'s rasam' })).toBeVisible();
   await expect(inside(page, '.tags .add')).toHaveCount(1);
@@ -550,7 +550,7 @@ test('in the week what is there every day steps back, and what belongs to one da
 test('on a laptop how a day closed is told once, beside the day that stands at the left', async ({ page, look }) => {
   test.skip(look !== 'laptop' && look !== 'light');
   await page.goto('/?demo=2026-12-18T07:10#/night/2026-12-17'); await expect(page.getByRole('heading', { name: 'Thursday, closed' })).toBeVisible(); await filled(page);
-  await expect(page.getByText('Friday 18 December', { exact: true })).toHaveCount(1); await expect(page.getByText('Last night · not seen')).toHaveCount(1);
+  await expect(page.getByText('Friday 18 December', { exact: true })).toHaveCount(1); await expect(page.getByText('Sleep last night · no data')).toHaveCount(1);
   await expect(page.locator('main h1')).toHaveCount(1);
 });
 

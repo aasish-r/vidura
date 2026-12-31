@@ -19,12 +19,13 @@ import { upper } from './format.ts';
 import { L } from './lines.ts';
 import { billName, givesWay } from './pays.ts';
 import { packOf } from './place.ts';
+import { planDays } from './takes.ts';
 import type { Ctx } from './views/types.ts';
 
 
 type Next = Rec | { id: Id; gone: true };
 /** `now` and `rest`: a correction reached the one, and not the others that were said in the same sentence. */
-export interface Filed { recs: Next[]; forget: Id[]; placed?: number; left?: number; cannot?: number[]; now?: string; rest?: string[]; /** A correction said what stands there already. */ same?: true; /** The bank had told of this payment before: the sum that it has, and no second entry. */ told?: { n: number; unit: string }; /** What is open between them after somebody paid back. */ settled?: { who: string; left: number; unit: string; mine?: true } }
+export interface Filed { recs: Next[]; forget: Id[]; placed?: number; left?: number; unknown?: number; cannot?: number[]; now?: string; rest?: string[]; /** A correction said what stands there already. */ same?: true; /** The bank had told of this payment before: the sum that it has, and no second entry. */ told?: { n: number; unit: string }; /** What is open between them after somebody paid back. */ settled?: { who: string; left: number; unit: string; mine?: true } }
 
 /** A cycle to follow, by its bare name: not a bicycle ride, not a notice period. */
 const CYCLE = /^(?:(?:my|mera|meri|menstrual|monthly)\s+)*(?:cycles?|periods?)$/i;
@@ -38,7 +39,6 @@ const SPOKEN: [RegExp, string][] = [
   [/\b(films?|movies?|cinema|concert|party|drinks|picnic|play|match tickets?)\b/i, 'outings'], [/\b(clothes|kapde|shoes|shirt|jeans|dress|kurta|saree|headphones|furniture|books?)\b/i, 'shopping'], [/\b(doctor|medicines?|dawai?|pharmacy|chemist|dentist|hospital|tests?|physio)\b/i, 'health'], [/\binsurance|premium\b/i, 'insurance'],
 ];
 const BACK = /\b(back|return(ed)?|owed?|repa(id|y)|settle[d]?|wapas|lauta\w*|udhaar|loan)\b/i;
-const GUESSED_MINUTES = 30;
 /** Words beside a medicine's name that are no part of it, and the hours by which one of its doses is meant. No native speaker has read them. */
 const NO_NAME = /^(?:the|my|one|s|am|pm|baje|uhr|w[ao]l[aie]|meri|वाली|वाला|बजे|tablets?|pills?|capsules?|medicines?|goli|dawa|dawai)$/u, AN_HOUR = /(?<![\p{L}\p{M}])(?:morning|noon|afternoon|evening|night|subah|dopahar|sh?aa?m|raat|सुबह|दोपहर|शाम|रात|mañana|tarde|noche|manhã|noite|matin|midi|soir|nuit|morgen|mittag|abend|nacht|mattina|pomeriggio|sera|notte)(?![\p{L}\p{M}])|\d ?(?:am|pm|baje|बजे|uhr)|\d:\d\d/iu;
 
@@ -66,7 +66,7 @@ class Filing {
   private readonly c: Ctx; private readonly d: Draft; private readonly from: Id; private readonly here?: Go;
   /** The hours that another deed of this sentence puts a new one in the place of. */
   goes = new Set<Id>();
-  private gone: Next[] = []; private forget: Id[] = []; private placed?: number; private left?: number;
+  private gone: Next[] = []; private forget: Id[] = []; private placed?: number; private left?: number; private unknown?: number;
   private readonly own: (kind: string) => Id; private told?: Filed['told']; private settled?: Filed['settled']; private readonly bank?: typeof explain;
   constructor(c: Ctx, d: Draft, from: Id, here?: Go, bank?: typeof explain) { this.bank = bank; this.own = idsFrom(c, from); this.c = { ...c, id: () => this.own('more') }; this.d = d; this.from = from; this.here = here; }
   /** The medicine a deed is about, as it is called on record before the deed. */
@@ -145,7 +145,7 @@ class Filing {
     if (x.do === 'correct' && x.who) { const who = x.who.self ? this.c.w.me : this.person(x.who); return !!who && recs.some((r) => r.about === who); }
     return true;
   }
-  out(): Filed { return { recs: [...this.d.records(), ...this.gone], forget: this.forget, ...(this.placed !== undefined ? { placed: this.placed, left: this.left ?? 0 } : {}), ...(this.rest.length ? { now: this.now ?? '', rest: this.rest } : {}), ...(this.same ? { same: true as const } : {}), ...(this.told ? { told: this.told } : {}), ...(this.settled ? { settled: this.settled } : {}) }; }
+  out(): Filed { return { recs: [...this.d.records(), ...this.gone], forget: this.forget, ...(this.placed !== undefined ? { placed: this.placed, left: this.left ?? 0, ...(this.unknown ? { unknown: this.unknown } : {}) } : {}), ...(this.rest.length ? { now: this.now ?? '', rest: this.rest } : {}), ...(this.same ? { same: true as const } : {}), ...(this.told ? { told: this.told } : {}), ...(this.settled ? { settled: this.settled } : {}) }; }
   private rest: string[] = []; private now: string | undefined;
 
   /** Every new record names the sentence it came from. One that was there already gains it as one more witness. */
@@ -220,7 +220,7 @@ class Filing {
   }
   private rule(x: Deed): Rule {
     // An hour that has passed today begins tomorrow: nobody missed what they had not asked for yet.
-    const w = x.when, late = !w.day && !!w.at && wall(this.c.today, w.at) <= this.c.now, next = addDays(this.c.today, 1), from = w.day ?? (late ? wall(next, w.at!) <= this.c.now ? addDays(next, 1) : next : this.c.today), minutes = this.minutes(w) ?? (w.at ? 60 : undefined), at = { ...(w.at ? { at: w.at } : {}), ...(minutes ? { minutes } : {}) };   // a last day that was said is kept: "until 31 March" is not for ever
+    const w = x.when, late = !w.day && !!w.at && wall(this.c.today, w.at) <= this.c.now, next = addDays(this.c.today, 1), from = w.day ?? (late ? wall(next, w.at!) <= this.c.now ? addDays(next, 1) : next : this.c.today), minutes = this.minutes(w), at = { ...(w.at ? { at: w.at } : {}), ...(minutes ? { minutes } : {}) };   // a last day that was said is kept: "until 31 March" is not for ever
     return { ...ruleOf(x, from), ...at };
   }
   /** When it was, on a day as lived: "at ten past midnight", said at 00:18, is ten minutes ago and not a day. */
@@ -240,8 +240,8 @@ class Filing {
     const w = x.when, who = this.person(x.who), base = { ...this.under(x.what), ...(who ? { about: who } : {}) };
     const does = x.money ? { does: this.legs(x, x.money.minor, x.money.currency) } : {};
     if (x.repeat) { this.again(this.thing('rhythm', upper(x.what), { ...base, ...does, ...(x.note ? { text: x.note } : {}), ...ahead(x), give: 'move', rule: this.rule(x) }), x); return; }
-    const minutes = this.minutes(w) ?? x.work?.n, t = this.thing('task', upper(x.what), { ...base, ...does, ...this.limits(w), state: 'open', minutes: minutes ?? GUESSED_MINUTES, ...(minutes && !x.byPlace?.guessed ? {} : { guessed: [...(minutes ? [] : ['minutes']), ...(x.byPlace?.guessed ? ['at'] : [])] }) }); this.put(t);
-    if (w.day) this.put(this.hap({ id: `plan:${t.id}`, thing: t.id, state: 'planned', ...ahead(x), when: { day: w.day, ...(w.at ? { start: wall(w.day, w.at), minutes: t.minutes } : {}) }, ...this.byPlace(x) }));
+    const minutes = this.minutes(w) ?? x.work?.n, t = this.thing('task', upper(x.what), { ...base, ...does, ...this.limits(w), state: 'open', ...(minutes ? { minutes } : {}), ...(x.byPlace?.guessed ? { guessed: ['at'] } : {}) }); this.put(t);   // no length was said: none is written, and it is asked (takes.ts)
+    if (w.day) this.put(this.hap({ id: `plan:${t.id}`, thing: t.id, state: 'planned', ...ahead(x), when: { day: w.day, ...(w.at ? { start: wall(w.day, w.at), ...(minutes ? { minutes } : {}) } : {}) }, ...this.byPlace(x) }));
   }
   /** The place that may bring it forward. It is made once and found again. Only the phone it was said on rings it; said on a page, any phone does. */
   private byPlace(x: Deed): Partial<Happening> {
@@ -323,12 +323,12 @@ class Filing {
     this.put(this.hap({ text: line.name, state: 'done', effects: [{ thing: line.id, kind: 'reads', n: 1, unit: 'dose' }], when: { day, ...(w.at ? { start: this.at(day, w.at) } : day === c.today ? { start: c.now } : {}) } })); return true;
   }
   private event(x: Deed): void {
-    const w = x.when, who = this.person(x.who), about = who ? { about: who } : {}, name = upper(x.what), day = w.day ?? this.c.today, minutes = this.minutes(w) ?? 60;
+    const w = x.when, who = this.person(x.who), about = who ? { about: who } : {}, name = upper(x.what), day = w.day ?? this.c.today, minutes = this.minutes(w);
     if (x.repeat) { this.again(this.thing('rhythm', name, { ...about, ...(x.note ? { text: x.note } : {}), ...ahead(x), give: 'fixed', rule: this.rule(x) }), x); return; }
     const effects = x.money ? this.legs(x, x.money.minor, x.money.currency) : [];
     // Several days are one record a day, so that each can be moved or taken off by itself. They are still one change.
     const n = w.untilDay && w.untilDay > day ? Math.min(60, dayNo(w.untilDay) - dayNo(day)) : 0;
-    for (let i = 0; i <= n; i++) { const d = addDays(day, i), start = w.at && !i ? wall(d, w.at) : undefined, over = start ? start.localeCompare(this.c.now) < 0 : d < this.c.today; this.put(this.hap({ text: name, give: 'fixed', ...about, ...(i ? {} : ahead(x)), state: over ? 'done' : 'planned', effects: i ? [] : effects, when: { day: d, ...(start ? { start, minutes } : {}) } })); }
+    for (let i = 0; i <= n; i++) { const d = addDays(day, i), start = w.at && !i ? wall(d, w.at) : undefined, over = start ? start.localeCompare(this.c.now) < 0 : d < this.c.today; this.put(this.hap({ text: name, give: 'fixed', ...about, ...(i ? {} : ahead(x)), state: over ? 'done' : 'planned', effects: i ? [] : effects, when: { day: d, ...(start ? { start, ...(minutes ? { minutes } : {}) } : {}) } })); }
   }
   /** The occurrence of a repeating thing that is meant: on that day, or the nearest one to today. */
   private turnOf(t: Thing, day: Day | undefined, back: number): Happening | undefined {
@@ -395,11 +395,8 @@ class Filing {
     const plan = this.planOf(t.id), off = new Set([...alone, ...(plan ? [plan.id] : []), ...piecesOf(c, t).filter((o) => o.state === 'planned').map((o) => o.id)]); this.change([{ ...t, state: 'dropped', closed: c.now }, ...[...off].map((id) => ({ id, gone: true as const }))]);
   }
   private plan(x: Deed): void {
-    const { c } = this, w = x.when, day = w.day ?? c.today, sunday = (d: Day) => addDays(d, 6 - ((dow(d) + 6) % 7));
-    // A week asked for on its last evening means the days that come, and not the two hours that are left.
-    const last = dow(c.today) === 0 && (!w.week || w.week <= c.today), week = last ? addDays(c.today, c.now.slice(11) >= '17:00' ? 1 : 0) : w.week ?? c.today;
-    const a = x.do === 'plan_day' ? day : week < c.today ? c.today : week, b = x.do === 'plan_day' ? day : last ? addDays(c.today, 7) : w.week ? addDays(w.week, 6) : sunday(c.today);
-    const p = planWeek(c.w, a, b < a ? a : b); this.change(p.does); this.placed = p.does.length; this.left = p.out.length;
+    const { c } = this, [a, b] = planDays(c, x);
+    const p = planWeek(c.w, a, b); this.change(p.does); this.placed = p.does.length; this.left = p.out.length; this.unknown = p.unknown.length;
   }
 
   // ---- money

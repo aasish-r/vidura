@@ -38,7 +38,7 @@ export function untaken(c: Ctx, l: Look): Untaken[] {
   const out: Untaken[] = [], seen = new Set<Id>(); for (const t of l.told ?? []) {
     const x = replyAt(c, t); if (!x) continue; const made = madeAt(c, t);
     if (!made.length && (x.r?.state === 'kept' || x.r?.state === 'asking') && !x.r.change) { const w = (x.h.text ?? '').trim().replace(/[.!\s]+$/, ''), later = l.told!.slice(l.told!.indexOf(t) + 1).flatMap((y) => madeAt(c, y)); if (w && !CHAT.test(w) && !later.some((r) => alike(titleOf(c, r), w))) out.push({ text: w.length > 60 ? `${w.slice(0, 57).replace(/\s+\S*$/, '')} …` : w, words: true, turn: t }); continue; }
-    for (const r of made) { if (seen.has(r.id)) continue; seen.add(r.id); if (isThing(r)) { if (!r.minutes || r.guessed?.includes('minutes')) out.push({ text: r.name, id: r.id }); } else if (!r.when.start && !(c.s.find(r.thing)?.minutes && (c.s.find(r.thing) as Thing).due)) out.push({ text: r.text ?? c.s.find(r.thing)?.name ?? '' }); }
+    for (const r of made) { if (seen.has(r.id)) continue; seen.add(r.id); if (isThing(r)) { if (!r.minutes) out.push({ text: r.name, id: r.id }); } else if (!r.when.start && !(c.s.find(r.thing)?.minutes && (c.s.find(r.thing) as Thing).due)) out.push({ text: r.text ?? c.s.find(r.thing)?.name ?? '' }); }
   }
   return [...new Map(out.filter((x) => x.text).map((x) => [x.text.toLowerCase(), x] as const)).values()];
 }

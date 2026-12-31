@@ -80,6 +80,7 @@ const BREAKS = [
   ['a box may unpack without end', 'Look.kt', 'if (out.size() > most) return null', ''],
   ['a list as long as somebody says is made', 'Look.kt', '4 -> { if (n > left) throw Bad(); ', '4 -> { '],
   ['a locked fact opens under another name', 'Envelope.kt', '; updateAAD(name.toByteArray())', ''],
+  ['a picture that can carry a script is taken from another app', 'Opening.kt', 'it in PICTURES }', 'it?.startsWith("image/") == true }'],
 ];
 // --lines: only whether each line to break is still there. No file is changed and nothing is built (npm run lines).
 if (process.argv[2] === '--lines') {

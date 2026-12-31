@@ -63,7 +63,7 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
       ...(h && !(h.when.day === due && !h.when.start) ? [{ label: 'Planned', value: h.when.start ? `${upper(spoken(c.f, h.when.day, c.today, h.when.start))}, ${c.f.clock(h.when.start)}` : upper(spoken(c.f, h.when.day, c.today)) }] : []),
       ...(done && t.rule ? [{ label: 'Done', value: 'Today' }] : []),                       // before what it repeats by, because "You said it yesterday" under the card is about that
       ...(t.give === 'hold' && t.rule?.at ? [{ label: L.limits.hoursOf, value: `${t.rule.on?.length ? [...t.rule.on].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => weekday(addDays('2026-12-27', d)).slice(0, 3)).join(', ') : ruleText(c, t.rule)}, ${c.f.clock(`${c.today}T${t.rule.at}`)} to ${c.f.clock(endClock(t.rule.at, t.rule.minutes ?? 0))}` }] : t.rule ? [{ label: t.state === 'dropped' ? 'Repeated' : 'Repeats', value: `${upper(ruleText(c, t.rule))}${t.rule.at ? `, ${c.f.clock(`${c.today}T${t.rule.at}`)}` : ''}` }] : []),
-      ...(t.minutes && !t.guessed?.includes('minutes') ? [{ label: 'Takes', value: planned(c, t.minutes), field: 'minutes', raw: t.minutes }] : []),
+      ...(t.minutes ? [{ label: 'Takes', value: planned(c, t.minutes), field: 'minutes', raw: t.minutes }] : []),
       ...(paid ? [{ label: 'Spent', value: paid.sum }] : []),
       ...(t.text ? [/^for /i.test(t.text) ? { label: 'For', value: upper(t.text.slice(4)), field: 'text', raw: t.text } : { label: 'About', value: t.text, field: 'text', raw: t.text }] : []),
       ...(parent ? [{ label: 'Part of', value: parent.name, field: 'parent', raw: parent.id }] : []),

@@ -30,7 +30,6 @@ fieldset.forget { padding: 0; }
 .chip { min-height: 44px; min-width: 44px; padding: 6px 14px; border-radius: 22px; border: 1px solid var(--edge-button); background: transparent; font: var(--type-second); }
 .chip[aria-pressed='true'] { background: var(--surface); border-color: var(--field); }
 .new-tag { display: grid; gap: 12px; flex: 1 0 100%; }
-.new-tag:focus-visible { outline: none; }
 .tag-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
 .could-tag { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip.add { display: grid; place-items: center; padding: 0; border-style: dashed; color: var(--ink-2); }

@@ -1,5 +1,5 @@
 import { couldBeTask } from '@vidura/assistant/could-be';
-import { addDays, unanswered, type Day, day as dayOf, dayNo, doseName, dow, giveOf, type Happening, isDose, isNight, noDay, span, wallAt, goesBy, livedOn, pageOf } from '@vidura/core';
+import { roomOf, addDays, unanswered, type Day, day as dayOf, dayNo, doseName, dow, giveOf, type Happening, isDose, isNight, noDay, wallAt, goesBy, livedOn, pageOf } from '@vidura/core';
 import type { Row } from '../api.ts';
 import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';
@@ -18,7 +18,7 @@ const EN = { address: '', lang: 'en' as const };
 /** Measured in passing (the phone during deep work, an evening of screens). It has a line of its own and is not a row of the day. */
 export const inPassing = (c: Ctx, h: Happening) => h.effects.some((e) => goesBy(e.thing, 'screen') || c.s.find(e.thing)?.serves);
 export const isSleep = (h: Happening) => h.effects.some((e) => goesBy(e.thing, 'sleep'));
-const minutesPast = (c: Ctx, h: Happening) => span(h.when, c.w.zone)![1];
+const minutesPast = (c: Ctx, h: Happening) => roomOf(h, c.w.zone)![1];
 
 /** Time asleep. From lights out to getting up is longer, when a watch has seen the times awake. */
 export const asleepFor = (h: Happening): number => h.effects.find((e) => goesBy(e.thing, 'sleep'))?.n ?? h.when.minutes ?? 0;
@@ -46,7 +46,7 @@ export function sleepAfter(c: Ctx, d: Day): DayViews['day']['out']['sleepAfter']
 
 /** Something of one's own today that an event of the calendar overlaps, and neither is over (#140). The first one: the page has room for one line. What gives way by itself, such as dinner, is not named. */
 function runsInto(c: Ctx): { mine: Happening; line: string } | undefined {
-  const all = c.s.between(c.today, c.today).filter((h) => h.act === 'do' && !h.focus && h.state === 'planned' && h.when.start && h.when.minutes && span(h.when, c.w.zone)![1] > c.w.now), at = (h: Happening) => span(h.when, c.w.zone)!;
+  const all = c.s.between(c.today, c.today).filter((h) => h.act === 'do' && !h.focus && h.state === 'planned' && h.when.start && roomOf(h, c.w.zone)![1] > c.w.now), at = (h: Happening) => roomOf(h, c.w.zone)!;
   const own = all.filter((h) => { const t = c.s.find(h.thing), give = giveOf(c.s, h); return !inCalendar(h) && !isNight(c.s, h) && !t?.serves && give !== 'hold' && give !== 'squeeze' && (!t || t.role === 'task' || ends(t)); });
   for (const mine of own) for (const h of all.filter((x) => inCalendar(x) && !unanswered(x))) { const [a, b] = at(mine), [x, y] = at(h); if (x >= b || a >= y) continue;
     const name = nameOf(c.s, h).trim(); return { mine, line: L.runsInto(inSentence(nameOf(c.s, mine)), name.length > 48 ? `${name.slice(0, 47).trimEnd()}…` : name, c.f.clock((a < x ? h : mine).when.start!), Math.sign(a - x)) }; }
@@ -55,12 +55,12 @@ function runsInto(c: Ctx): { mine: Happening; line: string } | undefined {
 /** What is left of today, in one sentence. A short night is named without an address, as health always is. */
 function line(c: Ctx, parts: ReturnType<typeof dayOf>, night: Happening | undefined): string | undefined {
   const a = to(c.address), at = (h: Happening) => c.f.clock(h.when.start!), role = (h: Happening) => c.s.find(h.thing)?.role;
-  const ahead = parts.below.filter((h) => !unanswered(h) && span(h.when, c.w.zone)![0] > c.w.now), tasks = ahead.filter((h) => role(h) === 'task'), big = tasks.filter((h) => (h.when.minutes ?? 0) >= 45);
+  const ahead = parts.below.filter((h) => !unanswered(h) && roomOf(h, c.w.zone)![0] > c.w.now), tasks = ahead.filter((h) => role(h) === 'task'), big = tasks.filter((h) => (h.when.minutes ?? 0) >= 45);
   if (night && isShort(c, night) && c.f.clock(wallAt(c.w.now, c.w.zone)) < '12:00') return L.shortNight(c.f.minutes(asleepFor(night)));
   const moved = ahead.map((h) => ({ h, times: new Set((h.moves ?? []).map((m) => m.from.day).filter((d) => d !== h.when.day)).size })).find((x) => x.times && role(x.h) === 'task');
   if (moved) return L.movedHere(nameOf(c.s, moved.h), at(moved.h), moved.times, a);
   // An evening with a concert in it is not free, whoever wrote the concert down.
-  const evening = parts.below.some((h) => !role(h) && span(h.when, c.w.zone)![0] > c.w.now && wallAt(span(h.when, c.w.zone)![1], c.w.zone) > `${c.today}T17:00`);
+  const evening = parts.below.some((h) => !role(h) && roomOf(h, c.w.zone)![0] > c.w.now && wallAt(roomOf(h, c.w.zone)![1], c.w.zone) > `${c.today}T17:00`);
   if (big.length === 1 && !evening) return L.freeAfterOne(inSentence(nameOf(c.s, big[0]), 'one'), a);
   if (big.length > 1 && !evening) return L.freeAfterSome(big.length, a);
   const out = ahead.filter((h) => !role(h));

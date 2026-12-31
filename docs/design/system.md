@@ -161,7 +161,7 @@ Every component has the states below unless its row says otherwise. *Loading* al
 
 | Component | Parts and sizes | States |
 | --- | --- | --- |
-| **SleepBand** | 40 high, radius 12, `sleep`. "Slept 7h 20m" and "Up 06:30" | Not known: "Last night · not seen". Ahead: "Lights out 23:15", "7h 30m to 06:45". Short night: in words here, and `attentionFill` in the timetable |
+| **SleepBand** | 40 high, radius 12, `sleep`. "Slept 7h 20m" and "Up 06:30" | Not known, for whoever follows their sleep: "Sleep last night · no data". Ahead: "Lights out 23:15", "7h 30m to 06:45". Short night: in words here, and `attentionFill` in the timetable |
 | **DayRow** | 44 least. Time 44 wide, tabular. Name. Detail at the right. A tick when done | Done: `ink2`. Matters most: name in 600, one a day. No hour: "today" in the time place. Moved: "was 19:30". New: "new" in `plan`. Heard offline: "as heard". Someone else's: their letter. Not marked: `attention` |
 | **NowRow** | 30 high. Time, a 2 px `plan` line, "now" | The page opens with this a third of the way down. Moves once a minute without animation |
 | **WeekStrip** | 10 high, radius 5: sleep, own things, work, free. Two names under it | Nothing placed: sleep and free only. Runs from waking to waking, not midnight to midnight |

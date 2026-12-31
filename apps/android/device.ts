@@ -278,7 +278,12 @@ await check('The phone noted when it rang and that it was answered, and no word 
 });
 await check('A reminder opens the app when it is pressed', async () => {
   if (locked()) await unlock(); await connect(); const at = now() - 1000; await setAgenda([{ ...ring('open', at, 'open'), go: '{"to":"tasks"}' }]); must(ringing().some((x) => x.key === 'open'), 'it did not ring'); sh('input keyevent 3'); sh('cmd statusbar expand-notifications'); await wait(1200); await picture('04-shade');
-  if (byHand) await please('Press the Vidura notification itself.'); else await press('Vitamin D, one tablet');
+  if (byHand) await please('Press the Vidura notification itself.'); else try { await press('Vitamin D, one tablet'); } catch (e) {
+    // It rang a moment ago. Is it gone, or does Android have it and not show it?
+    const x = ringing().find((y) => y.key === 'open'); line(`note  the notice ${x ? `is there: ${x.whole.match(/(channel=\S+|importance=\S+|mHidden=\S+|mSuspended=\S+|flags=\S+|mAdjustments=.*|bundle\S*|mSensitiveContent=\S+)/gi)?.slice(0, 12).join(' ').slice(0, 500)}` : 'is gone'}`);
+    for (const l of trySh("logcat -d -v time | grep -iE 'notification|NotifCollection|ShadeListBuilder|NotificationService' | grep -iE 'vidura|minimal|bundle|assist|suppress|cancel' | tail -25").split('\n')) line(`note  ${l.slice(0, 260)}`);
+    throw e;
+  }
   await until('the app', 10, () => sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0].includes(APP)); trySh('cmd statusbar collapse'); await setAgenda([], ['open']); return undefined;
 });
 /** The person's own day, with the reader in the cloud switched off: what is said here is read on the phone. */

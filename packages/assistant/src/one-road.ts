@@ -26,6 +26,8 @@ const MONEY = new Set<Done['do']>(['spend', 'receive', 'lend', 'borrow']), ASKS 
 const mustNot = (warn: string[], v: Voice): string => say('mustNot', { facts: warn.map((w) => `“${w}”`).join(', ') }, v);
 /** What the model may write in `who` or `whose` for the person who speaks. */
 const SELF = new Set(['me', 'i', 'my', 'mine', 'myself', 'self']);
+/** Which part of life a wish for help is about, by the one word that the AI gives for it. Any other gets the general examples. */
+const ABOUT_LIFE: Record<string, Answer['about']> = { health: 'body', body: 'body', sleep: 'body', weight: 'body', fitness: 'body', exercise: 'body', money: 'money', spending: 'money', budget: 'money', debts: 'money' };
 interface Made { deeds: Deed[]; cards: MedicineAct[]; queries: Query[]; medicine: string[]; /** The medicines on the card, by name, and for whom each is. */ pills: { name: string; who: string; /** They are on record. Of somebody who is not, nothing was told, and what one must not have oneself is not said of them. */ known: boolean }[]; /** It is weighed whether to take, stop or change a medicine. */ pill?: true; lines: string[]; lost: boolean; doubt: boolean; /** What came or is owed beside a payment, and the model did not say whether it is a part of it. It is asked, and the rest is filed meanwhile. */ open: { part: Deed; own: Deed; bill: Deed }[] }
 
 const rhythm = (a: Done): Pick<Deed, 'repeat' | 'days' | 'anyDay'> => {
@@ -228,8 +230,9 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
     return choice.length ? (await import('./answered.ts')).answerIt(choice[0], keep, h, new Mask(h.me), v, a, false, /* an investment is not picked, and what it would cost is shown all the same */ got.acts.some((x) => x.do === 'cannot' && x.kind === 'invest') ? say('invest', {}, quiet) : undefined) : told(a, await (await import('./road-answers.ts')).answersTo(m.queries, answers ? `${keep} (${answers.with})` : keep, m.medicine, on.on.medicines, h, v, a)); }
   if (has('plan_now')) return { ...a, state: 'done', opens: 'whatNow' };
   // Beside a remark ("I have been tired. I want to keep an eye on my health.") the wish is answered as well, and not only kept.
-  if (has('help') && !got.hard && got.acts.some((x) => x.do === 'words') && got.acts.every((x) => x.do === 'help' || x.do === 'words')) return { ...a, state: 'done', line: [a.line, say('couldSay', {}, quiet)].filter(Boolean).join(' '), opens: 'could' };
-  if (has('help') && !a.line) return { ...a, state: 'done', line: say('couldSay', {}, quiet), opens: 'could' };
+  const helps = has('help'), about = ABOUT_LIFE[helps?.what?.trim().toLowerCase() ?? ''], topic = about ? { about } : {}; if (helps && !got.hard && got.acts.length > 1 && got.acts.every((x) => /^(?:help|words|log|note|remember)$/.test(x.do))) return { ...a, state: 'done', line: [a.line, say('couldSay', {}, quiet)].filter(Boolean).join(' '), opens: 'could', ...topic };
+  if (helps?.what === 'privacy' && !a.line) return { ...a, state: 'done', line: say('whoSees', {}, quiet), opens: 'leaves' };
+  if (has('help') && !a.line) return { ...a, state: 'done', line: say('couldSay', {}, quiet), opens: 'could', ...topic };
   return a.line ? a : { ...a, line: say('kept', {}, quiet) };
 }
 /** Something was done and something was asked in one sentence: both are said, or nobody sees which dose was marked. */

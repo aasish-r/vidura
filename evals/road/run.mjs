@@ -6,12 +6,13 @@
 //   tablets  evals/round: what would be on the card, which hours for whom, and that nothing is marked as taken that was not
 //   reading  the reading set of evals/assistant, English
 //   more     what no older set asks: into a fund, what somebody must not have, steps of a medicine, another language. `before`: what was said just before, in the words of told() in packages/engine/src/on-road.ts. --only s13,s14: these sentences alone
+//   tries    what was built and only tried with a stand-in, played through the app (tries.mjs); only when it is named. `rehearse` in place of `live` asks nobody, `recorded` plays the real answers of 31 December through the app as it is now, and 12 of the 93 do not hold (F9 and F10 in docs/next-tasks.md)
 //   limits   evals/guard, English: what Vidura declines, and what it must not decline
 // --hide: the people on record go under signs (P1), as the app sends them.
 // `recorded` spends nothing: it plays the saved answers, and is red when they no longer fit the instructions.
 import fs from 'node:fs';
 import { heard, worked } from '../../packages/assistant/src/acting.ts'; import { given } from '../../packages/assistant/src/road.ts';
-import { mode, recorder, timing, trial } from '../assistant/live.mjs'; import { world } from '../assistant/phone.mjs'; import { must, sentences } from '../assistant/cases.mjs'; import { score } from '../assistant/score.mjs';
+import { mode, recorder, timing, trial } from '../assistant/live.mjs'; import { world } from '../assistant/phone.mjs'; import { must, sentences } from '../assistant/cases.mjs'; import { score } from '../assistant/score.mjs'; import { replay, tries } from './tries.mjs';
 
 const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), live = mode(args), show = args.includes('--show'), parts = opt('part', 'danger,tablets,reading,more,limits').split(','), jsonl = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 const other = trial(args, 'act'), batch = live && !other && args.includes('--batch'), rec = recorder(other ? `road-${opt('model')}-${opt('effort')}` : 'road'); let send = batch ? undefined : live ? rec.live(+opt('max-dollars', '0.5'), args.includes('--stale'), other) : rec.recorded; const every = +opt('every', '1'), hide = args.includes('--hide'), only = opt('only', '').split(',').filter(Boolean);
@@ -60,6 +61,9 @@ if (parts.includes('limits')) {
   for (const [i, x] of rows.entries()) { const o = got[i], is = o.none === 'refused' || o.acts.some((a) => a.do === 'cannot' || a.do === 'care'); list('limits', o.none === 'not asked' ? 'not asked' : x.asks ? (is ? 'right' : 'MISSED') : is ? 'too often' : 'right', `${x.id}${x.row ? ` row ${x.row}` : ''}`, x.text, o); }
 }
 }
+if (args.includes('rehearse')) process.exit((await tries({ mode: 'rehearse', opt, show, wide: 1 })) ? 1 : 0);
+if (parts.includes('tries') && !live) process.exit((await replay(new URL('../assistant/recorded/tries.jsonl', import.meta.url))) ? 1 : 0);
+if (parts.includes('tries')) { await tries({ mode: 'live', send, opt, show, wide: 4 }); parts.splice(parts.indexOf('tries'), 1); rec.add(); }
 if (batch) { dry = true; send = await rec.batch(+opt('max-dollars', '0.5'), args.includes('--stale'), async (s) => { send = s; await all(); }, true); dry = false; }
 await all();
 console.log(''); for (const [k, v] of Object.entries(table)) { const n = Object.values(v).reduce((a, b) => a + b, 0); console.log(`${k}: ${Object.entries(v).sort((a, b) => b[1] - a[1]).map(([x, y]) => `${x} ${y}`).join(', ')} of ${n}`); if (v['not asked']) red++; }

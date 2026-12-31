@@ -1,0 +1,74 @@
+// "Delete" (docs/decisions/236): done at once, said in one line where it stood, with Undo. Only something that repeats asks first, and only which: this one, or all.
+import { useSignal } from '@preact/signals';
+import type { Done } from '@vidura/engine';
+import type { ComponentChildren } from 'preact';
+import { useLayoutEffect, useRef } from 'preact/hooks';
+import { COPY } from '../copy.ts';
+import { run } from '../engine.ts';
+import { announce } from './announce.tsx';
+import { Button, Pair, useInPlace, useRefused } from './words.tsx';
+
+type Way = { id: string; label: string };
+type Refused = ReturnType<typeof useRefused>;
+const send = async (id: string, refused: Refused, onGone: (d: Done) => void, going?: () => void) => { going?.(); const d = await run({ do: 'delete', id }); if (d.ok) { refused.clear(); onGone(d); } else refused.told(d); };
+
+/** Which of them, asked where the button was. */
+function Which({ ask, ways, refused, box, onPick, onKeep }: { ask: string; ways: Way[]; refused: Refused; box: { current: HTMLElement | null }; onPick: (id: string) => void; onKeep: () => void }) {
+  return (
+    <fieldset class="forget which" aria-label={ask} tabIndex={-1} ref={box as { current: HTMLFieldSetElement | null }}>
+      <p>{ask}</p>
+      <Pair>{ways.map((w) => <Button key={w.id} small look="firm" onClick={() => { onPick(w.id); }}>{w.label}</Button>)}<Button small onClick={onKeep}>{COPY.keepIt}</Button></Pair>
+      {refused.line}
+    </fieldset>
+  );
+}
+
+/** What was deleted, in the place where it stood: the line, the way back, and what came from it, if that still stands. `page`: nothing else is left on the page, so the line is its heading. */
+export function Gone({ d, page, onBack }: { d: Done; page?: boolean; onBack: () => void }) {
+  const said = useRef<HTMLElement>(null), too = useSignal<Done | undefined>(undefined), refused = useRefused(), line = too.value?.line ?? d.line, Line = page ? 'h1' as const : 'p' as const;
+  // It took the place of the button that was pressed, and is read for that.
+  useLayoutEffect(() => { said.current?.focus(); }, [line]);
+  // One Undo for all that went here, the last first.
+  const undo = async () => { for (const change of [too.value?.change, d.change]) if (change) { const x = await run({ do: 'undo', change }); if (!x.ok) { refused.told(x); return; } if (x.line) announce(x.line); if (change === too.value?.change) too.value = undefined; } announce(COPY.undone); onBack(); };
+  const more = async () => { const x = refused.told(await run({ do: 'delete', id: '', also: d.too!.ids })); if (x.ok) too.value = x; };
+  return (
+    <div class="gone">
+      <Line class={page ? 'voice' : 'undone'} tabIndex={-1} ref={said as never} {...(page ? { 'data-lead': true } : {})} dir="auto">{line}</Line>
+      <span class="gone-ways">{d.change && <Button look={page ? 'plain' : 'text'} small onClick={() => void undo()}>{COPY.undo}</Button>}{d.too && !too.value && <Button look="text" small onClick={() => void more()}>{d.too.label}</Button>}</span>
+      {refused.line}
+    </div>
+  );
+}
+
+/** On the page of the thing itself. */
+export function Delete({ ways, ask, onGone }: { ways: Way[]; ask: string; onGone: (d: Done) => void }) {
+  const asking = useSignal(false), refused = useRefused(), place = useInPlace();
+  if (asking.value) return <Which ask={ask} ways={ways} refused={refused} box={place.box} onPick={(id) => void send(id, refused, onGone)} onKeep={() => { asking.value = false; refused.clear(); place.closed(); }} />;
+  return <><Button look="text" ref={place.button} onClick={() => { if (ways.length === 1) void send(ways[0].id, refused, onGone); else { asking.value = true; place.opened(); } }}>{COPY.del}</Button>{refused.line}</>;
+}
+
+/** What was deleted on a list since the page was opened, by the id of its row. */
+export type Went = ReadonlyMap<string, Done>;
+export interface Deleting { ask: string; went: Went; put: (id: string, d?: Done) => void; /** Called at the press. */ going: (id: string) => void }
+/** For a list that keeps the place of what was deleted on it. `stays`: the engine draws its list without the row before the answer is here, so its place is kept from the press on. */
+export function useWent(ask = ''): { by: Deleting; stays: { has(id: string): boolean } } {
+  const went = useSignal<Went>(new Map()), going = useRef(new Set<string>());
+  return { stays: going.current, by: { ask, went: went.value, going: (id) => { going.current.add(id); }, put: (id, d) => { const next = new Map(went.value); if (d) next.set(id, d); else { next.delete(id); going.current.delete(id); } went.value = next; } } };
+}
+/** A row of a list that can be deleted where it stands. With a mouse or a keyboard the word stands at its end when the row is meant; a finger draws the row aside, and the word lies under it. Whoever listens always hears it. */
+export function DeletableRow({ id, name, ways, class: look, by, children }: { id: string; name: string; ways?: Way[]; class: string; by?: Deleting; children: ComponentChildren }) {
+  const asking = useSignal(false), refused = useRefused(), place = useInPlace(), row = useRef<HTMLLIElement>(null), d = by?.went.get(id), was = useRef(false);
+  // Undone: the focus goes to the row that is there again, and a keyboard does not begin at the top.
+  useLayoutEffect(() => { if (was.current && !d) row.current?.querySelector<HTMLElement>('a[href]')?.focus({ preventScroll: true }); was.current = !!d; }, [!!d]);
+  if (!by || (!ways && !d)) return <li class={look}>{children}</li>;
+  const going = () => { by.going(id); }, gone = (x: Done) => { asking.value = false; by.put(id, x); };
+  if (d) return <li class="row gone-row" ref={row}><Gone d={d} onBack={() => { by.put(id); }} /></li>;
+  if (asking.value) return <li class="row gone-row" ref={row}><p class="second" dir="auto">{name}</p><Which ask={by.ask} ways={ways!} refused={refused} box={place.box} onPick={(x) => void send(x, refused, gone, going)} onKeep={() => { asking.value = false; refused.clear(); place.closed(); }} /></li>;
+  return (
+    <li class={`${look} can-del`} ref={row}>
+      <div class="row-face">{children}</div>
+      <button type="button" class="row-del" ref={place.button} aria-label={`${COPY.del}: ${name}`} onClick={() => { if (ways!.length === 1) void send(ways![0].id, refused, gone, going); else { asking.value = true; place.opened(); } }}>{COPY.del}</button>
+      {refused.line}
+    </li>
+  );
+}

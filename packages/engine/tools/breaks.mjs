@@ -20,6 +20,13 @@ async function main(only, since) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['delete: what another device wrote brings it back', 'packages/core/src/store.ts', "if (r.deleted && !r.gone && !tooNew(r)) out.push(r.id);", "if (r.deleted && !r.gone && tooNew(r)) out.push(r.id);", 'delete', 'it does not come back'],
+  ['delete: it comes back through the locked copy', 'packages/engine/src/host.ts', "if (life.store.upAgain().length) try", "if (false) try", 'delete', 'through the locked copy'],
+  ['delete: a turn that another device ticked stands without its name', 'packages/core/src/store.ts', "|| (hangsOn(r) && !!t?.gone && !!t.deleted); }", "; }", 'delete', 'a turn that the other device ticked'],
+  ['delete: it still rings', 'packages/engine/src/deleting.ts', "gone: true as const, deleted: true as const }", "deleted: true as const }", 'delete', 'from an empty app'],
+  ['delete: a medicine is deleted like a task', 'packages/engine/src/deleting.ts', "|| isDose(c.s, t) || t.give === 'hold') return false;", "|| t.give === 'hold') return false;", 'delete', 'a medicine, a calendar'],
+  ['delete: its words stay on the disk for ever', 'packages/core/src/store.ts', "if (out.has(r.id) || o.of?.has(r.id) || (!r.deleted && named(r.id))) continue;", "if (r.deleted || out.has(r.id) || o.of?.has(r.id) || named(r.id)) continue;", 'delete', 'when the days of the Undo are over'],
+  ['delete: two devices deleted it, and one Undo is not enough', 'packages/engine/src/commands.ts', "backAll(c, all); const kept", "const kept", 'delete', 'through the locked copy'],
   ['a task gets half an hour that nobody said', 'packages/engine/src/deeds.ts', "state: 'open', ...(minutes ? { minutes } : {}),", "state: 'open', minutes: minutes ?? 30,", 'takes', 'has none on record'],
   ['an appointment gets an end that nobody said', 'packages/engine/src/deeds.ts', '...(start ? { start, ...(minutes ? { minutes } : {}) } : {})', '...(start ? { start, minutes: minutes ?? 60 } : {})', 'takes', 'an appointment without an end'],
   ['a skipped question comes back', 'packages/engine/src/takes.ts', '!t.minutes && !t.asked &&', '!t.minutes &&', 'takes', 'a skipped question never comes back'],
@@ -1575,11 +1582,11 @@ const BREAKS = [
   ["what was taken back stays when its sentence is forgotten", 'packages/core/src/store.ts', "for (const id of this.leavings({ of: all })) all.add(id);", "", 'undone', "one and the same change"],
   ["what the other device had made of a forgotten sentence stays there", 'packages/engine/src/host.ts', "...life.store.owes(), ...(life.store.log.waits ? [] : life.store.leavings())", "...life.store.owes()", 'undone', "is away again"],
   ["a payment in sight goes with its sentence", 'packages/core/src/store.ts', "[...this.recs.values()].filter((r) => r.gone && !this.newer(r.id))", "[...this.recs.values()].filter((r) => !this.newer(r.id))", 'undone', "can still be seen"],
-  ["what something in sight belongs to goes", 'packages/core/src/store.ts', "|| o.of?.has(r.id) || named(r.id)) continue;", "|| o.of?.has(r.id)) continue;", 'undone', "a task that hours belong to"],
+  ["what something in sight belongs to goes", 'packages/core/src/store.ts', "|| o.of?.has(r.id) || (!r.deleted && named(r.id))) continue;", "|| o.of?.has(r.id)) continue;", 'undone', "a task that hours belong to"],
   ["what was taken back keeps its words for ever", 'packages/engine/src/host.ts', "{ before: History.before(sure()) }", "{}", 'undone', "for thirty days"],
   ["an Undo of an Undo comes too late after a day", 'packages/core/src/store.ts', "!!o.before && off < o.before && this.history.past(off)", "!!o.before", 'undone', "for thirty days"],
   ["a clock that jumped takes an Undo away", 'packages/core/src/store.ts', "off < o.before && this.history.past(off)", "off < o.before", 'undone', "clock has jumped"],
-  ["a paper that was taken back can never be handed over again", 'packages/core/src/store.ts', "&& (['said', 'sent'].includes(r.via) || ('act' in r && r.act === 'do' && r.via === 'worked'));", ";", 'undone', "clock has jumped"],
+  ["a paper that was taken back can never be handed over again", 'packages/core/src/store.ts', "&& (r.deleted || ['said', 'sent'].includes(r.via) || ('act' in r && r.act === 'do' && r.via === 'worked'));", ";", 'undone', "clock has jumped"],
   ["words taken back from a note stay in its history", 'packages/core/src/store.ts', "this.forgotten.add(id); this.blank(id); touched.add(id); if", "this.forgotten.add(id); touched.add(id); if", 'undone', "into something else"],
   ["what was evened out comes back on a device that knows it only from a snapshot", 'packages/core/src/store.ts', "!made && (evenedOut || makes(theirs, id))", "!made && makes(theirs, id)", '../core/merge', "knows the other only from a snapshot"],
   ["the ids that are left say which kind of record it was", 'packages/engine/src/made-of.ts', "madeOf(seed, kind, i)", "madeOf(from, kind, i)", 'undone', "say nothing"],

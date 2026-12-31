@@ -209,6 +209,8 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
     // A fact first, then an entry, then what stands on a list. A medicine is stopped on its card, and is never forgotten by a loose word.
     for (const among of ['known', 'entry', 'open'] as const) if (!one.length) one.push(...(await h.find(words, among)).filter((n) => !n.theirs && !h.me.medicines?.some((x) => x.id === n.id)));
     const called = (x: Named) => [x.name, x.note].filter(Boolean).join(', '); if (!one.length) return { ...a, line: [a.line, say('whichMeant', {}, quiet)].filter(Boolean).join(' ') };
+    // One task, appointment or note is deleted as by a tap: at once, with Undo (docs/decisions/236). Not beside something else that was done, which has an Undo of its own.
+    const off = one.length === 1 && !a.change ? await h.takeOff?.(one[0].id) : undefined; if (off) return { ...a, state: 'done', change: off.change, line: [a.line, off.line].filter(Boolean).join(' ') };
     // What is forgotten does not come back, so it is asked, whoever understood it.
     return { ...a, state: 'asking', question: { text: one.length === 1 ? say('forgetThis', { thing: called(one[0]) }, quiet) : say('whichMeant', {}, quiet), options: [...one.slice(0, 4).map((o, i): Option => ({ key: `f${i + 1}`, label: one.length === 1 ? 'Forget it' : called(o), deeds: [{ do: 'forget', id: o.id, what: '', when: {} }] })), { key: 'leave', label: 'Leave it', stands: true }] } };
   }

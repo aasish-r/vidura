@@ -1,11 +1,11 @@
-// The first screen's script, compressed, without the engine. The limit is 90 KB.
+// The first screen's script, compressed, without the engine. The limit stands in `LIMIT`.
 // Then the engine, as it is read by its thread and so not compressed: what it loads before the first day, that together with what every opening fetches after it, the reader of PDFs, which is fetched when one is handed over (`e2e/track.spec.ts` holds that), and the number words of India, which are fetched when a sentence needs them (`e2e/early.spec.ts`).
 // The service worker keeps all of it for a day with no connection, the reader and the table too: that costs a download in the quiet, and no opening.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-const LIMIT = 90_500;   // Half a KB for the question that is asked once more, until everybody has answered it (#192).
+const LIMIT = 91_500;   // Half a KB for the question that is asked once more, until everybody has answered it (#192). One for "Delete" with its line and its Undo on two lists and two pages (decision 236): fetched at the press it saved 0.1.
 const dist = path.resolve(import.meta.dirname, '../dist');
 type Chunk = { file: string; imports?: string[]; isEntry?: boolean };
 const chunks = JSON.parse(readFileSync(path.join(dist, '.vite/manifest.json'), 'utf8')) as Record<string, Chunk>;

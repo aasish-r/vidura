@@ -391,13 +391,12 @@ if (!byHand) await check('The address that Google gives this phone is one that G
     return { env, key };
   };
   const said: string[] = [], words = { last: '' }, send = async (how: () => Promise<string>) => { const real = globalThis.fetch; globalThis.fetch = async (...a) => { const r = await real(...a); words.last = `${r.status} ${(await r.clone().text()).slice(0, 80).replaceAll('\n', ' ')}`; return r; }; try { return await how(); } finally { globalThis.fetch = real; } };
-  let before = '', { env, key } = await made(); const from = now(), gms = () => trySh('dumpsys package com.google.android.gms').match(/versionName=(\S+)/)?.[1] ?? '?';
-  // Google's service on a phone that has just been set up brings itself up to date, and what it gave before that is worth nothing afterwards. So the address is asked for anew each time.
-  for (const seconds of [0, 20, 40, 60, 90, 120, 180]) {
-    // With another key it is another address, and not the one that the service has kept from before.
-    if (seconds >= 60) ({ env, key } = await made()); await wait(seconds * 1000); const { url } = await kotlin<{ url?: string }>('Reminders', 'reach', { key: Buffer.from(key).toString('base64url') }, 60); if (!url) { said.push('no address'); continue; }
-    const empty = await send(() => wakePhone(env, url, true, Date.now())), full = await send(() => sendPush(env, url, crypto.getRandomValues(new Uint8Array(200)).buffer, Date.now()));
-    said.push(`${Math.round((now() - from) / 1000)} s, ${url === before ? 'the same address' : 'a new address'}, service ${gms()}: empty ${empty}, full ${full} (${words.last})`); before = url; if (empty === 'sent') return said.join('; ');
+  let { env, key } = await made(); const from = now(), gms = () => trySh('dumpsys package com.google.android.gms').match(/versionName=(\S+)/)?.[1] ?? '?';
+  // Two things are to be told apart: an address from before Google's service brought itself up to date, which a new phone does in its first minutes, and one that is only new. So two addresses are asked for, one at once and one three minutes later, and each is tried again and again.
+  const tries: { name: string; env: never; url: string }[] = [], ask = async (name: string) => { ({ env, key } = await made()); const { url } = await kotlin<{ url?: string }>('Reminders', 'reach', { key: Buffer.from(key).toString('base64url') }, 60); if (url) tries.push({ name, env, url }); said.push(`${Math.round((now() - from) / 1000)} s, service ${gms()}: ${name} address ${url ? 'given' : 'refused'}`); };
+  await ask('early'); for (const seconds of [0, 20, 60, 100, 0, 5, 10, 20, 30, 60, 120, 180]) {
+    await wait(seconds * 1000); if (tries.length === 1 && now() - from > 175_000) await ask('later');
+    for (const t of tries) { const how = await send(() => wakePhone(t.env, t.url, true, Date.now())); said.push(`${Math.round((now() - from) / 1000)} s ${t.name} ${how} ${words.last.slice(0, 3)}`); if (how === 'sent') return said.join('; '); }
   }
   for (const l of trySh("logcat -d -v time | grep -E ' [A-Z]/(GCM|GCM-GMS|Checkin|CheckinService|GmsPackageM|FirebaseInst)' | tail -40").split('\n')) line(`note  ${l.slice(0, 260)}`);
   throw new Error(said.join('; '));

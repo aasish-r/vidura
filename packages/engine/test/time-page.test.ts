@@ -72,6 +72,7 @@ test('one week is said and not drawn, and a week in the middle of which it began
   const e = life(); put(e, DEEP, ...[0, 1, 2, 3].map((i) => deep(addDays('2026-12-07', i), 60))); const [d] = (await weeks(e)).rows; assert.deepEqual([d.weeks, d.note], [[], 'One week so far, that of 7 December: 1h a day, over four days.']);
   const o = life(); put(o, DEEP, deep('2026-12-09', 60), deep('2026-12-10', 60), deep('2026-12-11', 60)); assert.deepEqual([(await weeks(o)).rows, (await weeks(o)).note], [[], 'Your first whole week stands here on Monday 21 December.']);
   const p = life(); put(p, DEEP, deep('2026-12-16', 60)); assert.equal((await weeks(p)).note, 'Your first whole week stands here on Monday 28 December.', 'the second day, as it is drawn');
+  const q = life(); await q.take([phone(D, false, [app(D, 'Instagram', 'social', ['13:05', '13:25'])])], none); assert.equal((await weeks(q)).note, 'Your first whole week stands here on Monday 28 December.', 'also where only today was seen');
 });
 test('the apps of six weeks: a day that nobody read is none, and one that was read without them is a true zero', async () => {
   const e = life(); await e.take([...MON.slice(3).flatMap((m, w) => Array.from({ length: 4 + w }, (_, i) => { const d = addDays(m, i); return phone(d, true, i ? [app(d, 'Instagram', 'social', ['20:00', '21:00']), app(d, 'Slack', 'productivity', ['10:00', '12:00'])] : []); }))], none);

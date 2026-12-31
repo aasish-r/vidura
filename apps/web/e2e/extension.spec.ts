@@ -1,5 +1,6 @@
 // The extension that counts websites, in a real Chromium (issue 189): one active tab at a time, whatever else is open, and then its way into the records of a real page of ours.
 // Each site here answers from this machine under a name that belongs to nobody. What a test cannot do for real, a lock and an hour, it says to the browser's own answer.
+import { atEleven, dateHere } from './clock.ts';
 import { ID, expect, honest, names, type Row, test, wait } from './extension-rig.ts';
 
 declare const chrome: { windows: { getAll(): Promise<{ id: number }[]>; update(id: number, o: object): Promise<unknown> }; storage: { local: { get(k: null): Promise<Record<string, unknown>> } } };
@@ -39,14 +40,16 @@ test('Chrome stops the script in the middle of a visit, and the visit goes on', 
 
 test('the whole way: Connect in Vidura, a day at the computer, and it is in the records and gone from the extension', async ({ rig }, info) => {
   test.setTimeout(60_000); const { home } = rig, row = home.getByRole('listitem').filter({ hasText: 'Screen time' }), waits = async () => (await rig.rows()).filter((r) => r[0] === 'reading.example').length;
+  // Begun at eleven for the page, its engine and the extension alike: after midnight Vidura still counts the day before, and the extension does not.
+  const base = Date.parse(`${dateHere()}T11:00:00+05:30`) - Date.now(); await atEleven(home); await rig.clock(base); await home.reload();
   await expect(home.getByRole('button', { name: 'By my name' })).toBeVisible({ timeout: 15_000 }); await home.evaluate(() => { location.hash = '#/reads'; }); await expect(row).toContainText('The site in front, and for how long');
   await home.screenshot({ path: `pictures/${info.project.name}/Sites.png` }); expect((await rig.sw()) && await rig.open(), 'nothing is counted before the tap').toBeUndefined();
   await home.evaluate(() => { location.hash = '#/track/time'; }); await expect(home.getByText('In this browser I can count which sites take your time')).toBeVisible(); await expect(home.getByText('only be seen by the phone app')).toHaveCount(0);
   await home.getByRole('button', { name: 'Let me see it' }).click(); await expect(home.getByText('I count the sites in this browser now.')).toBeVisible(); await expect(home.getByRole('button', { name: 'Let me see it' })).toHaveCount(0); await home.screenshot({ path: `pictures/${info.project.name}/TimeSites.png` });
   await home.evaluate(() => { location.hash = '#/reads'; }); await expect(row).toContainText('Not yet'); await expect.poll(async () => Object.keys(await (await rig.sw()).evaluate(() => chrome.storage.local.get(null)))).toContain('whose');
   // Counting began in the middle of a day. The day after is the first whole one, and the one after that is when it is fetched.
-  const day = 86_400_000, noon = new Date(); noon.setHours(36, 0, 0, 0); await rig.clock(noon.getTime() - Date.now()); const read = await rig.page('http://reading.example/'); await expect.poll(rig.open).toBe('reading.example'); await rig.clock(90_000); await rig.home.bringToFront(); await expect.poll(waits).toBe(1);
-  await rig.clock(day); await rig.c.addInitScript((by) => { const was = Date.now; Date.now = () => was() + by; }, noon.getTime() - Date.now() + 90_000 + day); await home.reload(); await expect.poll(waits, { timeout: 15_000, message: 'it is forgotten once the page has it' }).toBe(0);
+  const day = 86_400_000, noon = new Date(Date.parse(`${dateHere()}T12:00:00+05:30`) + day); await rig.clock(noon.getTime() - Date.now() - base); const read = await rig.page('http://reading.example/'); await expect.poll(rig.open).toBe('reading.example'); await rig.clock(90_000); await rig.home.bringToFront(); await expect.poll(waits).toBe(1);
+  await rig.clock(day); await rig.c.addInitScript((by) => { const was = Date.now; Date.now = () => was() + by; }, noon.getTime() - Date.now() + 90_000 + day - base); await home.reload(); await expect.poll(waits, { timeout: 15_000, message: 'it is forgotten once the page has it' }).toBe(0);
   await home.evaluate(() => { location.hash = '#/reads'; }); await expect(row.getByText('On', { exact: true })).toBeVisible({ timeout: 15_000 });
   await row.getByRole('button').click(); await expect(row.getByRole('button', { name: 'Connect' })).toBeVisible(); await read.bringToFront(); await wait(800); expect(await rig.open(), 'turned off, it counts no more').toBeUndefined(); expect(await rig.rows()).toEqual([]);
 });

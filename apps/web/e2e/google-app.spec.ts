@@ -45,7 +45,7 @@ test('in the app: the phone would give the answer to a browser. The page says wh
   await go(page).click(); await expect(page.getByRole('heading', { name: /tick vidura\.example\. Come back after that\.$/ })).toBeFocused({ timeout: 15_000 });
   await button(page, 'Open the settings').click(); await expect.poll(() => page.evaluate(() => (globalThis as unknown as { opened: unknown }).opened)).toEqual({ of: 'links' }); await expect(button(page, 'Use another account')).toHaveCount(0);
   await page.evaluate(() => { const g = JSON.parse(localStorage.getItem('invented-google')!) as Google; g.says = { is: 'yes' }; localStorage.setItem('invented-google', JSON.stringify(g)); }); await button(page, 'It is switched on').click();
-  await expect(page.getByRole('heading', { name: 'There are no records for this Google account yet.' })).toBeVisible({ timeout: 15_000 }); expect((await now()).asked).toEqual(['ask', 'ask', 'list']);
+  await expect(page.getByRole('heading', { name: 'There are no records for this Google account yet.' })).toBeVisible({ timeout: 15_000 }); expect((await now()).asked).toEqual(['ask', ...TRY]);
 });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 test('the wrong one of four accounts: "Use another account" asks the phone again, looks into the folder again, and says what is there now', async ({ page }) => {

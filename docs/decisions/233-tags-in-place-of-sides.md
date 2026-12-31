@@ -26,6 +26,10 @@ A record of the version before that hangs on a side is not read, not converted a
 
 **Tests that went, because what they held is gone:** "a device that has lost the place to an earlier version rings again" in `packages/engine/test/first.test.ts`.
 
+## How much code went
+
+The parts about sides: a role of records, `sideOf`, the making and keeping of the two records, eight places that left them out of what is said or taken back, and `tasks` in `screens.ts`. **In length the code stayed as it was:** 127 lines went and 147 came, because tags now have a list of their own on the page, reach routines, and are put together when two devices had each set one (`both-tags.ts`). What went is the special case and not the size.
+
 ## Four questions
 
 What new can be read, and by whom: nothing. Who could misuse it: nobody new. Tags of a task are never on a shared record and do not go to the model. What stops them: `canTag` refuses what is shared or sealed. What happens when that fails: the tag is not written.

@@ -29,7 +29,7 @@ async function say(page: Page, words: string) {
 }
 /** The pages as each version calls them, and what has to stand there. */
 const PAGES: [name: string, old: string, now: string][] = [['today', '#/', '#/'], ['tomorrow', `#/day/${TOMORROW}`, `#/day/${TOMORROW}`], ['tasks', '#/tasks/personal', '#/tasks'], ['money', '#/entries', '#/entries'], ['body', '#/health', '#/health'], ['track', '#/track/body', '#/track/body'], ['owed', '#/haveOwe', '#/haveOwe'], ['notes', '#/notes', '#/notes'], ['sealed', '#/sealed', '#/sealed'], ['groups', '#/groups', '#/groups']];
-const read = async (page: Page, v: V) => { const out: Record<string, string> = {}; for (const [name, was, now] of PAGES) { await goes(page, v === 'old' ? was : now); await page.waitForTimeout(700); out[name] = await page.locator('main').innerText(); } return out; };
+const read = async (page: Page, v: V) => { const out: Record<string, string> = {}; for (const [name, was, now] of PAGES) { await goes(page, v === 'old' ? was : now); await page.waitForTimeout(1200); out[name] = await page.locator('main').innerText(); } return out; };
 /** Lines that stand in the one and not in the other, for whoever reads the run. A changed page is no loss, so nothing is red for them: what may not be lost is asked for by name. */
 const differ = (who: string, a: Record<string, string>, b: Record<string, string>) => { for (const [k] of PAGES) { const x = a[k].split('\n').filter(Boolean), y = b[k].split('\n').filter(Boolean), gone = x.filter((l) => !y.includes(l)), came = y.filter((l) => !x.includes(l)); if (gone.length || came.length) process.stdout.write(`${who}, ${k}\n   GONE ${JSON.stringify(gone)}\n   CAME ${JSON.stringify(came)}\n`); } };
 const HOLDS: [page: string, re: RegExp][] = [['tasks', /Water the plants/], ['tasks', /Paint the fence/], ['tomorrow', /Water the plants/], ['tomorrow', /09:00/], ['tomorrow', /Dentist/], ['tomorrow', /17:00/], ['money', /Petrol/i], ['money', /500/], ['owed', /Asha/], ['owed', /2,000/], ['body', /Metformin/], ['body', /500 mg/], ['body', /08:00/], ['body', /Thyronorm/], ['body', /07:00/], ['track', /71\.5/], ['notes', /spare key is with Kiran/], ['sealed', /PAN/], ['groups', /Flat 402/]];
@@ -42,8 +42,9 @@ const has = async (page: Page, words: string[], v: V = 'new') => { await expect.
 const addressOf = async (page: Page, words: string) => { await has(page, [words]); return (await page.getByRole('link', { name: new RegExp(words) }).first().getAttribute('href'))!; };
 const there = async (ours: Page, theirs: Page, words: string) => { const to = await addressOf(ours, words); await expect.poll(async () => { await goes(theirs, '#/'); await goes(theirs, to); await theirs.waitForTimeout(500); return theirs.locator('main').innerText(); }, SLOW).toContain(words); };
 const copied = async (page: Page) => { await goes(page, '#/devices'); await expect(page.locator('.title p')).toHaveText(/^Last locked copy: /, SLOW); await page.waitForTimeout(1500); };
+/** Each opening of the app takes fifty of the day's questions to the AI, and here it is opened often. */
 async function begin(browser: Browser, words: string[]) {
-  await all('old'); await world('says', JSON.stringify(SAID)); const c = await browser.newContext(window_), f = await account(c), page = await c.newPage();
+  await all('old'); await world('limits', JSON.stringify({ LIMIT_READ: '5000' })); await world('says', JSON.stringify(SAID)); const c = await browser.newContext(window_), f = await account(c), page = await c.newPage();
   await page.goto(at(ONE, `i#${await world<string>('invite', 'medicines')}`)); await inside(page); for (const s of words) await say(page, s); return { c, f, page };
 }
 const seal = async (page: Page) => { await goes(page, '#/sealed'); await page.locator('.to-lock select').selectOption({ label: 'PAN' }); await page.getByLabel('Type it here').fill('ABCPE1234F'); await button(page, 'Seal it').click(); await expect(button(page, 'Show PAN')).toBeVisible(SLOW); };

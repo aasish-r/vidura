@@ -25,3 +25,5 @@
 *Where nobody has everything:* a device that says it lacks something can only bring about that the others write down what they have. If it said so wrongly, its records still go in afterwards.
 
 **What would change our mind.** Bad boxes in real use whose cause we cannot find.
+
+**In a group** (1 January 2027). A group is copied in the same way, so its page says the same and offers the same: "Go on without it" and "Try again". Nothing is left out by itself there either, because somebody would miss words and not know it. The other groups and one's own records go on meanwhile. Held by: `packages/engine/test/groups.test.ts` "one piece of a group does not open".

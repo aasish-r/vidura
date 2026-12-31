@@ -91,7 +91,7 @@ const Points = ({ of }: { of: { title: string; rows: GroupPoint[] } }) => (
 /** Copying has stopped in this group alone. The same words and the same two ways as for one's own records. */
 function Stuck({ group, v }: { group: string; v: { line: string; goOn?: string; again: string } }) {
   const busy = useSignal(false), said = useSignal(''), ask = async (what: 'goOn' | 'again') => { if (busy.value) return; busy.value = true; try { said.value = (await step({ step: what, id: group })).line ?? ''; if (said.value) announce(said.value); } finally { busy.value = false; } };
-  return <section class="gutter-card stack" data-stuck><p role="status">{said.value || v.line}</p>{v.goOn && <Button look="main" disabled={busy.value} onClick={() => void ask('goOn')}>{v.goOn}</Button>}<Button disabled={busy.value} onClick={() => void ask('again')}>{v.again}</Button></section>;
+  return <section data-stuck><div class="line" role="status"><Voice>{said.value || v.line}</Voice></div><div class="gutter-card stack">{v.goOn && <Button look="main" disabled={busy.value} onClick={() => void ask('goOn')}>{v.goOn}</Button>}<Button disabled={busy.value} onClick={() => void ask('again')}>{v.again}</Button></div></section>;
 }
 /** Two buttons, one under the other, as wide as the page. */
 const Two = ({ yes, no, busy, onYes, onNo }: { yes: string; no: string; busy?: boolean; onYes: () => void; onNo: () => void }) => <div class="gutter-card stack"><Button look="main" disabled={busy ?? false} onClick={onYes}>{yes}</Button><Button onClick={onNo}>{no}</Button></div>;

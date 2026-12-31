@@ -40,21 +40,21 @@ const pictures = (page: Page, hash: string, ms: number) => page.evaluate(([h, mo
   addEventListener('popstate', () => { requestAnimationFrame(look); }, { once: true }); location.hash = h as string;
 }), [hash, ms] as const);
 test('the page of before stands until the new one has something to show, and no picture between them is empty', async ({ page, look }) => {
-  on(look, 'light'); await lateTasks(page, 600); await open(page); const { seen, title } = await pictures(page, '#/tasks/personal', 1500);
+  on(look, 'light'); await lateTasks(page, 600); await open(page); const { seen, title } = await pictures(page, '#/tasks', 1500);
   expect(seen).toEqual(['before', 'there']); expect(title).toMatch(/^Tasks/); await expect(page.locator('main .page-in')).toHaveCount(1); expect(await top(page)).toBe(0);
   // Whoever goes back meanwhile is back at once, and can press again.
-  await page.reload(); await filled(page); await page.evaluate(() => { location.hash = '#/'; }); await filled(page); await page.evaluate(() => { location.hash = '#/tasks/work'; }); await expect(page.locator('main .page-in[inert]')).toHaveCount(1); await page.goBack(); await expect(page.locator('main .page-in')).toHaveCount(1); await expect(page.locator('main .page-in[inert]')).toHaveCount(0);
+  await page.reload(); await filled(page); await page.evaluate(() => { location.hash = '#/'; }); await filled(page); await page.evaluate(() => { location.hash = '#/tasks/tag:work'; }); await expect(page.locator('main .page-in[inert]')).toHaveCount(1); await page.goBack(); await expect(page.locator('main .page-in')).toHaveCount(1); await expect(page.locator('main .page-in[inert]')).toHaveCount(0);
 });
 test('a page with keys on it goes at once, also when the next one has nothing to show yet', async ({ page, look }) => {
-  on(look, 'light'); await lateTasks(page, 600); await open(page, '#/sealed'); expect((await pictures(page, '#/tasks/personal', 1200)).seen).toEqual(['empty', 'there']);
+  on(look, 'light'); await lateTasks(page, 600); await open(page, '#/sealed'); expect((await pictures(page, '#/tasks', 1200)).seen).toEqual(['empty', 'there']);
 });
 test('whoever goes back while the next page is coming finds the page opened anew, with no form left open on it', async ({ page, look }) => {
   on(look, 'light'); await lateTasks(page, 0); await open(page, '#/notes');
-  await page.evaluate(() => { const own = document.querySelector('main .page-in')!; (own as HTMLElement).dataset.first = 'yes'; location.hash = '#/tasks/personal'; }); await expect(page.locator('main .page-in[inert]')).toHaveCount(1);
+  await page.evaluate(() => { const own = document.querySelector('main .page-in')!; (own as HTMLElement).dataset.first = 'yes'; location.hash = '#/tasks'; }); await expect(page.locator('main .page-in[inert]')).toHaveCount(1);
   await page.goBack(); await expect(page.locator('main .page-in')).toHaveCount(1); await expect(page.locator('main .page-in[inert]')).toHaveCount(0); await expect(page.locator('main .page-in[data-first]')).toHaveCount(0); await filled(page);
 });
 test('a page that does not come at all is no reason to show the old one for ever', async ({ page, look }) => {
-  on(look, 'light'); await lateTasks(page, 0); await open(page); const { seen, title } = await pictures(page, '#/tasks/personal', 1800); expect(seen).toEqual(['before', 'empty']); expect(title).toMatch(/^Tasks/);
+  on(look, 'light'); await lateTasks(page, 0); await open(page); const { seen, title } = await pictures(page, '#/tasks', 1800); expect(seen).toEqual(['before', 'empty']); expect(title).toMatch(/^Tasks/);
 });
 
 // ---- What the window is called
@@ -65,7 +65,7 @@ test('the window is only ever called by fixed words and dates, never by what is 
   test.skip(browserName !== 'chromium', 'what a window is called does not hang on the browser, and WebKit allows only a hundred steps in ten seconds');
   test.setTimeout(180_000);
   await open(page);
-  const todo = ['#/tasks/work', '#/tasks/personal', '#/track', '#/track/money', '#/track/body', '#/track/time', '#/entries', '#/haveOwe', '#/health', '#/notes', '#/you', '#/known', '#/card', '#/devices', '#/device/laptop', '#/bell', '#/reads', '#/leaves', '#/sealed', '#/recovery', '#/words/2026-12-17', '#/week/2026-12-17', '#/night/2026-12-16'];
+  const todo = ['#/tasks/tag:work', '#/tasks', '#/track', '#/track/money', '#/track/body', '#/track/time', '#/entries', '#/haveOwe', '#/health', '#/notes', '#/you', '#/known', '#/card', '#/devices', '#/device/laptop', '#/bell', '#/reads', '#/leaves', '#/sealed', '#/recovery', '#/words/2026-12-17', '#/week/2026-12-17', '#/night/2026-12-16'];
   const seen = new Set<string>(), many = new Map<string, number>(), wrong: string[] = [];
   for (let at = todo.shift(); at; at = todo.shift()) {
     // The days go on for ever, and so do the months of entries.
@@ -148,11 +148,11 @@ test('whether to forget one note is not asked about the next note', async ({ pag
   await expect(inside(page, '.forget')).toHaveCount(0);
 });
 
-test('the list of what a note can hang on closes with its note', async ({ page }) => {
+test('the field for a new tag closes with its note', async ({ page }) => {
   await open(page, '#/note/rasam');
   await goes(page, '#/note/places');
   await inside(page, '.tags .add').click();
-  await expect(inside(page, '.tags .add')).toHaveCount(0);                  // the whole list is open
+  await expect(inside(page, '.tags .add')).toHaveCount(0);                  // the field is open in its place
   await goes(page, '#/note/rasam');
   await expect(page.getByRole('heading', { name: 'Amma\'s rasam' })).toBeVisible();
   await expect(inside(page, '.tags .add')).toHaveCount(1);
@@ -206,7 +206,7 @@ test('words that are being typed stay, with the place in them, when the phone is
 });
 
 test('on a laptop the bar comes first by keyboard, and on a phone the page does', async ({ page, look }) => {
-  await open(page, '#/tasks/personal');
+  await open(page, '#/tasks');
   const first = await page.evaluate(() => !!(document.querySelector('.say')!.compareDocumentPosition(document.querySelector('main')!) & Node.DOCUMENT_POSITION_FOLLOWING));
   expect(first).toBe(look === 'laptop');
 });
@@ -223,7 +223,7 @@ test('after the first thing is said on a laptop, the next one can be typed at on
 
 test('back finds the link that was opened, and the page where it stood', async ({ page }) => {
   await page.setViewportSize({ width: page.viewportSize()!.width, height: 560 });
-  await open(page, '#/tasks/personal');
+  await open(page, '#/tasks');
   const link = inside(page, '.task-row a').last(), href = await link.getAttribute('href');
   await link.click();
   await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeFocused();
@@ -424,7 +424,7 @@ test('whatever can be pressed shows it, and what opens nothing does not', async 
   await presses('', ['.words .bell'], ['.words .four a:not([aria-current])'], ['.words .initial'], ['.speak']);
   await presses('#/track', ['.lane figcaption a', '::after'], ['.sub-words a:not([aria-current])']);
   await presses('#/note/places', ['.chip'], ['a.link-card'], ['.back-bar button']);
-  await presses('#/tasks/personal', ['main a.row-in'], ['.group-head a', '::after']);
+  await presses('#/tasks', ['main a.row-in'], ['.group-head a', '::after']);
   await presses('#/known', ['.card.dark']);
   await open(page, '#/sealed');
   expect(await tint(page.locator('div.row-in').first())).toBe('none');
@@ -447,7 +447,7 @@ test('an unfolded phone is not told to drag, and its rows are as tall as a finge
   await expect(unfolded.getByText('Drag a block to move it', { exact: false })).toHaveCount(0);
   const low = (sel: string) => unfolded.locator(sel).evaluateAll((all) => Math.min(...all.map((e) => e.getBoundingClientRect().height)));
   expect(await low('.day-side a.row-in')).toBeGreaterThanOrEqual(44);
-  await goes(unfolded, '#/tasks/personal');
+  await goes(unfolded, '#/tasks');
   expect(await low('.sub-words a')).toBeGreaterThanOrEqual(48);
   expect(await low('.ring input')).toBeGreaterThanOrEqual(48);
   await context.close();
@@ -550,7 +550,7 @@ test('in the week what is there every day steps back, and what belongs to one da
 test('on a laptop how a day closed is told once, beside the day that stands at the left', async ({ page, look }) => {
   test.skip(look !== 'laptop' && look !== 'light');
   await page.goto('/?demo=2026-12-18T07:10#/night/2026-12-17'); await expect(page.getByRole('heading', { name: 'Thursday, closed' })).toBeVisible(); await filled(page);
-  await expect(page.getByText('Friday 18 December', { exact: true })).toHaveCount(1); await expect(page.getByText('Last night · not seen')).toHaveCount(1);
+  await expect(page.getByText('Friday 18 December', { exact: true })).toHaveCount(1); await expect(page.getByText('Sleep last night · no data')).toHaveCount(1);
   await expect(page.locator('main h1')).toHaveCount(1);
 });
 
@@ -576,7 +576,7 @@ test('whatever shows words is called by them, so that a voice can press it', asy
     const seen = ('placeholder' in e ? (e as HTMLInputElement).placeholder : [...e.childNodes].filter((n) => !(n instanceof Element && n.matches('.hidden, svg, [aria-hidden]'))).map((n) => n.textContent).join('')).trim().replace(/\s+/g, ' ');
     return !/\p{L}{2,}/u.test(seen) || name.toLowerCase().includes(seen.toLowerCase()) ? [] : [`${at} shows "${seen}" and is called "${name}"`];
   }), at));
-  for (const at of ['', '#/week/2026-12-17', '#/tasks/personal', '#/track', '#/notes', '#/note/places', '#/entries', '#/known', '#/sealed', '#/reads', '#/you', '#/bell', '#/devices']) { await open(page, at); await look_(at || 'day'); }
+  for (const at of ['', '#/week/2026-12-17', '#/tasks', '#/track', '#/notes', '#/note/places', '#/entries', '#/known', '#/sealed', '#/reads', '#/you', '#/bell', '#/devices']) { await open(page, at); await look_(at || 'day'); }
   await page.goto('/?demo=new'); await page.getByRole('button', { name: 'By my name' }).click(); await look_('hello, by name'); await page.goto('/?demo=new#/'); await page.reload(); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await expect(page.getByText('People say things like')).toBeVisible(); await look_('the first words');
   expect(wrong).toEqual([]);
 });

@@ -1,6 +1,6 @@
 // What rings, and in which words. A phone sets its alarms from this and decides nothing. It is written far ahead, because while the app stays closed
 // nobody writes the next one.
-import { addDays, type Day, type Happening, type Id, instant, isDose, isMoney, minWall, span, type Thing, timeOf, wall, type Wall, wallAt, wallMin } from '@vidura/core';
+import { addDays, type Day, type Happening, type Id, instant, isDose, isMoney, isPlan, minWall, span, type Thing, timeOf, wall, type Wall, wallAt, wallMin } from '@vidura/core';
 import type { Deed } from '@vidura/assistant';
 import { waiting } from './answers/bell.ts';
 import { nameOf } from './answers/rows.ts';
@@ -45,7 +45,7 @@ const saidOf = (c: Ctx, d: Deed): Tablet => { const name = d.dose || d.what, who
 
 /** What stands in the list at an hour that the person gave it. A place that Vidura found for a task was never asked to ring, and an appointment has its row in the day. */
 function ownHour(c: Ctx, h: Happening): boolean {
-  const t = c.s.find(h.thing); return !!t && !!h.when.start && (t.role === 'task' || (t.role === 'rhythm' && !t.serves && ['side', 'goal', 'project'].includes(c.s.find(t.parent)?.role ?? ''))) && h.moves?.at(-1)?.by !== 'vidura';
+  const t = c.s.find(h.thing); return !!t && !!h.when.start && (t.role === 'task' || (t.role === 'rhythm' && !t.serves && (t.give === 'move' || isPlan(c.s.find(t.parent))))) && h.moves?.at(-1)?.by !== 'vidura';
 }
 /** So long before, if they asked for that in so many words. */
 export const leadOf = (c: Ctx, h: Happening): number | undefined => h.ahead ?? c.s.find(h.thing)?.ahead;

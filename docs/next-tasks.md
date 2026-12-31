@@ -41,7 +41,7 @@ For whoever goes on building without having been there. Every task is small enou
 - [x] D2. A phone notices what others changed: only who is asked by name gets a notice, and a locked screen says only "Something new in Flat 402".
 
 **E. Smaller ones**
-- [x] E1. "About 7 h left" on a project (#144). (PL1, 3)
+- [x] E1. "About 7 h left" on a project (#144). (PL1, 3) Out again on 31 December: nobody's time is guessed ([234](decisions/234-nobodys-time-is-guessed.md)).
 - [x] E2. "Take out" for a bank statement (#186). (V1, 5)
 - [x] E3. The mail of banks brings in the past for Money (#186). (V1, 4)
 - [x] E4. The limits of size go back down after A7. (PL1, 4)

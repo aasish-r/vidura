@@ -112,7 +112,7 @@ Held by: `packages/engine/test/promises.test.ts` "on a bad day nothing is offere
 | Day | What Vidura may do unasked | Words |
 | --- | --- | --- |
 | 1, evening | Close the day if anything was kept | *A first page. Three things kept, and the dentist is on Tuesday.* |
-| 2, morning | Show the day. No sleep is known, so the band says so | Band: "Last night · not seen". Line: *The dentist is at four. Nothing else is fixed.* |
+| 2, morning | Show the day. No night was ever told or measured, so there is no band about sleep (the owner, 31 December 2026). Once there is one, a missing night reads "Sleep last night · no data" | Line: *The dentist is at four. Nothing else is fixed.* |
 | 2, first reminder | Ring once, and once more after 30 minutes. Answered on the lock screen | "Tablet, 08:00." Buttons: Taken, Later. Nothing about what the tablet is for |
 | 3 | Offer the health hub, if sleep or steps were mentioned | "Sleep can come from your phone's health hub." |
 | 3 or 4 | Put a question in the say bar's list, once six things are in the week | "Can I take Friday off?" |

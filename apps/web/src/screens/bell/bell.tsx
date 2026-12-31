@@ -29,6 +29,12 @@ const Guess = ({ g }: { g: NonNullable<NonNullable<Question['decided']>['guess']
   </div>
 );
 
+/** Taken off the bell while the app is open: what it was, with its Undo. The thing itself stays where it was. */
+const gone = signal<{ change: string; title: string }[]>([]);
+function Dismiss({ of, title }: { of: string; title: string }) {
+  const refused = useRefused(), off = async () => { const d = refused.told(await run({ do: 'dismiss', key: of })); if (d.change) { gone.value = [{ change: d.change, title }, ...gone.value]; announce(`${COPY.dismissed}: ${title}`); document.querySelector<HTMLElement>('main [data-lead]')?.focus({ preventScroll: true }); } };
+  return <><Button small look="text" aria-label={`${COPY.dismiss}: ${title}`} onClick={() => void off()}>{COPY.dismiss}</Button>{refused.line}</>;
+}
 const Asked = ({ q }: { q: Question }) => {
   const refused = useRefused();
   return (
@@ -36,6 +42,7 @@ const Asked = ({ q }: { q: Question }) => {
     <header>{q.when && <p class="cost strong">{q.when}</p>}<h2>{q.title}</h2></header>
     {q.note && <p class="second">{q.note}</p>}
     <Futures futures={q.futures} onChoose={(key) => void answer(q.id, key).then(refused.told)} between={q.guess && <p class="sealed-note"><EnvelopeIcon />{q.guess}</p>} />
+    {q.off && <Dismiss of={q.off} title={q.title} />}
     {refused.line}
   </section>
   );
@@ -86,7 +93,8 @@ export function BellScreen() {
             {f.line && <p class="second">{f.line}</p>}
           </section>
         ))}
-        {v && v.tasks.length > 0 && <ul role="list" class="rows apart">{v.tasks.map((r) => <ListRow key={r.id} row={r} />)}</ul>}
+        {v && v.tasks.length > 0 && <ul role="list" class="rows apart">{v.tasks.map((r) => <ListRow key={r.id} row={r} end={r.off && <Dismiss of={r.off} title={r.name} />} />)}</ul>}
+        {gone.value.map((g) => <div key={g.change} class="gutter dismissed"><p class="second">{COPY.dismissed}: {g.title}</p><Undo change={g.change} look="text" onDone={() => { gone.value = gone.value.filter((x) => x !== g); }} /></div>)}
       </div>
     </Page>
   );

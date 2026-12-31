@@ -182,29 +182,37 @@ export const trackViews: Pick<Impl<TrackViews>, 'track'> = {
     return { ...all.get(at)!, page: at, pages: PAGES, frame: frame(c), asks: { weight: c.country === 'US' ? 'lb' : 'kg', money: signOf(c), months: monthsAhead(c) } };
   },
 };
-/** A lane that waits for its first figure. A tap asks for it, and steps come from the phone. */
-const none = (c: Ctx, id: 'weight' | 'sleep' | 'steps' | 'spending' | 'savings', name: string, page: Page): Card => ({ id: `none:${id}`, name, value: P.yet, empty: true, drawing: frame(c), go: id === 'steps' ? { to: 'reads' } : { to: 'track', page, add: id } });
+/** A lane that waits for its first figure. A tap asks for it, and steps come from the phone. Money opens the page where it will stand, and asks nothing (the owner, 31 December). */
+const none = (c: Ctx, id: 'weight' | 'sleep' | 'steps' | 'spending' | 'savings', name: string, page: Page): Card => ({ id: `none:${id}`, name, value: P.yet, empty: true, drawing: frame(c), go: id === 'steps' ? { to: 'reads' } : id === 'spending' ? { to: 'entries', line: 'spending' } : id === 'savings' ? { to: 'haveOwe' } : { to: 'track', page, add: id } });
 const monthsAhead = (c: Ctx): string[] => { const all: string[] = []; for (let m = nextBucket(monthStart(c.today), 'month'); all.length < 18; m = nextBucket(m, 'month')) all.push(`${c.f.month(m, { long: true })} ${m.slice(0, 4)}`); return all; };
 /** The sign of the money that this person counts in. */
 const signOf = (c: Ctx): string => c.f.money(100, c.unit ?? spending(c.s, c.today, c.today).unit).replace(/[\d.,\s\u00a0]/g, '');
 /** On Body a figure that is read comes before an average, and an average before a count. */
 const ORDER = (t: Thing): number => (t.line!.unit === 'cycle' ? 4 : t.line!.shape === 'sum' ? 0 : t.line!.shape === 'level' ? 1 : t.line!.unit === 'min' ? 2 : 3);
 /** Thirty days that a phone has just brought are drawn over thirty days, until anything on Body is older than that. */
-const bodyOver = (c: Ctx): Stretch => { const old = addDays(c.today, -31); return (pastSpan(c, 'health') || bodyPast(c).past?.ask) && !linesOn(c, 'body').some((t) => (daysRead(c, t)[0] ?? c.today) < old) ? thirtyDays(c.today) : sixMonths(c.today); };
+const bodyOver = (c: Ctx): Stretch => { const old = addDays(c.today, -31); return (pastSpan(c, 'health') || asksPhone(c)) && !linesOn(c, 'body').some((t) => (daysRead(c, t)[0] ?? c.today) < old) ? thirtyDays(c.today) : sixMonths(c.today); };
+/** Goals that have only just begun, and none of them with a day it is to be reached by or money that is on its way: thirty days. Over six months two mornings on the scales are one tick (the owner, 31 December). All lanes share one scale. */
+const goalsOver = (c: Ctx): Stretch => { const all = [...goalsWithLines(c).flatMap((g) => g.lines), ...c.s.things('line').filter((t) => t.target && t.state !== 'dropped' && mineAlone(t) && !isLabLine(t))]; return all.length && all.every((t) => !t.target && !held(t) && t.line!.unit !== 'cycle' && young(c, t)) ? thirtyDays(c.today) : sixMonths(c.today); };
 /** The question whether the phone's last thirty days are to be brought in, once, or the line that says where they came from. */
 function bodyPast(c: Ctx): { past?: Past } {
   const span = pastSpan(c, 'health'); if (span) return { past: { of: 'health', line: P.past.health(span.from, span.to), out: P.past.out } };
-  return c.place.kind === 'phone' && !c.s.find('reads:health') && c.s.find('offer:health')?.state !== 'done' ? { past: { of: 'health', ask: { title: P.past.bring, text: P.past.bringText, yes: P.past.yes, no: P.past.no } } } : {};
+  if (asksPhone(c)) return { past: { of: 'health', ask: { title: P.past.bring, text: P.past.bringText, yes: P.past.yes, no: P.past.no } } };
+  // A browser cannot read any of it, so it says what can, and leads there. With a phone among the devices the yes is said on that phone.
+  if (c.place.kind === 'phone' || !unasked(c)) return {}; const phone = c.place.devices?.some((d) => !d.closed && d.phone === true);
+  return { past: { of: 'health', ask: { title: P.past.connect, text: phone ? P.past.onPhone : P.past.needsPhone, ...(phone ? {} : { yes: P.past.addPhone, go: { to: 'devices' as const } }), no: P.past.no } } };
 }
+/** Nobody has said yes or no to it yet. */
+const unasked = (c: Ctx): boolean => !c.s.find('reads:health') && c.s.find('offer:health')?.state !== 'done';
+const asksPhone = (c: Ctx): boolean => c.place.kind === 'phone' && unasked(c);
 /** What Body always has a lane for. */
 const USUAL: { id: 'weight' | 'sleep' | 'steps'; name: string; is: (t: Thing) => boolean }[] = [{ id: 'weight', name: P.weight, is: (t) => goesBy(t.id, 'weight') || (t.line!.shape !== 'sum' && /^(?:my |body )*(?:weight|wazan)$/i.test(t.name)) }, { id: 'sleep', name: P.sleep, is: (t) => goesBy(t.id, 'sleep') || (t.line!.unit === 'min' && /sleep|slept/i.test(t.name)) }, { id: 'steps', name: P.steps, is: (t) => goesBy(t.id, 'steps') || (t.line!.unit === 'count' && t.line!.shape === 'mean' && /^steps?$/i.test(t.name)) }];
 function trackPage(c: Ctx, page: Page): Omit<Track, 'asks' | 'frame'> {
   // A line that somebody asked for is there from that moment, also before anything stands on it.
-  const over = page === 'body' ? bodyOver(c) : sixMonths(c.today), cards = (ts: Thing[]) => ts.map((t) => lineCard(c, t, over) ?? (t.via === 'said' || t.target ? { id: t.id, name: t.name, value: P.yet, empty: true as const, drawing: frame(c, t, over), go: { to: 'line' as const, id: t.id } } : undefined)).filter((x): x is Card => !!x), empty = { groups: [], rows: [], coming: [] }, goals = goalsWithLines(c), aimed = new Set(goals.flatMap((g) => g.lines));
+  const over = page === 'body' ? bodyOver(c) : page === 'goals' ? goalsOver(c) : sixMonths(c.today), cards = (ts: Thing[]) => ts.map((t) => lineCard(c, t, over) ?? (t.via === 'said' || t.target ? { id: t.id, name: t.name, value: P.yet, empty: true as const, drawing: frame(c, t, over), go: { to: 'line' as const, id: t.id } } : undefined)).filter((x): x is Card => !!x), empty = { groups: [], rows: [], coming: [] }, goals = goalsWithLines(c), aimed = new Set(goals.flatMap((g) => g.lines));
   if (page === 'goals') {
     const own = goals.map(({ g, lines }) => ({ name: g.name, go: goTo(c, g)!, cards: cards(lines) })).filter((g) => g.cards.length), drawn = new Set(own.map((g) => g.name));
     // A goal whose line nobody has named yet is a goal all the same, and has a lane that waits.
-    const bare = c.s.things('goal').filter((g) => g.state !== 'dropped' && g.state !== 'done' && mineAlone(g) && !drawn.has(g.name)).map((g) => ({ name: g.name, go: goTo(c, g)!, cards: [{ id: `none:${g.id}`, name: P.itsLine, value: P.yet, empty: true as const, drawing: frame(c), go: goTo(c, g)! }] }));
+    const bare = c.s.things('goal').filter((g) => g.state !== 'dropped' && g.state !== 'done' && mineAlone(g) && !drawn.has(g.name)).map((g) => ({ name: g.name, go: goTo(c, g)!, cards: [{ id: `none:${g.id}`, name: P.itsLine, value: P.yet, empty: true as const, drawing: frame(c, undefined, over), go: goTo(c, g)! }] }));
     // A line with an aim of its own stands here as well. Everything else is watched on its own page (the owner, 27 December).
     const aims = c.s.things('line').filter((t) => t.target && t.state !== 'dropped' && mineAlone(t) && !aimed.has(t) && !isLabLine(t)).flatMap((t) => cards([t]).map((k) => ({ name: k.name, go: k.go, cards: [k] })));
     const line = own.length + aims.length ? courseLine(c, [...goals.flatMap((x) => x.lines), ...c.s.things('line').filter((t) => aims.some((g) => g.cards[0].id === t.id))]) : undefined; return { ...empty, groups: [...own, ...aims, ...bare], ...(line ? { line } : {}), medicines: medicineCard(c) };
@@ -226,7 +234,7 @@ function trackPage(c: Ctx, page: Page): Omit<Track, 'asks' | 'frame'> {
     // Weight, sleep and steps have their lanes from the first day, also where one of them serves a goal. A cycle comes only with the person's own word.
     const rest = lines.filter((t) => !aimed.has(t) && !usual.some((x) => x.t === t)), all = [...cards(rest.filter((t) => t.line!.shape === 'sum')), ...usual.flatMap(({ u, t }) => (t && cards([t])[0]) ?? { ...none(c, u.id, u.name, 'body'), drawing: frame(c, undefined, over) }), ...cards(rest.filter((t) => t.line!.shape !== 'sum'))];
     const labs = labPages(c)?.labCards(c, c.s.things('line').filter((t) => t.page === 'body' && mineAlone(t) && t.state !== 'dropped'));
-    const coming = comingBody(c, 90), first = line ?? (all.every((k) => k.empty) && !kept.length && !labs && !coming.length ? (bodyPast(c).past?.ask ? P.past.known : P.bodyFirst) : undefined);
+    const coming = comingBody(c, 90), first = line ?? (all.every((k) => k.empty) && !kept.length && !labs && !coming.length ? (asksPhone(c) ? P.past.known : P.bodyFirst) : undefined);
     return { ...empty, ...(first ? { line: first } : {}), ...(labs ? { labs } : {}), groups: [{ cards: all }], medicines: medicineCard(c), rows: record, coming, ...bodyPast(c) };
   }
   // The apps and the week have a view of their own (time-page.ts), which is fetched when somebody opens this page (#185). Here stand the lines somebody follows, and one total of the screen if they made it.

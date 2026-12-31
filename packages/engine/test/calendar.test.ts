@@ -39,7 +39,7 @@ test('it stands on the day in a tone of its own, and nobody asks whether a meeti
   p.at('2026-12-28T18:00'); p.e.tick(); t = await tones(); for (const n of ['Stand-up with Kiran', 'Budget review', 'Client call']) assert.deepEqual(t[n], theirs, `${n}, when it is over`);
 });
 test('the week is planned around what is in the calendar', async () => {
-  const p = await person([ev('all', '2026-12-28T09:00', '2026-12-28T18:00', 'Offsite')]); await p.say('Finish the slides, two hours', { do: 'task', what: 'Finish the slides' }); const d = await p.e.run({ do: 'place', from: '2026-12-28', to: '2027-01-03', ids: 'all' }); assert.ok(d.ok);
+  const p = await person([ev('all', '2026-12-28T09:00', '2026-12-28T18:00', 'Offsite')]); await p.say('Finish the slides, two hours', { do: 'task', what: 'Finish the slides', n: 2, unit: 'hours' }); const d = await p.e.run({ do: 'place', from: '2026-12-28', to: '2027-01-03', ids: 'all' }); assert.ok(d.ok);
   const all = [...p.e.store.haps()].filter((h) => h.state === 'planned' && h.when.start), meet = all.find((h) => h.id === 'cal:all')!, ends = (h: typeof meet) => T(h.when.start!) + (h.when.minutes ?? 0) * 60_000, mine = all.filter((h) => !h.id.startsWith('cal:')); assert.ok(mine.length); for (const h of mine) assert.ok(T(h.when.start!) >= ends(meet) || ends(h) <= T(meet.when.start!), `${h.when.start} runs into the offsite`);
 });
 test('a title is a stranger’s text: it is no order and no known line, and it never goes along to a model', async () => {
@@ -112,7 +112,7 @@ test('the title of an invitation is one line of a hundred signs and nothing that
 });
 test('an unanswered invitation takes no hours: not in a day, a plan or a choice; and the evening is still not called free', async () => {
   const all = { ...ev('all', '2026-12-28T09:00', '2026-12-28T18:00', 'Offsite'), open: true }, p = await person([all]); assert.equal(strip(p.e.ctx(), '2026-12-28').parts.some((x) => x.kind === 'own'), false);
-  await p.say('Finish the slides, two hours', { do: 'task', what: 'Finish the slides' }); await p.e.run({ do: 'place', from: '2026-12-28', to: '2026-12-28', ids: 'all' }); const slot = [...p.e.store.haps()].find((h) => h.act === 'do' && h.thing && h.when.start); assert.ok(slot && slot.when.day === '2026-12-28' && slot.when.start! < '2026-12-28T18:00', JSON.stringify(slot?.when));
+  await p.say('Finish the slides, two hours', { do: 'task', what: 'Finish the slides', n: 2, unit: 'hours' }); await p.e.run({ do: 'place', from: '2026-12-28', to: '2026-12-28', ids: 'all' }); const slot = [...p.e.store.haps()].find((h) => h.act === 'do' && h.thing && h.when.start); assert.ok(slot && slot.when.day === '2026-12-28' && slot.when.start! < '2026-12-28T18:00', JSON.stringify(slot?.when));
   const q = await asked([{ ...CLINIC, open: true }], {}), t = await q.say('Team drinks tonight at 7 for 1200, should I go?', DRINKS); assert.ok(!t.futures!.some((f) => f.costs.some((c) => c.kind === 'clash'))); for (const s of q.sent) assert.doesNotMatch(s, /oncology|zorbing/i);
   await q.say('What do I have on 28 December?', { do: 'ask_records', kind: 'day', day: '2026-12-28' }); for (const s of q.sent) assert.doesNotMatch(s, /oncology|zorbing/i);
   assert.equal((await (await person([INVITED])).e.once('day', { day: '2026-12-28' })).line, 'Nothing else is fixed today.');

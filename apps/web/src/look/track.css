@@ -293,7 +293,6 @@
 .lane-add { grid-row: 1 / -1; position: relative; display: grid; align-content: start; justify-items: center; gap: 8px; padding-top: calc(var(--lane-tall) * 0.2); border: 1px dashed var(--field); border-radius: var(--radius-lane); font: var(--type-body); font-weight: 600; text-align: center; }
 .lane-plus { display: grid; place-items: center; width: 44px; height: 44px; border: 1.5px solid var(--plan); border-radius: 50%; background: var(--surface); color: var(--plan); }
 .goal-card.empty { min-height: 72px; align-content: center; }
-.lane:has(+ .lane-yours) .lane-now { right: calc(-100% - 8px); }
 /* The last two weeks of focus (#191). */
 .focus-weeks dl { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 8px 0 0; }
 .focus-weeks dl > div { display: grid; }
@@ -305,8 +304,3 @@
 .took-ways { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .took-ways .button { padding-inline: 6px; }
 [data-text='large'] .took-ways { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-/* What has gone into a project beside what is likely left, as far as they are long (#144). */
-.hours-left { display: grid; gap: 12px; margin-bottom: 16px; }
-.hours-left div { display: flex; flex-wrap: wrap; gap: 4px; }
-.hours-left span { display: grid; place-items: center; flex: 1 0 0; min-width: max-content; min-height: 40px; padding: 4px 10px; border: 1px solid var(--field); border-radius: 8px; font: var(--type-second); font-weight: 600; }
-.hours-left span:first-child { border-color: var(--plan); background: var(--plan); color: var(--on-attention-fill); }

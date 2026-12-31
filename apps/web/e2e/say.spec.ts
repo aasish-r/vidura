@@ -146,13 +146,13 @@ test('back goes back, and finds the page where it was left', async ({ page, look
 });
 
 test('the back button closes the open say bar and stays on the page', async ({ page }) => {
-  await page.goto('/?demo#/tasks/work');
+  await page.goto('/?demo#/tasks/tag:work');
   await expect(page.getByText('Q4 plan', { exact: true }).first()).toBeVisible();
   await bar(page).click();
   await expect(page.getByRole('heading', { name: 'You could say' })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'You could say' })).toBeHidden();
-  expect(page.url()).toContain('#/tasks/work');
+  expect(page.url()).toContain('#/tasks/tag:work');
 });
 
 test('an example fills the bar and sends nothing', async ({ page }) => {
@@ -165,7 +165,7 @@ test('an example fills the bar and sends nothing', async ({ page }) => {
 });
 
 test('one answer follows another, and back leads to where the talk began', async ({ page }) => {
-  await page.goto('/?demo#/tasks/work');
+  await page.goto('/?demo#/tasks/tag:work');
   for (const words of ['What now?', 'Lunch with the team, 400']) {
     await bar(page).click();
     await bar(page).fill(words);
@@ -196,7 +196,7 @@ test('the bar sits exactly on the keyboard', async ({ page, look }) => {
 test('a tick is on the page before the engine has answered, and goes away again if the engine says no', async ({ page }) => {
   // The tick reaches the engine a second late, and names a task that is not there.
   await page.addInitScript(() => { const post = Worker.prototype.postMessage as (this: Worker, m: unknown) => void; Worker.prototype.postMessage = function (this: Worker, m: { k?: string; c?: { do: string } }) { if (m.k === 'run' && m.c?.do === 'tick') setTimeout(() => post.call(this, { ...m, c: { do: 'tick', id: 'nothing', done: true } }), 1000); else post.call(this, m); } as typeof Worker.prototype.postMessage; });
-  await page.goto('/?demo#/tasks/personal'); const row = page.locator('.task-row', { hasText: 'Book the flights' }); await expect(row).toBeVisible();
+  await page.goto('/?demo#/tasks'); const row = page.locator('.task-row', { hasText: 'Book the flights' }); await expect(row).toBeVisible();
   await row.getByRole('checkbox').click(); await expect(row).toHaveClass(/ticked/, { timeout: 500 }); await expect(row).not.toHaveClass(/ticked/); await expect(row.getByRole('checkbox')).not.toBeChecked();
 });
 test('ticking, choosing and undoing change the page', async ({ page }) => {
@@ -205,9 +205,9 @@ test('ticking, choosing and undoing change the page', async ({ page }) => {
   await expect(page.getByText('Vidura’s sealed guess was')).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByText('sealed until you choose', { exact: false })).toBeVisible();
-  await page.goto('/?demo#/tasks/personal');
+  await page.goto('/?demo#/tasks');
   await page.getByRole('checkbox', { name: 'Done: Book the flights' }).check();
-  await expect(page.getByText('Nine of your own', { exact: false })).toBeVisible();   // the engine has counted again
+  await expect(page.getByText('Ten of your own', { exact: false })).toBeVisible();   // the engine has counted again
   await expect(page.getByRole('checkbox', { name: 'Done: Book the flights' })).toBeChecked();   // and the row is still where it was
 });
 

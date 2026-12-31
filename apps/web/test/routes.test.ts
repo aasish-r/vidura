@@ -6,7 +6,7 @@ import { address, parentOf, type Place, placeAt, same } from '../src/routes.ts';
 const id = fc.oneof(fc.string({ minLength: 1 }), fc.constantFrom('-', '--', '%2D', 'run@2026-12-17', 'a/b', '#', 'नोट'));
 const maybe = <T>(a: fc.Arbitrary<T>, key: string) => fc.option(a, { nil: undefined }).map((v) => (v === undefined ? {} : { [key]: v }));
 const place: fc.Arbitrary<Place> = fc.oneof(
-  fc.constantFrom<Place>({ to: 'today' }, { to: 'bell' }, { to: 'notes' }, { to: 'you' }, { to: 'haveOwe' }, { to: 'sealed' }, { to: 'tasks', side: 'work' }, { to: 'tasks' }, { to: 'track', page: 'money' }),
+  fc.constantFrom<Place>({ to: 'today' }, { to: 'bell' }, { to: 'notes' }, { to: 'you' }, { to: 'haveOwe' }, { to: 'sealed' }, { to: 'tasks', filter: 'tag:work' }, { to: 'tasks' }, { to: 'track', page: 'money' }),
   fc.tuple(fc.constantFrom('task', 'said', 'turn', 'goal', 'line', 'note', 'fact'), id).map(([to, i]) => ({ to, id: i }) as Place),
   fc.tuple(fc.constantFrom('day', 'week', 'night', 'words'), id).map(([to, day]) => ({ to, day }) as Place),
   fc.tuple(maybe(id, 'line'), maybe(id, 'month')).map(([a, b]) => ({ to: 'entries', ...a, ...b }) as Place),

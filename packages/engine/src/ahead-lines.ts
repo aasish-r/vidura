@@ -56,7 +56,6 @@ const T = {
   hoursOdd: 'At least one day, please, and between one and sixteen hours.',
   asIs: 'Then everything stays as it is, with {n} free until {d}.',
   ask: 'About how long will it take? Until {d} you have {n} free.',
-  guess: 'My guess is {n} of work, because {x} took that long.',
   told: '{n} of work, as you said.',
   change: 'Change the hours', hours: 'Hours of work', set: 'Work it out',
   hoursBad: 'Hours between a quarter and 400, please.',

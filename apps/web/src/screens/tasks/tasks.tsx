@@ -1,13 +1,15 @@
 import { useSignal } from '@preact/signals';
 import type { Go, Out } from '@vidura/engine';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { COPY, SIDES } from '../../copy.ts';
+import { COPY, SHARED } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
 import { groupsOn } from '../../groups-on.ts';
+import { tagsOnTasks } from '../../tags-on.ts';
 import { BackBar, Page, SubWords, TopBar, wide } from '../../parts/frame.tsx';
 import { To } from '../../parts/link.tsx';
 import { Limits } from '../../parts/limits.tsx';
 import { aboutDose, Facts, GroupHead, ListRow, Rows, TaskRow } from '../../parts/rows.tsx';
+import { Tags } from '../../parts/tags.tsx';
 import { Button, Field, Pair, StillTested, Title, Undo, useInPlace, useRefused, useSaid, Voice } from '../../parts/words.tsx';
 import { back, go } from '../../router.ts';
 import { focusSay } from '../../say/say-bar.tsx';
@@ -25,27 +27,26 @@ function SharedSide() {
   return v && Here ? <Here v={v} /> : null;
 }
 const Count = () => { const v = useShared(); return v ? <span class="how-many"> {v.groups.reduce((n, g) => n + g.rows.length, 0)}</span> : null; };
-export function TasksScreen({ at }: { at: Extract<Go, { to: 'tasks' }> }) { return groupsOn && at.side === 'shared' ? <SharedScreen /> : <OwnTasks at={at} />; }
+export function TasksScreen({ at }: { at: Extract<Go, { to: 'tasks' }> }) { return groupsOn && at.filter === 'shared' ? <SharedScreen /> : <OwnTasks at={at} />; }
 function SharedScreen() {
-  const v = useShared(), own = useView('tasks', { side: 'personal' }), line = v?.line && <div class="line"><Voice heading>{v.line}</Voice></div>, sides = own && <Sides now="shared" counts={own.counts} />;
-  return <Page ready={!!v && !!own}><TopBar />{wide.value ? <>{line && <p class="date">Tasks</p>}{line}{sides}</> : <>{sides}{line}</>}<SharedSide /></Page>;
+  const v = useShared(), own = useView('tasks', tagsOnTasks), line = v?.line && <div class="line"><Voice heading>{v.line}</Voice></div>, filters = own && <Filters now="shared" own={own.filters} />;
+  return <Page ready={!!v && !!own}><TopBar />{wide.value ? <>{line && <p class="date">Tasks</p>}{line}{filters}</> : <>{filters}{line}</>}<SharedSide /></Page>;
 }
-const Sides = ({ now, counts }: { now: 'work' | 'personal' | 'shared'; counts: Out<'tasks'>['counts'] }) => (
-  <SubWords now={now} to={(k) => ({ to: 'tasks', side: k })} items={[{ key: 'work' as const, name: SIDES.work, count: counts.work }, { key: 'personal' as const, name: SIDES.personal, count: counts.personal }, ...(groupsOn ? [{ key: 'shared' as const, name: SIDES.shared, more: <Count /> }] : [])]} />
+const Filters = ({ now, own }: { now: string; own: Out<'tasks'>['filters'] }) => (
+  <SubWords now={now} to={(k) => ({ to: 'tasks', ...(k ? { filter: k } : {}) })} items={[...own, ...(groupsOn ? [{ key: 'shared', name: SHARED, more: <Count /> }] : [])]} />
 );
 function OwnTasks({ at }: { at: Extract<Go, { to: 'tasks' }> }) {
-  const side = at.side === 'work' ? 'work' : 'personal';
-  const v = useView('tasks', { side });
-  const kept = useRef({ side, ticked: new Set<string>(), groups: [] as Group[] });
-  if (kept.current.side !== side) kept.current = { side, ticked: new Set(), groups: [] };
+  const filter = at.filter ?? '', v = useView('tasks', { ...tagsOnTasks, ...(filter ? { filter } : {}) });
+  const kept = useRef({ filter, ticked: new Set<string>(), groups: [] as Group[] });
+  if (kept.current.filter !== filter) kept.current = { filter, ticked: new Set(), groups: [] };
   const groups = v ? withTicked(kept.current.groups, v.groups, kept.current.ticked) : [];
   if (v) kept.current.groups = groups;
-  const sides = v && <Sides now={side} counts={v.counts} />;
+  const filters = v && <Filters now={v.at} own={v.filters} />;
   const line = v?.line && <div class="line"><Voice heading>{v.line}</Voice></div>;
   return (
     <Page ready={!!v}>
       <TopBar />
-      {wide.value ? <>{line && <p class="date">Tasks</p>}{line}{sides}</> : <>{sides}{line}</>}
+      {wide.value ? <>{line && <p class="date">Tasks</p>}{line}{filters}</> : <>{filters}{line}</>}
       {v && !v.line && <h1 class="hidden" tabIndex={-1} data-lead>Tasks</h1>}
       <div class={wide.value ? 'columns' : 'gutter groups'}>
         {groups.map((g) => <section key={g.id} class={wide.value ? 'card' : ''}><GroupHead name={g.name} kind={g.kind} go={g.go} /><Tasks g={g} onTick={(id) => kept.current.ticked.add(id)} /></section>)}
@@ -114,6 +115,7 @@ export function TaskScreen({ at }: { at: Extract<Go, { to: 'task' }> }) {
           <Title note={v.notes.map((n) => <span key={n.text} class={n.tone === 'attention' ? 'cost' : ''}>{n.text} </span>)}>{v.title}</Title>
           {v.line && <div class="line"><Voice>{v.line}</Voice></div>}
           {v.facts.length > 0 && <Facts facts={v.facts} source={v.source && (v.source.go ? <To place={v.source.go}>{v.source.text}</To> : v.source.text)} />}
+          {v.tags && <Tags key={at.id} id={at.id} tags={v.tags} />}
           {v.limits && <div class="gutter-card"><Limits f={v.limits} /></div>}
           {v.given && <section class="gutter listed spent"><h2 class="label">{COPY.given}</h2><Rows>{v.given.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
           {v.thread.length > 0 && (

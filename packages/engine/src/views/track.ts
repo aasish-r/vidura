@@ -30,6 +30,7 @@ export type AppIs = 'takes' | 'useful' | 'none';
 /** The page of Time. */
 export interface TimePage {
   /** The last two weeks of focus, once there was one. `try` goes back with `focus` and `try` or `notNow`. */ focus?: import('../focus-weeks.ts').FocusWeeks;
+  /** Which days all of it is about. */ span: Text;
   line: Line; /** What the hours of work were made of, for whoever follows a part of them. */ work?: { title: Text; bars: Bar[] };
   /** Why nothing is seen of the phone. `ask`: a button leads to Android's own page. */
   phone?: { line: Text; ask?: true };
@@ -37,16 +38,16 @@ export interface TimePage {
   pick?: { first?: true; note: Text; rows: { id: string; name: Text; time: Text; as: AppIs }[]; right: Text };
   took?: { title: Text; value: Text; days: { name: Text; share: number; text: Text; missing?: true }[]; apps: Bar[] };
   when?: { title: Text; bars: Bar[] }; useful?: { title: Text; value: Text; note: Text };
-  week: WeekDays; gap?: Gap; past?: Past; calendar?: CalendarLine; /** They left it three times, and are not asked any more until they say so. */ quiet?: true;
+  week: WeekDays; gap?: Gap; calendar?: CalendarLine; /** They left it three times, and are not asked any more until they say so. */ quiet?: true;
 }
 /** A file of its own (answers/time-page.ts). */
 export interface TimeViews { time: { in: { /** This browser has the extension that counts websites (#189): is it connected? */ sites?: 'on' | 'ask' }; out: TimePage } }
 /** What a phone knew before Vidura was there (#186). `ask`: whether it is to be brought in. `line`: from where and from when to when, with a way to take it out again. */
-export interface Past { of: 'health' | 'screen' | 'statement' | 'mail'; ask?: { title: Text; text: Text; yes: Text; no: Text; /** A second way, where bank mail can be read and is not yet. */ mail?: Text }; line?: Text; out?: Text }
+export interface Past { of: 'health' | 'statement' | 'mail'; ask?: { title: Text; text: Text; /** Absent: there is nothing to do on this device. */ yes?: Text; no: Text; /** Where the yes leads, when nothing can be read here. */ go?: Go; /** A second way, where bank mail can be read and is not yet. */ mail?: Text }; line?: Text; out?: Text }
 export interface TrackViews {
   /** Without a page: the first that has a card. `page` says which it is, and `pages` which have one. */
   track: { in: { page?: Page }; out: { page?: Page; pages?: Page[]; line?: Line; groups: { name?: Text; go?: Go; cards: Card[] }[]; rows: Row[]; coming: Row[]; medicines?: Row[]; past?: Past; /** Money: what the bank's mail brought. */ mailed?: Past; /** What labs measured, on a scale of time of its own. */ labs?: { cards: Card[]; row?: Row }; /** The months and now, for lanes that nobody has filled. */ frame: Drawing; /** What the questions of "Track something" need: the unit of a weight, and the sign of the money. */ asks: { weight: 'kg' | 'lb'; money: Text; /** The next eighteen, for "by when". */ months: Text[] } } };
-  goal: { in: { id: string }; out: { /** Asked once, of the last bigger task that was ticked off. The answer is `took`. */ took?: import('../took.ts').TookAsk; /** The hours so far and what is likely left, by earlier ones of its kind. */ hours?: import('../took.ts').Left; title: Text; kind?: Text; line?: Line; cards: Card[]; todo: Row[]; given: Row[]; notes: Row[]; /** What will stand in a part that has nothing yet. */ yet?: { cards?: Text; todo?: Text; given?: Text };
+  goal: { in: { id: string }; out: { /** Asked once, of the last bigger task that was ticked off. The answer is `took`. */ took?: import('../took.ts').TookAsk; title: Text; kind?: Text; line?: Line; cards: Card[]; todo: Row[]; given: Row[]; notes: Row[]; /** What will stand in a part that has nothing yet. */ yet?: { cards?: Text; todo?: Text; given?: Text };
     /** Does this goal's fund give way to other spending? `button`: put it in that place, with `edit` and `givesWay`. */
     giving?: { id: string; text: Text; button?: Text } } };
   line: { in: { id: string }; out: { title: Text; dose?: true; testing?: Line; parent?: { name: Text; go: Go }; text: Text; note?: Text; drawing?: Drawing; list: { when: Text; value: Text }[]; asks?: Row[]; links?: Row[]; /** It can be forgotten here, with this question first. */ forget?: { id: string; ask: Text };

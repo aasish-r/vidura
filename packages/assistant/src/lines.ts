@@ -182,6 +182,8 @@ export const LINES = table({
   placed: { en: '{n} placed{, address}.' },
   placedNotAll: { en: '{n} placed{, address}. {left} did not fit.' },
   nothingToPlace: { en: 'Everything already has a day.' },
+  noLengthOne: { en: 'One has no length yet, so I left it out.' },
+  noLengthMore: { en: '{n} have no length yet, so I left them out.' },
   whatNow: { en: '{minutes} will do {thing}.' },
 
   // ---- What it does not do. Never a bare no

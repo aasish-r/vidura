@@ -18,8 +18,8 @@ type Block = Day['blocks'][number];
 export type OnMove = (id: string, day: string, at: string) => void;
 
 const isSleep = (b: Block) => b.kind === 'sleep' || b.kind === 'sleepAhead';
-/** What is planned and is yours to move. Work hours, sleep and what already happened stay where they are. */
-const movable = (b: Block) => (b.kind === 'planned' || b.kind === 'new') && b.go?.to === 'task';
+/** What is yours to move: what is planned, and what went by without a tick, because that is what somebody puts on another day. Work hours, sleep, what already happened and a dose whose hour is over stay where they are. */
+export const movable = (b: Block) => (b.kind === 'planned' || b.kind === 'new' || (b.kind === 'unmarked' && !b.dose)) && b.go?.to === 'task';
 const minutes = (n: number) => `calc(${n} * var(--minute))`;
 
 /** Its link lies behind the whole column. A browser that may drag it takes hold of it when a block is pulled quickly, and the block stays where it was. */

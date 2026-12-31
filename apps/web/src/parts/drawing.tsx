@@ -95,8 +95,8 @@ export function Lane({ name, value, drawing: d, said = d.said, go, empty, named 
   );
 }
 
-/** The lane where the person's own line will stand. */
-export const AddLane = ({ go, alone }: { go: Place; /** No goal stands beside it: then it is the whole frame, and Now runs through it here. */ alone?: number }) => <div class={`lane-yours${alone === undefined ? '' : ' alone'}`}><To place={go} class="lane-add"><span class="lane-plus"><PlusIcon /></span><span>{alone === undefined ? COPY.begin.yours : COPY.begin.goal}</span>{alone !== undefined && <i class="lane-now" aria-hidden="true" style={{ top: `${pin(alone)}%` }} />}</To></div>;
+/** No goal yet: the whole frame, with the way to the first one. Beside goals there is a button below them and no empty lane (the owner, 31 December). */
+export const AddLane = ({ go, now }: { go: Place; /** Now runs through it. */ now: number }) => <div class="lane-yours alone"><To place={go} class="lane-add"><span class="lane-plus"><PlusIcon /></span><span>{COPY.begin.goal}</span><i class="lane-now" aria-hidden="true" style={{ top: `${pin(now)}%` }} /></To></div>;
 
 /** The months beside a drawing. One that would lie on "Now", on its line or on the month after it steps aside; "Now" never does. */
 function Months({ d, name, now }: { d: Drawing; name?: string; now?: ComponentChildren }) {

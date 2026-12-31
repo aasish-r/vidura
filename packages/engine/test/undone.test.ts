@@ -108,7 +108,7 @@ test('records that an older version left in this state are cleaned at the next o
   await p.days(1); for (const d of p.all) clean(d, 'a day later'); clean(await p.late(), 'and on a new device');
 });
 test('the ids that are left say nothing: not which kind of record a forgotten sentence had made', async () => {
-  const KINDS = ['person', 'do', 'goal', 'line', 'task', 'known', 'note', 'rhythm', 'project', 'more', 'file', 'side', 'card', 'answer', 'reading', 'comment', 'said', 'event', 'habit', 'rule'], p = await pair(); let n = 0, tried = 0;
+  const KINDS = ['person', 'do', 'goal', 'line', 'task', 'known', 'note', 'rhythm', 'project', 'more', 'file', 'card', 'answer', 'reading', 'comment', 'said', 'event', 'habit', 'rule'], p = await pair(); let n = 0, tried = 0;
   for (const [text, acts] of ROWS) for (const undo of [true, false]) {
     const id = `ids${n++}`, before = new Set(p.a.e.store.recs.keys()); await said(p, id, text, acts); const made = [...p.a.e.store.recs.keys()].filter((x) => !before.has(x) && x !== id && /^[0-9a-v]{16}$/.test(x)); assert.ok(made.length, text); if (undo) await ok(p.a.e.run({ do: 'undo', change: reply(p.a, id).change! })); else for (const x of made) if (p.a.e.store.get(x)) await ok(p.a.e.run({ do: 'forget', id: x }));
     await ok(p.a.e.run({ do: 'forget', id })); await p.meet(); const left = p.b.e.store.forgotten; for (const x of made) assert.ok(left.has(x), text);

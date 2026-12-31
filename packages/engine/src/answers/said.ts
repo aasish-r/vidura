@@ -10,6 +10,7 @@ import type { Go, Row, Turn } from '../api.ts';
 import { tonight, upper } from '../format.ts';
 import { EXAMPLES, L } from '../lines.ts';
 import { type Reply, replyOf, waitedOut, WENT } from '../reply.ts';
+import { takesOf } from '../takes.ts';
 import { mute as muted, phoneLine, promises, reminderLine, remindsLine, toRing } from '../ringing.ts';
 import type { DayViews } from '../views/day.ts';
 import { anySent, sentOf } from '../went.ts';
@@ -45,7 +46,7 @@ function becameText(c: Ctx, h: Happening): string {
 export function folded(rs: Rec[]): Rec[] {
   // The first reading of a line that it made itself: "Weight, 72 kg" is one thing.
   const read = new Set(rs.flatMap((r) => !isThing(r) && !r.gone && r.state === 'done' ? r.effects.filter((e) => e.kind === 'reads').map((e) => e.thing) : [])), begun = (r: Rec) => isThing(r) && r.role === 'line' && read.has(r.id);
-  const there = new Set(rs.flatMap((r) => r.gone ? [] : [r.id])), dose = new Set(rs.flatMap((r) => isThing(r) && r.role === 'rhythm' && r.serves ? [r.serves] : [])), own = (r: Rec) => isThing(r) && (r.role === 'side' || r.role === 'place');
+  const there = new Set(rs.flatMap((r) => r.gone ? [] : [r.id])), dose = new Set(rs.flatMap((r) => isThing(r) && r.role === 'rhythm' && r.serves ? [r.serves] : [])), own = (r: Rec) => isThing(r) && r.role === 'place';
   return rs.filter((r) => !own(r) && !(isThing(r) ? dose.has(r.id) || begun(r) || (r.role === 'line' && !!r.parent && there.has(r.parent)) : !!r.thing && there.has(r.thing) && r.state === 'planned'));
 }
 const madeBy = (c: Ctx, id: Id): Rec[] => folded(made(c, id));
@@ -97,7 +98,7 @@ export function turnOf(c: Ctx, h: Happening): Turn {
     ...(r.state === 'choosing' && r.cards ? { futures: r.cards } : {}), ...(nowGives(c, r, back)), ...(r.state === 'choosing' && r.more ? { another: true as const } : {}), ...(r.question && !r.chosen && (r.state === 'asking' || r.state === 'stopped') ? { question: { text: whole(r.question.text), options: r.question.options.map((o) => ({ key: o.key, label: o.label }))} } : {}),
     ...(r.medicines && r.state === 'asking' ? { medicines: { rows: r.medicines, today: c.today, people: [...c.s.things('person')].filter((p) => p.id !== c.w.me && !!p.name).map((p) => ({ id: p.id, name: p.name })) } } : {}),
     ...((p) => (p ? { where: { place: p, why: L.whyPlace } } : {}))(r.state === 'asking' && !r.chosen && c.place.kind === 'phone' && r.question?.options.some((o) => o.key === 'here') ? c.s.witnessedBy(h.id).flatMap((x) => (isThing(x) || !x.byPlace ? [] : [x.byPlace.place]))[0] : undefined),
-    ...(lists.length ? { lists } : {}), ...(seen.length ? { foot: L.searchedHere(c.place.kind, recalled) } : {}), ...(r.could ? { could: could(c) } : {}), ...(n ? { used: { count: n, go: { to: 'used' as const, answer: h.id } } } : {}), ...(r.shows && (!back || r.look || r.shows.view === 'ahead') && !lookGone(c, r) ? { shows: r.shows } : {}), ...(r.fit && !r.look && !back && r.state === 'done' && madeBy(c, h.id).some((x) => isThing(x) && x.role === 'task' && x.state === 'open' && !!x.due && !!x.minutes && !c.s.touching(x.id).some((y) => y.thing === x.id && y.state === 'planned' && !!y.when.start)) ? { fits: say('seeFit', {}, own) } : {}),
+    ...(lists.length ? { lists } : {}), ...(seen.length ? { foot: L.searchedHere(c.place.kind, recalled) } : {}), ...(r.could ? { could: could(c) } : {}), ...(n ? { used: { count: n, go: { to: 'used' as const, answer: h.id } } } : {}), ...(r.shows && (!back || r.look || r.shows.view === 'ahead') && !lookGone(c, r) ? { shows: r.shows } : {}), ...(r.fit && !r.look && !back && r.state === 'done' && madeBy(c, h.id).some((x) => isThing(x) && x.role === 'task' && x.state === 'open' && !!x.due && !!x.minutes && !c.s.touching(x.id).some((y) => y.thing === x.id && y.state === 'planned' && !!y.when.start)) ? { fits: say('seeFit', {}, own) } : {}), ...((x) => (x ? { takes: x } : {}))(back || first || hushed(h) ? undefined : takesOf(c, h, r, madeBy(c, h.id))),
     ...((x) => (x?.length ? { from: x } : {}))(r.from && c.groups?.from(r.from)), ...(quote && !isThing(quote) && quote.text ? { quote: { intro: L.lastLikeThis, words: quote.text, go: { to: 'said' as const, id: quote.id } } } : {}), ...(r.care ? { care: r.care } : {}), ...(hushed(h) ? { apart: true as const } : {}), ...(r.question?.rings && !r.chosen && r.state === 'asking' ? { mayRing: true as const } : {}), ...(mute === 'no' ? { ringsOff: true as const } : {}), ...(r.provisional && r.waits !== 'held' ? { provisional: true as const } : {}), ...((r.waits === 'unasked' || r.waits === 'held') && !waitedOut(h, c.today) ? { unread: r.waits, ...(r.state === 'kept' ? r.waits === 'unasked' ? { mayGo: words(h, MAY_GO) } : { alone: spared(words(h, ALONE), h.text ?? ''), ...(r.asksDose ? { noTask: true as const } : {}) } : {}) } : {}), ...(r.sealedKind !== undefined && r.state === 'stopped' ? { sealedKind: r.sealedKind } : {}), ...(r.go ? { go: r.go } : {}),
   };
 }

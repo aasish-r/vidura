@@ -45,7 +45,7 @@ test('a note is a note wherever the app was stopped while it was filed: once, wh
   assert.ok(kept > 3, String(kept)); assert.deepEqual(got, []);
 });
 test('a note says what it hangs on, what was learned from it, and what else it could hang on', async () => {
-  const e = demoEngine(), v = await e.once('note', { id: 'places' }); assert.deepEqual([v.goal!.kind, v.goal!.name], ['Hangs on the goal', 'Goa trip']); assert.ok(v.tags!.some((t) => t.id === 'goa' && t.on)); assert.equal(v.tags!.filter((t) => t.on).length, 1); assert.deepEqual(v.files.map((f) => f.name), ['beach-map.pdf']); assert.match(v.text, /^Palolem at sunrise/);
+  const e = demoEngine(), v = await e.once('note', { id: 'places' }); assert.deepEqual([v.goal!.kind, v.goal!.name], ['Hangs on the goal', 'Goa trip']); assert.ok(v.tags!.some((t) => t.name === 'Goa trip' && t.goal && t.on)); assert.equal(v.tags!.filter((t) => t.on).length, 1); assert.deepEqual(v.files.map((f) => f.name), ['beach-map.pdf']); assert.match(v.text, /^Palolem at sunrise/);
   assert.deepEqual((await e.once('note', { id: 'balcony' })).links!.rows.map((r) => r.name), ['She gardens in pots on her balcony.']);
   await e.run({ do: 'write', id: 'places', text: e.store.thing('places').text!, goal: null }); assert.equal((await e.once('note', { id: 'places' })).goal, undefined);
 });

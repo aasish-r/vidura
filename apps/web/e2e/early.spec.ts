@@ -19,8 +19,8 @@ test('when the rules do not load, the words stand in the bar again and the page 
     s.breaks(/assets\/reading-/); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await expect(page.getByRole('button', { name: 'Madam', exact: true })).toHaveCount(0); await bar(page).fill('Buy a ladder by Friday'); await page.keyboard.press('Enter');
     await expect(page.locator('.turn .voice', { hasText: 'I could not read that yet. Your words are in the bar again.' })).toBeVisible(); await expect(bar(page)).toHaveValue('Buy a ladder by Friday');
     // Nothing of it was written down, and it does not go off by itself at the next start. It is still in the bar then, and is read once the file comes.
-    s.mend(); await page.reload(); await expect(bar(page)).toHaveValue('Buy a ladder by Friday'); await page.goto(`${s.at}/#/tasks/personal`); await expect(ladder(page)).toHaveCount(0);
-    await bar(page).click(); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible(); await page.goto(`${s.at}/#/tasks/personal`); await expect(ladder(page)).toHaveCount(1); await expect(bar(page)).toHaveValue('');
+    s.mend(); await page.reload(); await expect(bar(page)).toHaveValue('Buy a ladder by Friday'); await page.goto(`${s.at}/#/tasks`); await expect(ladder(page)).toHaveCount(0);
+    await bar(page).click(); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible(); await page.goto(`${s.at}/#/tasks`); await expect(ladder(page)).toHaveCount(1); await expect(bar(page)).toHaveValue('');
   } finally { await s.close(); }
 });
 
@@ -36,13 +36,13 @@ test('with no connection before the rules are there, the page says that this is 
   const s = await site(path.resolve(import.meta.dirname, '../dist')); try {
     await cut(page, s, 'Buy a ladder by Friday'); const at = page.url(); await back(page, s);
     await expect(page.locator('.turn .voice', { hasText: NONE })).toHaveCount(0); await expect(page.locator('.turn .voice').first()).toBeVisible(); await expect(bar(page)).toHaveValue(''); expect(page.url(), 'the answer stands where the words were said').toBe(at);
-    await page.goto(`${s.at}/#/tasks/personal`); await expect(ladder(page)).toHaveCount(1); await page.reload(); await expect(ladder(page)).toHaveCount(1); await expect(bar(page)).toHaveValue('');
+    await page.goto(`${s.at}/#/tasks`); await expect(ladder(page)).toHaveCount(1); await page.reload(); await expect(ladder(page)).toHaveCount(1); await expect(bar(page)).toHaveValue('');
   } finally { await page.context().setOffline(false); await s.close(); }
 });
 test('a phone says that it is online before anything can be fetched: the sentence is tried again, and not given up', async ({ page }) => {
   const s = await site(path.resolve(import.meta.dirname, '../dist')); try {
     await cut(page, s, 'Buy a ladder by Friday'); const asked = () => s.asked.filter(reading).length, before = asked(); await page.context().setOffline(false); await expect.poll(asked).toBeGreaterThan(before + 1); s.mend();
-    await expect(bar(page)).toHaveValue('', { timeout: 15_000 }); await expect(page.locator('.turn .voice', { hasText: NONE })).toHaveCount(0); await expect(page.locator('.turn .voice').first()).toBeVisible(); await page.goto(`${s.at}/#/tasks/personal`); await expect(ladder(page)).toHaveCount(1);
+    await expect(bar(page)).toHaveValue('', { timeout: 15_000 }); await expect(page.locator('.turn .voice', { hasText: NONE })).toHaveCount(0); await expect(page.locator('.turn .voice').first()).toBeVisible(); await page.goto(`${s.at}/#/tasks`); await expect(ladder(page)).toHaveCount(1);
   } finally { await page.context().setOffline(false); await s.close(); }
 });
 test('a sentence that is read again as the app closes is still delivered', async ({ page, context }) => {
@@ -50,13 +50,13 @@ test('a sentence that is read again as the app closes is still delivered', async
     await cut(page, s, 'Buy a ladder by Friday'); const go = s.hold(/assets\/reading-/), asked = () => s.asked.filter(reading).length, before = asked(); await back(page, s);
     // The bar has let go of the words and the rules are still on their way. So there is only one place left where the words can lie.
     await expect.poll(asked).toBeGreaterThan(before); await expect(bar(page)).toHaveValue(''); await page.waitForTimeout(100); const again = await context.newPage(); await page.close(); go();   // an empty window stands first: WebKit sometimes hangs when its last one closes
-    await again.goto(`${s.at}/#/tasks/personal`); await expect(ladder(again)).toHaveCount(1); await expect(bar(again)).toHaveValue('');
+    await again.goto(`${s.at}/#/tasks`); await expect(ladder(again)).toHaveCount(1); await expect(bar(again)).toHaveValue('');
   } finally { await context.setOffline(false); await s.close(); }
 });
 test('whoever has changed the words meanwhile sends them, and nobody else', async ({ page }) => {
   const s = await site(path.resolve(import.meta.dirname, '../dist')); try {
     await cut(page, s, 'Buy a ladder by Friday'); await bar(page).fill('Buy a ladder by Friday, the small one'); await back(page, s); await page.waitForTimeout(1500);
-    await expect(bar(page)).toHaveValue('Buy a ladder by Friday, the small one'); await expect(page.locator('.turn .voice', { hasText: NONE })).toHaveCount(0); await page.goto(`${s.at}/#/tasks/personal`); await expect(ladder(page)).toHaveCount(0);
+    await expect(bar(page)).toHaveValue('Buy a ladder by Friday, the small one'); await expect(page.locator('.turn .voice', { hasText: NONE })).toHaveCount(0); await page.goto(`${s.at}/#/tasks`); await expect(ladder(page)).toHaveCount(0);
     await bar(page).click(); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').first()).toBeVisible(); await expect(bar(page)).toHaveValue('');
   } finally { await page.context().setOffline(false); await s.close(); }
 });
@@ -92,7 +92,7 @@ test('Enter in the very moment in which the page goes: the sentence is sent once
     const go = await inHand(page, s);
     await between(page, ['Enter']);
     go(); await expect(page.locator('.turn .said')).toHaveText('Buy a ladder by Friday'); await struck(page); await expect(page.locator('.turn .voice').first()).toBeVisible(); await expect(bar(page)).toHaveValue(''); await page.waitForTimeout(500);
-    await expect(page).toHaveURL(/#\/turn\//); await expect(page.locator('.turn .said')).toHaveText('Buy a ladder by Friday'); await page.reload(); await expect(page.locator('.turn .said')).toHaveText('Buy a ladder by Friday'); await page.goto(`${s.at}/#/tasks/personal`); await expect(ladder(page)).toHaveCount(1);
+    await expect(page).toHaveURL(/#\/turn\//); await expect(page.locator('.turn .said')).toHaveText('Buy a ladder by Friday'); await page.reload(); await expect(page.locator('.turn .said')).toHaveText('Buy a ladder by Friday'); await page.goto(`${s.at}/#/tasks`); await expect(ladder(page)).toHaveCount(1);
   } finally { await s.close(); }
 });
 test('the bar let go of in that very moment: the day stands there, nothing is left on the way back, and the words can still be sent', async ({ page }) => {

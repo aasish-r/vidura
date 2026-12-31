@@ -2,8 +2,8 @@
 // Fetched when it is first asked for. While the switch in shelves-on.ts is off, every view here says `off` and nothing leads to a page.
 import type { Line, Text } from '../api.ts';
 
-/** Somebody in a group. `name` is what they call themselves. `letter`: for the round sign. */
-export interface GroupPerson { id: string; name: Text; letter: Text; me?: true }
+/** Somebody in a group. `name` is what I call them, or else what they call themselves; `own` is the second where both are there. `letter`: for the round sign. */
+export interface GroupPerson { id: string; name: Text; own?: Text; letter: Text; me?: true }
 /** One thing in one group. `id` is only good together with `group`. */
 export interface GroupRow {
   id: string; group: string; name: Text; text?: Text;
@@ -36,7 +36,7 @@ export interface GroupFrom { group: string; title: Text; letter: Text; words: Te
 
 /** Everything that changes who is in. Like `keys`: never a view and never a command, because a link and six digits are for the eyes once. */
 export type GroupStep =
-  | { step: 'make'; name: string; from: string }                  // from: what the others will call this person. Answers with `id`
+  | { step: 'make'; name: string; from: string }                  // from: the name this person gives themselves. Empty: the others see "Somebody", and may call them what they like. Answers with `id`
   | { step: 'invite'; id: string; base: string }                  // base: the address of the app. Answers with `link`, good for ten minutes and for one person
   | { step: 'came' }                                              // after `invite`: waits until somebody has opened the link. Answers with `digits`
   | { step: 'read'; link: string }                                // on the other phone: what the link says, before anything happens. Answers with `offer`
@@ -50,5 +50,5 @@ export interface GroupBack {
   need?: 'finger';                                                // open the lock with `keys` (step `finger`), and send the same step again
   id?: string; link?: string;
   digits?: { digits: string; title: Text; lead: Text; yes: Text; no: Text; foot: Text };
-  offer?: { title: Text; lead: Text; points: { title: Text; rows: GroupPoint[] }; model: Text; yes: Text; no: Text; foot: Text; name: Text };   // name: over the field for what the others will call them
+  offer?: { title: Text; lead: Text; points: { title: Text; rows: GroupPoint[] }; model: Text; yes: Text; no: Text; foot: Text; name: Text };   // name: over the field for a name, where none is known
 }

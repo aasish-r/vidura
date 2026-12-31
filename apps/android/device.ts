@@ -446,10 +446,10 @@ half = SECOND;                                                     // what comes
 // ---- papers from other apps ----
 
 /** As another app does it. `-d` as well: `am` gives leave to read the address there, where another app gives it for the file it shares. */
-const share = (name: string, bytes: Uint8Array) => {
+const share = (name: string, bytes: Uint8Array, type = 'application/pdf') => {
   writeFileSync(join(folder, name), bytes); adb('push', join(folder, name), `/sdcard/Download/${name}`); const said = trySh(`content call --uri content://media --method scan_file --arg /sdcard/Download/${name}`);
   const id = trySh(`content query --uri content://media/external/file --projection _id --where "_display_name='${name}'"`).match(/_id=(\d+)/)?.[1]; must(id, `Android has no address for the file: ${said}`);
-  const uri = `content://media/external/file/${id}`; sh(`am start -W -a android.intent.action.SEND -d ${uri} -t application/pdf --eu android.intent.extra.STREAM ${uri} --grant-read-uri-permission -n ${SCREEN}`);
+  const uri = `content://media/external/file/${id}`; sh(`am start -W -a android.intent.action.SEND -d ${uri} -t '${type}' --eu android.intent.extra.STREAM ${uri} --grant-read-uri-permission -n ${SCREEN}`);
 };
 const toRecords = async (name: string) => { sh(`rm /sdcard/Download/${name}`); await page("location.href = '/'"); await wait(1500); await connect(); await until('the paper in the records', 20, async () => !(await inbox()).length); };
 await check('A PDF shared from another app arrives whole, and is filed in the records', async () => {
@@ -457,6 +457,16 @@ await check('A PDF shared from another app arrives whole, and is filed in the re
   const f = await until('the paper in the inbox', 15, async () => (await inbox()).find((x) => x.kind === 'file')); must(f.body.size === bytes.length && f.body.name === 'vidura-try-bill.pdf', JSON.stringify(f.body));
   const parts = await Promise.all([0, 1].map((part) => kotlin<{ data: string; more: boolean }>('Inbox', 'bytes', { id: f.id, part }))); must(Buffer.concat(parts.map((p) => Buffer.from(p.data, 'base64'))).equals(bytes) && parts[0].more && !parts[1].more, 'it is not the same file');
   await toRecords('vidura-try-bill.pdf'); return undefined;   // the example leaves it where it is. The person's own records take it, and only then is it gone from the inbox
+});
+await check('A photo shared from another app stands with the notes and opens there, and a drawing that can carry a script is not taken (the owner, 31 December)', async () => {
+  const photo = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAFA3PEY8MlBGQUZaVVBfeMiCeG5uePWvuZHI////////////////////////////////////////////////////2wBDAVVaWnhpeOuCguv/////////////////////////////////////////////////////////////////////////wAARCAAIAAgDASIAAhEBAxEB/8QAFAABAAAAAAAAAAAAAAAAAAAAAP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/xAAVAQEBAAAAAAAAAAAAAAAAAAAAA//EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AAAi/9k=', 'base64'), files = async () => (await inbox()).filter((x) => x.kind === 'file');
+  await start(); await example(); share('vidura-try-drawing.svg', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>'), 'image/svg+xml'); await wait(4000); must(!(await files()).length, 'an SVG was taken'); sh('rm /sdcard/Download/vidura-try-drawing.svg');
+  // As a gallery says it: "image" and a star. What the file itself is counts.
+  share('vidura-try-photo.jpg', photo, 'image/*'); const f = await until('the photo in the inbox', 15, async () => (await files())[0]); must(f.body.type === 'image/jpeg' && f.body.size === photo.length, JSON.stringify(f.body)); sh('rm /sdcard/Download/vidura-try-photo.jpg');
+  // The person's own day takes it over. Nobody is signed in on this phone, and then the app shows the way in and no note, so it goes by the ways from before, as the other checks do.
+  await ownDay(); await until('it is out of the inbox', 20, async () => !(await inbox()).length);
+  await until('its note opens by itself', 20, () => page<boolean>("document.querySelector('main h1')?.textContent.includes('vidura-try-photo') && !!document.querySelector('.file-chip .file-name')")); await tap('.file-chip .file-name');
+  await until('the photo is drawn', 30, () => page<boolean>("document.querySelector('.file-open img')?.naturalWidth === 8")); await picture('07-photo'); must((await records('notes')).includes('vidura-try-photo'), 'it is not among the notes'); return undefined;
 });
 await check('A bank statement shared from another app is read, and its balance is in the records', async () => {
   await start(); await example(); share('vidura-try-statement.pdf', accountPdf(month().account)); await until('the paper in the inbox', 15, async () => (await inbox()).some((x) => x.kind === 'file')); await toRecords('vidura-try-statement.pdf');

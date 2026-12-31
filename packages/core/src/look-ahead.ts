@@ -2,15 +2,15 @@
 // The rules are the lead's, 25 December 2026 (docs/decisions/196): an older promise goes before the new one; work stays in work hours; the new work takes the earliest free hours, and if that is enough
 // nothing moves; only then something moves that nobody waits for, whole; "in time" is done by the end of that day; and how long it takes is never made up.
 import { isDose } from './dose.ts';
-import { giveOf, sideOf, unanswered, type World } from './futures.ts';
+import { giveOf, roomOf as roomFor, unanswered, type World } from './futures.ts';
+import { isWork, WORK } from './tags.ts';
 import { limitsOf } from './limits.ts';
-import { sameKind } from './same-kind.ts';
 import { goesBy, type Store } from './store.ts';
 import { type Day, type Happening, type Id, isThing, type Rec, type Thing, type Wall, type When } from './schema.ts';
 import { addDays, dayNo, dow, instant, span, wall, wallAt } from './time.ts';
 
 /** What somebody asks for. `minutes` with a last day: work that is put into free hours. `at`: hours of its own, a call or a journey. Neither: how long it takes has to be asked. */
-export interface Wanted { id: Id; name: string; minutes?: number; due?: Day; at?: { start: Wall; minutes: number }[]; home?: true; about?: Id; guessed?: true; /** Nothing to be done: a day off. It stands on its days and in no list of things to do. */ off?: true; /** It stands on the list already, and only its hours are looked for. */ mine?: true }
+export interface Wanted { id: Id; name: string; minutes?: number; due?: Day; at?: { start: Wall; minutes: number }[]; home?: true; about?: Id; /** Nothing to be done: a day off. It stands on its days and in no list of things to do. */ off?: true; /** It stands on the list already, and only its hours are looked for. */ mine?: true }
 /** What was said to a look ahead that is already there: this one stays where it is, that older promise may wait, these days are offered beside the hours of work. */
 export interface Said { keep?: Id[]; waits?: Id[]; offers?: Day[]; /** Days on which nothing new is put. What stands there stays. */ free?: Day[]; /** Nothing at all moves for it: it goes into what is free. */ still?: true; /** A fixed thing that gives way, by the person's own word. */ drop?: Id[]; /** So much longer on each day of work until then, and with it nothing moves. The usual hours stay what they are. */ more?: More }
 export interface More { minutes: number; until: Day; /** It was reckoned so that nothing has to move. */ still?: true; /** Only to find out how long a day would have to be: no limit is kept. */ any?: true }
@@ -52,14 +52,9 @@ function inTwo(n: number, room: Slot[], from: number): Slot[] | undefined {
 }
 const sum = (all: Slot[]): number => all.reduce((n, s) => n + s.b - s.a, 0);
 
-/** Something of the same kind that they finished, and how long it took. A guess comes from there and from nowhere else. */
-export function tookBefore(s: Store, name: string): { minutes: number; name: string } | undefined {
-  return s.things('task').filter((t) => t.state === 'done' && !!t.minutes && !t.guessed?.includes('minutes') && !t.with && sameKind(name, t.name)).sort((a, b) => ((a.closed ?? a.made ?? '') < (b.closed ?? b.made ?? '') ? 1 : -1)).map((t) => ({ minutes: t.minutes!, name: t.name }))[0];
-}
-
 /** What is left of a promise: its length without the pieces that are done, and without what still stands ahead. What was ticked before its hour has no hour any more, and is done all the same. An hour that went by unmarked is still to be done, until somebody says otherwise (the lead, 26 December). */
 export function leftToDo(s: Store, t: Thing, now: number, zone: string): number {
-  const own = s.touching(t.id).filter((h) => h.act === 'do' && h.thing === t.id), ahead = own.filter((h) => h.state === 'planned' && !!h.when.start && (span(h.when, zone)?.[1] ?? 0) > now), all = t.minutes ?? 1; if (!own.some((h) => /:\d+$/.test(h.id))) return ahead.length ? 0 : all;
+  const own = s.touching(t.id).filter((h) => h.act === 'do' && h.thing === t.id), ahead = own.filter((h) => h.state === 'planned' && !!h.when.start && (roomFor(h, zone)?.[1] ?? 0) > now), all = t.minutes ?? 1; if (!own.some((h) => /:\d+$/.test(h.id))) return ahead.length ? 0 : all;
   return Math.max(0, all - [...ahead, ...own.filter((h) => h.state === 'done')].reduce((n, h) => n + (h.when.minutes ?? 0), 0));
 }
 
@@ -68,7 +63,7 @@ export function lookAhead(w: World, asks: Wanted[], said: Said = {}, until?: Day
   const last = [...asks.flatMap((x) => [x.due, ...(x.at ?? []).map((p) => p.start.slice(0, 10))]), until].filter((d): d is Day => !!d).sort().at(-1) ?? today, edge = until ?? [...asks.flatMap((x) => (x.due ? [x.due] : []))].sort().at(-1) ?? last, far = addDays(last, FAR);
   const thing = (h: Happening): Thing | undefined => s.find(h.thing), nameOf = (h: Happening): string => h.text ?? thing(h)?.name ?? '', planned = s.between(addDays(today, -1), far).filter((h) => h.act === 'do' && h.state === 'planned' && !isDose(s, h) && !unanswered(h));
   // The hours of work are a stretch that holds, and not a thing at an hour: nothing clashes with them.
-  const holds: Slot[] = [], all: Placed[] = []; for (const h of planned) { const x = span(h.when, zone), t = thing(h); if (!x || x[1] <= x[0] || x[1] <= now || said.drop?.includes(h.id) || asks.some((y) => y.mine && y.id === h.thing)) continue; if (giveOf(s, h) === 'hold') holds.push({ a: x[0], b: x[1] }); else all.push({ h, a: x[0], b: x[1], ...(t ? { t, ...(t.due ? { due: t.due.day } : {}) } : {}), home: sideOf(s, t) !== 'work', give: goesBy(t?.serves, 'sleep') ? 'fixed' : giveOf(s, h) }); }
+  const holds: Slot[] = [], all: Placed[] = []; for (const h of planned) { const x = roomFor(h, zone), t = thing(h); if (!x || x[1] <= x[0] || x[1] <= now || said.drop?.includes(h.id) || asks.some((y) => y.mine && y.id === h.thing)) continue; if (giveOf(s, h) === 'hold') holds.push({ a: x[0], b: x[1] }); else all.push({ h, a: x[0], b: x[1], ...(t ? { t, ...(t.due ? { due: t.due.day } : {}) } : {}), home: !isWork(t), give: goesBy(t?.serves, 'sleep') ? 'fixed' : giveOf(s, h) }); }
   const mineIds = new Set(asks.filter((x) => x.mine).map((x) => x.id)), told = holds.length > 0;
   const from = Math.ceil(now / 15) * 15, days = Array.from({ length: dayNo(far) - dayNo(today) + 1 }, (_, i) => addDays(today, i)), evening = (d: Day): Slot => { const of = holds.filter((x) => dayOf(x.a) === d), a = instant(wall(d, FROM), zone); return { a: of.length ? Math.max(a, ...of.map((x) => x.b)) : a, b: instant(wall(d, TO), zone) }; };
   if (!told) for (const d of days) if (ASSUMED.on.includes(dow(d))) { const a = instant(wall(d, ASSUMED.at), zone); if (a + ASSUMED.minutes > now) holds.push({ a, b: a + ASSUMED.minutes }); }
@@ -87,7 +82,7 @@ export function lookAhead(w: World, asks: Wanted[], said: Said = {}, until?: Day
   const work: Slot[] = [...usual, ...extra].sort((x, y) => x.a - y.a).reduce<Slot[]>((out, x) => { const last = out.at(-1); if (last && last.b === x.a) last.b = x.b; else out.push({ a: x.a, b: x.b }); return out; }, []);
   let standing = all.filter((x) => !pushed.includes(x)); const moved: { x: Placed; to: Slot[] }[] = [], fill: Slot[] = [];
   const shut: Slot[] = (said.free ?? []).map((d) => ({ a: instant(wall(d, '00:00'), zone), b: endOf(d) })), open = (isHome: boolean, still = standing, more: Slot[] = [], kept = shut, frame = isHome ? home : work): Slot[] => [...kept, ...put, ...still, ...moved.flatMap((m) => m.to), ...fill, ...more].reduce(cut, frame);
-  const spans = (h: Happening): Slot[] => { const x = span(h.when, zone); return x && x[1] > x[0] ? [{ a: x[0], b: x[1] }] : []; }, gives = planned.filter((h) => said.drop?.includes(h.id));
+  const spans = (h: Happening): Slot[] => { const x = roomFor(h, zone); return x && x[1] > x[0] ? [{ a: x[0], b: x[1] }] : []; }, gives = planned.filter((h) => said.drop?.includes(h.id));
   /** Whole: the next place after where it stood, in time if there is one, or else a place before it. A promise that would be late whole goes in two parts of an hour or more, where these fit before its day (the lead, 25 December). Only when there is none of that it is late. */
   const place = (x: Placed, still = standing, more: Slot[] = []): Slot[] => {
     const n = x.b - x.a, room = open(x.home, still, more).filter((q) => q.b - q.a >= n), after = room.map((q) => ({ a: Math.max(q.a, x.a), b: q.b })).filter((q) => q.b - q.a >= n), good = after.find((q) => !x.due || q.a + n <= endOf(x.due)); if (good) return [{ a: good.a, b: good.a + n }];
@@ -103,9 +98,9 @@ export function lookAhead(w: World, asks: Wanted[], said: Said = {}, until?: Day
   const whole = (n: number, room: Slot[], due?: Day): Slot[] => { const q = room.find((x) => x.b - x.a >= n && (!due || x.a + n <= endOf(due))); return q ? [{ a: q.a, b: q.a + n }] : pour(n, room); };   // a thing for home is done in one go where a day has room for it
   const lateBy = (all: Slot[], due?: Day): number => { const e = all.at(-1); return !e || !due ? 0 : Math.max(0, dayNo(dayOf(e.b - 1)) - dayNo(due)); };
   const leftOf = (t: Thing): number => leftToDo(s, t, now, zone);
-  const open0 = s.things('task').filter((t) => !mineIds.has(t.id) && t.state !== 'done' && t.state !== 'dropped' && !t.gone && !t.with && !!t.due && t.due.day >= today && t.due.day <= last && leftOf(t) > 0), older = open0.filter((t) => t.minutes && !t.guessed?.includes('minutes'));
+  const open0 = s.things('task').filter((t) => !mineIds.has(t.id) && t.state !== 'done' && t.state !== 'dropped' && !t.gone && !t.with && !!t.due && t.due.day >= today && t.due.day <= last && leftOf(t) > 0), older = open0.filter((t) => t.minutes);
   interface Job { id: Id; name: string; n: number; due?: Day; home: boolean; old: boolean }
-  const jobs: Job[] = [...older.map((t) => ({ id: t.id, name: t.name, n: leftOf(t), due: t.due!.day, home: sideOf(s, t) !== 'work', old: true })), ...asks.flatMap((x) => (x.minutes && !x.at ? [{ id: x.id, name: x.name, n: x.minutes, ...(x.due ? { due: x.due } : {}), home: !!x.home, old: false }] : []))];
+  const jobs: Job[] = [...older.map((t) => ({ id: t.id, name: t.name, n: leftOf(t), due: t.due!.day, home: !isWork(t), old: true })), ...asks.flatMap((x) => (x.minutes && !x.at ? [{ id: x.id, name: x.name, n: x.minutes, ...(x.due ? { due: x.due } : {}), home: !!x.home, old: false }] : []))];
   /** All of it in this order. What is not enough makes room: first what nobody waits for, then a promise that is kept all the same. */
   const run = (order: Job[]): Map<Id, Slot[]> => {
     const got = new Map<Id, Slot[]>(); for (const j of order) {
@@ -134,7 +129,7 @@ export function lookAhead(w: World, asks: Wanted[], said: Said = {}, until?: Day
   const before = roomThen(false);
 
   // 3. What it comes to.
-  const upTo = (room: Slot[]): number => sum(room.map((q) => ({ a: q.a, b: Math.min(q.b, endOf(edge)) })).filter((q) => q.b > q.a)), whenOf = (h: Happening, q: Slot): When => { const start = at(q.a), { zone: _, ...rest } = h.when; return { ...rest, day: start.slice(0, 10), start, minutes: q.b - q.a }; };
+  const upTo = (room: Slot[]): number => sum(room.map((q) => ({ a: q.a, b: Math.min(q.b, endOf(edge)) })).filter((q) => q.b > q.a)), whenOf = (h: Happening, q: Slot): When => { const start = at(q.a), { zone: _, ...rest } = h.when; return { ...rest, day: start.slice(0, 10), start, ...(h.when.minutes === undefined ? {} : { minutes: q.b - q.a }) }; };
   const gone: Gone[] = moved.map(({ x, to }) => { const late = to.length && x.due ? Math.max(0, dayNo(dayOf(to.at(-1)!.b - 1)) - dayNo(x.due)) : 0; return { id: x.h.id, name: nameOf(x.h), from: x.h.when, ...(to[0] ? { to: whenOf(x.h, to[0]) } : {}), ...(to[1] ? { also: whenOf(x.h, to[1]) } : {}), ...(x.due ? { promised: x.due } : {}), ...(late ? { late } : {}), ...(x.t?.about ? { about: x.t.about } : {}) }; }).sort((a, b) => Number(!!b.late || !b.to && !!b.promised) - Number(!!a.late || !a.to && !!a.promised) || (a.promised ?? '9').localeCompare(b.promised ?? '9') || (a.from.start ?? '').localeCompare(b.from.start ?? ''));
   const fresh: Fresh[] = asks.map((x) => {
     const own = x.at?.map((p) => ({ start: p.start, minutes: p.minutes })); if (own) return { id: x.id, name: x.name, pieces: own }; if (!x.minutes) return { id: x.id, name: x.name, pieces: [], unknown: true }; const q = laid.get(x.id)!; if (!q.length) return { id: x.id, name: x.name, pieces: [], none: true };
@@ -145,7 +140,7 @@ export function lookAhead(w: World, asks: Wanted[], said: Said = {}, until?: Day
   // A day off takes its hours of work off the calendar, or the week would go on showing them.
   const offDays = new Set(asks.flatMap((x) => (x.off ? (x.at ?? []).map((p) => p.start.slice(0, 10)) : []))), rests = planned.filter((h) => giveOf(s, h) === 'hold' && offDays.has(h.when.day));
   const recs: Rec[] = [...rests.map((h): Happening => ({ ...h, state: 'skipped' })), ...gives.map((h): Happening => ({ ...h, state: 'skipped' })), ...moved.flatMap(({ x, to }): Happening[] => (to.length ? to.map((q, i): Happening => ({ ...x.h, ...(i ? { id: spareId(x.h.id) } : {}), when: whenOf(x.h, q), ...(to.length > 1 ? { effects: x.h.effects.map((f) => ('n' in f && f.kind === 'serves' && f.unit === 'min' ? { ...f, n: q.b - q.a } : f)) } : {}), ...(i ? {} : { moves: [...(x.h.moves ?? []), { from: x.h.when, at: at(now), by: 'vidura' }] }) })) : [{ ...x.h, state: 'skipped' }])), ...asks.flatMap((x, i): Rec[] => {
-    const f = fresh[i]; if (!f.pieces.length) return []; if (x.off) return f.pieces.map((p, k): Happening => ({ by: w.me, via: 'said', id: `${x.id}:${k + 1}`, act: 'do', text: x.name, state: 'planned', give: 'fixed', effects: [], when: { day: p.start.slice(0, 10), start: p.start, minutes: p.minutes } })); const base = { by: w.me, via: 'said' as const, made: at(now) }, had = x.mine ? s.find(x.id) : undefined, t: Thing = had ? { ...had, minutes: x.minutes ?? had.minutes } : { ...base, id: x.id, role: 'task', name: x.name, parent: x.home ? 'personal' : 'work', state: 'open', minutes: x.minutes ?? f.pieces.reduce((n, p) => n + p.minutes, 0), ...(x.guessed ? { guessed: ['minutes'] } : {}), ...(x.due ? { due: { day: x.due } } : {}), ...(x.about ? { about: x.about } : {}), ...(x.at ? { give: 'fixed' as const } : {}) };
+    const f = fresh[i]; if (!f.pieces.length) return []; if (x.off) return f.pieces.map((p, k): Happening => ({ by: w.me, via: 'said', id: `${x.id}:${k + 1}`, act: 'do', text: x.name, state: 'planned', give: 'fixed', effects: [], when: { day: p.start.slice(0, 10), start: p.start, minutes: p.minutes } })); const base = { by: w.me, via: 'said' as const, made: at(now) }, had = x.mine ? s.find(x.id) : undefined, t: Thing = had ? { ...had, minutes: x.minutes ?? had.minutes } : { ...base, id: x.id, role: 'task', name: x.name, ...(x.home ? {} : { tagWords: [WORK] }), state: 'open', minutes: x.minutes ?? f.pieces.reduce((n, p) => n + p.minutes, 0), ...(x.due ? { due: { day: x.due } } : {}), ...(x.about ? { about: x.about } : {}), ...(x.at ? { give: 'fixed' as const } : {}) };
     // A tick on one piece is that piece, and its minutes count as time spent on the thing (the lead, 25 December).
     const old = had ? planned.filter((h) => h.thing === x.id).map((h): Happening => ({ ...h, state: 'skipped' })) : [];
     // A piece that is done keeps its name: the new ones are counted on from there, or they would write over hours that were worked (proposal 083).
@@ -166,8 +161,8 @@ export function lookAhead(w: World, asks: Wanted[], said: Said = {}, until?: Day
   const list = days.filter((d) => d <= ends).flatMap((day) => { const own = [...hours, ...offered].flatMap(later).filter((x) => dayOf(x.a) === day).sort((x, y) => x.a - y.a).filter((x, i, all) => !all.some((y, k) => k < i && y.a < x.b && y.b > x.a)), ext = extra.filter((x) => x.d === day), side = (put: Part[], long: Slot[] = []) => [...lay(own, put), ...lay(long, put, true), ...aside(put, [...hours, ...own, ...extra], day)].sort((x, y) => x.a - y.a), before = side(was), after = side(shown, ext); return before.length + after.length ? [{ day, before, after }] : []; });
   // What stands after its last day, of all that has no hours yet. Something for which no room was found at all is open as a whole.
   const undone = jobs.reduce((n, j) => { const q = laid.get(j.id) ?? []; return n + (j.due ? (q.length ? q.reduce((m, x) => m + Math.max(0, x.b - Math.max(x.a, endOf(j.due!))), 0) : j.n) : 0); }, 0), filled = [...laid.values(), ...moved.map((m) => m.to)].flat(), moreUntil = extra.filter((x) => filled.some((q) => q.a < x.b && q.b > x.a)).map((x) => x.d).sort().at(-1);
-  const bare = (t: Thing): boolean => !t.minutes || !!t.guessed?.includes('minutes');
-  return { open: undone, longest, ...(moreUntil ? { moreUntil } : {}), fresh, moved: gone, clash: clash.map((x) => ({ id: x.h.id, name: nameOf(x.h) })), dropped: gives.map((h) => ({ id: h.id, name: nameOf(h), day: h.when.day })), ...(told ? {} : { assumed: ASSUMED }), free: { until: edge, before: upTo(before), after: upTo(open(false, standing, [], [], usual)) }, held: older.map((t) => ({ id: t.id, name: t.name, ...(sideOf(s, t) !== 'work' ? { home: true as const } : {}) })), uncounted: [...new Set([...open0.filter(bare).map((t) => t.name), ...planned.filter((h) => !h.when.start && h.when.day >= today && h.when.day <= edge && (!thing(h) || bare(thing(h)!))).map(nameOf)])].filter(Boolean), recs: recs.filter((r) => isThing(r) || !!r.when), days: list };
+  const bare = (t: Thing): boolean => !t.minutes;
+  return { open: undone, longest, ...(moreUntil ? { moreUntil } : {}), fresh, moved: gone, clash: clash.map((x) => ({ id: x.h.id, name: nameOf(x.h) })), dropped: gives.map((h) => ({ id: h.id, name: nameOf(h), day: h.when.day })), ...(told ? {} : { assumed: ASSUMED }), free: { until: edge, before: upTo(before), after: upTo(open(false, standing, [], [], usual)) }, held: older.map((t) => ({ id: t.id, name: t.name, ...(!isWork(t) ? { home: true as const } : {}) })), uncounted: [...new Set([...open0.filter(bare).map((t) => t.name), ...planned.filter((h) => !h.when.start && h.when.day >= today && h.when.day <= edge && (!thing(h) || bare(thing(h)!))).map(nameOf)])].filter(Boolean), recs: recs.filter((r) => isThing(r) || !!r.when), days: list };
 }
 /** Kept: one change, and so one Undo. */
 export const keepAhead = (s: Store, by: Id, a: Ahead, from?: Id) => s.commit(by, a.recs, from ? { from } : undefined);

@@ -3,7 +3,8 @@ import { isMoney } from './currency.ts';
 import { isThing, type Day, type Happening, type Id, type Thing, type Wall } from './schema.ts';
 import { goesBy, type Store } from './store.ts';
 import { isDose } from './dose.ts';
-import { giveOf, opens, sideOf, unanswered, upwards, weigh, without, type Future, type World } from './futures.ts';
+import { isWork, taggedAs } from './tags.ts';
+import { giveOf, opens, roomOf, unanswered, upwards, weigh, without, type Future, type World } from './futures.ts';
 import { balance, history } from './lines.ts';
 import { search, why, type Block, type Item } from './plan.ts';
 import { addDays, dayNo, dayOf, instant, nightOf, offset, span, wall, wallAt } from './time.ts';
@@ -28,7 +29,7 @@ export function pageOf(w: World, h: Happening): Day {
   return instant(start, w.zone) <= w.now ? livedOn(w, start) : today(w) >= day ? day : nightOf(start);
 }
 /** Has its hour gone by? What lasts is over at its end. A tablet is a moment: the length it is given only makes room for it on a page. */
-export const isPast = (w: World, h: Happening): boolean => { const x = span(h.when, w.zone); return !!x && x[isDose(w.s, h) ? 0 : 1] <= w.now; };
+export const isPast = (w: World, h: Happening): boolean => { const x = roomOf(h, w.zone); return !!x && x[isDose(w.s, h) ? 0 : 1] <= w.now; };
 /** One day: done above, not marked, planned below, and what has a day but no hour. */
 export function day(w: World, d: Day) {
   const all = w.s.between(d, addDays(d, 1)).filter((h) => pageOf(w, h) === d && h.act === 'do' && h.state !== 'skipped' && onMyDay(w, h));
@@ -52,34 +53,30 @@ export function today(w: World): Day {
 /** The day on which something was done, as it was lived. This is the one place that turns a moment gone by into a day: its calendar day is one ahead between midnight and four. */
 export const livedOn = (w: World, at: Day | Wall): Day => nightOf(at) === at.slice(0, 10) ? at.slice(0, 10) : today({ ...w, now: instant(at, w.zone) });
 
-/** Tasks, TasksWork, TasksShared, WebTasks. A repeating chore is a task when someone holds it. */
+/** A repeating chore is a task when someone holds it. */
 export const isTask = (t: Thing) => t.state !== 'done' && t.state !== 'dropped' && (t.role === 'task' || t.role === 'rhythm' && t.holder !== undefined);
-export function tasks(s: Store, me: Id) {
-  const all = s.things().filter(isTask), own = (t: Thing) => t.holder === undefined || t.holder === me, on = (side: Id) => all.filter((t) => sideOf(s, t) === side);
-  const groups = (list: Thing[]) => { const g = new Map<Id, Thing[]>(); for (const t of list) { const up = s.find(t.parent), p = up && ['goal', 'project'].includes(up.role) ? up.id : 'on their own'; (g.get(p) ?? g.set(p, []).get(p)!).push(t); } return g; };
-  return { work: on('work').filter(own), personal: on('personal').filter(own), shared: all.filter((t) => t.with), groups: groups(on('personal')), byAudience: Map.groupBy(all.filter((t) => t.with), (t) => t.with!), mine: all.filter((t) => t.with && t.holder === me), nobody: all.filter((t) => t.holder === null) };
-}
 /** Open tasks of mine with no day at all. A day is a planned happening, so "no day" is the absence of one. */
-export const noDay = (s: Store, me: Id, from: Day): Thing[] => s.things('task').filter((t) => isTask(t) && sideOf(s, t) && (t.holder === undefined || t.holder === me) && !s.touching(t.id).some((h) => h.thing === t.id && h.act === 'do' && h.state === 'planned' && h.when.day >= from));
+export const noDay = (s: Store, me: Id, from: Day): Thing[] => s.things('task').filter((t) => isTask(t) && (t.holder === undefined || t.holder === me) && !s.touching(t.id).some((h) => h.thing === t.id && h.act === 'do' && h.state === 'planned' && h.when.day >= from));
 
 /** WhatNow. The gap until the next fixed hour, and what can be done in it at this hour. */
 export function whatNow(w: World) {
   const d = today(w), next = Math.min(...day(w, d).below.filter((h) => giveOf(w.s, h) !== 'hold' && !unanswered(h)).map((h) => span(h.when, w.zone)![0]).filter((t) => t > w.now)), can: Thing[] = [], shut: Thing[] = []; let gap = next - w.now;
-  const open = w.s.things().filter((t) => isTask(t) && t.role === 'task' && t.minutes && sideOf(w.s, t) === 'personal' && (t.holder === undefined || t.holder === w.me)).sort((a, b) => (a.due?.day ?? '9').localeCompare(b.due?.day ?? '9') || a.minutes! - b.minutes!);
+  const all = w.s.things().filter((t) => isTask(t) && t.role === 'task' && !isWork(t) && (t.holder === undefined || t.holder === w.me)).sort((a, b) => (a.due?.day ?? '9').localeCompare(b.due?.day ?? '9') || (a.minutes ?? 0) - (b.minutes ?? 0));
+  const open = all.filter((t) => t.minutes);
   for (const t of open) { if (!t.needs?.windows) { if (t.minutes! <= gap && can.length < 2 && t.due) { can.push(t); gap -= t.minutes!; } continue; } const now = opens(w, t, w.now, instant(wall(d, '23:59'), w.zone)).some(([a, b]) => a - w.now < 5 && b - a >= t.minutes!); if (now && can.length < 2 && t.minutes! <= gap) { can.push(t); gap -= t.minutes!; } else if (!now && !w.s.between(d, addDays(d, 60)).some((h) => h.thing === t.id)) shut.push(t); }
-  return { can, shut, left: gap };
+  return { can, shut, left: gap, unknown: all.length - open.length };
 }
 
-/** PlanWeek, "Place them", "plan tomorrow". Places what has no hour around what stands (a task with a day before this stretch has a day, and is left alone); what does not fit comes back as futures. */
-export function planWeek(w: World, a: Day, b: Day): { does: Happening[]; placed: { t: Thing; at: string; why: string[] }[]; out: { t: Thing; ways: Future[] }[] } {
+/** PlanWeek, "Place them", "plan tomorrow". Places what has no hour around what stands (a task with a day before this stretch has a day, and is left alone); what does not fit comes back as futures, and what has no length as `unknown`: how long it takes is asked and never guessed. */
+export function planWeek(w: World, a: Day, b: Day): { does: Happening[]; placed: { t: Thing; at: string; why: string[] }[]; out: { t: Thing; ways: Future[] }[]; unknown: Thing[] } {
   const { s } = w, end = instant(wall(b, '23:59'), w.zone), from = Math.max(w.now, instant(wall(a, '00:00'), w.zone)), z = offset(w.zone, w.now);
   const has = new Map(s.between(a, b).filter((h) => h.act === 'do' && h.state === 'planned' && h.thing && !h.when.start).map((h) => [h.thing!, h]));
-  const want = [...noDay(s, w.me, today(w)), ...[...has.keys()].map((id) => s.find(id)).filter((t): t is Thing => t?.role === 'task')].filter((t) => t.minutes && (has.has(t.id) || !t.needs?.notBefore || instant(t.needs.notBefore, w.zone) <= end));   // what may only begin later is not looked at yet
-  const timed = s.between(addDays(a, -1), b).filter((h) => h.act === 'do' && h.state === 'planned' && !isDose(s, h) && !unanswered(h)).flatMap((h) => { const x = span(h.when, w.zone); return x && x[1] > x[0] ? [{ h, a: x[0], b: x[1] }] : []; });
+  const all = [...noDay(s, w.me, today(w)), ...[...has.keys()].map((id) => s.find(id)).filter((t): t is Thing => t?.role === 'task')].filter((t) => has.has(t.id) || !t.needs?.notBefore || instant(t.needs.notBefore, w.zone) <= end), want = all.filter((t) => t.minutes);   // what may only begin later is not looked at yet
+  const timed = s.between(addDays(a, -1), b).filter((h) => h.act === 'do' && h.state === 'planned' && !isDose(s, h) && !unanswered(h)).flatMap((h) => { const x = roomOf(h, w.zone); return x && x[1] > x[0] ? [{ h, a: x[0], b: x[1] }] : []; });
   const holds = timed.filter((t) => giveOf(s, t.h) === 'hold'), busy: Block[] = timed.filter((t) => !holds.includes(t)).map((t) => ({ id: t.h.id, name: name(s, t.h), from: t.a, to: t.b }));
   const items: Item[] = want.map((t) => { const h = has.get(t.id), o = opens(w, t, from, h ? Math.min(end, instant(wall(h.when.day, '23:59'), w.zone)) : end);
     // Ten minutes at the desk is allowed; anything longer that is not work stays out of work hours.
-    return { id: t.id, name: t.name, minutes: t.minutes!, opens: t.minutes! <= 15 ? o : without(o, holds.filter((x) => sideOf(s, t) !== sideOf(s, s.find(x.h.thing)))).filter(([x]) => !h || x >= instant(wall(h.when.day, '00:00'), w.zone)), ...(t.needs?.energy ? { energy: t.needs.energy } : {}), ...(t.due ? { due: instant(wall(t.due.day, t.due.at ?? '23:59'), w.zone), keep: 9000 } : {}) }; });
+    return { id: t.id, name: t.name, minutes: t.minutes!, opens: t.minutes! <= 15 ? o : without(o, isWork(t) ? [] : holds).filter(([x]) => !h || x >= instant(wall(h.when.day, '00:00'), w.zone)), ...(t.needs?.energy ? { energy: t.needs.energy } : {}), ...(t.due ? { due: instant(wall(t.due.day, t.due.at ?? '23:59'), w.zone), keep: 9000 } : {}) }; });
   const job = { items, busy, now: w.now, zone: z, step: 15, perDay: 2 }, p = search(job), placed: { t: Thing; at: string; why: string[] }[] = [], out: { t: Thing; ways: Future[] }[] = [], does: Happening[] = [];
   for (const [i, t] of want.entries()) { const at = p.at.get(t.id) ?? null; if (at === null) continue; const start = wallAt(at, w.zone), h = has.get(t.id); placed.push({ t, at: start, why: why(items[i], at, job) });
     does.push({ ...(h ?? { id: `plan:${t.id}`, act: 'do', by: 'vidura', via: 'worked', thing: t.id, state: 'planned', effects: [], ...(t.with ? { with: t.with } : {}) }), when: { day: start.slice(0, 10), start, minutes: t.minutes! } }); }
@@ -88,13 +85,13 @@ export function planWeek(w: World, a: Day, b: Day): { does: Happening[]; placed:
     const best = (x: number, y: number): Future[] => { const at = opens(w, t, x, y).flatMap(([lo, hi]) => { const r: number[] = []; for (let k = Math.ceil(lo / 60) * 60 - (z % 60 + 60) % 60; k + t.minutes! <= hi; k += 60) if (k >= lo) r.push(k); return r; });
       let top: Future | undefined;                                            // the cheapest, and the earliest of equals: a place that costs nothing ends the search
       for (const k of at.slice(0, 40)) {
-        const start = wallAt(k, w.zone), f = weigh({ ...w, plus: does, horizon: Math.max(w.horizon ?? 14, dayNo(start.slice(0, 10)) - dayNo(today(w)) + 7) }, { label: start, add: [{ name: t.name, when: { day: start.slice(0, 10), start, minutes: t.minutes! }, ...(sideOf(s, t) === 'work' ? { into: t.id } : {}) }] });
+        const start = wallAt(k, w.zone), f = weigh({ ...w, plus: does, horizon: Math.max(w.horizon ?? 14, dayNo(start.slice(0, 10)) - dayNo(today(w)) + 7) }, { label: start, add: [{ name: t.name, when: { day: start.slice(0, 10), start, minutes: t.minutes! }, ...(isWork(t) ? { into: t.id } : {}) }] });
         if (f.fits && !f.costs.some((c) => 'id' in c && c.id?.startsWith('plan:')) && (!top || f.costs.length < top.costs.length)) top = f;
         if (top && !top.costs.length) break;
       }
       return top ? [top] : []; };
     let ways: Future[] | undefined; out.push({ t, get ways() { if (!ways) { let later: Future[] = []; for (let i = 0; i < 4 && !later.length; i++) later = best(end + i * 7 * 1440, end + (i + 1) * 7 * 1440); ways = [...best(from, end), ...later]; } return ways; } }); }   // weighed only when somebody looks
-  return { does, placed: placed.sort((x, y) => (x.at < y.at ? -1 : 1)), out };
+  return { does, placed: placed.sort((x, y) => (x.at < y.at ? -1 : 1)), out, unknown: all.filter((t) => !t.minutes) };
 }
 
 /** Goal: what serves it, and what went into it. No one links these by hand twice: they are effects with kind 'serves'. Money is in the currency they live in; what was paid in others stands beside it, in its own. */
@@ -102,7 +99,8 @@ export function goal(s: Store, id: Id) {
   const under = (t: Thing): boolean => [...upwards(s, t)].some((q) => q.parent === id), gave = [...s.haps()].filter((h) => h.state === 'done' && h.effects.some((e) => e.thing === id && e.kind === 'serves'));
   const home = homeUnit(s) ?? '', other = new Map<string, number>(); for (const h of gave) for (const e of h.effects) if (e.thing === id && e.kind === 'serves' && isMoney(e.unit) && e.unit !== home) other.set(e.unit, (other.get(e.unit) ?? 0) + e.n!);
   const sum = (u: string) => gave.flatMap((h) => h.effects.filter((e) => e.thing === id && e.kind === 'serves' && e.unit === u)).reduce((n, e) => ({ n: n.n + e.n!, times: n.times + 1 }), { n: 0, times: 0 });
-  const t = s.things().filter((x) => under(x)); return { lines: t.filter((x) => x.role === 'line'), tasks: t.filter((x) => x.role === 'task'), notes: t.filter((x) => x.role === 'note'), money: sum(home), other, time: sum('min') };
+  const own = s.find(id), named = (x: Thing): boolean => !!own && !x.with && (x.role === 'task' || x.role === 'note') && taggedAs(x, own.name);
+  const t = s.things().filter((x) => under(x) || named(x)); return { lines: t.filter((x) => x.role === 'line'), tasks: t.filter((x) => x.role === 'task'), notes: t.filter((x) => x.role === 'note'), money: sum(home), other, time: sum('min') };
 }
 /** Spending by kind. A refund is a negative amount on the same kind. A total is in one currency; what was paid in others is named beside it. */
 export function spending(s: Store, a: Day, b: Day): { by: { t: Thing; v: number }[]; total: number | null; unit: string; other: Map<string, number> } {

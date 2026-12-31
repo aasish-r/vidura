@@ -50,6 +50,14 @@ a.in-line.whole { display: inline-block; margin-block: -4px; }
 .offer .button { flex: none; }
 .card + .card.offer, .card + .undo-row + .card.offer { margin-top: 16px; }
 .card + .lock-offer, .card + .undo-row + .lock-offer { margin-top: 16px; }
+/* How long a task takes, asked beside the answer that made it (234). As quiet as an offer. */
+.card.takes { display: grid; gap: 12px; margin-top: 16px; padding: 14px 16px; font: var(--type-second); }
+.takes-ways { display: flex; flex-wrap: wrap; gap: 8px; }
+.takes-ways .button { flex: 1 1 auto; padding-inline: 12px; }
+.takes form { display: flex; align-items: flex-end; gap: 8px; }
+.takes form .field { flex: 1; min-width: 0; }
+.takes-did { display: flex; align-items: center; gap: 12px; }
+.takes-did p { flex: 1; min-width: 0; }
 .day-line + .card.offer { margin-bottom: 12px; }
 [data-text='large'] .card.offer { flex-direction: column; align-items: flex-start; }
 /* The way to one's calendar, where the week stands. On a phone its two buttons go under the line. */

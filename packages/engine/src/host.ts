@@ -4,6 +4,7 @@ import { settled, VERSIONS } from './apart.ts';
 import { focusesOf, focusHere } from './focus-now.ts';
 import { ASIDE, waiting } from './answers/bell.ts';
 import { besideOf } from './beside.ts';
+import { allTags, tagsApart } from './both-tags.ts';
 import { calmly } from './calm.ts';
 import { comes, mustCome, viewOf } from './answers/index.ts';
 import { labsCome, labsLack, onLabs } from './answers/lab-here.ts';
@@ -558,7 +559,7 @@ export function createEngine(given: Options): Host {
         keys?.end(); v.end(); vault = undefined; joining = undefined; inviteHeld = undefined; nothingHeld();
         return await o.wipe(L.keys.leftHere) === false ? { ok: false, line: L.notEmptied } : { ok: true, line: L.keys.leftHere };
       }
-      case 'shared': case 'groupName': case 'letGo': return (await theGroups()).run(cmd);
+      case 'shared': case 'groupName': case 'personName': case 'letGo': return (await theGroups()).run(cmd);
       case 'holdBack': { counts.stop(); return { ok: true, line: L.counts.held }; }
       case 'tell': {
         const { never, shown } = (await read()).telling, text = plain(cmd.words), no = never(text); if (!send || !mayCount()) return { ok: false }; if (!text) return { ok: false, line: L.tell.empty }; if (no === 'care') return { ok: false, care: true }; if (no) return { ok: false, line: L.tell[no] };
@@ -584,6 +585,7 @@ export function createEngine(given: Options): Host {
       case 'limits': { const m = await import('./hours-record.ts'), { do: _, ...most } = cmd, wrong = m.limitWrong(ctx(), most); return wrong ? { ok: false, line: wrong === 'no' ? L.dayHas24 : L.usualIsLonger(m.usualDay(ctx())) } : change(() => { const c = ctx(), recs = m.limitRecs(c, most); if (!recs.length) return { ok: true }; return { ok: true, change: c.s.commit(c.w.me, recs).at }; }); }
       case 'takeOut': { const { of } = cmd; if (of === 'mail') { if (!o.mail) return { ok: false }; const d = (await theMail()).takeOut(); return d.change ? d : { ok: false }; } const m: { takenOut(c: Ctx, of: string): Parameters<Store['commit']>[1]; OUT?: string } = await (of === 'statement' ? import('./paper-out.ts') : import('./past.ts')).catch(() => { throw new NotRead('what was brought in could not be looked up'); }); return change(() => { const c = ctx(), ch = c.s.commit(me, m.takenOut(c, of)); return ch.ops.length ? { ok: true, change: ch.at, line: m.OUT ?? L.takenOut } : { ok: false }; }); }
       case 'gap': case 'appWord': case 'appsRight': { const { timeTold } = await import('./answers/time-page.ts').catch(() => { throw new NotRead('the page of time did not come'); }); return change(() => timeTold(ctx(), cmd)); }
+      case 'takes': { const { takesTold } = await import('./takes-told.ts').catch(() => { throw new NotRead('the question did not come'); }); return change(() => takesTold(ctx(), cmd)); }
       case 'took': { const { tookTold } = await import('./took-told.ts').catch(() => { throw new NotRead('the question did not come'); }); return change(() => tookTold(ctx(), cmd)); }
       case 'focus': { const { focusTapped } = await import('./focus-record.ts').catch(() => { throw new NotRead('the focus did not come'); }); return change(() => focusTapped(ctx(), cmd)); }
       case 'greet': { const as = (await read()).addressIn(cmd.said); return as === undefined ? { ok: false } : change(() => run(ctx(), { do: 'address', as })); }
@@ -638,6 +640,7 @@ export function createEngine(given: Options): Host {
     if (over || adrift) return; const busyHere = (id: Id) => reads?.busy(id) ?? false;
     for (let i = 0; i < 3 && uneven(ctx(), busyHere).length; i++) { const n = life.store.log.size; try { change(() => { even(ctx(), busyHere); }); } catch (e) { mistake(e); return; } if (life.store.log.size === n) break; }
     if (lostParts(ctx()).length) try { change(() => { bothParts(ctx()); }); } catch (e) { mistake(e); }
+    if (tagsApart(ctx()).length) try { change(() => { allTags(ctx()); }); } catch (e) { mistake(e); }
     const c = bare(); 
     // What was said on both, last: the parts of each are put together before two are compared. `bare`: this looks after every sentence, and needs nothing that only a page needs.
     if (saidOnBoth(c)) try { change(() => { bothSaid(bare()); }); } catch (e) { mistake(e); }

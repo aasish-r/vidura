@@ -67,3 +67,9 @@
 {"id":"n8","text":"Move watering the plants to 8 pm","not":["move","task","event","correct"],"open":[{"name":"Water the plants","note":"2026-12-28 17:00"},{"name":"Water the plants","note":"2026-12-28 18:00"}]}
 {"id":"n9","text":"Move the 6 pm watering to 8 pm","want":"move","not":["task","event"],"id_":"T2","open":[{"name":"Water the plants","note":"2026-12-28 17:00"},{"name":"Water the plants","note":"2026-12-28 18:00"}]}
 {"id":"n10","text":"Watered the plants at 5 as planned","want":"done","id_":"T1","open":[{"name":"Water the plants","note":"2026-12-28 17:00"},{"name":"Water the plants","note":"2026-12-28 18:00"}]}
+{"id":"s13","text":"Add milk to the family group","shared":"put","with":"family","things":"milk"}
+{"id":"s14","text":"assign it to sister","before":["They said: Add milk to the family group. Vidura did it"],"shared":"ask","asks":"sister|my sister","things":"milk"}
+{"id":"s15","text":"give it to my brother","before":["They said: Add milk to the family group. Vidura did it"],"shared":"ask","asks":"P2|brother|my brother","things":"milk"}
+{"id":"s16","text":"can Kiran take it?","before":["They said: Add milk to the family group. Vidura did it"],"shared":"ask","asks":"P2|Kiran","things":"milk"}
+{"id":"s17","text":"ask the doctor about the report","before":["They said: Add milk to the family group. Vidura did it"],"want":"task","what":"report"}
+{"id":"s18","text":"remind me about it tomorrow","before":["They said: Add milk to the family group. Vidura did it"],"want":"task","what":"milk","day":"2026-12-29","shared":"none"}

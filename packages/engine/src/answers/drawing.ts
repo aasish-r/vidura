@@ -83,6 +83,13 @@ export function frame(c: Ctx, t?: Thing, over: Stretch = sixMonths(c.today), due
   const goal = t?.target && t.target.by <= over.to ? { x: x(t.target.by), y: 0.8, text: targetText(c, t), ...targetParts(c, t) } : undefined;
   return { lived: [], now: x(c.today), months: months.filter((m, i) => m.text !== months[i - 1]?.text), marks: placed(c, due.filter((m) => m.day >= over.from && m.day < over.to), x, [], undefined, NEAR), ...(goal ? { target: goal } : {}), said: [L.laneEmpty, t?.target ? L.aiming(c.f.amount(t.target.value, t.line!.unit, { decimals: t.decimals }), long(c, t.target.by)) : ''].filter(Boolean).join(' ') };
 }
+/** The lowest and the highest figure of a lane. What is measured has a least width, a twentieth of the figure itself: 94 kg and 93.8 the day after went from one edge of the lane to the other (the owner, 31 December).
+ *  Money keeps its own, because there a small change is one, and so does what a lab measured. */
+const LEAST = 0.05;
+function heights(t: Thing, vs: number[], band: boolean): [lo: number, hi: number] {
+  const lo = Math.min(...vs), hi = Math.max(...vs), least = Math.max(Math.abs(lo), Math.abs(hi)) * LEAST; if (hi === lo || band || t.decimals !== undefined || t.line!.kind !== 'body' || hi - lo >= least) return [lo, hi];
+  const mid = (lo + hi) / 2; return [mid - least / 2, mid + least / 2];
+}
 export function draw(c: Ctx, t: Thing, over: Stretch, o: How = {}): Drawing | undefined {
   const unit = o.unit ?? t.line!.unit, x = (d: Day) => Math.max(0, Math.min(1, (dayNo(d) - dayNo(over.from)) / (dayNo(over.to) - dayNo(over.from)))), loan = t.line!.kind === 'loan', up = (v: number) => (loan ? -v : v);
   const was = o.points ? { strokes: strokes(o.points), gaps: [] as Lived['gaps'] } : lived(c, t, over, o.per ?? 'week', !!o.steps), ps = was.strokes.flat(); if (!ps.length) return undefined;
@@ -90,7 +97,7 @@ export function draw(c: Ctx, t: Thing, over: Stretch, o: How = {}): Drawing | un
   const own = path(c.s, t, c.today), more = !own && loan && !o.points ? decided(c, t, ps.at(-1)!.v!, over.to) : undefined, plan = own ? own.points.filter((p) => p.day <= over.to) : more && more.length > 1 ? more : undefined;
   // A deposit is a step: nothing until its day, and then all of it.
   const ahead = plan && (own?.shape === 'steps' ? [...plan.flatMap((p, i) => (i ? [{ day: p.day, v: plan[i - 1].v }, p] : [p])), ...(t.target && t.target.by <= over.to && plan.at(-1)!.day < t.target.by ? [{ day: t.target.by, v: plan.at(-1)!.v }] : [])] : plan);
-  const vs = [...ps.map((p) => up(p.v!)), ...(ahead?.map((p) => up(p.v)) ?? []), ...(t.target ? [t.target.value] : []), ...(o.band ? [o.band.lo, o.band.hi].filter((v) => v !== undefined) : [])], lo = Math.min(...vs), hi = Math.max(...vs), y = (v: number) => (hi === lo ? 0.5 : (up(v) - lo) / (hi - lo));
+  const vs = [...ps.map((p) => up(p.v!)), ...(ahead?.map((p) => up(p.v)) ?? []), ...(t.target ? [t.target.value] : []), ...(o.band ? [o.band.lo, o.band.hi].filter((v) => v !== undefined) : [])], [lo, hi] = heights(t, vs, !!o.band), y = (v: number) => (hi === lo ? 0.5 : (up(v) - lo) / (hi - lo));
   const months = scaleOf(c, over, x);
   const text = (v: number) => (loan ? L.left(c.f.amount(-v, unit, { decimals: t.decimals })) : c.f.amount(v, unit, { decimals: t.decimals })), at = (d: Day) => c.f.day(d, { from: c.today });
   const line = was.strokes.map((s) => s.map((p) => ({ x: x(p.day), y: y(p.v!), at: at(p.day), value: text(p.v!) }))), route = ahead?.map((p) => ({ x: x(p.day), y: y(p.v) }));

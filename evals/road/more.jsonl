@@ -73,3 +73,16 @@
 {"id":"s16","text":"can Kiran take it?","before":["They said: Add milk to the family group. Vidura did it"],"shared":"ask","asks":"P2|Kiran","things":"milk"}
 {"id":"s17","text":"ask the doctor about the report","before":["They said: Add milk to the family group. Vidura did it"],"want":"task","what":"report"}
 {"id":"s18","text":"remind me about it tomorrow","before":["They said: Add milk to the family group. Vidura did it"],"want":"task","what":"milk","day":"2026-12-29","shared":"none"}
+{"id":"fit1","text":"drink water reminder 3 minutes","want":"task","notKind":"work","time":"10:03","noLength":true}
+{"id":"fit2","text":"Drink water in 30 minutes","want":"task","notKind":"work","time":"10:30","noLength":true}
+{"id":"fit3","text":"I have to drink water at 3 for half an hour, doctor's scan","want":"task|event","notKind":"work"}
+{"id":"fit4","text":"Remind me to call the client about the invoice at 3, 30 minutes","want":"task","notKind":"work"}
+{"id":"fit5","text":"Pick up the dry cleaning tomorrow at 6 pm, takes 40 minutes","want":"task","notKind":"work"}
+{"id":"fit6","text":"Clean the kitchen on Saturday at 11 for an hour","want":"task|event","notKind":"work"}
+{"id":"fit7","text":"Sort out the thing with Ravi tomorrow at 5 pm, 45 minutes","want":"task|event","notKind":"work"}
+{"id":"fit8","text":"I need to write the Meridian deck tomorrow at 10, 2 hours","want":"task","kind":"work"}
+{"id":"fit9","text":"Study for the chemistry exam on Wednesday at 4 pm, 2 hours","want":"task","kind":"work"}
+{"id":"fit10","text":"Fix the login bug by Friday, 3 hours","want":"task","kind":"work"}
+{"id":"fit11","text":"Do my taxes on Saturday at 11, two hours","want":"task","kind":"work"}
+{"id":"fit12","text":"No, make that call the printer","want":"correct|task","notKind":"work","before":["They said: Write the deck tomorrow at 10. Vidura did it"],"open":[{"name":"Write the deck","note":"2026-12-29 10:00"}]}
+{"id":"fit13","text":"Actually make it write the budget report","want":"correct|task","kind":"work","before":["They said: Call the printer tomorrow at 10. Vidura did it"],"open":[{"name":"Call the printer","note":"2026-12-29 10:00"}]}

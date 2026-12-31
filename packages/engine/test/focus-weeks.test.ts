@@ -12,7 +12,7 @@ async function life(at = `${TODAY}T10:00`) {
   return { e, write, later, day: () => e.once('day', { day: e.ctx().today }), weeks: async () => (await e.once('time', {})).focus, me: c.w.me, [Symbol.dispose]: () => e.stop() };
 }
 type Life = Awaited<ReturnType<typeof life>>;
-const block = (l: Life, o: Partial<Happening> = {}, role: 'task' | 'rhythm' = 'task'): Rec[] => [{ id: 'k', role, name: 'Meridian deck', by: l.me, via: 'said', made: `${TODAY}T08:00`, ...(role === 'rhythm' ? { rule: { freq: 'day', from: TODAY, at: '10:00', minutes: 90 } } : {}) } as Rec, { id: 'b', act: 'do', by: l.me, via: 'said', thing: 'k', state: 'planned', when: { day: TODAY, start: `${TODAY}T10:00`, minutes: 90 }, effects: [], ...o } as Rec];
+const block = (l: Life, o: Partial<Happening> = {}, role: 'task' | 'rhythm' = 'task'): Rec[] => [{ id: 'k', role, name: 'Meridian deck', by: l.me, via: 'said', made: `${TODAY}T08:00`, ...(role === 'rhythm' ? { rule: { freq: 'day', from: TODAY, at: '10:00', minutes: 90 } } : { concentrate: true }) } as Rec, { id: 'b', act: 'do', by: l.me, via: 'said', thing: 'k', state: 'planned', when: { day: TODAY, start: `${TODAY}T10:00`, minutes: 90 }, effects: [], ...o } as Rec];
 
 test('at the hour of a task one question stands in the day, a tap starts it, and it ends with the stretch', async () => {
   using l = await life(); l.write(block(l)); const o = (await l.day()).begin!; assert.match(o.text, /^Start focus on .*Meridian deck\?$/); assert.equal([...l.e.ctx().s.haps()].filter((h) => h.focus).length, 0, 'nothing starts without a tap');

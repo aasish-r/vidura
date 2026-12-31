@@ -31,9 +31,9 @@ export const F = {
 };
 /** The last offer that was answered with "Not now". */
 export const LEFT = 'focus-left';
-/** At the hour of a task that has a stretch of its own, one quiet question. Not for a meeting, a meal, sleep or what repeats, not while something runs, and it goes away with the stretch. */
+/** At the hour of a task that needs concentration and has a stretch of its own, one quiet question. Whether it does is on its record, from the AI that read the sentence or from a focus they began themselves: not known is not asked. Nor is a length that an older version guessed one. Not for a meeting, a meal, sleep or what repeats, not while something runs, and it goes away with the stretch. */
 export function focusOffer(c: Ctx): { id: Id; thing?: Id; name: string; until: number; text: Text; yes: Text; no: Text } | undefined {
-  const h = c.s.between(addDays(c.today, -1), c.today).find((x) => { const t = c.s.find(x.thing); if (x.act !== 'do' || x.state !== 'planned' || x.focus || x.via === 'read' || !x.when.start || (x.when.minutes ?? 0) < 25 || t?.role !== 'task' || t.state === 'done' || t.state === 'dropped' || (t.holder && t.holder !== c.w.me)) return false; const [a, b] = roomOf(x, c.w.zone)!; return a <= c.w.now && b - c.w.now >= 10; });
+  const h = c.s.between(addDays(c.today, -1), c.today).find((x) => { const t = c.s.find(x.thing); if (x.act !== 'do' || x.state !== 'planned' || x.focus || x.via === 'read' || !x.when.start || (x.when.minutes ?? 0) < 25 || t?.role !== 'task' || t.state === 'done' || t.state === 'dropped' || (t.holder && t.holder !== c.w.me) || !t.concentrate || t.guessed?.includes('minutes')) return false; const [a, b] = roomOf(x, c.w.zone)!; return a <= c.w.now && b - c.w.now >= 10; });
   if (!h || focusesOf(c).some((r) => r.is === 'runs') || c.s.find(LEFT)?.text === h.id || [...c.s.touching(h.thing!)].some((x) => x.focus?.block === h.id && x.state !== 'skipped')) return undefined;
   const name = c.s.find(h.thing)!.name; return { id: h.id, thing: h.thing!, name, until: roomOf(h, c.w.zone)![1], text: F.offer(inSentence(name)), yes: F.start, no: F.notNow };
 }

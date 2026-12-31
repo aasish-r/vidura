@@ -66,6 +66,7 @@ export interface Thing extends Base {
   needs?: {                      // where it can go
     windows?: Window[]; notBefore?: Wall; after?: Id; energy?: 'deep' | 'light'; place?: Id;
   };
+  concentrate?: true;            // task: it needs somebody's concentration, as the AI read it or because they began a focus on it. Missing is not known, and then no focus is offered (docs/decisions/238)
   give?: 'fixed' | 'move' | 'skip' | 'squeeze' | 'hold';  // what a clash may do to it. squeeze: down to leastMinutes. hold: the hours of work, free to what has the tag Work
   leastMinutes?: number;
   sameDay?: true;                // may move within its day only: a meal

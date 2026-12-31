@@ -166,11 +166,11 @@ describe('reminders', () => {
     expect([f.mock.calls.length, await waiting(l)]).toEqual([3, 0]);
     expect(await call('remind', { set: [{ id: 8, at: at + 300, body }], drop: [] }, l.phone.token)).toEqual({ waits: [8] });
   });
-  test('ring at their own minute, and what cannot be sent holds up no other: neither one of the same minute nor the next one', async () => {
+  test('ring at the hour they were left for, and what cannot be sent holds up no other: neither one of the same minute nor the next one', async () => {
     const l = await ready(), t = l.phone.token, f = vi.fn(async (_u: string, o: RequestInit) => new Response(null, { status: new Uint8Array(o.body as ArrayBuffer)[0] === 9 ? 503 : 201 })); vi.stubGlobal('fetch', f);
-    await call('remind', { set: [{ id: 1, at, body: new Uint8Array([9]) }, { id: 2, at: at + 60, body }], drop: [] }, t); vi.setSystemTime((at + 20) * 1000); await ring(l);
-    expect([f.mock.calls.length, await waiting(l), await inside(t, (_, s) => s.storage.getAlarm())]).toEqual([2, 2, (at + 60) * 1000]);
-    vi.setSystemTime((at + 60) * 1000); await ring(l); expect([f.mock.calls.length, await waiting(l), await inside(t, (_, s) => s.storage.getAlarm())]).toEqual([4, 1, (at + 120) * 1000]);
+    await call('remind', { set: [{ id: 1, at, body: new Uint8Array([9]) }, { id: 2, at: at + 300, body }], drop: [] }, t); vi.setSystemTime((at + 260) * 1000); await ring(l);
+    expect([f.mock.calls.length, await waiting(l), await inside(t, (_, s) => s.storage.getAlarm())]).toEqual([2, 2, (at + 300) * 1000]);
+    vi.setSystemTime((at + 300) * 1000); await ring(l); expect([f.mock.calls.length, await waiting(l), await inside(t, (_, s) => s.storage.getAlarm())]).toEqual([4, 1, (at + 360) * 1000]);
   });
   test('that are dropped while a place is asked again do not ring', async () => {
     const l = await ready(), f = pushService(410); vi.stubGlobal('setTimeout', (go: () => void) => { void inside(l.phone.token, (_, s) => { s.storage.sql.exec('DELETE FROM remind'); }).then(go); return 0; });

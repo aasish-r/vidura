@@ -24,8 +24,8 @@ const buf = (b: Bytes): ArrayBuffer => (b.byteLength === b.buffer.byteLength ? b
 const LINES = 20;
 /** After how many seconds each a place is asked again that its maker calls gone. */
 const NOT_YET = [1, 4, 10, 15];
-/** And so many seconds after its hour a reminder is still tried at such a place. */
-const NEW = 600;
+/** And so many seconds after its hour a reminder is still tried at such a place. What cannot be sent is tried again after `RETRY`. */
+const NEW = 600, RETRY = 60;
 const which = (r: Ringed): 0 | 1 => (r === 'vault' ? 0 : 1);
 
 export class Vault extends DurableObject<Env> {
@@ -416,7 +416,7 @@ export class Vault extends DurableObject<Env> {
         const still = this.rows<{ body: ArrayBuffer }>('SELECT body FROM remind WHERE id = ? AND at = ?', r.id, r.at)[0]; how = still ? await sendPush(this.env, url!, still.body, Date.now()) : 'no';
       }
       log({ event: how, route: 'reminder', code: 0, ms: Date.now() - now, version: 1 });
-      if (how === 'later' || (how === 'gone' && late < NEW)) { again = Date.now() + TIMES.reminderStep * 1000; return; }
+      if (how === 'later' || (how === 'gone' && late < NEW)) { again = Date.now() + RETRY * 1000; return; }
       if (how === 'gone') this.sql.exec('UPDATE device SET push = NULL WHERE dev = ? AND push = ?', dev, url!);
       this.sql.exec('DELETE FROM remind WHERE id = ? AND at = ?', r.id, r.at);      // unless it was replaced while we were sending
     }));

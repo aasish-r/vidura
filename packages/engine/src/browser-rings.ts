@@ -9,12 +9,12 @@ import { createFormat } from './format.ts';
 import { L } from './lines.ts';
 import type { Entry } from './phone.ts';
 import type { Vault } from './vault.ts';
+import { RINGS } from './ring-name.ts';
 import type { Ctx } from './views/types.ts';
 
 /** What a browser wrote down about itself when it was allowed to ring. `salt`: the numbers of its hours are made with it, so that they say nothing. `at`: where its page is. Its zone and language count, wherever the device is that writes. */
 export interface Rings { key: string; auth: string; salt: string; at: string; zone: string; locale: string }
-/** Another name whenever the hours are reckoned another way: a version from before that is open somewhere would take ours off the server and put its own there. So it does not find these. `rings:` until 27 December 2026 rang for no medicine, `bell:` until 28 December rang at the last five minutes and never for what was nearer. */
-export const BEFORE = ['rings:', 'bell:'], RINGS = 'chime:', ringsId = (holder: Id): Id => `${RINGS}${holder}`;
+export const ringsId = (holder: Id): Id => `${RINGS}${holder}`;
 const text = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length < 300;
 /** The browsers that may ring, by the holder that each of them is. */
 export function browsers(c: Ctx): { holder: Id; rings: Rings }[] {
@@ -38,7 +38,7 @@ export async function hoursOf(c: Ctx, r: Rings): Promise<Hour[]> {
   const goesOn = all.filter((e) => e.about?.includes('@') && wallAt(Math.floor(e.at / 60_000), r.zone).slice(0, 10) >= addDays(last, -WEEK)).at(-1), room = LIMITS.reminders - (goesOn ? 1 : 0), some: Pick<Entry, 'locked' | 'go' | 'id' | 'about' | 'until' | 'at'>[] = all.slice(0, room);
   if (goesOn) { const at = Math.max(...some.map((e) => e.at)) + 3_600_000; some.push({ id: `open/${last}`, at, until: at + 72 * 3_600_000, locked: L.openAgain, go: JSON.stringify({ to: 'day', day: last }) }); }
   const out = new Map<number, Hour>(); for (const e of some) {
-    // Its own minute. Rounded down to five, one that was three minutes away never came, and any other came early (28 December).
+    // Five minutes are all that the server may know, unless the switch is on (TO_THE_MINUTE). Rounded down to five, one that is three minutes away is never sent: that was the first try on the live page (28 December), and the open page rings for it by itself (open-rings.ts).
     const at = Math.floor(e.at / 1000 / step) * step, words = message(e, r); if (at * 1000 <= c.w.now * 60_000 || new TextEncoder().encode(words).length > PUSH_TEXT) continue;
     const id = await numberOf(r.salt, `${e.id} ${at} ${words}`); out.set(id, { id, at, text: words });
   }

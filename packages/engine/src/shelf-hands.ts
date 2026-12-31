@@ -15,6 +15,7 @@ export async function gather({ o, ...h }: Lends): Promise<Gathered> {
     sql: o.sql, transport: async () => (typeof joins.transport === 'function' ? joins.transport() : joins.transport), host: joins.host, clock: o.clock, random: o.random, zone: o.zone, ...(joins.clockwork ? { clockwork: joins.clockwork } : {}), ...(joins.wait ? { wait: joins.wait } : {}), ctx: h.ctx, own: h.own, refresh: h.refresh, change(work) { h.change(() => { work(h.own()); }); },
     async code() { const r = await (await h.joined()).account.call('shelf', {}); if (!('no' in r)) return r.code; if (r.no === 'full') return undefined; throw new Error(r.no); },
     holders() { const v = h.vault(), all = v?.heard() ? v.account.holders : [], mine = all.find((x) => x.me); return mine && { me: mine.id, all: all.map((x) => x.id) }; },
+    alike(what) { const v = h.vault(); return v?.heard() ? v.account.alike(what) : undefined; },
   });
   await s.start(); const asks = async () => { if (!await h.unlock(h.vault()?.account.take())) throw new NotShared('finger'); };
   return { ...s, /** Everything here is emptied: what is shared stays with the others, and this person goes from it, as far as somebody answers. */ async outOfAll() { for (const x of s.all()) if (!x.over) await s.leave(x.id).catch(() => {}); s.end(); }, async make(...a) { await asks(); return s.make(...a); }, async join(...a) { await asks(); return s.join(...a); }, async takeOut(...a) { await asks(); return s.takeOut(...a); }, async invite(...a) { await asks(); return s.invite(...a); } };

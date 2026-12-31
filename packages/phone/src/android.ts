@@ -1,6 +1,6 @@
 // The phone's half that runs in the page. Each call crosses to a small Kotlin plugin in apps/android and back.
 import { b64url, unb64 } from './bytes.ts';
-import type { Agenda, Bytes, Drawer, Fact, Keys, Languages, Leave, Nudge, Opened, Phone, SourceName, Speech, Trouble } from './index.ts';
+import type { Agenda, Bytes, Drawer, Fact, Keys, Languages, Leave, MailBody, Nudge, Opened, Phone, SourceName, Speech, Trouble } from './index.ts';
 import { passkeysOver, type Question, type Reply, RULES, type Sheet } from './passkeys.ts';
 import { facts, type Raw } from './readers.ts';
 
@@ -147,6 +147,7 @@ export function androidPhone(host: string, bridge: Bridge = (globalThis as unkno
       leave: () => call<Record<SourceName, Leave>>('Sources', 'leave', { names: [] }),
       ask: (names) => call<Record<SourceName, Leave>>('Sources', 'ask', { names }),
       read: async (names, days = 30, asked = false) => { const raw = JSON.parse((await call<{ raw: string }>('Sources', 'read', { names, days, asked })).raw) as Raw; return { facts: facts(raw), refused: (raw.refused ?? []) as SourceName[] }; },
+      past: async (since) => { const { body } = await call<{ body?: string }>('Sources', 'past', { since: JSON.stringify(since) }); return body ? JSON.parse(body) as MailBody : null; },
       follow: (names) => call('Sources', 'follow', { names }),
     },
     tile: async () => (await call<{ tile: 'yes' | 'ask' | 'cannot' }>('Shell', 'tile')).tile,

@@ -225,6 +225,8 @@ export interface Sources {
   ask(names: SourceName[]): Promise<Record<SourceName, Leave>>;
   /** Read now. The facts are to be handed on like those from the inbox. refused: the phone's own service said no to these, which it may also do while `leave` says yes. */
   read(names: SourceName[], days?: number, asked?: boolean): Promise<{ facts: Fact[]; refused: SourceName[]; /** It may be read, and there is nothing new. */ none?: SourceName[] }>;
+  /** A stretch of the past year of the mailbox, as the core asked for it (`since`). null: no line, or no leave. Left out where the page reads mail itself. */
+  past?(since: object): Promise<MailBody | null>;
   /** What the phone may read by itself while the app is closed. The whole list each time; empty is none. */
   follow(names: SourceName[]): Promise<{ mailGone?: boolean } | void>;   // mailGone: mail was taken off the list, and whether Google says that the leave is gone
 }

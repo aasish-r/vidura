@@ -147,3 +147,10 @@ test('while a sentence waits, its words said again wait too, alone or in another
 test('a device that is emptied or given up says that a sentence waits on it', async () => {
   const p = phone(); await p.e.say(NOTICE); assert.match((await p.e.run({ do: 'forgetEverything', sure: true })).again!, /^One sentence still waits here for your answer\. It is on this device only, and goes too\./);
 });
+test('wherever the name of the password stands: nothing is filed, on the disk or with a model before the tap, and "leave it out" leaves nothing behind for a later question', async () => {
+  for (const said of ['for the portal it is blarg zeep, that is the password', 'blarg zeep for the portal, the password', 'keep blarg zeep for the portal password', 'I use blarg zeep as password for the portal', 'portal password, blarg zeep', 'for the portal it is Blarg&Zeep77']) {
+    const p = phone(), W = /blarg|zeep/i, before = life(p.e), t = await p.e.say(said); assert.ok(t.doubt, said); assert.equal(life(p.e), before, said); assert.deepEqual(p.sent, [], said);
+    assert.equal(JSON.stringify([p.sql.all('SELECT * FROM log'), p.sql.all('SELECT * FROM words'), p.sql.all('SELECT * FROM rec')]).match(W), null, said);
+    assert.ok((await p.e.run({ do: 'choose', turn: t.id, key: 'seal' })).ok, said); await p.e.say('What is it for the portal?'); assert.doesNotMatch(life(p.e) + p.sent.join(), W, said);
+  }
+});

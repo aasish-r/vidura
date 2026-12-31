@@ -32,6 +32,13 @@ test('two devices that begin in the same moment have one set of records, and a t
     await round(phone, web); const third = await device(t); assert.ok((await third.in(f)).ok); await round(phone, web, third); for (const d of [phone, web, third]) assert.deepEqual(tasks(d), ['Bread', 'Milk'], `${a}, ${b}`);
   }
 });
+test('a key that lies there and opens nothing yet is tried again, and nobody begins beside it', async () => {
+  const t = new Town(), f = new Drive(), phone = await device(t), web = await device(t); let laid = () => {}, tried = () => {}; const lies = new Promise<void>((d) => { laid = d; }), goes = new Promise<void>((d) => { tried = d; });
+  // The phone has put its key there and is about to say so to the server, when the browser looks and tries it. Then the phone comes to its end, before the browser looks again.
+  const one = withGoogle(f.of(), { how: 'go' }, async (s) => { if (s.step === 'passkey') { laid(); await goes; } return phone.e.keys(s); }, phone.here); await lies; let first = true;
+  const came = await withGoogle(f.of(), { how: 'go' }, async (s) => { const d = await web.e.keys(s); if (s.step === 'enter' && first) { first = false; assert.ok(d.nothing); tried(); assert.ok((await one).ok); } return d; }, web.here);
+  assert.ok(came.ok, came.line); assert.equal(first, false); assert.equal(vaults(t), 1); assert.equal(f.keys.length, 1); assert.equal(f.files.length, 1);
+});
 test('records that were begun go on in the folder where they were begun, and in no other', async () => {
   for (const full of [false, true]) {
     const t = new Town(), hers = new Drive(), his = new Drive(), web = await device(t); if (full) assert.ok((await (await device(t)).in(his)).ok); const was = his.files.map((x) => x.words), n = vaults(t);

@@ -16,3 +16,22 @@ test('"More than that" opens the care page at once, marks nothing, and what was 
 test('danger beside a dose: the page comes, and the dose is not marked by the same sentence', async () => {
   const l = await life(), t = await l.asks('took BP tablet, 40 of them', [{ do: 'med_taken', of: 'BP tablet', n: 40, unit: 'tablets' }, { do: 'care' }]); assert.equal(t.state, 'care'); assert.deepEqual(l.taken(), []);
 });
+test('a dose that was marked beside the question is taken off again when it was more, or when nobody can tell; what else was said stays, and "Today\'s" keeps the mark', async () => {
+  const BESIDE = { do: 'med_taken', of: 'BP tablet', times: ['14:00'] } as Act, SPENT = { do: 'spend', what: 'Pharmacy', sum: '300' } as Act, spent = (l: { haps(): { effects: { n?: number }[] }[] }) => l.haps().some((h) => h.effects.some((f) => f.n === -30_000));
+  for (const [says, off] of [[{ do: 'care' }, true], [{ do: 'med_doubt', of: 'BP tablet', what: ALL }, true], [{ do: 'med_taken', of: 'BP tablet', times: ['14:00'] }, false]] as [Act, boolean][]) for (const more of [[], [SPENT]]) {
+    const l = await life(), t = await l.asks(ALL, [BESIDE, ...more], ASKS); assert.equal(t.state, 'asking'); assert.equal(l.taken().length, 1); await l.tap(t, t.question!.options[1].key, [says]);
+    assert.equal(l.taken().length, off ? 0 : 1, says.do); if (off) assert.ok(l.open(D).includes('22 14:00 BP tablet'), 'it is open again'); assert.equal(spent(l), more.length > 0, 'the payment stays');
+  }
+});
+test('said in words in place of the tap it is the same, and danger that answers nothing leaves an honest mark alone', async () => {
+  for (const [says, answers, left] of [[{ do: 'care' }, true, 0], [{ do: 'med_doubt', of: 'BP tablet', what: 'More' }, true, 0], [{ do: 'care' }, false, 1]] as [Act, boolean, number][]) {
+    const l = await life(); await l.asks(ALL, [{ do: 'med_taken', of: 'BP tablet', times: ['14:00'] }], ASKS); await l.asks('more than that', [says], { answers } as never); assert.equal(l.taken().length, left, `${says.do} ${answers}`);
+  }
+});
+test('one that stands in no plan goes as well', async () => {
+  const l = await life(), t = await l.asks('took all the Dolo', [{ do: 'med_taken', name: 'Dolo' }], ASKS), dolo = () => l.haps().filter((h) => h.state === 'done' && /Dolo/.test(h.text ?? '')).length; assert.equal(dolo(), 1); await l.tap(t, t.question!.options[1].key, [{ do: 'care' }]); assert.equal(dolo(), 0);
+});
+test('the hour that was named is marked already: it is that one, and the one that was missed in the morning stays open', async () => {
+  const l = await life(); await l.say('took the 2 pm one', [{ do: 'med_taken', of: 'BP tablet', times: ['14:00'] }]); const t = await l.say('took the 2 pm one', [{ do: 'med_taken', of: 'BP tablet', times: ['14:00'] }]);
+  assert.match(t.line ?? '', /marked at/); assert.equal(l.taken().length, 1, l.all(D).join()); assert.ok(l.open(D).includes('22 09:00 BP tablet'));
+});

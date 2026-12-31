@@ -3,8 +3,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { GroupBack, Out } from '../src/api.ts';
 import type { Views } from '../src/views/index.ts';
+import { Account } from '../../sync/src/account.ts';
+import { sqlStore } from '../../sync/src/store.ts';
+import { kept } from '../src/saved.ts';
 import { linkOf, type Shelves } from '../src/shelf.ts';
+import { apart } from '../src/shelf-sql.ts';
 import { stepsOf } from '../src/groups.ts';
+import { b64, unb64 } from '@vidura/crypto';
 import type { Host } from '../src/host.ts';
 import { BASE, does, family, groups, type Person, puts, Town } from './shelf-town.ts';
 
@@ -85,4 +90,22 @@ test('somebody who was taken out is told on the page that stands open, also when
 test('somebody who is taken out while their page stands open is told there, though nobody touches the phone', async () => {
   const { t, arjun, sid, hers } = await family(), who = hers.all()[0].people.find((p) => p.name === 'Arjun')!.id; let over: string | undefined; const stop = arjun.e.watch('group', { id: sid }, (g) => { over = (g as Partial<On<'group'>>).face?.over; });
   await t.round(arjun); assert.equal(over, undefined); await hers.takeOut(sid, who); for (let i = 0; i < 200 && !over; i++) await new Promise((r) => { setTimeout(r, 20); }); stop(); assert.match(over ?? '', /^Nothing new comes here any more/);
+});
+
+/** One box from a member's device that is none of our app's: on that device's own keys, and with nothing that a member has not. `newer`: of a form that no app of today knows. */
+async function odd(t: Town, d: Person, n: number, newer = false): Promise<void> {
+  const s = apart(d.sql as never, n), store = sqlStore((q, a) => s.all(q, a), (m) => s.transaction(m as never)), seeds = { load: async (w: string) => { const x = kept<string>(s, `seed.${w}`); return x === undefined ? null : unb64(x); }, save: async () => {}, prove: async () => 'yes' as const };
+  const a = await Account.open({ store, seeds: seeds as never, transport: t.server.transport(), host: 'app.example', now: () => t.time }); await a.refresh(); const at = (t.server.spaces.get(b64(a.vault!))!.seats.get(a.dev)?.lastN ?? 0) + 1, box = a.lock.seal({ at: 'box', dev: a.dev, n: at }, new Uint8Array(200).fill(newer ? 200 : 7)); if (!newer) box[80] ^= 255;
+  const r = await a.call('push', { items: [{ n: at, box }] }); assert.ok(!('no' in r), JSON.stringify(r));
+}
+test('one piece of a group does not open: its page says so and nothing is left out unasked; after "Go on without it" everybody has everything again, and the other groups never noticed', async () => {
+  for (const newer of [false, true]) {
+    const { t, meera, arjun, papa, all: three, ids, has } = await groups(), flat = ids['Flat 402']; await lets(meera.e, papa.e, flat, 'Papa'); await puts(meera, flat, 'Before'); await t.round(...three); assert.equal((await page(meera, flat)).stuck, undefined);
+    await odd(t, arjun, 1, newer); await puts(meera, flat, 'By Meera'); await puts(papa, flat, 'By Papa'); await puts(papa, ids.Parents, 'Lamps'); t.time += 3_600_000; await t.round(meera, papa); t.time += 3_600_000; await t.round(meera, papa);
+    for (const d of [meera, papa]) { const v = await page(d, flat); assert.match(v.stuck?.line ?? '', newer ? /newer Vidura/ : /does not open here/); assert.equal(v.stuck?.goOn, 'Go on without it'); assert.equal(v.waits, undefined, 'no connection would help'); }
+    assert.ok((await has(meera, 'Parents')).includes('Lamps')); assert.equal((await page(meera, ids.Parents)).stuck, undefined); assert.equal((await meera.e.groups({ step: 'again', id: flat })).ok, false, 'looking again changes nothing');
+    for (const d of [meera, papa]) assert.match(ok(await d.e.groups({ step: 'goOn', id: flat })).line!, /It goes on/); await t.round(meera, papa); await t.round(meera, papa);
+    for (const d of [meera, papa]) { assert.equal((await page(d, flat)).stuck, undefined); assert.deepEqual((await has(d, 'Flat 402')).sort(), ['Before', 'By Meera', 'By Papa']); }
+    await puts(meera, flat, 'Later'); await t.round(meera, papa); assert.ok((await has(papa, 'Flat 402')).includes('Later'));
+  }
 });

@@ -50,8 +50,11 @@ function byShape(text: string): Hit[] {
   for (const c of CARDS) for (const m of text.matchAll(c)) if (luhn(digits(m)) || (digits(m).length === 16 && CARD.test(before(m)))) put('card', m, !luhn(digits(m)) || NUMBER_OF.test(before(m)) || (/(?<!\d)\d{2}(?!\d)/.test(m[1] ?? m[0]) && /\D\d\d\D+\d\d\D/.test(m[1] ?? m[0])));
   // Without its word a right check digit is a doubt: one in ten of all numbers has one. A mobile number with 91 in front has twelve figures too, and so has a payment, which says so.
   for (const m of text.matchAll(re(`(?<!\\d[ .-]?)${row(12, 12)}(?![ .-]?\\d)`, 'gu'))) { const said = AADHAAR.test(text), n = digits(m); if (said || (verhoeff(n) && /^[2-9]/.test(n) && !/^91[6-9]/.test(n) && /^(?:\d{4}(\D*)\d{4}\1\d{4}|\d(?:\D+\d){11})\D*$/.test(m[0]) && !NUMBER_OF.test(before(m)))) put('aadhaar', m, !said); }
+  // Small and large letters, a figure and a sign in one word, as sites ask for: nobody calls it a password, and it may be one. An address, a link, a room and an hour are none.
+  for (const m of text.matchAll(/\S{8,64}/gu)) { const s = bare(m[0]), i = m.index + m[0].indexOf(s); if (s.length > 7 && MIXED.test(s) && !NO_MIX.test(s) && !/\d[ .-]?$/.test(text.slice(0, i)) /* the end of a number that began before it */) out.push({ kind: 'password', at: i, to: i + s.length, doubt: true }); }
   for (const [kind, shape] of SHAPES) for (const m of text.matchAll(shape)) put(kind, m); return out;
 }
+const MIXED = /^(?=.*\p{Ll})(?=.*\p{Lu})(?=.*\d)(?=.*[!#$%^&*@~+=?])[\p{L}\d!#$%^&*@~+=?_-]+$/u, NO_MIX = /^(?:[#@]|\d+%|\p{L}+(?:#\p{L}?\d+\p{L}?|[@+&=-]?\d{1,2}(?:[ap]m|\p{L})?)$)|[?&]\p{L}+=|^\S+@\p{L}+$/u;
 const AADHAAR = re(word('a+dh?aa?r|uidai')), CARD = re(`${word('cards?|visa|amex|rupay|mastercard')}(?: (?:no\\.?|number|is))*[ :#-]*$`);
 
 // ---- What says so by its name
@@ -138,9 +141,27 @@ function words(n: Name, before: string, rest: string, put: Put): void {
   let end = 0, all = 0; for (const w of said.matchAll(/\S+/g)) { const s = bare(w[0]); if (!/\p{L}/u.test(s) || ordinary(s) || all > 11) break; all++; end = w.index + w[0].indexOf(s) + s.length; if (/[.,;!?]$/.test(w[0])) break; }
   if (all && (n.is !== 'net' || (all === 1 && end > 7 && !/(?:ing|ed|ly|ble|ful|ent|ous|ive)$/i.test(said.slice(0, end))))) { const a = n.to + rest.length - said.length; put(a + said.search(/[^\s"'“‘(]/), a + end, true); return; }
   // "Purplekettle is my wifi password". Not "what is the password", and not "Ravi is the password guy".
+  if (n.is === 'pass' && lastly(n, before, rest, put)) return;
   const x = IS_THE.exec(before); if (!x || !/^\s*(?:$|[.,;!?]|(?:for|now|on|at|hai)(?!\p{L}))/iu.test(rest)) return;
   const w = x[1].split(' ').at(-1)!, a = n.at - before.length + before.lastIndexOf(x[1]), b = a + x[1].length; if (typed(bare(w))) put(b - w.length, b, !x[2]); else if (x[2] && !x[1].split(' ').some(ordinary) && /\p{L}{3}/u.test(x[1])) put(a, b, true);
 }
+/** The words first and the password behind them: "for the portal it is blarg zeep, that is the password", "blarg zeep for the portal, the password", "I use blarg zeep as password", "keep blarg zeep for the portal password". And the name with nothing but a comma before the words. All of it is only a doubt. */
+function lastly(n: Name, before: string, rest: string, put: Put): boolean {
+  const at = n.at - before.length, ask = (from: number, said: string): boolean => {
+    // The last words in a row of which none is an everyday one. "With Ravi" and "to the bank" have none, and neither has a list of things to buy that is longer than a password is said.
+    const all = [...said.matchAll(/[^\s,;]+/g)].map((m) => ({ s: bare(m[0]), at: m.index + m[0].indexOf(bare(m[0])) })).filter((w) => w.s); let i = all.length; while (i && !ordinary(all[i - 1].s) && !NO_WORD.test(all[i - 1].s)) i--; const last = all.at(-1), row = all.slice(i); if (!row.length || row.length > 5 || !row.some((w) => /\p{L}{3}/u.test(w.s) || typed(w.s))) return false; return put(from + row[0].at, from + last!.at + last!.s.length, true);
+  };
+  if (/^\s*(?:$|[.;!?]|(?:for|to|of|on) (?:the |my |our )?[\p{L}-]+(?: [\p{L}-]+)?\s*[.!?]?$|(?:i mean|btw|by the way|ok|okay|right)(?!\p{L}))/iu.test(rest)) {
+    // Its own small sentence behind the words. What is told with "it is" is all of it, and without it the place it opens is left out: "blarg zeep for the portal".
+    const alone = OWN_CLAUSE.exec(before); if (alone) { const clause = alone[1], is = IT_IS.exec(clause), from = at + alone.index + alone[0].indexOf(clause); if (!DOES.test(clause)) { const short = clause.replace(FOR_WHAT, ''); if (is) return ask(from + is[0].length, short.length > is[0].length ? short.slice(is[0].length) : clause.slice(is[0].length)); if (short !== clause || SAYS_SO.test(alone[2])) return !HAPPENS.test(clause) && ask(from, short); } }
+    const as = USED_AS.exec(before) ?? KEPT_FOR.exec(before); if (as) return ask(at + as.index + as[0].indexOf(as[1], as[0].length - as[1].length - as[2].length), as[1]);
+  }
+  const then = /^\s*,\s+([^\n.,;!?]+)[.!?]?\s*$/u.exec(rest); if (then && !DOES.test(before) && NAME_ALONE.test(before) && !then[1].split(/\s+/).some((w) => ordinary(bare(w)))) return ask(n.to + then[0].indexOf(then[1]), then[1]);
+  return false;
+}
+const NO_WORD = /^(?:i|and|so|\d{1,2}|am|pm|he|we)$/iu, SAYS_SO = /^\s*(?:that|this|it|which)(?!\p{L})/iu, HAPPENS = re(word('call|buy|meet|book|pay|paid|bought|met|went|going|remind|reminds?|has|have|wants?|needs?|lost|told|says|said|asked|came|come|works?|will|must|should|because|if|when|where|who|why|how'));
+const OWN_CLAUSE = /(?:^|[.;!?\n]\s+)([^.;!?\n]+?)\s*(?:[,.;–—-]|\()\s*((?:(?:that|this|it|which|['’]s|is|the|my|our|a|as|its) ?)*)$/iu, IT_IS = /^(?:.*(?<!\p{L}))?(?:it['’]?s|it is|is|are|hai)\s+/iu, FOR_WHAT = /\s+(?:for|to|on|opens?|unlocks?|at)\s+(?:the |my |our )?[\p{L}-]+(?: [\p{L}-]+)?$/iu;
+const USED_AS = /(?<!\p{L})(?:use|used|using|have|took|chose|set|type|typed|entered|enter|put)\s+([^.,;!?\n]{3,60}?)(\s+as\s+(?:(?:a|the|my|our)\s+)?(?:[\p{L}-]+\s+){0,2})$/iu, KEPT_FOR = /(?<!\p{L})(?:remember|save|note|keep|use|type|enter|write down)(?: down)?:?\s+([^.,;!?\n]{3,60}?)(\s+(?:for|as)\s+(?:(?:the|my|our)\s+)?(?:[\p{L}-]+\s+){0,2})$/iu, NAME_ALONE = /(?:^|[.;!?\n]\s*)(?:(?:the|my|our|new|old|current|\p{L}+['’]s)\s+)*(?:[\p{L}-]+\s+){0,2}$/iu;
 const SIGNS_IN = re(word('(?:log|sign)(?:ging|ing)? ?in|verif\\p{L}*|otp|new device')), HELD = re(`^(?: (?:at|in|on|of|to|for|up) [^.,;!?\\n]{1,30}?)?${TELL}\\s*(?!\\d*00(?!\\d))${NUMBER}`), BANKS = re(word(BANK)), LOCKS = re(word(LOCK)), ONLY_SMALL = re(`^${FILL}$`), TELLING = re(`${TELL}|[–-]`), TOLD_ALONE = re(`${TELL}\\s*$`), OF = re(`^\\s*(?<n>\\d(?:${S}\\d){3,5})(?<gap> (?:is )?for (?:the|my|our) (?:\\p{L}+ )?)$`), ALL_ONE = re(word('one word|no (?:spaces?|caps|capitals)|(?:all )?(?:lower ?case|small letters)|with a capital'));
 const SAYS_IT = re(`^(?:\\s+(?:for|of|to|on|at|up)(?: [^\\s:=,.;!?]+){1,5}?)?\\s*(?:[:=]|–|-(?=\\s)|(?:is|are|hai)(?!\\p{L}))\\s*(?:now\\s+)?|^[^.,;!?]{0,40}?(?<!\\p{L})(?:changed|set|reset|updated) to\\s+`), IS_THE = /(?:^|[.,;]\s+)([^\s.,;]+(?: [^\s.,;]+){0,3}?) (?:(is|hai|as|[–-]) (?:(?:the|my|our|mera|\p{L}+['’]s) (?:\p{L}+ ){0,2})?|(?:\p{L}+ ){0,2})$/iu;
 /** Said with no name at all: figures one by one, as nobody says a sum, and the 12 or 24 words of a wallet alone in a line. */

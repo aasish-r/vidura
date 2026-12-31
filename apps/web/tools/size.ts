@@ -1,11 +1,11 @@
-// The first screen's script, compressed, without the engine. The limit is 90 KB.
+// The first screen's script, compressed, without the engine. The limit is below.
 // Then the engine, as it is read by its thread and so not compressed: what it loads before the first day, that together with what every opening fetches after it, the reader of PDFs, which is fetched when one is handed over (`e2e/track.spec.ts` holds that), and the number words of India, which are fetched when a sentence needs them (`e2e/early.spec.ts`).
 // The service worker keeps all of it for a day with no connection, the reader and the table too: that costs a download in the quiet, and no opening.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-const LIMIT = 91_000;   // Half a KB for the question that is asked once more, until everybody has answered it (#192), and half a one for what rang in this browser and what the phone was handed, which has to be noted when it happens (docs/decisions/239).
+const LIMIT = 93_000;   // Half a KB for the question that is asked once more, until everybody has answered it (#192), and one for what somebody reads who is not signed in: it has to be there before anything else is (decision 240). One more for the line about the phone app: what it says is fetched only where there is one (decision 239). And half a one for what rang in this browser and what the phone was handed, which has to be noted when it happens (docs/decisions/242).
 const dist = path.resolve(import.meta.dirname, '../dist');
 type Chunk = { file: string; imports?: string[]; isEntry?: boolean };
 const chunks = JSON.parse(readFileSync(path.join(dist, '.vite/manifest.json'), 'utf8')) as Record<string, Chunk>;
@@ -51,7 +51,7 @@ const PARTS: Part[] = [
   { what: 'what a written line may not say', when: 'with the row above', is: /^check-/, most: 8_000, bare: true },
   { what: 'our sentences for a careful choice', when: 'when a choice is a careful one', is: /^careful-lines-/, most: 1_500 },
   { what: 'what the phone says about a choice', when: 'with what weighs one', is: /^choice-lines-/, most: 3_500 },
-  { what: 'the keys and the ways in', when: 'when one is looked after, or an invite is opened', is: /^keys-/, most: 11_500 },
+  { what: 'the keys and the ways in', when: 'when one is looked after, or an invite is opened', is: /^keys-/, most: 12_000 },
   { what: 'what is said about a key that nobody confirmed', when: 'when one is confirmed, or a device that came in with one is looked after', is: /^guest-lines-/, most: 2_000 },
   { what: 'locking a key to another holder', when: 'when somebody comes in, or the key changes', is: /^kem-/, most: 40_000 },
   // A loan of 5 KB from the lead, 25 December: 18 KB leave every opening for it. It was to go back to 68 with the ledger and the body out of Track (issue 142); they left, and the frames, the past and the hours of a project took their place.
@@ -71,7 +71,7 @@ const PARTS: Part[] = [
   { what: 'what is said of a medicine to somebody for whom they are not open', when: 'when they speak of one', is: /^not-ready-/, most: 500, without: [PAPER] },
   { what: 'how long something takes, and its last day', when: 'when a sentence names either', is: /^work-said-/, most: 6_000 },
   { what: 'a look ahead', when: 'when one is opened', is: /^ahead-/, most: 52_000 },
-  { what: 'what people share', when: 'after the first day, for somebody who is in a group (docs/decisions/212)', is: /^groups-/, most: 32_500 },   // 3.4 KB more since each person has a key of their own there (docs/decisions/238)
+  { what: 'what people share', when: 'after the first day, for somebody who is in a group (docs/decisions/212)', is: /^groups-/, most: 32_800 },   // 3.4 KB more since each person has a key of their own there (docs/decisions/238), and 0.3 since a group comes to all devices of the one who made it
   { what: 'sentences about what is shared', when: 'with the first sentence of somebody who is in a group', is: /^shelf-said-/, most: 12_500 },   // half a KB more since a name that nobody there has is asked about once (docs/decisions/231)
   { what: 'when somebody works, said back', when: 'when hours of work are filed', is: /^work-hours-/, most: 1_500 },
   { what: 'the record of the hours of work', when: 'when somebody tells them, or a look ahead is opened', is: /^hours-record-/, most: 3_000 },

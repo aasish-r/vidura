@@ -174,7 +174,7 @@ class Filing {
       case 'goal': this.goal(x); break;
       case 'remember': this.remember(x); break;
       case 'forget': if (x.id) this.forget.push(x.id); break;
-      case 'correct': this.correct(x); break;
+      case 'correct': this.correct(x); this.reads(x); break;
       case 'note': {
         // "Add to this note": the words go under what is there.
         const h = this.here, open = h?.to === 'note' ? this.c.s.find(h.id) : undefined; if (open?.role === 'note') { this.change([{ ...open, text: [open.text ?? open.name, x.what.trim()].join('\n\n') }]); break; }
@@ -240,7 +240,7 @@ class Filing {
     const w = x.when, who = this.person(x.who), base = { ...this.under(x.what), ...(who ? { about: who } : {}) };
     const does = x.money ? { does: this.legs(x, x.money.minor, x.money.currency) } : {};
     if (x.repeat) { this.again(this.thing('rhythm', upper(x.what), { ...base, ...does, ...(x.note ? { text: x.note } : {}), ...ahead(x), give: 'move', rule: this.rule(x) }), x); return; }
-    const minutes = this.minutes(w) ?? x.work?.n, t = this.thing('task', upper(x.what), { ...base, ...does, ...this.limits(w), state: 'open', ...(minutes ? { minutes } : {}), ...(x.byPlace?.guessed ? { guessed: ['at'] } : {}) }); this.put(t);   // no length was said: none is written, and it is asked (takes.ts)
+    const minutes = this.minutes(w) ?? x.work?.n, t = this.thing('task', upper(x.what), { ...base, ...does, ...this.limits(w), state: 'open', ...(minutes ? { minutes } : {}), ...(x.concentrate ? { concentrate: true } : {}), ...(x.byPlace?.guessed ? { guessed: ['at'] } : {}) }); this.put(t);   // no length was said: none is written, and it is asked (takes.ts)
     if (w.day) this.put(this.hap({ id: `plan:${t.id}`, thing: t.id, state: 'planned', ...ahead(x), when: { day: w.day, ...(w.at ? { start: wall(w.day, w.at), ...(minutes ? { minutes } : {}) } : {}) }, ...this.byPlace(x) }));
   }
   /** The place that may bring it forward. It is made once and found again. Only the phone it was said on rings it; said on a page, any phone does. */
@@ -619,6 +619,11 @@ class Filing {
     if (isThing(r)) { if (!part || r.id === id || !['task', 'note', 'rhythm'].includes(r.role) || isDose(this.c.s, r)) return false; if (r.parent === id) this.same = true; else this.change([{ ...r, parent: id }]); return true; } const had = r.effects.find((e) => e.kind === 'serves' && isMoney(e.unit)); if (had?.thing === id) { this.same = true; return true; }
     const out = r.effects.filter((e) => e.kind === 'moves' && isMoney(e.unit) && this.d.isSpend(e.thing)), unit = out[0]?.unit, old = had && this.c.s.find(had.thing)?.name; if (!had && (!unit || out.some((e) => e.unit !== unit))) return false;
     this.change([{ ...r, effects: had ? r.effects.map((e) => (e === had ? { ...e, thing: id } : e)) : [...r.effects, { thing: id, kind: 'serves', n: out.reduce((n, e) => n + e.n!, 0), unit: unit! }], ...(old && fold(r.text ?? '') === fold(old) ? { text: on.name } : {}) }]); return true;
+  }
+  /** Whether it needs concentration goes by what it is now. Under another name the old mark is gone, unless the AI gives it again. On what is shared nothing is written: the others need not know. */
+  private reads(x: Deed): void {
+    const was = this.c.s.find(x.id), t = was && !x.repeat ? this.d.thing(was.id) : undefined; if (!was || t?.role !== 'task' || t.with) return;
+    const other = !!x.what && fold(t.name) !== fold(was.name) && fold(t.name) === fold(x.what); if (x.concentrate ? !t.concentrate : other && t.concentrate) this.change([{ ...t, concentrate: x.concentrate }]);
   }
   private correct(x: Deed): void {
     const { c } = this, id = x.id, rec = id ? this.d.get(id) : undefined; if (!id || !rec) return; if (onlyWhose(x) && isDose(c.s, rec)) return; 

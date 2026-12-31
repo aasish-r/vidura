@@ -23,7 +23,10 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run check
       - run: npm run build --workspace apps/web
+      # The phone app that the settings name lies beside the page, at one address of ours. Without it, or with another file, nothing goes online.
+      - run: apps/front/fetch-app.sh
       - run: npm run build --workspace apps/front
+        env: { WHOLE: 'yes' }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: site, path: apps/front/dist, include-hidden-files: true, if-no-files-found: error, retention-days: 7 }
   # Beside the token run only wrangler and what it brings, and our own script, which starts it.

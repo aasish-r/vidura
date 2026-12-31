@@ -1,7 +1,7 @@
 // Everything about keys that a page can ask for: an invite, a passkey, the paper key, coming back, linking, a lost device, and showing what is sealed.
 // It has a way of its own beside views and commands. A page keeps what those give back and draws it again, and a key must never be in there.
 // What was touched or typed is used for one step and then dropped. Nothing here is written down, except an invite that still waits for a connection.
-import { type Bytes, concat, hash, newLinkSecret, parseRecovery, rand, utf8, PRF_INPUT, unb64, b64, TooNew } from '@vidura/crypto';
+import { type Bytes, type Passkeys, concat, hash, newLinkSecret, parseRecovery, rand, utf8, PRF_INPUT, unb64, b64, TooNew } from '@vidura/crypto';
 import { CameIn, NotThat, Fault, Forgotten, LinkFailed, Offline, Outdated, Refused, Removed, Resting, SaidNo, Shut, Strange, Unopenable } from '@vidura/sync';
 import type { Id } from '@vidura/core';
 import { K } from './keys-lines.ts';
@@ -32,6 +32,7 @@ export type KeyStep =
   | { step: 'link'; secret: string }                              // the same code on both devices. Answers with the six digits
   | { step: 'yes' } | { step: 'no' }                              // the digits are the same, or not. On the new device `yes` waits for the other one's yes
   | { step: 'whether' }                                           // on the new device, while its digits stand there: was it no on the other one? Answers with the line then, and with nothing once it is over some other way
+  | { step: 'back'; with: Touched }                               // this device was in and is not any more (`ask.out`): in again with a lock of the same records. What is here stays, and goes with it
   | { step: 'whose'; with: Touched }                              // does this lock open any records? Nobody comes in with it. `nothing`: none any more
   | { step: 'out'; id: string; was: Touched; made: Touched }      // a device goes that knows the key at Google: a new key for the old one, and both go at once
   | { step: 'remove'; id: string; key?: 'goes' | 'stays' }         // a lost device, or a way in that is not to be used again. `key`: the answer where the view `device` asks about the key on paper that it knows
@@ -42,7 +43,7 @@ export type KeyStep =
   | { step: 'show'; kind: string };                               // one sealed fact, for the eyes
 /** Every step, and whether it could change who can open the records. test/gate.test.ts tries each that does at a shut lock, so a new one has to be put here. */
 export const STEPS = {
-  invite: false, ask: false, finger: false, hear: false, show: false, goOn: false, again: false, code: false, no: false, whether: false, enter: false, whose: false, wait: false, stop: false, haveNot: false, keep: false,
+  invite: false, ask: false, finger: false, hear: false, show: false, goOn: false, again: false, code: false, no: false, whether: false, enter: false, back: false, whose: false, wait: false, stop: false, haveNot: false, keep: false,
   passkey: true, paper: true, wrote: true, have: true, link: true, yes: true, remove: true, out: true, vouch: true, renew: true, afresh: true,
 } as const satisfies Record<KeyStep['step'], boolean>;
 export interface KeyBack {
@@ -61,7 +62,7 @@ export interface KeyBack {
   /** This Vidura is too old for the server, or for what another device wrote. Only a newer one can go on. */
   outdated?: true;
   /** `first`: open the lock with `finger` before a passkey is made, or it would be made for nothing. */
-  ask?: { user?: Bytes; input: { vault: Bytes; sealed: Bytes }; first?: true; /** There is, or was, a key at Google for these records. */ google?: true };
+  ask?: { user?: Bytes; input: { vault: Bytes; sealed: Bytes }; first?: true; /** There is, or was, a key at Google for these records. */ google?: true; /** This device is not in any more. key: its own key has gone. */ out?: 'removed' | 'forgotten' | 'key' };
   paper?: string; link?: string; secret?: string; digits?: string; side?: 'old' | 'new'; value?: string;
   /** Two or more were sealed apart. `value` is missing where nothing opens one any more. */
   values?: { key: string; value?: string }[];
@@ -72,6 +73,10 @@ export interface KeysOf {
   own?: OwnLock | undefined;
   /** Opens this device's place if it is not open yet. */
   vault(): Promise<Vault>;
+  /** This device's own key to its records has gone: which ones they are. */
+  lost(): Bytes | undefined;
+  /** Opens its place with a lock instead, and this device is a new one there. */
+  mend(by: Passkeys): Promise<Vault>;
   /** The app's own address, for the link in a code. */
   base: string;
   /** The phone's app, which is made newer in another way than a page. */
@@ -149,9 +154,15 @@ export function keysOf(o: KeysOf) {
     if (s.step === 'invite') return begin(s.code);
     // It is for that one link. Whatever else is asked for first ends it.
     const touched = s.step === 'link' && s.secret === waiting?.secret ? waiting.by : undefined; if (s.step !== 'ask') waiting = undefined;
-    const v = await o.vault(), { account } = v;
+    // A device that lost its own key has no vault to open. It can still say whose records it holds, and come in again.
+    const by = (t: Touched): Passkeys => ({ create: async () => t, get: async () => t }), opened = await o.vault().catch((e: unknown) => { const user = o.lost(); if (!user || (s.step !== 'ask' && s.step !== 'back')) throw e; return user; });
+    if (opened instanceof Uint8Array) {
+      if (s.step !== 'back') return { ok: true, ask: { user: opened, input: PRF_INPUT, google: true, out: 'key' } }; if (!s.with.prf) return { ok: false, line: K.noSecret };
+      const v = await o.mend(by(s.with)); o.changed('joined'); await v.go(); return { ok: true, line: came(v, K.back(o.upTo())), ...whole(v) };
+    }
+    const v = opened, { account } = v;
     switch (s.step) {
-      case 'ask': return { ok: true, ask: { ...(account.vault ? { user: account.vault } : {}), input: PRF_INPUT, ...(account.guarded ? { first: true as const } : {}), ...(account.vault && account.hadGoogle ? { google: true as const } : {}) } };
+      case 'ask': return { ok: true, ask: { ...(account.vault ? { user: account.vault } : {}), input: PRF_INPUT, ...(account.guarded ? { first: true as const } : {}), ...(account.vault && account.hadGoogle ? { google: true as const } : {}), ...((x) => (x ? { out: x } : {}))(v.out()) } };
       case 'finger': {
         const by = s.with ?? s.paper; if (!by) return { ok: false };
         if (s.paper !== undefined && !parseRecovery(s.paper)) return { ok: false, line: K.mistyped };
@@ -198,6 +209,12 @@ export function keysOf(o: KeysOf) {
         o.invite.set(undefined); o.changed('joined'); await v.go();
         return { ok: true, line: `${came(v, K.back(o.upTo()))}${account.guest ? ` ${L.keys.guest}` : ''}`, ...whole(v) };
       }
+      case 'back': {
+        // Whoever is in needs none of this. Records that were forgotten everywhere are brought back by nobody: the person said so on another device.
+        if (v.out() !== 'removed') return { ok: false, line: v.out() ? K.forgotten : K.already };
+        if (!await v.comeBack(by(s.with))) return { ok: false, line: K.noSecret };
+        o.changed('joined'); await v.go(); return { ok: true, line: came(v, K.back(o.upTo())), ...whole(v) };
+      }
       case 'code': { const secret = b64(newLinkSecret()); return { ok: true, secret, link: `${o.base}/link#${secret}` }; }
       case 'link': {
         end(); let secret: Bytes; try { secret = unb64(s.secret); } catch { return { ok: false, line: K.notFound }; } if (secret.length !== 32) return { ok: false, line: K.notFound };
@@ -243,7 +260,7 @@ export function keysOf(o: KeysOf) {
         if (e instanceof Refused && e.why === 'near') return { ok: false, line: (await guests()).near(mine(await o.vault())) };
         if (e instanceof CameIn) { o.changed('ring'); return { ok: false, line: L.keys.cameWith(o.nameOf(e.ids[0])) }; }
         if (e instanceof Outdated || e instanceof TooNew) return { ok: false, line: o.app ? K.updateApp : K.update, outdated: true };
-        return { ok: false, line: why(e) ?? L.keys.failed, ...(e instanceof Refused && e.why === 'lone' ? { lone: true as const } : {}), ...(e instanceof Refused && e.why === 'code' ? { used: true as const } : {}), ...(e instanceof Refused && e.why === 'full' && s.step === 'enter' ? { later: true as const } : {}), ...((e instanceof Refused && (e.why === 'unknown' || e.why === 'gone')) || e instanceof Forgotten || e instanceof Removed ? { nothing: true as const } : {}) };
+        return { ok: false, line: why(e) ?? L.keys.failed, ...(e instanceof Refused && e.why === 'lone' ? { lone: true as const } : {}), ...(e instanceof Refused && e.why === 'code' ? { used: true as const } : {}), ...(e instanceof Refused && e.why === 'full' && (s.step === 'enter' || s.step === 'back') ? { later: true as const } : {}), ...((e instanceof Refused && (e.why === 'unknown' || e.why === 'gone')) || e instanceof Forgotten || e instanceof Removed ? { nothing: true as const } : {}) };
       }
     };
   return {

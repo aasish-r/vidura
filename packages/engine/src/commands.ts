@@ -1,5 +1,5 @@
 // Everything a person can do without saying it. Each is one change, so each is one undo.
-import { roomOf, isThing, addDays, canon, type Day, doseName, type Effect, EVENED, type Future, type Happening, type Id, isDose, isMoney, isNight, LIMIT_IDS, planWeek, pulls, type Rec, sameDose, spotOf, type Thing, wall, goesBy } from '@vidura/core';
+import { roomOf, isThing, addDays, canon, type Day, doseName, type Effect, EVENED, fold, type Future, type Happening, type Id, isDose, isMoney, isNight, LIMIT_IDS, planWeek, pulls, type Rec, sameDose, spotOf, type Thing, wall, goesBy } from '@vidura/core';
 import type { Asks } from '@vidura/assistant';
 import type { Command, Done } from './api.ts';
 import { bellKeys, guessed, offBell, record, waysOf, waysToPlace } from './answers/bell.ts';
@@ -132,7 +132,7 @@ export function withLength(c: Ctx, t: Thing, minutes: number): Rec[] {
 }
 export function edited(c: Ctx, id: Id, set: Record<string, unknown>): (Rec | { id: Id; gone: true })[] | undefined {
   if (!Object.keys(set).length || !Object.entries(set).every(([k, v]) => Object.hasOwn(FIELDS, k) && FIELDS[k](v, c))) return undefined;
-  const { amount, into, day, due, ...plain } = set as { amount?: number; into?: Id; day?: Day; due?: Thing['due'] | null }, t = c.s.find(id), h = t ? undefined : happening(c, id);
+  const { amount, into, day, due, ...plain } = set as { amount?: number; into?: Id; day?: Day; due?: Thing['due'] | null; name?: string }, t = c.s.find(id), h = t ? undefined : happening(c, id);
   if (set.givesWay) { const next = Object.keys(set).length === 1 ? marked(c, id) : []; return next.length ? next : undefined; }
   if (t) {
     if (into || day || (set.parent === null && t.role !== 'note')) return undefined;
@@ -142,7 +142,7 @@ export function edited(c: Ctx, id: Id, set: Record<string, unknown>): (Rec | { i
       return [{ ...old, state: 'dropped', closed: c.now }, { ...t, name, text: text ?? (t.text === t.name ? name : t.text), id: c.id(), by: c.w.me, via: 'said', from: [], made: c.now, replaces: t.id } as Thing];
     }
     const does = amount === undefined ? t.does : withAmount(t.does ?? [], amount); if (amount !== undefined && !does) return undefined;
-    const guess = t.guessed?.filter((f) => !(f in set)), next = { ...t, ...plain, ...(does ? { does } : {}), ...(guess ? { guessed: guess.length ? guess : undefined } : {}) } as Thing; if (due === null) delete next.due; else if (due) next.due = due; if (set.parent === null) delete next.parent;
+    const guess = t.guessed?.filter((f) => !(f in set)), next = { ...t, ...plain, ...(does ? { does } : {}), ...(guess ? { guessed: guess.length ? guess : undefined } : {}), .../* typed anew by hand, nobody has read what it is now */ (t.concentrate && plain.name !== undefined && fold(plain.name) !== fold(t.name) ? { concentrate: undefined } : {}) } as Thing; if (due === null) delete next.due; else if (due) next.due = due; if (set.parent === null) delete next.parent;
     return isDose(c.s, t) && next.name !== t.name ? renamed(c, next, t) : [...('minutes' in plain && t.role === 'task' ? withLength(c, next, next.minutes!) : [next]), ...(next.name !== t.name ? renamedTags(c, t, next.name) : [])];
   }
   if (!h || (day && day > c.today && h.state === 'done') || due !== undefined || 'name' in plain || 'parent' in plain) return undefined;

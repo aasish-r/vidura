@@ -11,8 +11,10 @@ export const SECRETS: Record<string, string[]> = {
 };
 /** The GitHub environment that holds the secrets of each job, and says from which branch they may be taken. What stands in the workflow itself says nothing: a branch can change it. */
 export const PLACES: Record<string, string> = { 'look.yml/look': 'reading', 'usage.yml/usage': 'reading', 'deploy.yml/deploy': 'production', 'deploy.yml/live': 'production', 'android.yml/release': 'signing', 'paid.yml/ask': 'paid-tests' };
-/** The jobs that ask for more than to read the code, and for what. `seen` reads which runs were green and nothing else. `keep`, `tidy` and `bring` run nothing but git and gh, `scan` hands in what a scan found. */
-export const RIGHTS: Record<string, string> = { 'seen.yml/look': '{ actions: read }', ...Object.fromEntries(['check', 'web', 'engine', 'android', 'sync', 'evals'].map((f) => [`${f}.yml/seen`, '{ contents: read, actions: read }'])), 'shots.yml/keep': '{ contents: write }', 'bring.yml/bring': '{ contents: write, actions: read }', 'tidy.yml/tidy': '{ contents: write }', 'codeql.yml/scan': '{ contents: read, security-events: write }' };
+/** The jobs that ask for more than to read the code, and for what. `seen` reads which runs were green and nothing else. `keep`, `tidy` and `bring` run nothing but git and gh, `publish` also Android's tool that reads a signature, `scan` hands in what a scan found. */
+export const RIGHTS: Record<string, string> = { 'seen.yml/look': '{ actions: read }', ...Object.fromEntries(['check', 'web', 'engine', 'android', 'sync', 'evals'].map((f) => [`${f}.yml/seen`, '{ contents: read, actions: read }'])), 'shots.yml/keep': '{ contents: write }', 'bring.yml/bring': '{ contents: write, actions: read }', 'app.yml/publish': '{ contents: write, actions: read }', 'tidy.yml/tidy': '{ contents: write }', 'codeql.yml/scan': '{ contents: read, security-events: write }' };
+/** Jobs that take no secret and wait for the approval of an environment all the same. Without it they would do at once what somebody has to say yes to. */
+export const ASKED: Record<string, string> = { 'app.yml/publish': 'signing' };
 /** What `npx` may start: programs that package-lock.json holds, so that nothing is fetched by name. */
 const PROGRAMS = ['playwright', 'vite', 'wrangler'];
 /** Beside a secret no build and no test runs: they bring in many packages, and each could read what the job holds. */
@@ -74,6 +76,7 @@ export function faults(name: string, yaml: string): string[] {
   if (name === 'caches.yml') for (const { name: job, text: t } of jobs) if (!/^ {4}if: github\.ref == 'refs\/heads\/main'$/m.test(t)) say('may fill a cache from another branch than main', job);
   for (const { name: job, text: t } of jobs) {
     const key = `${name}/${job}`, asks = [...t.matchAll(/^\s+permissions:\s*(.*?)\s*$/gm)].map((m) => m[1]), writes = RIGHTS[key]?.includes('contents: write');
+    if (ASKED[key] && /^ {4}environment: (\S+)$/m.exec(t)?.[1] !== ASKED[key]) say(`does not wait for the approval of ${ASKED[key]}`, job);
     if (asks.some((a) => a !== RIGHTS[key])) say('asks for more rights', job);
     if (writes && runs(t).some((r) => /\b(npm|npx|node)\b/.test(r))) say('may write, and runs more than git', job);
     if (!writes) for (const part of t.split(/^(?=\s+- )/m)) if (/uses: actions\/checkout@/.test(part) && !/persist-credentials: false/.test(part)) say('leaves the token of the run on the disk', job);

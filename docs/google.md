@@ -95,9 +95,9 @@ Use an account of yours that will stay, with two-step sign-in on. If Google asks
 
 ## The signing key comes first
 
-- **There is no build today that could be used.** The test builds of three branches of this morning carry three different keys: each branch makes its own. A client that is tied to one of them works for that branch alone, and stops when the key is thrown away.
+- **No test build may be used.** All of them carry one test key, and whoever wants it can have it.
 - **The test key is not a secret.** So it never goes into this project: a leave for real mail belongs to an app that only we can sign.
-- **The real key** is made once by the owner, lies in two places, and goes into the GitHub environment `signing`, which has to be limited to `main` *before* that ([how](../apps/android/README.md#signing)). From then on `main` makes an app that can read mail.
+- **The real key** was made by the owner on 31 December 2026. Its certificate goes into *Vidura mail* and never into *Vidura sign-in*: one place in all of Google, and it may stay taken. So the app for friends comes only with the way in through the browser ([239](decisions/239-one-place-to-get-the-phone-app.md)). The key lies in two places, and goes into the GitHub environment `signing`, which has to be limited to `main` *before* that ([how](../apps/android/README.md#signing)). From then on `main` makes an app that can read mail.
 - **Lost, it cannot be replaced:** a new key is a new app for Android and for Google, and everybody installs and connects again.
 - **If the app goes to Google Play one day,** hand Play this same key. If Play makes its own, the project needs a second Android client with that one's SHA-1.
 - Google also wants the makers of Android apps to [register name and key](https://developer.android.com/developer-verification), in four countries since September 2026 and everywhere from 2027. It is the same name and the same key.

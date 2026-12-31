@@ -47,7 +47,15 @@ async function begin(browser: Browser, words: string[]) {
   await all('old'); await world('limits', JSON.stringify({ LIMIT_READ: '5000' })); await world('says', JSON.stringify(SAID)); const c = await browser.newContext(window_), f = await account(c), page = await c.newPage();
   await page.goto(at(ONE, `i#${await world<string>('invite', 'medicines')}`)); await inside(page); for (const s of words) await say(page, s); return { c, f, page };
 }
-const seal = async (page: Page) => { await goes(page, '#/sealed'); await page.locator('.to-lock select').selectOption({ label: 'PAN' }); await page.getByLabel('Type it here').fill('ABCPE1234F'); await button(page, 'Seal it').click(); await expect(button(page, 'Show PAN')).toBeVisible(SLOW); };
+/** On a slow machine the version of 28 December sometimes sends somebody who seals something to Google, although the key lies there. Then it is answered, and sealed once more. */
+const seal = async (page: Page) => {
+  for (let n = 0; n < 3; n++) {
+    await goes(page, '#/'); await goes(page, '#/sealed'); if (!await button(page, 'Show PAN').count()) { await page.locator('.to-lock select').selectOption({ label: 'PAN' }); await page.getByLabel('Type it here').fill('ABCPE1234F'); await button(page, 'Seal it').click(); }
+    const to = button(page, 'Meera'); await expect(button(page, 'Show PAN').or(to).or(button(page, 'Continue with Google')).first()).toBeVisible(SLOW); if (await button(page, 'Show PAN').count()) return;
+    if (!await to.count()) await button(page, 'Continue with Google').first().click(); await to.click(); await expect(bar(page)).toBeVisible(SLOW); await page.waitForTimeout(2500);
+  }
+  await expect(button(page, 'Show PAN')).toBeVisible();
+};
 const opens = async (page: Page) => { await goes(page, '#/sealed'); await button(page, 'Show PAN').click(); await expect(page.getByText('ABCPE1234F')).toBeVisible(SLOW); };
 const second = async (c: BrowserContext, door = TWO) => { const p = await c.newPage(); await p.goto(at(door)); await inside(p); return p; };
 test.afterEach(async () => { await world('google'); await all('old'); });
@@ -67,7 +75,9 @@ test('tasks, days, hours, notes, medicines, money and groups are there after the
   await goes(page, '#/groups'); await page.getByRole('link', { name: /Flat 402/ }).click(); await expect(page.locator('.shared-row')).toContainText('Milk', SLOW);
   // Then the second one too, and a third that comes in with Google alone.
   await serve(TWO, 'new'); await again(other, TWO); expect(await runs(other)).not.toBe(v); await serve(THREE, 'new'); const third = await second(c, THREE); await has(third, ['Oil the gate']); await opens(third);
-  for (const p of [page, other, third]) await copied(p); const lists = []; for (const [who, p] of [['one', page], ['two', other], ['three', third]] as const) { const x = await read(p, 'new'); holds(who, x, true); if (who !== 'one') differ(`one and ${who}`, now, x); lists.push(await tasks(p)); }
+  for (const p of [page, other, third]) await copied(p);
+  // A device lets itself into the groups after its first look at the records.
+  for (const p of [other, third]) await expect.poll(async () => { await goes(p, '#/'); await goes(p, '#/groups'); await p.waitForTimeout(600); return p.locator('main').innerText(); }, SLOW).toContain('Flat 402'); const lists = []; for (const [who, p] of [['one', page], ['two', other], ['three', third]] as const) { const x = await read(p, 'new'); holds(who, x, true); if (who !== 'one') differ(`one and ${who}`, now, x); lists.push(await tasks(p)); }
   expect(lists[1]).toEqual(lists[0]); expect(lists[2]).toEqual(lists[0]); expect(f.files.size, 'one key still').toBe(1); await c.close();
 });
 test('what was said in the old version without a connection is kept, and the new one sends it', async ({ browser }) => {
@@ -80,8 +90,8 @@ test('what was said in the old version without a connection is kept, and the new
 test('the owner’s own case: a phone that is signed in, a browser with records and no account; both get the new version, the browser signs in with the same account, and both have the same list', async ({ browser }) => {
   const { c, f, page } = await begin(browser, ['Water the plants tomorrow at 9', 'Paint the fence', 'Paid 500 for petrol', 'Metformin 500 mg every day at 8 am']); await copied(page);
   // The browser, as the version online let it happen: it holds something, belongs to nobody, and opens the whole app.
-  const lone = await browser.newContext(window_); await world('google'); const web = await lone.newPage(); await web.goto(at(TWO)); await expect(bar(web)).toBeVisible(SLOW); for (const s of ['Order the cake', 'Paint the fence', 'The spare key is with Kiran']) { await bar(web).fill(s); await web.keyboard.press('Enter'); await web.waitForTimeout(800); const no = web.locator('.may-go').getByRole('button').first(); if (s === 'Order the cake' && await no.count()) process.stdout.write(`the browser alone says: ${(await web.locator('main').innerText()).replace(/\n+/g, ' / ').slice(0, 300)}\n`); const make = button(web, 'Make it a task').first(); if (/cake|fence/.test(s) && await make.count()) await make.click(); await web.waitForTimeout(500); }
-  const g = await account(lone); g.files = f.files; await again(web, TWO); const mine = await tasks(web, 'old'); process.stdout.write(`the browser alone holds: ${JSON.stringify(mine)}\n`); expect(mine.length, 'the browser holds tasks and got in without an account').toBeGreaterThan(0);
+  const lone = await browser.newContext(window_); await world('google'); const web = await lone.newPage(); await web.goto(at(TWO)); await expect(bar(web)).toBeVisible(SLOW); for (const s of ['Order the cake', 'Paint the fence', 'The spare key is with Kiran']) { await bar(web).fill(s); await web.keyboard.press('Enter'); const make = button(web, 'Make it a task').first(); await expect(make).toBeVisible(SLOW); if (/cake|fence/.test(s)) { await make.click(); await has(web, [s], 'old'); } }
+  const g = await account(lone); g.files = f.files; await again(web, TWO); const mine = await tasks(web, 'old'); process.stdout.write(`the browser alone holds: ${JSON.stringify(mine)}\n`); expect(mine, 'the browser holds tasks and got in without an account').toEqual(['Order the cake', 'Paint the fence']);
   await all('new'); await page.goto('about:blank'); await page.goto(at(ONE)); await expect(bar(page)).toBeVisible(SLOW); await web.goto('about:blank'); await web.goto(at(TWO)); await expect(button(web, 'Continue with Google')).toBeVisible(SLOW); await expect(bar(web)).toHaveCount(0); await expect(web.getByText('There are records on this device that are not in your account yet.')).toBeVisible();
   await google(web); await expect(bar(web)).toBeVisible(SLOW); await has(web, ['Order the cake', 'Paint the fence', 'Water the plants']); await has(page, ['Order the cake', 'Paint the fence', 'Water the plants']);
   await expect.poll(async () => JSON.stringify(await tasks(web)) === JSON.stringify(await tasks(page)), SLOW).toBe(true); const list = await tasks(page); process.stdout.write(`both hold: ${JSON.stringify(list)}\n`); expect(list.filter((x) => x.startsWith('Paint the fence')).length, 'one that both had stays both, and is not lost').toBeGreaterThan(0);

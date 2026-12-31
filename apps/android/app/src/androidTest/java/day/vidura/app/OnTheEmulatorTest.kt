@@ -270,6 +270,8 @@ class OnTheEmulatorTest {
         fun ask(upTo: Int) = Look.Asks { token, after -> asked++; assertEquals(group.getString("token"), token); mapOf("rows" to rows.take(upTo).filter { it.getLong("seq") > after }.map { mapOf("seq" to it.getLong("seq"), "dev" to it.getLong("dev"), "n" to it.getLong("n"), "box" to it.getString("box").bytes()) }) }
         fun said() = notes.activeNotifications.filter { it.tag == group.getString("id") }.map { it.notification }
         val file = File(ctx.noBackupFilesDir, "news")
+        // A list that is set also starts the real look in the background. It asked our real server with the invented token, was told that nobody knows it, and took the group off the list: then the second look here found none (twice in 41 tries, 31 December). Here nobody answers it, and that changes nothing.
+        val server = File(ctx.filesDir, "server"); server.writeText("https://127.0.0.1:1")
         try {
             News.set(ctx, JSONArray().put(group)); for (w in listOf("title", "token", "key", "who")) assertFalse(w, String(file.readBytes(), Charsets.ISO_8859_1).contains(group.getString(w)))
             News.now(ctx, ask(made.getInt("first"))); assertEquals("something was added: nobody is rung", 0, said().size)
@@ -280,7 +282,7 @@ class OnTheEmulatorTest {
             News.front = true; News.now(ctx, ask(rows.size)); assertEquals("the app is open and shows it itself", 3, asked); News.front = false
             News.now(ctx) { _, _ -> throw Look.Shut() }; until { said().isEmpty() }; News.now(ctx, ask(rows.size)); assertEquals("whoever is out is not looked for", 3, asked)
             News.set(ctx, JSONArray().put(group)); News.set(ctx, JSONArray()); assertFalse("nothing is left of it", file.exists() || Locks.there(Locks.Name.NEWS))
-        } finally { News.front = false; News.set(ctx, JSONArray()); shell("locksettings clear --old 1470"); openAgain() }
+        } finally { News.front = false; News.set(ctx, JSONArray()); server.delete(); shell("locksettings clear --old 1470"); openAgain() }
         assertFalse("the phone is open again, or the tests after this one find the lock in front", keyguard().isKeyguardLocked)
     }
     private fun keyguard() = ctx.getSystemService(android.app.KeyguardManager::class.java)

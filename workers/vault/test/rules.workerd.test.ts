@@ -1,3 +1,4 @@
+import { CLOSED_PHONE } from '@vidura/sync/closed-phone';
 import { runDurableObjectAlarm } from 'cloudflare:test';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { rand } from '@vidura/crypto';
@@ -16,7 +17,7 @@ afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 test('the first file exports handlers, classes and functions only', () => { for (const [k, v] of Object.entries(entry)) expect([k, k === 'default' ? 'function' : typeof v]).toEqual([k, 'function']); });
 
 /** One good body for every call. */
-const bodies = (l: Life): Record<Call, Record<string, unknown>> => {
+const bodies = (l: Life): Partial<Record<Call, Record<string, unknown>>> => {
   const change = { body: rand(20), sig: rand(64) }, name = rand(16), b = box(l, l.phone, 50, 1).box;
   return {
     begin: { code: 'ABCDEFGHJK', ring: [change], sealed: [] }, challenge: { vault: l.vault }, session: { vault: l.vault, key: rand(32), challenge: rand(32), sig: rand(64) },
@@ -24,7 +25,7 @@ const bodies = (l: Life): Record<Call, Record<string, unknown>> => {
     push: { items: [{ n: 1, box: b }] }, pull: { after: 0, max: 0 }, part: { snap: 1, i: 0 }, foldStart: { upto: 1, parts: 1 }, foldPart: { snap: 1, i: 0, box: b }, foldEnd: { snap: 1 },
     ring: { which: 'vault', after: -1 }, ringAdd: { vault: [change], sealed: [] }, linkOpen: { name }, paperPut: { id: 'x', name, note: rand(72) },
     filePut: { file: name, i: 0, parts: 1, box: b }, fileGet: { file: name, i: 0 }, fileDrop: { files: [name] },
-    tickets: { kind: 'read' }, endpoint: { url: null }, remind: { set: [], drop: [] }, silence: { dev: 0 }, opens: { code: '' }, shelf: {}, erase: { sure: true },
+    tickets: { kind: 'read' }, endpoint: { url: null }, remind: { set: [], drop: [] }, silence: { dev: 0 }, ...(CLOSED_PHONE ? { leave: { dev: 0 }, left: { after: 0, got: new Uint8Array(0) } } : {}), opens: { code: '' }, shelf: {}, erase: { sure: true },
   };
 };
 const all = (l: Life) => Object.entries(bodies(l)) as [Call, Record<string, unknown>][];
@@ -166,6 +167,19 @@ describe('reminders', () => {
     vi.setSystemTime(at * 1000); await ring(l);
     expect([f.mock.calls.length, await waiting(l)]).toEqual([3, 0]);
     expect(await call('remind', { set: [{ id: 8, at: at + 300, body }], drop: [] }, l.phone.token)).toEqual({ waits: [8] });
+  });
+  if (CLOSED_PHONE) test('a phone is woken with nothing in the message, at once or when it wakes by itself, one that its maker does not know yet is asked for ten minutes, and then no longer', async () => {
+    const l = await newLife(), { dev, token: t } = l.phone; await call('endpoint', { url }, t); const laptop = (await letIn(l, 'paper'), await letIn(l, 'device')).token, mark = rand(8), leave = (soon: boolean) => call('leave', { dev, mark, body, soon }, laptop);
+    const f = pushService(201), headers = (n: number) => { const [to, how] = f.mock.calls[n], h = new Headers(how.headers); return { to, how: how.method, body: how.body, urgency: h.get('urgency'), ttl: h.get('ttl'), topic: h.get('topic'), locked: h.get('content-encoding') }; };
+    await leave(true); await vi.waitFor(() => { expect(f).toHaveBeenCalledTimes(1); }); expect(headers(0)).toEqual({ to: url, how: 'POST', body: undefined, urgency: 'high', ttl: '2419200', topic: 'look', locked: null });
+    await leave(false); await vi.waitFor(() => { expect(f).toHaveBeenCalledTimes(2); }); expect(headers(1).urgency).toBe('normal'); await call('leave', { dev }, laptop); expect(f).toHaveBeenCalledTimes(2);
+    const gone = pushService(410); vi.stubGlobal('setTimeout', (go: () => void) => { queueMicrotask(go); return 0; }); const place = () => inside(t, (_, s) => s.storage.sql.exec('SELECT push FROM device WHERE dev = ?', dev).one().push), from = Date.now(), wakes = () => inside(t, (_, s) => s.storage.getAlarm());
+    await leave(true); await vi.waitFor(async () => { expect(await wakes()).toBe(from + 60_000); }); expect([gone.mock.calls.length, await place()]).toEqual([5, url]);
+    // Its maker knows it a minute later: then it is told, once, and nothing is left to be done.
+    const later = pushService(201); vi.setSystemTime(from + 60_000); await ring(l); expect([later.mock.calls.length, new Headers(later.mock.calls[0][1].headers).get('urgency'), await wakes()]).toEqual([1, 'high', null]);
+    // Gone for ten minutes: it is believed.
+    const never = pushService(410), at0 = Date.now(); await leave(true); await vi.waitFor(async () => { expect(await wakes()).toBe(at0 + 60_000); }); vi.setSystemTime(at0 + 599_000); await ring(l); expect(await place()).toBe(url); vi.setSystemTime(at0 + 660_000); await ring(l); expect([await place(), await wakes()]).toEqual([null, null]); const n = never.mock.calls.length;
+    await leave(true); expect(never).toHaveBeenCalledTimes(n); expect((await call('left', { after: 0, got: new Uint8Array(0) }, t)).n).toBe(5);      // it looks by itself, and finds it
   });
   test('ring at the hour they were left for, and what cannot be sent holds up no other: neither one of the same minute nor the next one', async () => {
     const l = await ready(), t = l.phone.token, f = vi.fn(async (_u: string, o: RequestInit) => new Response(null, { status: new Uint8Array(o.body as ArrayBuffer)[0] === 9 ? 503 : 201 })); vi.stubGlobal('fetch', f);

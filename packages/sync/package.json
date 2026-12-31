@@ -1,3 +1,3 @@
 { "name": "@vidura/sync", "version": "0.0.0", "private": true, "type": "module",
-  "exports": { ".": "./src/index.ts", "./protocol": "./src/protocol.ts", "./to-the-minute": "./src/to-the-minute.ts", "./cbor": "./src/cbor.ts", "./server": "./src/server.ts", "./memory": "./src/memory.ts", "./push-lock": "./src/push-lock.ts" },
+  "exports": { ".": "./src/index.ts", "./protocol": "./src/protocol.ts", "./closed-phone": "./src/closed-phone.ts", "./to-the-minute": "./src/to-the-minute.ts", "./cbor": "./src/cbor.ts", "./server": "./src/server.ts", "./memory": "./src/memory.ts", "./push-lock": "./src/push-lock.ts" },
   "dependencies": { "@vidura/crypto": "*" } }

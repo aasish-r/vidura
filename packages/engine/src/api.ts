@@ -189,7 +189,7 @@ export type Command =
   | { do: 'leaveHere'; without?: true; still?: string }                      // this device alone lets go of everything. Not while it is the only way in, and not before all of it is in the locked copy
   | { do: 'forgetEverything'; sure: true; again?: true };        // the first time it only answers `again`: one sentence, to be asked in a place of its own. Then with `again: true`
 
-export interface Done { ok: boolean; /** Of `ringHere`. */ key?: Uint8Array; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array }; asks?: Asks;
+export interface Done { ok: boolean; /** Of `ringHere`. */ key?: Uint8Array; /** Of `ringHere` on a phone: with this it looks while the app is closed. It only reads. */ token?: string; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array }; asks?: Asks;
   what?: Text;                                                   // what an undo took back: its name, and how many more there were
   since?: { after?: number; before?: number; have: string[]; hard?: string[] };   // for `mail`. hard: what Google did not hand over the last time
   more?: true;                                                   // for `mail`: the year before has another stretch

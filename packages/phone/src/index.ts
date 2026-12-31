@@ -166,6 +166,8 @@ export interface Entry {
   go?: string;
   /** `<about>/<button>`: silent until that button was pressed on this phone, and then from its next minute on. So an answer on a locked phone rings also while the app stays closed. */
   after?: string;                   // handed back when the person taps it: a place in the app, as JSON
+  /** Only this device knows of it, so it stands beside whatever list another device left. */
+  own?: true;
 }
 /** A circle on the ground that the phone watches while the app is closed. It stands only as long as an `Early` needs it, and the list replaces the last one whole. `net`: the Wi-Fi there, a second sign of being back.
  *  Private: not in a log, a notice or an error, and not kept by the phone longer than the agenda that names it. */
@@ -176,7 +178,7 @@ export interface Early { entry: string; circle: string; on: 'come' | 'go' | 'the
 /** Everything that is to ring from now on. It replaces the last one whole. Write it far ahead: when the app is not opened, nobody writes the next one.
  *  over: things that need no answer any more. A ring about one of them is taken off the screen.
  *  rang: of all that rang since then, only the ids in `entries` and in `open` still stand. The notice of any other goes: what was undone or deleted leaves nothing behind that could be named in `over`. */
-export interface Agenda { entries: Entry[]; over: string[]; rang?: { since: number; open: string[] }; /** Left out: no place is watched, and the phone takes every circle away. */ places?: { circles: Circle[]; early: Early[] }; /** Left out: none runs, and the phone looks at no app. */ focus?: Focusing }
+export interface Agenda { entries: Entry[]; over: string[]; rang?: { since: number; open: string[] }; /** The newest change of each device that this list knows of. Of two lists, this one and one that another device left, the phone keeps the one that knows more. */ seen?: Record<string, string>; /** Left out: no place is watched, and the phone takes every circle away. */ places?: { circles: Circle[]; early: Early[] }; /** Left out: none runs, and the phone looks at no app. */ focus?: Focusing }
 
 export interface Reminders {
   /** exact: false means "around eight", and the app should say so. */
@@ -190,6 +192,10 @@ export interface Reminders {
   came?(): Promise<void>;
   /** Only a browser has these: a page that is closed cannot ring, so its maker wakes it. `reach`: where it is reached, for the server with this key; null when it may not or cannot. `reached`: the same, if that was done already. */
   reach?(key: Bytes): Promise<Reached | null>; reached?(): Promise<Reached | null>;
+  /** Only a phone has this: where Google wakes it to look whether another device changed something, for the server with this key. An empty `url`: Google does not reach it. */
+  place?(key: Bytes): Promise<Reached>;
+  /** Only a phone has this: with this token it fetches what was left for it, now and then and whenever it is woken. null ends it, and its key goes. */
+  look?(token: string | null): Promise<void>;
 }
 /** Where somebody is, for "remind me when I get home". The circles themselves go out with the agenda. */
 export interface Places {

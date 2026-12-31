@@ -46,6 +46,7 @@ import type { Telling } from './telling.ts';
 import { sealedAt, sealedLine, sealedValues } from './sealed.ts';
 import type { Told, Turns } from './turns.ts';
 import type { Leaves, Rings } from './browser-rings.ts';
+import type { Leaving } from './phone-rings.ts';
 import { BEFORE, RINGS } from './ring-name.ts';
 import type { Vault, VaultSetup } from './vault.ts';
 import { deviceName, whoCame } from './told.ts';
@@ -275,8 +276,13 @@ export function createEngine(given: Options): Host {
   let leaves: Leaves | undefined, fetching: Promise<Leaves> | undefined, stopped = (o.sql && kept<boolean>(o.sql, 'ringStopped')) ?? false;
   const theLeaves = (): Promise<Leaves> => fetching ??= import('./browser-rings.ts').then(({ leaving }) => leaves = leaving({ vault: () => (over ? undefined : vault), ctx, ready: () => !over && !adrift && vault?.heard() === true, left: (holder, entries) => { if (!vault?.account.holders.some((h) => h.me && h.id === holder)) return; if (entries) diary.given(entries); else diary.left(); } }));
   const ringBrowsers = (): void => { if (over || !vault) return; if (leaves) leaves.look(); else if (life.store.things('service').some((t) => t.id.startsWith(RINGS))) void theLeaves().then((x) => { x.look(); }).catch(() => { /* with the next change */ }); };
+  /** What rings on the person's phones while their app is closed (248). Fetched once there is such a phone beside this device, or this one says that it is one. */
+  let lists: Leaving | undefined, asksLists: Promise<typeof import('./phone-rings.ts')> | undefined;
+  const wakes = () => asksLists ??= import('./phone-rings.ts'), mine = () => vault?.account.holders.find((h) => h.me)?.id;
+  const ringPhones = (): void => { if (over || !vault) return; if (lists) lists.look(); else if (life.store.things('service').some((t) => t.id.startsWith('wakes:') && t.id !== `wakes:${mine()}`)) void wakes().then((x) => { lists ??= x.listing({ vault: () => (over ? undefined : vault), ctx, ready: () => !over && !adrift && vault?.heard() === true, me: mine, rings: x.held(() => (over || adrift ? undefined : life.store), change, me, () => bare().today) }); lists.look(); }).catch(() => { /* with the next change */ }); };
   const ringHere = async (cmd: Extract<Command, { do: 'ringHere' }>): Promise<Done> => {
     if (!o.joins || !(vault || hasPlace())) return { ok: false }; const v = vault ?? await joined(), mine = v.account.vault ? v.account.holders.find((h) => h.me)?.id : undefined; if (!mine) return { ok: false };
+    if (o.place?.().kind === 'phone') return (await wakes()).wakeHere(cmd.at, { v, mine, store: () => life.store, change, me, now: ctx().now, zone: o.zone, locale: o.locale });
     const { ringsId, newRings } = await import('./browser-rings.ts'), id = ringsId(mine), old = life.store.find(id) as (Thing & { rings?: Rings }) | undefined, before = BEFORE.map((x) => `${x}${mine}`).filter((x) => life.store.find(x)).map((x) => ({ id: x, gone: true as const }));
     if (cmd.at === undefined) { const key = await v.pushKey(); return key ? { ok: true, key } : { ok: false }; }
     const said = (yes: boolean): Statement[] => { stopped = yes; return [keep('ringStopped', yes)]; };
@@ -340,7 +346,7 @@ export function createEngine(given: Options): Host {
   };
   /** For which medicines the app on that phone rings, by its own word. Not at all: it may not ring, it is closed, or nothing has come from it for as long as a phone rings by itself. */
   const appRings = (s: Store, id: Id): true | string[] | undefined => {
-    const said = (s.find(`holder:${id}`) as (Thing & { rings?: 'no' | string[] }) | undefined)?.rings, last = Math.max(0, ...[...s.seen].filter(([tag]) => vault?.account.holderOf(tag) === id).map(([, at]) => timeOf(at) / 1000));
+    const said = (s.find(`holder:${id}`) as (Thing & { rings?: 'no' | string[] }) | undefined)?.rings, rang = (s.find(`holder:${id}`) as { rang?: string } | undefined)?.rang, last = Math.max(rang ? instant(`${rang}T00:00`, o.zone) * 60_000 : 0, ...[...s.seen].filter(([tag]) => vault?.account.holderOf(tag) === id).map(([, at]) => timeOf(at) / 1000));
     return said === 'no' || (last > 0 && (vault?.account.now() ?? o.clock()) - last > DAYS * 864e5) ? undefined : said ?? true;
   };
   /** The keys are for a closed phone. A page in a browser looks at nothing by itself, so it gets none. */
@@ -480,7 +486,7 @@ export function createEngine(given: Options): Host {
     // A page that cannot be drawn is a mistake of ours. It must not stop the other pages, or make a change look as if it had failed: it is thrown on its own, where it is seen.
     const all = () => { for (const w of watches) try { const out = steady(() => w.make(ctx())), key = canon(out); if (key !== w.last) { w.last = key; w.draw(out as never); } } catch (e) { cannotDraw(w, e); } };
     all(); if (life.store.aside().length > before) all();                         // what was drawn before one was left out knows it now
-    readShared(); ringBrowsers(); saysRings();
+    readShared(); ringBrowsers(); ringPhones(); saysRings();
   };
   /** Another device forgot a sentence, and what this one had made of it was off the records already: that goes with it. And: words of something forgotten came in late, or had gone out from here before this device heard of it. They are gone from here by now. The forget is said once more, so that the locked copy is cleaned of them too. */
   const sayAgain = () => { const ids = [...new Set([...life.store.owes(), ...(life.store.log.waits ? [] : life.store.leavings())])]; if (ids.length && !over && !adrift) try { change(() => life.store.forget(ids, me)); } catch { /* the disk is full: gone from the records all the same */ } };
@@ -700,7 +706,7 @@ export function createEngine(given: Options): Host {
       // Three times, with a pause for a disk that is only busy. After that no undo and no forgetting would work here, and nobody would know why.
       for (let failed = 0; !over && !adrift;) try { if (life.store.log.step()) { if (leaving && !tidying) again(); paceLater(); return; } await quiet(); } catch { if (++failed === 3) { drift('old'); return; } await new Promise((r) => { setTimeout(r, 250); }); }
     },
-    async wake() { void ahead(); const was = forgets; await wake(); if (!over) { readWaiting(true); countNow(); if (was === forgets) openShelves(); } }, shelves: sharedToo, stop() { diary.flush(); over = true; onLabs.delete(labsIn); groups?.stop(); clearTimeout(lateAt); clearTimeout(soon); soon = undefined; keys?.end(); vault?.stop(); },
+    async wake() { void ahead(); const was = forgets; await wake(); if (!over) { readWaiting(true); countNow(); if (was === forgets) openShelves(); } }, shelves: sharedToo, stop() { diary.flush(); over = true; onLabs.delete(labsIn); groups?.stop(); lists?.stop(); clearTimeout(lateAt); clearTimeout(soon); soon = undefined; keys?.end(); vault?.stop(); },
     async keys(s: KeyStep): Promise<KeyBack> {
       if (!o.joins) return { ok: false, line: o.about?.().forgets ? L.keys.privateWindow : L.keys.noVault };
       const p = theKeys().then((k) => k.step(s)).catch((): KeyBack => ({ ok: false, line: L.keys.failed })); said.add(p); try { return await p; } finally { said.delete(p); }
@@ -713,7 +719,8 @@ export function createEngine(given: Options): Host {
       // Its page is fetched first. Whoever has left it by then gets nothing drawn.
       let stop: (() => void) | undefined, left = false; wants.then(() => { if (!left && !over) stop = begin(); }, (e) => { if (left || over) return; mistake(e); failed?.(); }); return () => { left = true; stop?.(); };
     },
-    agenda: (draw: (a: Agenda) => void) => watching((c) => withFocus(c, agendaOf(listed(c))), ((a: Agenda) => { ringing = a; draw(a); }) as never),
+    // A phone is told what this list knows of: by that it sees which of two is the newer one, its own or one that another device left (248).
+    agenda: (draw: (a: Agenda) => void) => watching((c) => { const a = withFocus(c, agendaOf(listed(c))); return o.joins && c.place.kind === 'phone' && vault?.account.holders.some((h) => h.me && c.s.find(`wakes:${h.id}`)) ? { ...a, seen: Object.fromEntries(c.s.seen) } : a; }, ((a: Agenda) => { ringing = a; draw(a); }) as never),
     // For the phone alone, and only once the groups are open: until then nobody knows which there are, and nothing is said.
     news: (draw) => watching(() => (over || adrift ? null : groups?.now() ? toPage(groups.news()) : !(o.shelves ?? SHELVES) || !shares() ? [] : null), ((all: Watched[] | null) => { if (all) draw(all); }) as never),
     async take(facts, bytes) {
@@ -745,7 +752,7 @@ export function createEngine(given: Options): Host {
 /** Why the server has nothing left to do for this device. The messages are ours, from packages/sync. */
 const OUTSIDE = new Set(['the vault has gone', 'not in the ring', 'taken out of the ring', 'no key']);
 /** Only what Vidura wrote down about devices and sources, and no word of the person yet. */
-function nothingSaid(s: Store): boolean { for (const r of s.recs.values()) if (!(isThing(r) && r.role === 'service' && /^(holder|reads|offer|took|rings|app):/.test(r.id))) return false; return true; }
+function nothingSaid(s: Store): boolean { for (const r of s.recs.values()) if (!(isThing(r) && r.role === 'service' && /^(holder|reads|offer|took|rings|wakes|app):/.test(r.id))) return false; return true; }
 /** A fact as banks use it. Empty: it cannot be one. */
 function tidied(kind: string, typed: string): string {
   const v = typed.trim(), digits = v.replace(/\D/g, '');

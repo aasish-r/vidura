@@ -18,7 +18,7 @@ console.log(`First screen's script: ${(total / 1000).toFixed(1)} KB compressed, 
 
 // What the engine loads: every number of its own stands in one row of one of the two tables, so that two branches that add a file do not meet in the same line.
 // 699 KB was the engine on the morning of 22 December 2026. Six hours and some hundred languages of word lists later it was 1,152, and the first day took half as long again (decision 073).
-const BEFORE = 590_000;      // 700 until 27 December 2026. The lists below came down to what they hold on the same day, with a little room (E4).
+const BEFORE = 591_000;      // One KB more since 31 December: what asks whether one of somebody's phones hears of other devices (248) has to be there from the start, and the rest of it is fetched. 700 until 27 December 2026. The lists below came down to what they hold on the same day, with a little room (E4).
 /** What the first day and a sentence need. */
 const EVERY = 960_000;      // 596 less on 27 December 2026: the old reading of sentences has left, and one small file finds the secrets (#192).
 /** All that an opening fetches, the quiet after the first day included.

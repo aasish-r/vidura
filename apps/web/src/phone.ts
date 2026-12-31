@@ -142,8 +142,9 @@ export async function joinPhone(engine: Promise<Engine>, offer: (words: string) 
   // It is no change of the person's, and is not kept.
   desks = e; tell = (ring) => { if (ring && ring !== 'cannot') void e.run({ do: 'ringing', ring }).catch(() => { /* records that do not open answer nothing, and the page says so elsewhere */ }); };
   void p.reminders.leave().then((x) => hush(x.ring)); void maySee(e).catch(() => { /* the hour counts */ });
+  if (shell) void import('./hears.ts').then((x) => { x.hears(e, p); });      // it lies in the app itself
   // Not before the copy is up to date: opening the page waits for nobody, and what the others wrote comes first.
-  if (!shell) { e.status((s) => { now = s; }); const end = e.status((s) => { if (s.sync !== 'synced') return; queueMicrotask(() => { end(); }); void stillRings(e).catch(() => { /* at the next opening */ }); }); }
+  else { let looked = 0; e.status((s) => { now = s; if (s.sync === 'synced' && !looked++) void stillRings(e).catch(() => { /* at the next opening */ }); }); }
   join(p, {
     // Shared text goes in the say bar, to be read and sent by the person: a stranger wrote it. The rest is for the records.
     take: async (facts, bytes) => {

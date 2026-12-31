@@ -27,11 +27,23 @@ object Bell {
     private fun read(ctx: Context): Rings = runCatching { Rings.of(String(Locks.unlock(Locks.Name.AGENDA, file(ctx).readBytes()))) }.getOrDefault(Rings())
     private fun write(ctx: Context, r: Rings) = file(ctx).writeWhole(Locks.lock(Locks.Name.AGENDA, r.json().toByteArray()))
 
-    /** The core's agenda, whole. */
+    /** The core's agenda, whole. A page that has just come back may not have read yet what another device changed, and the list that this device left is here already: then that one stands, and the page writes again as soon as it has read it. */
     @Synchronized
     fun set(ctx: Context, agenda: JSONObject) {
-        val was = read(ctx); val entries = Rings.entries(agenda.getJSONArray("entries")); val rang = agenda.optJSONObject("rang")
-        write(ctx, was.replaced(entries, System.currentTimeMillis()))
+        val was = read(ctx); val seen = agenda.optJSONObject("seen")?.texts().orEmpty(); val entries = Rings.entries(agenda.getJSONArray("entries"))
+        if (seen.isNotEmpty() && was.seen != seen && was.beside(seen) == Rings.Next.HERE) { write(ctx, was.copy(entries = was.entries.filter { !it.own } + entries.filter { it.own })); ring(ctx) } else put(ctx, was, entries, seen, agenda)
+    }
+
+    /** A list that another device left for this phone. True: it rings by it from now on, or by one that knows as much. */
+    @Synchronized
+    fun hear(ctx: Context, agenda: JSONObject, seen: Map<String, String>): Boolean {
+        val was = read(ctx); val how = if (was.seen.isEmpty()) Rings.Next.NEITHER else was.beside(seen)      // a page from before this says nothing, and nobody knows what it had read
+        if (how == Rings.Next.TAKE) put(ctx, was, was.withOwn(Rings.entries(agenda.getJSONArray("entries"))), seen, agenda); return how != Rings.Next.NEITHER
+    }
+
+    private fun put(ctx: Context, was: Rings, entries: List<Ring>, seen: Map<String, String>, agenda: JSONObject) {
+        val rang = agenda.optJSONObject("rang")
+        write(ctx, was.replaced(entries, System.currentTimeMillis(), seen))
         val gone = if (rang == null) emptySet() else was.withdrawn(entries, rang.getJSONArray("open").strings(), rang.getLong("since"))
         for (key in gone + agenda.getJSONArray("over").strings()) notes(ctx).cancel(key, TAG_ID)
         ring(ctx)

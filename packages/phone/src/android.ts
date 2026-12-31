@@ -1,6 +1,6 @@
 // The phone's half that runs in the page. Each call crosses to a small Kotlin plugin in apps/android and back.
 import { b64url, unb64 } from './bytes.ts';
-import type { Agenda, Bytes, Drawer, Fact, Keys, Languages, Leave, Nudge, Opened, Phone, SourceName, Speech, Trouble } from './index.ts';
+import type { Agenda, Bytes, Drawer, Fact, Keys, Languages, Leave, Nudge, Opened, Phone, Reached, SourceName, Speech, Trouble } from './index.ts';
 import { passkeysOver, type Question, type Reply, RULES, type Sheet } from './passkeys.ts';
 import { facts, type Raw } from './readers.ts';
 
@@ -138,6 +138,8 @@ export function androidPhone(host: string, bridge: Bridge = (globalThis as unkno
     reminders: {
       leave: () => call('Reminders', 'leave'), ask: () => call('Reminders', 'ask'),
       set: (agenda: Agenda) => call('Reminders', 'set', { agenda: JSON.stringify(agenda) }),
+      async place(key): Promise<Reached> { const r = await call<{ url?: string; key: string; auth: string }>('Reminders', 'reach', { key: b64url(key) }); return { url: r.url ?? '', key: unb64(r.key), auth: unb64(r.auth) }; },
+      look: (token) => call('Reminders', 'look', token ? { token } : {}),
       notes: async () => JSON.parse((await call<{ notes: string }>('Reminders', 'notes')).notes) as unknown[],
     },
     places: {

@@ -3,15 +3,16 @@
 import { DurableObject } from 'cloudflare:workers';
 import { type Member, type Ring, type Signed, b64, epochOf, equal, hasSpare, inviteCodeHash, newInviteCode, packRing, requestOk, sessionOf, signInOk, unb64, unpackRing } from '@vidura/crypto/server';
 import { encode } from '@vidura/sync/cbor';
-import { BY_DEVICE, type Call, type In, LIMITS, LIVE, OPEN, SHELF, type Out, READS, type Ringed, TIMES, type TicketKind, isCall } from '@vidura/sync/protocol';
+import { BY_DEVICE, CLOSED_PHONE, type Call, type In, LIMITS, LIVE, OPEN, SHELF, type Out, READS, type Ringed, TIMES, type TicketKind, isCall } from '@vidura/sync/protocol';
 import { dollars, log, makeTicket, monthOf, stepOf, stepsFrom, today, where } from '@vidura/server';
 import { Refused, Status, answer, body, parse, told } from './answer.ts';
 import { type Allowance, type Spent, boxSum, goodEndpoint, hourOf, isFresh, isRepeat, type Made, makesShelf, over, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings, usedLately, type Note, isLeft, mayErase, mayLeave } from '@vidura/sync/server';
 import { type Env, doorOf, forAll, hosts, idKey } from './env.ts';
 import { Files } from './files.ts';
+import { LISTS } from './lists.ts';
 import { giveBack, lockedWay, take, type Taken } from './share.ts';
 import { PART, REMIND, RING, STEPS } from './tables.ts';
-import { sendPush } from './webpush.ts';
+import { sendPush, type Sent, wakePhone } from './webpush.ts';
 
 type Bytes = Uint8Array;
 type Signedin = Exclude<Call, 'begin' | 'challenge' | 'session' | 'find' | 'linkPut' | 'linkGet' | 'pushKey'>;
@@ -25,6 +26,8 @@ const buf = (b: Bytes): ArrayBuffer => (b.byteLength === b.buffer.byteLength ? b
 const LINES = 20;
 /** After how many seconds each a place is asked again that its maker calls gone. */
 const NOT_YET = [1, 4, 10, 15];
+/** The tables of this version: the list for a closed phone only with its switch. */
+export const ALL: readonly string[] = CLOSED_PHONE ? [...STEPS, LISTS] : STEPS;
 /** And so many seconds after its hour a reminder is still tried at such a place. What cannot be sent is tried again after `RETRY`. */
 const NEW = 600, RETRY = 60;
 const which = (r: Ringed): 0 | 1 => (r === 'vault' ? 0 : 1);
@@ -43,9 +46,9 @@ export class Vault extends DurableObject<Env> {
     if (at) this.upgrade(at);
   }
   private upgrade(from: number): void {
-    if (from < STEPS.length) this.ctx.storage.transactionSync(() => {
-      for (const s of STEPS.slice(from)) this.sql.exec(s);
-      this.ctx.storage.kv.put('step', STEPS.length);
+    if (from < ALL.length) this.ctx.storage.transactionSync(() => {
+      for (const s of ALL.slice(from)) this.sql.exec(s);
+      this.ctx.storage.kv.put('step', ALL.length);
     });
     this.made = true;
   }
@@ -231,6 +234,21 @@ export class Vault extends DurableObject<Env> {
       return { waits: this.rows<{ id: number }>('SELECT id FROM remind WHERE id >= ? AND id < ? ORDER BY id', from, from + REMIND).map((r) => r.id - from) };
     },
     silence: async ({ dev }) => { this.silence(dev); await this.wake(); return {}; },
+    leave: (m) => {
+      if (![...this.ring(0)!.joined].some(([id, dev]) => dev === m.dev && this.ring(0)!.members.get(id)?.kind === 'device')) throw new Refused('unknown');
+      if ('body' in m) {
+        this.spend('writes', 1);
+        this.sql.exec("INSERT INTO list(dev, n, mark, body, got) VALUES(?, 1, ?, ?, x'') ON CONFLICT(dev) DO UPDATE SET n = n + 1, mark = excluded.mark, body = excluded.body", m.dev, buf(m.mark), buf(m.body));
+        this.ctx.waitUntil(this.nudge(m.dev, m.soon));
+      }
+      const l = this.rows<{ mark: ArrayBuffer; got: ArrayBuffer }>('SELECT mark, got FROM list WHERE dev = ?', m.dev)[0];
+      return { mark: new Uint8Array(l?.mark ?? 0), got: new Uint8Array(l?.got ?? 0) };
+    },
+    left: ({ after, got }, { dev }) => {
+      const l = this.rows<{ n: number; got: ArrayBuffer }>('SELECT n, got FROM list WHERE dev = ?', dev)[0]; if (!l) return { n: 0 };
+      if (got.length && !equal(new Uint8Array(l.got), got)) { this.spend('writes', 1); this.sql.exec('UPDATE list SET got = ? WHERE dev = ?', buf(got), dev); }
+      return l.n === after ? { n: l.n } : { n: l.n, body: new Uint8Array(this.rows<{ body: ArrayBuffer }>('SELECT body FROM list WHERE dev = ?', dev)[0].body) };
+    },
     opens: async ({ code }) => {
       const kept = this.ctx.storage.kv.get<string[]>('opens'), had = kept ?? [], open = (own: string[]): string[] => [...new Set([...own, ...forAll(this.env)])]; if (!code) return { opens: open(had), decided: !!kept };
       this.spend('writes', 1); const more = await doorOf(this.env).openFor(inviteCodeHash(code), unb64(this.ring(0)!.ring)); if (!more) throw new Refused('code');
@@ -310,7 +328,7 @@ export class Vault extends DurableObject<Env> {
       for (const id of took.went) {
         const dev = kept.vault.joined.get(id)!;
         this.sql.exec('DELETE FROM session WHERE member = ?', id); this.silence(dev);
-        this.sql.exec('UPDATE device SET push = NULL WHERE dev = ? AND push IS NOT NULL', dev);
+        this.sql.exec('UPDATE device SET push = NULL WHERE dev = ? AND push IS NOT NULL', dev); if (CLOSED_PHONE) this.sql.exec('DELETE FROM list WHERE dev = ?', dev);
       }
     });
     for (const [ws, member] of this.lines()) if (took.went.includes(member)) ws.close(4001, 'signed out');
@@ -411,11 +429,23 @@ export class Vault extends DurableObject<Env> {
 
   // --- Reminders for browsers, and files that were never finished -----------------------------------------------------------------------------------------
 
+  /** Phones that could not be told yet: when each is told again, and until when it is tried. */
+  private nudges(): Record<string, { soon: boolean; until: number; next: number }> { return this.ctx.storage.kv.get<Record<string, { soon: boolean; until: number; next: number }>>('nudge') ?? {}; }
+  /** Tells a phone that something lies here for it. A new place that its maker calls gone is asked again each minute for ten minutes, as with a browser: on 31 December one was not known for longer than half a minute, and the phone was never woken. `again`: this is such a time. */
+  private async nudge(dev: number, soon: boolean, again = false): Promise<void> {
+    const where = () => (this.made ? this.rows<{ push: string | null }>('SELECT push FROM device WHERE dev = ?', dev)[0]?.push : undefined), url = where(), now = Date.now(); let how: Sent = url ? await wakePhone(this.env, url, soon, now) : 'no';
+    for (const seconds of again ? [] : NOT_YET) { if (how !== 'gone' && how !== 'later') break; await new Promise((go) => { setTimeout(go, seconds * 1000); }); if (where() !== url) return; how = await wakePhone(this.env, url!, soon, Date.now()); }
+    if (!this.made) return; if (url) log({ event: how, route: 'leave', code: 0, ms: Date.now() - now, version: 1 });
+    const all = this.nudges(), had = all[dev], until = had?.until ?? now + NEW * 1000;
+    if ((how === 'gone' || how === 'later') && Date.now() < until) { all[dev] = { soon: soon || !!had?.soon, until, next: Date.now() + RETRY * 1000 }; this.ctx.storage.kv.put('nudge', all); await this.wake(); return; }
+    if (how === 'gone') this.sql.exec('UPDATE device SET push = NULL WHERE dev = ? AND push = ?', dev, url!);
+    if (had) { delete all[dev]; this.ctx.storage.kv.put('nudge', all); }
+  }
   private silence(dev: number): void { this.sql.exec('DELETE FROM remind WHERE id >= ? AND id < ?', dev * REMIND, (dev + 1) * REMIND); }
   /** `again`: what could not be sent is tried then, and what has its hour before that still goes at its hour. `sweep`: the files wait until then. */
   private async wake(again = 0, sweep = 0): Promise<void> {
-    const ring = this.rows<{ at: number | null }>('SELECT min(at) AS at FROM remind WHERE at > ?', again ? Date.now() / 1000 : 0)[0].at, half = this.files.due(), unused = this.ctx.storage.kv.get<number>('unused'), set = await this.ctx.storage.getAlarm();
-    const all = [...(ring === null ? [] : [ring * 1000]), ...(again ? [again] : []), ...(half === null ? [] : [Math.max(half, sweep)]), ...(unused === undefined ? [] : [unused])], next = all.length ? Math.min(...all) : null;
+    const ring = this.rows<{ at: number | null }>('SELECT min(at) AS at FROM remind WHERE at > ?', again ? Date.now() / 1000 : 0)[0].at, half = this.files.due(), unused = this.ctx.storage.kv.get<number>('unused'), told = Object.values(this.nudges()).map((n) => n.next), set = await this.ctx.storage.getAlarm();
+    const all = [...(ring === null ? [] : [ring * 1000]), ...(again ? [again] : []), ...(half === null ? [] : [Math.max(half, sweep)]), ...(unused === undefined ? [] : [unused]), ...told], next = all.length ? Math.min(...all) : null;
     if (next === null) { if (set !== null) await this.ctx.storage.deleteAlarm(); } else if (set !== next) await this.ctx.storage.setAlarm(next);
   }
   override async alarm(): Promise<void> {
@@ -438,6 +468,7 @@ export class Vault extends DurableObject<Env> {
       this.sql.exec('DELETE FROM remind WHERE id = ? AND at = ?', r.id, r.at);      // unless it was replaced while we were sending
     }));
     if (await this.neverUsed(now)) return;
+    await Promise.all(Object.entries(this.nudges()).filter(([, n]) => n.next <= now).map(([dev, n]) => this.nudge(Number(dev), n.soon, true)));
     const sweep = await this.files.sweep(now) ? 0 : now + 3_600_000;
     if (this.made) await this.wake(again, sweep);
   }

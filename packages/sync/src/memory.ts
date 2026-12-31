@@ -5,7 +5,7 @@ import {
   type Bytes, type Member, type Ring, type Signed, b64, epochOf, equal, hasSpare, inviteCodeHash, isVaultId, makeVaultId, newChallenge, newInviteCode, newSession, requestOk, sessionOf, signInOk,
 } from '@vidura/crypto/server';
 import { decode, encode } from './cbor.ts';
-import { BY_DEVICE, type Call, type In, LIMITS, SHELF, type Live, type No, OPEN, type PER_MINUTE, READS, Resting, type Ringed, type Row, SignedOut, TIMES, type Transport, fits, papersFor } from './protocol.ts';
+import { BY_DEVICE, type Call, type In, LIMITS, SHELF, type Live, type No, OPEN, type PER_MINUTE, READS, Resting, type Ringed, type Row, SignedOut, TIMES, type Transport, fits, isCall, papersFor } from './protocol.ts';
 import { type Allowance, type Changes, type Note, type Seat, type Spent, boxSum, goodEndpoint, hourOf, isFresh, isLeft, isRepeat, type Made, makesShelf, mayErase, mayLeave, over, ringsFit, roomFor, sizeOf, spendOf, takeFold, takePush, takeRings, usedLately } from './server.ts';
 
 interface Snapshot { id: number; upto: number; parts: number; boxes: Map<number, Bytes>; live: boolean }
@@ -17,6 +17,8 @@ export class Space {
   challenges = new Map<string, number>(); sessions = new Map<string, { member: string; since: number }>(); papers = new Map<string, Note>();       // papers: by the note's name
   sent = new Map<number, { day: number; boxes: number }>(); allow: Allowance | undefined;
   push = new Map<number, string | null>(); reminders = new Map<number, Map<number, { at: number; body: Bytes }>>();
+  /** What was left for closed phones, and each time that one of them was told of it. */
+  lists = new Map<number, { n: number; mark: Bytes; body: Bytes; got: Bytes }>(); woken: { dev: number; soon: boolean }[] = [];
   lines = new Set<{ member: string; heard: (l: Live) => void; ended: () => void }>();
   /** How many shared vaults it made. */ shelves?: Made;
   /** When it began without an invite. */ born?: number;
@@ -80,6 +82,7 @@ export class MemoryServer {
     return { space, id: t.vault, member, keep: t.keep };
   }
   async handle(call: Call, bytes: Bytes, o: { token?: string; proof?: string; address?: string } = {}): Promise<object> {
+    if (!isCall(call)) return { no: 'bad' } satisfies No;
     let body: unknown; try { body = decode(bytes); } catch { return { no: 'bad' } satisfies No; }
     try {
       if (OPEN.has(call)) { this.#notTooFast(call === 'linkGet' ? 'link' : 'address', o.address ?? ''); return fits(call, body) ? await this.#open(call, body as never, o.address ?? '') : { no: 'bad' }; }
@@ -165,7 +168,7 @@ export class MemoryServer {
     for (const [k, x] of s.sessions) if (took.went.includes(x.member)) s.sessions.delete(k);
     for (const l of s.lines) if (took.went.includes(l.member)) { s.lines.delete(l); l.ended(); }
     for (const l of s.lines) if (l.member !== by) l.heard({ head: s.head, ring: took.vault.n });
-    for (const id of took.went) { const dev = kept.vault!.joined.get(id)!; s.reminders.delete(dev); if (s.push.has(dev)) s.push.set(dev, null); }
+    for (const id of took.went) { const dev = kept.vault!.joined.get(id)!; s.reminders.delete(dev); s.lists.delete(dev); if (s.push.has(dev)) s.push.set(dev, null); }
     this.#tidy(s, (p) => took.went.includes(p.id) || (took.went.includes(p.who ?? '') && !took.vault.members.has(p.id)));
   }
   /** Take notes back from the door. */
@@ -273,6 +276,12 @@ export class MemoryServer {
         s.reminders.set(to, mine); return { waits: [...mine.keys()].sort((a, b) => a - b) };
       }
       case 'silence': s.reminders.delete((body as In<'silence'>).dev); return {};
+      case 'leave': {
+        const m = body as In<'leave'>, { joined, members } = ring(), had = s.lists.get(m.dev); if (![...joined].some(([id, d]) => d === m.dev && members.get(id)?.kind === 'device')) return { no: 'unknown' };
+        if ('body' in m) { this.#spend(s, 'writes', 1); s.lists.set(m.dev, { n: (had?.n ?? 0) + 1, mark: m.mark, body: m.body, got: had?.got ?? new Uint8Array(0) }); if (s.push.get(m.dev)) s.woken.push({ dev: m.dev, soon: m.soon }); }
+        const l = s.lists.get(m.dev); return { mark: l?.mark ?? new Uint8Array(0), got: l?.got ?? new Uint8Array(0) };
+      }
+      case 'left': { const { after, got } = body as In<'left'>, l = s.lists.get(dev); if (!l) return { n: 0 }; if (got.length && !equal(l.got, got)) { this.#spend(s, 'writes', 1); l.got = got; } return l.n === after ? { n: l.n } : { n: l.n, body: l.body }; }
       case 'tickets': {                                                      // and there is no relay either, unless a test plays one
         if (!this.tickets || s.opens?.includes(SHELF)) return { no: 'full' };
         this.#spend(s, (body as In<'tickets'>).kind, 0, 400); return { day, tickets: this.tickets() };

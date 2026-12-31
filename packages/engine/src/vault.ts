@@ -7,7 +7,7 @@ import { L } from './lines.ts';
 import { deviceName } from './told.ts';
 import { spokenAt } from './format.ts';
 import { keep, kept, type Life } from './saved.ts';
-import type { In } from '@vidura/sync/protocol';
+import type { In, Out as Answer } from '@vidura/sync/protocol';
 import type { Sql } from './sql.ts';
 import type { Ctx, Place } from './views/types.ts';
 
@@ -66,6 +66,8 @@ export interface Vault {
   reading(): { token: string; space: Uint8Array; epoch: number; key: Uint8Array; after: number } | undefined;
   /** Leaves hours for a browser, or takes them away, and says which wait there now. undefined: nothing is to ring in it, or the server said no. */
   remind(what: In<'remind'>): Promise<number[] | undefined>;
+  /** Leaves the list of what is to ring on a closed phone, or only asks what lies there (phone-rings.ts). undefined: the server said no. */
+  leave(what: In<'leave'>): Promise<Answer<'leave'> | undefined>;
   /** The server's key, which a browser asks for before it may ring. */
   pushKey(): Promise<Uint8Array | undefined>;
   /** Where this browser is reached. null: it rings no more, and what waits is dropped. false: the server said no. */
@@ -170,6 +172,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
     odd: () => [...sync?.odd ?? []].flatMap(([dev, at]) => { const id = account.holderOf(tagOf(dev)); return id === undefined ? [] : [{ id, at }]; }),
     devOf: (holder) => { const { ring } = account.lock; return ring.members.has(holder) ? ring.joined.get(holder) : undefined; },
     reading() { const r = !over && account.reading; return r && sync ? { ...r, after: sync.cursor } : undefined; },
+    async leave(what) { const r = await account.call('leave', what); return 'no' in r ? undefined : r; },
     async remind(what) { const r = await account.call('remind', what); return 'no' in r ? undefined : r.waits; }, async pushKey() { const r = await account.call('pushKey', {}); return 'no' in r ? undefined : r.key; }, async reach(url) { return !('no' in await account.call('endpoint', { url })); },
     files() { open(); return { sync: sync!, account }; },
     copied: () => copied, heard: () => loop?.status.state === 'synced' || loop?.status.state === 'waiting', now: () => sync?.now() ?? o.clock(),

@@ -1,8 +1,5 @@
 package day.vidura.app
 
-import android.content.ActivityNotFoundException
-import android.os.Handler
-import android.os.Looper
 import android.os.SystemClock
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
@@ -20,17 +17,12 @@ class GooglePlugin : Plugin() {
     private val apart = Executors.newSingleThreadExecutor()
     private val drawer = Drawer()
     private val way = Way(BuildConfig.WAY, BuildConfig.HOST, SystemClock::elapsedRealtime)
-    private val soon = Handler(Looper.getMainLooper())
-    /** The question that is open. There is one at a time. `away`: the browser has come in front since. */
+    /** The question that is open. There is one at a time. */
     private var asked: PluginCall? = null
-    private var away = false
     @Volatile private var leave: String? = null
 
     override fun load() { BackActivity.heard = ::heard }
-    override fun handleOnDestroy() { BackActivity.heard = null; soon.removeCallbacksAndMessages(null); way.end(); leave = null; apart.shutdownNow() }
-    override fun handleOnStop() { away = asked != null }
-    /** Back without an answer: the page was closed. The answer comes before this, and the moment is for a phone where it does not. */
-    override fun handleOnResume() { if (away) soon.postDelayed({ if (away) settle("no") }, 1500) }
+    override fun handleOnDestroy() { BackActivity.heard = null; way.end(); leave = null; apart.shutdownNow() }
 
     /**
      * Google asks for the account every time (`select_account`), because whoever chose the wrong one would stand before an empty folder for ever (the owner, 27 December 2026).
@@ -43,12 +35,12 @@ class GooglePlugin : Plugin() {
         else if (!Way.comesBack(context)) call.say("link")
         else {
             settle("no"); asked = call; leave = null
-            try { Way.open(activity, way.ask()) } catch (_: ActivityNotFoundException) { settle("cannot") }
+            BackActivity.ask(activity, way.ask())
         }
     }
-    /** On the screen's own thread, from the door. */
-    private fun heard(link: String): Boolean { val said = way.answer(link) ?: return !way.waits; if (asked != null) { leave = said.leave; settle(said.why) }; return true }
-    private fun settle(what: String) { way.end(); away = false; val call = asked; asked = null; call?.say(what) }
+    /** On the screen's own thread, from the door: Google's answer, or what is said when none has come. */
+    private fun heard(link: String?, otherwise: String) { val said = link?.let(way::answer); if (asked != null) leave = said?.leave; settle(said?.why ?: otherwise) }
+    private fun settle(what: String) { way.end(); val call = asked; asked = null; call?.say(what) }
 
     @PluginMethod
     fun list(call: PluginCall) = call.within { json("ids" to JSONArray(drawer.list(it))) }

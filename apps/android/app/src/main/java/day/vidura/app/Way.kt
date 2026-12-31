@@ -1,6 +1,7 @@
 package day.vidura.app
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.verify.domain.DomainVerificationManager
@@ -18,7 +19,7 @@ import java.util.Base64
 
 /**
  * One question to Google's page, and its one answer (docs/decisions/237). It lives in memory alone: when the app has ended meanwhile, no answer fits any more and the person taps once more.
- * An answer that does not fit changes nothing, and the question goes on waiting for the one that does.
+ * An answer that does not fit changes nothing.
  */
 class Way(private val client: String, private val host: String, private val clock: () -> Long) {
     /** What Google said. `leave` is the only place where it stands. No `toString`: this is no data class on purpose. */
@@ -33,6 +34,7 @@ class Way(private val client: String, private val host: String, private val cloc
         return "$GOOGLE?" + what.entries.joinToString("&") { "${it.key}=${URLEncoder.encode(it.value, "UTF-8")}" }
     }
     @Synchronized fun end() { state = null }
+    /** For its tests. */
     val waits: Boolean @Synchronized get() = state != null
 
     /** null: nobody asked for this, or it was too long ago, or it was answered already. */
@@ -78,16 +80,38 @@ class Way(private val client: String, private val host: String, private val cloc
 }
 
 /**
- * The door for Google's answer, and for nothing else. It has no picture and a task of its own that is gone at once, so the address with the leave stands in no list of recent apps and is never seen by the web view or its bridge.
- * Any app may knock here. What does not fit is dropped: with a question open the browser stays in front, and with none the app comes there as if its icon had been tapped.
+ * The door for Google's answer, and for nothing else. It stands open, without a picture, between Vidura and the browser that it opens, for as long as one question lasts.
+ * That is more than order: Android writes the whole address of a screen that a link has opened into the phone's log (`capturedLink`, seen on Android 17). One that is there already only gets the link handed over, and it stands nowhere.
+ * The web view and its bridge never see it. Any app may knock here. What does not fit ends the question and lets nobody in; with no question open it only brings Vidura to the front.
  */
 class BackActivity : Activity() {
+    private var away = false
+    private var told = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val link = intent.takeIf { it.action == Intent.ACTION_VIEW }?.dataString; intent = Intent()
-        val left = link == null || heard?.invoke(link) == false
-        if (!left) startActivity(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        finishAndRemoveTask()
+        val address = next; next = null
+        // Opened by a link, or made anew after Android ended the app: nobody here waits for anything.
+        if (intent.action == Intent.ACTION_VIEW || address == null || savedInstanceState != null) {
+            told = true; intent = Intent()
+            if (isTaskRoot) startActivity(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+            return finish()
+        }
+        try { Way.open(this, address) } catch (_: ActivityNotFoundException) { tell(null, "cannot") }
     }
-    companion object { /** The one plugin that asks. false: something else is still waited for. */ @Volatile var heard: ((String) -> Boolean)? = null }
+    override fun onStop() { super.onStop(); away = true }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); tell(intent.takeIf { it.action == Intent.ACTION_VIEW }?.dataString, "failed") }
+    /** The browser is gone and has brought nothing: it was closed. */
+    override fun onResume() { super.onResume(); if (away) tell(null, "no") }
+    /** Vidura was opened by its icon meanwhile, and Android took away what lay on it. */
+    override fun onDestroy() { super.onDestroy(); if (isFinishing) tell(null, "no") }
+    private fun tell(link: String?, otherwise: String) { if (told) return; told = true; heard?.invoke(link, otherwise); finish() }
+
+    companion object {
+        /** Who waits: the one plugin. It gets the answer, or what is to be said without one. */
+        @Volatile var heard: ((String?, String) -> Unit)? = null
+        /** Where the browser is sent. Handed over in memory: it holds the question. */
+        private var next: String? = null
+        fun ask(from: Activity, address: String) { next = address; from.startActivity(Intent(from, BackActivity::class.java)) }
+    }
 }

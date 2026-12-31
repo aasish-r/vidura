@@ -205,7 +205,12 @@ if (!byHand) await check('The way in: the browser opens, comes back over the lin
     await page(`(() => { const f = document.querySelector('.keys-form input'); f.value = ${JSON.stringify(code)}; f.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`); await wait(300); await tapWords('Continue with it'); await browser(3);
     const asked = g.asked.at(-1)!; must(asked.get('redirect_uri') === `https://${host}/ga` && asked.get('prompt') === 'select_account' && asked.get('scope') === 'https://www.googleapis.com/auth/drive.appdata' && asked.get('state') !== old, `asked for something else: ${asked}`);
     const bad = (state: string) => `https://${host}/ga#state=${state}&access_token=false-leave&token_type=Bearer&scope=https://www.googleapis.com/auth/drive.appdata`;
-    view(bad('app-made-up')); view(bad(old)); sh(`am start -W -n ${APP}/day.vidura.app.BackActivity -a android.intent.action.VIEW -d '${bad('app-made-up')}'`); await wait(2500); must(!inFrontNow(APP), 'a false answer took the browser away');
+    const withInvite = async (n: number) => { await herFolder(); await tapWords('Continue with Google'); await browser(n); };
+    // Each of these ends the question, because Android closes the browser for them, and none of them lets anybody in.
+    let n = 3; for (const say of [() => view(bad('app-made-up')), () => view(bad(old)), () => sh(`am start -W -n ${APP}/day.vidura.app.BackActivity -a android.intent.action.VIEW -d '${bad('app-made-up')}'`), () => sh(`am start -W -n ${APP}/day.vidura.app.BackActivity`)]) {
+      say(); await until('the app is back', 30, () => inFrontNow(APP)); await says('Nothing was changed.'); must(await kotlin('Google', 'list').then(() => 'a list', (e: Error) => e.message) !== 'a list', 'a false answer let somebody into the folder'); must((await page<string>("localStorage.getItem('invented-folder') ?? ''")) === '', 'a false answer went on to the folder');
+      await tapWords('Go on').catch(() => tapWords('Not now')); await until('the first page', 30, () => page<boolean>(byGoogle)); await withInvite(++n);
+    }
     yes(); await until('the app is back', 30, () => inFrontNow(APP)); line(`note  the browser asked our own address for: ${g.ours.join('; ') || 'nothing'}`); // A new key may open the records only after the phone's own lock has said yes. That was so before, and here is somebody who knows the code.
     const lockAsks = () => /Biometric|ConfirmDevice|ConfirmLock/i.test(sh('dumpsys window').split('\n').filter((l) => /mCurrentFocus|mFocusedApp|mFocusedWindow/.test(l)).join());
     await until('the phone’s own lock', 60, lockAsks); await wait(1000); sh(`input text ${PIN}`); sh('input keyevent 66');

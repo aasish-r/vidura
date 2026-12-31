@@ -255,6 +255,8 @@ export function createEngine(given: Options): Host {
   /** Our own mistakes on this device: ten at most, beside the records and under their lock, and never among them, so they are not copied anywhere. */
   let mistakes: Mistake[] = (o.sql && kept<Mistake[]>(o.sql, 'mistakes')) ?? [];
   const note = (m: Mistake) => { const next = withMistake(mistakes, m); if (next === mistakes) return; mistakes = next; try { o.sql?.transaction([keep('mistakes', mistakes)]); } catch { /* a disk that takes nothing takes this neither */ } };
+  /** Why a reading of mail stopped stands there too, three of them at most, so that they push out no mistake of ours for long. */
+  const noteMail = (what: string) => { const old = mistakes.filter((m) => m.what.startsWith('Mail ')); if (old.length > 2) mistakes = mistakes.filter((m) => m !== old[0]); note({ at: wallAt(Math.floor(o.clock() / 60_000), o.zone).slice(0, 13), made: o.made ?? '', what }); };
   const mistake = (e: unknown) => { if (!(e instanceof TooLong)) note({ at: wallAt(Math.floor(o.clock() / 60_000), o.zone).slice(0, 13), made: o.made ?? '', what: faultOf(e) }); };
   const steady = calmly(() => life.store, mistake);
   /** Still thrown where it is seen, on its own. */
@@ -446,7 +448,7 @@ export function createEngine(given: Options): Host {
   /** What takes a paper apart asks and files. Fetched when one is handed over, or when one still waits: no other opening pays for it. */
   let papers: ReturnType<typeof papersOf> | undefined; const paperwork = async () => { if (!o.papers) return undefined; const [{ papersOf }] = await Promise.all([import('./papers.ts'), bankTold()]); papers ??= papersOf({ ...(o.labs ? { labs: o.labs } : {}), secrets, over: () => over, shut: () => wantsFinger, ...o.papers, ctx: () => ctx(), locale: o.locale, zone: o.zone, change, stored, bytes: depot.bytes, tooLong, shared: () => (o.sql && kept<Shared[]>(o.sql, 'shared')) ?? [], shapes: () => (o.sql && kept<string[]>(o.sql, 'shapes')) ?? [] }); return papers; };
   /** What was read in bank mail. Fetched when a mailbox is read, stopped or asks something: no other opening pays for it. */
-  let mail: ReturnType<typeof mailOf> | undefined; const theMail = async () => { const { mailOf } = await import('./bank-mail.ts'); mail ??= mailOf({ ...o.mail, ctx: () => ctx(), locale: o.locale, zone: o.zone, clock: o.clock, change, kept: () => (o.sql ? kept<MailKept>(o.sql, 'mail') : undefined) }); return mail; };
+  let mail: ReturnType<typeof mailOf> | undefined; const theMail = async () => { const { mailOf } = await import('./bank-mail.ts'); mail ??= mailOf({ ...o.mail, ctx: () => ctx(), locale: o.locale, zone: o.zone, clock: o.clock, change, note: noteMail, kept: () => (o.sql ? kept<MailKept>(o.sql, 'mail') : undefined) }); return mail; };
   const beside = besideOf({ clock: o.clock, ctx: () => ctx(), change: (work) => change(work) });
   const onShow = new Set<Id>();
   const answer = <K extends ViewName>(c: Ctx, view: K, input: In<K>): Out<K> => {
@@ -598,7 +600,7 @@ export function createEngine(given: Options): Host {
       case 'offered': return change(() => { const c = ctx(), rs = cmd.key === 'wish' ? wished(c, cmd.turn, cmd.how) : noted(c, cmd.key, cmd.how); if (rs.length) c.s.commit(me, rs); return { ok: true }; });
       case 'putAway': onShow.delete(cmd.turn); refresh(); return { ok: true };
       case 'readOlder': (await read()).turns.release(); readWaiting(); return { ok: true };
-      default: if (ctx().medicines === 'still' && marksOne(life.store, cmd)) return { ok: false, line: L.medicines.still }; return change(() => run(ctx(), cmd));
+      default: if (ctx().medicines === 'still' && marksOne(life.store, cmd)) return { ok: false, line: L.medicines.still }; return change(() => { const c = ctx(); if (cmd.do === 'undo' && o.mail && o.sql) { const all = kept<MailKept>(o.sql, 'mail')?.reading; if (all) c.along = all; } return run(c, cmd); });
     }
   };
   /** The first drawing is never made during the call, here or through a worker, so a screen meets one order of events. */

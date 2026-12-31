@@ -1,7 +1,7 @@
 // The frame round a screen: the four words, the way back, and putting the page where it was left.
 import { signal } from '@preact/signals';
 import { type ComponentChildren, createContext } from 'preact';
-import { useContext, useLayoutEffect, useRef } from 'preact/hooks';
+import { useContext, useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { COPY, NAMES, PAGES, WORDS } from '../copy.ts';
 import { status } from '../engine.ts';
 import { back, cameFrom, go, place, settle } from '../router.ts';
@@ -87,12 +87,14 @@ export function BackBar({ right, home }: { right?: ComponentChildren; home?: boo
   );
 }
 
-/** Pages of one word, such as Work and Personal. */
-export function SubWords<K extends string>({ items, now, to }: { items: { key: K; name: string; count?: number; more?: ComponentChildren }[]; now: K; to: (k: K) => Place }) {
+const count = (i: { count?: number; more?: ComponentChildren }) => <>{i.count !== undefined && <span class="how-many"> {i.count}</span>}{i.more}</>;
+/** Pages of one word, such as Money and Body. `chips`: the tags on the page of tasks, in one row that is pushed aside on a phone. The one that is shown is in sight. */
+export function SubWords<K extends string>({ items, now, to, chips }: { chips?: true; items: { key: K; name: string; count?: number; more?: ComponentChildren }[]; now: K; to: (k: K) => Place }) {
+  const row = useRef<HTMLElement>(null); useEffect(() => { const r = row.current, on = chips && r?.querySelector<HTMLElement>('[aria-current]'); if (r && on) r.scrollLeft = on.offsetLeft - (r.clientWidth - on.offsetWidth) / 2; }, [now, chips, items.length]);
   if (items.length < 2) return null;
   return (
-    <nav class="sub-words" aria-label="Show">
-      {items.map((i) => <To key={i.key} place={to(i.key)} replace aria-current={i.key === now ? 'page' : undefined}>{i.name}{i.count !== undefined && <span class="how-many"> {i.count}</span>}{i.more}</To>)}
+    <nav class={chips ? 'sub-words chips' : 'sub-words'} aria-label="Show" ref={row}>
+      {items.map((i) => <To key={i.key} place={to(i.key)} replace aria-current={i.key === now ? 'page' : undefined}>{chips ? <span class="pill"><span class="one-line" dir="auto">{i.name}</span>{count(i)}</span> : <>{i.name}{count(i)}</>}</To>)}
     </nav>
   );
 }

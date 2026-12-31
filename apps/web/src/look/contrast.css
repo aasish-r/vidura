@@ -19,7 +19,7 @@
   .look-chips [aria-pressed='true'], .look-week [aria-pressed='true'] { border-color: Highlight; }
   .look-kept { outline: 1px solid CanvasText; }
   /* What is chosen. */
-  .chip[aria-pressed='true'], .segmented input:checked + span { background: Highlight; color: HighlightText; }
+  .chip[aria-pressed='true'], .sub-words.chips a[aria-current] .pill, .segmented input:checked + span { background: Highlight; color: HighlightText; }
   /* Where the keyboard is. */
   .say textarea:focus-visible, .find-box:focus-within, .changing:focus-within { outline: 2px solid Highlight; }
   /* A camera has to read this one. */

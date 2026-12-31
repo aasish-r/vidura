@@ -1,2 +1,0 @@
-// The page of tasks by tags (docs/decisions/233). Off until the owner has seen the drawing: then this file goes, and the page is always so. `localStorage.tags = 'try'` turns it on in one browser: it changes a page, and protects nothing.
-export const tagsOnTasks: { byTag?: true } = (() => { try { return localStorage.getItem('tags') === 'try' ? { byTag: true as const } : {}; } catch { return {}; } })();

@@ -82,7 +82,7 @@ const words = <K extends string>(h: Happening, keys: Record<K, string>): Record<
 const firstMedicine = (c: Ctx, made: Rec[]): boolean => { const own = made.filter((r): r is Thing => isThing(r) && !!r.rule && isDose(c.s, r)), ids = new Set(own.map((r) => r.id)); return own.length > 0 && !c.s.things('rhythm').some((t) => !ids.has(t.id) && isDose(c.s, t) && (t.made ?? '') <= (own[0].made ?? '')); };
 /** An answer, drawn again. Its words and its figures are the ones it gave; the rows are read fresh, because a record may have moved since. */
 export function turnOf(c: Ctx, h: Happening): Turn {
-  const r: Reply = replyOf(h) ?? { state: 'kept' }, back = !!r.change && c.s.undone(r.change!), quote = r.quote ? c.s.get(r.quote) : undefined, n = usedCount(c, h), first = r.state !== 'care' && isFirst(c, h, (id) => madeBy(c, id));
+  const r: Reply = replyOf(h) ?? { state: 'kept' }, back = !!r.change && c.s.undone(r.change!), quote = r.quote ? c.s.get(r.quote) : undefined, n = usedCount(c, h), first = !hushed(h) && isFirst(c, h, (id) => madeBy(c, id));
   const seen = r.show?.map((id) => c.s.get(id)).filter((x): x is Rec => !!x) ?? [], found = foundIn(c, seen), sums = (r.sums ?? []).map((x, i) => ({ id: `sum:${i}`, name: upper(x.covers), right: x.value }));
   const lists = [...(sums.length ? [{ title: L.theFigures, rows: sums }] : []), ...found], recalled = sentOf(h).some((x) => x.job === 'recall') ? n : 0, sent = r.leaving === 'forget' && (!!c.s.find(WENT) || anySent(c.s));
   // "No, 5 minutes": it rings at another time now, and the answer says so as it did the first time, in the language of the first sentence.

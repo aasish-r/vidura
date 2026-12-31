@@ -27,6 +27,8 @@ export interface Coach {
 }
 /** What a view may look at. It reads and never writes. `today` is the day being lived, `now` the wall clock. `address` is "madam", "sir", a name, or empty. No `sql`: everything is in memory. */
 export interface Ctx { s: Store; w: World; /** The money this person counts in. */ unit?: string; sql?: Sql; f: Format; place: Place; address: string; /** Where they live, as far as the clock and the language can tell: IN. Empty when they cannot. */ country: string; today: string; now: string; /** Shared papers with a question open. */ papers?(): { id: string; title: string; asks: Asks }[]; /** What came of reading bank mail on this device, for its row. Left out: it cannot be read here. */ mail?(on: boolean): { note: string; missing?: Missing; /** Mails of the past year were not read yet. */ older?: true }; /** A new id for a new record. For commands; a view has no use for one. */ id(): string;
+  /** For an undo: the changes that one reading of mail made, piece by piece. They go together. */
+  along?: string[];
   /** Where and when something was written: the device by its name, and the moment ready to draw. */
   wrote?(at: string): { where: string; when: string };
   /** This device has a place in a vault, so a locked copy goes there. */

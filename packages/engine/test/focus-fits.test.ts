@@ -1,4 +1,4 @@
-// "Start focus on drinking water?" (the owner, 31 December 2026): a focus is offered only for a task that needs concentration. The AI that reads the sentence says so, and what is not known is not asked.
+// "Start focus on drinking water?" (the owner, 31 December 2026, docs/decisions/241): a focus is offered only for a task that needs concentration. The AI that reads the sentence says so, and what is not known is not asked.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Rec, Thing } from '@vidura/core';

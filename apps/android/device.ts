@@ -386,12 +386,16 @@ if (!byHand) await check('The address that Google gives this phone is one that G
   internet(true); await start(); await until('the phone has a connection', 90, () => /VALIDATED/.test(trySh('dumpsys connectivity')));
   // As text, because the servers' files are looked at with types of their own.
   const { pushKey, sendPush, wakePhone } = await import(String('../../workers/vault/src/webpush.ts')) as { pushKey(env: never): Uint8Array; sendPush(env: never, url: string, body: ArrayBuffer, now: number): Promise<string>; wakePhone(env: never, url: string, soon: boolean, now: number): Promise<string> };
-  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']), env = { APP_HOST: 'localhost', VAPID: JSON.stringify(await crypto.subtle.exportKey('jwk', pair.privateKey)) } as never, key = pushKey(env);
+  const made = async () => {
+    const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']), env = { APP_HOST: 'localhost', VAPID: JSON.stringify(await crypto.subtle.exportKey('jwk', pair.privateKey)) } as never, key = pushKey(env);
+    return { env, key };
+  };
   const said: string[] = [], words = { last: '' }, send = async (how: () => Promise<string>) => { const real = globalThis.fetch; globalThis.fetch = async (...a) => { const r = await real(...a); words.last = `${r.status} ${(await r.clone().text()).slice(0, 80).replaceAll('\n', ' ')}`; return r; }; try { return await how(); } finally { globalThis.fetch = real; } };
-  let before = ''; const from = now(), gms = () => trySh('dumpsys package com.google.android.gms').match(/versionName=(\S+)/)?.[1] ?? '?';
+  let before = '', { env, key } = await made(); const from = now(), gms = () => trySh('dumpsys package com.google.android.gms').match(/versionName=(\S+)/)?.[1] ?? '?';
   // Google's service on a phone that has just been set up brings itself up to date, and what it gave before that is worth nothing afterwards. So the address is asked for anew each time.
   for (const seconds of [0, 20, 40, 60, 90, 120, 180]) {
-    await wait(seconds * 1000); const { url } = await kotlin<{ url?: string }>('Reminders', 'reach', { key: Buffer.from(key).toString('base64url') }, 60); if (!url) { said.push('no address'); continue; }
+    // With another key it is another address, and not the one that the service has kept from before.
+    if (seconds >= 60) ({ env, key } = await made()); await wait(seconds * 1000); const { url } = await kotlin<{ url?: string }>('Reminders', 'reach', { key: Buffer.from(key).toString('base64url') }, 60); if (!url) { said.push('no address'); continue; }
     const empty = await send(() => wakePhone(env, url, true, Date.now())), full = await send(() => sendPush(env, url, crypto.getRandomValues(new Uint8Array(200)).buffer, Date.now()));
     said.push(`${Math.round((now() - from) / 1000)} s, ${url === before ? 'the same address' : 'a new address'}, service ${gms()}: empty ${empty}, full ${full} (${words.last})`); before = url; if (empty === 'sent') return said.join('; ');
   }

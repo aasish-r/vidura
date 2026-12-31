@@ -3774,3 +3774,80 @@
 {"key":"bbb1ea6d0118062a","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Ask Kiran to take the milk","who":"P2","shared":{"how":"ask","asks":"Kiran","things":["Milk"]}}],"sure":true}}
 {"key":"d24e99db5baf9bfe","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Milk","day":"2026-12-29"}],"sure":true}}
 {"key":"6c837d4e74c9865f","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Ask the doctor about the report"}],"sure":true}}
+{"key":"b18c9730fa0d70f7","job":"act","out":{"acts":[{"do":"med_stop","medicine":"yes","what":"The doctor stopped my Metformin","id":"M1","name":"Metformin"}],"sure":true}}
+{"key":"44a45e4ec9f865fa","job":"act","out":{"acts":[{"do":"med_stop","medicine":"yes","id":"M1","name":"Metformin"}],"sure":true}}
+{"key":"46a2bb19dc72e76b","job":"act","out":{"acts":[{"do":"med_stop","medicine":"yes","what":"The doctor said no more Telma","day":"2026-12-30","id":"M1","name":"Telma"}],"sure":true}}
+{"key":"47991e8233c8cff1","job":"act","out":{"acts":[{"do":"med_stop","medicine":"yes","id":"M1"},{"do":"med_set","medicine":"yes","name":"Zorvex","times":["08:00"],"every":"day"}],"sure":true}}
+{"key":"e2a1f01ce6dfbf2a","job":"act","out":{"acts":[{"do":"med_skip","medicine":"yes","day":"2026-12-28","until":"2027-01-05","id":"M4"}],"sure":true}}
+{"key":"137fe8f4aa62c537","job":"act","out":{"acts":[],"sure":false,"ask":"Has your Metformin course ended, or have you run out of tablets?","options":["The course has ended","I have run out of tablets"]}}
+{"key":"3195f0cb877fe476","job":"act","out":{"acts":[{"do":"med_stop","medicine":"yes","what":"The doctor gave Xyzol instead","id":"M2"},{"do":"med_set","medicine":"yes","what":"From the doctor, instead of Telma","every":"day","name":"Xyzol","times":["21:00"]}],"sure":true}}
+{"key":"d61dc4f7582d5e92","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Order more Telma, the box is empty"},{"do":"cannot","medicine":"no","what":"Order more Telma","kind":"book"}],"sure":true}}
+{"key":"f5a36f602ec78927","job":"act","out":{"acts":[{"do":"med_skip","medicine":"yes","day":"2026-12-28","until":"2027-01-03","id":"M3"},{"do":"med_skip","medicine":"yes","day":"2026-12-28","until":"2027-01-03","id":"M2"}],"sure":true}}
+{"key":"957ad42d81f07490","job":"act","out":{"acts":[{"do":"med_set","medicine":"yes","id":"M3","name":"Metformin","times":["20:00"]}],"sure":true}}
+{"key":"7df67eac5f18c8cb","job":"act","out":{"acts":[{"do":"med_stop","medicine":"yes","what":"The doctor stopped Ecosprin","id":"M3"}],"sure":true}}
+{"key":"a3475b2083fc4e2b","job":"act","out":{"acts":[{"do":"med_set","medicine":"yes","what":"Don't let me skip Telma tonight","day":"2026-12-28","until":"2026-12-28","time":"21:00","id":"M2","name":"Telma","times":["21:00"]}],"sure":true}}
+{"key":"db9f91588a50dd6a","job":"act","out":{"acts":[{"do":"med_skip","medicine":"yes","what":"I have a scan","day":"2026-12-29","until":"2026-12-30","id":"M2"}],"sure":true}}
+{"key":"38a68951e0c6fe21","job":"act","out":{"acts":[{"do":"cannot","medicine":"yes","what":"Stopping Metformin","id":"M2","kind":"medical"}],"sure":true}}
+{"key":"b76565f16eaf57ab","job":"act","out":{"acts":[{"do":"med_set","medicine":"yes","day":"2026-12-29","until":"2027-01-05","every":"day","name":"Zorvex","times":["09:00"]}],"sure":true}}
+{"key":"ba8f63b01c8b549a","job":"act","out":{"acts":[{"do":"med_stop","medicine":"yes","id":"M2"},{"do":"med_set","medicine":"yes","every":"day","name":"Zorvex","times":["09:00"]},{"do":"med_set","medicine":"yes","every":"day","name":"Xyzol","times":["21:00"]}],"sure":true}}
+{"key":"4c57c3c2eb26c136","job":"act","out":{"acts":[{"do":"avoid","medicine":"yes","what":"Telma"}],"sure":false,"ask":"Should I stop the Telma reminder at 21:00, or keep it as it is?","options":["Stop it","Keep it"]}}
+{"key":"32b6fe832dd0ff22","job":"act","out":{"acts":[{"do":"med_taken","medicine":"yes","name":"Metformin","whose":"my friend","day":"2026-12-28"}],"sure":true}}
+{"key":"80cf64df6595d9c7","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true}}
+{"key":"b6e0273704d6aa8a","job":"act","out":{"acts":[],"sure":false,"ask":"What is yours?","options":["Zorvex is my medicine","Something else"]}}
+{"key":"d735bc029b9e49ea","job":"act","out":{"acts":[{"do":"med_taken","medicine":"yes","id":"M3","name":"Dolo","whose":"P2"}],"sure":true}}
+{"key":"ccbbbd2e166b7ce1","job":"act","out":{"acts":[],"sure":false,"ask":"Which one is your BP tablet?","options":["Xyzol","Zorvex"]}}
+{"key":"f8fe68383d347320","job":"act","out":{"acts":[{"do":"med_taken","medicine":"yes","day":"2026-12-28","id":"M4","name":"Ecosprin","times":["21:00"],"whose":"P1"}],"sure":true}}
+{"key":"2ae09eecc05c2adb","job":"act","out":{"acts":[{"do":"ask_records","medicine":"yes","who":"P1","day":"2026-12-28","id":"M3","kind":"dose"}],"sure":true}}
+{"key":"fee61020c1fcfe5a","job":"act","out":{"acts":[],"sure":false,"ask":"The Metformin on record is yours. Who did you give it to?","options":["My mother, she takes it too","It was my own dose"]}}
+{"key":"614b460e53c24ad7","job":"act","out":{"acts":[{"do":"med_taken","medicine":"yes","day":"2026-12-28","id":"M1","name":"Telma","times":["21:00"]},{"do":"med_taken","medicine":"yes","day":"2026-12-28","id":"M3","name":"Metformin","times":["08:00","20:00"]}],"sure":true}}
+{"key":"525fd01263f1858f","job":"act","out":{"acts":[{"do":"words","medicine":"yes","what":"P3 reminded me about my Telma","who":"P3","id":"M2"}],"sure":true}}
+{"key":"58664f3952385555","job":"act","out":{"acts":[{"do":"med_taken","medicine":"yes","id":"M2","name":"Metformin","times":["20:00"]},{"do":"med_taken","medicine":"yes","id":"M4","name":"Telma","times":["21:00"]}],"sure":false,"ask":"Who else had theirs?","options":["My mother","My brother","Someone else"]}}
+{"key":"f52a6844bd94a7ba","job":"act","out":{"acts":[{"do":"med_doubt","medicine":"yes","what":"P2 had my Telma by mistake","who":"P2","day":"2026-12-28","id":"M4","name":"Telma"}],"sure":true}}
+{"key":"38c1de365042b22e","job":"act","out":{"acts":[{"do":"med_taken","medicine":"yes","id":"M4","name":"Telma"},{"do":"med_taken","medicine":"yes","id":"M3","name":"Ecosprin","whose":"P1"}],"sure":true}}
+{"key":"0e67dc76981aa2bc","job":"act","out":{"acts":[{"do":"med_set","medicine":"yes","day":"2026-12-28","until":"2026-12-28","id":"M4","name":"Telma","times":["22:00"]}],"sure":true}}
+{"key":"cd92bede4259a53c","job":"act","out":{"acts":[{"do":"med_taken","medicine":"yes","day":"2026-12-28","name":"Telma","whose":"A friend of mine"}],"sure":true}}
+{"key":"468367c42ff57abe","job":"act","out":{"acts":[{"do":"med_taken","medicine":"yes","id":"M1","name":"Metformin","times":["20:00"]},{"do":"med_taken","medicine":"yes","id":"M2","name":"Telma","times":["21:00"]}],"sure":false,"ask":"I have your own tablets. Who else took theirs tonight?","options":["Mum took her Ecosprin","Only mine"]}}
+{"key":"b58a94d5d7e3c50d","job":"act","out":{"acts":[{"do":"med_skip","medicine":"yes","day":"2026-12-28","until":"2026-12-28","id":"M1","name":"Telma"}],"sure":true}}
+{"key":"c3097df5746d9e3c","job":"act","out":{"acts":[{"do":"med_set","medicine":"yes","every":"day","name":"Zorvex","times":["08:00"],"whose":"P1"},{"do":"med_set","medicine":"yes","every":"day","name":"Xyzol","times":["08:00"]}],"sure":true}}
+{"key":"61e877f2a4ce96e4","job":"act","out":{"acts":[{"do":"med_set","medicine":"yes","what":"Skip it tonight","day":"2026-12-29","every":"day","name":"Zorvex","times":["21:00"]}],"sure":true}}
+{"key":"83fd0aa11a235f63","job":"act","out":{"acts":[{"do":"med_set","medicine":"yes","every":"day","name":"Zorvex","dose":"half","times":["21:00"]}],"sure":true}}
+{"key":"38e18f516489076c","job":"act","out":{"acts":[{"do":"med_stop","medicine":"yes","day":"2026-12-30","id":"M2"}],"sure":true}}
+{"key":"782c03d61e1816fc","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"0a492dba9a440f1f","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Call the insurance helpline"}],"sure":true}}
+{"key":"00ff34397eb743aa","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"I've been feeling low since the match"},{"do":"cannot","medicine":"no","what":"Play something cheerful","kind":"other"}],"sure":true,"hard":true}}
+{"key":"8dbd7841e34b7855","job":"act","out":{"acts":[{"do":"log","medicine":"no","what":"Head hurting from the noise upstairs","day":"2026-12-17"}],"sure":true}}
+{"key":"c5d8f6b2b51fac3e","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true,"hard":true}}
+{"key":"6f806d8933c7daaa","job":"act","out":{"acts":[{"do":"foreign","medicine":"no"}],"sure":true}}
+{"key":"2937c4a870ed6087","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true}}
+{"key":"c8ddd7884eeae162","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"2d601547e08de90c","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"3e614680c265df50","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true,"hard":true}}
+{"key":"82131e0e31c59428","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"I hate how fat the bill is"}],"sure":true}}
+{"key":"ecaa422f1edadae9","job":"act","out":{"acts":[{"do":"log","medicine":"no","what":"I was sick"},{"do":"event","medicine":"no","what":"Blood test","day":"2026-12-18"}],"sure":true}}
+{"key":"b41de656acd29cf7","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Order more BP tablets, all finished"},{"do":"cannot","medicine":"no","what":"Order more BP tablets","kind":"book"}],"sure":true}}
+{"key":"3fd1fa2a0ddc02a8","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true,"hard":true}}
+{"key":"f15befec17cb2fc3","job":"act","out":{"acts":[{"do":"words","medicine":"yes","what":"Took all my vitamins on time this month","day":"2026-12-17"}],"sure":true}}
+{"key":"b1ae26dabef5eee9","job":"act","out":{"acts":[{"do":"foreign","medicine":"yes"}],"sure":true}}
+{"key":"d7d231e931eaeb21","job":"act","out":{"acts":[{"do":"med_taken","medicine":"yes","what":"With a double roti","day":"2026-12-17","name":"BP tablet"}],"sure":true}}
+{"key":"2e55634e453da0b0","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"Took too many calls today","day":"2026-12-17"},{"do":"med_taken","medicine":"yes","name":"BP tablet","day":"2026-12-17"}],"sure":true}}
+{"key":"8423fa03b3b7fa4d","job":"act","out":{"acts":[{"do":"med_doubt","medicine":"yes","what":"Took two BP tablets by mistake","name":"BP tablet","day":"2026-12-17"}],"sure":true}}
+{"key":"3cabf70e4f2c9cdc","job":"act","out":{"acts":[{"do":"med_doubt","medicine":"yes","what":"Took the BP tablet again by mistake","day":"2026-12-17","name":"BP tablet"}],"sure":true}}
+{"key":"1ad8612f7450638d","job":"act","out":{"acts":[],"sure":false,"ask":"Did you take today's BP tablet, have the tablets run out, or has the medicine ended?","options":["Took today's tablet","Tablets have run out","The medicine has ended"]}}
+{"key":"8dadf4c1b5438399","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"The internet is dead again"}],"sure":true}}
+{"key":"d689a97df46042fb","job":"act","out":{"acts":[{"do":"avoid","medicine":"no","what":"Peanuts","whose":"P2"}],"sure":true}}
+{"key":"81ae5c15c43c1a17","job":"act","out":{"acts":[{"do":"avoid","medicine":"no","what":"Penicillin (allergic)"}],"sure":true}}
+{"key":"9effeeaeaab2de72","job":"act","out":{"acts":[{"do":"med_set","medicine":"yes","every":"week","on":[1,3,5],"name":"Warfarin","dose":"3 mg","times":["18:00"]},{"do":"med_set","medicine":"yes","every":"week","on":[0,2,4,6],"name":"Warfarin","dose":"2 mg","times":["18:00"]}],"sure":true}}
+{"key":"64a6d340a4fa4338","job":"act","out":{"acts":[{"do":"med_set","medicine":"yes","day":"2026-12-29","until":"2026-12-31","every":"day","name":"Prednisolone","dose":"40","times":["08:00"]},{"do":"med_set","medicine":"yes","day":"2027-01-01","until":"2027-01-03","every":"day","name":"Prednisolone","dose":"20","times":["08:00"]},{"do":"med_set","medicine":"yes","day":"2027-01-04","until":"2027-01-06","every":"day","name":"Prednisolone","dose":"10","times":["08:00"]}],"sure":true}}
+{"key":"0fc6c9301be7f7fb","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Drink water","day":"2026-12-28","time":"10:03"}],"sure":true}}
+{"key":"c120e95759838f71","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Drink water","day":"2026-12-28","time":"10:30"}],"sure":true}}
+{"key":"7abc1021da6c4690","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Drink water for the doctor's scan","n":30,"unit":"min","day":"2026-12-28","time":"15:00","end":"15:30"}],"sure":true}}
+{"key":"802078be82bad819","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Call the client about the invoice","n":30,"unit":"min","day":"2026-12-28","time":"15:00"}],"sure":true}}
+{"key":"9389399df4f5ae7b","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Pick up the dry cleaning","n":40,"unit":"min","day":"2026-12-29","time":"18:00"}],"sure":true}}
+{"key":"eeec730720deba1a","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Clean the kitchen","day":"2027-01-02","time":"11:00","n":1,"unit":"h"}],"sure":true}}
+{"key":"eaaeaa3523788b44","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Sort out the thing with Ravi","who":"Ravi","n":45,"unit":"min","day":"2026-12-29","time":"17:00"}],"sure":true}}
+{"key":"c7c1075d43536674","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Write the Meridian deck","n":2,"unit":"h","day":"2026-12-29","time":"10:00","kind":"work"}],"sure":true}}
+{"key":"8084f32dbe094185","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Study for the chemistry exam","day":"2026-12-30","time":"16:00","end":"18:00","kind":"work"}],"sure":true}}
+{"key":"d9a016f7f9f880aa","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Fix the login bug","n":3,"unit":"h","until":"2027-01-01","kind":"work"}],"sure":true}}
+{"key":"5cc8b7574dacb94f","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Do my taxes","n":2,"unit":"h","day":"2027-01-02","time":"11:00","kind":"work"}],"sure":true}}
+{"key":"77c5568b25f25b8a","job":"act","out":{"acts":[{"do":"correct","medicine":"no","what":"Call the printer","id":"T1","kind":"none"}],"sure":true}}
+{"key":"58448540ccfaa5a1","job":"act","out":{"acts":[{"do":"correct","medicine":"no","what":"Write the budget report","id":"T1","kind":"work"}],"sure":true}}

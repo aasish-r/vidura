@@ -16,7 +16,7 @@ const named = (x: string): string => { const n = x.replace(/^the /i, ''); return
 const VARIES: [RegExp, (m: RegExpExecArray, today: string, at: string) => Heard][] = [
   [/^take on (.+?)(?:, (\d+) hours)?, due (.+?)\.?$/i, (m, today) => [{ do: 'choice', what: named(m[1]), kind: 'go', ...(m[2] ? { n: +m[2], unit: 'hours' } : {}), to: until(m[3], today) }]],
   [/^(ravi's draft|write the report|the yearly accounts)(?:, (\d+) hours)?,? by (.+?)\.?$/i, (m, today) => [{ do: 'task', what: named(m[1]), ...(m[2] ? { n: +m[2], unit: 'hours' } : {}), to: until(m[3], today) }]],
-  [/^(buy a ladder|buy a broom|finish the meridian deck) by friday(?:, the small one)?$/i, (m, today) => [{ do: 'task', what: m[1], to: until('friday', today) }]],
+  [/^(buy a ladder|buy a broom|finish the meridian deck) by friday(?:, the small one)?$/i, (m, today) => [{ do: 'task', what: m[1], ...(/deck/i.test(m[1]) ? { kind: 'work' as const } : {}), to: until('friday', today) }]],
   [/^(?:it takes|takes) (\d+) hours$/i, (m) => [{ do: 'correct', n: +m[1], unit: 'hours' }]],
   [/^(?:paid|spent) (\d+)(?: euros)? (?:for|on|at) (?:the )?(.+?)(?: today)?$/i, (m) => [{ do: 'spend', what: m[2].replace(/ for the meridian website$/i, ''), sum: m[1], ...(/euros/.test(m[0]) ? { currency: 'EUR' } : {}), ...(/meridian website/i.test(m[2]) ? { of: 'Meridian website' } : {}) }]],
   [/^(lunch|chai)(?: with the team,)? (\d+)$/i, (m) => [{ do: 'spend', what: /team/.test(m[0]) ? 'Lunch with the team' : m[1], sum: m[2] }]],

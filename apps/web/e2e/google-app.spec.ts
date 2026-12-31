@@ -52,3 +52,28 @@ test('an invite is given to the app by hand: its link or its code, and what is n
   // It is kept, and goes along with the next try.
   expect(await page.evaluate(() => new Promise((ok) => { const o = indexedDB.open('vidura-page'); o.onsuccess = () => { const r = o.result.transaction('kept').objectStore('kept').getAllKeys(); r.onsuccess = () => { ok((r.result as string[]).includes('invite')); o.result.close(); }; }; }))).toBe(true);
 });
+
+interface Phone { opened(how: object): void; share(id: string, text: string): void; waiting(): number; tile(): void }
+/** What the phone does to the page, by name. */
+const phone = (page: Page, what: 'opened' | 'share' | 'tile', ...a: unknown[]) => page.evaluate(([w, args]) => { ((globalThis as unknown as { shell: Record<string, (...x: unknown[]) => void> }).shell[w])(...args); }, [what, a] as const);
+test('somebody with records who is not signed in: a reminder, a link, the tile and shared words open the one button and nothing else, the words are kept, and what is to ring still goes to the phone (decision 236)', async ({ page }) => {
+  // What the page hands the phone to ring, over every start of the page.
+  await page.addInitScript(() => {
+    const at = globalThis as unknown as { rang: number; Capacitor?: { nativePromise(p: string, m: string, o?: object): Promise<unknown> } }; at.rang = 0;
+    const wait = setInterval(() => { const c = at.Capacitor; if (!c) return; clearInterval(wait); const was = c.nativePromise; c.nativePromise = (p, m, o) => { if (p === 'Reminders' && m === 'set') at.rang++; return was(p, m, o); }; });
+  });
+  await page.addInitScript(() => { if (!localStorage.getItem('begun')) { localStorage.setItem('begun', 'yes'); localStorage.setItem('ways-before', 'yes'); } });
+  await app(page, {}); const bar = page.getByRole('textbox', { name: 'Tell Vidura, or ask' }); await bar.fill('Paint the fence'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice, .gutter-card .voice').first()).toBeVisible(); const make = button(page, 'Make it a task').first(); if (await make.isVisible()) await make.click(); await page.evaluate(() => { location.hash = '#/tasks'; }); await expect(page.getByRole('checkbox', { name: 'Done: Paint the fence' })).toBeVisible();
+  await page.evaluate(() => { localStorage.removeItem('ways-before'); }); await page.reload();
+  const shut = async (what: string) => { await expect(go(page), what).toBeVisible({ timeout: 15_000 }); await page.waitForTimeout(300); await expect(bar, what).toHaveCount(0); await expect(page.locator('body'), what).not.toContainText(/paint the fence/i); await expect(page.getByText('There are records on this device that are not in your account yet.'), what).toBeVisible(); };
+  await shut('at the start'); await phone(page, 'opened', { by: 'reminder', entry: 'x', go: '{"to":"tasks"}' }); await shut('a reminder'); await phone(page, 'tile'); await shut('the tile'); await phone(page, 'share', 's1', 'Book the train for Friday'); await expect.poll(() => page.evaluate(() => (globalThis as unknown as { shell: Phone }).shell.waiting())).toBe(0); await shut('shared words'); await expect(page.locator('body')).not.toContainText('Book the train');
+  await expect.poll(() => page.evaluate(() => (globalThis as unknown as { rang: number }).rang)).toBeGreaterThan(0);
+  // Words that nobody should be left alone with have their numbers, whoever is signed in. Nothing else comes with them.
+  await phone(page, 'opened', { by: 'care', words: 'I want to die' }); await expect(page.locator('.care a[href^="tel:"]').first()).toBeVisible({ timeout: 10_000 }); await expect(bar).toHaveCount(0); await expect(page.getByRole('navigation', { name: 'Places' })).toHaveCount(0); await expect(button(page, 'Stay here a while'), 'it leads to the bar, which is not there').toHaveCount(0); await page.evaluate(() => { location.hash = '#/tasks'; }); await shut('after the numbers');
+  // And all of it is there once somebody is in.
+  await page.evaluate(() => { localStorage.setItem('ways-before', 'yes'); }); await page.reload(); await expect(bar).toHaveValue(/Book the train for Friday/); await page.evaluate(() => { location.hash = '#/tasks'; }); await expect(page.getByRole('checkbox', { name: 'Done: Paint the fence' })).toBeVisible();
+});
+test('whoever only looks at the page with the button gets no key on the phone (decision 236)', async ({ page }) => {
+  await page.addInitScript(() => { const at = globalThis as unknown as { seeds: number; Capacitor?: { nativePromise(p: string, m: string, o?: object): Promise<unknown> } }; at.seeds = 0; const wait = setInterval(() => { const c = at.Capacitor; if (!c) return; clearInterval(wait); const was = c.nativePromise; c.nativePromise = (p, m, o) => { if (p === 'Keys' && m === 'save') at.seeds++; return was(p, m, o); }; }); });
+  await app(page, {}); await expect(go(page)).toBeVisible(); await page.waitForTimeout(1500); expect(await page.evaluate(() => (globalThis as unknown as { seeds: number }).seeds)).toBe(0);
+});

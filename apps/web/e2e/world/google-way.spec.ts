@@ -2,42 +2,8 @@
 // The policy of our own page is the real one, so what it refuses never gets this far.
 import type { BrowserContext } from '@playwright/test';
 import { expect, type Page, test } from '../errors.ts';
+import { account, APP, at, button, first, goes, google, hasTask, inside, LEAVE, ONE, say, says, seal, seen, SLOW, THREE, TWO, window_, world } from './google-played.ts';
 
-const BASE = Number(process.env.WORLD ?? 4170), ONE = BASE + 11, TWO = BASE + 12, THREE = BASE + 13, SLOW = { timeout: 60_000 }, APP = '1234-tests.apps.googleusercontent.com', LEAVE = 'https://www.googleapis.com/auth/drive.appdata';
-const world = async <T>(name: string, more = ''): Promise<T> => { const r = await fetch(`http://localhost:${BASE + 10}/${name}/${encodeURIComponent(more)}`); if (!r.ok) throw new Error(await r.text()); return (await r.json()) as T; };
-const at = (door: number, place = '') => `http://localhost:${door}/${place}`;
-interface Folder { files: Map<string, string>; asked: URLSearchParams[]; tokens: string[]; how: 'yes' | 'no' | 'unticked' | 'forged'; down: boolean; else: string[] }
-/** One Google account. Everybody whose window has it sees the same folder. */
-async function account(context: BrowserContext): Promise<Folder> {
-  const f: Folder = { files: new Map(), asked: [], tokens: [], how: 'yes', down: false, else: [] }; let n = 0; await world('google', APP);
-  await context.route((u) => !['localhost', 'accounts.google.com', 'www.googleapis.com'].includes(u.hostname), (r) => { f.else.push(r.request().url()); return r.abort(); });
-  await context.route('https://accounts.google.com/**', async (route) => {
-    const q = new URL(route.request().url()).searchParams, token = `leave-${++n}-${crypto.randomUUID()}`; f.asked.push(q); f.tokens.push(token);
-    const back: Record<string, string> = f.how === 'no' ? { error: 'access_denied', state: q.get('state')! } : { state: f.how === 'forged' ? 'another' : q.get('state')!, access_token: token, token_type: 'Bearer', expires_in: '3599', scope: f.how === 'unticked' ? 'openid' : q.get('scope')! };
-    await route.fulfill({ contentType: 'text/html', body: `<button onclick="location.href='${q.get('redirect_uri')}#${new URLSearchParams(back)}'">Meera</button>` });
-  });
-  await context.route('https://www.googleapis.com/**', async (route) => {
-    const r = route.request(), u = new URL(r.url()), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type', 'access-control-allow-methods': '*' }; if (r.method() === 'OPTIONS') { await route.fulfill({ status: 204, headers: cors }); return; }
-    if (f.down || !f.tokens.includes((r.headers().authorization ?? '').replace('Bearer ', ''))) { await route.fulfill({ status: f.down ? 503 : 401, headers: cors, body: '' }); return; }
-    if (r.method() === 'POST') { const body = r.postData()!, id = `file${++n}`; expect(body).toContain('"parents":["appDataFolder"]'); f.files.set(id, /\{"v":1[^}]*\}/.exec(body)![0]); await route.fulfill({ headers: cors, json: { id } }); return; }
-    const one = /\/files\/(.+)$/.exec(u.pathname)?.[1]; if (one && r.method() === 'DELETE') { f.files.delete(one); await route.fulfill({ status: 204, headers: cors }); return; } if (one) { await route.fulfill({ headers: cors, contentType: 'application/json', body: f.files.get(one)! }); return; }
-    expect(u.searchParams.get('spaces')).toBe('appDataFolder'); await route.fulfill({ headers: cors, json: { files: [...f.files.keys()].reverse().map((id) => ({ id })) } });
-  });
-  return f;
-}
-const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name }), says = (page: Page, words: string | RegExp) => page.locator('main').getByText(words).first();
-const goes = (page: Page, hash: string) => page.evaluate((h) => { location.hash = h; }, hash);
-/** Only the AI reads what is said (#192), so whoever is asked for a yes gives it. */
-const say = async (page: Page, words: string) => { await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(words); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice, .gutter-card .voice').first()).toBeVisible(SLOW); const yes = page.locator('.may-go').getByRole('button', { name: 'Yes, you may' }); await page.waitForTimeout(300); if (await yes.isVisible()) { await yes.click(); await expect(yes).toBeHidden(SLOW); } };
-const hasTask = async (page: Page, name: string) => { await goes(page, '#/tasks'); await expect(page.getByText(name, { exact: true }).first()).toBeVisible(SLOW); };
-const google = async (page: Page) => { await button(page, 'Continue with Google').click(); await button(page, 'Meera').click(); };
-/** And in: the app has been loaded afresh. A step taken before that would be lost with the page it was taken on. */
-const inside = async (page: Page) => { await google(page); await expect(says(page, /^(?:You are in\.|Back\. Everything is here)/)).toBeVisible(SLOW); };
-const seen = async (page: Page, name: string) => { if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` }); };
-const window_ = { locale: 'en-IN', timezoneId: 'Asia/Kolkata', viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' as const, serviceWorkers: 'block' as const };
-/** The first device: the link of an invite, one button, and in. */
-async function first(context: BrowserContext) { const page = await context.newPage(); await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await expect(button(page, 'Continue with Google')).toBeVisible(SLOW); await seen(page, 'g1-first'); await inside(page); await page.waitForTimeout(1500); await seen(page, 'g2-in'); return page; }
-const seal = async (page: Page) => { await goes(page, '#/sealed'); await page.locator('.to-lock select').selectOption({ label: 'PAN' }); await page.getByLabel('Type it here').fill('ABCPE1234F'); await button(page, 'Seal it').click(); await expect(button(page, 'Show PAN')).toBeVisible(SLOW); };
 test.afterEach(async () => { await world('google'); await world('limits', JSON.stringify({ OPEN_FOR_ALL: 'choices' })); });
 
 test('Continue with Google: an invite and two taps on the first device, two taps on the second, the same records on both, and the key goes nowhere but to the folder', async ({ browser }) => {

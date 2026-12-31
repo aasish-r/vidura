@@ -20,6 +20,12 @@ async function main(only, since) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['a device that was shut out is in again as soon as there is no connection', 'packages/engine/src/vault.ts', "let out = o.sql ? kept<Out>(o.sql, 'out') : undefined;", 'let out: Out | undefined;', 'keys', 'says so at the next opening too'],
+  ['somebody who is signed in is called a stranger for the moment before the first look at the server', 'packages/engine/src/vault.ts', "s.state === 'none' && account.vault ? 'waiting' :", '', 'keys', 'says so at the next opening too'],
+  ['an account that does not open for want of a file is called none', 'packages/engine/src/host.ts', "sync: closed ? 'offline' as const : 'none' as const", "sync: 'none' as const", 'keys', 'does not open here, for want of a file'],
+  ['a device that lost its key never gets another', 'packages/engine/src/host.ts', 'host.vault({ ...o.joins!, back })', 'host.vault({ ...o.joins! })', 'keys', 'whose own key has gone says so'],
+  ['records go into an account of somebody else', 'packages/sync/src/account.ts', "if (!equal(a.vault, this.#needVault())) throw new Refused('unknown');", '', 'keys', 'does not come back with the lock of other records'],
+  ['what was written on a device before it signs in stays there', 'packages/engine/src/vault.ts', 'if (all.length) sync.add(', 'if (false) sync.add(', 'keys', 'two devices that each wrote tasks apart'],
   ['a task gets half an hour that nobody said', 'packages/engine/src/deeds.ts', "state: 'open', ...(minutes ? { minutes } : {}),", "state: 'open', minutes: minutes ?? 30,", 'takes', 'has none on record'],
   ['an appointment gets an end that nobody said', 'packages/engine/src/deeds.ts', '...(start ? { start, ...(minutes ? { minutes } : {}) } : {})', '...(start ? { start, minutes: minutes ?? 60 } : {})', 'takes', 'an appointment without an end'],
   ['a skipped question comes back', 'packages/engine/src/takes.ts', '!t.minutes && !t.asked &&', '!t.minutes &&', 'takes', 'a skipped question never comes back'],

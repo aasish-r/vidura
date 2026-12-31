@@ -52,6 +52,8 @@ const STEPS: Record<string, (s: Scene) => Promise<unknown>> = {
   sealed: (s) => s.a.sealed(true),
   conceal: (s) => s.a.conceal('r', 'pan', null as never),
   enterWithPasskey: async (s) => { const k = new Key(); k.vault = s.key.vault; await (await s.t.open(new Browser())).enterWithPasskey(k); },
+  // With a lock that is in no ring. That it opens for the right one is tried in account.test.ts.
+  comeBack: async (s) => { const k = new Key(); k.vault = s.key.vault; await s.a.comeBack(k); },
 };
 /** What changes nobody's way in. `askPaper` and `stopPaper` write a line in the ring that opens nothing: they have tests of their own below. */
 const REST = ['constructor', 'lock', 'vault', 'dev', 'others', 'holders', 'now', 'told', 'asked', 'strange', 'remembered', 'unanswered', 'keyBehind', 'hollow', 'early', 'asNew', 'holderOf', 'alone', 'guarded', 'guest', 'opensSealed', 'sealedGone', 'begin', 'call', 'listen', 'follow', 'refresh', 'unlock', 'shut', 'half', 'reveal', 'sealAnew', 'finish', 'erase', 'reading', 'assure', 'take', 'enterWithPaper', 'opensAny', 'hadGoogle', 'onlyHere', 'linkHere', 'askPaper', 'stopPaper'];
@@ -89,7 +91,7 @@ for (const [name, web, shut] of SHUT) for (const sealed of [true, false]) test(`
 });
 test('the same steps go through once the lock is open, so the table above says something', async () => {
   for (const web of [true, false]) for (const [step, go] of Object.entries(STEPS)) {
-    if (/^(conceal|enterWithPasskey|linkOther|vouch)$/.test(step) || step.includes('nobody')) continue;
+    if (/^(conceal|comeBack|enterWithPasskey|linkOther|vouch)$/.test(step) || step.includes('nobody')) continue;
     const s = await scene(web, true); if (web) await s.a.unlock(s.paper); const n = s.t.rings.vault.ring!.n + s.t.rings.sealed.ring!.n; await go(s);
     if (step !== 'sealed') assert.ok(s.t.rings.vault.ring!.n + s.t.rings.sealed.ring!.n > n, step);
   }

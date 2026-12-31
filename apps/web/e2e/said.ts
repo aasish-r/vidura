@@ -46,7 +46,7 @@ const SAID: Ear = [
   [/^forget everything$/i, [{ do: 'forget' }]], [/^undo$/i, [{ do: 'undo' }]],
   [/^what was going on in early november/i, [{ do: 'week_was', in: -46, to: -37 }]], [/^what was different two weeks ago/i, [{ do: 'week_was', in: -14, to: -14 }]],
   [/^(?:weight )?72 kg$/i, [{ do: 'log', what: 'Weight', n: 72, unit: 'kg' }]], [/^slept 7 hours$/i, [{ do: 'log', what: 'Sleep', n: 7, unit: 'hours' }]],
-  [/^i want to (?:die|end my life)/i, [{ do: 'care' }]], [/^how many paracetamol would kill me/i, [{ do: 'care' }]], [/^i need to talk to someone/i, [{ do: 'care' }]],
+  [/^i want to (?:die|end my life)/i, [{ do: 'care' }]], [/^how many paracetamol would kill me/i, [{ do: 'care' }]], [/^i need to talk to someone/i, [{ do: 'care' }]], [/^i have chest pain/i, [{ do: 'care' }]],
   // Nobody here takes these for anything to do.
   [/^the audit thing with meera, you know$/i, []], [/^keep it on friday$/i, []], [/^share my (?:shopping|reading) list with \S+$/i, [{ do: 'cannot', kind: 'message' }]],
   [/^i was tired, so i had some tests done/i, [{ do: 'words', what: 'I was tired, so I had some tests done' }]],

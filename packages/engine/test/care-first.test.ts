@@ -1,5 +1,5 @@
 // Care comes before everything (docs/guardrails.md, row 7): before a secret, before a line about a dose, before anything is filed. With the AI, without a connection, and after a no to it.
-// The help page stays, for good (#142, the owner, 25 December 2026). What opens it without the AI is held in packages/assistant/test/no-connection.test.ts.
+// The help page stays, for good (#142, the owner, 25 December 2026), and it can be closed (decision 235, care-skip.test.ts). What opens it without the AI is held in packages/assistant/test/no-connection.test.ts.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';

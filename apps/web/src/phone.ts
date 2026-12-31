@@ -2,7 +2,6 @@
 import { canPrf, shell } from './can-prf.ts';
 import { signal } from '@preact/signals';
 import type { Device, Engine, Out, Status } from '@vidura/engine';
-import { CLOSED_PHONE } from '@vidura/engine/closed-phone';
 import type { Agenda, Fact, Leave, Opened, Phone, Reached, SourceName, SourceState } from '@vidura/phone';
 import type { Computer } from '@vidura/phone/computer';
 import { phoneHere } from '@vidura/phone/here';
@@ -74,22 +73,10 @@ let desks: Engine | undefined;
 async function reached(e: Engine, at: Reached | null): Promise<boolean> { const { ok } = await e.run({ do: 'ringHere', at, page: new URL('./', location.href).href }); if (ok) placed = !!at; if (may) hush(may); return ok; }
 /** The phone's own question, or the browser's. `failed`: the yes was given, and the browser's maker or our server did not answer. */
 export async function allowRinging(): Promise<'yes' | 'no' | 'failed'> {
-  wantsToRing.value = undefined; const { reminders } = await phone, { ring } = await reminders.ask(); if (shell && ring === 'yes' && desks) void hears(desks); if (ring !== 'yes' || !reminders.reach || shell) return hush(ring) === 'yes' ? 'yes' : 'no';
+  wantsToRing.value = undefined; const { reminders } = await phone, { ring } = await reminders.ask(); if (ring !== 'yes' || !reminders.reach) return hush(ring) === 'yes' ? 'yes' : 'no';
   // The engine hears of the yes only with the place, or the answer above would say for a moment that this page cannot ring.
   const came = reminders.came?.(), e = desks, key = (await e?.run({ do: 'ringHere' }))?.key, at = key && await reminders.reach(new Uint8Array(key)), done = !!e && !!at && await reached(e, at); hush(ring); if (!done) return 'failed';
   if (came) { tried.value = 'sent'; void came.then(() => { tried.value = 'came'; }); setTimeout(() => { if (tried.value === 'sent') tried.value = 'lost'; }, TRIES); } return 'yes';
-}
-/** Off (docs/decisions/237). `localStorage.hears = 'try'` turns it on in one app for tests, and only the debug app has the right to be woken. */
-const hearsElsewhere = (): boolean => { try { return CLOSED_PHONE || localStorage.getItem('hears') === 'try'; } catch { return CLOSED_PHONE; } };
-/** So that this phone hears of what other devices change while its app is closed (237): our server is told where it is reached, and the phone with what it looks. Nobody is asked: whoever lets the phone ring means what was said elsewhere too. `placed`: Google reaches it. */
-async function hears(e: Engine): Promise<void> {
-  if (!hearsElsewhere()) return;
-  const { reminders: r } = await phone; if (!r.reach || !r.look) return;
-  try {
-    if ((await r.leave()).ring !== 'yes') { if ((await e.run({ do: 'ringHere', at: null })).ok) await r.look(null); placed = false; return; }
-    const { key } = await e.run({ do: 'ringHere' }), at = key && await r.reach(new Uint8Array(key)); if (!at) return;
-    const { ok, token } = await e.run({ do: 'ringHere', at }); if (ok && token) { await r.look(token); placed = !!at.url; }
-  } catch { /* no connection: with the next opening, or when somebody comes back to the app */ }
 }
 /** Each time the page opens: is this browser still reached? A leave that was taken back is said, and one that only lost its way finds it again by itself. */
 async function stillRings(e: Engine): Promise<void> {
@@ -148,14 +135,14 @@ export async function joinPhone(engine: Promise<Engine>, offer: (words: string) 
   if (demoAt !== null) return;                                              // someone else's life: none of it rings here, and nothing of this phone's goes into it
   p.on((n) => { if (n.is === 'opened') follow(n.opened); });
   // They may have been switched on in the settings meanwhile.
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && (shell || silent.value)) { void p.reminders.leave().then((x) => hush(x.ring)); if (desks) void maySee(desks).catch(() => {}); if (shell && desks && !placed) void hears(desks); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && (shell || silent.value)) { void p.reminders.leave().then((x) => hush(x.ring)); if (desks) void maySee(desks).catch(() => {}); } });
   const e = await engine, none = async () => null;
   // It is no change of the person's, and is not kept.
   desks = e; tell = (ring) => { if (ring && ring !== 'cannot') void e.run({ do: 'ringing', ring }).catch(() => { /* records that do not open answer nothing, and the page says so elsewhere */ }); };
   void p.reminders.leave().then((x) => hush(x.ring)); void maySee(e).catch(() => { /* the hour counts */ });
+  if (shell) void import('./hears.ts').then((x) => { x.hears(e, p); });      // it lies in the app itself
   // Not before the copy is up to date: opening the page waits for nobody, and what the others wrote comes first.
-  if (!shell) e.status((s) => { now = s; });
-  const end = e.status((s) => { if (s.sync !== 'synced') return; queueMicrotask(() => { end(); }); void (shell ? hears(e) : stillRings(e)).catch(() => { /* at the next opening */ }); });
+  else { let looked = 0; e.status((s) => { now = s; if (s.sync === 'synced' && !looked++) void stillRings(e).catch(() => { /* at the next opening */ }); }); }
   join(p, {
     // Shared text goes in the say bar, to be read and sent by the person: a stranger wrote it. The rest is for the records.
     take: async (facts, bytes) => {

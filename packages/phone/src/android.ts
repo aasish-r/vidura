@@ -138,7 +138,7 @@ export function androidPhone(host: string, bridge: Bridge = (globalThis as unkno
     reminders: {
       leave: () => call('Reminders', 'leave'), ask: () => call('Reminders', 'ask'),
       set: (agenda: Agenda) => call('Reminders', 'set', { agenda: JSON.stringify(agenda) }),
-      async reach(key): Promise<Reached> { const r = await call<{ url?: string; key: string; auth: string }>('Reminders', 'reach', { key: b64url(key) }); return { url: r.url ?? '', key: unb64(r.key), auth: unb64(r.auth) }; },
+      async place(key): Promise<Reached> { const r = await call<{ url?: string; key: string; auth: string }>('Reminders', 'reach', { key: b64url(key) }); return { url: r.url ?? '', key: unb64(r.key), auth: unb64(r.auth) }; },
       look: (token) => call('Reminders', 'look', token ? { token } : {}),
     },
     places: {

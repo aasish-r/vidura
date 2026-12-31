@@ -184,8 +184,10 @@ export interface Reminders {
   set(agenda: Agenda): Promise<void>;
   /** Only a browser has it: the ring to try it has come from its maker. Asked for before it is sent. */
   came?(): Promise<void>;
-  /** Where this device is reached while the app is closed. A browser: its maker wakes it with each ring. A phone: it is woken to look whether another device changed something, and an empty `url` says that Google does not reach it. `reach`: for the server with this key; null when it may not or cannot. `reached`: the same, if that was done already. */
+  /** Only a browser has these: a page that is closed cannot ring, so its maker wakes it. `reach`: where it is reached, for the server with this key; null when it may not or cannot. `reached`: the same, if that was done already. */
   reach?(key: Bytes): Promise<Reached | null>; reached?(): Promise<Reached | null>;
+  /** Only a phone has this: where Google wakes it to look whether another device changed something, for the server with this key. An empty `url`: Google does not reach it. */
+  place?(key: Bytes): Promise<Reached>;
   /** Only a phone has this: with this token it fetches what was left for it, now and then and whenever it is woken. null ends it, and its key goes. */
   look?(token: string | null): Promise<void>;
 }

@@ -60,6 +60,12 @@ test('of two with one name the model is given each with its hour, and where it a
   const p = await o.tap(q.id, q.question!.options[1].key, [move('T2', { day: D as never, time: '20:00' as never })]); assert.deepEqual(o.stands(), ['12-28T17:00', '12-28T20:00']); assert.match(p.line, /Before, it was today at 18:00\./); assert.match(o.heard.at(-1)!.before, /Which one shall move to 20:00\?/); assert.equal(o.heard.at(-1)!.said, 'The one at 18:00');
 });
 test('the instructions say that a second one is a task of its own, and that it is asked where two would fit', () => { assert.match(act, /Two things may have one name\..*is a task or an event of its own, and the one in the list stays/); assert.match(act, /fits two in the list and nothing says which, ask/); });
+test('on the page of tasks two of one name that would read the same have their hour, and nothing else gets one', async () => {
+  const right = async (o: One) => (await o.e.once('tasks', {})).groups.flatMap((g) => g.rows).map((r) => `${r.name}: ${r.right}`);
+  const o = one(); await o.say('one', [at('17:00', N)]); assert.deepEqual(await right(o), [`${NAME}: Tue 29`]);
+  await o.say('two', [at('18:00', N)]); await o.say('another', [{ ...at('19:00', N), what: 'Call Asha' }]); assert.deepEqual(await right(o), [`${NAME}: Tue 29 17:00`, `${NAME}: Tue 29 18:00`, 'Call Asha: Tue 29']);
+  const daily = one(); await daily.say('one', [T({ every: 'day', time: '11:00' as never })]); await daily.say('two', [T({ every: 'day', time: '15:00' as never })]); assert.deepEqual(await right(daily), [`${NAME}: every day 11:00`, `${NAME}: every day 15:00`]);
+});
 test('told on two devices apart, two of one name are two on both, and a move on one leaves the other alone', async () => {
   const { all: [a, b], meet, cut } = await two(); await a.say('here at 5', [at('17:00')]); await b.say('there at 6', [at('18:00')]); await meet(); for (const d of [a, b]) { assert.deepEqual(d.stands(), ['12-28T17:00', '12-28T18:00']); assert.deepEqual(await d.rings(), ['12-28T17:00', '12-28T18:00']); }
   cut(); await a.say('the first to 7', [move('T1', { day: D as never, time: '19:00' as never })]); const later = [...b.e.store.things('task')].find((x) => b.e.store.touching(x.id).some((h) => h.when.start?.endsWith('18:00')))!; await b.e.run({ do: 'tick', id: later.id, done: true }); await meet(); for (const d of [a, b]) { assert.deepEqual(d.stands(), ['12-28T19:00', 'done']); assert.deepEqual(await d.rings(), ['12-28T19:00']); }

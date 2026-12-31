@@ -1,6 +1,8 @@
 // A small diary of what the app itself did on this device, so that "a reminder did not come" can be explained (docs/decisions/242). Kinds, minutes and ids of records: never a word, a name, a sum or a sender.
 // It lies beside the records, under their lock, and is none of them: it is copied nowhere, and no request holds any of it. Whatever fails here is left out in silence. Nothing that rings waits for it.
 import type { Entry } from './phone.ts';
+import type { Sql } from './sql.ts';
+import type { Vault } from './vault.ts';
 
 const WHYS = { given: [''], rang: [''], shut: [''], answered: ['done', 'later'], started: [''], may: ['yes', 'ask', 'no'], sync: ['synced', 'waiting', 'offline', 'resting', 'stopped'], left: ['no'], mail: ['begun', 'more', 'all', 'later', 'ended', 'limit', 'line', 'time', 'leave', 'no', 'some', 'failed'] } as const;
 export type Kind = keyof typeof WHYS;
@@ -56,5 +58,5 @@ export function diaryOf(o: { read(): unknown; write(all: Mark[]): void; clock():
 }
 /** Lines that the phone or the browser kept while the app was closed, as the page hands them over: only those in this form, and about a record that is here. Its rings are named as they rang. */
 export const fits = (marks: unknown, known: (id: string) => boolean): Mark[] => (Array.isArray(marks) ? marks.slice(-MOST) : []).filter((m): m is Mark => isMark(m) && (m.id === undefined || known(thingOf(m.id))));
-/** How things stand on this device at this moment, for the explanation alone. */
-export interface Here { marks: Mark[]; sync: string; copy?: string; stopped: boolean; unsent: number; copied?: number; /** When something of each device last came here, by the device's id. */ heard: { id: string; at: number }[]; mail?: { on: boolean; after?: number; part?: number; ended?: number } }
+/** What the explanation is given beside the records. `seen`: the last change of each device that is here. `reads`: mail can be read here. */
+export interface Here { marks: Mark[]; seen: ReadonlyMap<string, string>; vault?: Pick<Vault, 'account' | 'copied' | 'unsent'>; status?: ReturnType<Vault['status']>; sql?: Sql; reads?: true }

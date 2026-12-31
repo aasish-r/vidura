@@ -2,12 +2,14 @@
 // About a medicine it says what rang and when, and never whether to take it now.
 import { addDays, deviceOf, type Happening, type Id, instant, isDose, isThing, span, type Stamp, type Thing, timeOf, type Wall, wall, wallAt } from '@vidura/core';
 import { doses, leadOf, ringsAt } from '../agenda.ts';
-import { fits, type Here, type Mark, thingOf } from '../diary.ts';
+import type { MailKept } from '../bank-mail.ts';
+import { fits, type Here as Given, type Mark, thingOf } from '../diary.ts';
 import { spokenAt } from '../format.ts';
 import { hushed } from '../hush.ts';
 import { L } from '../lines.ts';
 import { replyOf, waits } from '../reply.ts';
 import { byPhone } from '../ringing.ts';
+import { kept } from '../saved.ts';
 import { same, tabletOf } from '../tablets.ts';
 import type { Ctx } from '../views/types.ts';
 import type { Fix, Wrong, WrongViews } from '../views/wrong.ts';
@@ -17,6 +19,13 @@ import { becameRows, causes, onlyWords } from './said.ts';
 
 type Out = WrongViews['wrong']['out'];
 type Said = Pick<Out, 'line' | 'more' | 'fix'>;
+/** How things stand on this device at this moment. `heard`: when something of each device last came here. */
+interface Here { marks: Mark[]; sync: string; copy?: string; stopped: boolean; unsent: number; copied?: number; heard: { id: string; at: number }[]; mail?: { on: boolean; after?: number; part?: number; ended?: number } }
+function standing(c: Ctx, g: Given): Here {
+  const { vault, status: v, sql } = g, k = sql ? kept<MailKept>(sql, 'mail') : undefined, copied = vault?.copied() ?? (sql && kept<number>(sql, 'copied')), last = new Map<string, number>();
+  for (const [tag, at] of g.seen) { const id = vault?.account.holderOf(tag), ms = timeOf(at) / 1000; if (id && ms > (last.get(id) ?? 0)) last.set(id, ms); }
+  return { marks: g.marks, sync: v?.sync ?? 'offline', ...(v?.copy ? { copy: v.copy } : {}), stopped: !!v?.stopped, unsent: vault?.unsent() ?? 0, ...(copied ? { copied } : {}), heard: [...last].map(([id, at]) => ({ id, at })), ...(g.reads ? { mail: { on: c.s.find('reads:mail')?.state === 'open', ...(k?.after === undefined ? {} : { after: k.after }), ...(k?.part === undefined ? {} : { part: k.part }), ...(k?.ended ? { ended: k.ended.at } : {}) } } : {}) };
+}
 const DAYS = 3, WEEK = 7, MOST = 8, OTHER = 'other', LONGEST = 80;
 /** A browser is told the hour in steps of five minutes, and a phone rings within one or two. */
 const SOON = { web: 6, phone: 2 }, OVER = 3 * 1440, STILL = 3;
@@ -128,7 +137,7 @@ function told(c: Ctx, h: Happening): Said {
 
 const KINDS = Object.keys(R.kinds) as Wrong[];
 export const wrongViews = { wrong(c: Ctx, x: WrongViews['wrong']['in']): Out {
-  const here: Here = c.here ?? { marks: [], sync: 'none', stopped: false, unsent: 0, heard: [] };
+  const here = standing(c, c.here ?? { marks: [], seen: new Map() });
   // Of mail only where it is read, or was: nobody is asked about something they have not.
   if (!x.what) return { ask: R.ask, note: R.note, kinds: KINDS.filter((k) => k !== 'mail' || here.mail?.on || here.marks.some((m) => m.is === 'mail')).map((key) => ({ key, label: R.kinds[key] })) };
   if (x.what === 'device') return device(c, here); if (x.what === 'mail') return mail(c, here); const last = here.copied === undefined ? undefined : when(c, Math.floor(here.copied / 60_000));

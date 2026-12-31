@@ -263,12 +263,8 @@ export function createEngine(given: Options): Host {
   /** What the app itself did here, for whoever asks what went wrong. It is read when the first line is written, and it goes with everything else. */
   const diary: Diary = diaryOf({ read: () => o.sql && kept(o.sql, 'diary'), write(all) { if (!over && !adrift) o.sql?.transaction([keep('diary', all)]); }, clock: () => Math.floor(o.clock() / 60_000), known: (id) => !!life.store.get(id) });
   let ringing: Agenda | undefined;
-  /** How things stand at this moment. Only the view that explains gets it. */
-  const hereNow = (c: Ctx): Here => {
-    const v = vault?.status(bare()), k = o.sql ? kept<MailKept>(o.sql, 'mail') : undefined, copied = vault?.copied() ?? (o.sql && kept<number>(o.sql, 'copied')), last = new Map<string, number>();
-    for (const [tag, at] of life.store.seen) { const id = vault?.account.holderOf(tag), ms = timeOf(at) / 1000; if (id && ms > (last.get(id) ?? 0)) last.set(id, ms); }
-    return { marks: diary.all(), sync: v?.sync ?? 'offline', ...(v?.copy ? { copy: v.copy } : {}), stopped: !!v?.stopped, unsent: vault?.unsent() ?? 0, ...(copied ? { copied } : {}), heard: [...last].map(([id, at]) => ({ id, at })), ...(o.mail ? { mail: { on: c.s.find('reads:mail')?.state === 'open', ...(k?.after === undefined ? {} : { after: k.after }), ...(k?.part === undefined ? {} : { part: k.part }), ...(k?.ended ? { ended: k.ended.at } : {}) } } : {}) };
-  };
+  /** For the view that explains, and for no other. It works out the rest itself (answers/wrong.ts), so that no opening pays for it. */
+  const hereNow = (): Here => ({ marks: diary.all(), seen: life.store.seen, ...(vault ? { vault, status: vault.status(bare()) } : {}), ...(o.sql ? { sql: o.sql } : {}), ...(o.mail ? { reads: true as const } : {}) });
   const steady = calmly(() => life.store, mistake);
   /** Still thrown where it is seen, on its own. */
   const cannotDraw = (w: Watch, e: unknown) => { delete w.last; mistake(e); w.failed?.(); queueMicrotask(() => { throw e; }); };
@@ -466,7 +462,7 @@ export function createEngine(given: Options): Host {
   const answer = <K extends ViewName>(c: Ctx, view: K, input: In<K>): Out<K> => {
     const fn = viewOf(view) as ((c: Ctx, input: In<K>) => Out<K>) | undefined; if (!fn) throw new Error(`no such view: ${view}`);
     // The one page that shows such a sentence is its own, while it is open.
-    if (view === 'wrong') return fn({ ...listed(c), here: hereNow(c) }, input);
+    if (view === 'wrong') return fn({ ...listed(c), here: hereNow() }, input);
     return fn(view === 'turn' && onShow.has((input as In<'turn'>).id) ? c : listed(c), input);
   };
   /** Draw again only what really changed. Views are pure, so the same records and clock give the same text. */

@@ -265,6 +265,8 @@ export async function tapped(o: Option, said: string, h: Hands, before?: string)
   // A question of a version before this one, that would have gone on asking by rules that are gone. Nothing is guessed, and that is said.
   return { ...base, line: say('sayOnceMore', {}, quiet) };
 }
+/** Their own words as a note, as they stand. No model reads them. */
+export async function asNote(said: string, h: Hands): Promise<Answer> { const what = blank(said, h.me.cleared); return written([{ do: 'note', what, when: {} }], h, { address: '', lang: 'en' }, nothing(what)); }
 /** One change with one Undo, and the line that says what it was. What is forgotten leaves no change behind it, and it is gone all the same. */
 async function written(deeds: Deed[], h: Hands, v: Voice, base: Answer, instead?: string): Promise<Answer> {
   const done = await h.commit(deeds, instead), quiet = plainVoice(v); const planned = deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week');

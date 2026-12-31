@@ -7,6 +7,7 @@ import type { Answer, Hands, MustNot, Reply, Took, Why } from './hands.ts';
 import { type Input, type JobName, written } from './jobs.ts';
 import { count, say, setChoice, type Voice } from './lines.ts';
 import { leaks } from './mask.ts';
+import { dangerAlone } from './no-connection.ts';
 import { inDoubt, secret, type SealedKind } from './secrets.ts';
 import type { Send } from './speak.ts';
 
@@ -57,7 +58,7 @@ export function without(why: Why, h: Hands, v: Voice): string {
 /** The day's allowance is counted from midnight UTC. In India that is half past five in the morning. */
 export const fresh = (h: Hands) => h.f.clock(wallAt((Math.floor(instant(h.me.now, h.me.zone) / 864e5) + 1) * 864e5, h.me.zone));
 export function care(keep: string, h: Hands, v: Voice): Answer {
-  return { ...nothing(keep), state: 'care', line: say('care', {}, plainVoice(v)), care: careScreen(nearOf(h.me), h.me.chosen) };
+  return { ...nothing(keep), state: 'care', line: say('care', {}, plainVoice(v)), care: careScreen(nearOf(h.me), h.me.chosen, dangerAlone(keep)) };
 }
 /** Every line there is, the warnings first. Where none was seen, it is said that these words are not all there are, and there is something to look through. "Not told" only where nothing could mean them. */
 export function neverLine(n: MustNot, v: Voice): string {

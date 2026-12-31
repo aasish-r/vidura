@@ -1,5 +1,5 @@
 import type { Clock, Day, Id } from '@vidura/core';
-import type { WeekDays } from './track.ts';
+import type { DayStrip } from './track.ts';
 import type { FutureCard, Go, Line, Row, Strip, Text, Turn } from '../api.ts';
 
 /** The person's calendar, where the week stands. offer: it is not read here, and nobody has said "Not now". read: when a browser last read it at Google. Whether there is a way to it the page knows. */
@@ -33,7 +33,7 @@ export interface DayViews {
     noDay: { count: number; text: Text }; calendar?: CalendarLine;
   } };
   /** What was different in a week that is over, each line beside its usual. Nothing stood out: no rows, and then no card is drawn. `waits`: the rules about a person's own words are not here yet. No `usual`: fewer than four of the eight weeks before have records. */
-  different: { in: { day: Day }; out: { line?: Line; rows: { id: Id; name: Text; value: Text; usual?: Text }[]; words: { id: Id; intro: Text; text: Text; go: Go }[]; foot?: Text; waits?: true; /** The days of a week that is over, each as a strip of its hours: what was seen or told, what is only usual, and nothing where nobody knows. */ days?: (WeekDays['days'][number] & { go: Go })[] } };
+  different: { in: { day: Day }; out: { line?: Line; rows: { id: Id; name: Text; value: Text; usual?: Text }[]; words: { id: Id; intro: Text; text: Text; go: Go }[]; foot?: Text; waits?: true; /** The days of a week that is over, each as a strip of its hours: what was seen or told, what is only usual, and nothing where nobody knows. */ days?: (DayStrip & { go: Go })[] } };
   /** How a day closed: its last row, and a short note. No parts and no words: no note. `next` is the day that opens under it. */
   night: { in: { day: Day }; out: { title: Text; last?: Row; parts: { key: 'changed' | 'line' | 'tomorrow'; label: Text; text: Text }[]; words?: { text: Text; go: Go }; next: Day } };
   /** Everything said on one day, word for word, with what each became. */

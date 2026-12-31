@@ -23,7 +23,8 @@ await until('the desktop', () => shown.some((x) => x.is_ === 'ready'), 15_000);
 const rings = (title, from = 0) => shown.filter((x) => x.is_ === 'shown' && x.when >= from && x.title === title);
 
 // ---- the server ----
-const server = spawn(process.execPath, ['e2e/world/world.mjs'], { cwd: WEB, env: { ...process.env, MAKERS: 'real' }, stdio: ['ignore', 'inherit', 'inherit'] });
+const which = process.argv[2] ?? 'tasks';
+const server = spawn(process.execPath, ['e2e/world/world.mjs'], { cwd: WEB, env: { ...process.env, MAKERS: which === 'minutes' || which === 'open' ? 'own' : 'real' }, stdio: ['ignore', 'inherit', 'inherit'] });
 await until('the server', () => fetch(`http://localhost:${BASE + 10}/ready`).then((r) => r.ok, () => false), 90_000);
 
 // ---- Chrome, as it is installed and as a person starts it. Only the port for this script is ours ----
@@ -61,14 +62,17 @@ const copied = async (page) => { await goes(page, '#/devices'); await until('the
 
 /** A new person in a Chrome of their own, who has allowed it to ring by Chrome's own question. */
 async function allowed(chrome, page, opens = 'choices,medicines') {
-  await page.goto(at(ONE, `i#${await world('invite', opens)}`)); await button(page, 'I am 18 or over. Use my invite').click(); await say(page, 'Remind me to water the plants'); await copied(page);
+  await page.goto(at(ONE, `i#${await world('invite', opens)}`)); await button(page, 'I am 18 or over. Use my invite').click();
+  // What is said before the invite is taken waits under Notes, and nobody asks whether the AI may read it. A person is slower than this script.
+  await copied(page); await say(page, 'Remind me to water the plants'); await copied(page);
   await so('the page has not been allowed anything yet', async () => { const p = await page.evaluate(() => Notification.permission); if (p !== 'default') throw new Error(p); });
   const far = Date.now() + 5 * 3_600_000; await say(page, `Remind me to feed the cat on ${day(far)} at ${clock(far)}`);
   await so('under the answer it asks, and Chrome shows its own question', async () => { await button(page, 'Allow').click({ timeout: 30_000 });
     // Chrome passes over a press in the first half second of its question, so that nobody allows by accident. So it is pressed until Chrome says that it was.
     let n = 0; for (;;) { await wait(1000); const now = await page.evaluate(() => Notification.permission); if (now === 'granted') return `pressed Allow, ${n} times`; if (n === 5) throw new Error(`pressed five times, and it stands at ${now}`); n++; await press('Allow'); } });
-  await so('Chrome has a place at its maker, and our server took it', async () => { await page.getByText(/I have just rung once/).first().waitFor({ timeout: 90_000 }); const p = await page.evaluate(async () => { const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); return s && new URL(s.endpoint).host; }); if (!p) throw new Error('no place'); return p; });
+  await so('Chrome has a place at its maker, and our server took it', async () => { await page.getByText(/I am ringing once now|I have just rung once/).first().waitFor({ timeout: 90_000 }); const p = await page.evaluate(async () => { const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription(); return s && new URL(s.endpoint).host; }); if (!p) throw new Error('no place'); return p; });
   await so('the first ring, to try it, stands on the desktop', async () => { const x = await until('it', () => rings('This is how I ring.')[0], 90_000); return `${x.app}: ${x.title} ${x.body}`; });
+  await so('and the page has heard that it came', () => page.getByText(/I have just rung once/).first().waitFor({ timeout: 90_000 }));
   if (wrong.length) throw new Error('Without that nothing can ring, so the rest is not waited for.');
 }
 /** The nearest hour that leaves so much time for what has to be done before it, and the ones after it. */
@@ -107,6 +111,27 @@ const WALKS = {
     await so('marked on the other device after its first ring: no second one half an hour later', async () => { await wait(Math.max(0, t1 + 30 * MIN + 90_000 - Date.now())); const n = rings(`Medicine, ${clock(t1)}`).length; if (n !== 1) throw new Error(`it rang ${n} times`); });
     await so(`marked by nobody: the second one comes half an hour after ${clock(t2)}`, async () => { const x = await until('it', () => rings(`Medicine, ${clock(t2)}`)[1], Math.max(0, t2 + 30 * MIN - Date.now()) + 90_000); return `${Math.round((x.when - t2 - 30 * MIN) / 1000)} s after its time, ${x.replaces ? 'in the place of the first' : 'as a new one'}`; });
   },
+  /** As people have it today (TO_THE_MINUTE is off): our server is told five minutes and no less, so what is nearer never comes from Google. The open page rings for it by itself, on its minute and once. */
+  async open() {
+    const first = await new Chrome('one', 9333).open(); open.push(first); const page = await first.page(); await allowed(first, page);
+    // Its five minutes have begun when it is said, as in the owner's try of 28 December.
+    await until('a minute with room behind it', () => Math.floor(Date.now() / MIN) % 5 < 3, 3 * MIN); const t = Math.floor(Date.now() / MIN + 2) * MIN, title = `A reminder, ${clock(t)}`; await say(page, `Remind me to call the bank on ${day(t)} at ${clock(t)}`); tell(`said for ${clock(t)}, ${Math.round((t - Date.now()) / 1000)} s ahead`);
+    await so(`Google brings nothing, and the open page rings on its minute: ${clock(t)}, once`, async () => { const x = await until('it', () => rings(title)[0], Math.max(0, t - Date.now()) + 60_000); await wait(45_000); const n = rings(title).length, late = Math.round((x.when - t) / 1000); if (n !== 1) throw new Error(`${n} times`); if (late < 15 || late >= 60) throw new Error(`${late} s after its minute, and the page waits twenty for Google`); return `${late} s after its minute`; });
+  },
+  /** One, two, four and seven minutes ahead, at whatever minute it is. The server sends by itself here, as it does online. And what the open page does when Google brings nothing. */
+  async minutes() {
+    const first = await new Chrome('one', 9333).open(); open.push(first); const page = await first.page(); await allowed(first, page);
+    const soon = async (n, what) => { let t = Math.floor(Date.now() / MIN + n) * MIN; if (t % STEP === 0) t += MIN; await say(page, `Remind me to ${what} on ${day(t)} at ${clock(t)}`); tell(`said for ${clock(t)}, ${Math.round((t - Date.now()) / 1000)} s ahead`); return t; };
+    /** On its minute and not before it, and from Google: the page itself waits for twenty seconds. */
+    const rang = async (t) => { const title = `A reminder, ${clock(t)}`, x = await until('it', () => rings(title)[0], Math.max(0, t - Date.now()) + 60_000), late = (x.when - t) / 1000; if (late < 0 || late > 15) throw new Error(`${late} s after its minute`); return `${late.toFixed(1)} s after its minute`; };
+    const a = await soon(1, 'call the bank'); await so(`a minute ahead, with the page open: ${clock(a)}`, () => rang(a));
+    const b = await soon(2, 'water the lemon tree'), c = await soon(4, 'post the letter'), d = await soon(7, 'buy a ladder'); await copied(page); await blankOnly(first);
+    for (const [t, n] of [[b, 'two'], [c, 'four'], [d, 'seven']]) await so(`${n} minutes ahead, with the page closed: ${clock(t)}`, () => rang(t));
+    // The place at Google is given up behind the back of the page, so whatever the server sends goes nowhere.
+    const again = await first.page(); await again.goto(at(ONE)); await copied(again); await wait(5000); await again.evaluate(async () => (await (await navigator.serviceWorker.ready).pushManager.getSubscription())?.unsubscribe());
+    const e = Math.floor(Date.now() / MIN + 2) * MIN; await say(again, `Remind me to feed the birds on ${day(e)} at ${clock(e)}`);
+    await so(`nothing comes from Google: the open page rings by itself for ${clock(e)}, once`, async () => { const x = await until('it', () => rings(`A reminder, ${clock(e)}`)[0], e - Date.now() + 60_000); await wait(40_000); const n = rings(`A reminder, ${clock(e)}`).length; if (n !== 1) throw new Error(`${n} times`); return `${Math.round((x.when - e) / 1000)} s after its minute`; });
+  },
   /** Asked by name in a group, while Vidura is open in a tab that nobody looks at. */
   async groups() {
     const first = await new Chrome('meera', 9333).open(), second = await new Chrome('arjun', 9334).open(); open.push(first, second); const finger = async (chrome) => { const page = await chrome.page(), cdp = await chrome.at.newCDPSession(page); await cdp.send('WebAuthn.enable'); await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', ctap2Version: 'ctap2_1', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true, hasPrf: true } }); return page; };
@@ -121,7 +146,7 @@ const WALKS = {
     await so('a tap brings the tab to the front, at that group', async () => { desk.stdin.write(`tap ${rings(title)[0].id}\n`); await until('the group', () => second.asks(at(ONE), "!document.hidden && /^#\\/group/.test(location.hash) && /Buy candles/.test(document.body.innerText)"), 30_000); });
   },
 };
-const which = process.argv[2] ?? 'tasks', walk = WALKS[which]; if (!walk) throw new Error(`no such walk: ${which}`);
+const walk = WALKS[which]; if (!walk) throw new Error(`no such walk: ${which}`);
 try { await walk(); } catch (e) { wrong.push('the way itself'); tell('BROKEN', e.stack); for (const c of open) for (const p of c.on.isConnected() ? c.at.pages() : []) tell(c.name, p.url().replace(/#.*/, ''), (await p.locator('body').innerText({ timeout: 3000 }).catch(() => 'no words')).slice(0, 1500)); }
 tell('the server sent', JSON.stringify(await world('pushed').catch(() => 'nothing: no server')));
 for (const c of open) await c.quit().catch(() => {}); server.kill(); desk.kill();

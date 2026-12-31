@@ -4,7 +4,7 @@ import { onlyGoogle } from '../../google-on.ts';
 import { isIn } from '../../signed-in.ts';
 import { type Signal, signal, useSignal } from '@preact/signals';
 import type { Command, Done, FutureCard, Go, Out, Row, Turn } from '@vidura/engine';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
 import { DifferentAnswer } from '../../parts/different.tsx';
@@ -19,7 +19,7 @@ import { DayRow, ListRow, NowRow, Rows, SleepBand } from '../../parts/rows.tsx';
 import { Button, Card, FootNote, StillTested, Pair, Said, Undo, useInPlace, useRefused, Voice } from '../../parts/words.tsx';
 import { back, go, place } from '../../router.ts';
 import { mayBeSeen, thereNow } from '../../phone.ts';
-import { answers, bar, onItsWay, putAway, show } from '../../say/say.ts';
+import { answers, bar, onItsWay, putAway, show, shut } from '../../say/say.ts';
 import { focusSay, offer } from '../../say/say-bar.tsx';
 import { useLock } from '../keys/gate.tsx';
 import { ForAdults, WentWrong } from '../you/makers.tsx';
@@ -171,8 +171,16 @@ const Care = ({ care, of }: { care: NonNullable<Turn['care']>; of: Turn }) => (
     {care.stay && isIn() && <Button look="text" onClick={focusSay}>{care.stay}</Button>}
     {care.can && isIn() && <Button look="text" class="quiet" onClick={() => void offer('What can you do?')}>{care.can}</Button>}
     {care.put && <Button look="text" class="quiet" onClick={() => void run({ do: 'choose', turn: of.id, key: 'put' })}>{care.put}</Button>}
+    {care.close && <Button look="text" class="quiet" onClick={() => { if (care.note) shut.value = of.id; else go({ to: 'today' }, { replace: true }); }}>{care.close}</Button>}
   </div>
 );
+
+/** The page was closed. Their words can go on record, by this tap and by nothing else. */
+function KeepWords({ of, note }: { of: string; note: NonNullable<NonNullable<Turn['care']>['note']> }) {
+  const busy = useSignal(false), refused = useRefused();
+  const keep = async () => { if (busy.value) return; busy.value = true; try { const d = await run({ do: 'choose', turn: of, key: 'note' }); if (!d.ok) refused.say(d.line ?? COPY.notFinished); } catch { refused.say(COPY.notFinished); } finally { busy.value = false; } };
+  return <div class="gutter-card stack"><Pair><Button small disabled={busy.value} onClick={() => void keep()}>{note.yes}</Button><Button small onClick={() => go({ to: 'today' }, { replace: true })}>{note.no}</Button></Pair>{refused.line}</div>;
+}
 
 /** "What can you do?" A tap puts the sentence in the bar, to be changed and sent by the person. */
 const Could = ({ could }: { could: NonNullable<Turn['could']> }) => (
@@ -217,6 +225,8 @@ const NowInVidura = ({ t, title }: { t: Turn; title: string }) => (
 
 export function Answer({ t }: { t: Turn }) {
   const beside = t.shows?.view === 'ahead' && t.shows.in.turn !== t.id, care = t.state === 'care', rows = !t.shows && (!care || !!t.care?.filed) && t.became.length > 0 && !t.first, said = useSignal(false);
+  // Closed with its button: no number and no line of it is left, and what took its place has the focus.
+  const ask = care && shut.value === t.id ? t.care?.note : undefined, was = useRef(!!ask); useLayoutEffect(() => { if (was.current === !!ask) return; was.current = !!ask; document.querySelector<HTMLElement>('main [data-lead]')?.focus(); }, [!!ask]);
   // Said yes to, and on its way: the line that asked for the yes has had its answer.
   const going = said.value && t.unread === 'unasked';
   // While the yes is asked for, nothing stands under it: at the end of a small page the question would have left the screen above its two answers.
@@ -226,14 +236,14 @@ export function Answer({ t }: { t: Turn }) {
       <div class="turn">
         {t.doubt && !t.doubt.marks ? null : <Said>{t.doubt?.marks ? t.doubt.marks.map((m, i) => m.is ? <mark key={i}>{m.text}</mark> : m.text) : t.said}</Said>}
         {((t.state === 'reading' && !t.line) || going) && <Reading />}
-        {t.shows?.view === 'whatNow' ? <NowLine /> : t.line && !going && !(t.shows?.view === 'ahead' && t.shows.in.turn === t.id) && <Voice heading>{t.line}</Voice>}
+        {ask ? <Voice heading>{ask.ask}</Voice> : t.shows?.view === 'whatNow' ? <NowLine /> : t.line && !going && !(t.shows?.view === 'ahead' && t.shows.in.turn === t.id) && <Voice heading>{t.line}</Voice>}
         {t.state === 'kept' && !t.line && <p class="reading">{COPY.kept}</p>}
       </div>
       {asksLeave && <MayGo words={t.mayGo!} onYes={() => { said.value = true; }} />}
       {said.value && !going && !t.question && <Older />}
       {t.unread === 'held' && t.state === 'kept' && !t.noTask && t.alone?.task && <div class="gutter"><MakeTask turn={t.id} words={t.alone.task} /></div>}
       {t.unread === 'held' && status.value?.ready && !status.value.model && opens({ to: 'enter' }) && t.alone && !beside && <FootNote>{t.alone.invite} {!onlyGoogle && <To place={{ to: 'enter' }}>{t.alone.have}</To>}</FootNote>}
-      {t.care && <Care care={t.care} of={t} />}
+      {ask ? <KeepWords of={t.id} note={ask} /> : t.care && <Care care={t.care} of={t} />}
       {t.gives && <div class="gutter now-gives"><p class="second">{t.gives}</p><Undo key={t.change} change={t.change!} /></div>}
       {t.futures && t.state === 'choosing' && <Choosing t={t} futures={t.futures} />}
       {t.medicines ? <Medicines t={t} card={t.medicines} /> : t.question && (t.state === 'asking' || t.state === 'stopped') && <Asking t={t} question={t.question} />}
@@ -251,7 +261,7 @@ export function Answer({ t }: { t: Turn }) {
       {t.change && !t.first && (t.state === 'done' || t.state === 'asking' || t.care?.filed) && t.shows?.view !== 'planned' && t.shows?.view !== 'ahead' && <div class="gutter undo-row"><Undo key={t.change} change={t.change} /></div>}
       {t.fits && !beside && <div class="gutter see-fit"><Button small onClick={() => void decide({ do: 'choose', turn: t.id, key: 'fit' })}>{t.fits}</Button></div>}
       {t.state === 'done' && !care && !beside && <Length t={t} />}
-      {(t.state === 'done' || t.became.length > 0) && !care && t.shows?.view !== 'ahead' && <OfferCard key={t.id} turn={t.id} />}
+      {(t.state === 'done' || t.became.length > 0) && !care && !t.apart && t.shows?.view !== 'ahead' && <OfferCard key={t.id} turn={t.id} />}
       {t.testing && <StillTested line={t.testing} />}
       {(t.first?.foot ?? t.foot) && <FootNote>{t.first?.foot ?? t.foot}</FootNote>}
       {t.used && opens(t.used.go) && t.state !== 'choosing' && <div class="gutter"><To place={t.used.go} class="used">{COPY.used}</To></div>}

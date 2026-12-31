@@ -142,7 +142,7 @@ const drawn = async () => {
 };
 async function start(): Promise<number> { if (locked()) await unlock(); const ms = Number(sh(`am start -W -n ${SCREEN}`).match(/TotalTime: (\d+)/)?.[1] ?? 0); await connect(); return ms; }
 /** Meera's example day. Nothing of the person's is touched while it is open, and it leaves the agenda and the inbox to this script. */
-/** Where Google is the way in no address opens it, so the phone is told so itself (decision 236). */
+/** Where Google is the way in no address opens it, so the phone is told so itself (decision 237). */
 async function example(place = '') { await page(`localStorage.setItem('demo', 'yes'); location.href = '/?demo${place}'`); await wait(1500); await connect(); await drawn(); }
 const stop = () => { sh(`am force-stop ${APP}`); };
 
@@ -381,7 +381,7 @@ await check('Two people\'s tablets at one hour are two notices, and "Taken: Amma
   await until('hers is marked', 15, async () => await row(/BP tablet/) === 'done'); must(await row(/Metformin/) === 'open', 'mine is marked too'); must(lie().includes(m), 'mine left the screen when the app was opened'); for (const change of [mine, hers]) await told({ k: 'run', c: { do: 'undo', change } }); await until('nothing is left of them', 10, () => lie().length === 0); return undefined;
 });
 await noAi();
-await check('Somebody with records who is not signed in sees the one button, also after a tap on a reminder and with words shared; what was set rings, and the records are there afterwards (decision 236)', async () => {
+await check('Somebody with records who is not signed in sees the one button, also after a tap on a reminder and with words shared; what was set rings, and the records are there afterwards (decision 237)', async () => {
   await ownDay(); const t = await told<Turn>({ k: 'say', text: 'Close the window' }), made = await told<{ ok: boolean; id?: string }>({ k: 'run', c: { do: 'choose', turn: t.id, key: 'task' } }); must(made.ok, 'no task was made');
   const named = (x: unknown): string | undefined => { if (!x || typeof x !== 'object') return undefined; const { id, name } = x as { id?: string; name?: string }; return name === 'Close the window' && id ? id : Object.values(x).map(named).find(Boolean); };
   const id = named(await told({ k: 'once', view: 'tasks', input: {} })); must(id, 'the task is not on the page'); const { day, time } = await inMinutes(4); must((await told<{ ok: boolean }>({ k: 'run', c: { do: 'move', id, day, at: time } })).ok, 'it was not moved');

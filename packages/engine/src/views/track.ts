@@ -22,18 +22,31 @@ export interface Card { id: string; name: Text; value: Text; note?: Text; drawin
 
 /** What an hour of the week was. `takes`, `useful`, `sleep` and `exercise` were seen. `usual`: only their usual hours of work, and never counted as known. */
 export type WeekKind = 'takes' | 'useful' | 'sleep' | 'exercise' | 'told' | 'usual';
+/** On Time the hours of sleep have a place and no figure, so they are not read as unknown (docs/decisions/236). */
+export type HourKind = Exclude<WeekKind, 'sleep'> | 'asleep';
 /** Seven days as strips, each from 0 to 1 of its own hours. What is in no part of it nobody knows. */
-export interface WeekDays { line: Line; days: { day: string; name: Text; parts: { from: number; to: number; is: WeekKind }[]; said: Text }[]; kinds: { is: WeekKind | 'unknown'; label: Text; text: Text }[] }
+export interface DayStrip<K = WeekKind> { day: string; name: Text; parts: { from: number; to: number; is: K }[]; said: Text }
+export interface WeekDays { line: Line; days: DayStrip<HourKind>[]; kinds: { is: HourKind | 'unknown'; label: Text; /** Absent for the time asleep. */ text?: Text }[] }
 /** One question about hours nobody knows. `usual`: they are usually work, and a yes is enough. `start`: how a sentence about them could begin. */
 export interface Gap { day: string; from: string; to: string; usual: boolean; text: Text; start: Text }
 export type AppIs = 'takes' | 'useful' | 'none';
-/** The page of Time. */
+/** Today until now. `lived`: how much of the day is over, from 0 to 1. `now`: the word over the line; absent after midnight, when the whole day is over. What is in no part of it nobody knows. */
+export interface TimeToday { title: Text; until: Text; lived: number; now?: Text; said: Text; parts: { from: number; to: number; is: TodayKind }[]; rows: { is: TodayKind; name: Text; note?: Text; /** Absent for the time asleep. */ text?: Text }[] }
+export type TodayKind = 'asleep' | 'deep' | 'meetings' | 'other' | 'takes' | 'useful' | 'unknown';
+/** Six whole weeks. A row without `weeks` has too little to be drawn, and `note` says what there is. No rows at all: nothing has a whole week yet. */
+export interface TimeWeeks { title: Text; note: Text; rows: { id: 'deep' | 'takes'; name: Text; right?: Text; go?: Go; note?: Text; weeks: { date: Text; share: number; text?: Text; missing?: true; /** How many days were seen, where it was not each of them. */ days?: Text; said: Text }[] }[]; axis: Text[] }
+/** The page of Time: today, then the weeks, and two ways further down. */
 export interface TimePage {
+  line: Line; today: TimeToday; /** Why nothing of today's apps stands here, where the days before have them. */ later?: Text; weeks: TimeWeeks;
+  ways: { week: { name: Text; note: Text }; /** Once an app was seen. */ apps?: Text };
   /** The last two weeks of focus, once there was one. `try` goes back with `focus` and `try` or `notNow`. */ focus?: import('../focus-weeks.ts').FocusWeeks;
-  /** Which days all of it is about. */ span: Text;
-  line: Line; /** What the hours of work were made of, for whoever follows a part of them. */ work?: { title: Text; bars: Bar[] };
   /** Why nothing is seen of the phone. `ask`: a button leads to Android's own page. */
   phone?: { line: Text; ask?: true };
+}
+/** One tap below it: the seven days up to yesterday, by their hours. */
+export interface TimeWeek {
+  title: Text; /** Which days all of it is about. */ span: Text;
+  line: Line; /** What the hours of work were made of, for whoever follows a part of them. */ work?: { title: Text; bars: Bar[] };
   /** The apps with their words. `first`: they have not looked at our guesses yet. */
   pick?: { first?: true; note: Text; rows: { id: string; name: Text; time: Text; as: AppIs }[]; right: Text };
   took?: { title: Text; value: Text; days: { name: Text; share: number; text: Text; missing?: true }[]; apps: Bar[] };
@@ -41,7 +54,7 @@ export interface TimePage {
   week: WeekDays; gap?: Gap; calendar?: CalendarLine; /** They left it three times, and are not asked any more until they say so. */ quiet?: true;
 }
 /** A file of its own (answers/time-page.ts). */
-export interface TimeViews { time: { in: { /** This browser has the extension that counts websites (#189): is it connected? */ sites?: 'on' | 'ask' }; out: TimePage } }
+export interface TimeViews { time: { in: { /** This browser has the extension that counts websites (#189): is it connected? */ sites?: 'on' | 'ask' }; out: TimePage }; timeWeek: { in: Record<string, never>; out: TimeWeek } }
 /** What a phone knew before Vidura was there (#186). `ask`: whether it is to be brought in. `line`: from where and from when to when, with a way to take it out again. */
 export interface Past { of: 'health' | 'statement' | 'mail'; ask?: { title: Text; text: Text; /** Absent: there is nothing to do on this device. */ yes?: Text; no: Text; /** Where the yes leads, when nothing can be read here. */ go?: Go; /** A second way, where bank mail can be read and is not yet. */ mail?: Text }; line?: Text; out?: Text }
 export interface TrackViews {

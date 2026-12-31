@@ -18,7 +18,7 @@ Four rules for all of them:
 | **Sleep not known** | The band stays, because the day still has two ends. Text in `onSleep` | Band: "Sleep last night · no data". Only for whoever follows their sleep: a phone that may read it, or a night they once told. Everybody else has no band there, because nothing is missing (the owner, 31 December 2026) | Tapping the band puts "Slept 11 to 6" in the say bar |
 | **No goals** | Goals, Money, Body and Time always stand under the bar. Goals has the frame and one lane, "Add a goal". On Money and Body the lanes wait empty, and one that is tapped asks for its first figure or opens its page. There is no list to choose from (the owner, 31 December 2026) | *No goal yet. Each one gets a column here: how far it is, and its way to the day.* | One tap, one question. Nothing is kept until it is answered. No example that could be taken for a record |
 | **A line with one reading, or none** | One: a dot on its day. None: the frame, "nothing yet" where the figure will stand, and the target if there is one | "Nothing on it yet. The first figure you tell me is its first point." | A tap on an empty lane asks for its first figure |
-| **No tasks** | Work and Personal with 0 beside each. By tags, once the owner has seen it: All and Work | *Nothing waiting here.* | |
+| **No tasks** | All and Work, with 0 beside each | *Nothing waiting here.* | |
 | **No notes** | The say bar's hint only: "Write or say a note" | Nothing | |
 | **Bell, empty** | Title "Waiting on you" | "Nothing needs you today." | |
 | **Search finds nothing** | The question as said | *I found nothing about Goa in what you said, your notes or what I know.* | "Try another word", which returns to the say bar |

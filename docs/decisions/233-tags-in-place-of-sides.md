@@ -46,4 +46,12 @@ Somebody with two jobs, whose hours are not the same. Then the hours of work say
 
 ## The page of tasks
 
-By tags it is a changed screen, so it waits for the owner's look at the drawing: `apps/web/src/tags-on.ts` is off. Until then the page shows Work, and beside it everything else.
+**The owner saw the drawing on 31 December 2026 and said: "Yes switch on".** The page by tags is the only one. The page with Work and Personal is gone, and so are the switch and the word Personal.
+
+- **It opens on All.** Then Work, also with nothing in it, then every other tag in use, the most used first, then Shared. No tag is left out, because a tag that has no place in the row could not be found.
+- **Each row carries its tags,** between the name and the day. Two are left out, because the page says them already: the one it is open on, and the goal that the row stands under. A phone has room for one and says how many more there are; a laptop shows all. Work comes first, because it decides about the hours.
+- **When the last task under a tag is ticked, the page stays on that tag,** with nothing in it. An address of a tag that is gone shows All.
+
+**Where it is not as drawn:** a row is 44 high and not 37, or a finger would miss it, and a long name goes on in a second line and is not cut. The laptop was not drawn: there the tags wrap, and stand beside the day under the name.
+
+Held by: `packages/engine/test/tags.test.ts` "each row carries its tags", "every tag in use has its list", "the last task under a tag is ticked"; `apps/web/e2e/takes.spec.ts` "opens on everything, a tag gets its own list", "is changed for another word", "a long tag and many tags fit", "planned into the hours of work"

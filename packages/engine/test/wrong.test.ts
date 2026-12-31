@@ -4,7 +4,7 @@ import { after, test } from 'node:test';
 import type { Rec, Thing } from '@vidura/core';
 import { Offline, type Seeds } from '@vidura/sync';
 import { MemoryServer } from '@vidura/sync/memory';
-import { type Mark, MOST } from '../src/diary.ts';
+import { diaryOf, fits, type Mark, MOST } from '../src/diary.ts';
 import { createEngine, type Host, type Options } from '../src/host.ts';
 import type { Agenda, Fact, MailBody } from '../src/phone.ts';
 import { kept } from '../src/saved.ts';
@@ -88,6 +88,10 @@ test('nothing of a person’s words, names, sums or senders is in it, whatever i
   const all = JSON.stringify(kept(x.sql, 'diary')); assert.ok(all.length > 60, all); assert.doesNotMatch(all, words);
   // The ids that a page hands over have to be records of this person, or a word could pass for one.
   x.again(); x.noted.length = 0; x.noted.push({ at: x.w.now / MIN, is: 'rang', id: 'Asha' }, { at: x.w.now / MIN, is: 'rang', id: 'k3v9q0', why: 'Zephyr' } as Mark); assert.doesNotMatch(text(await x.ask('reminder', 'k3v9q0-at')), /It rang/);
+  const at = Math.floor(x.w.now / MIN), known = (id: string) => id === 'k3v9q0'; assert.deepEqual(fits([{ at, is: 'rang', id: 'Asha' }, { at, is: 'rang', id: 'k3v9q0', text: 'Asha' }, { at, is: 'rang', id: 'k3v9q0' }, 'Asha', null], known), [{ at, is: 'rang', id: 'k3v9q0' }]); assert.deepEqual(fits('Asha', known), []);
+  const d = diaryOf({ read: () => undefined, write: () => {}, clock: () => at, known }), entry = (about: string) => ({ id: `${about}/${D}T13:00`, at: x.w.now, about }); d.given([entry('Asha'), entry('k3v9q0')]); assert.deepEqual(d.all().map((m) => m.id), ['k3v9q0']); d.clear();
+  // Nor does what somebody else wrote into its place stay there.
+  x.sql.run('INSERT INTO kept VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v', ['diary', JSON.stringify([{ at, is: 'rang', id: 'k3v9q0', text: 'Asha' }])]); x.again(); await x.opens(); x.e.stop(); const left = JSON.stringify(kept(x.sql, 'diary')); assert.match(left, /"may"/); assert.doesNotMatch(left, words);
 });
 test('nothing about it is in any request: neither to the AI, with a sentence that asks for it, nor to the server', async () => {
   const m = mind(), x = phone({ relay: m.relay }); x.put(...call()); await x.e.run({ do: 'connect', source: 'model', on: true }); await x.opens(); x.to(`${D}T12:30`);

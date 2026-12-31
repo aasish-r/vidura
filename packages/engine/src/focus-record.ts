@@ -3,12 +3,10 @@ import { addDays, type Clock, type Day, deepOf, type Effect, endFocus, FOCUS_MOS
 import type { Command, Done } from './api.ts';
 import { upper } from './format.ts';
 import { aroundWhen, F, focusName, focusOffer, LEFT, MORE, NO_NAME } from './focus-now.ts';
-import { triedRecs } from './focus-weeks.ts';
+import { deepLine, triedRecs } from './focus-weeks.ts';
 import type { Ctx } from './views/types.ts';
 
 const at = (c: Ctx, w: Wall): number => instant(w, c.w.zone), openNow = (c: Ctx): Running[] => openFocus(c.s, c.w.now, c.w.zone);
-/** The line that somebody tracks for it, whatever they wrote large. Nobody is given one. */
-const deepLine = (c: Ctx): Thing | undefined => [...c.s.things('line')].find((t) => t.line?.unit === 'min' && !t.with && !t.sealed && t.state !== 'dropped' && ['deep work', 'focus'].includes(t.name.trim().toLowerCase()));
 /** What it was for: the project or goal itself, or the one its task belongs to. */
 function planOf(c: Ctx, id: Id | undefined): Thing | undefined { for (let t = c.s.find(id), n = 0; t && n < 8; t = c.s.find(t.parent), n++) if (t.role === 'goal' || t.role === 'project') return t; return undefined; }
 export function effectsOf(c: Ctx, h: Happening, minutes: number): Effect[] {

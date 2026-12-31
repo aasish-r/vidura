@@ -9,7 +9,9 @@ import { decode, encode } from '@vidura/sync/cbor';
 import { type Call, type In, type Out, type Pass, TIMES, isNo } from '@vidura/sync/protocol';
 import { httpTransport } from '../packages/sync/src/http.ts';
 import { AS_A_BROWSER } from './online.ts';
+import { aBrowser } from './a-browser.ts';
 import { forged } from './forged.ts';
+import { lockPush } from '../packages/sync/src/push-lock.ts';
 import { createEngine, type Joins } from '../packages/engine/src/host.ts';
 import { nodeSql } from '../packages/engine/test/node-sql.ts';
 
@@ -86,6 +88,14 @@ for (const code of codes) {
     assert.deepEqual((await call('remind', { set: [], drop: [1] }, me)).waits, [], 'a reminder that was dropped still waits');
     await call('endpoint', { url: null }, me); assert.equal((await net.call('remind', { set: [hour], drop: [] }, me) as { no?: string }).no, 'unknown', 'a browser that was switched off is still known');
     say('reminders: the place of a browser is taken, an hour waits for it, is dropped, and the place is given up');
+    // Until 28 December 2026 nobody had seen one leave the server, and the owner's first one did not come. So one really goes: to a place at Mozilla's service that this check has made, and takes what the server's own key has signed.
+    if (host !== 'localhost' && new URL(base).hostname !== 'localhost') {
+      const there = await aBrowser((await call('pushKey', {})).key), words = 'made up for a check', now = () => Math.floor(Date.now() / 1000 / TIMES.reminderStep) * TIMES.reminderStep; let from = Date.now();
+      try {
+        await call('endpoint', { url: there.url }, me); await call('remind', { set: [{ id: 2, at: now(), body: await lockPush(words, there) }], drop: [] }, me); assert.equal(await there.next(60_000), words, 'something else rang'); say(`reminders: one that is due left the server and rang ${((Date.now() - from) / 1000).toFixed(1)} s later`);
+        const at = now() + TIMES.reminderStep; if (TIMES.reminderStep <= 60) { await call('remind', { set: [{ id: 3, at, body: await lockPush(words, there) }], drop: [] }, me); assert.equal(await there.next(90_000), words); from = at * 1000; say(`reminders: one for the next minute rang ${((Date.now() - from) / 1000).toFixed(1)} s after it began`); }
+      } finally { there.close(); await call('endpoint', { url: null }, me); }
+    }
 
     for (let i = 0; i < 40 && !heard.length; i++) await new Promise((r) => setTimeout(r, 100));
     assert.ok(heard.length > 0, 'the socket said nothing'); stop();

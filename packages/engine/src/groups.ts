@@ -16,9 +16,10 @@ import type { Ctx, Impl } from './views/types.ts';
 /** What the engine hands to the views about groups. Absent: the switch is off. */
 export interface GroupsHere { all(): Shelf[]; /** Some stand in this person's records and are not open yet. */ coming(): boolean; /** Whose words an answer is made of. */ from(refs: { on: string; id: string }[]): GroupFrom[] }
 
-const nameOf = (p: ShelfPerson | null | undefined): string => (p?.me ? G.you : p?.name || G.someone), letter = (s: string): string => ([...s.normalize('NFC')].find((x) => /[\p{L}\p{N}]/u.test(x)) ?? '·').toUpperCase();
+const calledOf = (p: ShelfPerson | null | undefined): string => p?.name || (p?.says ? G.says(p.says) : G.someone);
+const nameOf = (p: ShelfPerson | null | undefined): string => (p?.me ? G.you : calledOf(p)), letter = (s: string): string => ([...s.normalize('NFC')].find((x) => /[\p{L}\p{N}]/u.test(x)) ?? '·').toUpperCase();
 const others = (g: Shelf): ShelfPerson[] => g.people.filter((p) => !p.me);
-const face = (g: Shelf): GroupFace => ({ id: g.id, name: g.name, ...(g.called ? { called: g.called } : {}), people: g.people.map((p): GroupPerson => ({ id: p.id, name: p.name || G.someone, letter: letter(p.name || G.someone), ...(p.own ? { own: p.own } : {}), ...(p.me ? { me: true as const } : {}) })), who: others(g).map(nameOf).join(', ') || G.alone, ...(g.over ? { over: g.over === 'left' ? G.left : G.out } : {}) });
+const face = (g: Shelf): GroupFace => ({ id: g.id, name: g.name, ...(g.called ? { called: g.called } : {}), people: g.people.map((p): GroupPerson => ({ id: p.id, name: calledOf(p), letter: letter(p.name || G.someone), ...(p.own ? { own: p.own } : {}), ...(p.me ? { me: true as const } : {}) })), who: others(g).map(nameOf).join(', ') || G.alone, ...(g.over ? { over: g.over === 'left' ? G.left : G.out } : {}) });
 /** Written within the last minutes, by this phone's clock. An hour that has not come is only its day. */
 const when = (c: Ctx, made: string): string => { const day = made.slice(0, 10); if (!day) return ''; const at = (w: string) => Date.parse(`${w}:00Z`), ago = (at(c.now) - at(made)) / 60_000; return ago >= 0 && ago < 5 ? 'just now' : spoken(c.f, day, c.today); };
 function row(c: Ctx, g: Shelf, t: ShelfItem): GroupRow {
@@ -91,7 +92,7 @@ export function stepsOf(o: { shelves(): Promise<Shelves | undefined>; ctx(): Ctx
             const mine = now; if (!mine?.yes) return { ok: false, line: G.met }; const { yes } = mine; delete mine.yes; delete mine.no;      // a second tap lets nobody else in
             try { const id = await yes() ?? mine.id!; if (now === mine) now = undefined; return { ok: true, id, line: mine.id ? G.in(called(id)) : G.joined(called(id)) }; } catch (e) { if (now === mine) now = undefined; else return { ok: false, line: G.stopped }; return { ok: false, line: e instanceof SaidNo ? G.saidNo : G.met }; }
           }
-          case 'takeOut': { const p = all.all().find((g) => g.id === s.id)?.people.find((x) => x.id === s.who); await all.takeOut(s.id, s.who); return { ok: true, line: G.wentOut(nameOf(p), called(s.id)) }; }
+          case 'takeOut': { const p = all.all().find((g) => g.id === s.id)?.people.find((x) => x.id === s.who); await all.takeOut(s.id, s.who); const left = all.all().find((g) => g.id === s.id)?.people.some((x) => x.unsure); return { ok: true, line: `${G.wentOut(nameOf(p), called(s.id))}${left ? ` ${G.unsaid}` : ''}` }; }
           case 'leave': { const name = called(s.id); if (now?.id === s.id) await end(); await all.leave(s.id); return { ok: true, line: G.leftNow(name) }; }
         }
       } catch (e) { return why(e, o.mistake); }

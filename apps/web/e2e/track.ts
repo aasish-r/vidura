@@ -5,17 +5,18 @@ import type { Shot } from './screens.ts';
 
 type Records = Parameters<Host['store']['commit']>[1];
 /** What a view says for a life that the demo does not have. The engine's own answer, made here, stands in for the one of the page's worker. */
-export const shows = (view: 'track' | 'time' | 'goal', input: { page: 'body' | 'money' } | { id: string } | Record<string, never>, records: Records, at = '2026-12-17T11:12:00Z', on: 'web' | 'phone' = view === 'time' ? 'phone' : 'web') => async (page: Page) => {
+export const shows = (view: 'track' | 'time' | 'timeWeek' | 'goal', input: { page: 'body' | 'money' } | { id: string } | Record<string, never>, records: Records, at = '2026-12-17T11:12:00Z', on: 'web' | 'phone' = view === 'time' || view === 'timeWeek' ? 'phone' : 'web', facts: Parameters<Host['take']>[0] = []) => async (page: Page) => {
   const e = createEngine({ clock: () => Date.parse(at), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: on }) });
   e.change(() => e.store.commit(e.ctx().w.me, records));
+  if (facts.length) await e.take(facts, async () => null);
   await stands(page, view, await e.once(view, input as never));
 };
 export const stands = (page: Page, view: string, out: unknown) => page.addInitScript(({ view, out }) => {
   globalThis.Worker = class extends Worker {
-    private asked = new Set<number>();
-    override postMessage(m: { k: string; n: number; view?: string }) { if (m.k === 'watch' && m.view === view) this.asked.add(m.n); super.postMessage(m); }
+    #asked = new Set<number>();   // its own, also where two views are stood in for
+    override postMessage(m: { k: string; n: number; view?: string }) { if (m.k === 'watch' && m.view === view) this.#asked.add(m.n); super.postMessage(m); }
     override addEventListener(kind: string, f: EventListenerOrEventListenerObject) {
-      super.addEventListener(kind, kind !== 'message' ? f : (e) => { const m = (e as MessageEvent).data; (f as (e: unknown) => void)(m.k === 'draw' && this.asked.has(m.n) ? { data: { ...m, out } } : e); });
+      super.addEventListener(kind, kind !== 'message' ? f : (e) => { const m = (e as MessageEvent).data; (f as (e: unknown) => void)(m.k === 'draw' && this.#asked.has(m.n) ? { data: { ...m, out } } : e); });
     }
   } as typeof Worker;
 }, { view, out });
@@ -35,6 +36,7 @@ export const TRACK: Shot[] = [
   { name: 'Lines', at: '#/track' },
   { name: 'Money', at: '#/track/money' },
   { name: 'Time', at: '#/track/time' },
+  { name: 'TimeWeek', at: '#/track/time/week' },
   { name: 'Body', at: '#/track/body' },
   { name: 'BodyIssues', own: true, at: '#/track/body', before: shows('track', { page: 'body' }, ISSUES) },
   { name: 'Goal', at: '#/goal/goa' },

@@ -1,5 +1,6 @@
 // One person with one Google account (#171): she begins in a browser, and the phone's own app opens the same records, with one button and nothing typed. The server is ours in every line. Google and the phone are invented,
 // and both reach the same hidden folder, which only the real Google can promise (decision 208).
+import { mayGo } from './may-go.ts';
 import type { BrowserContext, Page } from '@playwright/test';
 import { AT_WAY } from '../../../front/policy.ts';
 import { expect, test } from '../errors.ts';
@@ -9,7 +10,9 @@ const BASE = Number(process.env.WORLD ?? 4170), WEB = `http://localhost:${BASE +
 const world = async <T>(name: string, more = ''): Promise<T> => (await fetch(`http://localhost:${BASE + 10}/${name}/${encodeURIComponent(more)}`)).json() as Promise<T>;
 const go = (page: Page) => page.getByRole('button', { name: 'Continue with Google', exact: true }), bar = (page: Page) => page.getByRole('textbox', { name: 'Tell Vidura, or ask' });
 /** Only the AI reads what is said (#192), so whoever is asked for a yes gives it. */
-const say = async (page: Page, words: string) => { await bar(page).fill(words); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice, .gutter-card .voice').first()).toBeVisible(SLOW); const yes = page.locator('.may-go').getByRole('button', { name: 'Yes, you may' }); await page.waitForTimeout(300); if (await yes.isVisible()) { await yes.click(); await expect(yes).toBeHidden(SLOW); } };
+const say = async (page: Page, words: string) => { await bar(page).fill(words); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice, .gutter-card .voice').first()).toBeVisible(SLOW); await mayGo(page, SLOW); };
+/** She is in, and the page has loaded itself afresh. The bar stands there a moment before that, and what is typed then goes with the page. */
+const isIn = async (page: Page) => { await expect(page.locator('main').getByText(/^(?:You are in\.|Back\. Everything is here)/).first()).toBeVisible(SLOW); await expect(bar(page)).toBeVisible(SLOW); };
 const meta = (html: string, at: string) => html.replace('<meta name="google-way" content="" />', `<meta name="google-way" content="${CLIENT}" data-at="${at}" />`);
 type Files = Map<string, string>;
 
@@ -43,17 +46,17 @@ async function phoneApp(page: Page, files: Files) {
 
 test('she begins in a browser, and the app on her phone opens the same records with the same button', async ({ context, page }) => {
   const files: Files = new Map(); await googleOnTheWeb(context, files);
-  await page.goto(`${WEB}/i#${await world<string>('invite')}`); await go(page).click(); await expect(bar(page)).toBeVisible(SLOW); expect([...files.keys()], 'one key in the folder').toHaveLength(1);
+  await page.goto(`${WEB}/i#${await world<string>('invite')}`); await go(page).click(); await isIn(page); expect([...files.keys()], 'one key in the folder').toHaveLength(1);
   await say(page, 'Remind me to water the plants'); await page.evaluate(() => { location.hash = '#/devices'; }); await expect(page.locator('.title p')).toHaveText(/^Last locked copy: /, SLOW);
-  const app = await context.newPage(); await phoneApp(app, files); await app.goto(APP); await go(app).click(); await expect(bar(app)).toBeVisible(SLOW); expect(new URL(app.url()).origin).toBe(APP);
+  const app = await context.newPage(); await phoneApp(app, files); await app.goto(APP); await go(app).click(); await isIn(app); expect(new URL(app.url()).origin).toBe(APP);
   await app.evaluate(() => { location.hash = '#/tasks'; }); await expect(app.getByText('Water the plants', { exact: true }).first()).toBeVisible(SLOW); expect([...files.keys()], 'and it is still the one key').toEqual(['web0']);
   // No part of the key went to our server.
   const key = (JSON.parse([...files.values()][0]) as { key: string }).key; expect(await world('holds', key)).toEqual([]); await app.unrouteAll({ behavior: 'ignoreErrors' });
 });
 test('she begins in the app with an invite, and a browser opens the same records; what is said there comes to the phone', async ({ context, page }) => {
-  const files: Files = new Map(), app = await context.newPage(); await phoneApp(app, files); await app.goto(`${APP}/i#${await world<string>('invite')}`); await go(app).click(); await expect(bar(app)).toBeVisible(SLOW); expect([...files.keys()]).toEqual(['app0']);
+  const files: Files = new Map(), app = await context.newPage(); await phoneApp(app, files); await app.goto(`${APP}/i#${await world<string>('invite')}`); await go(app).click(); await isIn(app); expect([...files.keys()]).toEqual(['app0']);
   await say(app, 'Remind me to water the plants'); await app.evaluate(() => { location.hash = '#/devices'; }); await expect(app.locator('.title p')).toHaveText(/^Last locked copy: /, SLOW);
-  await googleOnTheWeb(context, files); await page.goto(WEB); await go(page).click(); await expect(bar(page)).toBeVisible(SLOW); await page.evaluate(() => { location.hash = '#/tasks'; }); await expect(page.getByText('Water the plants', { exact: true }).first()).toBeVisible(SLOW);
+  await googleOnTheWeb(context, files); await page.goto(WEB); await go(page).click(); await isIn(page); await page.evaluate(() => { location.hash = '#/tasks'; }); await expect(page.getByText('Water the plants', { exact: true }).first()).toBeVisible(SLOW);
   await page.evaluate(() => { location.hash = '#/'; }); await say(page, 'Remind me to oil the gate'); await page.evaluate(() => { location.hash = '#/devices'; }); await expect(page.locator('.title p')).toHaveText(/^Last locked copy: /, SLOW);
   await app.reload(); await app.evaluate(() => { location.hash = '#/tasks'; }); await expect(app.getByText('Oil the gate', { exact: true }).first()).toBeVisible(SLOW); expect([...files.keys()]).toEqual(['app0']); await app.unrouteAll({ behavior: 'ignoreErrors' });
 });

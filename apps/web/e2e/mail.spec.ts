@@ -2,6 +2,7 @@
 import type { BrowserContext, Page } from '@playwright/test';
 import { mail, ME, playGmail } from '@vidura/money/fixtures';
 import { AT_MAIL, HEADERS } from '../../front/policy.ts';
+import { atEleven } from './clock.ts';
 import { expect, test as base, usualWindow } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 import { SITE } from './port.ts';
@@ -37,6 +38,7 @@ const fits = async (page: Page) => expect(await page.evaluate(() => document.doc
 const held = (page: Page) => page.evaluate(async () => JSON.stringify([{ ...localStorage }, { ...sessionStorage }, location.href, history.state]));
 
 test('before Google\'s page opens it is said what comes, no is as easy as yes, and then mail is read, said and taken back', async ({ page, context }, info) => {
+  await atEleven(page);
   const { g, went } = await google(context, [spent('612.40', 'SAMPLE BISTRO'), spent('90.00', 'TEA SAMPLE')]); await open(page); await row(page).getByRole('button', { name: 'Connect' }).click();
   const said = page.locator('.mail-asks'), yes = said.getByRole('button', { name: 'Go on to Google' }), no = said.getByRole('button', { name: 'Not now' }); await expect(said).toContainText('has not checked this app'); await expect(said).toContainText('I may see all your mail'); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}-mail-asks.png`, fullPage: true });
   const wide = page.viewportSize()!; await page.setViewportSize({ width: 320, height: 640 }); await fits(page); await no.scrollIntoViewIfNeeded(); await expect(no).toBeInViewport({ ratio: 1 }); await expect(yes).toBeInViewport({ ratio: 0.9 }); await page.screenshot({ path: `pictures/${info.project.name}-mail-asks-320.png`, fullPage: true }); await page.setViewportSize(wide);

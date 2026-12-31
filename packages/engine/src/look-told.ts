@@ -53,7 +53,9 @@ export function beside(c: Ctx, own: Id, page: Id, of: Id, r: Reply, write: (id: 
   const missed = (r.state === 'kept' || r.state === 'asking') && !r.change && !r.medicine && !r.asksDose && r.sealedKind === undefined && !/[?？]\s*$/u.test(text) && !CHAT.test(text.trim()) && !ASIDE.test(text.trim()), work = !!r.change && !!c.s.history.get(r.change)?.ops.some((o) => holdsOf(c).some((t) => t.id === o.id));
   // "It takes 10 hours", about one that was told here: the picture has changed by it as well.
   const l = lookOn(c, page), long = r.state === 'done' && !!r.change && !!r.deeds?.length && r.deeds.every((d) => d.do === 'correct') && !!l && toldTasks(c, l).some((t) => c.s.history.get(r.change!)?.ops.some((o) => o.id === t.id && o.f === 'minutes'));
-  const told = r.state === 'done' && !!r.change && (long || work || (!!r.deeds?.length && r.deeds.every((d) => (d.do === 'task' || d.do === 'event') && !d.id && (d.when.at || d.when.day || d.when.untilDay || d.work)))); if (!missed && !told) return undefined;
+  // "No work on Tuesday": a day of their hours of work was taken out, and the picture has changed by it.
+  const off = r.deeds?.length && r.deeds.every((d) => d.do === 'drop' && holdsOf(c).some((t) => t.id === d.id));
+  const told = r.state === 'done' && !!r.change && (long || work || !!off || (!!r.deeds?.length && r.deeds.every((d) => (d.do === 'task' || d.do === 'event') && !d.id && (d.when.at || d.when.day || d.when.untilDay || d.work)))); if (!missed && !told) return undefined;
   const o = replyAt(c, of)?.r; if (o?.look) write(of, { ...o, look: withTold(o.look, own) }); return r.state === 'asking' ? undefined : long ? { ...shown, line: saysIn(c.today)('seen') } : shown;
 }
 

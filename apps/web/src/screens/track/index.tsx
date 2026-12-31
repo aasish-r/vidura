@@ -13,10 +13,9 @@ import { Past } from '../../parts/past.tsx';
 import { aboutDose, DayRow, ListRow, MarkSaid, Rows, TaskRow, useMarks } from '../../parts/rows.tsx';
 import { Button, Field, Forget, Pair, StillTested, Title, Undo, useRefused, useSaid, Voice } from '../../parts/words.tsx';
 import { FileChip } from '../../parts/file.tsx';
-import { AskLater } from './begin.tsx';
+import { AppsLater, AskLater, TimeLater, WeekLater } from './begin.tsx';
 import { send } from '../../say/say.ts';
 import { handOver, offer } from '../../say/say-bar.tsx';
-import { AppsScreen, TimeScreen } from './time.tsx';
 
 type Track = Out<'track'>;
 type CardOf = Track['groups'][number]['cards'][number];
@@ -80,9 +79,9 @@ function Body({ v }: { v: Track }) {
   );
 }
 
-const Time = ({ v }: { v: Track }) => (
+const Time = ({ v, without = [] }: { v: Track; without?: string[] }) => (
   <div class="cards">
-    {v.groups.filter((g) => !g.name).flatMap((g) => g.cards).map((k) => (
+    {v.groups.filter((g) => !g.name).flatMap((g) => g.cards).filter((k) => !without.includes(k.id)).map((k) => (
       <To key={k.id} place={k.go} class="card spark-card">
         <span><strong>{k.name}</strong><span class="second">{[k.value, k.note].filter(Boolean).join('. ')}</span></span>
         {k.drawing && <LineSpark drawing={k.drawing} name={k.drawing.said ?? k.name} />}
@@ -94,9 +93,10 @@ const Time = ({ v }: { v: Track }) => (
 const PARTS = { goals: Goals, money: Money, body: Body, time: Time };
 export function TrackScreen({ at }: { at: Extract<Go, { to: 'track' }> }) {
   const v = useView('track', at.page ? { page: at.page } : {}), page: PageName = v?.page ?? at.page ?? 'goals', Part = PARTS[page], kept = v?.groups.filter((g) => g.name && page !== 'goals' || g.cards.some((k) => k.id.startsWith('card:'))) ?? [];
-  if (at.add === 'apps') return <AppsScreen />;
+  if (at.add === 'apps') return <AppsLater />;
+  if (at.add === 'week') return <WeekLater />;
   if (at.add) return <AskLater at={at} asks={v?.asks} />;
-  if (v && page === 'time') return <TimeScreen v={v}><Time v={v} /></TimeScreen>;
+  if (v && page === 'time') return <TimeLater v={v} lines={(without) => <Time v={v} without={without} />} />;
   const none = page === 'goals' && !!v && !v.groups.length;
   return (
     <Page ready={!!v}>

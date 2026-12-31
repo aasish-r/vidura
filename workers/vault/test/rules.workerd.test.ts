@@ -153,8 +153,10 @@ describe('reminders', () => {
     vi.setSystemTime(at * 1000); await ring(l);
     expect(await waiting(l)).toBe(1);
     vi.stubGlobal('setTimeout', (go: () => void) => { queueMicrotask(go); return 0; });
-    const f = pushService(410); await ring(l);
-    expect([f.mock.calls.length, await waiting(l)]).toEqual([5, 0]);
+    // Not before ten minutes: a place may be so new that its maker does not know it.
+    let f = pushService(410); await ring(l); expect([f.mock.calls.length, await waiting(l)]).toEqual([5, 1]);
+    vi.setSystemTime((at + 599) * 1000); f = pushService(410); await ring(l); expect([f.mock.calls.length, await waiting(l)]).toEqual([1, 1]);
+    vi.setSystemTime((at + 600) * 1000); await ring(l); expect(await waiting(l)).toBe(0);
     expect(await call('remind', { set: [{ id: 8, at, body }], drop: [] }, l.phone.token)).toEqual({ no: 'unknown' });
   });
   // Seen with Google's own service on 28 December 2026: a place that was made a second ago is "unsubscribed or expired", and a moment later it takes everything.
@@ -163,6 +165,12 @@ describe('reminders', () => {
     vi.setSystemTime(at * 1000); await ring(l);
     expect([f.mock.calls.length, await waiting(l)]).toEqual([3, 0]);
     expect(await call('remind', { set: [{ id: 8, at: at + 300, body }], drop: [] }, l.phone.token)).toEqual({ waits: [8] });
+  });
+  test('ring at the hour they were left for, and what cannot be sent holds up no other: neither one of the same minute nor the next one', async () => {
+    const l = await ready(), t = l.phone.token, f = vi.fn(async (_u: string, o: RequestInit) => new Response(null, { status: new Uint8Array(o.body as ArrayBuffer)[0] === 9 ? 503 : 201 })); vi.stubGlobal('fetch', f);
+    await call('remind', { set: [{ id: 1, at, body: new Uint8Array([9]) }, { id: 2, at: at + 300, body }], drop: [] }, t); vi.setSystemTime((at + 260) * 1000); await ring(l);
+    expect([f.mock.calls.length, await waiting(l), await inside(t, (_, s) => s.storage.getAlarm())]).toEqual([2, 2, (at + 300) * 1000]);
+    vi.setSystemTime((at + 300) * 1000); await ring(l); expect([f.mock.calls.length, await waiting(l), await inside(t, (_, s) => s.storage.getAlarm())]).toEqual([4, 1, (at + 360) * 1000]);
   });
   test('that are dropped while a place is asked again do not ring', async () => {
     const l = await ready(), f = pushService(410); vi.stubGlobal('setTimeout', (go: () => void) => { void inside(l.phone.token, (_, s) => { s.storage.sql.exec('DELETE FROM remind'); }).then(go); return 0; });

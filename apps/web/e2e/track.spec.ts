@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { demoEngine } from '@vidura/engine/demo';
 import { test as base, expect, leaveApp, type Locator, type Page } from './errors.ts';
+import { playedClock } from './clock.ts';
 import { medicinesOpen } from './opens.ts';
 import { accountPdf, month } from '@vidura/money/fixtures';
 import type { Look } from './playwright.config.ts';
@@ -207,7 +208,7 @@ test('from the first day every page of Track has its frame, and nothing in it ca
   await expect(words).toHaveText(['Goals', 'Money', 'Body', 'Time']); await expect(page.getByRole('heading', { name: /^No goal yet\./ })).toBeVisible(); await expect(page.locator('.lane')).toHaveCount(0); await expect(page.getByRole('main').getByRole('link', { name: 'Add a goal' })).toHaveCount(1);
   await expect(main).not.toContainText(/weight|sleep|spending/i);          // Goals holds goals, and nothing that is only watched (the owner, 27 December)
   for (const [name, lanes] of [['Money', ['Spending', 'Put away']], ['Body', ['Weight', 'Sleep', 'Steps']]] as const) { await words.filter({ hasText: name }).click(); await expect(page.locator('.lane figcaption strong')).toHaveText([...lanes]); await expect(page.locator('.lane figcaption a > span:not(.hidden)')).toHaveText(lanes.map(() => 'nothing yet')); await expect(page.locator('.lane .dot')).toHaveCount(0); await expect(page.locator('.lane-scale')).toContainText('Now'); expect(await main.innerText()).not.toMatch(/[₹$€]\s?0|\b0\b/); }
-  await words.filter({ hasText: 'Time' }).click(); await expect(main).toContainText('Not known'); await expect(page.locator('.seven-strip b')).toHaveCount(0); expect(await main.innerText()).not.toMatch(/Deep work|Screen time/);
+  await words.filter({ hasText: 'Time' }).click(); await expect(main).toContainText('Not known'); await expect(page.locator('.today-strip b')).toHaveCount(0); expect(await main.innerText()).not.toMatch(/Deep work|Screen time|\b[Ss]leep/);
 });
 test('"Add a goal" asks for a goal, with its sum and its day, and then its lane has a way to go', async ({ page, look }) => {
   small(look); await page.goto('/'); await page.getByRole('button', { name: 'Madam' }).click(); await page.goto('/#/track'); await page.getByRole('link', { name: 'Add a goal' }).click(); await expect(page.getByRole('heading', { name: 'What do you want to reach?' })).toBeVisible(); await expect(page.locator('.begin-one')).toHaveText(['Savings', 'Something else']);
@@ -217,7 +218,7 @@ test('"Add a goal" asks for a goal, with its sum and its day, and then its lane 
 });
 test('one tap, one question, and the answer is a dot on Now: nothing is kept before it', async ({ page, look }) => {
   // "Track something", with its list of seven, went on 31 December. That a tap there begins headaches or exercise is no longer tested here: both are said in the bar.
-  small(look); await page.goto('/'); await page.getByRole('button', { name: 'Madam' }).click(); for (const x of ['money', 'time', 'body']) { await page.goto(`/#/track/${x}`); await expect(page.locator('.lane, .seven-days li').first()).toBeVisible(); await expect(page.getByText('Track something')).toHaveCount(0); } await page.locator('.lane', { hasText: 'Weight' }).getByRole('link').click(); await expect(page.getByRole('heading', { name: 'What do you weigh today?' })).toBeVisible();
+  small(look); await page.goto('/'); await page.getByRole('button', { name: 'Madam' }).click(); for (const x of ['money', 'time', 'body']) { await page.goto(`/#/track/${x}`); await expect(page.locator('.lane, .today-card').first()).toBeVisible(); await expect(page.getByText('Track something')).toHaveCount(0); } await page.locator('.lane', { hasText: 'Weight' }).getByRole('link').click(); await expect(page.getByRole('heading', { name: 'What do you weigh today?' })).toBeVisible();
   const field = page.getByRole('textbox', { name: /^Weight, (?:kg|lb)$/ }); await expect(field).toBeFocused(); await page.getByRole('button', { name: 'I do not know it now' }).click(); await expect(page).toHaveURL(/#\/track\/body$/); await expect(page.locator('.lane .dot')).toHaveCount(0);
   await page.locator('.lane', { hasText: 'Weight' }).getByRole('link').click(); await page.getByRole('button', { name: 'Keep' }).click(); await expect(page.getByText(/^I need a figure here/)).toBeVisible(); await expect(field).toBeFocused(); await field.fill('72,5'); await page.keyboard.press('Enter');
   await expect(page.getByText(/I will draw your weight from today on/).first()).toBeVisible(); await page.goto('/#/track/body'); const lane = page.locator('.lane', { hasText: 'Weight' }); await expect(lane).toContainText('72.5'); await expect(lane.locator('.dot')).toHaveCount(1);
@@ -395,10 +396,12 @@ test('a gap in a lane and a payment of today: the gap is named, and no name lies
 });
 
 test('from an empty app: a statement is handed over, one payment is a gift, one comes every month, and dinner that is said stands once (#128)', async ({ page, look }, info) => {
-  small(look); await page.goto('/'); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await say(page, 'Buy milk and eggs');
+  small(look);
+  // On a set day in the middle of a month: the list opens on one month, and on 1 January 2027 half of this lay in the one before.
+  const NOW = Date.parse('2026-12-20T11:00:00+05:30'); await playedClock(page, '2026-12-20T11:00'); await page.goto('/'); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await say(page, 'Buy milk and eggs');
   // By the calendar of the person: today, and the fifth of the last three months that have one.
-  const day = (t: number) => new Date(t + 5.5 * 36e5).toISOString().slice(0, 10), today = day(Date.now()), at = (back: number) => { const [y, m] = today.split('-').map(Number); return new Date(Date.UTC(y, m - 1 - back, 1)).toISOString().slice(0, 8); }, from = today.slice(8) >= '05' ? 0 : 1;
-  const months = [2, 1, 0].map((n) => ({ day: `${at(n + from)}05`, n: -79_900, words: 'UPI-AIRTEL-airtel@okbank' })), txs = [...months, { day: day(Date.now() - 2 * 864e5), n: -420_000, words: 'POS MYNTRA' }, { day: today, n: -61_240, words: 'POS SAMPLE BISTRO' }].sort((a, b) => (a.day < b.day ? -1 : 1));
+  const day = (t: number) => new Date(t + 5.5 * 36e5).toISOString().slice(0, 10), today = day(NOW), at = (back: number) => { const [y, m] = today.split('-').map(Number); return new Date(Date.UTC(y, m - 1 - back, 1)).toISOString().slice(0, 8); }, from = today.slice(8) >= '05' ? 0 : 1;
+  const months = [2, 1, 0].map((n) => ({ day: `${at(n + from)}05`, n: -79_900, words: 'UPI-AIRTEL-airtel@okbank' })), txs = [...months, { day: day(NOW - 2 * 864e5), n: -420_000, words: 'POS MYNTRA' }, { day: today, n: -61_240, words: 'POS SAMPLE BISTRO' }].sort((a, b) => (a.day < b.day ? -1 : 1));
   await choose(page, { name: 'statement.pdf', mimeType: 'application/pdf', buffer: Buffer.from(accountPdf({ from: `${at(2 + from)}01`, to: today, opening: 9_000_000, ends: '1234', txs })) });
   const done = page.getByText('All are new.', { exact: false }).first(), ask = page.locator('.handed .question .stack button').first(); for (let i = 0; i < 3; i++) { await expect(done.or(ask).first()).toBeVisible({ timeout: 20_000 }); if (await done.count()) break; await ask.click(); } await expect(done).toBeVisible();
   await say(page, 'Paid 600 for dinner'); await expect(page.locator('.turn .voice').last()).toContainText('It stands once.');

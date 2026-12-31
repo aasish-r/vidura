@@ -19,6 +19,8 @@ const DAY = /^\d{4}-\d\d-\d\d$/, LARGEST = 25_000_000;
 const titled = (s: string): string => s.length > 200 ? `${s.slice(0, 199)}…` : s;
 /** Some fifty pages. More than a record can hold would never get in, and nobody would hear of it: so its beginning is kept, and the note says so first. */
 const LONGEST_SHARED = 100_000;
+/** The kinds of picture that hold nothing but a picture. An SVG can carry a script. */
+const PICTURE = /^image\/(?:jpeg|png|webp|gif|heic|heif)$/;
 /** What one fact writes. `c` is the life at the moment it happened, `bytes` the shared file. Answers with the id under which those bytes are to be kept. */
 export function filed(c: Ctx, f: Fact, bytes?: Uint8Array | null): Id | undefined {
   const at = (ms: number) => wallAt(Math.floor(ms / 60_000), c.w.zone), min = (a: number, b: number) => Math.round((b - a) / 60_000);
@@ -30,7 +32,10 @@ export function filed(c: Ctx, f: Fact, bytes?: Uint8Array | null): Id | undefine
       // A stranger's text. It is kept as a note to be read by the person, and no one takes an order from it.
       const base = { id: `in:${f.id}`, by: c.w.me, via: 'read' as const, made: c.now };
       if (f.kind === 'text') { const text = f.body.text.trim(); if (text) c.s.commit(c.w.me, [{ ...base, role: 'note', name: title(text), text: text.length > LONGEST_SHARED ? `${L.sharedSize}\n\n${text.slice(0, LONGEST_SHARED).toWellFormed()}…` : text }]); return; }
+      const picture = PICTURE.test(f.body.type);
       if (!bytes) return; const fits = bytes.length > 0 && bytes.length <= LARGEST;
+      // A picture stands with the notes, as one that is handed over there does: nothing else in the app shows a picture by itself.
+      if (fits && picture) { const note = `${base.id}:note`; c.s.commit(c.w.me, [{ ...base, id: note, role: 'note', name: title(f.body.name.replace(/\.[^.]+$/, '')) || L.aPicture }, { ...base, role: 'file', name: titled(f.body.name), parent: note, file: { type: f.body.type, size: bytes.length } }]); return base.id; }
       c.s.commit(c.w.me, [fits ? { ...base, role: 'file', name: titled(f.body.name), file: { type: f.body.type, size: bytes.length } } : { ...base, role: 'note', name: title(f.body.name), text: L.fileSize }]);
       return fits ? base.id : undefined;
     }

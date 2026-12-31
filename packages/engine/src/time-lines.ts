@@ -15,6 +15,7 @@ export const T = {
     ask: 'On your phone I can see which apps take your time, and when.', onPhone: 'Which apps take your time can only be seen by the phone app.', wait: 'I have not seen a whole day of your phone yet.',
     sites: { ask: 'In this browser I can count which sites take your time, and when.', on: 'I count the sites in this browser now. A day stands here once I have seen the whole of it.' },
   },
+  span: 'All of this is about the seven days up to yesterday. Today comes in tomorrow, when it is whole.',
   parts: { work: 'Work', other: 'Other', meetings: 'Meetings' },
   workHours: 'Work hours, the last seven days',
 };

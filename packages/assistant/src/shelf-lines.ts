@@ -25,6 +25,10 @@ export const SHELF_LINES = {
   /** Something they pointed at and did not say again: it stands there before anybody else reads it. */
   whichFor: { en: '“{things}”: for which group{, address}? Nothing is shared until you choose.' },
   byItself: { en: 'Nothing went to a group. Say that part by itself, and it does.' },
+  /** A name that nobody there has. What they answer is kept for them alone, so it is asked once. */
+  who: { en: 'Nobody in {shelf} is called “{name}”{, address}. Who is it? {thing} is with nobody until you choose.' },
+  whoNow: { en: 'I know {who} as “{name}” now. Only you do.' },
+  onlyYou: { en: 'Nobody but you is in {shelf} yet, so “{name}” cannot be asked. “Invite somebody” stands on its page. {thing} stays there.' },
   onlyMine: { en: 'Only mine' },
   wentAway: { en: 'That group is not open any more. Nothing was shared.' },
   whichThing: { en: 'Which one: {names}? Say it once more by its name.' },

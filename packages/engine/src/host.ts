@@ -558,7 +558,7 @@ export function createEngine(given: Options): Host {
         keys?.end(); v.end(); vault = undefined; joining = undefined; inviteHeld = undefined; nothingHeld();
         return await o.wipe(L.keys.leftHere) === false ? { ok: false, line: L.notEmptied } : { ok: true, line: L.keys.leftHere };
       }
-      case 'shared': case 'groupName': case 'letGo': return (await theGroups()).run(cmd);
+      case 'shared': case 'groupName': case 'personName': case 'letGo': return (await theGroups()).run(cmd);
       case 'holdBack': { counts.stop(); return { ok: true, line: L.counts.held }; }
       case 'tell': {
         const { never, shown } = (await read()).telling, text = plain(cmd.words), no = never(text); if (!send || !mayCount()) return { ok: false }; if (!text) return { ok: false, line: L.tell.empty }; if (no === 'care') return { ok: false, care: true }; if (no) return { ok: false, line: L.tell[no] };

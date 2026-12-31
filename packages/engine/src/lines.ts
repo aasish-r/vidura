@@ -68,7 +68,7 @@ export const L = {
   /** Sentences under the question about a secret are on one device and in no copy. Said wherever that device is emptied, given up or taken along. */
   waitsToo: (n: number, how: 'goes' | 'shut') => { const it = n === 1 ? 'One sentence still waits' : `${upper(inWords(n))} sentences still wait`, one = n === 1; return `${it} here for your answer. ${how === 'goes' ? `${one ? 'It is' : 'They are'} on this device only, and ${one ? 'goes' : 'go'} too.` : `${one ? 'It is' : 'They are'} on this device only, so answer first if you want to keep ${one ? 'it' : 'them'}.`}`; },
   /** What was read in a bank's mail: the one sentence it stands in. */
-  mailWhy: (when: string, words: string) => `Read on your device in a mail${when ? ` of ${when}` : ''}: “${words}”`, mailNote: 'Bank mail only, read on this device', mailElsewhere: 'Read on another of your devices',
+  mailWhy: (when: string, words: string) => `Read on your device in a mail${when ? ` of ${when}` : ''}: “${words}”`, mailNote: 'Bank mail only. This device gets it from Google itself, and our server does not see it', mailElsewhere: 'Read on another of your devices',
   noBytes: 'That file lies on another device of yours, and not here.',
   /** To whoever asks for everything as a file. */
   noFile: 'I cannot give you everything as a file yet. Your records stay where they are, and “Forget everything” takes them away.',
@@ -272,7 +272,7 @@ export const L = {
   workedOut: 'Worked out from your days', fromNote: (name: string) => `From your note “${name}”`, youToldMe: 'You told me', goneSince: 'Something you have since forgotten',
   reads: { calendar: { name: 'Calendar', note: 'Meetings and appointments' }, health: { name: 'Health hub', note: 'Sleep, steps, weight, cycle' }, mail: { name: 'Mail', note: 'Bills and receipts only' }, screen: { name: 'Screen time', note: 'Which apps, and for how long' }, files: { name: 'Statements', note: 'Files you hand over' } },
   readAt: (day: string, at: string) => `Read ${day} at ${at}`, calendarRead: (day: string, at: string) => `Calendar read${day === 'today' ? '' : ` ${day}`} at ${at}`,
-  onlyOnPhone: 'Only the phone app can read this', notHere: 'Not at this address. The phone app can read it', byPhone: (when?: string) => when ? `Read by your phone. The newest came ${when}` : 'Read by your phone', on: 'On', notYet: 'Not yet', readsFoot: 'Without any of these, Vidura works from what you say.',
+  onlyOnPhone: 'Android gives this to the phone app alone', notHere: 'This page cannot reach a calendar. The phone app can', byPhone: (when?: string) => when ? `Read by your phone. The newest came ${when}` : 'Read by your phone', on: 'On', notYet: 'Not yet', readsFoot: 'Without any of these, Vidura works from what you say.',
 /** In a browser the calendar is never among what only the phone can do: Google's is read here, or the phone has brought it already. */
   sitesHere: 'The site in front, and for how long',
   readsLine: (kind: 'phone' | 'web', n: number, a: string, brings = false, sites = false, mail = false) => kind === 'phone' ? `${upper(inWords(n))} things${a}. Each is read on this phone, and none is required.` : `Here, your calendar${brings ? ', which your phone reads,' : ' at Google,'}${mail ? ' your bank mail if you say yes,' : ''}${sites ? ' time on websites' : ''} and what you hand over${a}. Only the phone app can read ${sites ? 'sleep and steps' : 'sleep, steps and screen time'}. None of it is required.`,

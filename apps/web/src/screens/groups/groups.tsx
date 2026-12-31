@@ -104,6 +104,22 @@ function Digits({ d, busy, waits, onYes, onNo }: { d: NonNullable<GroupBack['dig
   );
 }
 
+/** Their own name as the records have it. It is not asked for twice. */
+const known = (you: Out<'you'> | undefined): string => (you && you.name !== 'You' ? you.name : '');
+
+/** One of the others: a tap opens what this person calls them, and the way to take them out. */
+function Other({ group, p }: { group: string; p: GroupFace['people'][number] }) {
+  const open = useSignal(false), refused = useRefused();
+  const keep = async (e: SubmitEvent) => { e.preventDefault(); const as = String(new FormData(e.currentTarget as HTMLFormElement).get('as')).trim(); if (refused.told(await run({ do: 'personName', group, who: p.id, as })).ok) open.value = false; };
+  return (
+    <li class="row list-row group-row">
+      <button type="button" class="row-in" aria-expanded={open.value} onClick={() => { open.value = !open.value; }}><span class="faces" aria-hidden="true"><i>{p.letter}</i></span><span class="name" dir="auto">{p.name}{p.own && <span class="note">{G.theyAre(p.own)}</span>}</span><Chevron /></button>
+      {open.value && <form class="keys-form group-one" onSubmit={(e) => void keep(e)}><Field label={G.callThem} name="as" maxLength={80} autocomplete="off" defaultValue={p.own ? p.name : ''} /><p class="second">{G.onlyYou}</p><Button type="submit" small look="main">{G.keep}</Button><To place={{ to: 'groupOut', id: group, who: p.id }} class="used">{G.takeOut}</To></form>}
+      {refused.line}
+    </li>
+  );
+}
+
 export function GroupsScreen() {
   const v = useView('groups', {}), making = useSignal(false), busy = useSignal(false), lock = useLock(true), place = useInPlace(), you = useView('you', {});
   const make = (e: SubmitEvent) => {
@@ -120,7 +136,7 @@ export function GroupsScreen() {
         {making.value && <Card label={v.make}>
           <form class="keys-form" tabIndex={-1} ref={place.box as { current: HTMLFormElement | null }} onSubmit={make}>
             <Field label={G.nameOf} name="name" required maxLength={80} autocomplete="off" />
-            <Field label={G.from} name="from" required maxLength={80} autocomplete="given-name" defaultValue={you && you.name !== 'You' ? you.name : ''} />
+            {known(you) ? <><input type="hidden" name="from" value={known(you)} /><p class="second">{G.seenAs(known(you))}</p></> : <><Field label={G.from} name="from" maxLength={80} autocomplete="given-name" /><p class="second">{G.noName}</p></>}
             <Pair><Button type="submit" small look="main" disabled={busy.value || unready()}>{G.makeIt}</Button><Button small onClick={() => { making.value = false; place.closed(); }}>{COPY.keys.notNow}</Button></Pair>
           </form>
         </Card>}
@@ -148,9 +164,9 @@ export function GroupScreen({ at }: { at: Extract<Go, { to: 'group' }> }) {
       {v.waits && <p class="gutter second" role="status">{v.waits}</p>}
       {v.foot && <FootNote>{v.foot}</FootNote>}
       {v.done.length > 0 && <details class="gutter shared-done"><summary>{G.doneOf(v.done.length)}</summary><List rows={v.done} over={over} onDid={onDid} /></details>}
-      <section class="gutter group"><h2 class="label">{G.people}</h2><Rows>{face.people.map((p) => <li key={p.id} class="row list-row group-row">{p.me || over
-        ? <div class="row-in"><span class="faces" aria-hidden="true"><i>{p.letter}</i></span><span class="name" dir="auto">{p.name}{p.me && <span class="note">{G.you}</span>}</span></div>
-        : <To place={{ to: 'groupOut', id: at.id, who: p.id }} class="row-in"><span class="faces" aria-hidden="true"><i>{p.letter}</i></span><span class="name" dir="auto">{p.name}</span><span class="right">{G.takeOut}</span><Chevron /></To>}</li>)}</Rows></section>
+      <section class="gutter group"><h2 class="label">{G.people}</h2><Rows>{face.people.map((p) => (p.me || over
+        ? <li key={p.id} class="row list-row group-row"><div class="row-in"><span class="faces" aria-hidden="true"><i>{p.letter}</i></span><span class="name" dir="auto">{p.name}{p.me && <span class="note">{G.you}</span>}</span></div></li>
+        : <Other key={p.id} group={at.id} p={p} />))}</Rows></section>
       <div class="gutter-card stack">
         {v.invite && <Button onClick={() => go({ to: 'groupInvite', id: at.id })}>{v.invite}</Button>}
         {v.letGo && <Button onClick={() => void run({ do: 'letGo', group: at.id }).then((d) => { if (refused.told(d).ok) go({ to: 'groups' }, { replace: true }); })}>{v.letGo}</Button>}
@@ -209,7 +225,7 @@ export function JoinScreen() {
   useEffect(() => { here.current = true; const was = opened(); if (was) void read(was).then(() => { if (wrong.value) { line.value = wrong.value; announce(line.value); } }); return () => { here.current = false; link.current = ''; void step({ step: 'stop' }); }; }, []);
   useEffect(() => { if (!name.value && you && you.name !== 'You') name.value = you.name; }, [you]);
   const ends = (d: GroupBack) => { digits.value = undefined; offer.value = undefined; link.current = ''; line.value = d.line ?? COPY.keys.failed; announce(line.value); };
-  const join = async () => { if (busy.value) return; busy.value = true; try { await lock.open(async () => { const d = await step({ step: 'join', link: link.current, from: name.value }); if (!here.current || d.need) return d; if (d.ok) digits.value = d.digits; else if (!name.value.trim()) wrong.value = d.line ?? ''; else ends(d); return { ok: true }; }); } finally { busy.value = false; } };
+  const join = async () => { if (busy.value) return; busy.value = true; try { await lock.open(async () => { const d = await step({ step: 'join', link: link.current, from: name.value }); if (!here.current || d.need) return d; if (d.ok) digits.value = d.digits; else ends(d); return { ok: true }; }); } finally { busy.value = false; } };
   const say = async (yes: boolean) => { if (busy.value) return; busy.value = true; try { const d = await step({ step: yes ? 'same' : 'stop' }); if (yes && d.ok && d.id && here.current) { if (d.line) announce(d.line); go({ to: 'group', id: d.id }, { replace: true }); return; } ends(d); } finally { busy.value = false; } };
   const o = offer.value;
   return (
@@ -221,7 +237,7 @@ export function JoinScreen() {
           <Title note={o.lead}><span dir="auto">{o.title}</span></Title>
           <Points of={o.points} />
           <FootNote>{o.model}</FootNote>
-          <div class="gutter-card"><Field label={o.name} maxLength={80} autocomplete="given-name" value={name.value} wrong={wrong.value} onInput={(e) => { name.value = e.currentTarget.value; wrong.value = ''; }} /></div>
+          {known(you) ? <p class="gutter second">{G.seenAs(known(you))}</p> : <div class="gutter-card"><Field label={o.name} maxLength={80} autocomplete="given-name" value={name.value} wrong={wrong.value} onInput={(e) => { name.value = e.currentTarget.value; wrong.value = ''; }} /><p class="second">{G.noName}</p></div>}
           <Two yes={o.yes} no={o.no} busy={busy.value || unready()} onYes={() => void join()} onNo={back} />
           {busy.value && !lock.gate && <p class="gutter second" role="status">{G.looks}</p>}
           {lock.gate}

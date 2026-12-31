@@ -85,8 +85,8 @@ export interface DaysSeen { days: { day: Day; rows: PlanRow[]; work?: [Wall, Wal
 /** What somebody shares with others, as far as a sentence needs it (docs/decisions/212). Other people's words: shown, compared, never an order and never a rule. */
 export interface SharedThing { id: Id; role: 'task' | 'note' | 'known'; name: string; text?: string; done: boolean; holder?: { name: string; me?: boolean } | null; /** Asked by name to take it, and not answered yet. */ asked?: { name: string; me?: boolean }; by?: { name: string; me?: boolean }; made: string; also?: string[] }
 /** `add`: new things. `mark`: one that stands there. `copy`: of something that stands elsewhere, one's own or in another group. */
-export type Shares = { on: string } & ({ do: 'add'; role: 'task' | 'known'; things: string[]; /** One person of the group, who is asked by name. */ ask?: Id } | { do: 'mark'; how: 'done' | 'take' | 'give'; id: Id } | { do: 'ask'; id: Id; ask: Id } | { do: 'copy'; own?: Id; name: string; text?: string; role?: 'task' | 'known' });
-export interface SharedWith { id: string; name: string; called?: string; over?: string; people: { id: Id; name: string; me?: boolean }[]; items: SharedThing[] }
+export type Shares = { on: string } & ({ do: 'add'; role: 'task' | 'known'; things: string[]; /** One person of the group, who is asked by name. */ ask?: Id } | { do: 'mark'; how: 'done' | 'take' | 'give'; id: Id } | { do: 'ask'; id: Id; ask: Id; /** They have just said that this person is who they call so. */ calls?: string } | { do: 'copy'; own?: Id; name: string; text?: string; role?: 'task' | 'known' });
+export interface SharedWith { id: string; name: string; called?: string; over?: string; people: { id: Id; name: string; /** What they call themselves, where this person calls them something else. */ own?: string; me?: boolean }[]; items: SharedThing[] }
 /** The word for an app of the phone (#185). Two apps may have one name. */
 export interface AppSaid { ids: Id[]; as: 'takes' | 'useful' | 'none' }
 /** What was understood about a focus. `minutes`: how long, or how much more. The hours are clock times: which moments they are, the records know. */
@@ -102,7 +102,7 @@ export interface Hands {
   apps?(): { id: Id; name: string }[]; appIs?(x: AppSaid): Promise<string>;
   me: Me;
   /** Only for somebody who shares something. Each answers with a change that can be taken back. `copy`: undefined where that thing does not go to others. */
-  shelves?: { all: SharedWith[]; add(on: string, things: { role: 'task' | 'known'; name: string; text?: string; meant?: Id }[]): Promise<string>; ask(on: string, id: Id, of: Id): Promise<string>; mark(on: string, id: Id, how: 'done' | 'take' | 'give'): Promise<string>; /** What this person calls it for themselves. */ call(on: string, as: string): void; copy(on: string, own: Id): Promise<string | undefined> };
+  shelves?: { all: SharedWith[]; add(on: string, things: { role: 'task' | 'known'; name: string; text?: string; meant?: Id }[]): Promise<string>; ask(on: string, id: Id, of: Id): Promise<string>; mark(on: string, id: Id, how: 'done' | 'take' | 'give'): Promise<string>; /** What this person calls it for themselves. */ call(on: string, as: string): void; /** What they call one of the others for themselves. */ callOne(on: string, who: Id, as: string): void; copy(on: string, own: Id): Promise<string | undefined> };
   f: { money(minor: number, currency: string): string; minutes(n: number): string; amount(n: number, unit: string): string; day(d: Day, o?: { from?: Day; long?: boolean }): string; clock(c: Clock | Wall): string };
   send<J extends JobName>(job: J, input: Input<J>, took?: Took[]): Promise<Reply>;                       // through the relay, with one more try when an answer was garbled
   find(words: string, among: 'open' | 'entry' | 'known'): Promise<Named[]>;               // none, one, or several that fit equally well

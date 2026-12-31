@@ -30,6 +30,7 @@ export type AppIs = 'takes' | 'useful' | 'none';
 /** The page of Time. */
 export interface TimePage {
   /** The last two weeks of focus, once there was one. `try` goes back with `focus` and `try` or `notNow`. */ focus?: import('../focus-weeks.ts').FocusWeeks;
+  /** Which days all of it is about. */ span: Text;
   line: Line; /** What the hours of work were made of, for whoever follows a part of them. */ work?: { title: Text; bars: Bar[] };
   /** Why nothing is seen of the phone. `ask`: a button leads to Android's own page. */
   phone?: { line: Text; ask?: true };

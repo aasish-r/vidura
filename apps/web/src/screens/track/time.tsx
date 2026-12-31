@@ -112,7 +112,7 @@ export function TimeScreen({ v, children }: { v: Out<'track'>; children: Compone
     <Page ready={!!t}>
       <TopBar />
       <SubWords now="time" to={(k) => ({ to: 'track', page: k })} items={(v.pages ?? []).map((k) => ({ key: k, name: PAGES[k] }))} />
-      {t && <><div class="line"><Voice heading>{t.line}</Voice></div><div class="track track-time"><div class="cards"><TimeParts t={t} /></div>{children}</div></>}
+      {t && <><div class="line"><Voice heading>{t.line}</Voice><p class="second">{t.span}</p></div><div class="track track-time"><div class="cards"><TimeParts t={t} /></div>{children}</div></>}
     </Page>
   );
 }

@@ -20,7 +20,7 @@ import { joinPhone, phone } from './phone.ts';
 import { noteMistakes } from './mistakes.ts';
 import { CannotShow, Safe } from './parts/cannot-show.tsx';
 import { putBackRewrites } from './rewrites.ts';
-import { startRouter } from './router.ts';
+import { go, startRouter } from './router.ts';
 import { takeDrops } from './say/hand.ts';
 import { followKeyboard } from './say/keyboard.ts';
 import { resume } from './say/say.ts';
@@ -45,6 +45,6 @@ void connect(() => opening);
 void google?.fromGoogle(engine); if (onlyGoogle && !google) void import('./google-way.ts').then((g) => { g.saidThen(); });
 startInvite(useInvite, !!google);
 // Words shared from another app come after a half-written sentence is back in the bar. `offer` puts them under it.
-void resume().then(() => joinPhone(engine, (words) => offer(words, 'shared')));
+void resume().then(() => joinPhone(engine, (words) => offer(words, 'shared'), (id) => go({ to: 'note', id })));
 void putBackRewrites();
 keepFiles();

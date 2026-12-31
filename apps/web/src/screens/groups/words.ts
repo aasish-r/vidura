@@ -1,6 +1,6 @@
 // What stands on the pages about groups beside the engine's own words (packages/engine/src/groups-lines.ts). It comes with them, so nobody else carries it.
 export const G = {
-  nameOf: 'What it is called', from: 'What the others call you', makeIt: 'Make it', haveLink: 'I have a link', link: 'The link', linkHow: 'Put in the link that somebody sent you. Nothing happens before you say yes.',
+  nameOf: 'What it is called', from: 'Your name, if you like', seenAs: (x: string) => `The others see you as ${x}. Each of them can call you something else, for themselves.`, noName: 'Without one they see “Somebody”, and each can call you what they like.', callThem: 'What you call them', theyAre: (x: string) => `Calls themselves ${x}`, makeIt: 'Make it', haveLink: 'I have a link', link: 'The link', linkHow: 'Put in the link that somebody sent you. Nothing happens before you say yes.',
   nothing: 'Nothing stands here yet. You can say, for example', example: (g: string) => `Add milk to the ${g} list`, people: 'Who is in it', you: 'you', takeOut: 'Take out', doneOf: (n: number) => `Done: ${n}`,
   edit: 'Change it', what: 'What', more: 'More about it', keep: 'Keep it so', twice: 'Written in two ways while two of you were apart. “Change it” settles which one stays.',
   isDone: (x: string) => `Done: ${x}`, openAgain: (x: string) => `Open again: ${x}`, took: (x: string) => `You have it: ${x}`, gave: (x: string) => `Nobody has it now: ${x}`, changed: (x: string) => `Changed: ${x}`, forgot: (x: string) => `Forgotten: ${x}`,

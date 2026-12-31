@@ -134,6 +134,7 @@ export type Command =
   | { do: 'edit'; id: Id; set: Record<string, unknown> }         // only fields the view marked as editable
   /** Something in a group (views/groups.ts). `edit` takes `set`. What was forgotten there is gone for everybody, and has no Undo. */
   | { do: 'shared'; group: string; id: string; how: 'done' | 'open' | 'take' | 'give' | 'forget' | 'edit'; set?: { name?: string; text?: string } }
+  | { do: 'personName'; group: string; who: string; as: string }  // my own name for one of the others: "sister". They never hear it either
   | { do: 'groupName'; group: string; as: string }               // my own name for it, which the others never hear. Empty takes it away
   | { do: 'letGo'; group: string }                               // a group that is over goes from this device and from my own records
   | { do: 'forget'; id: Id }                                     // for good, on every device

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Done } from '../../assistant/src/acting.ts';
 import { createEngine } from '../src/host.ts';
+import { onRecord } from '../src/medicine-card.ts';
 
 const NOW = '2026-12-27T15:26:00+05:30';
 async function life(o: { on?: boolean; why?: 'offline' | 'no'; shut?: true; ask?: true } = {}) {
@@ -117,14 +118,14 @@ test('one for when it is needed: no hour is asked for, the model hears of it und
   assert.equal(l.haps().filter((h) => h.state === 'done' && h.effects.some((f) => f.unit === 'dose')).length, 1);
 });
 test('how long something took stands in the week of Time as told, word for word from a walk that was lost (#193)', async () => {
-  const l = await life(), week = async () => Object.fromEntries((await l.e.once('time', {})).week.kinds.map((k) => [k.label, k.text])), TOLD = 'Told to me, or in your calendar';
-  await l.say('I walked Tass for two hours yesterday', [{ do: 'log', what: 'Walked Tass', day: '2026-12-26', n: 2, unit: 'h' }]); assert.deepEqual(await week(), { [TOLD]: '2h', 'Not known': '166h' }); assert.match((await l.e.once('time', {})).line, /^I saw or was told 2h of your week/);
+  const l = await life(), week = async () => Object.fromEntries((await l.e.once('timeWeek', {})).week.kinds.map((k) => [k.label, k.text])), TOLD = 'Told to me, or in your calendar';
+  await l.say('I walked Tass for two hours yesterday', [{ do: 'log', what: 'Walked Tass', day: '2026-12-26', n: 2, unit: 'h' }]); assert.deepEqual(await week(), { [TOLD]: '2h', 'Not known': '166h' }); assert.match((await l.e.once('timeWeek', {})).line, /^I saw or was told 2h of your week/);
   await l.say('and from 4 to 6 as well', [{ do: 'log', what: 'Walked Tass', day: '2026-12-26', time: '16:00', end: '18:00' }]); assert.equal((await week())[TOLD], '4h');
 });
 test('hours of work are work because the model says so, and then they stand in the usual ones and not beside them (#192)', async () => {
   const usual = { id: 'hours', role: 'rhythm', name: 'Work', by: 'me', via: 'said', made: '2026-12-01T09:00', give: 'hold', rule: { freq: 'week', on: [5], from: '2026-12-01', at: '09:00', minutes: 480 } } as never;
   for (const [kind, want] of [['work', { told: '6h', usual: '2h' }], [undefined, { told: '6h', usual: '8h' }]] as const) { const l = await life(); l.e.change(() => l.e.store.commit(l.e.ctx().w.me, [usual])); await l.say('six hours at the kiln on Friday', [{ do: 'log', what: 'At the kiln', day: '2026-12-25', n: 6, unit: 'h', ...(kind ? { kind } : {}) }]);
-    const k = (await l.e.once('time', {})).week.kinds, of = (is: string) => k.find((x) => x.is === is)?.text; assert.deepEqual({ told: of('told'), usual: of('usual') }, want); assert.equal(l.haps().some((h) => h.job), !!kind); }
+    const k = (await l.e.once('timeWeek', {})).week.kinds, of = (is: string) => k.find((x) => x.is === is)?.text; assert.deepEqual({ told: of('told'), usual: of('usual') }, want); assert.equal(l.haps().some((h) => h.job), !!kind); }
 });
 test('whatever verb points at a medicine, nothing of it changes past the card, and "done" marks the dose', async () => {
   const doses = (l: Awaited<ReturnType<typeof life>>) => [...l.e.ctx().s.between('2026-12-28', '2026-12-30')].filter((h) => h.act === 'do' && h.state === 'planned' && !!h.slot).map((h) => h.when.start!.slice(8).replace('T', ' ')).sort();
@@ -229,4 +230,22 @@ test('"stop it from the 4th" does not ring on the 4th, and "the last one is on t
     const t = await l.say(said, [{ do: 'med_stop', id: 'M1', ...act } as Partial<Done>]); assert.equal(t.medicines?.rows[0].how, 'end'); assert.ok((await l.e.run({ do: 'medicines', turn: t.id, rows: [{ key: 'm1' }] })).ok);
     const rings = [...l.e.ctx().s.between('2026-12-27', '2027-01-20')].filter((h) => h.act === 'do' && h.state === 'planned' && !!h.slot).map((h) => h.when.day).sort(); assert.equal(rings.at(-1) ?? '2026-12-26', last, said); l.e.stop();
   }
+});
+test('a wish for help beside a remark is answered too, and the remark is kept; on a hard day no examples are shown', async () => {
+  const l = await life(), acts: Partial<Done>[] = [{ do: 'words', what: 'I have been tired, so I had some tests done' }, { do: 'help', what: 'health' }], t = await l.say('I have been tired, so I had some tests done. I want to keep an eye on my health.', acts); assert.equal(t.line, 'Kept. Here are a few things worth saying.'); assert.match(JSON.stringify(t.could), /Track my weight/, 'with what begins there'); assert.doesNotMatch(JSON.stringify(t.could), /dinner/);
+  assert.doesNotMatch((await l.say('It has been a bad week. Help me with my health', acts, { hard: true })).line ?? '', /few things/);
+});
+test('"we both had ours": their own is marked, who else had theirs is asked, and nobody else is marked before that', async () => {
+  const l = await life(), set = await l.say('telma at 4 pm, and hers', [{ do: 'med_set', name: 'Telma', times: ['16:00'] }, { do: 'med_set', name: 'Ecosprin', times: ['16:00'], whose: 'P1' }]); await l.e.run({ do: 'medicines', turn: set.id, rows: [{ key: 'm1' }, { key: 'm2' }] }); l.wait(40); const sign = (name: string): string => onRecord(l.e.ctx()).find((m) => m.called === name)!.sign;
+  const took = () => l.haps().filter((h) => h.slot === '2026-12-27' && h.state === 'done').map((h) => l.e.store.find(h.thing)?.name), t = await l.say('We both had ours', [{ do: 'med_taken', id: sign('Telma') }], { sure: false, ask: 'Who else had theirs?', options: ['Amma', 'Somebody else'] });
+  assert.equal(t.state, 'asking'); assert.equal(t.question?.text, 'Who else had theirs?'); assert.match(t.line ?? '', /Telma, 16:00: taken/); assert.deepEqual(took(), ['Telma']);
+  l.answers({ acts: [{ do: 'med_taken', id: sign("Amma's Ecosprin") }], sure: true }); await l.e.run({ do: 'choose', turn: t.id, key: 's1' }); assert.deepEqual(took().sort(), ["Amma's Ecosprin", 'Telma']);
+});
+test('a dose of somebody who is on no record is theirs by the words that were said, and asked about hers it is not "you" who took it', async () => {
+  const l = await life(), set = await l.say('ecosprin for amma at 4 pm', [{ do: 'med_set', name: 'Ecosprin', times: ['16:00'], whose: 'P1' }]); await l.e.run({ do: 'medicines', turn: set.id, rows: [{ key: 'm1' }] }); l.wait(40);
+  assert.equal((await l.say('My friend took his Ecosprin', [{ do: 'med_taken', name: 'Ecosprin', whose: 'my friend' }])).line, "Noted. My friend's Ecosprin, today."); assert.equal(l.haps().filter((h) => h.slot && h.state === 'done').length, 0);
+  assert.match((await l.say('Did Amma get hers?', [{ do: 'ask_records', kind: 'dose', id: 'M1', day: '2026-12-27' }])).line!, /nothing is marked\. I cannot tell whether it was taken\.$/);
+});
+test('who sees what they write is answered, and no page stands in front of the answer', async () => {
+  const t = await (await life()).say('Does Amma see what I write here?', [{ do: 'help', what: 'privacy' }]); assert.match(t.line!, /^Nobody else sees what you write here, unless you share it with a group\./); assert.equal(t.go, undefined);
 });

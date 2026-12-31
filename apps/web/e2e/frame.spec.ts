@@ -65,7 +65,7 @@ test('the window is only ever called by fixed words and dates, never by what is 
   test.skip(browserName !== 'chromium', 'what a window is called does not hang on the browser, and WebKit allows only a hundred steps in ten seconds');
   test.setTimeout(180_000);
   await open(page);
-  const todo = ['#/tasks/tag:work', '#/tasks', '#/track', '#/track/money', '#/track/body', '#/track/time', '#/entries', '#/haveOwe', '#/health', '#/notes', '#/you', '#/known', '#/card', '#/devices', '#/device/laptop', '#/bell', '#/reads', '#/leaves', '#/sealed', '#/recovery', '#/words/2026-12-17', '#/week/2026-12-17', '#/night/2026-12-16'];
+  const todo = ['#/tasks/tag:work', '#/tasks', '#/track', '#/track/money', '#/track/body', '#/track/time', '#/track/time/week', '#/track/time/apps', '#/entries', '#/haveOwe', '#/health', '#/notes', '#/you', '#/known', '#/card', '#/devices', '#/device/laptop', '#/bell', '#/reads', '#/leaves', '#/sealed', '#/recovery', '#/words/2026-12-17', '#/week/2026-12-17', '#/night/2026-12-16'];
   const seen = new Set<string>(), many = new Map<string, number>(), wrong: string[] = [];
   for (let at = todo.shift(); at; at = todo.shift()) {
     // The days go on for ever, and so do the months of entries.
@@ -473,8 +473,10 @@ test('in high contrast the drawings, what is chosen and the focus can still be s
   expect(await page.locator('.lane-box').first().evaluate((e) => getComputedStyle(e).borderTopColor)).toBe(paper);   // a border that only makes room stays unseen
   await picture('Track');
   await open(page, '#/track/time');
-  expect(await ground('.bar b')).not.toBe(paper);
+  for (const sel of ['.today-strip .is-deep', '.today-now', '.of-deep .six i']) expect(await ground(sel), sel).not.toBe(paper);
   await picture('Time');
+  await open(page, '#/track/time/week');
+  expect(await ground('.bar b')).not.toBe(paper);
   await open(page, '#/note/places');
   expect(await ground('.chip[aria-pressed=true]')).not.toBe(paper);
   await open(page, '#/known');

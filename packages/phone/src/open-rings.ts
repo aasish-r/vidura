@@ -1,0 +1,32 @@
+// An open page rings by itself when nothing has come through the browser's maker (187). It knows its hours anyway, so nothing is sent for it. Fetched once this browser may ring.
+import type { Entry } from './index.ts';
+
+export interface OpenRings { /** The whole list each time. */ set(entries: Entry[]): void; /** The thread that shows them says that one has come. */ came(sign: string): void }
+/** What makes two notices the same ring: a tablet's second one has the name of its first, and another end. */
+export const signOf = (tag: string | undefined, until: unknown): string => `${tag} ${String(until)}`;
+/** The maker comes first, and this long he has for it. Then somebody who has just taken his notice away is not rung again. After `LATE` the page leaves it. */
+const GRACE = 20_000, LATE = 600_000, AGAIN = 30_000;
+const is = (e: Entry): boolean => !e.after && !e.id.startsWith('open/');
+
+/** `sure`: may this page speak for the records? One that another tab has taken over from may not, and about a medicine only one that is in touch: it may be marked elsewhere. */
+export function openRings(o: { files(): Promise<Pick<ServiceWorkerRegistration, 'showNotification' | 'getNotifications'> | undefined>; may(): boolean; sure(medicine: boolean): boolean; lang: string; home: string }): OpenRings {
+  const since = Date.now(), over = new Set<string>(); let all: Entry[] = [], clock: ReturnType<typeof setTimeout> | undefined;
+  const sign = (e: Entry) => signOf(e.about ?? e.id, e.until);
+  const show = async (e: Entry) => {
+    const it = await o.files(); if (!it) return; const tag = e.about ?? e.id;
+    if ((await it.getNotifications()).some((n) => signOf(n.tag, (n.data as { until?: unknown } | null)?.until) === sign(e))) return;
+    await it.showNotification(e.locked, { tag, renotify: true, lang: o.lang, icon: './apple-touch-icon.png', data: { until: e.until, navigate: `${o.home}#ring=${encodeURIComponent(e.go ?? '')}` } } as NotificationOptions);
+  };
+  // Two tabs of one browser, one after the other: the second sees what the first has shown.
+  const alone = (work: () => Promise<void>) => (globalThis.navigator?.locks ? navigator.locks.request('rings', work) : work());
+  const look = () => {
+    clearTimeout(clock); const now = Date.now(); let next = Infinity;
+    for (const e of all) {
+      const due = e.at + GRACE; if (over.has(sign(e)) || e.at < since || now - e.at > LATE) continue; if (due > now) { next = Math.min(next, due); continue; }
+      if (!o.may() || !o.sure(!!e.about?.startsWith('dose@'))) { next = Math.min(next, now + AGAIN); continue; }
+      over.add(sign(e)); void alone(() => show(e)).catch(() => { over.delete(sign(e)); });
+    }
+    if (next < Infinity) clock = setTimeout(look, Math.min(next - now, 3_600_000));
+  };
+  return { set(entries) { all = entries.filter(is); look(); }, came(s) { over.add(s); } };
+}

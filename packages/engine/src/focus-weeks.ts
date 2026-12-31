@@ -12,6 +12,8 @@ const W = {
   line: { stuck: 'You mostly leave when you are stuck.', habit: 'Most of the time it is habit that pulls you.', break: 'You mostly leave when you need a break.', need: 'Mostly you open them for the work itself.' } as Record<Why, string>,
   own: (x: string) => `Mostly it was “${x}”.`,
 };
+/** The line that somebody tracks for deep work, whatever they wrote large. Nobody is given one. */
+export const deepLine = (c: Ctx): Thing | undefined => [...c.s.things('line')].find((t) => t.line?.unit === 'min' && !t.with && !t.sealed && t.state !== 'dropped' && ['deep work', 'focus'].includes(t.name.trim().toLowerCase()));
 export interface FocusWeeks { title: Text; hours: Text; focused: Text; times?: Text; pulled?: Text; why?: { title: Text; line?: Text; bars: { label: Text; share: number; text: Text }[] }; try?: { title: Text; text: Text; id: Why; yes: Text; no: Text } }
 export function focusWeeks(c: Ctx): FocusWeeks | undefined {
   const from = addDays(c.today, 1 - DAYS), all = [...c.s.haps()].filter((h) => focusOf(h) && h.state === 'done'), own = new Set(all.map((h) => h.id)), here = all.filter((h) => h.when.day >= from && h.when.day <= c.today), minutes = here.reduce((n, h) => n + (h.when.minutes ?? 0), 0); if (!minutes) return undefined;

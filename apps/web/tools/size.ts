@@ -76,7 +76,7 @@ const PARTS: Part[] = [
   { what: 'the record of the hours of work', when: 'when somebody tells them, or a look ahead is opened', is: /^hours-record-/, most: 3_000 },
   { what: 'what a question is answered with', when: 'when one is asked', is: /^answered-/, most: 5_000, without: [PAPER, CHOICE] },
   { what: 'the way of a file to the server and back', when: 'when there is a file at all', is: /^files-far-/, most: 5_000 },
-  { what: 'the page of Time', when: 'when somebody opens it (#185)', is: /^time-page-/, most: 15_500 },
+  { what: 'the page of Time', when: 'when somebody opens it (#185)', is: /^time-page-/, most: 27_000 },   // half of it is its own. The rest it shares with the apps of a day and a week that is over: since today stands on it, it reads what the phone says as the records do (docs/decisions/236)
   { what: 'the two futures of a choice', when: 'when one is weighed, or its card is tapped', is: /^choices-/, most: 6_000 },
   { what: 'what the phone tells by itself', when: 'when it hands over a fact', is: /^inbox-/, most: 10_400 },   // 400 bytes more since a picture can be shared (docs/decisions/232)
   { what: 'what rings in a browser that is closed', when: 'once one of somebody’s browsers may ring', is: /^browser-rings-/, most: 5_000 },

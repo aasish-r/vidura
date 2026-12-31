@@ -1,6 +1,6 @@
 // Whose device is whose on a shelf (docs/decisions/238). It reads, and writes nothing: shelf.ts does that.
 import type { Id, Store, Thing } from '@vidura/core';
-import { hasLeft, isTheirs } from '@vidura/crypto';
+import { hasLeft, isTheirs, QUARTER } from '@vidura/crypto';
 import type { Account } from '@vidura/sync';
 
 /**
@@ -15,7 +15,7 @@ export type Says = Thing & { as?: unknown; sig?: unknown; ok?: unknown };
 export interface Whose { id: Id; name: string; sure: boolean; says?: string }
 
 export const WHO = 'who:', DEV = 'dev:', YES = 'yes:', BYE = 'bye:';
-/** Until then a device of the version before may be on a shelf that nobody has spoken for, because its person has no newer one yet. */
+/** Whoever came in before that may have come with a version that knew no keys of persons: the device nobody has spoken for yet, and the person whose first device has gone. */
 export const UNTIL = Date.parse('2027-01-15T00:00:00Z');
 const MADE = /^who:[\w-]{43}$/, pub = (who: Id): string => who.slice(WHO.length);
 /** Is this the name of a key? */
@@ -24,7 +24,7 @@ export const byKey = (who: unknown): who is Id => typeof who === 'string' && MAD
 export interface Around { s: Store; account: Account; mine: Mine | undefined; /** What was found to hold, by its text. */ held: Map<string, boolean>; line(s: unknown): string }
 export type Known = ReturnType<typeof whoseOn>;
 export function whoseOn({ s, account, mine, held, line }: Around) {
-  const { ring } = account.lock.ring, me = account.holders.find((h) => h.me)?.id, own = new Set<unknown>([me, ...Object.entries(mine ?? {}).filter(([k]) => k.startsWith('dev_')).map(([, v]) => v)]), done = new Map<Id, Whose>();
+  const { ring, past, since } = account.lock.ring, me = account.holders.find((h) => h.me)?.id, own = new Set<unknown>([me, ...Object.entries(mine ?? {}).filter(([k]) => k.startsWith('dev_')).map(([, v]) => v)]), done = new Map<Id, Whose>();
   const once = (k: string, look: () => boolean): boolean => { const had = held.get(k); if (had !== undefined) return had; if (held.size > 500) held.clear(); const is = look(); held.set(k, is); return is; };
   /** Whose device wrote this field last. */
   const wrote = (id: Id, f: string): Id | undefined => { const tag = s.wrote(id, f)?.slice(11); return tag === undefined ? undefined : tag === s.device ? me : account.holderOf(tag); };
@@ -39,6 +39,9 @@ export function whoseOn({ s, account, mine, held, line }: Around) {
   const spoken = (device: Id) => { const w = word(device); return w && (w.both || claimed(device) === w.who) ? w : undefined; };
   /** Let in by somebody who stood beside it, and not with the key on paper that everybody there knows. */
   const met = (device: Id): boolean => { const by = account.letInBy(device); return by === null || by?.kind === 'device'; };
+  const early = (device: Id): boolean => (since.get(device) ?? 0) * QUARTER < UNTIL;
+  /** The key on paper brings somebody's next device, and nobody new: one device of this person, here or gone, was let in by somebody who stood beside it. */
+  const began = (who: Id): boolean => [...past.keys()].some((d) => { const is = mine?.[`is_${d}`]; return (byKey(is) ? is : spoken(d)?.who) === who && (met(d) || account.letInBy(d) === undefined); });
   const devices = () => account.holders.filter((h) => h.kind === 'device').map((h) => h.id);
   /** A person from the version before, who has no key yet: the one device that wrote them down. */
   const before = (device: Id): Id | undefined => {
@@ -49,7 +52,7 @@ export function whoseOn({ s, account, mine, held, line }: Around) {
     if (own.has(device)) return { id: mine?.who ?? DEV + device, name: line(mine?.self ?? s.find(mine?.who)?.name), sure: true };
     // Looked at once, and not at every opening: a signature takes some milliseconds.
     const was = mine?.[`is_${device}`], called = mine?.[`nm_${was}`]; if (byKey(was) && called) return { id: was, name: line(called), sure: true }; const said = spoken(device);
-    const id = byKey(was) ? was : said && said.who !== mine?.who ? said.who : was ?? before(device), about = claimed(device);
+    const id = byKey(was) ? was : said && said.who !== mine?.who && (early(device) || began(said.who)) ? said.who : was ?? before(device), about = claimed(device);
     if (id) { const by = byKey(id) ? undefined : wrote(id, 'name'); return { id, name: line(mine?.[`nm_${id}`] ?? (said?.who === id ? said.as : by && (by === device || claimed(by) === id) ? s.find(id)?.name : '')), sure: true }; }
     return { id: DEV + device, name: '', sure: false, says: line(said?.as ?? s.find(about)?.name) };
   }
@@ -61,7 +64,7 @@ export function whoseOn({ s, account, mine, held, line }: Around) {
     /** Those that go with whoever has these: nobody has spoken for them, and one of these let them in, or the key on paper did, and then nobody knows who. */
     with: (theirs: Id[]): Id[] => account.holders.filter((h) => {
       if (h.kind !== 'device' || whose(h.id).sure || theirs.includes(h.id) || (mine && spoken(h.id)?.who === mine.who)) return false; const by = account.letInBy(h.id), about = claimed(h.id);
-      return (!by || by.kind === 'paper' || theirs.includes(by.id)) && !(h.since < UNTIL && about && !byKey(about) && s.find(about)?.role === 'person');
+      return (!by || by.kind === 'paper' || theirs.includes(by.id)) && !(early(h.id) && about && !byKey(about) && s.find(about)?.role === 'person');
     }).map((h) => h.id),
   };
 }

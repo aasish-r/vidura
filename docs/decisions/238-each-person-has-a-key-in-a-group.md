@@ -7,6 +7,7 @@
 - **Whose a device is** is said twice: with the person's key, and by the device itself. Both words stand in the group, and everybody checks them.
 - **What was once known about a device is kept** in one's own vault, and nothing that is written later changes it. The same holds for a name.
 - **A device that nobody has spoken for** stands in the list by itself. When somebody is taken out or leaves, it goes too, unless a person beside them had let it in.
+- **The group's key on paper brings somebody's next device, and nobody new.** A person begins with a device that was let in with the six digits.
 - **A device counts as mine** only if my own vault lists it.
 - **Leaving** is said with the key too.
 

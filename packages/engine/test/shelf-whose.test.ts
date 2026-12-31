@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type Rec, Store } from '@vidura/core';
 import { shelvesOf } from '../src/shelf.ts';
+import { UNTIL } from '../src/shelf-whose.ts';
 import { DAY, type Dev, family, type Town } from './shelf-homes.ts';
 import { shelvesOf as online } from './shelf-online.ts';
 import { personOf, saysTheirs, unb64 } from '@vidura/crypto';
@@ -14,9 +15,9 @@ const mineOf = (d: Dev, sid: string) => d.records.find(`shelf:${sid}`) as unknow
 const person = (d: Dev, name: string) => d.shelf().people.find((p) => p.name === name)!, names = (d: Dev) => d.shelf().people.map((p) => p.name).filter(Boolean).sort();
 const count = (d: Dev) => d.shelf().people.reduce((n, p) => n + p.devices.length, 0);
 /** One more device, with the app of the version online and records of its own. */
-async function another(t: Town, by: Dev, sid: string, who: string): Promise<Dev> {
+async function another(t: Town, by: Dev, sid: string, who: string, app = was): Promise<Dev> {
   const { door } = mineOf(by, sid), records = new Store('other0', () => t.time); records.commit('me', [{ id: `shelf:${sid}`, role: 'service', name: 'x', by: 'me', via: 'said', door, who } as unknown as Rec]);
-  const d = t.device(`More${t.n}`, records, undefined, was); await d.shelves.start(); await t.round(d); return d;
+  const d = t.device(`More${t.n}`, records, undefined, app); await d.shelves.start(); await t.round(d); return d;
 }
 const readOn = (d: Dev, id: string) => load(apart(d.sql, 1), () => 0, () => 'x').store.find(id), holders = (d: Dev) => d.shelf().people.flatMap((p) => p.devices);
 /** What is written from now on is read by those, and by nobody else. */
@@ -32,6 +33,11 @@ test('devices of a group are told apart: one more device', async () => {
     for (const d of [meera, arjun]) { assert.equal(d.shelf().people.length, 4, `${whose}: one more stands there`); assert.equal(person(d, 'Meera').devices.length, 1); assert.equal(person(d, 'Arjun').devices.length, 1); }
     await arjun.shelves.takeOut(sid, person(arjun, 'Kiran').id); await t.round(...all, more); assert.equal(count(meera), 2); await reads(t, sid, meera, [meera, arjun], [kiran, more]);
   }
+});
+test('devices of a group are told apart: somebody new', async () => {
+  const { t, meera, arjun, kiran, all, sid } = await family(); t.time = UNTIL + DAY; await t.round(...all); const next = t.device('Arjun', arjun.records, arjun.devices); await next.shelves.start(); await t.round(next, ...all);
+  const more = await another(t, kiran, sid, 'who:nobody', shelvesOf); await t.round(...all, next, more); for (const d of [meera, arjun, next]) { assert.equal(d.shelf().people.length, 4); assert.equal(d.shelf().people.filter((p) => p.unsure).length, 1); assert.equal(person(d, 'Arjun').devices.length, 2); }
+  await meera.shelves.takeOut(sid, person(meera, 'Kiran').id); assert.equal(count(meera), 3); await reads(t, sid, meera, [meera, arjun, next], [kiran, more]);
 });
 test('devices of a group are told apart: a group of two', async () => {
   const { t, meera, arjun, kiran, sid } = await family(); await meera.shelves.takeOut(sid, person(meera, 'Arjun').id); await t.round(meera, arjun, kiran); const more = await another(t, kiran, sid, mineOf(meera, sid).who); await t.round(meera, kiran, more);

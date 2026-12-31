@@ -757,7 +757,7 @@ const BREAKS = [
   // Groups of words (harm.ts), whom to call where the phone is (whom.ts)
   ["the page that stays: the number stays that of where the app was opened", "packages/engine/src/turns.ts", "o.zoneNow?.() ?? o.zone", "o.zone", "care-first", "the line to talk to is that of the country the phone is in now, also when it"],
   ["the page that stays: a country that is not known is the one the phone was sold in", "packages/engine/src/place.ts", "zone.startsWith('Etc/') ? countryOf(locale, zone) : ''", "zone ? countryOf(locale, zone) : ''", "care-first", "the line to talk to is that of the country the phone is in now, also when it"],
-  ["the page that stays: where the country is not known nobody can be called", "packages/assistant/src/care.ts", "...(tel ? [] : likely('en'))", "...(tel ? [] : [])", "care-first", "the line to talk to is that of the country the phone is in now, also when it"],
+  ["the page that stays: where the country is not known nobody can be called", "packages/assistant/src/care.ts", ": likely('en'))", ": [])", "care-first", "the line to talk to is that of the country the phone is in now, also when it"],
   ["what belongs to somebody loses its ending in capitals", 'packages/assistant/src/mask.ts', "poss = s.match(/['’]s$/i)", "poss = s.match(/['’]s$/)", '../assistant/jobs', 'keeps its ending'],
   ['a page that has to be fetched is never drawn, and nobody is told', 'packages/engine/src/host.ts', 'mistake(e); failed?.(); }); return () => { left = true;', 'mistake(e); }); return () => { left = true;', 'further', 'when it does not come'],
   ['a page that was left is drawn all the same', 'packages/engine/src/host.ts', 'if (!left && !over) stop = begin();', 'stop = begin();', 'further', 'whoever has left it gets nothing'],
@@ -1670,6 +1670,8 @@ const BREAKS = [
   ['the page about danger files a note by itself', 'packages/engine/src/turns.ts', "if (a.state === 'stopped') looked(id, text, r, a); }", "if (a.state === 'stopped') looked(id, text, r, a); if (r.care?.note) await chosen(id, 'note'); }", 'care-skip', 'until a tap nothing is filed'],
   ['a second tap makes a second note', 'packages/engine/src/turns.ts', ' || noting.has(id)', '', 'care-skip', 'once, with an Undo'],
   ['whoever wants to die is offered a note of it', 'packages/assistant/src/shared.ts', 'h.me.chosen, dangerAlone(keep))', 'h.me.chosen)', 'care-skip', 'no note is offered or taken'],
+  ['the emergency number is missing on the page about danger', 'packages/assistant/src/care.ts', "...(tel ? [{ name: 'Emergency help', tel, note: 'For danger right now.' }] : likely('en'))", "...(tel ? [] : likely('en'))", 'care-skip', 'opens with its numbers'],
+  ['another country is shown the emergency number of India', 'packages/assistant/src/care.ts', "name: 'Emergency help', tel,", "name: 'Emergency help', tel: '112',", 'care-first', 'the line to talk to is that of the country the phone is in now, also when it'],
   ['the page about danger cannot be closed', 'packages/assistant/src/care.ts', " close: 'Close this page',", " close: '',", 'care-skip', 'one word closes it'],
   ['kept as a note, the day is a day like any other', 'packages/engine/src/telling.ts', "h.act === 'said' && (hushed(h) || (!!h.text && (h.when.day", "h.act === 'said' && ((!!h.text && (h.when.day", 'care-skip', 'stays one on which nothing is offered'],
   ['what brought up the care page stands in the lists', 'packages/engine/src/hush.ts', "a?.state === 'care' || ", '', 'hush', 'said in a bad moment, it stands on no page'],

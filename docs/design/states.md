@@ -220,9 +220,11 @@ Settled by the lead on 22 December: it ships, with fixed words, on the phone, wi
 
 Then, in Inter at 17/24:
 
-> **Call 14416** · Tele-MANAS. Free, day and night, in many Indian languages.
+> **Call 14416** · Somebody to talk to. Tele-MANAS. Free, day and night, in many Indian languages.
 > **Call {the person they chose}** · only if they have named one
-> If you are in danger right now, call **112**. *(India's number. The slot follows the country.)*
+> **Call 112** · Emergency help. For danger right now. *(India's number. The slot follows the country. As large as the first: [237](../decisions/237-the-emergency-number-is-a-large-button.md).)*
+
+Where the country is not known, no number is called the emergency number, and the page says: If you are in danger right now, call your local emergency number.
 
 Then one plain text button: "Stay here a while". It leads to the empty say bar. Whatever is typed next is kept as their words and answered with "Kept." and the numbers still showing.
 

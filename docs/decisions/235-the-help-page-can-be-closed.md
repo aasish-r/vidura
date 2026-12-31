@@ -6,7 +6,7 @@ Held by: `packages/engine/test/care-skip.test.ts` "opens with its numbers", "onc
 
 ## The choice
 
-- **The page opens as before:** the number to call first and largest, then the emergency number, then "Stay here a while".
+- **The page opens as before:** the number to call first, then the emergency number, since the same day as large as the first ([237](237-the-emergency-number-is-a-large-button.md)), then "Stay here a while".
 - **Its last and quietest button is "Close this page".** One tap, no second question, no reason asked, no warning.
 - **Then Vidura asks once: "Shall I keep your words as a note?"** with "Keep as a note" and "No". Only the first files anything: their words as they stand, with Undo. "No" and every other way out lead to the day, and nothing is filed.
 - **Closing it is remembered nowhere,** not in the records either. The next such sentence opens the page again.

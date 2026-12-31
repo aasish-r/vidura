@@ -40,7 +40,7 @@ export interface Seeds {
 }
 /** What the phone's lock is asked for, so that its prompt can say it: who may open, or everything forgotten. */
 export type LockFor = 'ways' | 'forget';
-export interface Setup { store: Store; seeds: Seeds; transport: Transport; /** The app's full host name. */ host: string; wait?: (ms: number) => Promise<void>; /** This device's clock. The server's word puts it right. */ now?: () => number }
+export interface Setup { store: Store; seeds: Seeds; transport: Transport; /** The app's full host name. */ host: string; wait?: (ms: number) => Promise<void>; /** This device's clock. The server's word puts it right. */ now?: () => number; /** What this device is called in a ring that it begins, where that says something. */ first?: () => string }
 
 /** The vault has gone: "Forget everything" was said on another device. */
 export class Forgotten extends Error {}
@@ -204,7 +204,7 @@ export class Account {
     }
     // The vault is there and this device's key to it is not. A new ring here would pass for the vault's own, and be refused for ever.
     if (s.store.slot('vault') && !back) throw new KeyLost('no key');
-    const fresh = newDeviceSeed(), h = await holder(fresh), g = await create(h, 'device', idFor(s.seeds, fresh), (s.now ?? Date.now)());
+    const fresh = newDeviceSeed(), h = await holder(fresh), g = await create(h, 'device', s.first?.() ?? idFor(s.seeds, fresh), (s.now ?? Date.now)());
     // Nothing is written before the lock has opened them: if it does not, this device is as it was.
     if (back) { const here = new Account(s, g.me, h, fresh, new Lock(g.state, g.key)); if (!await here.comeBack(back)) throw new KeyLost('no key'); return here; }
     await s.seeds.save('vault', fresh);

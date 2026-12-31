@@ -22,6 +22,12 @@ const GOOGLES = 'google'
 export const googlesId = (): string => GOOGLES + newMemberId().slice(GOOGLES.length)
 export const isGoogles = (id: string): boolean => id.startsWith(GOOGLES)
 
+/** In a ring that several people share, the first holder's id says in the same way that each of them had a key of their own from the beginning (docs/decisions/238). */
+const KEYED = 'person'
+export const keyedId = (): string => KEYED + newMemberId().slice(KEYED.length)
+/** Is this such a ring? The first change of all is signed and never goes, so nobody can take it back. */
+export const isKeyed = (r: Pick<Ring, 'joined'>): boolean => !![...r.joined].find(([, n]) => n === 0)?.[0].startsWith(KEYED)
+
 /** The entry a holder makes for itself. Making it is its consent to be in this ring. */
 export function memberEntry(ring: string, h: Holder, kind: Kind, id = newMemberId(), role: Role = 'owner', invite?: true): Member {
   const m = { id, role, kind, sign: b64(h.signPub), kem: b64(h.kemPub) }

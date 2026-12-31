@@ -11,7 +11,7 @@
 - **A device counts as mine** only if my own vault lists it.
 - **Leaving** is said with the key too.
 
-**Groups from before.** The next version gives each person their key when it opens. Two devices of one person that do so in the same moment make the same key, because it is made from what only the devices of that vault know. What somebody had taken, and what they were asked for, goes over to the new name. Versions before this one read all of it as they did. Until 15 January 2027 a device whose person has no newer version yet stays in the group, in a line of its own.
+**Groups from before.** The next version gives each person their key when it opens. Two devices of one person that do so in the same moment make the same key, because it is made from what only the devices of that vault know. What somebody had taken, and what they were asked for, goes over to the new name. Versions before this one read all of it as they did. Until 15 January 2027 a device whose person has no newer version yet stays in the group, in a line of its own. That holds for groups from before alone. A group that this version makes says so in the id of its first device, which is signed and never changes, and follows the strict rule from its first minute.
 
 | Weighed | Why not |
 | --- | --- |
@@ -27,4 +27,4 @@
 
 **What would change our mind:** names that can be changed later (a kept name would have to give way to a newer word), or groups of people who do not know each other: then each line needs a signature.
 
-Held by: `packages/engine/test/shelf-whose.test.ts` "devices of a group are told apart", "a new device is its person", "that the version online made goes on", "at the same moment stay one person", "comes in again with the next key"; `packages/engine/test/shelf-engines.test.ts` "opens with the next one"; `packages/sync/test/account.test.ts` "make alike is the same on each".
+Held by: `packages/engine/test/shelf-whose.test.ts` "devices of a group are told apart", "a new device is its person", "that the version online made goes on", "at the same moment stay one person", "comes in again with the next key", "has no time of changing over"; `packages/engine/test/shelf-engines.test.ts` "opens with the next one"; `packages/sync/test/account.test.ts` "make alike is the same on each".

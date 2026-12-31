@@ -1,7 +1,7 @@
 // What people share: a vault of its own beside the person's, called a shelf (docs/decisions/212). It is made, locked, copied and forgotten by the code that does this for their own
 // records. Its store is apart, so whatever comes from it, also something made up, can change that shelf and nothing else.
 import { type Change, type Id, type Rec, type Stamp, type Store, type Thing, tooLarge, wallAt } from '@vidura/core';
-import { b64, newLinkSecret, personOf, saysLeft, saysTheirs, unb64 } from '@vidura/crypto';
+import { b64, keyedId, newLinkSecret, personOf, saysLeft, saysTheirs, unb64 } from '@vidura/crypto';
 import type { Clockwork, Seeds, Transport } from '@vidura/sync';
 import { keep, kept, type Life, load, save, type Statement } from './saved.ts';
 import { apart, dropped } from './shelf-sql.ts';
@@ -77,7 +77,7 @@ export function shelvesOf(o: Around) {
     const sql = apart(o.sql, n), clock = () => one.vault?.now() ?? o.clock(), one = { n, sql, held: new Map(), ...(sid ? { sid } : {}) } as One; one.life = load(sql, clock, tag);
     // The device's keys for this shelf lie under the lock of the file, as the records do. Whether it may be used is asked of the person before, by whoever calls: here nobody is asked again.
     const seeds: Seeds = { async load(w) { const s = kept<string>(sql, `seed.${w}`); return s === undefined ? null : unb64(s); }, async save(w, s) { sql.transaction([keep(`seed.${w}`, b64(s))]); }, async prove() { return 'yes'; } };
-    one.vault = await openVault({ seeds, transport: o.transport, host: o.host, clock: o.clock, sql, life: () => one.life, refresh() { delete one.at; if (!over) { o.refresh(); tendSoon(); } }, land(more) { save(sql, one.life, more); }, ...(o.clockwork ? { clockwork: o.clockwork } : {}), ...(o.wait ? { wait: o.wait } : {}) });
+    one.vault = await openVault({ first: keyedId, seeds, transport: o.transport, host: o.host, clock: o.clock, sql, life: () => one.life, refresh() { delete one.at; if (!over) { o.refresh(); tendSoon(); } }, land(more) { save(sql, one.life, more); }, ...(o.clockwork ? { clockwork: o.clockwork } : {}), ...(o.wait ? { wait: o.wait } : {}) });
     open.set(n, one); return one;
   }
   const next = () => Math.max(0, ...list().map((x) => x.n)) + 1;

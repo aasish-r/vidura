@@ -9,3 +9,4 @@ export { Lock, NewerKey, keepKey, keptKey, keyOf, leadsTo, type With, add, apply
 export { type Kind, type Member, type Ring, RingError, type Signed, type Told, BARE, LAPSE, QUARTER, RULES, TooNew, UNSURE, WAIT, counted, hasSpare, isBare, isBound, cameWith, knows, numberOf, isFirst, isLock, lapsed, mayInSealed, waitOf, mayErase, ownerId, packRing, unpackRing } from './rules.ts'
 export { Sealed, lockValue, openValue } from './sealed.ts'
 export { paperName, paperNote, prove, readPaperNote, signIn } from './signin.ts'
+export { hasLeft, isTheirs, personOf, saysLeft, saysOfItself, saysTheirs } from './theirs.ts'

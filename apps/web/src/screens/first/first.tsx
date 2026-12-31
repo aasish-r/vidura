@@ -89,10 +89,15 @@ function FirstSay() {
   );
 }
 
+/** Everything was forgotten from another device, and this one may begin anew. Of its own, because asking for the lock makes a key on the device, and nobody who only looks at the page with the button gets one. */
+function Anew() {
+  const lock = useLock(true);
+  return <><p class="second">{G.anew}</p><Forget ask={G.forgetHere} onYes={async () => { const d = await forgetHere(); if (!d.need) return d; lock.ask(forgetHere); return { ok: true }; }} />{lock.gate}</>;
+}
 /** Google is the one way in (issue 171): who this is, one button, and the small print. Nothing can be told to it before, because nothing would keep it.
  *  Whoever has records here already reads that they are here and what becomes of them, and whoever was in reads why they are not any more (decision 236). */
 export function SignIn({ why }: { why: Outside }) {
-  const v = useView('hello', {}), s = status.value, lock = useLock(true), enough = enoughToday(), here = why === 'none' && !s?.start;
+  const v = useView('hello', {}), s = status.value, enough = enoughToday(), here = why === 'none' && !s?.start;
   return (
     <Page ready={!!v}>
       {v && (
@@ -100,7 +105,7 @@ export function SignIn({ why }: { why: Outside }) {
           <Voice heading first>{enough ? G.enough : why === 'none' ? v.line : why === 'key' ? G.keyGone : s?.copy ?? ''}</Voice>
           {(here || why === 'removed') && <p class="second">{here ? G.here : G.backIn}</p>}
           <div class="ways">{enough ? <GoogleButton look="plain">{G.another}</GoogleButton> : <GoogleButton />}<InviteHere /></div>
-          {why === 'forgotten' && <><p class="second">{G.anew}</p><Forget ask={G.forgetHere} onYes={async () => { const d = await forgetHere(); if (!d.need) return d; lock.ask(forgetHere); return { ok: true }; }} />{lock.gate}</>}
+          {why === 'forgotten' && <Anew />}
           {/* The link itself is kept nowhere, so it does not come back from Google with them. */}
           {arrived.group && <p class="second">{COPY.groups.first}</p>}
           <p class="notice">{G.about} {s?.forgets && COPY.forgets} <a href={PRIVACY}>{COPY.privacy}</a></p>

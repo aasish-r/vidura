@@ -29,6 +29,7 @@ const BREAKS = [
   ['with Google as the way in another address opens the app to somebody who is not in', 'src/app.tsx', "if (who.value !== 'in') {", "if (first && who.value !== 'in') {", 'the same page at every address'],
   ['an example life opens at an address where Google is the way in', 'src/asked.ts', 'asked !== null && may() ? asked', 'asked !== null ? asked', 'no address opens an example life'],
   ['somebody who is not signed in gets no number in a bad moment', 'src/app.tsx', "answers.value.get(at.id)?.state === 'care') return", "answers.value.get(at.id)?.state === 'care' && !at) return", 'somebody with records who is not signed in'],
+  ['a look at the page with the button makes a key', 'src/screens/first/first.tsx', "{why === 'forgotten' && <Anew />}", '<Anew />', 'gets no key on the phone'],
   ['a tap on a reminder leads past the page with the button', 'src/app.tsx', "if (who.value !== 'in') {", "if (who.value !== 'in' && at.to === 'today') {", 'somebody with records who is not signed in'],
   ['with Google as the way in an address still opens the pages from before', 'src/app.tsx', '...(onlyGoogle ? SHUT : [])', '', 'no address opens a way from before'],
   ['the days of one week stand under the name of another', 'src/screens/week/week.tsx', 'what?.old && stood.current', 'false && stood.current', 'while the next week is on its way'],

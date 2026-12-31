@@ -73,3 +73,7 @@ test('somebody with records who is not signed in: a reminder, a link, the tile a
   // And all of it is there once somebody is in.
   await page.evaluate(() => { localStorage.setItem('ways-before', 'yes'); }); await page.reload(); await expect(bar).toHaveValue(/Book the train for Friday/); await page.evaluate(() => { location.hash = '#/tasks'; }); await expect(page.getByRole('checkbox', { name: 'Done: Paint the fence' })).toBeVisible();
 });
+test('whoever only looks at the page with the button gets no key on the phone (decision 236)', async ({ page }) => {
+  await page.addInitScript(() => { const at = globalThis as unknown as { seeds: number; Capacitor?: { nativePromise(p: string, m: string, o?: object): Promise<unknown> } }; at.seeds = 0; const wait = setInterval(() => { const c = at.Capacitor; if (!c) return; clearInterval(wait); const was = c.nativePromise; c.nativePromise = (p, m, o) => { if (p === 'Keys' && m === 'save') at.seeds++; return was(p, m, o); }; }); });
+  await app(page, {}); await expect(go(page)).toBeVisible(); await page.waitForTimeout(1500); expect(await page.evaluate(() => (globalThis as unknown as { seeds: number }).seeds)).toBe(0);
+});

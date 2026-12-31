@@ -25,13 +25,17 @@ for (const [look, viewport] of [['a phone', window_.viewport], ['a laptop', { wi
   for (const x of said) expect(x, 'not even for a moment').not.toMatch(/paint the fence|Tell Vidura/i);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0); await context.close();
 });
+/** A picture, dropped on the page. Its name stands behind it too: the same bytes twice are one file. */
+const drops = (page: Page, name: string) => page.evaluate((called) => { const d = new DataTransfer(); d.items.add(new File([Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0)), called], called, { type: 'image/png' })); for (const kind of ['dragover', 'drop']) window.dispatchEvent(new DragEvent(kind, { dataTransfer: d, bubbles: true, cancelable: true })); }, name);
 test('keys, a file dropped on the page and a changed address do nothing for somebody who is not signed in', async ({ browser }) => {
-  const context = await browser.newContext({ ...window_, viewport: { width: 1360, height: 900 } }), page = await alone(context); await account(context); await again(page); await shut(page, 'before');
+  const context = await browser.newContext({ ...window_, viewport: { width: 1360, height: 900 } }), page = await alone(context), kept = (name: string) => page.locator('main').getByText(name).first();
+  // Whoever is let in can do it, or what follows proves nothing.
+  await goes(page, '#/notes'); await drops(page, 'terrace.png'); await expect(kept('terrace')).toBeVisible(SLOW); await account(context); await again(page); await shut(page, 'before');
   await page.evaluate(() => { localStorage.setItem('signed-in', 'yes'); }); await page.reload(); await shut(page, 'a word on the device lets nobody in');
-  await page.keyboard.press('/'); await page.keyboard.press('Control+z'); await page.evaluate(() => { const d = new DataTransfer(); d.items.add(new File([Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0))], 'balcony.png', { type: 'image/png' })); for (const kind of ['dragover', 'drop']) window.dispatchEvent(new DragEvent(kind, { dataTransfer: d, bubbles: true, cancelable: true })); });
+  await page.keyboard.press('/'); await page.keyboard.press('Control+z'); await goes(page, '#/notes'); await drops(page, 'balcony.png');
   await goes(page, '#/tasks'); await shut(page, 'after'); await page.waitForTimeout(1500);
   // What it did would be seen from the inside.
-  await world('google'); await again(page, '#/notes'); await expect(bar(page)).toBeVisible(SLOW); await page.waitForTimeout(1000); await expect(page.locator('main')).not.toContainText('balcony'); await hasTask(page, 'Paint the fence'); await context.close();
+  await world('google'); await again(page, '#/notes'); await expect(kept('terrace')).toBeVisible(SLOW); await page.waitForTimeout(1000); await expect(kept('balcony')).toHaveCount(0); await hasTask(page, 'Paint the fence'); await context.close();
 });
 test('what was written on two devices apart is in one account after signing in, and both end with the same list', async ({ browser }) => {
   const context = await browser.newContext(window_), f = await account(context), one = await first(context); await say(one, 'Remind me to water the plants'); await hasTask(one, 'Water the plants');

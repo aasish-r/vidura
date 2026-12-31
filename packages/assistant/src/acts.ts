@@ -57,6 +57,8 @@ export interface Deed {
   /** The model says that these were hours of their work (#192). Nothing looks for it in the words. */
   job?: true;
   when: When;
+  /** task, correct: the model says that it needs concentration (#191). Nothing looks for it in the words. */
+  concentrate?: true;
   work?: Measure;                // task: how long it takes, as it was said. Not the hour it has
   repeat?: 'daily' | 'weekdays' | 'weekly' | 'monthly';
   days?: Often;                 // beside `repeat`: on several days of the week (0 = Sunday), or each so many days, weeks or months. See rhythm.ts

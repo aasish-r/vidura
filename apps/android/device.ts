@@ -143,7 +143,8 @@ const drawn = async () => {
 };
 async function start(): Promise<number> { if (locked()) await unlock(); const ms = Number(sh(`am start -W -n ${SCREEN}`).match(/TotalTime: (\d+)/)?.[1] ?? 0); await connect(); return ms; }
 /** Meera's example day. Nothing of the person's is touched while it is open, and it leaves the agenda and the inbox to this script. */
-async function example(place = '') { await page(`location.href = '/?demo${place}'`); await wait(1500); await connect(); await drawn(); }
+/** Where Google is the way in no address opens it, so the phone is told so itself (decision 240). */
+async function example(place = '') { await page(`localStorage.setItem('demo', 'yes'); location.href = '/?demo${place}'`); await wait(1500); await connect(); await drawn(); }
 const stop = () => { sh(`am force-stop ${APP}`); };
 
 interface Fact { id: string; at: number; source: string; kind: string; body: Record<string, unknown> }
@@ -381,6 +382,17 @@ await check('Two people\'s tablets at one hour are two notices, and "Taken: Amma
   await until('hers is marked', 15, async () => await row(/BP tablet/) === 'done'); must(await row(/Metformin/) === 'open', 'mine is marked too'); must(lie().includes(m), 'mine left the screen when the app was opened'); for (const change of [mine, hers]) await told({ k: 'run', c: { do: 'undo', change } }); await until('nothing is left of them', 10, () => lie().length === 0); return undefined;
 });
 await noAi();
+await check('Somebody with records who is not signed in sees the one button, also after a tap on a reminder and with words shared; what was set rings, and the records are there afterwards (decision 240)', async () => {
+  await ownDay(); const t = await told<Turn>({ k: 'say', text: 'Close the window' }), made = await told<{ ok: boolean; id?: string }>({ k: 'run', c: { do: 'choose', turn: t.id, key: 'task' } }); must(made.ok, 'no task was made');
+  const named = (x: unknown): string | undefined => { if (!x || typeof x !== 'object') return undefined; const { id, name } = x as { id?: string; name?: string }; return name === 'Close the window' && id ? id : Object.values(x).map(named).find(Boolean); };
+  const id = named(await told({ k: 'once', view: 'tasks', input: {} })); must(id, 'the task is not on the page'); const { day, time } = await inMinutes(4); must((await told<{ ok: boolean }>({ k: 'run', c: { do: 'move', id, day, at: time } })).ok, 'it was not moved');
+  const { about, at } = await planned('Close the window'), gate = () => until('the one button', 45, async () => { await connect(); return page<boolean>(byGoogle); }), only = async (what: string) => { const said = await page<string>('document.body.innerText'); must(!/close the window/i.test(said) && !(await page<boolean>("document.querySelector('.say textarea') !== null")), `${what}: more than the button stands there`); must(said.includes('There are records on this device'), `${what}: nothing says that there are records`); };
+  try {
+    await page("localStorage.removeItem('ways-before'); setTimeout(() => { location.href = '/'; }, 50); 1"); await wait(1500); await gate(); await only('at the start'); await picture('08-not-signed-in'); await until('the alarm is set', 10, () => toRing(sh('dumpsys alarm'), APP) > 0);
+    sh(`am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Book the train for Friday' -n ${SCREEN}`); await wait(1000); await gate(); await only('with shared words'); await end(); must(now() < at, 'its minute was there too soon');
+    const r = await until('the ring', 330, () => ringing().find((x) => x.key === about)), late = (now() - at) / 1000; must(late < 5, `${late.toFixed(1)} s late`); sh('cmd statusbar expand-notifications'); await wait(1200); await press(r.title); await gate(); await only('after the tap'); return `${late.toFixed(1)} s after the minute`;
+  } finally { trySh('cmd statusbar collapse'); await start(); await ownDay(); must((await records('tasks')).includes('Close the window'), 'the task is gone'); await told({ k: 'run', c: { do: 'forget', id } }).catch(() => {}); }
+});
 await check('After a restart it rings before the phone is opened once', async () => {
   await start(); await example(); await setAgenda([ring('boot', now() + 100_000, 'boot')]); if (byHand) await please('The phone will restart. Do NOT unlock it until this asks you to.');
   sh('sync'); trySh('reboot'); await wait(15_000); adb('wait-for-device'); await until('the phone is up', 240, () => sh('getprop sys.boot_completed') === '1');

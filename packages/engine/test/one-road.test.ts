@@ -246,6 +246,6 @@ test('a dose of somebody who is on no record is theirs by the words that were sa
   assert.equal((await l.say('My friend took his Ecosprin', [{ do: 'med_taken', name: 'Ecosprin', whose: 'my friend' }])).line, "Noted. My friend's Ecosprin, today."); assert.equal(l.haps().filter((h) => h.slot && h.state === 'done').length, 0);
   assert.match((await l.say('Did Amma get hers?', [{ do: 'ask_records', kind: 'dose', id: 'M1', day: '2026-12-27' }])).line!, /nothing is marked\. I cannot tell whether it was taken\.$/);
 });
-test('who sees what they write is answered, and the page about it is one tap away', async () => {
-  const t = await (await life()).say('Does Amma see what I write here?', [{ do: 'help', what: 'privacy' }]); assert.match(t.line!, /^Nobody else sees what you write here, unless you share it with a group\./); assert.deepEqual(t.go, { to: 'leaves' });
+test('who sees what they write is answered, and no page stands in front of the answer', async () => {
+  const t = await (await life()).say('Does Amma see what I write here?', [{ do: 'help', what: 'privacy' }]); assert.match(t.line!, /^Nobody else sees what you write here, unless you share it with a group\./); assert.equal(t.go, undefined);
 });

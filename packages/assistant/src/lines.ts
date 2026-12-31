@@ -206,7 +206,7 @@ export const LINES = table({
   noSecret: { en: 'Codes and passwords are not kept here, so I have none to tell.' },
   noLaw: { en: 'Law and tax need someone who can answer for them. I can keep the date, the papers and your question.' },
   tooFast: { en: 'Kept. That was a lot at once, so I will read it in a minute.' },
-  whoSees: { en: 'Nobody else sees what you write here, unless you share it with a group. What goes to the AI, and when, stands on this page.' },
+  whoSees: { en: 'Nobody else sees what you write here, unless you share it with a group. What goes to the AI stands under “What leaves this device”.' },
   couldSay: { en: 'Here are a few things worth saying.' },
 
   // ---- Who somebody is, where that decides between care and watching

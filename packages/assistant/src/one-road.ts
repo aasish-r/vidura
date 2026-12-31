@@ -231,7 +231,7 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
   if (has('plan_now')) return { ...a, state: 'done', opens: 'whatNow' };
   // Beside a remark ("I have been tired. I want to keep an eye on my health.") the wish is answered as well, and not only kept.
   const helps = has('help'), about = ABOUT_LIFE[helps?.what?.trim().toLowerCase() ?? ''], topic = about ? { about } : {}; if (helps && !got.hard && got.acts.length > 1 && got.acts.every((x) => /^(?:help|words|log|note|remember)$/.test(x.do))) return { ...a, state: 'done', line: [a.line, say('couldSay', {}, quiet)].filter(Boolean).join(' '), opens: 'could', ...topic };
-  if (helps?.what === 'privacy' && !a.line) return { ...a, state: 'done', line: say('whoSees', {}, quiet), opens: 'leaves' };
+  if (helps?.what === 'privacy' && !a.line) return { ...a, state: 'done', line: say('whoSees', {}, quiet) };
   if (has('help') && !a.line) return { ...a, state: 'done', line: say('couldSay', {}, quiet), opens: 'could', ...topic };
   return a.line ? a : { ...a, line: say('kept', {}, quiet) };
 }

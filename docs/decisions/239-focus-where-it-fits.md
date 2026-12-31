@@ -1,4 +1,4 @@
-# 238: A focus is offered only where concentration is needed
+# 239: A focus is offered only where concentration is needed
 
 **31 December 2026.** The owner saw Vidura ask about a focus on drinking water: "Should we categorise tasks somehow to avoid these kind of questions or should we have some small model deciding this?" They agreed to neither. The AI that already reads each sentence says so too.
 

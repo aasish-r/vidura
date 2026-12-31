@@ -13,14 +13,14 @@ import type { Line } from './statement.ts';
 import { alike, fold, tag } from './text.ts';
 
 /** apart: told by a payment app alone. The bank tells of the same payment, so it is counted here and not filed twice. */
-export type MailFiling = Filing & { apart: number; /** From an account that is asked about first. */ held: Id[] };
+export type MailFiling = Filing & { apart: number; /** Which these are: the bank's own word may stand in the next piece of the same reading. */ alone: Id[]; /** From an account that is asked about first. */ held: Id[] };
 type Entry = Extract<MailFact, { is: 'entry' }>;
 /**
  * Facts from mails to records. Entries for accounts that are known are filed at once. An account nobody has confirmed is asked about, all of them together, and until
  * then nothing from it counts. A foreign amount is written with an estimate if the day's rate is there; the statement's own figure replaces it later.
  */
 export function proposeMail(all: MailFact[], known: PaperKnown, answers: Answers = {}): MailFiling {
-  const k: PaperKnown = { ...known, pack: { ...known.pack, issuers: POSTS.flatMap((p) => p.senders.map((x) => ({ ...x, words: [] }))) } }, out = { ...empty(), apart: 0, held: [] as Id[] }, d = new Draft(k); oneEach(d);
+  const k: PaperKnown = { ...known, pack: { ...known.pack, issuers: POSTS.flatMap((p) => p.senders.map((x) => ({ ...x, words: [] }))) } }, out = { ...empty(), apart: 0, alone: [] as Id[], held: [] as Id[] }, d = new Draft(k); oneEach(d);
   const odd = (f: MailFact) => (f.is === 'entry' ? f.line.day > addDays(k.today, 1) || f.line.day < addDays(k.today, -400) : 'day' in f && (f.day < addDays(k.today, -60) || f.day > addDays(k.today, 400)));   // a day that cannot be right is not used
   // Also when its record was taken back since: an Undo that lasts until the next reading, here or on another device, is none.
   const told = new Set([...k.s.recs.values()].flatMap((r) => ('role' in r ? [] : r.from ?? []).map((s) => s.id))), fresh = all.filter((f) => !told.has(f.id) && !k.s.forgotten.has(f.id)), facts = fresh.filter((f) => !odd(f)), seen = past(d);           // a mail read twice says nothing new
@@ -37,7 +37,7 @@ export function proposeMail(all: MailFact[], known: PaperKnown, answers: Answers
     }));
     fileLines(d, at, [...lines.keys()], { id: (l) => lines.get(l)!, as: 'bank mail', unit, add: true }, seen, out);
   }
-  for (const f of facts) if (f.is === 'entry' && f.app) { if (explains(d, f)) out.counts.agreed++; else out.apart++; }
+  for (const f of facts) if (f.is === 'entry' && f.app) { if (explains(d, f)) out.counts.agreed++; else { out.apart++; out.alone.push(f.id); } }
   for (const f of facts) {
     if (f.is !== 'coming' && f.is !== 'bill') continue; if (f.app) { out.apart++; continue; }
     const at = account(f), unit = f.home; if (!at || f.money.unit !== unit) continue; const src: Source = { id: f.id, as: 'bank mail', n: f.money.n, words: f.words };

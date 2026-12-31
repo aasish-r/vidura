@@ -9,6 +9,7 @@ import type { Done } from '../src/api.ts';
 import { createEngine } from './ai.ts';
 import type { Host, Options } from '../src/host.ts';
 import type { MailBody } from '../src/phone.ts';
+import { kept } from '../src/saved.ts';
 import { nodeSql, onDisk, whole } from './node-sql.ts';
 import { own } from '../../../tools/safe/own-time.ts';
 
@@ -154,4 +155,52 @@ test('Money says what the mail brought, with a way out that leaves what they cha
 });
 test('an empty Money page names the mail as the second way only where mail can be read and is not', async () => {
   const bare = (more: Partial<Options>) => engine(undefined, { records: undefined, sql: undefined, ...more }); assert.equal((await money(bare({ mail: undefined }))).past!.ask!.mail, undefined); const e = bare({}); assert.equal((await money(e)).past!.ask!.mail, 'Read my bank’s mail'); await on(e); assert.equal((await money(e)).past!.ask!.mail, undefined);
+});
+
+// ---- a long reading comes in pieces, and stops for a reason that is said
+/** What the page does: each piece is filed before anything more is asked. `stops`: after so many pieces the page is closed. */
+const long = async (e: Host, mails: Mails, o: { piece?: number; from?: number; stops?: number; trouble?: NonNullable<Parameters<typeof playGmail>[1]>['trouble'] } = {}) => {
+  const { since } = await e.run({ do: 'mail' }), g = playGmail({ me: ME, mails }, o.trouble ? { trouble: o.trouble } : {}), from = o.from ?? NOW, pieces: Done[] = [], put = (got: Omit<MailBody, 'from'>) => e.run({ do: 'mail', read: { ...got, from } });
+  const got = await readBox(gmailReader({ ...since, piece: o.piece ?? 10 }), (p) => g.ask(p), async () => {}, undefined, { piece: async (x) => { pieces.push(await put(x)); return pieces.length !== o.stops; } }); return { d: got ? await put(got) : undefined, pieces, g };
+};
+const lot = (n: number, day?: string) => Array.from({ length: n }, (_, i) => card(`${i + 1}.00`, `SHOP SAMPLE ${String.fromCharCode(65 + (i % 26))}`, day));
+const notes = (sql: ReturnType<typeof nodeSql>): string[] => (kept<{ what: string }[]>(sql, 'mistakes') ?? []).map((m) => m.what);
+test('a long reading in pieces: kept piece by piece, said as one, and one Undo takes all of it back, also in a window that was opened afresh', async () => {
+  const sql = nodeSql(), e = engine(meera(), { sql }); await on(e); const was = spent(e), all = 100 * (45 * 46) / 2, { d, pieces } = await long(e, lot(45)); assert.ok(pieces.length >= 3); assert.equal(spent(e) - was, all); assert.equal(d!.line, 'HDFC wrote to you. 45 entries from your mail. I have read to the end.'); assert.equal((await row(e))!.note, '45 entries, last read today');
+  e.stop(); const f = engine(undefined, { records: undefined, sql }); await f.idle(); assert.equal(spent(f) - was, all); const u = await f.run({ do: 'undo', change: d!.change! }); assert.ok(u.ok); assert.equal(u.line, undefined, 'nothing of it was left alone'); assert.equal(spent(f), was, 'all pieces, and not the last one');
+  assert.ok((await f.run({ do: 'undo', change: u.change! })).ok); assert.equal(spent(f) - was, all, 'and the Undo of that brings all of them again'); assert.equal((await long(f, lot(0))).d!.line, 'Nothing new from your bank.');
+});
+test('one Undo of a reading leaves the reading before it, and what they changed since', async () => {
+  const e = engine(); await on(e); const was = spent(e); await long(e, lot(12)); const first = spent(e) - was, more = Array.from({ length: 25 }, (_, i) => card(`${i + 100}.00`, `OTHER SAMPLE ${String.fromCharCode(65 + i)}`)), { d } = await long(e, more, { from: NOW + 1 }); const h = [...e.store.haps()].find((x) => x.from?.some((s) => s.words?.includes('OTHER SAMPLE A')))!; await e.run({ do: 'edit', id: h.id, set: { text: 'Books for Kiran' } });
+  const u = await e.run({ do: 'undo', change: d!.change! }); assert.match(u.line!, /Books for Kiran/); assert.ok([first, first + 10_000].includes(spent(e) - was)); assert.ok([...e.store.haps()].filter((x) => x.from?.some((s) => s.words?.includes('OTHER SAMPLE'))).length <= 1);
+});
+test('the page is closed in the middle: what was read is there, the row says that it is not the end, and the next reading brings the rest and nothing twice', async () => {
+  const sql = nodeSql(), e = engine(meera(), { sql }), mails = lot(45); await on(e); const was = spent(e); await long(e, mails, { stops: 2 }); const part = spent(e) - was; assert.ok(part > 0); assert.match((await row(e))!.note, /^\d+ entries, last read today, and not to the end yet$/); e.stop();
+  const f = engine(undefined, { records: undefined, sql }); await f.idle(); assert.equal(spent(f) - was, part); const { since } = await f.run({ do: 'mail' }); assert.equal(since!.after, undefined, 'the whole time is looked at again'); assert.ok(since!.have.length >= 20);
+  const { d, g } = await long(f, mails, { from: NOW + 1 }); assert.equal(g.opened.size + since!.have.length, 45, 'no mail is opened twice'); assert.equal(spent(f) - was, 100 * (45 * 46) / 2); assert.match(d!.line!, /I have read to the end\.$/); assert.equal((await row(f))!.note, '45 entries, last read today'); assert.equal((await f.run({ do: 'mail' })).since!.after, (NOW + 1 - 1) / 1000 - 86_400);
+});
+test('in pieces or at once the same is filed: a bank and an app that tell of one payment in two pieces are one entry with two witnesses, and not a payment told by an app alone', async () => {
+  const pay = (i: number) => { const ref = `60000000${String(i).padStart(4, '0')}`; return [mail('phonepe.com', `Paid ₹${i + 10}.00 to TEA SAMPLE on 16 Dec 2026. UPI transaction ID: ${ref}`), mail('hdfc', `Rs.${i + 10}.00 has been debited from account **1234 to VPA s@okbank TEA SAMPLE on 16-12-26. Your UPI transaction reference number is ${ref}.`)]; };
+  const pairs = Array.from({ length: 20 }, (_, i) => pay(i)), mails = [...pairs.map((p) => p[1]), ...pairs.map((p) => p[0])], result = async (piece: number) => { const r = meera(); r.commit('meera', [{ ...(r.thing('account') as Thing), ends: ['1234'] }]); const e = engine(r); await on(e); const was = spent(e), { d } = await long(e, mails, { piece }); return { n: spent(e) - was, line: d!.line!.replace(' I have read to the end.', ''), told: [...e.store.haps()].flatMap((h) => (h.from ?? []).filter((s) => s.id.startsWith('mail:'))).length, haps: [...e.store.haps()].length }; };
+  const once = await result(1000), some = await result(7); assert.deepEqual(some, once); assert.equal(once.told, 40); assert.doesNotMatch(some.line, /app alone/);
+});
+test('the line at the end says what stopped it, and each reason has its own', async () => {
+  const no = (status: number, reason: string) => ({ status, body: { error: { errors: [{ reason }] } } }), said = async (bad: { status: number; body?: unknown }, web = true) => { const sql = nodeSql(), e = engine(meera(), { sql }); await on(e); const { since } = await e.run({ do: 'mail' }), g = playGmail({ me: ME, mails: lot(30) }, { trouble: (_, n) => (n > 40 ? bad : undefined) }), got = (await readBox(gmailReader(since), (p) => g.ask(p), async () => {}))!; const d = await e.run({ do: 'mail', read: { ...got, ...(web && got.end === 'ended' ? { end: 'later' as const } : {}), from: NOW } }); return { line: d.line!, note: (await row(e))!.note, log: notes(sql) }; };
+  for (const [bad, line, log] of [[no(403, 'rateLimitExceeded'), /Google’s limit stopped me before the end\. .* What I read is kept/, /^Mail limit \d+\/30 403\.rateLimitExceeded:\d+$/], [{ status: 0 }, /The line to Google broke before the end\. What I read is kept/, /^Mail line \d+\/30 0:\d+$/], [no(401, 'authError'), /Google’s leave ran out before the end\. What I read is kept/, /^Mail leave \d+\/30 401\.authError:\d$/], [no(403, 'domainPolicy'), /Google does not let me read this mailbox now\./, /^Mail no \d+\/30 403\.domainPolicy:\d$/]] as const) {
+    const x = await said(bad); assert.match(x.line, line); assert.doesNotMatch(x.line, /read to the end/); assert.match(x.note, /not to the end yet$/); assert.equal(x.log.length, 1); assert.match(x.log[0], log);
+  }
+  assert.match((await said(no(401, 'authError'), false)).line, /Google no longer lets me read it/);
+});
+test('a mail that Google does not hand over is asked for once more, then it is said that it was not read, and the reading comes to its end', async () => {
+  const e = engine(), mails = lot(12), bad = mails[5].id.slice(5), trouble = (p: string) => (p.includes(`${bad}?format=full`) ? { status: 500 } : undefined); await on(e); const { d } = await long(e, mails, { trouble }); assert.match(d!.line!, /11 entries from your mail\. Google did not hand over a few of the mails\. I ask for them once more\./); assert.deepEqual((await e.run({ do: 'mail' })).since!.hard, [bad]);
+  const two = await long(e, mails, { trouble, from: NOW + 1 }); assert.match(two.d!.line!, /One mail .*I could not read for certain.* I have read to the end\./); const { since } = await e.run({ do: 'mail' }); assert.equal(since!.hard, undefined); assert.ok(since!.have.includes(bad)); assert.ok(since!.after);
+});
+test('the log on this device holds no word of a mail, three readings at most, and pushes out no mistake of ours; what comes from outside gets nothing in', async () => {
+  const sql = nodeSql(), e = engine(meera(), { sql }); await on(e); for (let i = 0; i < 6; i++) await e.run({ do: 'mistake', at: '2026-12-17T09', made: 'fff0000', what: `Error a.js:${i}:1` });
+  for (let i = 0; i < 8; i++) await reads(e, [card(`${i + 1}.00`, 'TEA SAMPLE')], { end: 'later', why: 'line', read: i, said: { '0': i + 1, 'meera@mail.example': 1, '403.TEA': 2 } }); const all = notes(sql); assert.equal(all.filter((x) => x.startsWith('Mail ')).length, 3); assert.equal(all.filter((x) => x.startsWith('Error ')).length, 6); assert.equal(all.at(-1), 'Mail line 7/1 0:8'); assert.ok(!/TEA|meera|Rs/i.test(all.join())); await reads(e, [], {}); assert.equal(notes(sql).length, all.length, 'a reading that went well leaves none');
+});
+test('the year in pieces: one Undo for all of it, a stretch counts as read only at its end, and a mail that does not come holds nothing up', async () => {
+  const many = Array.from({ length: 25 }, (_, i) => old(`${i + 1}.00`, `SHOP SAMPLE ${String.fromCharCode(65 + i)}`, 120)), box = [old('10.00', 'NOW SAMPLE', 3), ...many, old('500.00', 'OLD SAMPLE', 300)], e = engine(); await on(e); await reads(e, [box[0]]); const was = all(e), bad = many[3].id.slice(5); let d: Done = { ok: false }, n = 0;
+  do { const { since } = await e.run({ do: 'mail', older: true }); if (!since) break; assert.ok(n++ < 12); const g = playGmail({ me: ME, mails: box }, { trouble: (p) => (p.includes(`${bad}?format=full`) ? { status: 500 } : undefined) }), put = (x: Omit<MailBody, 'from'>) => e.run({ do: 'mail', read: { ...x, from: NOW, back: since.after! } }); const got = await readBox(gmailReader({ ...since, piece: 8 }), (p) => g.ask(p), async () => {}, undefined, { piece: async (x) => { d = await put(x); assert.equal((await e.run({ do: 'mail', older: true })).since!.before, since.before); return true; } }); d = await put(got!); } while (d.more);
+  assert.equal(all(e) - was, 32_500 - 400 + 50_000); assert.match(d.line!, /^25 entries from your mail\. One mail/); assert.equal((await row(e))!.older, undefined); await e.run({ do: 'undo', change: d.change! }); assert.equal(all(e), was);
 });

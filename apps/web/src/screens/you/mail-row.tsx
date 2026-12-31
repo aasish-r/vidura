@@ -3,7 +3,7 @@ import type { Asks, Out } from '@vidura/engine';
 import { useSignal } from '@preact/signals';
 import { COPY } from '../../copy.ts';
 import { run } from '../../engine.ts';
-import { after, reading, toGoogle } from '../../mail.ts';
+import { after, far, reading, toGoogle } from '../../mail.ts';
 import { M } from '../../mail-copy.ts';
 import { byPhone } from '../../google-on.ts';
 import { came } from '../../mail-said.ts';
@@ -23,7 +23,7 @@ export function MailRow({ r }: { r: Out<'reads'>['rows'][number] }) {
   const settle = async (option: string) => { const d = refused.told(await run({ do: 'paper', paper: left.value!.paper, key: left.value!.key, option })); left.value = undefined; if (d.ok) await end(); return d; };
   return (
     <li class="row list-row used-row"><div class="row-in">
-      <span class="name">{r.name}<span class="note">{reading.value ? M.busy : r.note}</span>{refused.line}</span>
+      <span class="name">{r.name}<span class="note">{reading.value ? M.busy(far.value) : r.note}</span>{refused.line}</span>
       {!r.on && !asking.value && !left.value && <Button small onClick={() => { asking.value = true; }}>{COPY.connect}</Button>}
     </div>
     {came.value && <div class="mail-said" role="status"><Voice>{came.value.line}</Voice>{came.value.change && <Undo key={came.value.change} change={came.value.change} />}{came.value.revoke && <a class="used" href="https://myaccount.google.com/connections" rel="noreferrer">{M.atGoogle}</a>}</div>}

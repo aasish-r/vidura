@@ -394,7 +394,7 @@ test('whoever moves something that touches somebody else by hand is told that no
 });
 
 test('from an empty app: two of one name are both there with their hours, the answer says that the first stays, and a tick closes only its own', async ({ page }) => {
-  await page.goto('/'); await say(page, 'Call Asha tomorrow at 5 pm'); await say(page, 'Call Asha tomorrow at 6 pm'); await expect(page.getByText(/The one tomorrow at (?:17:00|5(?::00)? ?pm) stays as well\./i).first()).toBeVisible();
-  await page.goto('/#/tasks/personal'); const both = page.getByRole('checkbox', { name: 'Done: Call Asha' }), main = page.getByRole('main'); await expect(both).toHaveCount(2); await expect(main).toContainText(/17:00|5(?::00)? ?pm/i); await expect(main).toContainText(/18:00|6(?::00)? ?pm/i);
+  await page.goto('/'); await say(page, 'Call Asha tomorrow at 5 pm'); await say(page, 'Call Asha tomorrow at 6 pm'); await expect(page.locator('.turn .voice')).toContainText(/^Call Asha, .+ at (?:18:00|6(?::00)? ?pm)\. The one \S+ \d{1,2} \S+ at (?:17:00|5(?::00)? ?pm) stays as well\./i);
+  await page.goto('/#/tasks'); const both = page.getByRole('checkbox', { name: 'Done: Call Asha' }), main = page.getByRole('main'); await expect(both).toHaveCount(2); await expect(main).toContainText(/17:00|5(?::00)? ?pm/i); await expect(main).toContainText(/18:00|6(?::00)? ?pm/i);
   await both.first().click(); await expect(page.getByRole('checkbox', { name: 'Done: Call Asha', checked: false })).toHaveCount(1);
 });

@@ -279,6 +279,7 @@ export const LINES = table({
   unmarked: { en: '{dose}: not marked.' },
   noDose: { en: '{dose}: nothing is marked, and nothing was due.' },
   cannotTell: { en: 'I cannot tell whether you took it.' },
+  cannotTellTheirs: { en: 'I cannot tell whether it was taken.' },
   notSure: { en: 'I am not sure which one you mean.' },
   noSuch: { en: 'I know of no {thing}.' },
   lastDose: { en: '{thing}: last marked {day}.' },

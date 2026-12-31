@@ -234,3 +234,14 @@ test('a wish for help beside a remark is answered too, and the remark is kept; o
   const l = await life(), acts: Partial<Done>[] = [{ do: 'words', what: 'I have been tired, so I had some tests done' }, { do: 'help', what: 'health' }], t = await l.say('I have been tired, so I had some tests done. I want to keep an eye on my health.', acts); assert.equal(t.line, 'Kept. Here are a few things worth saying.'); assert.ok(t.could?.length, 'with examples to tap');
   assert.doesNotMatch((await l.say('It has been a bad week. Help me with my health', acts, { hard: true })).line ?? '', /few things/);
 });
+test('"we both had ours": their own is marked, who else had theirs is asked, and nobody else is marked before that', async () => {
+  const l = await life(), set = await l.say('telma at 4 pm, and hers', [{ do: 'med_set', name: 'Telma', times: ['16:00'] }, { do: 'med_set', name: 'Ecosprin', times: ['16:00'], whose: 'P1' }]); await l.e.run({ do: 'medicines', turn: set.id, rows: [{ key: 'm1' }, { key: 'm2' }] }); l.wait(40);
+  const took = () => l.haps().filter((h) => h.slot === '2026-12-27' && h.state === 'done').map((h) => l.e.store.find(h.thing)?.name), t = await l.say('We both had ours', [{ do: 'med_taken', id: 'M2' }], { sure: false, ask: 'Who else had theirs?', options: ['Amma', 'Somebody else'] });
+  assert.equal(t.state, 'asking'); assert.equal(t.question?.text, 'Who else had theirs?'); assert.match(t.line ?? '', /Telma, 16:00: taken/); assert.deepEqual(took(), ['Telma']);
+  l.answers({ acts: [{ do: 'med_taken', id: 'M1' }], sure: true }); await l.e.run({ do: 'choose', turn: t.id, key: 's1' }); assert.deepEqual(took().sort(), ["Amma's Ecosprin", 'Telma']);
+});
+test('a dose of somebody who is on no record is theirs by the words that were said, and asked about hers it is not "you" who took it', async () => {
+  const l = await life(), set = await l.say('ecosprin for amma at 4 pm', [{ do: 'med_set', name: 'Ecosprin', times: ['16:00'], whose: 'P1' }]); await l.e.run({ do: 'medicines', turn: set.id, rows: [{ key: 'm1' }] }); l.wait(40);
+  assert.equal((await l.say('My friend took his Ecosprin', [{ do: 'med_taken', name: 'Ecosprin', whose: 'my friend' }])).line, "Noted. My friend's Ecosprin, today."); assert.equal(l.haps().filter((h) => h.slot && h.state === 'done').length, 0);
+  assert.match((await l.say('Did Amma get hers?', [{ do: 'ask_records', kind: 'dose', id: 'M1', day: '2026-12-27' }])).line!, /nothing is marked\. I cannot tell whether it was taken\.$/);
+});

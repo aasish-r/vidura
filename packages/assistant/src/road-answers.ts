@@ -17,7 +17,7 @@ export async function answersTo(all: Query[], asked: string, medicine: string[],
   if (q.about === 'dose') {
     const last = q.when.day ? undefined : { last: true as const }, day = q.when.day ?? h.me.today, until = q.when.untilDay && q.when.untilDay > day ? q.when.untilDay : day;
     // "This week" is each of its days that is over or has begun, and never the first of them for all.
-    const days = Array.from({ length: 31 }, (_, i) => addDays(day, i)).filter((d) => d <= until && (d <= h.me.today || d === day)), l = await h.look({ ...q, took: { days, ...last } }); if (l.dose) return { ...done, line: doses(l.dose, medicine, days, h, quiet) };
+    const days = Array.from({ length: 31 }, (_, i) => addDays(day, i)).filter((d) => d <= until && (d <= h.me.today || d === day)), l = await h.look({ ...q, took: { days, ...last } }); if (l.dose) return { ...done, line: doses(l.dose, medicine, days, h, quiet, listed.flatMap((m) => (m.whose ? [`${m.whose}'s `] : []))) };
   }
   const seen: Looked = { found: [], sums: [], missing: [] }, look = async (x: Query) => { const l = await h.look(x); seen.found.push(...l.found); seen.sums.push(...l.sums); seen.missing.push(...l.missing); seen.plan ??= l.plan; seen.never ??= l.never; seen.apart ??= l.apart; if (l.must) seen.must = [...seen.must ?? [], ...l.must]; };
   for (const x of all) await look(x);
@@ -33,7 +33,7 @@ export async function answersTo(all: Query[], asked: string, medicine: string[],
   return { ...done, line: [first, o.why === 'limit' ? say('wordsUsed', { time: fresh(h) }, v) : o.why === 'resting' ? say('restingWords', {}, quiet) : o.line].filter(Boolean).join(' '), show: o.show, uses: a.sent.some((s) => s.job === 'recall') ? seen.found.slice(-30).map((f) => f.id) : [] };
 }
 /** Whether a tablet was taken is the most dangerous line there is, so no model says it, and there is no yes and no no in it: only the marks, with name, day and hour, and what was said since and not read. */
-function doses(seen: DoseSeen, of: string[], days: Day[], h: Hands, v: Voice): string {
+function doses(seen: DoseSeen, of: string[], days: Day[], h: Hands, v: Voice, whose: string[]): string {
   const [day] = days;
   const names = of.length ? of : [...new Set(seen.doses.map((d) => d.name))], when = (x: Wall | undefined, d: Day) => h.f.clock((x ?? `${d}T00:00`) as Wall), on = (d: Day) => h.f.day(d, { from: h.me.today });
   const open = seen.open.filter((x) => !x.words).slice(-3).map((x) => say(x.asked === 'open' ? 'saidOpen' : x.asked ? 'saidOnly' : 'saidUnread', { time: x.day && x.day !== h.me.today ? `${h.f.clock(x.at)} (${on(x.day)})` : h.f.clock(x.at), words: x.text }, v));
@@ -43,5 +43,5 @@ function doses(seen: DoseSeen, of: string[], days: Day[], h: Hands, v: Voice): s
     if (!mine.length) { gap = true; return [say('noDose', { dose: name }, v)]; }
     return mine.map((d) => { const dose = `${name}, ${on(d.day)}${d.at ? `, ${when(d.at, day)}` : ''}`; if (d.state === 'done') return say(d.took ? 'marked' : 'markedOnly', { dose, time: when(d.took, day) }, v); if (d.state === 'skipped') return `${dose}: left out.`; gap = true; return `${dose}: nothing is marked.`; });
   });
-  return [...open, ...lines, ...(gap ? [say('cannotTell', {}, v)] : [])].join(' ');
+  return [...open, ...lines, ...(gap ? [say(/* somebody else's was not for them to take */ names.every((n) => whose.some((w) => n.startsWith(w))) ? 'cannotTellTheirs' : 'cannotTell', {}, v)] : [])].join(' ');
 }

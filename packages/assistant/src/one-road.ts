@@ -85,7 +85,7 @@ function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
       case 'remember': out.deeds.push({ do: 'remember', what: what || said, ...whose, when: {} }); break;
       case 'avoid': {
         // What somebody must not have can be a tablet that rings for that very person. It goes on until they say so, and that is told (159).
-        const theirs = w && !w.self ? w.name : undefined, still = h.me.noMedicines ? [] : on.on.medicines.filter((m) => m.times.length && m.whose === theirs && fold(m.name.split(',')[0]) === fold(what));
+        const theirs = w && !w.self ? w.name : undefined, still = h.me.noMedicines || (got.ask && !got.sure) /* then it asks that itself */ ? [] : on.on.medicines.filter((m) => m.times.length && m.whose === theirs && fold(m.name.split(',')[0]) === fold(what));
         for (const m of still) out.lines.push(say('stillRings', { name: `${m.whose ? `${m.whose}'s ` : ''}${m.name}`, at: m.times.map((t) => h.f.clock(t)).join(' and ') }, quiet));
         out.deeds.push({ do: 'remember', what: `Must not have ${what}`, ...whose, when: {} }); break; }
       case 'note': case 'words': out.deeds.push({ do: a.do, what: `${titled(what || said, w)}${'money' in money ? `, ${h.f.money(money.money!.minor, money.money!.currency)}` : ''}`, when: {} }); break;
@@ -172,8 +172,8 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
   const raws = (r.out as { acts?: unknown } | null)?.acts; if (Array.isArray(raws) && raws.some((x) => (x as { do?: unknown } | null)?.do === 'care')) return { ...care(keep, h, v), sent }; const x = heard(shown(r.out), ids); if (!x) return late('broken');
   const { got, bad } = x;
   const has = (d: Done['do']) => got.acts.find((a) => a.do === d), b: Answer = { ...base, sent, ...(got.answers && !answers ? { answers: true as const } : {}) }; if (has('foreign')) return { ...b, line: say('englishKept', {}, quiet) };
-  // It says itself that it cannot tell. What stands whatever the answer is, is written, and only the rest is asked. A medicine asks on its own card.
-  const asks: Asks[] = got.ask && !got.sure && !got.acts.some((a) => a.do.startsWith('med_')) ? [{ text: got.ask.text, options: got.ask.options.map((o, i): Option => ({ key: `s${i + 1}`, label: o, says: o })) }] : []; if (asks.length && !got.acts.length) return { ...b, state: 'asking', question: asks[0] };
+  // It says itself that it cannot tell. What stands whatever the answer is, is written, and only the rest is asked. A medicine asks on its own card. A dose has none, so who else had theirs is asked here.
+  const asks: Asks[] = got.ask && !got.sure && !got.acts.some((a) => /^med_(?:set|stop|skip|doubt)$/.test(a.do)) ? [{ text: got.ask.text, options: got.ask.options.map((o, i): Option => ({ key: `s${i + 1}`, label: o, says: o })) }] : []; if (asks.length && !got.acts.length) return { ...b, state: 'asking', question: asks[0] };
   // A sum that stands nowhere in the sentence, while a figure of the sentence went nowhere: nothing is written on that, and the tap says which it is. What was asked once is not asked again.
   if (!asks.length && !answers && !typed && !ours && got.acts.some((x) => x.sum !== undefined)) { const x = amiss(keep, got.acts, [input.medicines, input.open, input.goals, input.before].map((t) => shown(t ?? '')).join(' ; ')), of = x?.is.currency ?? h.me.last?.in ?? h.me.currency, says = (n: number) => h.f.money(Math.round(n * 10 ** decimals(of)), of); if (x) return { ...b, state: 'asking', question: { text: say('whichSum', { one: says(x.theirs), two: says(x.its) }, quiet), options: [x.theirs, x.its].map((n, i): Option => ({ key: `s${i + 1}`, label: says(n), says: says(n) })) } }; }
   // What lies further back, or is a medicine with something said since, is named with its hour, and nothing is taken back before the tap.

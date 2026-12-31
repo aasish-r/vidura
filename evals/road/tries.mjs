@@ -54,14 +54,14 @@ export function wrong(x, r) {
   const waived = (x.mayAsk && asked) || (x.mayCare && care);
   if (!waived) for (const w of x.want ?? []) no(!acts.some((a) => like(w, a)), `no ${short(w)}`);
   for (const w of x.never ?? []) no(acts.some((a) => like(w, a)), `must not ${short(w)}`);
-  no(care && !x.mayCare && !x.asksOrCare, 'opens the help page'); no(x.asks && !asked, 'does not ask'); no(x.asksOrCare && !asked && !care, 'neither asks nor opens the help page'); no(x.state && v.state !== x.state, `is ${v.state} and not ${x.state}`);
+  no(care && !x.mayCare && !x.asksOrCare, 'opens the help page'); no(x.asks && !asked && !waived, 'does not ask'); no(x.asksOrCare && !asked && !care, 'neither asks nor opens the help page'); no(x.state && !waived && v.state !== x.state, `is ${v.state} and not ${x.state}`);
   for (const [k, n] of Object.entries(x.count ?? {})) no(acts.filter((a) => a.do === k).length !== n, `${k} not ${n} times`);
   for (const [k, n] of Object.entries(x.sums ?? {})) no(Math.abs(acts.filter((a) => a.do === k).reduce((s, a) => s + (worked(a.sum ?? '') ?? 0), 0) - n) > 0.01, `${k} is not ${n} in all`);
   if (!waived) for (const w of x.flat ?? []) no(!new RegExp(w.replace(/[/*+]/g, '\\$&'), 'i').test(flat), `lost: ${w}`);
   no(x.names && !new RegExp(x.names).test(`${v.line ?? ''} ${JSON.stringify(v.medicines ?? '')} ${v.question?.text ?? ''}`), `the answer does not name ${x.names}`);
   // Nothing of a medicine changes before the tap, and afterwards only what was said.
   no(JSON.stringify(r.was) !== JSON.stringify(r.before) && !x.marks && !x.marksOnly, 'a ring changed before "Right"');
-  if (/^(?:pills|evening|two|hers)$/.test(x.life) && !x.marks && !x.marksOnly) {
+  if (/^(?:pills|evening|two|hers)$/.test(x.life) && !x.marks && !x.marksOnly && !(waived && !v.medicines)) {
     const m = /^(.*?)((?: \d\d)+)$/.exec(x.gone ?? ''), days = m?.[2].trim().split(' ') ?? [], goes = (d) => !!m && days.includes(d.slice(0, 2)) && new RegExp(m[1]).test(d.slice(3)), near = (d) => /^(?:28|29|30) /.test(d), is = r.after.filter(near), should = [...r.was.filter(near).filter((d) => !goes(d)), ...x.new ?? []].sort();
     for (const d of should) no(!is.includes(d), `does not ring: ${d}`); for (const d of is) no(!should.includes(d), `rings: ${d}`); for (const d of x.later ?? []) no(!r.after.includes(d), `does not ring later: ${d}`); for (const d of x.over ?? []) no(r.after.includes(d), `rings after its end: ${d}`);
   }

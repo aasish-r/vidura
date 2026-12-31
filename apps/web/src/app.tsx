@@ -150,7 +150,7 @@ export function App() {
   // Whoever has just come in is told so while their records open. The button again, or a day that is empty, looked as if it had not worked (issue 174).
   if (onlyGoogle && (cameBack.value ? !status.value?.ready || status.value.opening : status.value?.start && status.value.opening)) return <main class={cameBack.value ? 'cannot at-google' : 'opening'} aria-busy="true">{cameBack.value ? <h1 class="voice">{COPY.keys.google.opening}</h1> : <p class="wordmark">Vidura</p>}</main>;
   // The one button and nothing beside it, not even the bar. At whatever address somebody new comes in: a link to a group, or a page that somebody sent them.
-  // Also whoever has records here and is not signed in: what they write would never reach another device (decision 237).
+  // Also whoever has records here and is not signed in: what they write would never reach another device (decision 240).
   if (who.value !== 'in') {
     // Numbers that somebody may need this minute wait for no account.
     if (at.to === 'turn' && answers.value.get(at.id)?.state === 'care') return <><div class="phone"><main><Safe key="care"><TurnScreen at={at} /></Safe></main></div><Announcer /></>;

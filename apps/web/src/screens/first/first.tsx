@@ -96,7 +96,7 @@ function Anew() {
   return <><p class="second">{G.anew}</p><Forget ask={G.forgetHere} onYes={async () => { const d = await forgetHere(); if (!d.need) return d; lock.ask(forgetHere); return { ok: true }; }} />{lock.gate}</>;
 }
 /** Google is the one way in (issue 171): who this is, one button, and the small print. Nothing can be told to it before, because nothing would keep it.
- *  Whoever has records here already reads that they are here and what becomes of them, and whoever was in reads why they are not any more (decision 237). */
+ *  Whoever has records here already reads that they are here and what becomes of them, and whoever was in reads why they are not any more (decision 240). */
 export function SignIn({ why }: { why: Outside }) {
   const v = useView('hello', {}), s = status.value, enough = enoughToday(), here = why === 'none' && !s?.start;
   return (

@@ -1,4 +1,4 @@
-// Is somebody signed in here (decision 237)? With Google as the way in nobody gets past the page with the button before that, at whatever address, and nothing on the page acts for them.
+// Is somebody signed in here (decision 240)? With Google as the way in nobody gets past the page with the button before that, at whatever address, and nothing on the page acts for them.
 // Nothing here is a lock: the records are locked by their keys. It keeps somebody from writing where no other device will ever see it.
 import { computed, effect } from '@preact/signals';
 import { emptied, status } from './engine.ts';

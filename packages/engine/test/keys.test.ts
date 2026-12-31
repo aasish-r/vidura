@@ -735,7 +735,7 @@ test('a calendar that the phone reads stands on the web page of the same person 
   assert.match(await line(), /^Here, your calendar, which your phone reads, and what you hand over\. Only the phone app can read sleep/);
 });
 
-// ---- whoever is not signed in, and whoever is not any more (decision 237) ----
+// ---- whoever is not signed in, and whoever is not any more (decision 240) ----
 const tasks = async (x: Dev) => { const names = [...x.e.store.things('task')].filter((t) => !t.gone).map((t) => t.name).sort(); return names; };
 const TASK = (what: string): Says => ({ do: 'task', what }), PILL: Says = { do: 'med_set', name: 'Thyronorm', times: ['07:00'], every: 'day' };
 const ringsOf = (x: Dev): Promise<string[]> => new Promise((y) => { const stop = x.e.agenda((a) => { y(a.entries.map((r) => `${r.about} ${r.at}`)); queueMicrotask(() => { stop(); }); }); });

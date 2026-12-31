@@ -1,4 +1,4 @@
-# 237: Nobody gets in without signing in
+# 240: Nobody gets in without signing in
 
 The owner, 31 December 2026: "Tasks on web and my phone are not matching. Maybe it's because I'm not signed in. If I'm not signed in then don't let me enter the page." This goes on from [211](211-google-is-the-way-in.md).
 
@@ -29,6 +29,16 @@ The owner, 31 December 2026: "Tasks on web and my phone are not matching. Maybe 
 - Letting a shut-out device look at its records without writing. A second kind of page for something rare.
 
 **Can somebody tell that two devices are in one account?** You, then Your devices, on both: each has to name the other, and the line at the top says when the last locked copy was made. No page says which Google account it is, because we ask Google for no name.
+
+**Other reasons why two signed-in devices differ, and what is seen of them today**
+
+| Reason | What is seen |
+| --- | --- |
+| Two Google accounts | An account without records says "Was it another account?". One with other records opens those without a word, and only the list of devices tells |
+| Two sets of records in one account | The newest is opened, without a word. It cannot come about any more by signing in, because a new one begins only where no key opens anything. The list of devices tells |
+| The web is newer than the app | In the bell and under Your devices: "A newer Vidura is needed", and nothing more is copied until then |
+| Changes that wait | Under Your devices at once: "Waiting to be copied", with their number. In the bell after three days |
+| A sentence that no AI has read yet | It stands on its day as "kept, and not read", and no task comes of it on any device until it is read |
 
 **What would change our mind:** people without a Google account at hand who need something that lies on their device at that moment.
 

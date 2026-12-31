@@ -60,7 +60,7 @@ test('an invite is given to the app by hand: its link or its code, and what is n
 interface Phone { opened(how: object): void; share(id: string, text: string): void; waiting(): number; tile(): void }
 /** What the phone does to the page, by name. */
 const phone = (page: Page, what: 'opened' | 'share' | 'tile', ...a: unknown[]) => page.evaluate(([w, args]) => { ((globalThis as unknown as { shell: Record<string, (...x: unknown[]) => void> }).shell[w])(...args); }, [what, a] as const);
-test('somebody with records who is not signed in: a reminder, a link, the tile and shared words open the one button and nothing else, the words are kept, and what is to ring still goes to the phone (decision 237)', async ({ page }) => {
+test('somebody with records who is not signed in: a reminder, a link, the tile and shared words open the one button and nothing else, the words are kept, and what is to ring still goes to the phone (decision 240)', async ({ page }) => {
   // What the page hands the phone to ring, over every start of the page.
   await page.addInitScript(() => {
     const at = globalThis as unknown as { rang: number; Capacitor?: { nativePromise(p: string, m: string, o?: object): Promise<unknown> } }; at.rang = 0;
@@ -77,7 +77,7 @@ test('somebody with records who is not signed in: a reminder, a link, the tile a
   // And all of it is there once somebody is in.
   await page.evaluate(() => { localStorage.setItem('ways-before', 'yes'); }); await page.reload(); await expect(bar).toHaveValue(/Book the train for Friday/); await page.evaluate(() => { location.hash = '#/tasks'; }); await expect(page.getByRole('checkbox', { name: 'Done: Paint the fence' })).toBeVisible();
 });
-test('whoever only looks at the page with the button gets no key on the phone (decision 237)', async ({ page }) => {
+test('whoever only looks at the page with the button gets no key on the phone (decision 240)', async ({ page }) => {
   await page.addInitScript(() => { const at = globalThis as unknown as { seeds: number; Capacitor?: { nativePromise(p: string, m: string, o?: object): Promise<unknown> } }; at.seeds = 0; const wait = setInterval(() => { const c = at.Capacitor; if (!c) return; clearInterval(wait); const was = c.nativePromise; c.nativePromise = (p, m, o) => { if (p === 'Keys' && m === 'save') at.seeds++; return was(p, m, o); }; }); });
   await app(page, {}); await expect(go(page)).toBeVisible(); await page.waitForTimeout(1500); expect(await page.evaluate(() => (globalThis as unknown as { seeds: number }).seeds)).toBe(0);
 });

@@ -103,7 +103,8 @@ export function SignIn({ why }: { why: Outside }) {
     <Page ready={!!v}>
       {v && (
         <div class="first hello one-way">
-          <Voice heading first>{enough ? G.enough : why === 'none' ? v.line : why === 'key' ? G.keyGone : s?.copy ?? ''}</Voice>
+          {/* The owner's line stands here too (31 December 2026). Whoever was in and is not any more reads why, and nothing before it. */}
+          {why === 'none' ? <><h1 class="the-line" tabIndex={-1}>{STORY.line.map((x) => <span key={x}>{x} </span>)}</h1><Voice>{enough ? G.enough : v.line}</Voice></> : <Voice heading first>{enough ? G.enough : why === 'key' ? G.keyGone : s?.copy ?? ''}</Voice>}
           {(here || why === 'removed') && <p class="second">{here ? G.here : G.backIn}</p>}
           <div class="ways">{enough ? <GoogleButton look="plain">{G.another}</GoogleButton> : <GoogleButton />}<InviteHere /></div>
           {why === 'forgotten' && <Anew />}

@@ -7,7 +7,7 @@ const addDays = (day: Day, n: number): Day => new Date(Date.parse(`${day}T00:00:
 
 /** An act. `in`, `to`: so many days from the one on which it is said. `on`: the next such weekday, 0 for Sunday. `of`: the name of what it is about, as it stands on record. `who: '@'`: whoever is named. */
 export type Told = Partial<Omit<Done, 'id' | 'day' | 'until'>> & Pick<Done, 'do'> & { of?: string; in?: number; to?: number; next?: number; till?: number };
-export type Ear = readonly (readonly [said: RegExp, acts: Told[], more?: { sure?: boolean; ask?: string; options?: string[]; hard?: boolean }])[];
+export type Ear = readonly (readonly [said: RegExp, acts: Told[], more?: { sure?: boolean; ask?: string; options?: string[]; hard?: boolean; answers?: boolean }])[];
 
 /** What the AI would answer, or nothing: then it is out of reach, as in a tunnel. */
 export function answerOf(ear: Ear, input: Parameters<Relay>[1]): { ok: true; out: unknown } | undefined {

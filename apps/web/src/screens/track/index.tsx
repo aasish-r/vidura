@@ -107,7 +107,7 @@ export function TrackScreen({ at }: { at: Extract<Go, { to: 'track' }> }) {
         <div class={`track track-${page}`}>
           <Part v={{ ...v, groups: v.groups.filter((g) => !kept.includes(g)) }} />
           {kept.map((g) => <section key={g.name}><h2 class="label">{g.name}</h2><Rows>{g.cards.map((k) => <ListRow key={k.id} row={cardRow(k)} />)}</Rows></section>)}
-          {page !== 'goals' ? <To place={{ to: 'track', page, add: 'new' }} class="track-more"><PlusIcon />{COPY.begin.more}</To> : v.groups.length > 0 && <To place={{ to: 'track', page, add: 'goal' }} class="track-more"><PlusIcon />{COPY.begin.goal}</To>}
+          {page === 'goals' && v.groups.length > 0 && <To place={{ to: 'track', page, add: 'goal' }} class="track-more"><PlusIcon />{COPY.begin.goal}</To>}
         </div>
       )}
     </Page>

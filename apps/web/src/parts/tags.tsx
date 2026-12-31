@@ -15,14 +15,14 @@ export function Tags({ id, tags }: { id: string; tags: NonNullable<Out<'note'>['
     <fieldset class="tags" aria-label={COPY.tags}>
       <span class="label" aria-hidden="true">{COPY.tags}</span>
       {on.map((t) => <button key={t.name} type="button" class="chip" aria-pressed={true} onClick={() => void put(t.name, false)}>{t.name}</button>)}
-      {!open.value && <button type="button" class="chip add" ref={place.button} aria-label={COPY.addTag} onClick={() => { open.value = true; place.opened(); }}><PlusIcon /></button>}
+      {!open.value && <button type="button" class="chip add" ref={place.button} aria-label={COPY.addTag} onClick={() => { open.value = true; }}><PlusIcon /></button>}
       {open.value && (
-        <form class="new-tag" ref={place.box as { current: HTMLFormElement | null }} tabIndex={-1} onSubmit={add}>
+        <form class="new-tag" onSubmit={add}>
           <div class="tag-field">
             <Field label={COPY.newTag} name="tag" maxLength={40} autoComplete="off" enterKeyHint="done" here />
             <Button type="submit" small>{COPY.putTag}</Button>
           </div>
-          {could.length > 0 && <div class="could-tag">{could.map((t) => <button key={t.name} type="button" class="chip" aria-pressed={false} onClick={() => void put(t.name, true)}>{t.name}{t.goal && <span class="second"> {COPY.isGoal}</span>}</button>)}</div>}
+          {could.length > 0 && <div class="could-tag">{could.map((t) => <button key={t.name} type="button" class="chip" aria-pressed={false} onClick={() => void put(t.name, true)}>{t.name}{t.goal && <span class="second"> {t.project ? COPY.isProject : COPY.isGoal}</span>}</button>)}</div>}
         </form>
       )}
       {refused.line}

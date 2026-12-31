@@ -7,8 +7,8 @@ export const canTag = (t: Thing | undefined): t is Thing => (t?.role === 'note' 
 /** Another tag that is in use somewhere, the most used first. */
 const others = (c: Ctx): string[] => { const n = new Map<string, { name: string; n: number }>(); for (const t of c.s.things()) if (canTag(t) && t.state !== 'dropped') for (const w of t.tagWords ?? []) { const k = tagKey(w), x = n.get(k); if (x) x.n++; else n.set(k, { name: w, n: 1 }); } return [...n.values()].sort((a, b) => b.n - a.n || (a.name < b.name ? -1 : 1)).map((x) => x.name); };
 export function tagsOf(c: Ctx, t: Thing): Tag[] {
-  const plans = plansOf(c.s), is = (name: string) => plans.some((g) => tagKey(g.name) === tagKey(name)), up = c.s.find(t.parent), on = [...isPlan(up) ? [up.name] : [], ...t.tagWords ?? []], seen = new Set<string>(), out: Tag[] = [];
-  const add = (name: string, has: boolean) => { const k = tagKey(name); if (!k || seen.has(k)) return; seen.add(k); out.push({ name, on: has, ...(is(name) || (has && isPlan(up) && tagKey(up.name) === k) ? { goal: true as const } : {}) }); };
+  const plans = plansOf(c.s), is = (name: string) => plans.find((g) => tagKey(g.name) === tagKey(name)), up = c.s.find(t.parent), on = [...isPlan(up) ? [up.name] : [], ...t.tagWords ?? []], seen = new Set<string>(), out: Tag[] = [];
+  const add = (name: string, has: boolean) => { const k = tagKey(name); if (!k || seen.has(k)) return; seen.add(k); const g = has && isPlan(up) && tagKey(up.name) === k ? up : is(name); out.push({ name, on: has, ...(g ? { goal: true as const } : {}), ...(g?.role === 'project' ? { project: true as const } : {}) }); };
   for (const x of on) add(x, true); for (const g of plans) add(g.name, false); for (const x of others(c).slice(0, 12)) add(x, false); return out;
 }
 /** Put on, or taken off. A goal that it hung on from the beginning is taken off by the same tap: a task then goes back to its side. */

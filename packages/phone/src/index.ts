@@ -34,6 +34,8 @@ export interface Phone {
   readonly focus?: Focus;
   readonly sources: Sources;
   readonly speech: Speech;
+  /** Which app this is: a newer one has a higher number. Left out in a browser, whose page is always the newest. */
+  number?(): Promise<number>;
   /** Puts a secret on the clipboard. On the phone no preview shows it, and it is taken off again after a minute, once Vidura is looked at. A browser can do neither. */
   copy(secret: string): Promise<void>;
   /** Opens the phone's own sheet for sharing with one sentence and one link, and whoever holds the phone picks where they go. false: there is no such sheet here. What was picked is not told, and nobody asks. */

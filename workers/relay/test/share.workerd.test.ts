@@ -1,4 +1,4 @@
-// One person's share of the day (docs/decisions/239), from the relay's side: it asks with a locked way back and a price, and what it hears is yes or no.
+// One person's share of the day (docs/decisions/244), from the relay's side: it asks with a locked way back and a price, and what it hears is yes or no.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { today } from '@vidura/server';
 import { E, ask, ticket, till } from './ask.ts';
@@ -19,4 +19,10 @@ test('when the vault does not answer nobody is asked', async () => { await vault
 test('one ticket used twice costs its person nothing the second time, and a made-up one asks nothing at all', async () => {
   const t = await ticket(); await ask({ ticket: t }); await vault.say('yes'); expect(await ask({ ticket: t })).toEqual({ no: 'spent' }); await vi.waitFor(async () => { expect(await vault.heard()).toEqual([['may', 60, 2], ['back', 60, today(Date.now()), 2]]); }); expect(calls).toBe(1);
   await vault.say('yes'); expect(await ask({ ticket: `${t.slice(0, -4)}AAAA` })).toEqual({ no: 'ticket' }); expect(await vault.heard()).toEqual([]);
+});
+test('without a common limit nobody is stopped by what others took, and a slip in that setting stops everybody', async () => {
+  const was = E.DAY_DOLLARS; try {
+    const taken = await runInDurableObject(till() as never, ((_: unknown, x: DurableObjectState) => x.storage.sql.exec<{ t: number | null }>('SELECT sum(units) AS t FROM spent').one().t ?? 0) as never) as number; E.DAY_DOLLARS = ((taken + 2) / 10_000).toFixed(4); expect(await ask()).toHaveProperty('out'); expect(await ask()).toEqual({ no: 'resting' }); await vi.waitFor(async () => { expect(await vault.heard()).toContainEqual(['back', 60, today(Date.now()), 2]); });
+    E.DAY_DOLLARS = 'none'; for (let i = 0; i < 5; i++) expect(await ask()).toHaveProperty('out'); E.DAY_DOLLARS = 'nune'; expect(await ask()).toEqual({ no: 'resting' });
+  } finally { E.DAY_DOLLARS = was; }
 });

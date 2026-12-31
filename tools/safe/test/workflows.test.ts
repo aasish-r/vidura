@@ -55,6 +55,8 @@ const SPOILED: [string, string, string | RegExp, string, RegExp][] = [
   ['a cache filled at the end by itself', 'android.yml', 'key: android-test-key-1', 'key: npm-1', /only caches\.yml may do/],
   ['a cache filled by a setup action', 'deploy.yml', '{ node-version: 24 }', '{ node-version: 24, cache: npm }', /lets a setup action fill a cache/],
   ['caches filled from any branch', 'caches.yml', "    if: github.ref == 'refs/heads/main'\n", '', /another branch than main/],
+  ['an app that is published and nobody is asked', 'app.yml', '    environment: signing\n', '', /does not wait for the approval of signing/],
+  ['a program of ours beside the right to publish', 'app.yml', 'apps/android/final.sh out', 'node apps/android/build.ts && apps/android/final.sh out', /more than git/],
   ['a build beside the right to write', 'shots.yml', '      - name: Keep the new', '      - run: node tools/shots/render.mjs\n      - name: Keep the new', /more than git/],
 ];
 for (const [what, file, from, to, found] of SPOILED) test(`it is found: ${what}`, () => {

@@ -48,11 +48,11 @@ describe('people in a month', () => {
     expect(all).toEqual([['people', ['month', 'step', 'n']], ['moved', ['month', 'what', 'how', 'n']]]); expect((await own(l)).length).toBe(1);
   });
   test('who was given the last of a day\'s tickets is counted by kind, once for the day', async () => {
-    const l = await newLife(); for (let i = 0; i < 7; i++) await call('tickets', { kind: 'words' }, l.phone.token); for (let i = 0; i < 2; i++) await call('tickets', { kind: 'read' }, l.phone.token); expect((await sums())[0].last).toEqual({ words: 1 });
+    const was = E.LIMIT_WORDS; E.LIMIT_WORDS = '25'; const l = await newLife(); for (let i = 0; i < 7; i++) await call('tickets', { kind: 'words' }, l.phone.token); for (let i = 0; i < 2; i++) await call('tickets', { kind: 'read' }, l.phone.token); expect((await sums())[0].last).toEqual({ words: 1 }); E.LIMIT_WORDS = was;
   });
   test('counting that fails keeps nobody out', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {}); const l = await newLife(); await inside(l.phone.token, (_, s) => { s.storage.sql.exec('DROP TABLE month'); });
-    const s = await session(l.vault, l.phone.h); expect(s.token).toBeTruthy(); expect((await call('tickets', { kind: 'read' }, s.token)).tickets).toHaveLength(50);
+    const s = await session(l.vault, l.phone.h); expect(s.token).toBeTruthy(); expect((await call('tickets', { kind: 'read' }, s.token)).tickets).toHaveLength(10);
   });
 });
 

@@ -115,7 +115,7 @@ const open: { [K in Open]: (m: In<K>, env: Env, place: string) => Promise<Out<K>
   pushKey: async (_, env) => ({ key: pushKey(env) }),
 };
 
-/** Without an invite (docs/decisions/239). Our server cannot see whether somebody signed in with Google, and must not: so what holds a script back is counted here, and not there. */
+/** Without an invite (docs/decisions/244). Our server cannot see whether somebody signed in with Google, and must not: so what holds a script back is counted here, and not there. */
 async function beginNew(m: In<'begin'>, vault: Ring, sealed: Ring | null, env: Env, place: string): Promise<Out<'begin'>> {
   const id = makeVaultId(idKey(env), vault.ring), mine = vaultOf(env, id);
   if (await mine.there()) return { vault: id };                                    // the same ring again: its answer was lost. That makes nothing, so neither the switch nor a limit is asked

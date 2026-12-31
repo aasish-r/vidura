@@ -8,7 +8,7 @@ test.beforeEach(({ look }) => test.skip(look !== 'light', 'behaviour does not ch
 interface Google { says: { is: string; code?: number }; files: Record<string, string>; down?: string; asked: string[] }
 /** The app with this way in switched on, on a phone whose Google answers so. What was asked for is kept over a new start of the page. */
 async function app(page: Page, google: Partial<Google>) {
-  // Our server's word that the door is closed (decision 239) is played too: no server is here. The open door is walked in world/open-door.spec.ts.
+  // Our server's word that the door is closed (decision 244) is played too: no server is here. The open door is walked in world/open-door.spec.ts.
   await wire(page, { keys: { invite: { ok: false, shut: true } } }); await playShell(page);
   await page.addInitScript((given) => {
     const read = () => JSON.parse(localStorage.getItem('invented-google') ?? JSON.stringify({ says: { is: 'yes' }, files: {}, asked: [], ...given })) as Google, c = (globalThis as unknown as { Capacitor: { nativePromise(p: string, m: string, o?: object): Promise<unknown> } }).Capacitor, was = c.nativePromise;

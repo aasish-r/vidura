@@ -1,4 +1,4 @@
-// Anybody comes in by one link (decision 239), with our own servers and an invented Google, and with the switches as they go online. From the link on an empty phone to the first kept task and a medicine that rings, and what may go wrong at the door.
+// Anybody comes in by one link (decision 244), with our own servers and an invented Google, and with the switches as they go online. From the link on an empty phone to the first kept task and a medicine that rings, and what may go wrong at the door.
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Browser } from '@playwright/test';
 import { expect, type Page, test } from '../errors.ts';
@@ -84,3 +84,8 @@ test('Share Vidura: the phone’s own sheet gets one sentence and the plain addr
   await page.evaluate(() => { Object.defineProperty(navigator, 'share', { configurable: true, value: undefined }); }); await row.click(); await expect(row).toContainText('The link is copied.'); expect(await copied()).toEqual([`http://localhost:${ONE}`]); expect(heard, 'nobody is told that it was shared').toEqual([]); await context.close();
 });
 test('an address alone lets nobody in, and `first` still comes with an invite', async ({ browser }) => { const context = await browser.newContext(window_); await account(context); const page = await first(context); await expect(bar(page)).toBeVisible(); await context.close(); });
+test('ten openings on one day with a sentence each: all ten are read', async ({ browser }) => {
+  const { context, page } = await newcomer(browser), THINGS = ['oil the gate', 'call the plumber', 'post the parcel', 'pay the milkman', 'book the hall', 'wash the car', 'mend the fan', 'sort the photos', 'air the quilts', 'feed the fish']; await page.goto(at(ONE)); await inside(page); await world('forgetHeard');
+  for (const x of THINGS) { await page.goto('about:blank'); await page.goto(at(ONE)); await expect(bar(page)).toBeVisible(SLOW); await say(page, `Remind me to ${x}`); await expect.poll(async () => (await world<string[]>('heard')).some((h) => h.includes(x)), SLOW).toBe(true); await expect(page.getByText(/I will read it/)).toHaveCount(0); }
+  await hasTask(page, 'Feed the fish'); await context.close();
+});

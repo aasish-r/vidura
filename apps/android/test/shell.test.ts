@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { globSync, readFileSync } from 'node:fs';
+import { cpSync, globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { page as withIds } from '../../front/build.ts';
@@ -77,8 +78,32 @@ test('the way in with Google is switched on by the same one setting as on the we
   const kotlin = read('app/src/main/java/day/vidura/app/Google.kt'); assert.doesNotMatch(kotlin, /Log\.|json\("(?:leave|token)"|accessToken"/, 'and the leave does not cross to the page');
 });
 
+test('the app for people: signed with the one certificate that the site names, with ours for a name, shut to a computer, and with the number that is asked for', () => {
+  // Android's two tools are played, and say what theirs say. The script itself is the real one, in a copy, because it reads the settings of the site beside it. With the real tools: way.sh, in the job `way`.
+  const home = mkdtempSync(join(tmpdir(), 'final-')), at = join(home, 'apps/android'), tools = join(home, 'sdk/build-tools/37.0.0'), colons = (hex: string) => hex.toUpperCase().match(/../g)!.join(':'), final = 'ab'.repeat(32), test = /^SHA256: (.*)$/m.exec(read('signed-by.txt'))![1].replaceAll(':', '').toLowerCase();
+  try {
+    for (const d of [at, tools, join(home, 'apps/front')]) mkdirSync(d, { recursive: true });
+    for (const f of ['final.sh', 'signed-by.txt']) cpSync(join(root, f), join(at, f)); writeFileSync(join(home, 'a.apk'), 'an app');
+    const run = ({ certs = [colons(final)], by = [final], holds = true, name = 'day.vidura.app', number = '512', open = false, ask = [] as string[] } = {}) => {
+      writeFileSync(join(home, 'apps/front/android.json'), JSON.stringify({ package: 'day.vidura.app', certs, app: null }));
+      writeFileSync(join(tools, 'apksigner'), `#!/bin/sh\n${by.map((c, i) => `echo "Signer #${i + 1} certificate SHA-256 digest: ${c}"`).join('\n')}\nexit ${holds ? 0 : 1}\n`, { mode: 0o755 });
+      writeFileSync(join(tools, 'aapt2'), `#!/bin/sh\necho "package: name='${name}' versionCode='${number}' versionName='0.1.${number}'"\n${open ? 'echo application-debuggable' : ''}\n`, { mode: 0o755 });
+      const r = spawnSync(join(at, 'final.sh'), [join(home, 'a.apk'), ...ask], { encoding: 'utf8', env: { ...process.env, ANDROID_HOME: join(home, 'sdk') } }); return { ok: r.status === 0, said: r.stdout.trim().split('\n').at(-1)! };
+    };
+    const good = run({ ask: ['512'] }); assert.ok(good.ok, good.said); assert.match(good.said, /^512 [0-9a-f]{64}$/); assert.ok(run().ok);
+    for (const [what, how, why] of [['no certificate is named', { certs: [] }, /has to name one/], ['two are', { certs: [colons(final), colons('cd'.repeat(32))] }, /has to name one/], ['the test key', { by: [test] }, /test key/], ['the test key, and the site names it', { by: [test], certs: [colons(test)] }, /test key/], ['another key', { by: ['cd'.repeat(32)] }, /another key/], ['two keys', { by: [final, 'cd'.repeat(32)] }, /another key/], ['no signature', { by: [] }, /another key/], ['a broken one', { holds: false }, /does not hold/],
+      ['another name', { name: 'day.vidura.app.debug' }, /name is/], ['open over USB', { open: true }, /open to a computer/], ['another number', { ask: ['513'] }, /number is 512/]] as const) { const r = run(how as Parameters<typeof run>[0]); assert.ok(!r.ok, what); assert.match(r.said, why, what); }
+  } finally { rmSync(home, { recursive: true, force: true }); }
+});
+test('the app for people is looked at after it is signed and before it is kept, and is made only after its way was walked with a key that is thrown away', () => {
+  const flow = read('../../.github/workflows/android.yml'), release = flow.slice(flow.indexOf('\n  release:'), flow.indexOf('\n  breaks:')), way = flow.slice(flow.indexOf('\n  way:'), flow.indexOf('\n  release:'));
+  assert.ok(release.indexOf('sign.sh') < release.indexOf('final.sh') && release.indexOf('final.sh') < release.indexOf('upload-artifact')); assert.match(release, /needs\.way\.result == 'success'/); assert.match(release, /needs: \[emulator, way\]/);
+  assert.doesNotMatch(way, /secrets\.|environment:/); assert.match(way, /path: pictures/); assert.equal(way.split('upload-artifact').length, 2, 'neither the key nor an app that is signed with it is kept');
+});
+test('the app installs nothing by itself: it asks Android for no leave to, and the browser gets the file', () => { assert.doesNotMatch(manifest, /INSTALL_PACKAGES|UPDATE_PACKAGES|DOWNLOAD_WITHOUT/); });
+
 test('a build with another signature than the one Google knows, or with none, is red and makes no new one by itself (#171)', () => {
   const flow = read('../../.github/workflows/android.yml'), sign = flow.slice(flow.indexOf('\n  sign:'), flow.indexOf('\n  release:'));
   assert.match(sign, /if: inputs\.new_key\n\s+run: \|\n[^\n]*\n\s+keytool -genkeypair/); assert.equal(sign.split('-genkeypair').length, 2, 'only where somebody asked for it'); assert.ok(sign.indexOf('signed-by.sh') > 0 && sign.indexOf('signed-by.sh') < sign.indexOf('sign.sh ~'), 'looked at before anything is signed');
-  assert.match(read('signed-by.txt').split('\n')[1], /^([0-9A-F]{2}:){19}[0-9A-F]{2}$/); assert.equal(spawnSync(join(root, 'signed-by.sh'), ['/nowhere'], { encoding: 'utf8' }).status, 1);
+  assert.match(read('signed-by.txt'), /^SHA1: ([0-9A-F]{2}:){19}[0-9A-F]{2}$/m); assert.equal(spawnSync(join(root, 'signed-by.sh'), ['/nowhere'], { encoding: 'utf8' }).status, 1);
 });

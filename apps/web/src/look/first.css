@@ -81,6 +81,15 @@ a.in-line.whole { display: inline-block; margin-block: -4px; }
   .ruled-day h1, .the-line { margin-top: 28px; font-size: 3.75rem; }
   .ruled-day .ways { margin-top: 36px; }
 }
+/* The phone app: one quiet line, and behind it what Android will ask (239). */
+.the-app { font: var(--type-second); color: var(--ink-2); }
+.the-app summary { min-height: 44px; align-content: center; cursor: pointer; }
+.the-app > * + p, .the-app ol { margin-top: 8px; }
+.the-app ol { padding-inline-start: 20px; list-style: decimal; }
+.the-app li + li { margin-top: 6px; }
+.the-app .button { margin-top: 12px; text-decoration: none; color: var(--ink); }
+.row-in.the-app { display: block; font: var(--type-body); color: var(--ink); }
+.newer-app { margin-bottom: 12px; color: var(--ink); }
 /* What they are on now, on top of today (#191). */
 .focus-card { display: grid; gap: 4px; margin-bottom: 12px; }
 .focus-card .kind { font: var(--type-label); font-weight: 600; color: var(--plan); }

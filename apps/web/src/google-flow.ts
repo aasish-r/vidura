@@ -61,7 +61,7 @@ async function enter(keys: Key[], step: Step): Promise<Came | undefined> {
   for (const k of keys) { const d = await by(k, step, (t) => ({ step: 'enter', with: t })); if (d.ok) { await hold(k); /* a code that came with them may open something more: `startInvite` asks */ return d.whole ? { ok: true, line: G.back } : { ...said(d), comes: true }; } if (!d.nothing) return d.later ? { ok: false, line: G.enough, later: true } : said(d); }
   return undefined;
 }
-/** Two devices of one person may tap the button in the same moment (decision 239). Each would begin records of its own, and the two would never meet. So each first leaves a word in the folder that it begins. The one whose word came first
+/** Two devices of one person may tap the button in the same moment (decision 244). Each would begin records of its own, and the two would never meet. So each first leaves a word in the folder that it begins. The one whose word came first
  *  goes on, and the other waits for its key and comes in with it. The order is Google's own, so it is the same for both. undefined: this device may begin. */
 async function meanwhile(f: Folder, word: string, known: Key[], step: Step): Promise<Came | undefined> {
   for (let look = 0; ; look++) {

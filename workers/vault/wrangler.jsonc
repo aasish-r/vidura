@@ -30,15 +30,16 @@
     "APP_HOST": "vidura.day",
     "ALSO_HOSTS": "vidura-app.pages.dev",
     "FILES": "r2",
-    // Model calls of each kind, per person per day (docs/research/r4.md, 3.9). Other limits are in packages/sync/src/protocol.ts.
+    // Other limits are in packages/sync/src/protocol.ts.
     // Words that are open for whoever is in, whatever their invite said (decision 190). `medicines` since 31 December 2026, by the owner's word. Taken out again, no new medicine is taken in, and one that rings goes on ringing until its person has read that it will end.
     "OPEN_FOR_ALL": "choices medicines",
-    // The switch of the door (decision 239). "invite": a vault begins only with an invite of the owner's. "open": anybody begins one after signing in with Google. It counts for new people alone: whoever is in stays in.
+    // The switch of the door (decision 244). "invite": a vault begins only with an invite of the owner's. "open": anybody begins one after signing in with Google. It counts for new people alone: whoever is in stays in.
     "JOIN": "open",
     // How many may begin without an invite in a day (UTC), in all and from one address. "none": as many as like.
     "NEW_A_DAY": "300", "NEW_FROM_ONE": "20",
     // What one person may take of the AI in a day (the owner, 31 December 2026). The other two are brakes for a flood, and off: less for a vault without an invite in its first 24 hours, and a number for all of the last seven days together.
     "PERSON_DOLLARS": "2", "FIRST_DOLLARS": "2", "NEW_DOLLARS": "none",
-    "LIMIT_READ": "150", "LIMIT_WORDS": "25", "LIMIT_PAPER": "60"
+    // Only against a loop: what somebody may take is the share above. Each opening of the app takes a few and loses those it does not use, so a small number here silences whoever opens it often.
+    "LIMIT_READ": "1000", "LIMIT_WORDS": "200", "LIMIT_PAPER": "200"
   }
 }

@@ -1,4 +1,4 @@
-// Coming without an invite, and what one person may take of the AI in a day (docs/decisions/239): what only the real Worker can get wrong. The questions both servers answer stand in packages/sync/test/suite.ts.
+// Coming without an invite, and what one person may take of the AI in a day (docs/decisions/244): what only the real Worker can get wrong. The questions both servers answer stand in packages/sync/test/suite.ts.
 import { createExecutionContext, runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { create, holder } from '@vidura/crypto';
@@ -85,6 +85,10 @@ describe('one person’s share of the AI', () => {
     // Whoever was turned away because of the others has not paid for it, and what one did not need is there for the next.
     const i = all.indexOf('no'), out = crowd[i]; expect(await inside(out.phone.token, (_, s) => s.storage.kv.get<{ units: number }>('taken')?.units)).toBe(0);
     const [spent] = await ways(crowd[all.indexOf('yes')]); await p.back(spent, today(Date.now()), 900); expect(await p.mayAsk((await ways(out))[0], 900)).toBe('yes'); expect(await p.mayAsk((await ways(out))[0], 900)).toBe('no');
+  });
+  test('ten openings of the app on one day, and more, with a sentence each: every one gets its tickets, and only the share decides', async () => {
+    const l = await newLife(), p = people(), day = today(NOW); for (let i = 0; i < 30; i++) { const got = await ways(l); expect(got.length).toBe(10); expect(await p.mayAsk(got[0], 850)).toBe('yes'); await p.back(got[0], day, 790); }
+    const words = await ways(l, 'words'); expect(words.length).toBe(5); expect(await inside(l.phone.token, (_, s) => s.storage.kv.get<{ units: number }>('taken')?.units)).toBe(30 * 60);
   });
   test('what is left of a vault that was forgotten asks nothing more', async () => { const l = await newLife(), [way] = await ways(l); await call('erase', { sure: true }, l.phone.token); expect(await people().mayAsk(way, 1)).toBe('no'); await people().back(way, today(NOW), 1); });
   test('as it goes online each person has a share with an end, and it is the same for whoever is new', () => { expect([now.PERSON_DOLLARS, now.FIRST_DOLLARS, now.NEW_DOLLARS].map(dollars)).toEqual([20_000, 20_000, Number.POSITIVE_INFINITY]); });

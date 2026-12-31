@@ -144,7 +144,7 @@ Nothing is lost in any of them, and nobody has to do anything but load the page 
 **Once a day in the first weeks, two more places:**
 
 - **Cloudflare, Workers & Pages, `vidura-vault`, Logs,** and the same for `vidura-relay`. Look for `"event":"error"`: there should be none. The line has the call and the place in the code, and never whose it was. Many of `no-proof`, `no-behind` or `no-gap` at once after a new version mean that app and server do not agree. `turned-away` with 429 in great number is somebody in a loop.
-- **The model provider's page,** for what was spent. The relay stops for the day at `DAY_DOLLARS`, and people then read the same words as without a key.
+- **The model provider's page,** for what was spent. Whoever has used up their share of the day (`PERSON_DOLLARS`) reads the same words as without a key, and so does everybody when `DAY_DOLLARS` is a number and used up.
 
 Not a sign of anything: `no-wait` (a device waits for the other one while they are joined), `no-resting` (no key, or the day's money is gone), `no-code` (a wrong invite).
 

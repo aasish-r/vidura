@@ -19,7 +19,7 @@ export const written = (k: Key): string => JSON.stringify({ v: 1, vault: b64(k.v
 export function readKey(words: string): Key | undefined {
   try { const x = JSON.parse(words) as Record<string, unknown>; if (x.v !== 1 || ![x.vault, x.key].every((s) => typeof s === 'string' && /^[\w-]{43}$/.test(s))) return undefined; return { vault: unb64(x.vault as string), key: unb64(x.key as string) }; } catch { return undefined; }
 }
-/** Before anybody begins records, a file says so. It is no key and opens nothing (decision 239). `begins`: by chance, and known to that device alone, so it finds the folder again in which it began. `at`: when. */
+/** Before anybody begins records, a file says so. It is no key and opens nothing (decision 244). `begins`: by chance, and known to that device alone, so it finds the folder again in which it began. `at`: when. */
 export interface Claim { begins: string; at: number }
 export const newClaim = (): Claim => ({ begins: b64(crypto.getRandomValues(new Uint8Array(16))), at: Date.now() });
 export const claimed = (c: Claim): string => JSON.stringify({ v: 1, begins: c.begins, at: c.at });

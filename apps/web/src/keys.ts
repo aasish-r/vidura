@@ -6,6 +6,7 @@ import { announce } from './parts/announce.tsx';
 import { wide } from './parts/frame.tsx';
 import { go, over, place, uncover } from './router.ts';
 import { parentOf, wordOf } from './routes.ts';
+import { isIn } from './signed-in.ts';
 import { focusSay } from './say/say-bar.tsx';
 import { toToday } from './screens/week/choose.ts';
 
@@ -14,7 +15,7 @@ const typing = (e: KeyboardEvent) => e.target instanceof HTMLElement && e.target
 export function startKeys() {
   effect(() => { void place.value; tookBack.value = undefined; });
   window.addEventListener('keydown', (e) => {
-    if (typing(e) || e.altKey) return;
+    if (typing(e) || e.altKey || !isIn()) return;
     if (e.key === '/' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); focusSay(); }
     if (e.key === 'Escape') {
       if (over.value) uncover();

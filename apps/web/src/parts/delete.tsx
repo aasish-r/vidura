@@ -1,4 +1,4 @@
-// "Delete" (docs/decisions/241): done at once, said in one line where it stood, with Undo. Only something that repeats asks first, and only which: this one, or all.
+// "Delete" (docs/decisions/243): done at once, said in one line where it stood, with Undo. Only something that repeats asks first, and only which: this one, or all.
 import { useSignal } from '@preact/signals';
 import type { Done } from '@vidura/engine';
 import type { ComponentChildren } from 'preact';

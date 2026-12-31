@@ -1,11 +1,11 @@
-// The first screen's script, compressed, without the engine. The limit stands in `LIMIT`.
+// The first screen's script, compressed, without the engine. The limit is below.
 // Then the engine, as it is read by its thread and so not compressed: what it loads before the first day, that together with what every opening fetches after it, the reader of PDFs, which is fetched when one is handed over (`e2e/track.spec.ts` holds that), and the number words of India, which are fetched when a sentence needs them (`e2e/early.spec.ts`).
 // The service worker keeps all of it for a day with no connection, the reader and the table too: that costs a download in the quiet, and no opening.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-const LIMIT = 92_000;   // Half a KB for the question that is asked once more, until everybody has answered it (#192). One for "Delete" with its line and its Undo on two lists and two pages (decision 241): fetched at the press it saved 0.1. Half of one more for what else came in on 31 December 2026.
+const LIMIT = 94_000;   // Half a KB for the question that is asked once more, until everybody has answered it (#192), and one for what somebody reads who is not signed in: it has to be there before anything else is (decision 240). One more for the line about the phone app: what it says is fetched only where there is one (decision 239). One and a half for "Delete" with its line and its Undo on two lists and two pages (decision 243): fetched at the press it saved 0.1.
 const dist = path.resolve(import.meta.dirname, '../dist');
 type Chunk = { file: string; imports?: string[]; isEntry?: boolean };
 const chunks = JSON.parse(readFileSync(path.join(dist, '.vite/manifest.json'), 'utf8')) as Record<string, Chunk>;
@@ -51,7 +51,7 @@ const PARTS: Part[] = [
   { what: 'what a written line may not say', when: 'with the row above', is: /^check-/, most: 8_000, bare: true },
   { what: 'our sentences for a careful choice', when: 'when a choice is a careful one', is: /^careful-lines-/, most: 1_500 },
   { what: 'what the phone says about a choice', when: 'with what weighs one', is: /^choice-lines-/, most: 3_500 },
-  { what: 'the keys and the ways in', when: 'when one is looked after, or an invite is opened', is: /^keys-/, most: 11_500 },
+  { what: 'the keys and the ways in', when: 'when one is looked after, or an invite is opened', is: /^keys-/, most: 12_000 },
   { what: 'what is said about a key that nobody confirmed', when: 'when one is confirmed, or a device that came in with one is looked after', is: /^guest-lines-/, most: 2_000 },
   { what: 'locking a key to another holder', when: 'when somebody comes in, or the key changes', is: /^kem-/, most: 40_000 },
   // A loan of 5 KB from the lead, 25 December: 18 KB leave every opening for it. It was to go back to 68 with the ledger and the body out of Track (issue 142); they left, and the frames, the past and the hours of a project took their place.
@@ -62,8 +62,8 @@ const PARTS: Part[] = [
   { what: BANK, when: 'when a paper has told of payments, in the quiet or with the next one that is said', is: /^bank-told-/, most: 13_000, without: [PAPER] },
   { what: 'the reports of labs', when: 'when one is handed over or spoken of', is: /^(?:lab|lab-said|lab-units)-[\w-]{8}\.js$/, most: 51_500, files: 0, without: [PAPER] },
   { what: 'what was different in a week', when: 'when somebody goes back to a week that is over, or asks about one', is: /^different-/, most: 14_500 },
-  { what: 'the one road', when: 'when a sentence is said (#192)', is: /^one-road-/, most: 43_000 },   // 3 KB more since it keeps the longest day of work, compares a sum with the sentence and says where it stopped reading; the four rows that grew hold what every opening had fetched before the old reading left; an opening is 470 KB lighter for it (#192)
-  { what: 'what the one reader is given', when: 'with that', is: /^on-road-/, most: 4_000 },
+  { what: 'the one road', when: 'when a sentence is said (#192)', is: /^one-road-/, most: 43_300 },   // 3 KB more since it keeps the longest day of work, compares a sum with the sentence and says where it stopped reading; the four rows that grew hold what every opening had fetched before the old reading left; an opening is 470 KB lighter for it (#192)
+  { what: 'what the one reader is given', when: 'with that', is: /^on-road-/, most: 4_300 },   // a plan that is on the screen is told as one
   { what: 'a question on the one road', when: 'when one is asked there', is: /^road-answers-/, most: 4_000 },
   { what: 'the card of a medicine', when: 'when a sentence speaks of one', is: /^medicine-card-/, most: 26_500, without: [PAPER] },
   { what: "what stands on one's own days", when: 'when somebody asks about them', is: /^own-days-/, most: 9_000, without: [PAPER] },

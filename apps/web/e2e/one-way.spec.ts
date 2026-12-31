@@ -13,7 +13,7 @@ const google = (page: Page) => page.getByRole('button', { name: 'Continue with G
 const ways = (page: Page) => page.locator('button:visible, a:visible, input:visible, textarea:visible').allInnerTexts();
 
 test('the first page: who this is, one button, the page about privacy, and nothing else to press', async ({ page, context }) => {
-  await oneWay(context); await page.goto('/'); await expect(page.getByRole('heading', { level: 1 })).toContainText('I am Vidura.'); await expect(google(page)).toBeVisible();
+  await oneWay(context); await page.goto('/'); await expect(page.getByRole('heading', { level: 1 })).toHaveText('You rule your day. Vidura counsels.'); await expect(page.locator('main')).toContainText('I am Vidura.'); await expect(google(page)).toBeVisible();
   expect((await ways(page)).map((x) => x.trim())).toEqual(['Continue with Google', 'Privacy, in plain words']); await expect(page.locator('main')).not.toContainText(OLD);
   for (const words of ['software that uses AI', 'adults, 18 and over', 'the key lies in your own Google account', 'before you say yes']) await expect(page.locator('.notice')).toContainText(words);
   const box = (await google(page).boundingBox())!; expect(box.height).toBeGreaterThanOrEqual(44); expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
@@ -30,6 +30,10 @@ test('no address opens a way from before', async ({ page, context }) => {
 });
 test('somebody new meets the same page at every address, and not the app without its records', async ({ page, context }) => {
   await oneWay(context); for (const at of ['/#/you', '/#/notes', '/#/tasks', '/#/bell']) { await page.goto('/privacy'); await page.goto(at); await expect(google(page), at).toBeVisible(); expect((await ways(page)).length, at).toBe(2); }
+});
+test('no address opens an example life where Google is the way in: it looks like the app, and nothing written there stays; a trial of ours says so on the device itself', async ({ page, context }) => {
+  await oneWay(context); for (const at of ['/?demo', '/?demo=new', '/?demo=2026-12-18T07:10#/tasks', '/?demo&demo=yes']) { await page.goto('/privacy'); await page.goto(at); await expect(google(page), at).toBeVisible(); expect((await ways(page)).length, at).toBe(2); }
+  await page.evaluate(() => { localStorage.setItem('demo', 'yes'); }); await page.goto('/privacy'); await page.goto('/?demo'); await expect(page.locator('.day .row').first()).toBeVisible();
 });
 test('where Google comes back to another address nothing of it is shown, and the ways from before stand there', async ({ page }) => {
   await page.goto('/'); await expect(page.getByRole('heading', { level: 1 })).toHaveText('You rule your day. Vidura counsels.'); await expect(page.getByRole('button', { name: 'I have used Vidura before' })).toBeVisible(); await expect(google(page)).toHaveCount(0);

@@ -29,7 +29,7 @@ export const L = {
       : { text: `${made.length ? `What you said about it also made ${list}, ${stay}. ` : ''}${n} things you said about it still stand among your words.`, label: 'Forget them too' };
   },
   forgotten: (joined: boolean, deposits = false) => `Forgotten${deposits ? ', and what was to be put in each time with it' : ''}.${joined ? ' It leaves your other devices when they next open.' : ''}`,
-  // Deleted by a tap (docs/decisions/241). The name first, so that whoever slipped sees what went.
+  // Deleted by a tap (docs/decisions/243). The name first, so that whoever slipped sees what went.
   del: 'Delete', allOfThem: 'All of them', onlyOne: (day: string) => (/^(?:today|tomorrow|yesterday|tonight)$/.test(day) ? `Only ${day}’s` : `Only the one on ${day}`), whichDel: 'It repeats. Which shall go?', delToo: (n: number) => (n === 1 ? 'Delete that too' : 'Delete those too'),
   deleted: (name: string) => (name.trim() ? `Deleted: ${name.trim().replace(/[.…]+$/, '')}.` : 'Deleted.'), deletedToo: (n: number) => (n === 1 ? 'That is deleted too.' : 'Those are deleted too.'),
   deletedOne: (name: string, day: string) => `Deleted: ${name}, ${/^(?:today|tomorrow|yesterday|tonight)$/.test(day) ? `only ${day}’s` : `only the one on ${day}`}. The others stay.`,
@@ -214,7 +214,7 @@ export const L = {
   answerGone: 'This answer used something you have since forgotten.',
   // keys, devices and the copy on the server
   copy: {
-    none: 'These records are on this device only.', soon: 'The first locked copy is on its way.', last: (when: string) => `Last locked copy: ${when}.`, waiting: (n: number) => `Waiting to be copied: ${things(n)}.`, notYet: 'There is no locked copy yet.', orWithout: 'I can also go on without it, if you say so.',
+    none: 'These records are on this device only.', closed: 'I could not open your account just now, so nothing new is copied yet. I try again when you come back to this page.', soon: 'The first locked copy is on its way.', last: (when: string) => `Last locked copy: ${when}.`, waiting: (n: number) => `Waiting to be copied: ${things(n)}.`, notYet: 'There is no locked copy yet.', orWithout: 'I can also go on without it, if you say so.',
     refused: (copied: boolean) => `For an hour the server has not taken what is here, so ${copied ? 'the locked copy is an older one' : 'there is no locked copy yet'}. Your records are safe on this device. I try again every quarter of an hour.`,
     rests: (at: string) => `The server rests until ${at}.`, offline: 'It goes when there is a connection.',
     /** A passkey or a key on paper that was used here and is of no use on a new device any more. */

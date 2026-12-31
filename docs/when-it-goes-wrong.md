@@ -31,7 +31,7 @@ You notice it by: the file or its password is not where it should be, or an app 
 
 **Stolen.** Somebody can build an app that a phone takes for an update of ours, if they get a person to install it.
 
-1. Take the certificate out of `apps/front/android.json`, merge to `main`, deploy. From then on Vidura's address no longer vouches for apps signed with it, so they get no passkey.
+1. Take the certificate out of `apps/front/android.json`, and the app too (`"app": null`), merge to `main`, deploy. From then on Vidura's address no longer vouches for apps signed with it, so they get no passkey.
 2. Take the three secrets out of the GitHub environment `signing`.
 3. Make a new key on a device you trust, and a proof that it follows the old one: `apksigner rotate --out proof --old-signer --ks old.keystore --new-signer --ks new.keystore`.
 4. Sign the next version with both and the proof (`--lineage proof --rotation-min-sdk-version 31`), put the new certificate into `apps/front/android.json`, deploy, and send the app out.

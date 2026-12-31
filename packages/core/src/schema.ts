@@ -36,7 +36,7 @@ export interface Base {
   made?: Wall;                   // when it was written down, by the person's clock. A field and not worked out from stamps, because a snapshot keeps only the newest stamp
   format?: number;               // absent = 1. Set higher only where an older version would do harm by not understanding: it then leaves the whole record alone (docs/decisions/064)
   gone?: true;                   // its making was undone. Forgetting is another act: see Store.forget
-  deleted?: true;                // a person deleted it. It stands beside `gone`, which an older version reads: no word or tick from a device that had not heard of it brings it back, and after the days of an Undo it is forgotten (docs/decisions/241)
+  deleted?: true;                // a person deleted it. It stands beside `gone`, which an older version reads: no word or tick from a device that had not heard of it brings it back, and after the days of an Undo it is forgotten (docs/decisions/243)
 }
 
 export type Role =
@@ -67,6 +67,7 @@ export interface Thing extends Base {
   needs?: {                      // where it can go
     windows?: Window[]; notBefore?: Wall; after?: Id; energy?: 'deep' | 'light'; place?: Id;
   };
+  concentrate?: true;            // task: it needs somebody's concentration, as the AI read it or because they began a focus on it. Missing is not known, and then no focus is offered (docs/decisions/241)
   give?: 'fixed' | 'move' | 'skip' | 'squeeze' | 'hold';  // what a clash may do to it. squeeze: down to leastMinutes. hold: the hours of work, free to what has the tag Work
   leastMinutes?: number;
   sameDay?: true;                // may move within its day only: a meal

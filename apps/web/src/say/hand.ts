@@ -6,6 +6,7 @@ import { COPY } from '../copy.ts';
 import { run } from '../engine.ts';
 import { announce } from '../parts/announce.tsx';
 import { place } from '../router.ts';
+import { isIn } from '../signed-in.ts';
 import { asGo } from './say.ts';
 
 /** `done` is missing while the file is being read. */
@@ -58,12 +59,13 @@ export const held = signal(false);
 /** Without this a browser leaves the page to open a file that is dropped on it. */
 export function takeDrops() {
   const withFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files');
-  window.addEventListener('dragover', (e) => { if (withFiles(e)) { e.preventDefault(); held.value = true; } });
+  window.addEventListener('dragover', (e) => { if (withFiles(e)) { e.preventDefault(); held.value = isIn(); } });
   window.addEventListener('dragleave', (e) => { if (!e.relatedTarget) held.value = false; });
   window.addEventListener('drop', (e) => {
     held.value = false;
     if (!withFiles(e)) return;
     e.preventDefault();
+    if (!isIn()) return;                          // nor does the browser open it: the page stays
     hand(e.dataTransfer!.files);
   });
 }

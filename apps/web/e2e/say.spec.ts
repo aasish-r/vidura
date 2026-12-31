@@ -206,7 +206,7 @@ test('ticking, choosing and undoing change the page', async ({ page }) => {
   await expect(page.getByText('sealed until you choose', { exact: false })).toBeVisible();
   await page.goto('/?demo#/tasks');
   await page.getByRole('checkbox', { name: 'Done: Book the flights' }).check();
-  await expect(page.getByText('Ten of your own', { exact: false })).toBeVisible();   // the engine has counted again
+  await expect(page.getByText('Fourteen of your own', { exact: false })).toBeVisible();   // the engine has counted again
   await expect(page.getByRole('checkbox', { name: 'Done: Book the flights' })).toBeChecked();   // and the row is still where it was
 });
 

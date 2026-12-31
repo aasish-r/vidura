@@ -141,7 +141,9 @@ Every component has the states below unless its row says otherwise. *Loading* al
 | --- | --- | --- |
 | **TopBar** | Four words at 15 px, 22 apart, 44 high. The current one 600 in `ink`, others `ink2`. Bell 22 px with its count, then the initial in a 30 px ring | Nothing waiting: bell with no count. More than nine: "9+". The initial's target is 48 though it looks 30 |
 | **BackBar** | Chevron 16 px and the name of where you came from. At the right, the moment or the parent | Long parent: ends in "…", 50% of the width at most |
-| **SubWords** | Goals, Money, Body, Time, or Work, Personal, Shared with counts. 14 px, 2 px underline in `ink` | A word appears only when its page has a card. With one page, the whole row is absent |
+| **SubWords** | Goals, Money, Body, Time. 14 px, 2 px underline in `ink` | A word appears only when its page has a card. With one page, the whole row is absent |
+| **SubWords, `chips`** | On Tasks: All, Work, the person's own tags, Shared, each with its count. Pills on `surface`, the current one `ink` with `canvas` words, 48 to touch | One row that is pushed aside on a phone, and the current one is always in sight. On a laptop it wraps. A long tag ends in "…" |
+| **Tags on a row** | On Tasks: 12 px in a thin ring, between the name and the day. Not the tag that the page is open on, nor the goal it stands under | A phone shows one, Work before all others, and "+2" for the rest. A laptop shows all, under the name |
 | **VoiceLine** | `voice`, 20 from the edge, `h1` where the page has no other title | Nothing worth saying: the line is absent and the page closes up. Failed: a fixed line. Reading: "Reading that." in `meta` after one second |
 | **SayBar** | 48 high, radius 24, `field` outline, hint in `ink2`. Microphone 48, `action` | Typing: the microphone becomes a send arrow. Listening: the bar fills with the words as they are heard, and the microphone shows a stop square. Offline: the same. Long text: grows to five lines, then scrolls. Always above the keyboard |
 | **SaySheet** | Rises from the bar. `surface`, radius 20 at the top. "You could say", then rows of 48 | The page behind fades to 35% and is hidden from screen readers. Six rows at most. The last is always "What can you do?" |
@@ -237,7 +239,7 @@ Measured on the phone sources by `node spikes/r7/audit.mjs`: of 420 links and bu
 
 | Where | Drawn | Do |
 | --- | --- | --- |
-| Task rows (Tasks, Shared, Work) | 33 to 36 | 48. The Personal page then scrolls; twelve rows no longer fit |
+| Task rows (Tasks, Shared, Work) | 33 to 36 | 48. The page then scrolls; twelve rows no longer fit |
 | The task ring | 18, and hidden from screen readers | A real checkbox with a 48 target, named "Done: Book the flights" |
 | The initial | 30 | A 48 target round it |
 | Blocks in the timetable | 26 for an hour | The whole day column is one target that opens the day. Blocks are targets only on a laptop |
@@ -307,7 +309,7 @@ Data names follow R6's draft: things by role, happenings by act, effects by kind
 | Fit | Said, VoiceLine, DayRow with "was" and "new", Undo | The one change and its moves |
 | SealCatch | Said with dots, VoiceLine, Card | Nothing stored until "Seal it" |
 | Bell, Guess | Title, Question, Futures, Guess, ListRow | `question` things; guess and result; tasks with no day |
-| Tasks, TasksWork, TasksShared | TopBar, SubWords, VoiceLine, GroupHead, TaskRow, Letter | Tasks by side, parent, holder; counts now and a month ago. Shared: later |
+| Tasks, TasksWork, TasksShared | TopBar, SubWords, VoiceLine, GroupHead, TaskRow, Letter | Tasks by tag, parent, holder; counts now and a month ago. Shared: later |
 | GroupTask | Title, Letters, VoiceLine, Comments, Buttons | One shared task and its comments. Later |
 | Task | Title, VoiceLine, Card, Comments, Buttons | A task, the paper it came from, comments |
 | Lines, Money, Body | TopBar, SubWords, VoiceLine, Lanes, Card, ListRow | Lines on that page, effects by week, targets, committed happenings ahead |

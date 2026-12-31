@@ -126,6 +126,8 @@ export const webPhone = (host: string, also: readonly string[] = []): Phone => (
   reminders, news: asking(),
   sources: { leave: async () => none(), ask: async () => none(), read: async () => ({ facts: [], refused: [] }), follow: async () => {} },
   copy: (secret) => navigator.clipboard.writeText(secret),
+  // Closing the sheet is an answer too. Everything else that goes wrong means that there was none.
+  share: async (text, url) => { if (typeof navigator.share !== 'function') return false; try { await navigator.share({ text, url }); return true; } catch (e) { return (e as Error).name === 'AbortError'; } },
   tile: async () => 'cannot', offerTile: async () => 'cannot', save: async () => 'cannot',
   settings: async () => {},
   forget: async () => {},                                                  // nothing is kept here

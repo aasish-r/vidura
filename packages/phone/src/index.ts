@@ -36,6 +36,8 @@ export interface Phone {
   readonly speech: Speech;
   /** Puts a secret on the clipboard. On the phone no preview shows it, and it is taken off again after a minute, once Vidura is looked at. A browser can do neither. */
   copy(secret: string): Promise<void>;
+  /** Opens the phone's own sheet for sharing with one sentence and one link, and whoever holds the phone picks where they go. false: there is no such sheet here. What was picked is not told, and nobody asks. */
+  share(words: string, url: string): Promise<boolean>;
   /** The "Say it" tile among the phone's quick settings. ask: it could be there and is not. */
   tile(): Promise<Exclude<Leave, 'no'>>;
   /** Shows the phone's own question about it. Once, and only after a yes to ours. */

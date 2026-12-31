@@ -1,6 +1,7 @@
 // What only the keys and the ways in say (keys.ts), fetched with them. Whatever is said of them elsewhere too stands in lines.ts.
 
 export const K = {
+  tomorrow: 'Many new people came today, and that is enough for one day. Please come back tomorrow.',
   resting: 'The server is resting. Try again in a while. Nothing was changed.',
   code: 'Most likely used already. If that was you, open your records here.', inviteWaits: 'Your invite is kept. I will use it when there is a connection.',
   lone: 'First make a key on paper, or lock this with {lock}. Then a second device can come in.', tooMany: 'That is enough new ways in for one day. Tomorrow there can be more.',

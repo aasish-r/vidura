@@ -64,6 +64,7 @@ function Hello() {
             {v.ways.map((w) => <Button key={w.label} onClick={() => pick(w)}>{w.label}</Button>)}
           </section>
           {onlyGoogle && <p class="notice">{COPY.keys.google.key} <a href={PRIVACY}>{COPY.privacy}</a></p>}
+          {onlyGoogle && <p class="notice">{COPY.keys.google.before}</p>}
         </div>
       )}
     </Page>

@@ -151,6 +151,7 @@ export function androidPhone(host: string, bridge: Bridge = (globalThis as unkno
     },
     tile: async () => (await call<{ tile: 'yes' | 'ask' | 'cannot' }>('Shell', 'tile')).tile,
     copy: (secret) => call('Shell', 'copy', { secret }),
+    share: async (words, url) => { await call('Shell', 'share', { words, url }); return true; },
     offerTile: async () => (await call<{ tile: 'added' | 'no' | 'cannot' }>('Shell', 'offerTile')).tile,
     settings: (of) => call('Shell', 'settings', { of } satisfies Json),
     forget: () => call('Shell', 'forget'),

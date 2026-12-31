@@ -224,7 +224,7 @@
 .app-pick { padding: 12px 16px 4px; }
 .app-pick li { padding-block: 12px; border-top: 1px solid var(--rule); margin-top: 10px; }
 .app-pick li + li { margin-top: 0; }
-.app-pick h2, .seven-card h2 { font: var(--type-card); }
+.app-pick h2, .seven-card h2, .today-card h2, .weeks-card h2 { font: var(--type-card); }
 .app-words .button { min-height: 44px; padding-inline: 13px; font: var(--type-meta-strong); }
 .time-wide { display: flex; margin-inline: 16px; min-height: 48px; justify-content: center; }
 .app-words { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; border: 0; padding: 0; }
@@ -232,7 +232,6 @@
 .seven-bars li { display: grid; grid-template-rows: 60px auto; justify-items: center; align-items: end; gap: 6px; font: var(--type-meta); color: var(--ink-2); }
 .seven-bars i { width: 26px; border-radius: 3px; background: var(--ink); }
 .seven-bars i.missing { background: none; border: 1px dashed var(--field); }
-.card-way { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin: 8px 0 -10px; font: var(--type-second); }
 .seven-card > .second { margin-top: 4px; }
 .seven-days { display: grid; gap: 8px; margin-top: 12px; }
 .seven-days li { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; font: var(--type-meta); color: var(--ink-2); }
@@ -251,7 +250,7 @@
 .seven-kinds li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 8px; font: var(--type-second); }
 .seven-kinds i { height: 12px; border-radius: 3px; }
 .seven-kinds .right { font: var(--type-meta); color: var(--ink-2); font-variant-numeric: tabular-nums; }
-.is-sleep { background: var(--ink); } .is-exercise { background: var(--share-2); } .is-takes { background: var(--attention-fill); } .is-useful { background: var(--plan); } .is-told { background: var(--share-3); }
+.is-sleep { background: var(--ink); } .is-asleep { background: var(--track); color: var(--ink-2); } .is-exercise { background: var(--share-2); } .is-takes { background: var(--attention-fill); } .is-useful { background: var(--plan); } .is-told { background: var(--share-3); }
 .is-usual { background: repeating-linear-gradient(135deg, var(--field) 0 1px, transparent 1px 5px), var(--track); }
 .is-unknown { border: 1px dashed var(--field); }
 .gap-card { padding: 14px 16px; }
@@ -260,6 +259,57 @@
 .gap-card .pair .button { flex: 0 1 auto; padding-inline: 20px; }
 .when-card li:not(.when-free) .bar b { background: var(--attention-fill); }
 .when-card .when-free .bar b { background: var(--share-3); }
+
+/* Where they were asleep the block says so, and has no figure (docs/decisions/235). */
+.seven-strip b, .today-strip b { display: grid; place-items: center; overflow: hidden; font: var(--type-meta); line-height: 1; }
+[data-text='large'] .seven-strip b span { display: none; }
+.today-bar { margin-top: 10px; }
+.today-bar.with-now { padding-top: 18px; }
+.today-strip { position: relative; height: 28px; }
+.today-strip > .is-unknown { position: absolute; inset-block: 0; left: 0; border-radius: 3px; }
+.today-strip b { position: absolute; inset-block: 0; border-radius: 3px; min-width: 1px; }
+.today-strip .today-now { position: absolute; inset-block: -3px; width: 2px; margin-inline-start: -1px; background: var(--plan); }
+.today-now span { position: absolute; bottom: calc(100% + 1px); font: var(--type-label); font-weight: 600; font-style: normal; color: var(--plan); white-space: nowrap; }
+.today-bar .seven-hours { margin-inline-start: 0; margin-top: 4px; }
+.today-card .second { font: var(--type-meta); }
+.is-deep { background: var(--share-3); } .is-meetings { background: var(--share-4); } .is-other { background: var(--ink-2); }
+.seven-kinds li > span { overflow-wrap: anywhere; min-width: 0; }
+.time-later { margin-block: 0; }
+.weeks-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.weeks-card > h2 + .second { margin-top: -14px; font: var(--type-meta); }
+.six-row .card-head { margin: 0; }
+.six-row h3 { font: var(--type-second); font-weight: 600; }
+.six-row h3 a { position: relative; }
+.six-row h3 a::after { content: ''; position: absolute; inset: 50% -10px auto; height: 44px; transform: translateY(-50%); }
+.six-row .second { font: var(--type-meta); }
+.six { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0 8px; margin-top: 6px; font: var(--type-label); font-weight: 400; color: var(--ink-2); text-align: center; font-variant-numeric: tabular-nums; }
+.six li { display: grid; grid-template-rows: 18px 44px 16px; align-items: end; }
+.six:not(:has(.six-days)) li { grid-template-rows: 18px 44px; }
+.six li:last-child .six-text { color: var(--ink); font-weight: 600; }
+.six i { grid-row: 2; display: grid; place-items: center; height: max(2px, calc(var(--share, 1) * 44px)); border-radius: 4px; background: var(--share-3); font-style: normal; }
+.of-takes .six i { background: var(--attention-fill); }
+.six i.missing { height: 44px; border: 1px dashed var(--field); background: none; }
+.six-text { grid-row: 1; padding-bottom: 3px; white-space: nowrap; }
+.six-days { grid-row: 3; white-space: nowrap; }
+.six-date { display: none; }
+.six-axis { margin-top: -10px; }
+.time-ways { padding: 4px 16px; }
+.time-ways li + li { border-top: 1px solid var(--rule); }
+.time-ways a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding-block: 6px; font: var(--type-body); }
+.time-ways .second { display: block; margin-top: -3px; font: var(--type-meta); }
+/* Six figures do not fit beside each other in large text: each week is a row, with its date before it. */
+[data-text='large'] {
+  .six:not(.six-axis) { grid-template-columns: max-content minmax(0, 1fr) max-content; gap: 8px 10px; text-align: start; }
+  .six:not(.six-axis) li, .six:not(:has(.six-days)) li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; grid-template-rows: auto; align-items: center; }
+  .six > i { grid-column: 1 / -1; grid-row: auto; width: 100%; }
+  .six > i:nth-child(n + 3) { display: none; }
+  .six li .six-date { display: block; grid-area: 1 / 1; }
+  .six li i { grid-area: 1 / 2; height: 14px; width: max(2px, calc(var(--share, 1) * 100%)); }
+  .six li i.missing { width: 100%; height: auto; min-height: 14px; }
+  .six li .six-text { grid-area: 1 / 3; padding: 0; text-align: end; }
+  .six li .six-days { grid-area: 2 / 3; text-align: end; }
+  .six-axis { display: none; }
+}
 
 /* ---- The past that was brought in ---- */
 .came-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px; padding: 2px 16px; }

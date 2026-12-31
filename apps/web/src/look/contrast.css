@@ -3,8 +3,9 @@
 @media (forced-colors: active) {
   /* Now, the points, and whatever is filled. */
   .now i, .lane-now, .week-now, .spark-now, .dot:not(.ring-dot), .day-block:not(.usual), .bar b, .weeks .noted, .dots i:not(.miss), .dot-waits,
-  .part-sleep, .part-own, .seven-bars i:not(.missing), .is-sleep, .is-exercise, .is-takes { background: CanvasText; }
-  .part-work, .is-useful, .is-told { background: GrayText; }
+  .part-sleep, .part-own, .seven-bars i:not(.missing), .is-sleep, .is-exercise, .is-takes, .is-deep, .six i:not(.missing), .today-strip .today-now { background: CanvasText; }
+  .part-work, .is-useful, .is-told, .is-meetings, .is-other { background: GrayText; }
+  .is-asleep { outline: 1px solid CanvasText; outline-offset: -1px; }
   .lived { stroke: CanvasText; }
   .strokes .ahead { stroke: CanvasText; }
   /* The empty part of a bar, a week with nothing noted, and sleep, by their edge. */

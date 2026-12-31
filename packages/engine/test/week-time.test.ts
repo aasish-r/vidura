@@ -10,7 +10,7 @@ const ist = (day: string, clock: string) => Date.parse(`${day}T${clock}:00+05:30
 const life = (at: () => number = () => NOW): Host => createEngine({ clock: at, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }) });
 let n = 0; const fact = (w: What): Fact => ({ id: `f${++n}`, at: NOW, ...w } as Fact), put = (e: Host, ...r: Rec[]) => e.change(() => e.store.commit('me', r));
 const did = (id: string, text: string, day: string, start: string | undefined, minutes: number, more: object = {}): Rec => ({ id, act: 'do', by: 'me', via: 'said', state: 'done', text, when: { day, ...(start ? { start: `${day}T${start}` } : {}), minutes }, effects: [], ...more }) as Rec;
-const D = '2026-12-15', time = (e: Host) => e.once('time', {});
+const D = '2026-12-15', time = (e: Host) => e.once('timeWeek', {});
 const kinds = async (e: Host) => Object.fromEntries((await time(e)).week.kinds.map((k) => [k.label, k.text])), of = async (e: Host, day = D) => (await time(e)).week.days.find((d) => d.day === day)!.parts.map((p) => [p.is, Math.round(p.from * 1440) / 60, Math.round(p.to * 1440) / 60]);
 const hours: Rec = { id: 'hours', role: 'rhythm', name: 'Work', ...base, give: 'hold', rule: { freq: 'week', on: [1, 2, 3, 4, 5], from: '2026-12-01', at: '09:00', minutes: 540 } };
 const TOLD = 'Told to me, or in your calendar', USUAL = 'Work, as you usually do', NOT = 'Not known';
@@ -18,8 +18,8 @@ const TOLD = 'Told to me, or in your calendar', USUAL = 'Work, as you usually do
 test('with nothing on record all hours of the seven days are not known, and none is a zero', async () => { const t = await time(life()); assert.deepEqual(t.week.kinds, [{ is: 'unknown', label: NOT, text: '168h' }]); assert.deepEqual([t.week.days.length, t.week.days.flatMap((d) => d.parts), t.gap], [7, [], undefined]); assert.equal(t.week.line, 'I know nothing of these seven days yet.'); });
 test('what was seen, told and usual are three things, and the sentence never counts the usual as known', async () => {
   const e = life(); put(e, hours, did('a', 'Dinner with Asha', D, '20:00', 120)); await e.take([fact({ source: 'sleep', kind: 'nights', body: { from: ist('2026-12-01', '00:00'), to: NOW, nights: [{ from: ist(D, '00:00'), to: ist(D, '07:00'), asleep: 400 }] } })], none);
-  assert.deepEqual(await kinds(e), { 'Sleep, seen': '7h', [TOLD]: '2h', [USUAL]: '45h', [NOT]: '114h' }); assert.equal((await time(e)).week.line, 'I saw or was told 9h of your week. 45h are your usual work. I do not guess the rest.');
-  assert.deepEqual(await of(e), [['sleep', 0, 7], ['usual', 9, 18], ['told', 20, 22]]);
+  assert.deepEqual(await kinds(e), { Asleep: undefined, [TOLD]: '2h', [USUAL]: '45h', [NOT]: '114h' }); assert.equal((await time(e)).week.line, 'Beside your nights, I saw or was told 2h of your week. 45h are your usual work. I do not guess the rest.');
+  assert.deepEqual(await of(e), [['asleep', 0, 7], ['usual', 9, 18], ['told', 20, 22]]);
 });
 test('no minute is counted twice: what is told takes the place of the usual, and hours said without a clock lie in them', async () => {
   const e = life(); put(e, hours, did('w', 'Worked', D, '10:00', 60), did('r', 'Ran', D, '10:30', 60)); assert.deepEqual(await of(e), [['usual', 9, 10], ['told', 10, 11.5], ['usual', 11.5, 18]]);

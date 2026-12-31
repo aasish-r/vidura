@@ -1,9 +1,11 @@
 // Money and Body from the first day (#184): with no records, with one, with two and with months. Each has its picture.
 import type { Page } from '@playwright/test';
-import { expect, test } from './errors.ts';
-import { say } from './screens.ts';
+import { expect, test as base } from './errors.ts';
+import type { Look } from './playwright.config.ts';
+import { grow, isBig, say } from './screens.ts';
 import { shows } from './track.ts';
 
+const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 const PAGES = [['money', 'Money', ['Spending', 'Put away']], ['body', 'Body', ['Weight', 'Sleep', 'Steps']]] as const;
 const TOLD = { None: [], One: ['Paid 600 for dinner', 'Weight 72 kg'], Two: ['Paid 600 for dinner', 'Paid 240 for lunch', 'Weight 72 kg', 'Slept 7 hours'] } as const;
 const lane = (page: Page, name: string) => page.locator('.lane:not(.add)').filter({ has: page.getByText(name, { exact: true }) });
@@ -34,21 +36,56 @@ const phone = (guessed: boolean) => [app('insta', 'Instagram', 'takes', guessed)
 const picture = (page: Page, project: string, name: string) => page.screenshot({ path: `pictures/${project}/${name}.png`, fullPage: true });
 const fits = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'nothing runs out of the page').toBeLessThanOrEqual(0);
 
-test('Time with nothing on record keeps its frame, says that the rest is not known, and has no figure of an app', async ({ page }, info) => {
-  await page.goto('/#/track/time'); await expect(page.locator('.seven-days li')).toHaveCount(7); await expect(page.locator('.seven-strip b')).toHaveCount(0); await expect(page.locator('.seven-kinds li')).toHaveText(['Not known168h']); await expect(page.getByText('can only be seen by the phone app')).toBeVisible(); await expect(page.locator('.seven-bars')).toHaveCount(0); await fits(page); await picture(page, info.project.name, 'TimeNone');
+/** Today of the drawing of 31 December: a night, a run, deep work, meetings and two looks at an app. The day of `shows` is Thursday 17 December, 16:42. */
+const at = (day: string, clock: string) => Date.parse(`${day}T${clock}:00+05:30`), TODAY = '2026-12-17', back = (d: string, n: number) => new Date(Date.parse(d) + n * 864e5).toISOString().slice(0, 10);
+const lived = (id: string, text: string, day: string, start: string, minutes: number, more: object = {}) => ({ id, act: 'do', by: 'me', via: 'said', state: 'done', text, when: { day, start: `${day}T${start}`, minutes }, effects: [], ...more }), night = (day: string) => lived(`slept@${day}`, 'Slept', day, '00:00', 390, { effects: [{ thing: 'sleep', kind: 'reads', n: 390, unit: 'min' }] });
+const deep = (day: string, minutes: number) => lived(`deep@${day}`, 'Deep work', day, '09:30', minutes, { effects: [{ thing: 'deep', kind: 'reads', n: minutes, unit: 'min' }] });
+const LINES = [{ id: 'address', role: 'service', name: 'address', by: 'me', via: 'said', text: 'madam' }, { id: 'sleep', role: 'line', name: 'Sleep', by: 'me', via: 'said', page: 'body', line: { unit: 'min', shape: 'mean', kind: 'body' } }, { id: 'deep', role: 'line', name: 'Deep work', by: 'me', via: 'said', page: 'time', line: { unit: 'min', shape: 'mean', kind: 'time' }, target: { value: 180, by: '2027-01-31', since: '2026-11-01', start: 110 } }, app('insta', 'Instagram', 'takes', false), app('tube', 'YouTube', 'takes', false), app('chat', 'WhatsApp', 'useful', false)];
+const read = (day: string, insta: number, tube: number) => ({ id: `apps:${day}:free`, act: 'reading', by: 'me', via: 'measured', state: 'done', when: { day }, effects: [['app:insta', insta], ['app:tube', tube], ['app:chat', 25]].map(([thing, n]) => ({ thing, kind: 'reads', n, unit: 'min' })), spells: [{ thing: 'app:insta', at: '20:30', minutes: insta }, { thing: 'app:tube', at: '22:00', minutes: tube }] });
+const WEEKS = ['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23', '2026-11-30', '2026-12-07'], DEEP = [125, 130, 125, 145, 160, 170], TOOK = [115, 100, 110, undefined, 85, 82];
+/** Six weeks on record, with one that no phone read and one of which only four days were. */
+const MONTHS = [...LINES, night('2026-12-15'), night('2026-12-16'), night(TODAY), lived('run', 'Run', TODAY, '07:00', 45), deep(TODAY, 170), lived('meet', 'Meetings', TODAY, '14:00', 150), read('2026-12-15', 50, 20), read('2026-12-16', 40, 30),
+  ...WEEKS.flatMap((m, w) => [...[0, 1, 2, 3, 4].map((i) => deep(back(m, i), DEEP[w])), ...Array.from({ length: TOOK[w] === undefined ? 0 : w === 4 ? 4 : 7 }, (_, i) => read(back(m, i), TOOK[w]! - 30, 30))])] as never;
+const half = (...of: [string, string][]) => [{ id: 'half', at: at(TODAY, '16:42'), source: 'screen', kind: 'day', body: { day: TODAY, minutes: 35, whole: false, apps: [{ id: 'insta', name: 'Instagram', minutes: 35, at: of.map(([a, b]) => [at(TODAY, a), at(TODAY, b)]) }] } }] as never;
+
+test('Time as it is drawn: today first, until now, then two trends of whole weeks, and no figure of sleep', async ({ page, look }, info) => {
+  if (isBig(look)) await grow(page, look);
+  await shows('time', {}, MONTHS, undefined, 'phone', half(['08:30', '08:45'], ['13:05', '13:25']))(page); await page.goto('/#/track/time'); const main = page.getByRole('main');
+  await expect(main.getByRole('heading')).toHaveText(['Deep work has had 2h 50m so far, madam. Instagram had 35 minutes.', 'Today', 'The last six weeks', 'Deep work', 'Took your time']); await expect(page.locator('.today-card .seven-kinds li')).toHaveText(['Asleep', 'Run45m', 'Deep work2h 50m', 'Meetings2h 30m', /^Instagram took your time\s*35m$/, 'Not known3h 32m']);
+  // Nothing is drawn after now, and the block of the night says what it is.
+  const strip = (await page.locator('.today-strip').boundingBox())!, now = (await page.locator('.today-now').boundingBox())!; for (const b of await page.locator('.today-strip b').all()) { const x = (await b.boundingBox())!; expect(x.x + x.width).toBeLessThanOrEqual(now.x + 2); } expect(Math.abs((now.x + 1 - strip.x) / strip.width - 0.6958)).toBeLessThan(0.01); await expect(page.locator('.today-strip .is-asleep')).toHaveText('Asleep');
+  await expect(page.locator('.of-takes .six li')).toHaveCount(6); await expect(page.locator('.of-takes .six i.missing')).toHaveText('no data'); await expect(page.locator('.of-takes .six li').nth(4)).toContainText('4 days'); await expect(page.locator('.six-row')).toHaveCount(2); await expect(page.locator('.of-deep .second').first()).toHaveText('goal: 3h');
+  // Its line has its six weeks here, and is not drawn a second time.
+  await expect(page.locator('.spark-card')).toHaveCount(0); await fits(page); await picture(page, info.project.name, 'TimeDrawn');
+  await main.getByRole('link', { name: /^Your week, hour by hour/ }).click(); await expect(page.getByRole('heading', { name: 'Your week, hour by hour' })).toBeVisible();
+});
+test('the second day: a little of today, and the day on which the first whole week stands there', async ({ page, look }, info) => {
+  if (isBig(look)) await grow(page, look);
+  await shows('time', {}, [LINES[0], LINES[1], night(TODAY)] as never, undefined, 'phone', half(['13:05', '13:40']))(page); await page.goto('/#/track/time'); await expect(page.getByText('I know a little of today, madam. The rest comes as I see it, or as you tell me.')).toBeVisible(); await expect(page.locator('.weeks-card')).toContainText('Nothing stands here yet.'); await expect(page.locator('.six li')).toHaveCount(0); await fits(page); await picture(page, info.project.name, 'TimeSecond');
+});
+test('Time with nothing on record says that today is not known, draws no week, and has no figure of an app', async ({ page }, info) => {
+  await page.goto('/#/track/time'); await expect(page.locator('.today-card .seven-kinds li')).toHaveText([/^Not known/]); await expect(page.locator('.today-strip b')).toHaveCount(0); await expect(page.locator('.six li')).toHaveCount(0); await expect(page.getByText('can only be seen by the phone app')).toBeVisible(); await expect(page.getByRole('link', { name: /^Which apps count/ })).toHaveCount(0); await fits(page); await picture(page, info.project.name, 'TimeNone');
+  await page.getByRole('link', { name: /^Your week, hour by hour/ }).click(); await expect(page.locator('.seven-days li')).toHaveCount(7); await expect(page.locator('.seven-strip b')).toHaveCount(0); await expect(page.locator('.seven-kinds li')).toHaveText(['Not known168h']); await expect(page.locator('.seven-bars')).toHaveCount(0); await fits(page); await picture(page, info.project.name, 'TimeWeekNone'); await page.locator('.back-bar button').click(); await expect(page.locator('.today-card')).toBeVisible();
+});
+test('from an empty app: what is said stands in today, and a night has its place and no figure', async ({ page }) => {
+  await page.goto('/'); await say(page, 'Slept 7 hours'); await page.goto('/#/track/time'); const kinds = page.locator('.today-card .seven-kinds li'); await expect(kinds.filter({ hasText: 'Asleep' })).toHaveText('Asleep'); await expect(page.locator('.track-time')).not.toContainText('7h'); await page.goto('/#/track/body'); await expect(lane(page, 'Sleep')).toContainText('7h');
 });
 test('on a phone that may not look yet Time has one button', async ({ page }, info) => {
   await shows('time', {}, [])(page); await page.goto('/#/track/time'); await expect(page.getByText('On your phone I can see which apps take your time')).toBeVisible(); await expect(page.locator('.gap-card').getByRole('button')).toHaveCount(1); await picture(page, info.project.name, 'TimeAsk');
 });
-test('the first look is the list of apps with our guesses, one of three words pressed for each', async ({ page }, info) => {
-  await shows('time', {}, phone(true))(page); await page.goto('/#/track/time'); const rows = page.locator('.app-pick li'); await expect(rows).toHaveCount(3); await expect(rows.nth(0).getByRole('button', { name: 'Takes my time' })).toHaveAttribute('aria-pressed', 'true'); await expect(rows.nth(1).getByRole('button', { name: 'Useful' })).toHaveAttribute('aria-pressed', 'true'); await expect(page.getByRole('button', { name: 'That is right' })).toBeVisible(); await fits(page); await picture(page, info.project.name, 'TimeFirst');
+test('the list of apps opens with our guesses, one of three words pressed for each', async ({ page }, info) => {
+  await shows('time', {}, phone(true))(page); await shows('timeWeek', {}, phone(true))(page); await page.goto('/#/track/time'); await expect(page.getByText('I made a first guess. One tap changes it.')).toBeVisible(); await page.getByRole('link', { name: /^Which apps count/ }).click();
+  const rows = page.locator('.app-pick li'); await expect(rows).toHaveCount(3); await expect(rows.nth(0).getByRole('button', { name: 'Takes my time' })).toHaveAttribute('aria-pressed', 'true'); await expect(rows.nth(1).getByRole('button', { name: 'Useful' })).toHaveAttribute('aria-pressed', 'true'); await expect(page.getByRole('button', { name: 'That is right' })).toBeVisible(); await fits(page); await picture(page, info.project.name, 'TimeFirst');
 });
-test('three days of a phone: a day that was not read has no bar of nought, and the week keeps its gaps', async ({ page }, info) => {
-  await shows('time', {}, phone(false))(page); await page.goto('/#/track/time'); await expect(page.locator('.seven-bars i.missing')).toHaveCount(4); await expect(page.locator('.seven-strip .is-usual').first()).toBeVisible(); await expect(page.locator('.seven-strip .is-takes').first()).toBeVisible(); await expect(page.getByRole('heading', { name: /Work, as usual\?$/ })).toBeVisible(); await fits(page); await picture(page, info.project.name, 'TimeFew');
+test('three days of a phone: no trend is drawn, and in the week a day that was not read has no bar of nought', async ({ page }, info) => {
+  await shows('time', {}, phone(false))(page); await shows('timeWeek', {}, phone(false))(page); await page.goto('/#/track/time'); await expect(page.locator('.weeks-card')).toContainText('Your first whole week stands here on Monday 21 December.'); await expect(page.locator('.six li')).toHaveCount(0); await fits(page); await picture(page, info.project.name, 'TimeFew');
+  await page.goto('/#/track/time/week'); await expect(page.locator('.seven-bars i.missing')).toHaveCount(4); await expect(page.locator('.seven-strip .is-usual').first()).toBeVisible(); await expect(page.locator('.seven-strip .is-takes').first()).toBeVisible(); await expect(page.getByRole('heading', { name: /Work, as usual\?$/ })).toBeVisible(); await fits(page); await picture(page, info.project.name, 'TimeWeekFew');
 });
-test('Time with months on record: a word changes the figures, a gap is filled with one tap, and both can be taken back', async ({ page }, info) => {
-  await page.goto('/?demo#/track/time'); const main = page.getByRole('main'), took = page.locator('.time-card').first().locator('.card-head .second'); await expect(took).toHaveText('9h 35m, seven days'); await expect(page.getByRole('button', { name: 'Take out' })).toHaveCount(0); await fits(page); await picture(page, info.project.name, 'TimeMonths');
-  await page.getByRole('link', { name: 'Which apps count' }).click(); const you = page.locator('.app-pick li').filter({ hasText: 'YouTube' }); await picture(page, info.project.name, 'TimeApps'); await you.getByRole('button', { name: 'Do not count' }).click(); await expect(you.getByRole('button', { name: 'Do not count' })).toHaveAttribute('aria-pressed', 'true'); await page.locator('.back-bar button').click(); await expect(took).toHaveText('6h 40m, seven days');
+test('Time with months on record: a word changes the figures, a gap is filled with one tap, and both can be taken back', async ({ page, look }, info) => {
+  if (isBig(look)) await grow(page, look);
+  await page.goto('/?demo#/track/time'); const main = page.getByRole('main'), took = page.locator('.time-card', { has: page.locator('.seven-bars') }).locator('.card-head .second'), way = (name: RegExp) => main.getByRole('link', { name }).click(); await expect(page.locator('.of-takes')).toContainText('1h 08m a day'); await expect(page.getByRole('button', { name: 'Take out' })).toHaveCount(0); await expect(main).not.toContainText(/\bsleep/i); await fits(page); await picture(page, info.project.name, 'TimeMonths');
+  await way(/^Your week, hour by hour/); await expect(took).toHaveText('9h 35m, seven days'); await expect(page.locator('.seven-kinds li').first()).toHaveText('Asleep'); await expect(page.locator('.seven-strip .is-asleep span').first()).toHaveText('Asleep'); await fits(page); await picture(page, info.project.name, 'TimeWeek'); await page.locator('.back-bar button').click();
+  await way(/^Which apps count/); const you = page.locator('.app-pick li').filter({ hasText: 'YouTube' }); await picture(page, info.project.name, 'TimeApps'); await you.getByRole('button', { name: 'Do not count' }).click(); await expect(you.getByRole('button', { name: 'Do not count' })).toHaveAttribute('aria-pressed', 'true'); await page.locator('.back-bar button').click(); await expect(page.getByRole('link', { name: /^Which apps count/ })).toContainText('One takes your time'); await way(/^Your week, hour by hour/); await expect(took).toHaveText('6h 40m, seven days');
   const gap = page.locator('.gap-card'); await expect(gap).toContainText('Work, as usual?'); await gap.getByRole('button', { name: 'Yes' }).click(); await expect(gap).toContainText('Work on Wednesday'); await gap.getByRole('button', { name: 'Undo' }).click(); await expect(main.getByRole('button', { name: 'Leave it' }).or(gap.getByText(/Undone|taken back|back/i)).first()).toBeVisible();
 });
 test('an example on a page without records is no row, has no figure, and only fills the say bar', async ({ page }) => {

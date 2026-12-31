@@ -267,7 +267,7 @@ await check('"Taken" works on the locked phone, without opening it, and ends the
   await until('the ring goes away', 10, () => !ringing().some((x) => x.key === 'tablet')); must(locked(), 'the phone was opened'); await wait(byHand ? 70_000 : 65_000); must(ringing().length === 0, 'it rang again');
   await unlock(); await connect(); const f = (await inbox()).filter((x) => x.source === 'reminder'); must(f.length === 1 && f[0].body.entry === 'one' && f[0].body.button === 'taken', `in the inbox: ${f.length}`); await kotlin('Inbox', 'done', { ids: f.map((x) => x.id) }); return undefined;
 });
-/** What the bell noted of itself, for whoever asks why a reminder did not come (docs/decisions/240). */
+/** What the bell noted of itself, for whoever asks why a reminder did not come (docs/decisions/239). */
 const noted = async (): Promise<{ at: number; is: string; id?: string; why?: string }[]> => JSON.parse((await kotlin<{ notes: string }>('Reminders', 'notes')).notes);
 await check('The phone noted when it rang and that it was answered, and no word of the reminder; and one whose hour came while notifications were off is noted as that', async () => {
   if (locked()) await unlock(); await connect(); const about = (n: { id?: string }) => n.id === 'tablet', first = await noted(); must(first.some((n) => n.is === 'rang' && about(n)) && first.some((n) => n.is === 'answered' && about(n) && n.why === 'done'), `noted: ${JSON.stringify(first)}`); must(!/Tablet|Vitamin|08:00/.test(JSON.stringify(first)), 'a word is in it');

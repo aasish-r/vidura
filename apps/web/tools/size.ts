@@ -5,7 +5,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-const LIMIT = 91_000;   // Half a KB for the question that is asked once more, until everybody has answered it (#192), and half a one for what rang in this browser and what the phone was handed, which has to be noted when it happens (docs/decisions/240).
+const LIMIT = 91_000;   // Half a KB for the question that is asked once more, until everybody has answered it (#192), and half a one for what rang in this browser and what the phone was handed, which has to be noted when it happens (docs/decisions/239).
 const dist = path.resolve(import.meta.dirname, '../dist');
 type Chunk = { file: string; imports?: string[]; isEntry?: boolean };
 const chunks = JSON.parse(readFileSync(path.join(dist, '.vite/manifest.json'), 'utf8')) as Record<string, Chunk>;

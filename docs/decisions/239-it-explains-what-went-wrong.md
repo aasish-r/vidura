@@ -1,4 +1,4 @@
-# 240. Vidura explains what went wrong, on the device
+# 239. Vidura explains what went wrong, on the device
 
 31 December 2026 · Why team
 

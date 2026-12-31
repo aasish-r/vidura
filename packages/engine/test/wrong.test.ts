@@ -1,4 +1,4 @@
-// "A reminder did not come": the real cause is made to happen, on a made-up phone and in a browser with a server, and then it is asked what happened (docs/decisions/240). No model answers anything here.
+// "A reminder did not come": the real cause is made to happen, on a made-up phone and in a browser with a server, and then it is asked what happened (docs/decisions/239). No model answers anything here.
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import type { Rec, Thing } from '@vidura/core';

@@ -1,4 +1,4 @@
-// A small diary of what the app itself did on this device, so that "a reminder did not come" can be explained (docs/decisions/240). Kinds, minutes and ids of records: never a word, a name, a sum or a sender.
+// A small diary of what the app itself did on this device, so that "a reminder did not come" can be explained (docs/decisions/239). Kinds, minutes and ids of records: never a word, a name, a sum or a sender.
 // It lies beside the records, under their lock, and is none of them: it is copied nowhere, and no request holds any of it. Whatever fails here is left out in silence. Nothing that rings waits for it.
 import type { Entry } from './phone.ts';
 

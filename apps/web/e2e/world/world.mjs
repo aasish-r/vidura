@@ -1,5 +1,6 @@
 // The whole service on one machine: the app as it is built, our own function in front, the real vault and relay in Cloudflare's local
 // runtime, and a stand-in for the model. Every key here was made up for tests. `node e2e/world/world.mjs`, after `vite build`.
+//   OLD=<folder>: the version that is online, checked out and built there. Each door serves the old page or the new one, and the server is the old or the new one, on the same disk (e2e/two).
 //   WORLD=4270 moves all of these ports together, so that several worlds can stand side by side.
 //   4180: for the test itself: invites, what the model was sent, taking the connection away, putting the server back
 //   4181, 4182, 4183: the same service through three doors. A browser keeps the records of each apart, so each is a device of its own, and
@@ -13,23 +14,26 @@ import path from 'node:path';
 import { build } from 'esbuild';
 import { convertV4MiniflareOptions, Miniflare, Response } from 'miniflare';
 import { decode, encode } from '../../../../packages/sync/src/cbor.ts';
-import { page, privacy } from '../../../front/build.ts';
-import { AT_WAY, HEADERS } from '../../../front/policy.ts';
 import { ACTS } from '../../../../packages/engine/test/shelf-acts.ts';
 import { lies, search } from './search.ts';
 
-const root = path.resolve(import.meta.dirname, '../../../..'), dist = path.join(root, 'apps/web/dist'), BASE = Number(process.env.WORLD ?? 4170), INSIDE = BASE, DOORS = [BASE + 11, BASE + 12, BASE + 13];
+const root = path.resolve(import.meta.dirname, '../../../..'), BASE = Number(process.env.WORLD ?? 4170), INSIDE = BASE, DOORS = [BASE + 11, BASE + 12, BASE + 13];
+/** `new` is this folder. `old` is there only with OLD, and then everything begins with it. */
+const ROOTS = { new: root, ...(process.env.OLD ? { old: path.resolve(process.env.OLD) } : {}) }, FRONT = {}, begins = ROOTS.old ? 'old' : 'new';
+for (const [k, r] of Object.entries(ROOTS)) FRONT[k] = { ...(await import(path.join(r, 'apps/front/build.ts'))), ...(await import(path.join(r, 'apps/front/policy.ts'))) };
+const serves = Object.fromEntries(DOORS.map((d) => [d, begins])); let server = begins;
+const known = (v) => { if (!ROOTS[v]) throw new Error(`there is no version called ${v}`); return v; };
 /** MODEL=http://…: what the relay asks a model goes there and not to the stand-in. For the personas (evals/personas/play.mjs), which holds the key and counts the tokens. No key ever comes in here. */
 const REAL = process.env.MODEL;
 const OWNER = 'an owner key that only the tests use', settings = (f) => JSON.parse(readFileSync(path.join(root, f), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
-const bundle = async (entry, more = {}) => (await build({ ...(more.stdin ? { stdin: more.stdin } : { entryPoints: [path.join(root, entry)] }), bundle: true, format: 'esm', write: false, target: 'es2024', conditions: ['workerd', 'worker', 'browser'], external: ['cloudflare:*', 'node:*'], logLevel: 'error' })).outputFiles[0].text;
+const bundleOf = (root) => async (entry, more = {}) => (await build({ ...(more.stdin ? { stdin: more.stdin } : { entryPoints: [path.join(root, entry)] }), bundle: true, format: 'esm', write: false, target: 'es2024', conditions: ['workerd', 'worker', 'browser'], external: ['cloudflare:*', 'node:*'], logLevel: 'error' })).outputFiles[0].text;
 
 /** The client id at Google: the switch for the one way in (issue 171). Off, as for every test that was written before it. */
 let way = '';
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2', wasm: 'application/wasm', json: 'application/json', webmanifest: 'application/manifest+json' };
 /** What Pages does with the files, with the rules that apps/front/build.ts writes for it. */
 function file(req) {
-  let name = decodeURIComponent(new URL(req.url).pathname);
+  const v = serves[new URL(req.url).port] ?? begins, dist = path.join(ROOTS[v], 'apps/web/dist'), { page, privacy, AT_WAY, HEADERS } = FRONT[v]; let name = decodeURIComponent(new URL(req.url).pathname);
   const { origin } = new URL(req.url), back = way && name === '/g';
   if (name === '/' || name === '/i' || name === '/link' || name === '/with' || back) name = '/index.html';
   // Pages answers /privacy from privacy.html. Without that the service worker, which takes all of its files or none, is never ready here.
@@ -79,7 +83,7 @@ async function tap(req) {
 const disk = mkdtempSync(path.join(tmpdir(), 'vidura-world-')), kept = path.join(disk, 'now'), early = path.join(disk, 'early');
 const vault = settings('workers/vault/wrangler.jsonc'), relay = settings('workers/relay/wrangler.jsonc'), front = settings('apps/front/wrangler.jsonc');
 const objects = (c) => Object.fromEntries(c.durable_objects.bindings.map((b) => [b.name, { className: b.class_name, useSQLite: true }]));
-const scripts = {
+const scriptsOf = async (root) => { const bundle = bundleOf(root); return {
   front: await bundle('', { stdin: { resolveDir: root, loader: 'ts', contents: "import { onRequest } from './apps/front/functions/v1/[[path]].ts';\nexport default { async fetch(request, env) { const at = new URL(request.url).pathname; if (env.APART && at === '/v1/ask') { const m = await request.json(); request = new Request(request.url, { method: 'POST', body: JSON.stringify({ ...m, version: m.version + env.APART }) }); } if (env.APART > 0 && at === '/v1/push') return new Response(new Uint8Array([161, 98, 110, 111, 99, 98, 97, 100]), { headers: { 'content-type': 'application/cbor' } }); return at.startsWith('/v1/') ? onRequest({ request, env }) : env.FILES.fetch(request); } };" } }),
   vault: await bundle('', { stdin: { resolveDir: root, loader: 'ts', contents: `import worker, { Door, Vault as Real } from './workers/vault/${vault.main}';
 import { decode, encode } from './packages/sync/src/cbor.ts';
@@ -87,7 +91,8 @@ export { Door }; let begun = 0;
 export default { fetch(r, env, ctx) { if (r.url.endsWith('/v1/begin') && begun++ < env.ENDS) throw new Error('ended by the runtime'); return worker.fetch(r, env, ctx); } };
 export class Vault extends Real { async push(items, who) { const r = await this.env.TAP.fetch('http://tap/', { method: 'POST', body: encode({ items }) }); return super.push(decode(new Uint8Array(await r.arrayBuffer())).items, who); } }` } }),
   relay: await bundle(`workers/relay/${relay.main}`),
-};
+}; };
+const each = {}; for (const [k, r] of Object.entries(ROOTS)) each[k] = await scriptsOf(r);
 /** MAKERS=real: what is to ring goes to the browser's real maker, with a key made for this one run (e2e/chrome). Everywhere else it ends here, and is only written down. */
 const makers = process.env.MAKERS === 'real', TEST_KEY = '{"kty":"EC","crv":"P-256","x":"axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY","y":"T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU","d":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE"}';
 const VAPID = makers ? JSON.stringify(await crypto.subtle.exportKey('jwk', (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])).privateKey)) : TEST_KEY;
@@ -104,10 +109,10 @@ let ahead = 0;
 const moved = (script) => (ahead ? `{ const R = Date, now = () => R.now() + ${ahead}; globalThis.Date = new Proxy(R, { construct: (t, a, n) => Reflect.construct(t, a.length ? a : [now()], n), apply: () => new R(now()).toString(), get: (t, k) => (k === 'now' ? now : Reflect.get(t, k)) }); }\n${script}` : script);
 const options = () => ({ ...convertV4MiniflareOptions({
   port: INSIDE, host: '127.0.0.1', workers: [
-    { name: 'front', modules: true, script: moved(scripts.front), compatibilityDate: front.compatibility_date, bindings: { APART: apart }, serviceBindings: { VAULT: 'vault', RELAY: 'relay', FILES: file } },
-    { name: 'vault', modules: true, script: moved(scripts.vault), compatibilityDate: vault.compatibility_date, durableObjects: objects(vault), r2Buckets: (vault.r2_buckets ?? []).map((b) => b.binding), outboundService: maker, serviceBindings: { TAP: tap }, bindings: { ...limits, ENDS: ends, ID_KEY: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA', TICKET_KEY: 'a ticket key that only the tests use', OWNER_KEY: OWNER, VAPID },
+    { name: 'front', modules: true, script: moved(each[server].front), compatibilityDate: front.compatibility_date, bindings: { APART: apart }, serviceBindings: { VAULT: 'vault', RELAY: 'relay', FILES: file } },
+    { name: 'vault', modules: true, script: moved(each[server].vault), compatibilityDate: vault.compatibility_date, durableObjects: objects(vault), r2Buckets: (vault.r2_buckets ?? []).map((b) => b.binding), outboundService: maker, serviceBindings: { TAP: tap }, bindings: { ...limits, ENDS: ends, ID_KEY: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA', TICKET_KEY: 'a ticket key that only the tests use', OWNER_KEY: OWNER, VAPID },
       ratelimits: Object.fromEntries(vault.ratelimits.map((r) => [r.name, { namespace_id: r.namespace_id, simple: { limit: 100_000, period: 60 } }])) },        // every test comes from one address
-    { name: 'relay', modules: true, script: moved(scripts.relay), compatibilityDate: relay.compatibility_date, durableObjects: objects(relay), bindings: { ...relay.vars, TICKET_KEY: 'a ticket key that only the tests use', ...(key ? { MODEL_KEY: 'a model key that only the tests use' } : {}) }, outboundService: REAL ? async (req) => { const r = await fetch(REAL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: await req.text() }); return new Response(await r.text(), { status: r.status, headers: { 'content-type': 'application/json' } }); } : model },
+    { name: 'relay', modules: true, script: moved(each[server].relay), compatibilityDate: relay.compatibility_date, durableObjects: objects(relay), bindings: { ...relay.vars, TICKET_KEY: 'a ticket key that only the tests use', ...(key ? { MODEL_KEY: 'a model key that only the tests use' } : {}) }, outboundService: REAL ? async (req) => { const r = await fetch(REAL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: await req.text() }); return new Response(await r.text(), { status: r.status, headers: { 'content-type': 'application/json' } }); } : model },
   ],
 }), resourcePersistencePath: kept });
 let mf = new Miniflare(options()); await mf.ready;
@@ -137,6 +142,8 @@ const filesOf = (dir) => Object.values(eachVault(dir, (db) => db.prepare('SELECT
 const pushed = [];
 const controls = {
   pushed: () => pushed,
+  /** `4181=new`: that door serves the page of this version from now on. `server`: the vault, the relay and the front of it, on the same disk. */
+  serve: (x) => { const [door, v] = x.split('='); serves[door] = known(v); }, server: async (v) => { known(v); await mf.dispose(); server = v; mf = new Miniflare(options()); await mf.ready; },
   google: (id) => { way = id; },
   changes: () => changesOf(kept),
   files: () => filesOf(kept),

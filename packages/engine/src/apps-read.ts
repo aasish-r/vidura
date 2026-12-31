@@ -1,5 +1,5 @@
 // What a day of the phone's apps writes (#185). It comes with the facts of the phone and nowhere else. The words for the apps, and the sums, are in apps.ts.
-import { addDays, type Clock, type Day, giveOf, goesBy, type Happening, isNight, type Id, sideOf, span, type Thing, wallAt } from '@vidura/core';
+import { addDays, type Clock, type Day, giveOf, goesBy, type Happening, isNight, type Id, span, type Thing, wallAt } from '@vidura/core';
 import { guessOf } from './app-words.ts';
 import { APP, type AppPart, type AppWord, isApp, READING, under, wordOf } from './apps.ts';
 import type { Ctx } from './views/types.ts';
@@ -16,7 +16,7 @@ function cut(a: Span[], b: Span[]): { inside: Span[]; outside: Span[] } {
 function hoursOf(c: Ctx, day: Day): { late?: Span[]; work?: Span[] } {
   const ms = (h: Happening): Span[] => { const x = span(h.when, c.w.zone); return x && x[1] > x[0] ? [[x[0] * 60_000, x[1] * 60_000]] : []; }, near = c.s.between(addDays(day, -1), addDays(day, 1)).filter((h) => h.act === 'do' && h.state !== 'skipped' && !!h.when.start);
   const slept = near.filter((h) => h.state === 'done' && h.effects.some((e) => goesBy(e.thing, 'sleep'))), late = (slept.length ? slept : near.filter((h) => isNight(c.s, h))).flatMap(ms);
-  const work = near.filter((h) => h.when.day === day && giveOf(c.s, h) === 'hold' && sideOf(c.s, c.s.find(h.thing)) !== 'personal').flatMap(ms);
+  const work = near.filter((h) => h.when.day === day && giveOf(c.s, h) === 'hold').flatMap(ms);
   return { ...(late.length ? { late } : {}), ...(work.length ? { work } : {}) };
 }
 /** The stretches of one app as they are drawn: to five minutes, two that nearly touch are one, and what is shorter stands in the sum alone. So nobody can read from it how often a phone was taken up. */

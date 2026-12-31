@@ -29,7 +29,7 @@ function Parts() {
       <div class="gutter"><Voice>Six placed, madam. One does not fit.</Voice></div>
       <div class="turn"><Said>Asha wants to see a film tonight. Should I say yes?</Said></div>
       <div class="day">
-        <SleepBand parts={['Slept 7h 20m', 'Up 06:30']} /><SleepBand parts={['Last night · not seen']} known={false} />
+        <SleepBand parts={['Slept 7h 20m', 'Up 06:30']} /><SleepBand parts={['Sleep last night · no data']} known={false} />
         <ol role="list" class="rows plain">
           <DayRow row={{ id: '1', name: 'Run', time: { from: '07:00' }, right: '5.2 km', tone: 'done' }} />
           <DayRow row={{ id: '2', name: 'Tablet', time: { from: '08:00' }, right: 'not marked', tone: 'attention' }} />

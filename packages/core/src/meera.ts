@@ -16,9 +16,8 @@ export function meera(o: Opts = {}): Store {
   put(
     T('meera', 'person', 'Meera'), T('arjun', 'person', 'Arjun', { text: 'husband' }), T('kiran', 'person', 'Kiran'), T('divya', 'person', 'Divya'), T('asha', 'person', 'Asha', { text: 'a close friend' }), T('amma', 'person', 'Amma', { text: 'mother' }),
     T('family', 'group', 'The family', { members: ['meera', 'arjun', 'kiran', 'divya'] }), T('claude', 'helper', 'Claude'),
-    T('work', 'side', 'Work'), T('personal', 'side', 'Personal'),
     // goals and the lines that serve them
-    T('proud', 'goal', 'Proud of myself', { parent: 'personal' }), T('goa', 'goal', 'Goa trip', { parent: 'personal' }), T('home', 'goal', 'Home together', { parent: 'personal', with: 'arjun' }),
+    T('proud', 'goal', 'Proud of myself'), T('goa', 'goal', 'Goa trip'), T('home', 'goal', 'Home together', { with: 'arjun' }),
     T('deep', 'line', 'Deep work', { parent: 'proud', page: 'time', line: { unit: 'min', shape: 'mean', kind: 'time' }, target: { value: 180, by: '2027-01-31', since: '2026-11-01', start: 110 } }),
     T('10k', 'line', '10K', { parent: 'proud', page: 'body', line: { unit: 'm', shape: 'max', kind: 'body' }, target: { value: 10_000, by: '2027-02-28', since: '2026-11-01', start: 3400 } }),
     T('fund', 'line', 'Goa fund', { parent: 'goa', page: 'money', takesSpare: true, line: { unit: 'INR', shape: 'level', kind: 'fund', start: rs(20_000) }, target: { value: rs(120_000), by: '2027-03-14', since: '2026-09-14', start: rs(20_000) } }),
@@ -33,22 +32,22 @@ export function meera(o: Opts = {}): Store {
     T('winddown', 'rhythm', 'Wind down', { give: 'squeeze', leastMinutes: 20, rule: { freq: 'day', from: '2026-01-01', at: '22:30', minutes: 45 } }),
     T('dinner', 'rhythm', 'Dinner', { give: 'move', sameDay: true, needs: { windows: [{ from: '18:00', to: '21:30' }] }, rule: { freq: 'week', on: [0, 1, 3, 4, 6], from: '2026-01-01', at: '19:30', minutes: o.dinner ?? 60 } }),   // 60 ASSUMED
     T('dinner2', 'rhythm', 'Dinner', { give: 'move', sameDay: true, needs: { windows: [{ from: '18:00', to: '21:30' }] }, rule: { freq: 'week', on: [2, 5], from: '2026-01-01', at: '20:00', minutes: o.dinner ?? 60 } }),   // after guitar, or the two overlap
-    T('hours', 'rhythm', 'Work', { parent: 'work', give: 'hold', rule: { freq: 'week', on: [1, 2, 3, 4, 5], from: '2026-01-05', at: '09:30', minutes: 510 } }),
+    T('hours', 'rhythm', 'Work', { give: 'hold', rule: { freq: 'week', on: [1, 2, 3, 4, 5], from: '2026-01-05', at: '09:30', minutes: 510 } }),
     T('run', 'rhythm', 'Run', { give: 'skip', needs: { windows: [{ from: '06:30', to: '09:00' }] }, rule: { freq: 'week', on: [1, 3, 5], from: '2026-10-01', at: '07:00', minutes: 45 } }),
     T('longrun', 'rhythm', 'Long run', { give: 'move', needs: { windows: [{ from: '06:30', to: '10:00' }] }, rule: { freq: 'week', on: [0], from: '2026-10-01', at: '07:00', minutes: 90 } }),
     T('guitar', 'rhythm', 'Guitar', { give: 'skip', needs: { windows: [{ on: [6, 0], from: '11:00', to: '18:00' }, { from: '18:30', to: '21:00' }] }, rule: { freq: 'week', on: [2, 5], from: '2026-10-01', at: '19:00', minutes: 60 } }),
     // tasks
-    T('q4', 'project', 'Q4 plan', { parent: 'work' }),
-    T('review', 'task', 'Review: Q4 plan', { parent: 'q4', state: 'open', minutes: 90, needs: { energy: 'deep' }, due: { day: '2026-12-22', at: '09:30' } }),   // due: it must be ready to present
-    T('present', 'task', 'Present to the team', { parent: 'q4', state: 'open', minutes: 60, give: 'fixed' }), T('appraisal', 'task', 'Appraisal self-review', { parent: 'work', state: 'open', minutes: 45 }),
-    T('proofs', 'task', 'Investment proofs', { parent: 'work', state: 'open', minutes: 120, due: { day: '2027-01-08' }, needs: { windows: [{ on: [1, 2, 3, 4, 5], from: '18:00', to: '21:00' }] } }),
+    T('q4', 'project', 'Q4 plan'),
+    T('review', 'task', 'Review: Q4 plan', { parent: 'q4', tagWords: ['Work'], state: 'open', minutes: 90, needs: { energy: 'deep' }, due: { day: '2026-12-22', at: '09:30' } }),   // due: it must be ready to present
+    T('present', 'task', 'Present to the team', { parent: 'q4', tagWords: ['Work'], state: 'open', minutes: 60, give: 'fixed' }), T('appraisal', 'task', 'Appraisal self-review', { tagWords: ['Work'], state: 'open', minutes: 45 }),
+    T('proofs', 'task', 'Investment proofs', { tagWords: ['Work'], state: 'open', minutes: 120, due: { day: '2027-01-08' }, needs: { windows: [{ on: [1, 2, 3, 4, 5], from: '18:00', to: '21:00' }] } }),
     T('leave', 'task', 'Ask for leave, 12 to 16 March', { parent: 'goa', state: 'open', minutes: 15, needs: { windows: [{ on: [1, 2, 3, 4, 5], from: '09:00', to: '09:30' }] } }),
     T('flights', 'task', 'Book the flights', { parent: 'goa', state: 'open', minutes: 60 }), T('stay', 'task', 'Book the stay', { parent: 'goa', state: 'open', minutes: 60 }), T('dates', 'task', 'Pick the dates with Asha', { parent: 'goa', state: 'done' }),
     T('flats', 'task', 'Shortlist three flats', { parent: 'home', state: 'open', minutes: 60, with: 'arjun', holder: 'meera', give: 'move' }), T('papers', 'task', 'Loan papers', { parent: 'home', state: 'open', with: 'arjun', holder: 'arjun' }),
-    T('bday', 'project', "Amma's birthday dinner", { parent: 'personal', with: 'family' }), T('cousins', 'task', 'Tell the cousins', { parent: 'bday', state: 'open', with: 'family', holder: 'meera', minutes: 20, due: { day: '2026-12-28' } }), T('restaurant', 'task', 'Book the restaurant', { parent: 'bday', state: 'open', with: 'family', holder: 'kiran' }), T('cake', 'task', 'Order the cake', { parent: 'bday', state: 'open', with: 'family', holder: null, minutes: 20, due: { day: '2027-01-04' } }),
-    T('electricity', 'task', 'Pay the electricity bill', { parent: 'personal', state: 'open', minutes: 5, due: { day: TODAY }, needs: { windows: [{ from: '07:00', to: '23:00' }] } }), T('passport', 'task', 'Passport form', { parent: 'personal', state: 'open', minutes: 20, due: { day: '2026-12-21' } }),
-    T('gift', 'task', 'Gift for Amma', { parent: 'personal', about: 'amma', state: 'open', minutes: 45, due: { day: '2027-01-04' } }), T('dentist', 'task', 'Book the dentist', { parent: 'personal', state: 'open', minutes: 10, needs: { windows: [{ on: [1, 2, 3, 4, 5, 6], from: '09:00', to: '16:00' }] } }),
-    T('groceries', 'rhythm', 'Groceries', { parent: 'personal', with: 'arjun', holder: 'meera', give: 'move', needs: { windows: [{ from: '10:00', to: '20:00' }] }, rule: { freq: 'week', on: [0], from: '2026-10-01', at: '17:00', minutes: 60 } }), T('clean', 'rhythm', 'Clean the house', { parent: 'personal', with: 'arjun', holder: 'arjun', rule: { freq: 'week', on: [6], from: '2026-10-01' } }),
+    T('bday', 'project', "Amma's birthday dinner", { with: 'family' }), T('cousins', 'task', 'Tell the cousins', { parent: 'bday', state: 'open', with: 'family', holder: 'meera', minutes: 20, due: { day: '2026-12-28' } }), T('restaurant', 'task', 'Book the restaurant', { parent: 'bday', state: 'open', with: 'family', holder: 'kiran' }), T('cake', 'task', 'Order the cake', { parent: 'bday', state: 'open', with: 'family', holder: null, minutes: 20, due: { day: '2027-01-04' } }),
+    T('electricity', 'task', 'Pay the electricity bill', { state: 'open', minutes: 5, due: { day: TODAY }, needs: { windows: [{ from: '07:00', to: '23:00' }] } }), T('passport', 'task', 'Passport form', { state: 'open', minutes: 20, due: { day: '2026-12-21' } }),
+    T('gift', 'task', 'Gift for Amma', { about: 'amma', state: 'open', minutes: 45, due: { day: '2027-01-04' } }), T('dentist', 'task', 'Book the dentist', { state: 'open', minutes: 10, needs: { windows: [{ on: [1, 2, 3, 4, 5, 6], from: '09:00', to: '16:00' }] } }),
+    T('groceries', 'rhythm', 'Groceries', { with: 'arjun', holder: 'meera', give: 'move', needs: { windows: [{ from: '10:00', to: '20:00' }] }, rule: { freq: 'week', on: [0], from: '2026-10-01', at: '17:00', minutes: 60 } }), T('clean', 'rhythm', 'Clean the house', { with: 'arjun', holder: 'arjun', rule: { freq: 'week', on: [6], from: '2026-10-01' } }),
     T('call', 'task', 'Call Amma', { about: 'amma', needs: { windows: [{ from: '19:00', to: '22:00' }] }, minutes: 25 }),
     // what repeats in money
     T('rentday', 'rhythm', 'Rent', { serves: 'rent', rule: { freq: 'month', monthDay: 1, from: '2027-01-01' }, does: pay('account', 'rent', 22_000) }),                                       // amount ASSUMED
@@ -88,7 +87,6 @@ export function meera(o: Opts = {}): Store {
   past.push(H(at('2026-12-15', '10:00'), { act: 'comment', state: 'done', by: 'divya', via: 'sent', with: 'family', thing: 'cake', text: 'Eggless, please. The bakery near Amma\'s does a good one.' }), H(at('2026-12-16', '10:00'), { act: 'comment', state: 'done', by: 'kiran', via: 'sent', with: 'family', thing: 'cake', text: 'I have the restaurant. Can someone else take this?' }));
   past.push(H(at(TODAY, '08:05'), { id: 'said1', act: 'said', state: 'done', text: 'Remind me to pay the electricity bill today.' }), H(at(TODAY, '13:10'), { id: 'said2', act: 'said', state: 'done', text: 'Lunch with the team, 400.' }));
   put(...past); put(...autumn(s));
-  put(...s.things('task').filter((t) => t.minutes).map((t) => ({ ...t, guessed: ['minutes'] })));     // nobody says how long a task takes
   return s;
 }
 export const NOW = instant('2026-12-17T16:42', IST);

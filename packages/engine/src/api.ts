@@ -31,7 +31,7 @@ export type Line = string;
 /** Where a tap leads. A screen turns it into a link and never builds a path itself. */
 export type Go =
   | { to: 'day'; day: Day } | { to: 'week'; day: Day } | { to: 'night'; day: Day } | { to: 'words'; day: Day } | { to: 'said'; id: Id } | { to: 'turn'; id: Id } | { to: 'care' }
-  | { to: 'tasks'; side?: 'work' | 'personal' | 'shared' } | { to: 'task'; id: Id }
+  | { to: 'tasks'; filter?: string } | { to: 'task'; id: Id }
   // `add`: "What would you like to keep an eye on?", or the one question about what was tapped there. What is said from there is read by the device alone.
   | { to: 'track'; page?: 'goals' | 'money' | 'body' | 'time'; add?: 'new' | 'goal' | 'weight' | 'sleep' | 'spending' | 'savings' | 'exercise' | 'headaches' | 'apps' } | { to: 'goal'; id: Id } | { to: 'line'; id: Id } | { to: 'entries'; line?: Id; month?: string } | { to: 'haveOwe' } | { to: 'health' }
   | { to: 'notes'; filter?: string } | { to: 'note'; id: Id } | { to: 'bell' }
@@ -97,6 +97,8 @@ export interface Turn {
   from?: GroupFrom[];
   /** Filed, and its days can be looked at. Send `choose` with the key `fit`. */
   fits?: Text;
+  /** How long a task will take, asked once and beside the answer. Send `takes`. */
+  takes?: import('./takes.ts').TakesAsk;
   go?: Go;                        // the page a sentence asked for: "what do you know about me"
   quote?: { intro: Text; words: Text; go?: Go };                        // the person's own words after the last choice like this one
   /** Said in a bad moment: it stands in no list, and its page is there only while it is open. The page says when it is left: `putAway`. */
@@ -129,9 +131,12 @@ export type Command =
   | { do: 'place'; ids: Id[] | 'all'; from: Day; to: Day }       // plan these
   | { do: 'move'; id: Id; day: Day | null; at?: Clock }          // null: no day
   | { do: 'clear'; day: Day }                                    // take everything off a day. Medicines stay, and so do sleep and payments
+  | { do: 'tag'; id: Id; name: string; on: boolean }             // a tag of a note or a task. One that is called like a goal links to it
+  | { do: 'dismiss'; key: string }                                // off the bell, by the key that stands beside it in the view. The thing itself stays as it is
   | { do: 'edit'; id: Id; set: Record<string, unknown> }         // only fields the view marked as editable
   /** Something in a group (views/groups.ts). `edit` takes `set`. What was forgotten there is gone for everybody, and has no Undo. */
   | { do: 'shared'; group: string; id: string; how: 'done' | 'open' | 'take' | 'give' | 'forget' | 'edit'; set?: { name?: string; text?: string } }
+  | { do: 'personName'; group: string; who: string; as: string }  // my own name for one of the others: "sister". They never hear it either
   | { do: 'groupName'; group: string; as: string }               // my own name for it, which the others never hear. Empty takes it away
   | { do: 'letGo'; group: string }                               // a group that is over goes from this device and from my own records
   | { do: 'forget'; id: Id }                                     // for good, on every device
@@ -152,10 +157,11 @@ export type Command =
   | { do: 'mail'; read?: MailBody; older?: true }
   | { do: 'gap'; how: 'yes' | 'leave' | 'else' | 'ask'; day?: Day; from?: Clock; to?: Clock }     // the one question about hours nobody knows. `else`: they say it themselves. `ask`: ask me again
   | { do: 'focus'; id: Id; at?: Clock; how: 'done' | 'more' | 'still' | 'stopped' | 'start' | 'leave' | 'try' | 'notNow' }      // `start` and `leave`: the offer at the hour of a task, with the id of what stands there, and `start` with the id of a task. `at`: when they stopped, in their own hour. `try` and `notNow`: the one thing to try, with its own. Else the card of a focus that runs, or that nobody ended (#191). `stopped`: at the hour its question names
+  | { do: 'takes'; id: Id; minutes: number; plan?: { from: Day; to: Day } }   // how long a task will take, as `takes` of an answer asks. 0: skipped, and not asked again. `plan`: it is placed there
   | { do: 'took'; id: Id; minutes: number }                    // how long a task took that was ticked off (#144). 0: skipped, and not asked again
   | { do: 'appsRight' }                                          // our guesses about the apps were looked at, and stand
   | { do: 'appWord'; id: Id; as: 'takes' | 'useful' | 'none' }     // what the time in an app of the phone is to them (#185)
-  | { do: 'takeOut'; of: 'health' | 'screen' | 'statement' | 'mail' }     // what a phone, statements or mails brought goes again, and the phone's source is off. What they said or changed stays
+  | { do: 'takeOut'; of: 'health' | 'statement' | 'mail' }     // what a phone, statements or mails brought goes again, and the phone's source is off. What they said or changed stays
   | { do: 'greet'; said: string }                                // the answer to "How should I address you?" in their own words. ok: false when it is no answer to that: then it is a sentence
   | { do: 'mistake'; at: string; made: string; what: string }   // a mistake of the page's own: the hour, the version, its kind and place (src/fault.ts). It stays on this device
   /** This browser may ring. Without `at`: the key it needs first, in `Done.key`. `at`: where it is reached, said each time the page opens. null: it may not any more. `page`: the address of the app, for a tap on a ring. */

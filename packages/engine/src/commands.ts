@@ -1,8 +1,9 @@
 // Everything a person can do without saying it. Each is one change, so each is one undo.
-import { isThing, addDays, canon, type Day, doseName, type Effect, EVENED, type Future, type Happening, type Id, isDose, isMoney, isNight, LIMIT_IDS, planWeek, pulls, type Rec, sameDose, span, spotOf, type Thing, wall, goesBy } from '@vidura/core';
+import { roomOf, isThing, addDays, canon, type Day, doseName, type Effect, EVENED, type Future, type Happening, type Id, isDose, isMoney, isNight, LIMIT_IDS, planWeek, pulls, type Rec, sameDose, spotOf, type Thing, wall, goesBy } from '@vidura/core';
 import type { Asks } from '@vidura/assistant';
 import type { Command, Done } from './api.ts';
-import { guessed, record, waysOf, waysToPlace } from './answers/bell.ts';
+import { bellKeys, guessed, offBell, record, waysOf, waysToPlace } from './answers/bell.ts';
+import { canTag, renamedTags, tagged } from './answers/tags.ts';
 import { inCalendar, nameOf, nextDay, spent, turnNow } from './answers/rows.ts';
 import { stopLine } from './answers/tasks.ts';
 import { cardLines, ON_CARD } from './answers/known.ts';
@@ -116,7 +117,7 @@ export function withAmount(es: Effect[], n: number): Effect[] | undefined {
 const FIELDS: Record<string, (v: unknown, c: Ctx) => boolean> = {
   name: (v) => typeof v === 'string' && !!v.trim(), text: (v) => typeof v === 'string', minutes: (v) => Number.isInteger(v) && (v as number) > 0 && (v as number) <= 1440,
   due: (v) => v === null || (!!v && typeof v === 'object' && isDay((v as { day?: unknown }).day)), day: isDay, amount: (v) => Number.isInteger(v) && (v as number) > 0,
-  parent: (v, c) => v === null || (typeof v === 'string' && ['side', 'goal', 'project'].includes(c.s.find(v)?.role ?? '')), into: (v, c) => typeof v === 'string' && (c.s.find(v)?.line?.kind === 'spend' || v === 'gift' || v === 'shopping'), givesWay: (v) => v === true,
+  parent: (v, c) => v === null || (typeof v === 'string' && ['goal', 'project'].includes(c.s.find(v)?.role ?? '')), into: (v, c) => typeof v === 'string' && (c.s.find(v)?.line?.kind === 'spend' || v === 'gift' || v === 'shopping'), givesWay: (v) => v === true,
 };
 /** This fund gives way from now on, and no other one in its currency. Empty: it is no fund that could, or it does already. */
 export function marked(c: Ctx, id: Id): Thing[] {
@@ -124,6 +125,11 @@ export function marked(c: Ctx, id: Id): Thing[] {
   return [{ ...t, takesSpare: true }, ...c.s.things('line').filter((x) => x.takesSpare && x.id !== id && x.line!.unit === t.line!.unit).map(({ takesSpare: _, ...x }) => x as Thing)];
 }
 function isDay(v: unknown): boolean { return typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && addDays(v, 0) === v; }
+/** The length goes onto the task, and onto the one hour that it has on the plan without one. */
+export function withLength(c: Ctx, t: Thing, minutes: number): Rec[] {
+  const ahead = c.s.touching(t.id).filter((h) => h.act === 'do' && h.thing === t.id && h.state === 'planned' && !!h.when.start && h.when.minutes === undefined);
+  return [{ ...t, minutes }, ...(ahead.length === 1 ? ahead.map((h): Happening => ({ ...h, when: { ...h.when, minutes } })) : [])];
+}
 export function edited(c: Ctx, id: Id, set: Record<string, unknown>): (Rec | { id: Id; gone: true })[] | undefined {
   if (!Object.keys(set).length || !Object.entries(set).every(([k, v]) => Object.hasOwn(FIELDS, k) && FIELDS[k](v, c))) return undefined;
   const { amount, into, day, due, ...plain } = set as { amount?: number; into?: Id; day?: Day; due?: Thing['due'] | null }, t = c.s.find(id), h = t ? undefined : happening(c, id);
@@ -137,7 +143,7 @@ export function edited(c: Ctx, id: Id, set: Record<string, unknown>): (Rec | { i
     }
     const does = amount === undefined ? t.does : withAmount(t.does ?? [], amount); if (amount !== undefined && !does) return undefined;
     const guess = t.guessed?.filter((f) => !(f in set)), next = { ...t, ...plain, ...(does ? { does } : {}), ...(guess ? { guessed: guess.length ? guess : undefined } : {}) } as Thing; if (due === null) delete next.due; else if (due) next.due = due; if (set.parent === null) delete next.parent;
-    return isDose(c.s, t) && next.name !== t.name ? renamed(c, next, t) : [next];
+    return isDose(c.s, t) && next.name !== t.name ? renamed(c, next, t) : [...('minutes' in plain && t.role === 'task' ? withLength(c, next, next.minutes!) : [next]), ...(next.name !== t.name ? renamedTags(c, t, next.name) : [])];
   }
   if (!h || (day && day > c.today && h.state === 'done') || due !== undefined || 'name' in plain || 'parent' in plain) return undefined;
   const { minutes, ...words } = plain as { minutes?: number; text?: string }; let effects = amount === undefined ? h.effects : withAmount(h.effects, amount); if (!effects) return undefined;
@@ -154,7 +160,7 @@ function renamed(c: Ctx, next: Thing, was: Thing): Thing[] {
 }
 /** What a day can lose. A medicine never goes with the rest, money that is due is still due, and what is over or belongs to somebody else is left alone. */
 function clearable(c: Ctx, h: Happening): boolean {
-  const t = c.s.find(h.thing), x = span(h.when, c.w.zone);
+  const t = c.s.find(h.thing), x = roomOf(h, c.w.zone);
   return h.act === 'do' && h.state === 'planned' && !inCalendar(h) && !(x && x[1] <= c.w.now) && !h.effects.some((e) => e.kind === 'moves') && !isNight(c.s, h) && !isDose(c.s, h) && (t?.holder === undefined || t.holder === c.w.me);
 }
 /** What goes with a thing that is forgotten: its days, what was said on it, and readings that were only about it. With something known goes what it had replaced, which said the same less well.
@@ -189,7 +195,7 @@ function wordsBehind(c: Ctx, ids: Id[], by?: Id): { itself: Id[]; left: Happenin
 const madeElse = (c: Ctx, h: Happening, but: Set<Id>, changed: Iterable<Id> = []): Rec[] => [...new Set([...c.s.witnessedBy(h.id).map((r) => r.id), ...changed])].filter((id) => id !== h.id && !but.has(id)).flatMap((id) => c.s.get(id) ?? []);
 /** Said after a forgetting when the sentence behind it still stands: first what else it made, because that stays also when it goes, and then the offer. */
 export function stillSaid(c: Ctx, left: Happening[]): { text: string; label: string; ids: Id[]; of: Id[] } | undefined {
-  if (!left.length) return undefined; const on = left[0].when.day, day = on < addDays(c.today, -1) && on > addDays(c.today, -7) ? weekday(on) : spoken(c.f, on, c.today), ids = left.map((h) => h.id), made = left.flatMap((h) => madeElse(c, h, new Set(ids))), names = [...new Set(made.flatMap((r) => ('role' in r ? r.role === 'side' ? [] : [r.name] : [nameOf(c.s, r)])).filter(Boolean))];
+  if (!left.length) return undefined; const on = left[0].when.day, day = on < addDays(c.today, -1) && on > addDays(c.today, -7) ? weekday(on) : spoken(c.f, on, c.today), ids = left.map((h) => h.id), made = left.flatMap((h) => madeElse(c, h, new Set(ids))), names = [...new Set(made.flatMap((r) => ['role' in r ? r.name : nameOf(c.s, r)]).filter(Boolean))];
   return { ...L.stillSaid(left.length, /^(today|yesterday)$/.test(day) ? day : `on ${day}`, names), ids, of: [...new Set([...ids, ...made.map((r) => r.id)])] };
 }
 export const goesWith = (c: Ctx, id: Id): Id[] => {
@@ -213,18 +219,18 @@ const ago = (c: Ctx, change: string): boolean => { const all = [...c.s.history].
 /** The name of what an undo left alone, because somebody has changed it since. */
 const named = (c: Ctx, ids: Id[]): string[] => [...new Set(ids.flatMap((id) => { const r = c.s.get(id); return r ? ['role' in r ? r.name : nameOf(c.s, r)] : []; }))];
 
-export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open' | 'read' | 'paper' | 'forgetEverything' | 'leaveHere' | 'choose' | 'medicines' | 'readOlder' | 'putAway' | 'greet' | 'limits' | 'offered' | 'ringHere' | 'ringing' | 'placing' | 'mistake' | 'holdBack' | 'tell' | 'shared' | 'groupName' | 'letGo' | 'gap' | 'appWord' | 'appsRight' | 'takeOut' | 'focus' | 'mail' | 'took' }>): Done {
+export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open' | 'read' | 'paper' | 'forgetEverything' | 'leaveHere' | 'choose' | 'medicines' | 'readOlder' | 'putAway' | 'greet' | 'limits' | 'offered' | 'ringHere' | 'ringing' | 'placing' | 'mistake' | 'holdBack' | 'tell' | 'shared' | 'groupName' | 'personName' | 'letGo' | 'gap' | 'appWord' | 'appsRight' | 'takeOut' | 'focus' | 'mail' | 'took' | 'takes' }>): Done {
   const id = 'id' in cmd ? cmd.id : undefined, t = id ? c.s.find(id) : undefined;
   if ((cmd.do === 'tick' || cmd.do === 'move' || cmd.do === 'edit') && inCalendar(happening(c, cmd.id))) return { ok: false, line: L.inCalendar };
   switch (cmd.do) {
     case 'undo': { const undone = c.s.numberOf(cmd.change); const all = ago(c, undone) ? [] : together(c, undone); if (!all.length || all.some((x) => ago(c, x))) return { ok: false, line: L.tooOld };
       const names = new Map<Id, string>(), ids = [...c.s.history].flatMap(([k, x]) => (all.some((u) => k === u || k.startsWith(`${u}|`)) ? x.ops.map((o) => o.id) : []));
       /** Looked at before and after: what it had made is gone afterwards, and what it had removed is there only then. The sentence itself is not what it did, and a task and its hour are one. */
-      const look = () => { for (const id of ids) { const r = c.s.get(id), [name] = r && !('act' in r && r.act === 'said') && !('role' in r && r.role === 'side') ? named(c, [id]) : []; const of = r && 'act' in r ? r.thing ?? id : id; if (name && !names.has(of)) names.set(of, name); } };
+      const look = () => { for (const id of ids) { const r = c.s.get(id), [name] = r && !('act' in r && r.act === 'said') ? named(c, [id]) : []; const of = r && 'act' in r ? r.thing ?? id : id; if (name && !names.has(of)) names.set(of, name); } };
       look(); const away = madeAnew(c, ids);
       const left0 = all.map((x) => asLeft(c, x)), took = all.map((x) => c.s.undo(x, c.w.me)), [{ change }] = took; for (const [i, x] of all.entries()) { putBack(c, x, took.map((t) => t.change)); asItWas(c, x, left0[i]); stillReplaced(c, x); } const kept = took.flatMap((x, i) => partsBack(c, all[i], x.kept)), stays = new Set(kept.map((o) => o.id)), back = ids.some((id) => !stays.has(id));
       // The account and the side that came with a lunch nobody spoke of. Another device made them too and needs them, so they stay, and nobody has changed them (proposal 049).
-      const beside = (id: Id) => { const r = c.s.get(id); return back && !!r && 'role' in r && (r.role === 'line' || r.role === 'side') && all.some((u) => c.s.history.get(u)?.ops.some((o) => o.id === id && o.f === 'role' && o.was === undefined)); }; let left = named(c, kept.map((o) => o.id).filter((id) => !beside(id))); bothParts(c); bothSaid(c); look();
+      const beside = (id: Id) => { const r = c.s.get(id); return back && !!r && 'role' in r && r.role === 'line' && all.some((u) => c.s.history.get(u)?.ops.some((o) => o.id === id && o.f === 'role' && o.was === undefined)); }; let left = named(c, kept.map((o) => o.id).filter((id) => !beside(id))); bothParts(c); bothSaid(c); look();
       // What two devices marked is put together only now, so only now it is known whether the tablet stands as they meant it.
       const mark = meant(c, change.at), dose = mark ? named(c, mark.of) : []; if (mark) left = [...left.filter((n) => !dose.includes(n)), ...mark.not ? dose.slice(0, 1) : []];
       // The other device told the same dose, so it still stands, and the person hears so.
@@ -240,6 +246,8 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open'
       const p = planWeek(c.w, cmd.from, cmd.to), only = cmd.ids === 'all' ? undefined : new Set(cmd.ids);
       return save(c, p.does.filter((h) => !only || only.has(h.thing!)), 'vidura');
     }
+    case 'tag': { const next = canTag(t) ? tagged(c, t, cmd.name, cmd.on) : undefined; return next ? save(c, [next]) : nothing; }
+    case 'dismiss': return bellKeys(c).includes(cmd.key) ? save(c, [offBell(c, cmd.key)]) : nothing;
     case 'edit': { const next = edited(c, cmd.id, cmd.set), known = t?.role === 'known' ? next?.find((r): r is Thing => 'role' in r && r.replaces === t.id) : undefined; return next ? { ...save(c, next), ...(cmd.set.givesWay && t ? { line: L.nowGives(t.name) } : {}), ...(known ? { go: { to: 'fact' as const, id: known.id } } : {}) } : nothing; }
     case 'forget': { if (!c.s.get(cmd.id)) return nothing; const put = deposited(c, cmd.id).some((r) => r.state !== 'dropped'), too = stillSaid(c, forget(c, [cmd.id, ...goesWith(c, cmd.id)])), line = L.forgotten(!!c.joined, put); return too ? { ok: true, line: `${line} ${too.text}`, too: { label: too.label, ids: too.ids } } : { ok: true, line }; }
     case 'answer': return answered(c, cmd.id, cmd.key);

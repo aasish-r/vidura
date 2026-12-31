@@ -15,7 +15,8 @@ export const SHARED = ['role', 'name', 'text', 'state', 'due', 'minutes', 'holde
 export const MOST_PEOPLE = 8, LONGEST_NAME = 200, LONGEST_TEXT = 2000;
 const ROLES = new Set(['task', 'note', 'known']);
 
-export interface ShelfPerson { id: Id; name: string; me: boolean; devices: Id[] }
+/** `name`: what this person calls them, or what they call themselves. `own`: what they call themselves, where that is something else. The others never hear of it. */
+export interface ShelfPerson { id: Id; name: string; own?: string; me: boolean; devices: Id[] }
 /** `by`: who wrote it, known from the device it came from and not from what it says. `also`: other versions of its words, written apart, that nobody has settled. */
 export interface ShelfItem { id: Id; role: 'task' | 'note' | 'known'; name: string; text?: string; done: boolean; holder?: ShelfPerson | null; /** Somebody was asked by name to take it, and has not said yes or no. */ asked?: ShelfPerson; by?: ShelfPerson; made: string; day?: string; also?: string[] }
 /** `over`: nothing new comes here any more. `left`: this person went. `out`: somebody took them out, or the shelf is gone. */
@@ -28,7 +29,7 @@ export interface Meeting { digits: string; yes(): Promise<void>; no(): Promise<v
 export class NotShared extends Error { override name = 'NotShared'; readonly why: 'code' | 'full' | 'many' | 'long' | 'over' | 'link' | 'none' | 'finger'; constructor(why: NotShared['why']) { super(why); this.why = why; } }
 
 /** The record in the person's own vault. `door`: the shelf's key on paper, which lets their next device in. `dev_…`: which holder of the shelf each of their devices is. An older version keeps all this and shows none of it. */
-type Mine = Thing & { door: string; who: Id; over?: 'left' | 'out'; called?: string; [dev: `dev_${string}`]: Id | undefined };
+type Mine = Thing & { door: string; who: Id; over?: 'left' | 'out'; called?: string; [dev: `dev_${string}`]: Id | undefined; /** What this person calls one of the others: "sister". */ [as: `as_${string}`]: string | undefined };
 /** `meant`: a field of a shelf alone: the id there of the one person who is asked by name. An older app keeps it and shows nothing of it. */
 export type Asking = Partial<Thing> & { meant?: Id };
 interface Around {
@@ -84,9 +85,9 @@ export function shelvesOf(o: Around) {
   }
   const holdersOf = (one: One) => one.vault.account.holders, meOf = (one: One) => holdersOf(one).find((h) => h.me)?.id;
   const people = (one: One): ShelfPerson[] => {
-    const s = one.life.store, mine = one.sid ? mineOf(one.sid)?.who : undefined, devices = holdersOf(one).filter((h) => h.kind === 'device'), whose = (id: Id): Id => { const t = s.find(`${DEV}${id}`)?.about; return typeof t === 'string' && s.find(t)?.role === 'person' ? t : `${DEV}${id}`; };
+    const s = one.life.store, rec = one.sid ? mineOf(one.sid) : undefined, mine = rec?.who, devices = holdersOf(one).filter((h) => h.kind === 'device'), whose = (id: Id): Id => { const t = s.find(`${DEV}${id}`)?.about; return typeof t === 'string' && s.find(t)?.role === 'person' ? t : `${DEV}${id}`; };
     // Somebody who is in and has not said who they are stands there all the same.
-    return [...Map.groupBy(devices, (d) => d.me && mine ? mine : whose(d.id))].map(([id, ds]) => ({ id, name: line(s.find(id)?.name, 80), me: id === mine || ds.some((d) => d.me), devices: ds.map((d) => d.id) }));
+    return [...Map.groupBy(devices, (d) => d.me && mine ? mine : whose(d.id))].map(([id, ds]) => { const own = line(s.find(id)?.name, 80), as = rec?.[`as_${id}`]; return { id, name: as || own, ...(as && own && as !== own ? { own } : {}), me: id === mine || ds.some((d) => d.me), devices: ds.map((d) => d.id) }; });
   };
   /** Whose device wrote this field. Somebody who has left is still named by what they wrote. */
   const writer = (one: One, all: ShelfPerson[], id: Id): ShelfPerson | undefined => {
@@ -207,6 +208,8 @@ export function shelvesOf(o: Around) {
     undo(change_: string): boolean { const m = /^shelf:([\w-]{16}):(.+)$/.exec(change_); if (!m) return false; const { one, who } = ready(m[1]); return !!change(one, (s) => s.undo(m[2], who).change); },
     /** What this person calls it for themselves: "home". Empty takes it away. It stays in their own vault. */
     call(sid: string, as: string): void { if (!mineOf(sid)) throw new NotShared('none'); note(sid, { called: line(as, 80) }); for (const x of open.values()) delete x.at; },
+    /** What this person calls one of the others for themselves: "sister". Empty takes it away. It stays in their own vault too. */
+    callOne(sid: string, who: Id, as: string): void { const p = people(by(sid)).find((x) => x.id === who); if (!mineOf(sid) || !p || p.me) throw new NotShared('none'); note(sid, { [`as_${who}`]: line(as, 80) }); },
     /** For good, on this device alone, and only of a shelf that is over. */
     letGo(sid: string): void { const one = by(sid); if (!mineOf(sid)?.over) throw new NotShared('none'); drop(one.n); o.change((s) => { s.forget([own(sid)], o.ctx().w.me); }); },
     async takeOut(sid: string, who: Id): Promise<void> { const { one } = ready(sid), p = people(one).find((x) => x.id === who); if (!p || p.me) throw new NotShared('none'); await turn(() => out(one, p.devices)); },

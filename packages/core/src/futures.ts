@@ -2,6 +2,7 @@
 // Nothing here is saved until the person chooses. Choosing is one change, so it is one undo.
 import type { Day, Effect, Happening, Id, Proposal, Thing, When } from './schema.ts';
 import { goesBy, type Store } from './store.ts';
+import { isWork } from './tags.ts';
 import { isDose, isDoseId } from './dose.ts';
 import { currencyOf } from './facts.ts';
 import { balance, fresh, path, standing, type Path } from './lines.ts';
@@ -49,6 +50,8 @@ export interface World { s: Store; now: number; zone: string; me: Id; horizon?: 
 
 const STEP = 5, up = (t: number) => Math.ceil(t / STEP) * STEP, down = (t: number) => Math.floor(t / STEP) * STEP;
 const thingOf = (s: Store, h: Happening): Thing | undefined => s.find(h.thing), nameOf = (s: Store, h: Happening) => thingOf(s, h)?.name ?? h.text ?? '';
+/** What is kept clear for it: from its hour to its end. Nobody said how long it takes? Then an hour for an appointment and half an hour for a thing to do, so that nothing is laid on top of it. That is room and no length: it is written nowhere, and no page says it (docs/decisions/234). A focus that runs and an event of a calendar without an end get none. */
+export const roomOf = (h: Happening, zone: string): [number, number] | undefined => span(h.when.minutes !== undefined || !h.when.start || h.act !== 'do' || h.focus || h.via === 'read' ? h.when : { ...h.when, minutes: !h.thing || h.slot ? 60 : 30 }, zone);
 export const giveOf = (s: Store, h: Happening): NonNullable<Thing['give']> => {
   const t = thingOf(s, h);
   return h.give ?? t?.give ?? (h.via === 'read' ? 'fixed' : t?.role === 'rhythm' ? 'skip' : t?.role === 'task' ? 'move' : 'fixed');
@@ -59,10 +62,8 @@ export const unanswered = (h: Happening): boolean => h.via === 'read' && h.id.st
 /** Someone else's work on a shared task is not in my hours. */
 const mine = (s: Store, h: Happening, me: Id) => { if (unanswered(h)) return false; const t = thingOf(s, h); return !t?.with || t.holder === undefined || t.holder === me; };
 
-/** Work or Personal: the side a thing sits under. */
 /** Itself and what it stands under, each of them once. */
 export function* upwards(s: Store, t?: Thing): Generator<Thing> { const seen = new Set<Id>(); for (let q = t; q && !seen.has(q.id); q = s.find(q.parent)) { seen.add(q.id); yield q; } }
-export const sideOf = (s: Store, t?: Thing): Id | undefined => { for (const q of upwards(s, t)) if (q.role === 'side') return q.id; return undefined; };
 /** Cut the given stretches out of the open ones. */
 export const without = (open: [number, number][], cut: { a: number; b: number }[]): [number, number][] => cut.reduce((o, c) => o.flatMap(([a, b]) => c.b <= a || c.a >= b ? [[a, b] as [number, number]] : [[a, c.a], [c.b, b]].filter(([x, y]) => y > x) as [number, number][]), open);
 /** Where a thing may lie from `now` to the horizon: its own hours if it has any, else nine to nine; never in sleep, never late. */
@@ -87,7 +88,7 @@ export function weigh(w0: World, asked: Proposal): Future {
   const today = wallAt(now, zone).slice(0, 10), days = w.horizon ?? 14, last = addDays(today, days), zoff = offset(zone, now);
   const costs: Cost[] = [], does: Happening[] = [], tell: string[] = [], ask = new Set<Id>(); let fits = true, proven = true;
   const all = [...s.between(addDays(today, -1), last).filter((h) => !w.plus?.some((x) => x.id === h.id)), ...(w.plus ?? [])].filter((h) => h.act === 'do' && h.state === 'planned' && !isDose(s, h) && !p.drop?.includes(h.id) && !p.move?.some((m) => m.id === h.id));
-  const timed = all.flatMap((h) => { const x = span(h.when, zoneAt(h.when.day)); return x && x[1] > x[0] && x[1] > now && mine(s, h, w.me) ? [{ h, a: x[0], b: x[1], give: giveOf(s, h) }] : []; });
+  const timed = all.flatMap((h) => { const x = roomOf(h, zoneAt(h.when.day)); return x && x[1] > x[0] && x[1] > now && mine(s, h, w.me) ? [{ h, a: x[0], b: x[1], give: giveOf(s, h) }] : []; });
   const holds = timed.filter((t) => t.give === 'hold'); for (const t of holds) timed.splice(timed.indexOf(t), 1);
   const isSleep = (h: Happening) => goesBy(thingOf(s, h)?.serves, 'sleep');
 
@@ -97,12 +98,12 @@ export function weigh(w0: World, asked: Proposal): Future {
   for (const { x, when: at, id } of newOnes) {
     let when = at;
     if (x?.windows && !when?.start) {                                         // "sometime on Saturday": take its first free place
-      const o = starts({ id: 'new', name: x.name, minutes: x.minutes ?? 60, opens: opens(w, undefined, now, instant(wall(last, '23:59'), zone), { windows: x.windows }) }, timed.map((t) => ({ id: t.h.id, name: '', from: t.a, to: t.b })), STEP);
-      if (o.length) { const q = wallAt(Math.min(...o), zone); when = { day: q.slice(0, 10), start: q, minutes: x.minutes ?? 60 }; }
+      const o = starts({ id: 'new', name: x.name, minutes: x.minutes ?? x.room ?? 60, opens: opens(w, undefined, now, instant(wall(last, '23:59'), zone), { windows: x.windows }) }, timed.map((t) => ({ id: t.h.id, name: '', from: t.a, to: t.b })), STEP);
+      if (o.length) { const q = wallAt(Math.min(...o), zone); when = { day: q.slice(0, 10), start: q, ...(x.minutes ? { minutes: x.minutes } : {}) }; }
     }
     const old = id ? s.get(id) as Happening | undefined ?? all.find((h) => h.id === id) ?? s.between(addDays(today, -1), last).find((h) => h.id === id) : undefined;
     const name = x?.name ?? (old ? nameOf(s, old) : ''), day = when?.day ?? today;
-    if (when?.start) { const [a, b] = span({ ...when, minutes: when.minutes ?? x?.minutes ?? old?.when.minutes ?? 60 }, zone)!; put.push({ a: a - (x?.travel ?? 0), b: b + (x?.travel ?? 0), name }); }
+    if (when?.start) { const [a, b] = span({ ...when, minutes: when.minutes ?? x?.minutes ?? old?.when.minutes ?? x?.room ?? 60 }, zone)!; put.push({ a: a - (x?.travel ?? 0), b: b + (x?.travel ?? 0), name }); }
     else if (x?.allDay) put.push({ a: instant(wall(day, '07:00'), zone), b: instant(wall(day, '22:00'), zone), name });
     if (old) does.push({ ...old, when: { ...old.when, ...when! }, moves: [...(old.moves ?? []), { from: old.when, at: wallAt(now, zone), by: w.me }] });
     else if (x) {
@@ -115,7 +116,7 @@ export function weigh(w0: World, asked: Proposal): Future {
   // 2. Who is in the way. Fixed things are named, never moved. Soft edges shrink. Sleep is touched only because the person asked for this hour.
   const hit = (t: { a: number; b: number }) => put.filter((q) => q.a < t.b && q.b > t.a);
   const displaced: typeof timed = [], stay: Block[] = put.map((q) => ({ id: 'new', name: q.name, from: q.a, to: q.b }));
-  for (const t of holds) if (hit(t).length && !(p.add ?? []).every((x) => x.into && sideOf(s, s.find(x.into)) === sideOf(s, thingOf(s, t.h)))) { costs.push({ k: 'clash', id: t.h.id, name: nameOf(s, t.h) }); fits = false; }
+  for (const t of holds) if (hit(t).length && !(p.add ?? []).every((x) => x.into && isWork(s.find(x.into)))) { costs.push({ k: 'clash', id: t.h.id, name: nameOf(s, t.h) }); fits = false; }
   for (const t of timed) {
     const q = hit(t);
     if (!q.length && trip && ['move', 'skip'].includes(t.give) && timed.some((x) => isSleep(x.h) && x.a < t.b && x.b > t.a)) { displaced.push(t); continue; }   // the new clock put it in the night
@@ -139,7 +140,7 @@ export function weigh(w0: World, asked: Proposal): Future {
   const item = (t: (typeof timed)[number]): Item => { const th = thingOf(s, t.h), at = there(t.a);
     const hourly = th?.role === 'rhythm' || !!th?.needs?.windows, sameDay = th?.sameDay;
     const until = sameDay ? instant(wall(addDays(t.h.when.day, 1), '00:00'), zone) : th?.role === 'rhythm' ? Math.min(end, instant(wall(addDays(t.h.when.day, 6), '23:59'), zone)) : end;
-    return { id: t.h.id, name: nameOf(s, t.h), minutes: t.b - t.a, at: t.a, opens: without(opens(w, th, sameDay ? Math.max(now + 1, instant(wall(t.h.when.day, '00:00'), zone)) : now + 1, until, th?.needs?.windows ? undefined : { ...th?.needs, windows: [{ from: '09:00', to: '21:30' }] }), holds.filter((x) => !th || sideOf(s, th) !== sideOf(s, thingOf(s, x.h)))),
+    return { id: t.h.id, name: nameOf(s, t.h), minutes: t.b - t.a, at: t.a, opens: without(opens(w, th, sameDay ? Math.max(now + 1, instant(wall(t.h.when.day, '00:00'), zone)) : now + 1, until, th?.needs?.windows ? undefined : { ...th?.needs, windows: [{ from: '09:00', to: '21:30' }] }), isWork(th) ? [] : holds),
       ...(hourly ? { want: mins(at.slice(11)) } : {}), ...(th?.needs?.energy ? { energy: th.needs.energy } : {}), ...(th?.due ? { due: instant(wall(th.due.day, th.due.at ?? '23:59'), zone) } : {}),
       ...(th?.needs?.after ? { after: th.needs.after } : {}), keep: th?.role === 'rhythm' ? 1500 : th?.due ? 9000 : 5000 }; };
   if (displaced.length) {

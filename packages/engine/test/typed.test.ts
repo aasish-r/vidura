@@ -32,6 +32,6 @@ test('after a no the sentences of our own buttons do what they say, and any othe
   const t = await e.say('Buy milk'); assert.equal(t.unread, 'held'); assert.deepEqual(asked, []); e.stop();
 });
 test('only what can be done is suggested: after a no that is what our buttons say, and before it was asked everything', async () => {
-  const { e, ready } = person(false); await ready; const no = (await e.once('couldSay', { here: { to: 'day', day: '2026-12-17' } })).could, tasks = (await e.once('couldSay', { here: { to: 'tasks', side: 'personal' } })).could; assert.ok(no.every((x) => ['What now?', 'Plan my week', 'What do you know about me?', 'What can you do?'].includes(x)), no.join()); assert.deepEqual(tasks, []); e.stop();
-  const b = person(undefined).e; assert.ok((await b.once('couldSay', { here: { to: 'tasks', side: 'personal' } })).could.length > 1); b.stop();
+  const { e, ready } = person(false); await ready; const no = (await e.once('couldSay', { here: { to: 'day', day: '2026-12-17' } })).could, tasks = (await e.once('couldSay', { here: { to: 'tasks' } })).could; assert.ok(no.every((x) => ['What now?', 'Plan my week', 'What do you know about me?', 'What can you do?'].includes(x)), no.join()); assert.deepEqual(tasks, []); e.stop();
+  const b = person(undefined).e; assert.ok((await b.once('couldSay', { here: { to: 'tasks' } })).could.length > 1); b.stop();
 });

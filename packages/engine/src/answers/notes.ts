@@ -1,7 +1,7 @@
 // Everything kept in words: notes, the words of a day, and the search over all of it.
 import { whereIs } from '../files.ts';
 import { listed } from '../called.ts';
-import { type Happening, type Id, isThing, type Thing, livedOn, isDose } from '@vidura/core';
+import { type Happening, type Id, isThing, type Thing, livedOn, isDose, planOf } from '@vidura/core';
 import type { Go, Row } from '../api.ts';
 import { asTitle, title } from '../commands.ts';
 import { upper } from '../format.ts';
@@ -13,39 +13,40 @@ import { asideWords } from './bell.ts';
 import { shortDate } from './drawing.ts';
 import { fromWhom, goTo, outsider } from './rows.ts';
 import { onlyWords, stopped } from './said.ts';
+import { canTag, tagShelves, tagsOf } from './tags.ts';
 import { factText, whence } from './known.ts';
 
 const MOST = 300;
 /** What a note is filed under: the goal or project it hangs on, and Health for whatever hangs on something of the body. */
-function shelf(c: Ctx, n: Thing): { key: string; name: string } | undefined { const p = c.s.find(n.parent); return !p ? undefined : p.page === 'body' ? { key: 'body', name: L.health } : p.role === 'goal' || p.role === 'project' ? { key: p.id, name: p.name } : { key: 'tasks', name: L.onTasks }; }
+function shelf(c: Ctx, n: Thing): { key: string; name: string } | undefined { const p = planOf(c.s, n) ?? c.s.find(n.parent); return !p ? undefined : p.page === 'body' ? { key: 'body', name: L.health } : p.role === 'goal' || p.role === 'project' ? { key: p.id, name: p.name } : { key: 'tasks', name: L.onTasks }; }
+/** Every filter it stands under. */
+const shelves = (c: Ctx, n: Thing) => { const s = shelf(c, n); return [...(s ? [s] : []), ...tagShelves(c, n)]; };
 const files = (c: Ctx, id: Id): Thing[] => c.s.things('file').filter((t) => t.parent === id);
 /** The text after the title. A title that is only the first line is not said twice. */
 const rest = (n: Thing): string => { const text = (n.text ?? '').trim(), first = text.split('\n')[0].trim(); return (asTitle(first, n.name) ? text.slice(first.length) : text).trim(); };
 
 export const noteViews: Impl<NoteViews> = {
   notes(c, { filter }) {
-    const all = c.s.things('note').filter((t) => !t.with), shelves = new Map(all.map((n) => shelf(c, n)).filter((x) => !!x).map((x) => [x.key, x.name]));
+    const all = c.s.things('note').filter((t) => !t.with), under = new Map(all.flatMap((n) => shelves(c, n)).map((x) => [x.key, x.name]));
     const words = [...c.s.haps()].filter((h) => h.act === 'said' && h.by === c.w.me && !!h.text?.trim() && onlyWords(c, h));
     const noted = (n: Thing) => {
-      const p = c.s.find(n.parent), s = shelf(c, n), fs = files(c, n.id), photos = fs.filter((x) => x.file?.type.startsWith('image/')).length, text = rest(n), task = p?.role === 'task' ? L.onTask(p.name) : undefined;
-      return { id: n.id, day: n.made ? shortDate(c, livedOn(c.w, n.made)) : '', title: n.name, ...(text ? { text: text.length > 160 ? `${text.slice(0, text.lastIndexOf(' ', 160))}…` : text } : {}), mark: [s && s.key !== 'tasks' ? s.name : undefined, task, !fs.length ? undefined : photos === fs.length ? c.f.count(photos, 'photo', 'photos') : c.f.count(fs.length, 'file', 'files')].filter(Boolean).join(', ') || (outsider(c, n) ? L.sharedWithYou : L.aNote), own: false, go: { to: 'note' as const, id: n.id } };
+      const p = c.s.find(n.parent), s = shelves(c, n).filter((x) => x.key !== 'tasks'), fs = files(c, n.id), photos = fs.filter((x) => x.file?.type.startsWith('image/')).length, text = rest(n), task = p?.role === 'task' ? L.onTask(p.name) : undefined;
+      return { id: n.id, day: n.made ? shortDate(c, livedOn(c.w, n.made)) : '', title: n.name, ...(text ? { text: text.length > 160 ? `${text.slice(0, text.lastIndexOf(' ', 160))}…` : text } : {}), mark: [...s.map((x) => x.name), task, !fs.length ? undefined : photos === fs.length ? c.f.count(photos, 'photo', 'photos') : c.f.count(fs.length, 'file', 'files')].filter(Boolean).join(', ') || (outsider(c, n) ? L.sharedWithYou : L.aNote), own: false, go: { to: 'note' as const, id: n.id } };
     };
     const own = (h: Happening) => ({ id: h.id, day: shortDate(c, h.when.day), title: h.text!, mark: L.yourWords, own: true, go: { to: 'said' as const, id: h.id } });
     // Sorted first and drawn afterwards, so that ten years of notes cost no more than the ones that are shown.
-    const list = [...(filter === 'words' ? [] : all.filter((n) => !filter || filter === shelf(c, n)?.key)).map((n) => ({ at: n.made ?? '', id: n.id, draw: () => noted(n) })), ...(filter && filter !== 'words' ? [] : words).map((h) => ({ at: h.when.start ?? h.when.day, id: h.id, draw: () => own(h) }))];
+    const list = [...(filter === 'words' ? [] : all.filter((n) => !filter || shelves(c, n).some((x) => x.key === filter))).map((n) => ({ at: n.made ?? '', id: n.id, draw: () => noted(n) })), ...(filter && filter !== 'words' ? [] : words).map((h) => ({ at: h.when.start ?? h.when.day, id: h.id, draw: () => own(h) }))];
     return {
-      filters: all.length || words.length ? [{ key: '', name: L.all }, ...(words.length ? [{ key: 'words', name: L.yourWordsTab }] : []), ...[...shelves].map(([key, name]) => ({ key, name })).sort((a, b) => (a.name < b.name ? -1 : 1))] : [],
+      filters: all.length || words.length ? [{ key: '', name: L.all }, ...(words.length ? [{ key: 'words', name: L.yourWordsTab }] : []), ...[...under].map(([key, name]) => ({ key, name })).sort((a, b) => (a.name < b.name ? -1 : 1))] : [],
       items: list.sort((a, b) => (a.at + a.id < b.at + b.id ? 1 : -1)).slice(0, MOST).map((x) => x.draw()),
     };
   },
 
   note(c, { id }) {
     const n = c.s.find(id); if (n?.role !== 'note') return { title: '', text: '', when: '', files: [] };
-    const p = c.s.find(n.parent), go = goTo(c, p), other = c.s.versions(id, 'text')[0], from = c.s.witnessedBy(id).filter((r): r is Thing => isThing(r) && r.role === 'known' && r.state !== 'dropped' && !r.sealed);
-    // Everything a note can hang on that is still going on, and what it hangs on now.
-    const places = c.s.things().filter((t) => (t.role === 'goal' || t.role === 'project') && !t.with && (t.id === n.parent || (t.state !== 'done' && t.state !== 'dropped'))).sort((a, b) => (a.name < b.name ? -1 : 1));
+    const p = planOf(c.s, n) ?? c.s.find(n.parent), go = goTo(c, p), other = c.s.versions(id, 'text')[0], from = c.s.witnessedBy(id).filter((r): r is Thing => isThing(r) && r.role === 'known' && r.state !== 'dropped' && !r.sealed);
     return {
-      title: n.name, text: rest(n), words: asTitle(title(n.text ?? ''), n.name) ? n.text! : [n.name, n.text].filter(Boolean).join('\n\n'), when: n.made ? c.f.day(livedOn(c.w, n.made), { long: true, from: c.today }).replace(/^\S+ /, '') : '', ...(p && go ? { goal: { name: p.name, go, kind: L.hangsOn(L.kinds[p.role] ?? p.role) } } : {}), ...(from.length ? { links: { title: L.fromThisNote, rows: from.map((t) => ({ id: t.id, name: factText(c, t), go: { to: 'fact' as const, id: t.id } })) } } : {}), ...(places.length ? { tags: places.map((t) => ({ id: t.id, name: t.name, on: t.id === n.parent })) } : {}), ask: L.forgetNote, files: files(c, id).map((x) => ({ id: x.id, name: x.name, type: x.file!.type, ...whereIs(c, x) })),
+      title: n.name, text: rest(n), words: asTitle(title(n.text ?? ''), n.name) ? n.text! : [n.name, n.text].filter(Boolean).join('\n\n'), when: n.made ? c.f.day(livedOn(c.w, n.made), { long: true, from: c.today }).replace(/^\S+ /, '') : '', ...(p && go ? { goal: { name: p.name, go, kind: L.hangsOn(L.kinds[p.role] ?? p.role) } } : {}), ...(from.length ? { links: { title: L.fromThisNote, rows: from.map((t) => ({ id: t.id, name: factText(c, t), go: { to: 'fact' as const, id: t.id } })) } } : {}), ...(canTag(n) ? { tags: tagsOf(c, n) } : {}), ask: L.forgetNote, files: files(c, id).map((x) => ({ id: x.id, name: x.name, type: x.file!.type, ...whereIs(c, x) })),
       ...(typeof other?.v === 'string' ? { other: { text: other.v, from: L.otherVersion, buttons: [{ key: 'this', label: L.useThis }, { key: 'both', label: L.keepBoth }] } } : {}),
     };
   },

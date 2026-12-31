@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { at, H, IST, meera, rs, T, TODAY, world } from '../src/meera.ts';
-import { became, bell, committed, day, goal, haveOwe, known, ledger, noDay, planWeek, spending, tasks, thread, used, whatNow } from '../src/screens.ts';
+import { became, bell, committed, day, goal, haveOwe, known, ledger, noDay, planWeek, spending, thread, used, whatNow } from '../src/screens.ts';
 import { instant } from '../src/time.ts';
 import { weigh } from '../src/futures.ts';
 import type { Happening, Thing } from '../src/schema.ts';
@@ -10,7 +10,6 @@ import { ASK } from './search-data.ts';
 const s = meera(), w = { ...world(s), now: instant('2026-12-17T16:40', IST) }, names = (x: { name: string }[]) => x.map((t) => t.name), label = (h: Happening) => h.text ?? s.thing(h.thing!).name;
 test('Main: the day in order, sleep at both ends', () => { const d = day(w, TODAY); assert.deepEqual(d.above.map(label), ['Slept', 'Run', 'Deep work', 'Meetings']); assert.deepEqual(d.noHour.map(label), ['Pay the electricity bill']); assert.deepEqual(d.below.map(label).filter((x) => x !== 'Work'), ['Review: Q4 plan', 'Dinner', 'Call Amma', 'Wind down', 'Sleep']); });
 test('a planned hour that has passed is not marked, which is not the same as not done', () => { const q = meera(), y = '2026-12-16'; q.commit('meera', [H(at(y, '10:00', 30), { id: 'p', text: 'Call the bank' }), H(at(y, '11:00', 30), { id: 'n', text: 'Gym', state: 'skipped' })]); const d = day({ ...world(q) }, y); assert.ok(d.notMarked.some((h) => h.id === 'p')); assert.ok(![...d.above, ...d.below, ...d.notMarked].some((h) => h.id === 'n')); assert.ok(!d.above.some((h) => h.id === 'p')); });
-test('Tasks: Work 4, Personal 10, Shared 7; three are hers; nobody has the cake', () => { const t = tasks(s, 'meera'); assert.deepEqual([t.work.length, t.personal.length, t.shared.length, t.mine.length], [4, 10, 7, 3]); assert.deepEqual(names(t.nobody), ['Order the cake']); assert.equal(t.groups.get('on their own')!.length, 6); assert.equal(t.byAudience.get('arjun')!.length, 4); assert.equal(t.byAudience.get('family')!.length, 3); });
 test('WhatNow: the bill, then the form; the clinic is shut; and 55 minutes stay clear, not fifty', () => { const n = whatNow(w); assert.deepEqual(names(n.can), ['Pay the electricity bill', 'Passport form']); assert.deepEqual(names(n.shut), ['Book the dentist']); assert.equal(n.left, 55); });
 test('Bell: two things', () => { assert.deepEqual(names(bell(s, 'meera', TODAY) as Thing[]), ['Hotstar renews tomorrow', 'Passport form']); });
 test('Hotstar: renewing costs December\'s deposit ₹1,499; letting it lapse costs nothing on any line', () => { const q = s.thing('q-hotstar').question!, [a, b] = q.ways.map((p) => weigh(w, p)); assert.deepEqual(a.costs.map((c) => c.k === 'fund' && [c.n, c.due]), [[rs(1499), '2026-12-31']]); assert.deepEqual(b.costs, []); assert.ok(b.fits); });
@@ -33,7 +32,7 @@ test('Time: every minute once, the rest unseen; a week is 168 hours, or 167 when
   assert.equal(ledger(s, '2027-03-22', '2027-03-28', 'Europe/London', kind, ['sleep']).total, 167 * 60);
 });
 test('PlanWeek: Sunday evening. Nothing overlaps, nothing is late, at most two new things a day, and the two hours that do not fit come back with a cost', () => {
-  const q = meera(), W = { s: q, now: instant('2026-12-20T19:05', IST), zone: IST, me: 'meera' }; q.commit('meera', ['electricity', 'review', 'flats', 'appraisal', 'cousins'].map((id) => ({ ...q.thing(id), state: 'done' as const })));
+  const q = meera(), W = { s: q, now: instant('2026-12-20T19:05', IST), zone: IST, me: 'meera' }; q.commit('meera', ['electricity', 'review', 'flats', 'appraisal', 'cousins', 'call'].map((id) => ({ ...q.thing(id), state: 'done' as const })));
   const p = planWeek(W, '2026-12-21', '2026-12-27'); console.log('   ' + p.placed.map((x) => `${x.t.name} ${x.at.slice(5)} (${x.why.join(', ')})`).join('\n   ') + '\n   out: ' + p.out.map((o) => o.t.name + ': ' + o.ways.map((f) => f.label + ' costs ' + f.costs.map((c) => `${c.k} ${'name' in c ? c.name : ''}`).join(' + ')).join(' | ')).join('; '));
   assert.equal(p.placed.length, 6); assert.deepEqual(p.out.map((o) => o.t.name), ['Investment proofs']); assert.ok(p.out[0].ways.length > 0);
   const c = q.commit('vidura', p.does, { say: 'Six placed' }); for (const h of p.does) if (h.thing && q.thing(h.thing).due) assert.ok(h.when.day <= q.thing(h.thing).due!.day); assert.deepEqual(q.undo(c.at, 'meera').kept, []);

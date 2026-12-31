@@ -41,12 +41,12 @@ const says = (page: Page, words: string | RegExp) => page.locator('main').getByT
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name });
 /** An answer, or the question back. Only the AI reads what is said (#192), so whoever is asked for a yes gives it, but for the tests that ask what happens before one. */
 const tell = async (page: Page, words: string) => { await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(words); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice, .gutter-card .voice').first()).toBeVisible(); };
-/** The first sentence on a device asks whether an AI may read it, and that question comes only when the invite has been taken, which is some seconds on a busy machine. An Undo says that it was read. Once it has had its yes, nobody waits for it any more. */
-const allowed = new WeakSet<Page>(), say = async (page: Page, words: string) => { await tell(page, words); if (allowed.has(page)) return; const yes = page.locator('.may-go').getByRole('button', { name: 'Yes, you may' }); await yes.or(page.locator('main').getByRole('button', { name: 'Undo' })).first().waitFor({ timeout: 10_000 }).catch(() => {}); if (await yes.isVisible()) { allowed.add(page); await yes.click(); await expect(yes).toBeHidden(SLOW); } };
+/** The first sentence on a device asks whether an AI may read it, and that question comes only when the invite has been taken, which is some seconds on a busy machine. An Undo says that it was read. Once it has had its yes, nobody waits for it any more. Ten seconds were too few under load: the yes was passed over, the sentence stayed unread, and it looked as if a second device had got no tasks (31 December). */
+const allowed = new WeakSet<Page>(), say = async (page: Page, words: string) => { await tell(page, words); if (allowed.has(page)) return; const yes = page.locator('.may-go').getByRole('button', { name: 'Yes, you may' }); await yes.or(page.locator('main').getByRole('button', { name: 'Undo' })).first().waitFor({ timeout: 45_000 }).catch(() => {}); if (await yes.isVisible()) { allowed.add(page); await yes.click(); await expect(yes).toBeHidden(SLOW); } };
 const goes = (page: Page, hash: string) => page.evaluate((h) => { location.hash = h; }, hash);
 const copied = (page: Page) => expect(page.locator('.title p')).toHaveText(/^Last locked copy: /, SLOW);
 /** Is it among the tasks? */
-const hasTask = async (page: Page, name: string, how: { timeout?: number } = SLOW) => { await goes(page, '#/tasks/personal'); await expect(page.getByText(name, { exact: true }).first()).toBeVisible(how); };
+const hasTask = async (page: Page, name: string, how: { timeout?: number } = SLOW) => { await goes(page, '#/tasks'); await expect(page.getByText(name, { exact: true }).first()).toBeVisible(how); };
 
 /** An invite waits for the yes on its page (198). */
 const USE = 'I am 18 or over. Use my invite', comes = async (page: Page, door = ONE, code?: string) => { await page.goto(at(door, `i#${code ?? await world<string>('invite')}`)); await button(page, USE).click(); };
@@ -107,11 +107,11 @@ test('two browsers, one life: what is said in one is in the other, and the serve
 test('one is offline: its words are kept there and said to be waiting, and arrive when it is back', async ({ context }) => {
   const page = await withFinger(context); await begun(page); await lockIt(page); await comeIn(page, TWO); const one = await context.newPage(); await one.goto(at(ONE));
   await world('cut', `${TWO}`); await say(page, 'Remind me to mend the fence'); await goes(page, '#/devices'); await expect(page.locator('.title p')).toHaveText(/^Waiting to be copied: /, SLOW); await goes(page, '#/'); await expect(page.locator('.day').getByText('Remind me to mend the fence').first()).toBeVisible();
-  await one.waitForTimeout(3000); await goes(one, '#/tasks/personal'); await expect(one.getByText('Mend the fence')).toHaveCount(0);
+  await one.waitForTimeout(3000); await goes(one, '#/tasks'); await expect(one.getByText('Mend the fence')).toHaveCount(0);
   await world('mend', `${TWO}`); await hasTask(one, 'Mend the fence', { timeout: 100_000 }); await goes(page, '#/devices'); await copied(page);
 });
 test('what is not on the server yet is said to be waiting at once, also on a page that was open before', async ({ context }) => {
-  const page = await context.newPage(); await begun(page); await goes(page, '#/tasks/personal'); await expect(page.getByText('Water the plants')).toBeVisible(); await world('cut', `${ONE}`); await say(page, 'Remind me to sweep the yard');
+  const page = await context.newPage(); await begun(page); await goes(page, '#/tasks'); await expect(page.getByText('Water the plants')).toBeVisible(); await world('cut', `${ONE}`); await say(page, 'Remind me to sweep the yard');
   // Every word that stands there, from the first frame on.
   const seen = await page.evaluate(async () => { const all = new Set<string>(); location.hash = '#/devices'; for (let i = 0; i < 40; i++) { await new Promise((r) => { requestAnimationFrame(r); }); const t = document.querySelector('.title p')?.textContent; if (t) all.add(t); } return [...all]; });
   expect(seen.length).toBeGreaterThan(0); for (const x of seen) expect(x).not.toMatch(/^Last locked copy/);
@@ -130,7 +130,7 @@ test('one is lost: it is shut out from the other, gets nothing new, and says so'
   const page = await withFinger(context); await begun(page); await lockIt(page); await comeIn(page, TWO);
   const lost = await context.newPage(); await page.goto(at(ONE, '#/devices')); await otherDevice(page).click(); await expect(page.getByText('Is it lost?')).toBeVisible(); await button(page, 'Shut it out').click(); await expect(says(page, /^Shut out\./)).toBeVisible(SLOW);
   await say(page, 'Remind me to paint the fence'); await lost.goto(at(TWO, '#/devices')); await expect(lost.locator('.title p')).toHaveText(/shut out from another one/, SLOW);
-  await goes(lost, '#/tasks/personal'); await expect(lost.getByText('Water the plants')).toBeVisible(); await expect(lost.getByText('Paint the fence')).toHaveCount(0);
+  await goes(lost, '#/tasks'); await expect(lost.getByText('Water the plants')).toBeVisible(); await expect(lost.getByText('Paint the fence')).toHaveCount(0);
 });
 test('a piece of the copy that does not open: the device says so, goes on without it after a tap, and shows the rest', async ({ context }) => {
   const page = await context.newPage(); await begun(page); const key = await paperKey(page), sent = async () => (await world<string[]>('sent')).length, before = await sent();
@@ -242,7 +242,7 @@ test('a sentence that the device cannot read goes to the model only after a yes,
 const wentWith = async (page: Page) => { await goes(page, '#/leaves'); await page.locator('section, main').getByRole('link', { name: HARD }).first().click(); const all = page.locator('details.sent'); await expect(all).toBeVisible(SLOW); await all.locator('summary').click(); return all.locator('pre').innerText(); };
 test('the window is closed while the model reads: what went is written down there, and in the tab that is opened next @anywhere', async ({ context }) => {
   const page = await context.newPage(); await comes(page); await tell(page, 'Remind me to water the plants'); await goes(page, '#/devices'); await copied(page); await sayYes(page); await world('mode', 'hangs'); await goes(page, '#/');
-  await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(HARD); await page.keyboard.press('Enter'); await expect.poll(async () => (await heard()).length, SLOW).toBeGreaterThan(0); await page.close(); await world('limits', '{"LIMIT_READ":"0"}');      // so nothing goes a second time, and only the first can be in the list
+  await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(HARD); await page.keyboard.press('Enter'); await expect.poll(async () => (await heard()).some((x) => x.includes(HARD)), SLOW).toBe(true); await page.close(); await world('limits', '{"LIMIT_READ":"0"}');      // so nothing goes a second time, and only the first can be in the list
   const next = await context.newPage(); await next.goto(at(ONE)); expect(await wentWith(next)).toContain(`said: ${HARD}`); expect(JSON.stringify(await heard())).toContain(`said: ${HARD}`);
 });
 test('said without a connection: it is not in the list of what left until it has left @anywhere', async ({ context }) => {
@@ -317,7 +317,7 @@ test('about use: a yes sends nothing on that day, and a line to the makers goes 
 test('forget everything: here, on the server, and the way back in with it', async ({ context }) => {
   const page = await withFinger(context); await begun(page); await lockIt(page); await say(page, 'Forget everything'); await page.locator('.turn, .page-in').getByRole('button', { name: /^Forget everything/ }).first().click();
   await expect(page.getByRole('group').getByText(/^Everything goes, from every device of yours/)).toBeVisible(); await sheet(page, 'closed'); await button(page, 'Yes, forget it all').click(); await expect(says(page, /lock|passkey/i)).toBeVisible(SLOW); expect(await page.getByText(/^Gone from/).count()).toBe(0); await sheet(page, 'open'); await button(page, 'Yes, forget it all').click(); await expect(page.getByText(/^Gone from this device now\./).first()).toBeVisible(SLOW);
-  await page.goto(at(ONE, '#/tasks/personal')); await expect(page.getByText('Water the plants')).toHaveCount(0); await page.goto(at(TWO, '#/enter')); await button(page, 'Use this computer’s lock').click(); await expect(page.locator('main .voice')).toBeVisible(SLOW); await expect(says(page, /^Back\./)).toHaveCount(0);
+  await page.goto(at(ONE, '#/tasks')); await expect(page.getByText('Water the plants')).toHaveCount(0); await page.goto(at(TWO, '#/enter')); await button(page, 'Use this computer’s lock').click(); await expect(page.locator('main .voice')).toBeVisible(SLOW); await expect(says(page, /^Back\./)).toHaveCount(0);
 });
 
 test('a picture handed over in one browser is opened in another, and forgotten in both; the server has it locked', { tag: '@anywhere' }, async ({ context }) => {

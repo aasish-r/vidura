@@ -152,6 +152,9 @@
 
 /* The bell */
 .bell-list { display: grid; gap: 10px; }
+.list-row.with-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 4px; }
+.list-row.with-end > .row-in { flex: 1 1 11rem; min-width: 0; }
+.dismissed { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .question header { display: grid; gap: 4px; }
 .question header.with-undo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .question h2 { font: var(--type-question); }

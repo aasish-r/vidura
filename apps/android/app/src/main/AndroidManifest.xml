@@ -67,6 +67,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
                 <data android:mimeType="application/pdf" />
+                <data android:mimeType="image/*" />
             </intent-filter>
             <!-- An invitation, the link that joins a second device, and the link to a group. Android checks with the address that they are ours. -->
             <intent-filter android:autoVerify="true">

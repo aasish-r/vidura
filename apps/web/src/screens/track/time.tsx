@@ -8,10 +8,9 @@ import { announce } from '../../parts/announce.tsx';
 import { Bars } from '../../parts/drawing.tsx';
 import { BackBar, Page, SubWords, TopBar } from '../../parts/frame.tsx';
 import { CalendarOffer } from '../../parts/calendar-line.tsx';
-import { Chevron, PlusIcon } from '../../parts/icons.tsx';
+import { Chevron } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
 import { SevenDays } from '../../parts/seven-days.tsx';
-import { Past } from '../../parts/past.tsx';
 import { Button, Pair, Title, Undo, useRefused, Voice } from '../../parts/words.tsx';
 import { allowScreen, counts, rowState } from '../../phone.ts';
 import { offer } from '../../say/say-bar.tsx';
@@ -102,7 +101,6 @@ function TimeParts({ t }: { t: TimeOf }) {
       <Week w={t.week} line={!t.phone} />
       <Ask t={t} />
       {t.calendar && <CalendarOffer v={t.calendar} />}
-      <Past p={t.past} />
       {t.work && <section class="card time-card"><div class="card-head"><h2>{t.work.title}</h2></div><Bars bars={t.work.bars} /></section>}
     </>
   );
@@ -114,7 +112,7 @@ export function TimeScreen({ v, children }: { v: Out<'track'>; children: Compone
     <Page ready={!!t}>
       <TopBar />
       <SubWords now="time" to={(k) => ({ to: 'track', page: k })} items={(v.pages ?? []).map((k) => ({ key: k, name: PAGES[k] }))} />
-      {t && <><div class="line"><Voice heading>{t.line}</Voice></div><div class="track track-time"><div class="cards"><TimeParts t={t} /></div>{children}<To place={{ to: 'track', page: 'time', add: 'new' }} class="track-more"><PlusIcon />{COPY.begin.more}</To></div></>}
+      {t && <><div class="line"><Voice heading>{t.line}</Voice><p class="second">{t.span}</p></div><div class="track track-time"><div class="cards"><TimeParts t={t} /></div>{children}</div></>}
     </Page>
   );
 }

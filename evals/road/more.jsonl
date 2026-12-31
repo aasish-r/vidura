@@ -57,3 +57,9 @@
 {"id":"f10","text":"Focus on the deck tomorrow at 10","want":"event|task","not":["focus"]}
 {"id":"f11","text":"I could not focus at all today","not":["focus","focus_end"]}
 {"id":"f12","text":"Stopped the Telma, the doctor said so","want":"med_stop","not":["focus_end"]}
+{"id":"s13","text":"Add milk to the family group","shared":"put","with":"family","things":"milk"}
+{"id":"s14","text":"assign it to sister","before":["They said: Add milk to the family group. Vidura did it"],"shared":"ask","asks":"sister|my sister","things":"milk"}
+{"id":"s15","text":"give it to my brother","before":["They said: Add milk to the family group. Vidura did it"],"shared":"ask","asks":"P2|brother|my brother","things":"milk"}
+{"id":"s16","text":"can Kiran take it?","before":["They said: Add milk to the family group. Vidura did it"],"shared":"ask","asks":"P2|Kiran","things":"milk"}
+{"id":"s17","text":"ask the doctor about the report","before":["They said: Add milk to the family group. Vidura did it"],"want":"task","what":"report"}
+{"id":"s18","text":"remind me about it tomorrow","before":["They said: Add milk to the family group. Vidura did it"],"want":"task","what":"milk","day":"2026-12-29","shared":"none"}

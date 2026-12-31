@@ -130,7 +130,7 @@ export async function allowScreen(connect: () => Promise<{ ok: boolean }>): Prom
 }
 
 /** Facts from the phone to the engine, and what is to ring back to the phone. */
-export async function joinPhone(engine: Promise<Engine>, offer: (words: string) => Promise<void>) {
+export async function joinPhone(engine: Promise<Engine>, offer: (words: string) => Promise<void>, show?: (note: string) => void) {
   const p = await phone;
   if (demoAt !== null) return;                                              // someone else's life: none of it rings here, and nothing of this phone's goes into it
   p.on((n) => { if (n.is === 'opened') follow(n.opened); });
@@ -147,7 +147,8 @@ export async function joinPhone(engine: Promise<Engine>, offer: (words: string) 
     take: async (facts, bytes) => {
       const offered: string[] = [], rest: Fact[] = [];
       for (const f of facts) if (f.source === 'share' && f.kind === 'text') { await offer(f.body.text); offered.push(f.id); } else rest.push(f);
-      return rest.length ? [...offered, ...await e.take(rest, bytes)] : offered;   // the engine may still be opening. An app that is closed in that time would put the same words in the bar twice
+      const taken = rest.length ? await e.take(rest, bytes) : [], picture = rest.findLast((f) => f.source === 'share' && f.kind === 'file' && f.body.type.startsWith('image/') && taken.includes(f.id)); if (picture) show?.(`in:${picture.id}:note`);   // they shared it a moment ago, so they see where it went (inbox.ts names it)
+      return [...offered, ...taken];   // the engine may still be opening. An app that is closed in that time would put the same words in the bar twice
     },
     ...(e.news ? { news: (draw: Parameters<NonNullable<Engine['news']>>[0]) => e.news!(draw) } : {}),
     agenda: (draw) => e.agenda((a) => { draw(a); tell(may); void mayRing(p, a); }),   // said again each time: the engine may be a new one

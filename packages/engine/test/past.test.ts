@@ -14,8 +14,9 @@ const month = () => [fact({ source: 'weight', kind: 'readings', body: { ...span,
 const body = (e: Host) => e.once('track', { page: 'body' }), bring = async (e: Host) => { assert.ok((await e.run({ do: 'connect', source: 'health', on: true })).ok); await e.take(month(), none); };
 const face = (e: Host) => JSON.stringify([...e.store.recs.values()].filter((r) => !r.gone && !r.id.startsWith('reads:') && !r.id.startsWith('offer:')).sort((a, b) => (a.id < b.id ? -1 : 1)));
 
-test('on a phone an empty Body asks once whether its last thirty days are to come, and a browser does not ask', async () => {
-  const e = life(), v = await body(e); assert.equal(v.line, 'Your phone already knows your last thirty days.'); assert.equal(v.past!.ask!.title, 'Bring in the last 30 days?'); assert.match(v.groups[0].cards[0].drawing!.months[0].text, /^\d+ Nov$/, 'its lanes wait with the weeks they are to hold'); assert.equal((await body(life('web'))).past, undefined);
+test('on a phone an empty Body asks once whether its last thirty days are to come, and a browser says what can read it', async () => {
+  const e = life(), v = await body(e); assert.equal(v.line, 'Your phone already knows your last thirty days.'); assert.equal(v.past!.ask!.title, 'Bring in the last 30 days?'); assert.match(v.groups[0].cards[0].drawing!.months[0].text, /^\d+ Nov$/, 'its lanes wait with the weeks they are to hold'); const w = life('web'), ask = (await body(w)).past!.ask!; assert.deepEqual([ask.title, ask.yes, ask.go], ['Connect your phone?', 'Add your phone', { to: 'devices' }], 'nothing can be read here, so the yes leads to the phone'); await w.run({ do: 'offered', key: 'health', how: 'no' }); assert.equal((await body(w)).past, undefined, 'asked once');
+  const both = createEngine({ clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'web', devices: [{ phone: true }] }) as never }), on = (await body(both)).past!.ask!; assert.equal(on.yes, undefined, 'with a phone there already the yes is said on it'); assert.match(on.text, /Open Vidura there/);
   await e.run({ do: 'offered', key: 'health', how: 'no' }); assert.equal((await body(e)).past, undefined, 'and after "Not now" it does not come back');
 });
 test('what came is drawn over thirty days, and one line says from where and from when to when', async () => {
@@ -37,11 +38,6 @@ test('what they said or changed stays when the rest is taken out, with its line'
   assert.deepEqual(e.store.touching('weight').map((h) => h.id), ['mine']); assert.deepEqual(e.store.touching('sleep').map((h) => h.effects[0].n), [300]); assert.deepEqual([...e.store.things('line')].map((t) => t.id).sort(), ['sleep', 'weight']);
 });
 test('connected again after it was taken out, it comes again', async () => { const e = life(); await bring(e); await e.run({ do: 'takeOut', of: 'health' }); await bring(e); assert.equal(e.store.touching('weight').length, 5); assert.ok((await body(e)).past!.line); });
-test('the apps of a phone go the same way, and a word that was said for one stays', async () => {
-  const e = life(), app = (id: string, name: string) => ({ id, name, kind: 'social', minutes: 30, at: [[ist('2026-12-16', '20:00'), ist('2026-12-16', '20:30')]] as [number, number][] }); await e.run({ do: 'connect', source: 'screen', on: true }); await e.take([fact({ source: 'screen', kind: 'day', body: { day: '2026-12-16', minutes: 60, whole: true, apps: [app('a', 'Aone'), app('b', 'Btwo')] } })], none);
-  await e.run({ do: 'appWord', id: 'app:b', as: 'useful' }); assert.equal((await e.once('time', {})).past!.line, 'From your phone, 16 Dec'); await e.run({ do: 'takeOut', of: 'screen' });
-  assert.deepEqual([...e.store.haps()].filter((h) => h.id.startsWith('apps:')), []); assert.deepEqual([...e.store.things('service')].filter((t) => t.id.startsWith('app:')).map((t) => t.id), ['app:b']);
-});
 test('Money without an entry offers to read a statement, until there is one entry or they said no', async () => {
   const e = life('web'), money = async (x: Host) => (await x.once('track', { page: 'money' })).past; assert.deepEqual([(await money(e))!.of, (await money(e))!.ask!.title], ['statement', 'Bring in the past months?']); await e.say('Paid 600 for dinner'); assert.equal(await money(e), undefined);
   const o = life(); await o.run({ do: 'offered', key: 'statement', how: 'no' }); assert.equal(await money(o), undefined);

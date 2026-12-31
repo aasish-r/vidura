@@ -51,4 +51,4 @@ export function askRenewals(c: Ctx): void {
   }
 }
 /** What was let go by itself still has to be cancelled by the person, so it stands on their list with its last day. */
-const errand = (c: Ctx, name: string, h: Happening, t: Thing): Thing => ({ id: `cancel:${h.id}`, role: 'task', name: `Cancel ${name}`, by: 'vidura', via: 'worked', made: c.now, state: 'open', parent: t.parent ?? 'personal', due: { day: addDays(h.when.day, dayNo(h.when.day) > dayNo(c.today) ? -1 : 0) } });
+const errand = (c: Ctx, name: string, h: Happening, t: Thing): Thing => ({ id: `cancel:${h.id}`, role: 'task', name: `Cancel ${name}`, by: 'vidura', via: 'worked', made: c.now, state: 'open', ...(t.parent ? { parent: t.parent } : {}), due: { day: addDays(h.when.day, dayNo(h.when.day) > dayNo(c.today) ? -1 : 0) } });

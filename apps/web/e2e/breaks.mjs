@@ -143,7 +143,9 @@ const BREAKS = [
   ['the bar is called something else than it shows', 'src/say/say-bar.tsx', 'aria-label={hint === COPY.ask ? hint : `${hint}. ${COPY.ask}`}', 'aria-label={COPY.ask}', 'whatever shows words is called by them'],
   ['a link is too low for a finger', 'src/look/parts.css', 'a.from, .care .number {', 'a.from {', ' Care$'],
   // Notes, You and the page about privacy
-  ['a tag moves nothing', 'src/screens/notes/notes.tsx', 'set: { parent: t.on ? null : t.id }', 'set: { parent: t.id }', 'hung on something else'],
+  ['a tag moves nothing', 'src/parts/tags.tsx', "run({ do: 'tag', id, name, on: to })", "run({ do: 'tag', id, name, on: true })", 'tags in any words'],
+  ['what is taken off the bell has no way back', 'src/screens/bell/bell.tsx', 'gone.value = [{ change: d.change, title }, ...gone.value]; ', '', 'taken off the bell'],
+  ['a task of a day that is over cannot be moved', 'src/parts/timetable.tsx', " || (b.kind === 'unmarked' && !b.dose)", '', 'from a day that is over', 'chromium-laptop'],
   ['a file on a note lies loose', 'src/say/hand.ts', '...(here ? { here } : {})', '...(here ? {} : { here })', 'stands on that note'],
   ['forgetting does not ask', 'src/parts/words.tsx', 'onClick={() => { setAsking(true); opened(); }}', 'onClick={() => void onYes()}', 'changed and forgotten'],
   ['the last button hides under a high bar', 'src/say/say-bar.tsx', "if (!e.classList.contains('open')) root", "if (!e) root", ' NoteForget$', 'chromium-large'],

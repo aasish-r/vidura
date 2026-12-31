@@ -34,6 +34,14 @@ test('two devices that begin in the same second with one Google account come int
 test('a window that was closed while it began keeps nobody out, and what it left in the folder goes', async ({ browser }) => {
   const { context, f, page } = await newcomer(browser); f.files.set('left', JSON.stringify({ v: 1, begins: true })); await page.goto(at(ONE)); await inside(page); expect(f.files.has('left')).toBe(false); expect(f.files.size).toBe(1); await context.close();
 });
+test('records that were begun go on in the folder where they were begun', async ({ browser }) => {
+  const { context, f, page } = await newcomer(browser), was = await vaults(), hers = f.files, his = new Map<string, string>(); let cut = true;
+  await context.route('https://www.googleapis.com/upload/**', async (r) => { if (cut && r.request().postData()?.includes('"vault"')) await r.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*' }, body: '' }); else await r.fallback(); });
+  await page.goto(at(ONE)); await google(page); await expect(page.getByText('Google did not answer.').first()).toBeVisible(SLOW); expect(await vaults()).toBe(was + 1); await button(page, 'Go on').click(); cut = false; await say(page, 'Remind me to water the plants');
+  f.files = his; await goes(page, '#/you'); await google(page); await expect(page.getByText('Your key is not in this Google account.').first()).toBeVisible(SLOW); expect(his.size, 'nothing is put there').toBe(0); await seen(page, 'o9-other-folder'); await button(page, 'Not now').click();
+  f.files = hers; await goes(page, '#/you'); await google(page); await expect.poll(() => [...hers.values()].map((x) => x.includes('"vault"')), SLOW).toEqual([true]); await expect(page.locator('main')).toBeVisible(SLOW);
+  const next = await newcomer(browser, f); await next.page.goto(at(TWO)); await inside(next.page); await hasTask(next.page, 'Water the plants'); expect(await vaults()).toBe(was + 1); await next.context.close(); await context.close();
+});
 test('the door is closed at the server, without a new version: nobody new comes in, whoever is in stays in, and an invite still opens it', async ({ browser }) => {
   const a = await newcomer(browser); await a.page.goto(at(ONE)); await inside(a.page); await say(a.page, 'Remind me to water the plants'); await world('limits', CLOSED); const was = await vaults();
   const b = await newcomer(browser); await b.page.goto(at(ONE)); await google(b.page); await expect(says(b.page, /nobody new can come in without an invite just now/)).toBeVisible(SLOW); await seen(b.page, 'o5-closed'); expect(await vaults()).toBe(was); expect(b.f.files.size).toBe(0);

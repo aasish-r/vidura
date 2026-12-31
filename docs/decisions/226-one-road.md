@@ -20,8 +20,9 @@ A mistake is mended in the instructions, in what the model is given, in the form
 - **A share of a bill** says `share`, and names its bill. A `lend` or `receive` beside a `spend` that says nothing is asked about, and the bill is on record meanwhile. The bill stays one payment.
 - **What is certain is written, also when one part has to be asked.**
 - **The end of a medicine:** `day` is the first day without it, `until` the last one with a dose. The device works out the day between.
+- **"We" and "my friend"** (31 December 2026, asked of the real AI): "We both had ours" is their own dose, and who else had theirs is asked and never guessed. "My friend" is nobody on record, also when one person there is a friend. A question beside a dose is put; it was lost, because a medicine asks on its card and a dose has none.
 
-Held by: `packages/engine/test/one-road.test.ts` "settles the debt", "is one payment", "does not hold up", "does not ring on the 4th".
+Held by: `packages/engine/test/one-road.test.ts` "settles the debt", "is one payment", "does not hold up", "does not ring on the 4th", "who else had theirs", "who is on no record".
 
 ## Weighed
 

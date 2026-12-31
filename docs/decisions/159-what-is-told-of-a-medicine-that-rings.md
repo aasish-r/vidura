@@ -2,7 +2,7 @@
 
 *Since 27 December 2026 only the AI reads what a person says ([226](226-one-road.md)). What stands here of lists, patterns and the files that held them is over. The promise is not, and the tests below hold it.*
 
-Held by: `packages/engine/test/still-rings.test.ts` "it rings as before", "told that it has ended", "a task to order more", "only one of three things", "what is no empty box", "asked once", "no death, or not theirs", "said as they were done"
+Held by: `packages/engine/test/still-rings.test.ts` "it rings as before", "told that it has ended", "a task to order more", "only one of three things", "what is no empty box", "asked once", "no death, or not theirs", "said as they were done", "must not have a tablet"
 
 **Choice.** Proposals 067 and 068, and the LEAD's ruling of 25 December. "The doctor stopped my Metformin" was answered with "Noted.", and at 20:00 it rang.
 

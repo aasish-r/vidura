@@ -202,14 +202,17 @@ if (!byHand) await check('The way in: the browser opens, comes back over the lin
     await herFolder(); await tapWords('Continue with Google'); await browser(2);
     // Chrome's own hints take the first press.
     await until('the app is back', 40, async () => { if (inFrontNow(APP)) return true; sh('input keyevent 4'); await wait(2500); return inFrontNow(APP); }); await says('You said no at Google.'); const old = g.asked.at(-1)!.get('state')!; await leaves();
+    // Android takes away every screen that nobody looks at, ours too. Whatever becomes of the answer then, nobody is left before a page that waits for ever.
+    sh('settings put global always_finish_activities 1'); try { await herFolder(); await tapWords('Continue with Google'); await browser(3); yes(); await until('the app is back', 30, () => inFrontNow(APP)); await wait(3000); await connect(); await through(host); await until('the page goes on', 40, async () => !(await theFirst()).includes('One moment')); } finally { sh('settings put global always_finish_activities 0'); }
+    stop(); await start(); await until('the first page', 30, () => page<boolean>(byGoogle)); await through(host);
     // With an invite, and false answers on the way: another state, the state of the question before, and one that another app hands to the door itself.
     await herFolder(); g.says = 'yes'; await tapWords('I have an invite'); const code = await s.ask<string>('invite');
-    await page(`(() => { const f = document.querySelector('.keys-form input'); f.value = ${JSON.stringify(code)}; f.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`); await wait(300); await tapWords('Continue with it'); await browser(3);
+    await page(`(() => { const f = document.querySelector('.keys-form input'); f.value = ${JSON.stringify(code)}; f.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`); await wait(300); await tapWords('Continue with it'); await browser(4);
     const asked = g.asked.at(-1)!; must(asked.get('redirect_uri') === `https://${host}/ga` && asked.get('prompt') === 'select_account' && asked.get('scope') === 'https://www.googleapis.com/auth/drive.appdata' && asked.get('state') !== old, `asked for something else: ${asked}`);
     const bad = (state: string) => `https://${host}/ga#state=${state}&access_token=false-leave&token_type=Bearer&scope=https://www.googleapis.com/auth/drive.appdata`;
     const withInvite = async (n: number) => { await herFolder(); await tapWords('Continue with Google'); await browser(n); };
     // Each of these ends the question, because Android closes the browser for them, and none of them lets anybody in.
-    let n = 3; for (const say of [() => view(bad('app-made-up')), () => view(bad(old)), () => sh(`am start -W -n ${APP}/day.vidura.app.BackActivity -a android.intent.action.VIEW -d '${bad('app-made-up')}'`), () => sh(`am start -W -n ${APP}/day.vidura.app.BackActivity`)]) {
+    let n = 4; for (const say of [() => view(bad('app-made-up')), () => view(bad(old)), () => sh(`am start -W -n ${APP}/day.vidura.app.BackActivity -a android.intent.action.VIEW -d '${bad('app-made-up')}'`), () => sh(`am start -W -n ${APP}/day.vidura.app.BackActivity`)]) {
       say(); await until('the app is back', 30, () => inFrontNow(APP)); await says('Nothing was changed.'); must(await kotlin('Google', 'list').then(() => 'a list', (e: Error) => e.message) !== 'a list', 'a false answer let somebody into the folder'); must((await page<string>("localStorage.getItem('invented-folder') ?? ''")) === '', 'a false answer went on to the folder');
       await tapWords('Go on').catch(() => tapWords('Not now')); await until('the first page', 30, () => page<boolean>(byGoogle)); await withInvite(++n);
     }

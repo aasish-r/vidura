@@ -91,8 +91,10 @@ class BackActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val address = next; next = null
-        // Opened by a link, or made anew after Android ended the app: nobody here waits for anything.
-        if (intent.action == Intent.ACTION_VIEW || address == null || savedInstanceState != null) {
+        // Android took this screen away while the browser was in front, and makes it anew for the answer or for whoever comes back without one. Has the app ended too, nobody waits any more, and what comes is dropped.
+        if (savedInstanceState != null) { away = true; return }
+        // Opened by a link: nobody here waits for anything.
+        if (intent.action == Intent.ACTION_VIEW || address == null) {
             told = true; intent = Intent()
             if (isTaskRoot) startActivity(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
             return finish()

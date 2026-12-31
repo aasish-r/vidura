@@ -76,7 +76,7 @@ export function NoteScreen({ at }: { at: Extract<Go, { to: 'note' }> }) {
           {v.goal && <To place={v.goal.go} class="card link-card"><span><span class="label">{v.goal.kind}</span><b>{v.goal.name}</b></span><Chevron /></To>}
         </div>
       )}
-      {v?.tags && <Tags key={at.id} id={at.id} tags={v.tags} />}
+      {v?.tags && <Tags id={at.id} tags={v.tags} />}
       {v?.other && <Other id={at.id} other={v.other} />}
       {v?.links && <section class="gutter group"><h2 class="label">{v.links.title}</h2><Rows>{v.links.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
       {v?.del && !change.open && <div class="under note-under"><Button look="text" ref={change.button} onClick={change.begin}>{COPY.changeIt}</Button><Delete key={at.id} ask="" ways={[{ id: at.id, label: COPY.del }]} onGone={(d) => { leave(of); gone.value = { id: at.id, d }; }} /></div>}

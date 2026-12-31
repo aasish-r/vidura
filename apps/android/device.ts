@@ -381,6 +381,18 @@ await check('Two people\'s tablets at one hour are two notices, and "Taken: Amma
   await until('hers is marked', 15, async () => await row(/BP tablet/) === 'done'); must(await row(/Metformin/) === 'open', 'mine is marked too'); must(lie().includes(m), 'mine left the screen when the app was opened'); for (const change of [mine, hers]) await told({ k: 'run', c: { do: 'undo', change } }); await until('nothing is left of them', 10, () => lie().length === 0); return undefined;
 });
 await noAi();
+/** The first link alone, without our server: a key made for this one check, the address that Google's service on the phone gives for it, and Google's answer to an empty message there. */
+if (!byHand) await check('The address that Google gives this phone is one that Google knows', async () => {
+  internet(true); await start(); await until('the phone has a connection', 90, () => /VALIDATED/.test(trySh('dumpsys connectivity')));
+  // As text, because the servers' files are looked at with types of their own.
+  const { pushKey, wakePhone } = await import(String('../../workers/vault/src/webpush.ts')) as { pushKey(env: never): Uint8Array; wakePhone(env: never, url: string, soon: boolean, now: number): Promise<string> };
+  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']), env = { APP_HOST: 'localhost', VAPID: JSON.stringify(await crypto.subtle.exportKey('jwk', pair.privateKey)) } as never, key = pushKey(env);
+  const { url } = await kotlin<{ url?: string }>('Reminders', 'reach', { key: Buffer.from(key).toString('base64url') }); must(url, 'Google gave no address'); const token = url!.split('/').pop()!, shape = token.replace(/[A-Za-z0-9_-]+/g, (x) => (x.length < 8 ? x : `<${x.length}>`));
+  const said: string[] = [], send = async (to: string) => { const real = globalThis.fetch; let words = ''; globalThis.fetch = async (...a) => { const r = await real(...a); words = `${r.status} ${(await r.clone().text()).slice(0, 100).replaceAll('\n', ' ')}`; return r; }; try { const how = await wakePhone(env, to, true, Date.now()); said.push(`${how} (${words})`); return how === 'sent'; } finally { globalThis.fetch = real; } };
+  for (const seconds of [0, 5, 15, 40]) { await wait(seconds * 1000); if (await send(url!)) return `after ${said.length} tries, shape ${shape}`; }
+  said.push('at /wp/'); await send(`https://fcm.googleapis.com/wp/${token}`);
+  throw new Error(`shape ${shape}: ${said.join('; ')}`);
+});
 /** Whoever has a computer as well: what is said, moved, marked and stopped there has to be right on the phone, with the app closed and nobody touching it. */
 if (!byHand) await check('A closed phone: what another device sets, moves, marks or stops is right on the locked screen at its minute', async () => {
   sh('cmd alarm set-timezone Asia/Kolkata'); must(sh('getprop persist.sys.timezone') === 'Asia/Kolkata', 'the two devices are not in one zone');

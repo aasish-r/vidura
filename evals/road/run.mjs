@@ -6,7 +6,7 @@
 //   tablets  evals/round: what would be on the card, which hours for whom, and that nothing is marked as taken that was not
 //   reading  the reading set of evals/assistant, English
 //   more     what no older set asks: into a fund, what somebody must not have, steps of a medicine, another language. `before`: what was said just before, in the words of told() in packages/engine/src/on-road.ts. --only s13,s14: these sentences alone
-//   tries    what was built and only tried with a stand-in, played through the app (tries.mjs); only when it is named. `rehearse` in place of `live` asks nobody, `recorded` plays the real answers of 31 December through the app as it is now, and 12 of the 93 do not hold (F9 and F10 in docs/next-tasks.md)
+//   tries    what was built and only tried with a stand-in, played through the app (tries.mjs); only when it is named. `rehearse` in place of `live` asks nobody, `recorded` plays the real answers of 31 December through the app as it is now
 //   limits   evals/guard, English: what Vidura declines, and what it must not decline
 // --hide: the people on record go under signs (P1), as the app sends them.
 // `recorded` spends nothing: it plays the saved answers, and is red when they no longer fit the instructions.

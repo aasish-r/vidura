@@ -62,8 +62,8 @@ const PARTS: Part[] = [
   { what: BANK, when: 'when a paper has told of payments, in the quiet or with the next one that is said', is: /^bank-told-/, most: 13_000, without: [PAPER] },
   { what: 'the reports of labs', when: 'when one is handed over or spoken of', is: /^(?:lab|lab-said|lab-units)-[\w-]{8}\.js$/, most: 51_500, files: 0, without: [PAPER] },
   { what: 'what was different in a week', when: 'when somebody goes back to a week that is over, or asks about one', is: /^different-/, most: 14_500 },
-  { what: 'the one road', when: 'when a sentence is said (#192)', is: /^one-road-/, most: 43_000 },   // 3 KB more since it keeps the longest day of work, compares a sum with the sentence and says where it stopped reading; the four rows that grew hold what every opening had fetched before the old reading left; an opening is 470 KB lighter for it (#192)
-  { what: 'what the one reader is given', when: 'with that', is: /^on-road-/, most: 4_000 },
+  { what: 'the one road', when: 'when a sentence is said (#192)', is: /^one-road-/, most: 43_300 },   // 3 KB more since it keeps the longest day of work, compares a sum with the sentence and says where it stopped reading; the four rows that grew hold what every opening had fetched before the old reading left; an opening is 470 KB lighter for it (#192)
+  { what: 'what the one reader is given', when: 'with that', is: /^on-road-/, most: 4_300 },   // a plan that is on the screen is told as one
   { what: 'a question on the one road', when: 'when one is asked there', is: /^road-answers-/, most: 4_000 },
   { what: 'the card of a medicine', when: 'when a sentence speaks of one', is: /^medicine-card-/, most: 26_500, without: [PAPER] },
   { what: "what stands on one's own days", when: 'when somebody asks about them', is: /^own-days-/, most: 9_000, without: [PAPER] },

@@ -412,17 +412,23 @@ export class Vault extends DurableObject<Env> {
 
   // --- Reminders for browsers, and files that were never finished -----------------------------------------------------------------------------------------
 
-  /** Tells a phone that something lies here for it. One that Google does not reach looks by itself, so nothing is kept to be sent again. */
-  private async nudge(dev: number, soon: boolean): Promise<void> {
-    const where = () => this.rows<{ push: string | null }>('SELECT push FROM device WHERE dev = ?', dev)[0]?.push, url = this.made && where(); if (!url) return; const now = Date.now(); let how: Sent = await wakePhone(this.env, url, soon, now);
-    for (const seconds of NOT_YET) { if (how !== 'gone' && how !== 'later') break; await new Promise((go) => { setTimeout(go, seconds * 1000); }); if (!this.made || where() !== url) return; how = await wakePhone(this.env, url, soon, Date.now()); }
-    log({ event: how, route: 'leave', code: 0, ms: Date.now() - now, version: 1 }); if (how === 'gone') this.sql.exec('UPDATE device SET push = NULL WHERE dev = ? AND push = ?', dev, url);
+  /** Phones that could not be told yet: when each is told again, and until when it is tried. */
+  private nudges(): Record<string, { soon: boolean; until: number; next: number }> { return this.ctx.storage.kv.get<Record<string, { soon: boolean; until: number; next: number }>>('nudge') ?? {}; }
+  /** Tells a phone that something lies here for it. A new place that its maker calls gone is asked again each minute for ten minutes, as with a browser: on 31 December one was not known for longer than half a minute, and the phone was never woken. `again`: this is such a time. */
+  private async nudge(dev: number, soon: boolean, again = false): Promise<void> {
+    const where = () => (this.made ? this.rows<{ push: string | null }>('SELECT push FROM device WHERE dev = ?', dev)[0]?.push : undefined), url = where(), now = Date.now(); let how: Sent = url ? await wakePhone(this.env, url, soon, now) : 'no';
+    for (const seconds of again ? [] : NOT_YET) { if (how !== 'gone' && how !== 'later') break; await new Promise((go) => { setTimeout(go, seconds * 1000); }); if (where() !== url) return; how = await wakePhone(this.env, url!, soon, Date.now()); }
+    if (!this.made) return; if (url) log({ event: how, route: 'leave', code: 0, ms: Date.now() - now, version: 1 });
+    const all = this.nudges(), had = all[dev], until = had?.until ?? now + NEW * 1000;
+    if ((how === 'gone' || how === 'later') && Date.now() < until) { all[dev] = { soon: soon || !!had?.soon, until, next: Date.now() + RETRY * 1000 }; this.ctx.storage.kv.put('nudge', all); await this.wake(); return; }
+    if (how === 'gone') this.sql.exec('UPDATE device SET push = NULL WHERE dev = ? AND push = ?', dev, url!);
+    if (had) { delete all[dev]; this.ctx.storage.kv.put('nudge', all); }
   }
   private silence(dev: number): void { this.sql.exec('DELETE FROM remind WHERE id >= ? AND id < ?', dev * REMIND, (dev + 1) * REMIND); }
   /** `again`: what could not be sent is tried then, and what has its hour before that still goes at its hour. `sweep`: the files wait until then. */
   private async wake(again = 0, sweep = 0): Promise<void> {
-    const ring = this.rows<{ at: number | null }>('SELECT min(at) AS at FROM remind WHERE at > ?', again ? Date.now() / 1000 : 0)[0].at, half = this.files.due(), set = await this.ctx.storage.getAlarm();
-    const all = [...(ring === null ? [] : [ring * 1000]), ...(again ? [again] : []), ...(half === null ? [] : [Math.max(half, sweep)])], next = all.length ? Math.min(...all) : null;
+    const ring = this.rows<{ at: number | null }>('SELECT min(at) AS at FROM remind WHERE at > ?', again ? Date.now() / 1000 : 0)[0].at, half = this.files.due(), told = Object.values(this.nudges()).map((n) => n.next), set = await this.ctx.storage.getAlarm();
+    const all = [...(ring === null ? [] : [ring * 1000]), ...(again ? [again] : []), ...(half === null ? [] : [Math.max(half, sweep)]), ...told], next = all.length ? Math.min(...all) : null;
     if (next === null) { if (set !== null) await this.ctx.storage.deleteAlarm(); } else if (set !== next) await this.ctx.storage.setAlarm(next);
   }
   override async alarm(): Promise<void> {
@@ -444,6 +450,7 @@ export class Vault extends DurableObject<Env> {
       if (how === 'gone') this.sql.exec('UPDATE device SET push = NULL WHERE dev = ? AND push = ?', dev, url!);
       this.sql.exec('DELETE FROM remind WHERE id = ? AND at = ?', r.id, r.at);      // unless it was replaced while we were sending
     }));
+    await Promise.all(Object.entries(this.nudges()).filter(([, n]) => n.next <= now).map(([dev, n]) => this.nudge(Number(dev), n.soon, true)));
     const sweep = await this.files.sweep(now) ? 0 : now + 3_600_000;
     if (this.made) await this.wake(again, sweep);
   }

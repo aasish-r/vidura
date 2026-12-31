@@ -21,7 +21,7 @@ test('and each part of a line to the people who make Vidura', () => {
   const TOLD: Record<keyof Words, RegExp> = { words: /You see the words first/, kind: /whether it is a wish/, on: /the Android app, an iPhone or a browser/ };
   for (const [what, words] of Object.entries(TOLD)) assert.match(line, words, what);
 });
-test('and what our server and a browser’s maker learn of a ring: the hour to five minutes, or its minute once the switch is on. The page, the question and the answer say the same', () => {
+test('and what our server and a browser’s maker learn of a ring: the hour to its minute, or to five minutes when that is turned off. The page, the question and the answer say the same', () => {
   for (const words of [/only that browser opens them/, /It sees when something rings, and not what/, /can hint at a habit/]) assert.match(page.replace(/\s+/g, ' '), words);
   for (const words of [page.replace(/\s+/g, ' ').split('if you let a browser ring:')[1].slice(0, 120), COPY.cannotRing.ask, String(LINES.askNotifyPage.en)]) { assert.match(words, /the hours that are waiting/); assert.equal(words.includes('to five minutes'), !TO_THE_MINUTE, words); }
 });

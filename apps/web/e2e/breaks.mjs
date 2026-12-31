@@ -64,7 +64,8 @@ const BREAKS = [
   ['a file that could hold a program is shown on our own page', 'src/save.ts', "'image/webp', 'image/gif']", "'image/webp', 'image/gif', 'image/svg+xml']", 'could hold a program'],
   ['nobody sees where a file lies', 'src/parts/file.tsx', '{(busy.value || of.where) &&', '{busy.value &&', 'says that it is on this device only'],
   ['a ring that cannot be read shows nothing, and the browser takes its leave back', 'src/sw.ts', "n.title || 'Vidura'", 'n.title!', 'a ring is shown as it was written'],
-  ['the second ring of a tablet takes the place of the first without a sound', 'src/sw.ts', 'tag: n.tag, renotify: true', 'tag: n.tag', 'the second ring of a tablet is heard'],
+  ['the second ring of a tablet takes the place of the first without a sound', 'src/sw.ts', 'tag: n.tag, renotify: !stands', 'tag: n.tag', 'the second ring of a tablet is heard'],
+  ['what the open page has rung is heard a second time', 'src/sw.ts', 'renotify: !stands', 'renotify: true', 'the second ring of a tablet is heard'],
   ['a tablet that rings an hour late says nothing of it', 'src/sw.ts', 'Date.now() > after && words', 'Date.now() > Infinity && words', 'the second ring of a tablet is heard'],
   ['a tap on a ring opens any address that stands in it', 'src/sw.ts', '&& to.startsWith(home.href) ? to', '? to', 'a ring is shown as it was written'],
   ['a button that cannot be followed here says nothing in the answer', 'src/screens/say/turn.tsx', '{buttons}{refused.line}</div>', '{buttons}</div>', 'only a newer Vidura knows'],
@@ -293,7 +294,7 @@ const BREAKS = [
   ['every browser is offered an icon', 'src/phone.ts', 'n.standalone === false && (', '!n.standalone || (', 'no other browser is offered'],
   ['every sentence counts as spoken', 'src/say/draft.ts', 'if (heard) spoke();', 'spoke();', 'typed ones do not count'],
   ['an offer is not remembered', 'src/parts/offer.tsx', "void note({ do: 'offered', key: o.key, how, ...(turn ? { turn } : {}) }); };", 'void how; };', 'on an iPhone in Safari'],
-  ['the answer to an offer is read aloud twice', 'src/parts/offer.tsx', '<p>{answered.value}</p>', '<p role="status">{answered.value}</p>', 'on an iPhone in Safari'],
+  ['the answer to an offer is read aloud twice', 'src/parts/offer.tsx', '<p>{answered.value === COPY', '<p role="status">{answered.value === COPY', 'on an iPhone in Safari'],
   ['a window that keeps nothing says that its records are locked', 'src/screens/first/first.tsx', 'status.value?.forgets ? COPY.forgets : COPY.story.locked', 'COPY.story.locked', 'in a window that keeps nothing the first page'],
   ['for adults stands under every answer', 'src/screens/you/makers.tsx', 'mine && at.value === turn ?', 'mine && at.value ?', 'without an invite: for adults'],
   ['for adults stands beside a hard moment', 'src/screens/say/turn.tsx', "{!care && !t.apart && !asksLeave && t.state", '{t.state', 'without an invite: for adults'],
@@ -358,7 +359,7 @@ const BREAKS = [
   ['nobody can say that a device is theirs', 'src/screens/keys/devices.tsx', '{v?.guest && !line.value && <Card>', '{v?.guest && !v && <Card>', 'its number there is enough', 'world'],
   ['a stopped copy is not said in the bell', 'src/screens/bell/bell.tsx', '{v?.notice && <Told', '{v?.notice && !v.notice && <Told', 'put back to an earlier day', 'world'],
   // ---- Promises that no test held (proposal 024)
-  ["a yes and a no to ringing say each other's line", "src/parts/offer.tsx", "end(got === 'yes' ? shell ? COPY.willRing : COPY.rangOnce : COPY.noRing", "end(got !== 'yes' ? shell ? COPY.willRing : COPY.rangOnce : COPY.noRing", "leave to ring is asked"],
+  ["a yes and a no to ringing say each other's line", "src/parts/offer.tsx", "end(got === 'yes' ? shell ? COPY.willRing : COPY.rings.sent : COPY.noRing", "end(got !== 'yes' ? shell ? COPY.willRing : COPY.rings.sent : COPY.noRing", "leave to ring is asked"],
   ["nothing says that it is being read", "src/screens/say/turn.tsx", "slow.value = true; }, 1000)", "slow.value = true; }, 100000)", "in the first second"],
   ["\"Reading that.\" flashes up at every sentence", "src/screens/say/turn.tsx", "slow.value = true; }, 1000)", "slow.value = true; }, 10)", "in the first second"],
   // ---- Which tablet, and at 7 to 1 (#77)

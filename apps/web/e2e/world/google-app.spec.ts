@@ -1,5 +1,6 @@
 // One person with one Google account (#171): she begins in a browser, and the phone's own app opens the same records, with one button and nothing typed. The server is ours in every line. Google and the phone are invented,
 // and both reach the same hidden folder, which only the real Google can promise (decision 208).
+import { mayGo } from './may-go.ts';
 import type { BrowserContext, Page } from '@playwright/test';
 import { AT_WAY } from '../../../front/policy.ts';
 import { expect, test } from '../errors.ts';
@@ -9,7 +10,7 @@ const BASE = Number(process.env.WORLD ?? 4170), WEB = `http://localhost:${BASE +
 const world = async <T>(name: string, more = ''): Promise<T> => (await fetch(`http://localhost:${BASE + 10}/${name}/${encodeURIComponent(more)}`)).json() as Promise<T>;
 const go = (page: Page) => page.getByRole('button', { name: 'Continue with Google', exact: true }), bar = (page: Page) => page.getByRole('textbox', { name: 'Tell Vidura, or ask' });
 /** Only the AI reads what is said (#192), so whoever is asked for a yes gives it. */
-const say = async (page: Page, words: string) => { await bar(page).fill(words); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice, .gutter-card .voice').first()).toBeVisible(SLOW); const yes = page.locator('.may-go').getByRole('button', { name: 'Yes, you may' }); await page.waitForTimeout(300); if (await yes.isVisible()) { await yes.click(); await expect(yes).toBeHidden(SLOW); } };
+const say = async (page: Page, words: string) => { await bar(page).fill(words); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice, .gutter-card .voice').first()).toBeVisible(SLOW); await mayGo(page, SLOW); };
 const meta = (html: string, at: string) => html.replace('<meta name="google-way" content="" />', `<meta name="google-way" content="${CLIENT}" data-at="${at}" />`);
 type Files = Map<string, string>;
 

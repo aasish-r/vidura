@@ -1,4 +1,4 @@
-// Nobody gets in without signing in (decision 236), with our own servers and an invented Google. A device that held records already went straight in, and nothing written there ever reached another device (the owner, 31 December 2026).
+// Nobody gets in without signing in (decision 237), with our own servers and an invented Google. A device that held records already went straight in, and nothing written there ever reached another device (the owner, 31 December 2026).
 import type { BrowserContext } from '@playwright/test';
 import { expect, type Page, test } from '../errors.ts';
 import { account, at, button, first, goes, google, hasTask, inside, ONE, say, SLOW, seen, THREE, TWO, window_, world } from './google-played.ts';

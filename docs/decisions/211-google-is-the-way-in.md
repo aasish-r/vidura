@@ -19,7 +19,7 @@ Held by: `apps/web/e2e/world/google-way.spec.ts` "an invite and two taps on the 
 - **In a browser nothing asks before something sealed is shown.** The key lies in that browser's drawer, so whoever sits at an open one sees everything. The owner wants one simple way in and knows this; the page about privacy says it.
 - **Two vaults, one account:** the newest key is tried first. One that opens nothing any more is passed over and left where it is.
 - **To Google and back:** none of Google's scripts is in our page. The leave for the folder comes behind the `#` of `/g`, the one address whose policy lets the page speak to Drive, and the app is loaded afresh afterwards. Google is asked for no name and no address.
-- **Since 31 December 2026 nobody gets in without it,** also where records lie on the device already ([236](236-nobody-in-without-signing-in.md)).
+- **Since 31 December 2026 nobody gets in without it,** also where records lie on the device already ([237](237-nobody-in-without-signing-in.md)).
 
 **Since 31 December 2026 whoever has no records begins them with the button, without an invite** ([238](238-the-door-is-open.md)). Another account than last time therefore begins empty records, and the page after it says so.
 

@@ -1,5 +1,6 @@
 // Google is the one way in (issue 171), played whole: our own servers, and an invented Google. Its two addresses are played here: the page where somebody picks an account, and the hidden folder.
 // The policy of our own page is the real one, so what it refuses never gets this far.
+import { mayGo, mayGoAlready } from './may-go.ts';
 import type { BrowserContext } from '@playwright/test';
 import { expect, type Page, test } from '../errors.ts';
 import { account, APP, at, button, first, goes, google, hasTask, inside, LEAVE, ONE, say, says, seal, seen, SLOW, THREE, TWO, window_, world } from './google-played.ts';
@@ -101,7 +102,7 @@ test('a second device whose records come a moment later says so when they are he
   let held = true; await context.route(`http://localhost:${TWO}/v1/pull*`, (r) => (held ? r.abort() : r.continue())); await page.goto(at(TWO)); await expect(button(page, 'Continue with Google')).toBeVisible(SLOW); await google(page); await expect(says(page, 'You are in. Your records are still on their way, and need a connection.')).toBeVisible(SLOW);
   held = false; await expect(says(page, 'You are in. Your records are here.')).toBeVisible(SLOW); await expect(page.getByText('on their way')).toHaveCount(0); await hasTask(page, 'Water the plants'); said.length = 0; await goes(page, '#/'); await expect(page.getByRole('heading', { name: /\d+ \w+$/ }).first()).toBeVisible(); await page.waitForTimeout(1500); expect(said.filter((x) => x.includes('on their way'))).toEqual([]); await context.close();
 });
-const sayYes = async (page: Page) => { await goes(page, '#/leaves'); await button(page, 'Yes, my words may go').click(); await expect(button(page, 'Stop sending my words')).toBeVisible(); }, ASKS = 'Can I say yes to forty costumes?', CLOSED = 'I do not help with choices yet';
+const sayYes = async (page: Page) => { await goes(page, '#/leaves'); await button(page, 'Yes, my words may go').click(); await expect(button(page, 'Stop sending my words')).toBeVisible(); mayGoAlready(page); }, ASKS = 'Can I say yes to forty costumes?', CLOSED = 'I do not help with choices yet';
 test('a link that opens help with choices does so for somebody who is signed in already, at once and without Google', async ({ browser }) => {
   await world('limits', JSON.stringify({ OPEN_FOR_ALL: '' }));       // as it was before they were open for everybody
   const context = await browser.newContext(window_), f = await account(context), page = await first(context); await sayYes(page); await say(page, ASKS); await expect(page.getByText(CLOSED).first()).toBeVisible(SLOW); const asked = f.asked.length;
@@ -125,7 +126,7 @@ test('help with choices is open for whoever is in, with an ordinary invite', asy
 });
 test('a link that opens help with choices keeps its word for whoever comes in with Google on a new device by it', async ({ browser }) => {
   await world('limits', JSON.stringify({ OPEN_FOR_ALL: '' }));
-  const context = await browser.newContext(window_), f = await account(context); await first(context).then((x) => say(x, 'Remind me to water the plants')); const next = await context.newPage(); await next.goto(at(TWO, `i#${await world<string>('invite', 'choices')}`)); await google(next); await expect(says(next, 'You can ask me about choices now')).toBeVisible(SLOW); expect(f.files.size, 'the records from before, and no second ones').toBe(1); await say(next, ASKS); await next.waitForTimeout(4000); await expect(next.getByText(CLOSED)).toHaveCount(0); await context.close();
+  const context = await browser.newContext(window_), f = await account(context); await first(context).then((x) => say(x, 'Remind me to water the plants')); const next = await context.newPage(); await next.goto(at(TWO, `i#${await world<string>('invite', 'choices')}`)); await google(next); await expect(says(next, 'You can ask me about choices now')).toBeVisible(SLOW); expect(f.files.size, 'the records from before, and no second ones').toBe(1); mayGoAlready(next); await say(next, ASKS); await next.waitForTimeout(4000); await expect(next.getByText(CLOSED)).toHaveCount(0); await context.close();
 });
 test('when enough devices came in for one day, the next is told so once and has no button that can only fail; another account still works, and tomorrow so does this one', async ({ browser }) => {
   test.setTimeout(240_000); const context = await browser.newContext(window_), f = await account(context); await first(context); let full: Page | undefined, own: BrowserContext | undefined;

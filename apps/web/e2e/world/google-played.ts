@@ -1,6 +1,7 @@
 // An invented Google for the tests of the way in, and what somebody does there: its page where an account is picked, and the hidden folder. Our own servers and pages are the real ones.
 import type { BrowserContext } from '@playwright/test';
 import { expect, type Page } from '../errors.ts';
+import { mayGo } from './may-go.ts';
 
 export const BASE = Number(process.env.WORLD ?? 4170), ONE = BASE + 11, TWO = BASE + 12, THREE = BASE + 13, SLOW = { timeout: Number(process.env.SLOW ?? 60_000) }, APP = '1234-tests.apps.googleusercontent.com', LEAVE = 'https://www.googleapis.com/auth/drive.appdata';
 export const world = async <T>(name: string, more = ''): Promise<T> => { const r = await fetch(`http://localhost:${BASE + 10}/${name}/${encodeURIComponent(more)}`); if (!r.ok) throw new Error(await r.text()); return (await r.json()) as T; };
@@ -27,7 +28,7 @@ export async function account(context: BrowserContext): Promise<Folder> {
 export const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name }), says = (page: Page, words: string | RegExp) => page.locator('main').getByText(words).first();
 export const goes = (page: Page, hash: string) => page.evaluate((h) => { location.hash = h; }, hash);
 /** Only the AI reads what is said (#192), so whoever is asked for a yes gives it. */
-export const say = async (page: Page, words: string) => { await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(words); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice, .gutter-card .voice').first()).toBeVisible(SLOW); const yes = page.locator('.may-go').getByRole('button', { name: 'Yes, you may' }); await page.waitForTimeout(300); if (await yes.isVisible()) { await yes.click(); await expect(yes).toBeHidden(SLOW); } };
+export const say = async (page: Page, words: string) => { await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(words); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice, .gutter-card .voice').first()).toBeVisible(SLOW); await mayGo(page, SLOW); };
 export const hasTask = async (page: Page, name: string) => { await goes(page, '#/tasks'); await expect(page.getByText(name, { exact: true }).first()).toBeVisible(SLOW); };
 export const google = async (page: Page) => { await button(page, 'Continue with Google').click(); await button(page, 'Meera').click(); };
 /** And in: the app has been loaded afresh. A step taken before that would be lost with the page it was taken on. */

@@ -37,7 +37,7 @@ function strips(c: Ctx, from: Day, until: Day): Strip[] {
 }
 const runs = (x: Strip): { from: number; to: number; n: number }[] => { const out: { from: number; to: number; n: number }[] = []; for (let i = 0; i < x.over; i++) { const l = out.at(-1); if (l && l.n === x.is[i]) l.to = i + 1; else out.push({ from: i, to: i + 1, n: x.is[i] }); } return out; };
 
-/** Each kind of a day in words. `bare`: the time asleep has no figure, as on Time (docs/decisions/235). */
+/** Each kind of a day in words. `bare`: the time asleep has no figure, as on Time (docs/decisions/236). */
 const drawn = (c: Ctx, all: Strip[], bare = false): DayStrip[] => all.map((x) => ({ day: x.day, name: weekday(x.day).slice(0, 3), parts: runs(x).filter((r) => r.n).map((r) => ({ from: r.from / x.is.length, to: r.to / x.is.length, is: ORDER[r.n - 1] })), said: `${weekday(x.day)}: ${[...ORDER].flatMap((k, i) => { const n = x.is.reduce((s, y) => s + (y === i + 1 ? 1 : 0), 0) + (k === 'told' ? x.loose : k === 'sleep' ? x.slept : 0); return !n ? [] : bare && k === 'sleep' ? [T.week.asleep.toLowerCase()] : [`${T.week.kinds[k].toLowerCase()} ${c.f.minutes(n)}`]; }).join(', ') || T.week.nothing}.` }));
 /** The days of a week that is over, as the page of the week draws them (different.ts). */
 export const daysFrom = (c: Ctx, mon: Day): DayStrip[] => drawn(c, strips(c, mon, addDays(mon, 6)));
@@ -49,7 +49,7 @@ export function weekDays(c: Ctx): WeekDays {
   const kinds = (['sleep', 'exercise', 'takes', 'useful', 'told', 'usual'] as const).filter((k) => sum.get(k)), known = kinds.reduce((n, k) => n + sum.get(k)!, 0), hours = wholeHours([...kinds.map((k) => sum.get(k)!), total - known]), text = (h: number, m: number) => (h || !m ? `${h}h` : c.f.minutes(m));
   const seen = hours.slice(0, -1).reduce((n, h, i) => n + (kinds[i] === 'sleep' || kinds[i] === 'usual' ? 0 : h), 0), usual = kinds.includes('usual') ? hours[kinds.indexOf('usual')] : 0;
   return {
-    // The hours asleep have a place in each day and no figure anywhere here: they are counted on Body (docs/decisions/235).
+    // The hours asleep have a place in each day and no figure anywhere here: they are counted on Body (docs/decisions/236).
     line: !known ? T.week.none : T.week.line(seen, usual, total > known, kinds.includes('sleep')),
     days: drawn(c, all, true).map((d) => ({ ...d, parts: d.parts.map((x) => ({ ...x, is: hour(x.is) })) })),
     kinds: [...kinds.map((k, i) => (k === 'sleep' ? { is: hour(k), label: T.week.asleep } : { is: hour(k), label: T.week.kinds[k], text: text(hours[i], sum.get(k)!) })), ...(total > known ? [{ is: 'unknown' as const, label: T.week.unknown, text: text(hours.at(-1)!, total - known) }] : [])],

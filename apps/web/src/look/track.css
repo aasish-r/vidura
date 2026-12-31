@@ -260,7 +260,7 @@
 .when-card li:not(.when-free) .bar b { background: var(--attention-fill); }
 .when-card .when-free .bar b { background: var(--share-3); }
 
-/* Where they were asleep the block says so, and has no figure (docs/decisions/235). */
+/* Where they were asleep the block says so, and has no figure (docs/decisions/236). */
 .seven-strip b, .today-strip b { display: grid; place-items: center; overflow: hidden; font: var(--type-meta); line-height: 1; }
 [data-text='large'] .seven-strip b span { display: none; }
 .today-bar { margin-top: 10px; }

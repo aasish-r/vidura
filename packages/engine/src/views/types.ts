@@ -41,7 +41,7 @@ export interface Ctx { s: Store; w: World; /** The money this person counts in. 
   telling?: Telling; /** Where the bytes of a file lie. Absent: there is no server to have them, as in the example. */ fileAt?(t: Thing): FileState | undefined;
   /** One answer a week about how Vidura is used. Absent: there is no way out from here. elsewhere: another device of theirs answers. */
   counts?: { state: 'ask' | 'yes' | 'elsewhere' | 'no'; next?: { m: Message; truth?: boolean; day: string }; went: { m: Message; truth?: boolean; day: string }[] };
-  /** The apps of the day that is still going on, as this phone last said. It is in the memory of this device alone: half a day is no record, and it is sent nowhere (docs/decisions/235). */
+  /** The apps of the day that is still going on, as this phone last said. It is in the memory of this device alone: half a day is no record, and it is sent nowhere (docs/decisions/236). */
   soFar?: { day: string; apps: import('../apps-read.ts').AppDay[] };
   /** What the pages show of the coach and of an earned trust. There once its file is, and only for somebody who has it open. */
   coach?: Coach;

@@ -240,7 +240,7 @@ export function createEngine(given: Options): Host {
   const watches = new Set<Watch>();
   /** Facts from the phone that are filed already, the newest last. The phone may hand one over again after a crash, and a second "Taken" would mark a tablet that was unmarked since. */
   let taken = (o.sql && kept<string[]>(o.sql, 'taken')) ?? [];
-  /** The apps of a day that is not over (docs/decisions/235). Held here and written nowhere: the phone says it anew whenever the app is opened. */
+  /** The apps of a day that is not over (docs/decisions/236). Held here and written nowhere: the phone says it anew whenever the app is opened. */
   let soFar: Ctx['soFar'];
 
   const stored = (id: Id, bytes: Uint8Array): Statement[] => { if (!o.sql) files.set(id, bytes); depot.changed(); return [{ sql: 'INSERT INTO file VALUES (?, ?) ON CONFLICT(id) DO NOTHING', args: [id, bytes] }]; };

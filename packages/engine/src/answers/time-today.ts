@@ -1,4 +1,4 @@
-// Today on the page of Time, counted until now (docs/decisions/235): what was seen or told, by the minute, and the rest as not known. After now there is nothing, and it is set beside no other day.
+// Today on the page of Time, counted until now (docs/decisions/236): what was seen or told, by the minute, and the rest as not known. After now there is nothing, and it is set beside no other day.
 import { addDays, focusOf, goesBy, type Happening, instant, openFocus, span, type Thing, wall } from '@vidura/core';
 import { appTime, isApp, READING, SITES_READ, wordOf } from '../apps.ts';
 import { dayOfApps } from '../apps-read.ts';

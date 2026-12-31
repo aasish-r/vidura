@@ -1,4 +1,4 @@
-# 235: Time begins with today, and sleep is counted on Body alone
+# 236: Time begins with today, and sleep is counted on Body alone
 
 **31 December 2026. The owner decided it:** "Sleep is shown in both time and body pages. Can we only show sleep at one place", and to the proposal that came of it: "Yes build time in the way you suggested".
 

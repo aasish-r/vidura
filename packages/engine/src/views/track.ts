@@ -22,7 +22,7 @@ export interface Card { id: string; name: Text; value: Text; note?: Text; drawin
 
 /** What an hour of the week was. `takes`, `useful`, `sleep` and `exercise` were seen. `usual`: only their usual hours of work, and never counted as known. */
 export type WeekKind = 'takes' | 'useful' | 'sleep' | 'exercise' | 'told' | 'usual';
-/** On Time the hours of sleep have a place and no figure, so they are not read as unknown (docs/decisions/235). */
+/** On Time the hours of sleep have a place and no figure, so they are not read as unknown (docs/decisions/236). */
 export type HourKind = Exclude<WeekKind, 'sleep'> | 'asleep';
 /** Seven days as strips, each from 0 to 1 of its own hours. What is in no part of it nobody knows. */
 export interface DayStrip<K = WeekKind> { day: string; name: Text; parts: { from: number; to: number; is: K }[]; said: Text }

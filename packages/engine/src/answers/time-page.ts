@@ -1,4 +1,4 @@
-// The page of Time (#185, docs/decisions/235): today until now, then six whole weeks of deep work and of the apps that take one's time. One tap below it stands the week by its hours, with its gaps. No verdict, no comparison and no word about being productive.
+// The page of Time (#185, docs/decisions/236): today until now, then six whole weeks of deep work and of the apps that take one's time. One tap below it stands the week by its hours, with its gaps. No verdict, no comparison and no word about being productive.
 import { addDays, goesBy } from '@vidura/core';
 import type { TimePage, TimeViews, TimeWeek } from '../views/track.ts';
 import type { Ctx, Impl } from '../views/types.ts';

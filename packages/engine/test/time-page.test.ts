@@ -1,4 +1,4 @@
-// The page of Time (docs/decisions/235): today until now, then six whole weeks of deep work and of the apps that took one's time. Sleep has a place there and no figure, a gap is a gap, and half a day of the phone's is written nowhere.
+// The page of Time (docs/decisions/236): today until now, then six whole weeks of deep work and of the apps that took one's time. Sleep has a place there and no figure, a gap is a gap, and half a day of the phone's is written nowhere.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays, type Rec } from '@vidura/core';

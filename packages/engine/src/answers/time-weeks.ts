@@ -1,4 +1,4 @@
-// The last six weeks on the page of Time (docs/decisions/235): deep work, and the apps that took somebody's time. Whole weeks only, as hours and minutes a day over the days that were seen. A week that nobody saw is empty and no zero.
+// The last six weeks on the page of Time (docs/decisions/236): deep work, and the apps that took somebody's time. Whole weeks only, as hours and minutes a day over the days that were seen. A week that nobody saw is empty and no zero.
 // Nothing is compared: no arrow, no per cent, and no word about better or worse.
 import { addDays, type Day, deepOf, dow, focusOf, history } from '@vidura/core';
 import { appTime } from '../apps.ts';

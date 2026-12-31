@@ -1,4 +1,4 @@
-// What the page of Time says (docs/decisions/235). It is fetched with that page. No figure of sleep stands here: it is counted on Body.
+// What the page of Time says (docs/decisions/236). It is fetched with that page. No figure of sleep stands here: it is counted on Body.
 import { inWords, upper } from './format.ts';
 
 export const P = {

@@ -1,4 +1,4 @@
-// The page of Time (#185, docs/decisions/235): today until now, six whole weeks, and two ways further down: the week by its hours, and which apps count. Every figure and sentence is the engine's.
+// The page of Time (#185, docs/decisions/236): today until now, six whole weeks, and two ways further down: the week by its hours, and which apps count. Every figure and sentence is the engine's.
 // All of it is fetched when somebody opens Time (begin.tsx).
 import { useSignal } from '@preact/signals';
 import type { Out } from '@vidura/engine';

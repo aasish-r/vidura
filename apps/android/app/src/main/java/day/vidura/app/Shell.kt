@@ -41,6 +41,10 @@ class ShellPlugin : Plugin() {
         json("opened" to Opening.take(), "facts" to Inbox.count(context), "database" to database)
     }
 
+    /** The number of this app, as Android knows it. The page holds it against that of the newest one (docs/decisions/239). */
+    @PluginMethod
+    fun number(call: PluginCall) = call.resolve(json("number" to BuildConfig.VERSION_CODE))
+
     /** A secret goes on the clipboard marked as one, so that Android shows no preview of it, and is taken off again. */
     @PluginMethod
     fun copy(call: PluginCall) = call.answer { Guard.copy(activity, call.getString("secret")!!); null }

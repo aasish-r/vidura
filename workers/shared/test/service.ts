@@ -50,7 +50,7 @@ async function pages(root: string, dist?: string): Promise<(r: { url: string }) 
     const at = new URL(url).pathname;
     if (at === '/' || front.PLACES.includes(at)) return new Response(page, { headers: { ...HEADERS, 'content-type': 'text/html' } });
     if (dist && at.startsWith('/assets/') && existsSync(path.join(dist, at))) return new Response(readFileSync(path.join(dist, at)), { headers: { ...HEADERS, 'content-type': 'text/javascript' } });
-    return at.startsWith('/.well-known/') && text[at.slice(1)] ? new Response(text[at.slice(1)], { headers: { ...HEADERS, 'content-type': 'application/json' } }) : new Response('nothing here', { status: 404, headers: HEADERS });
+    return (at.startsWith('/.well-known/') || at === '/phone-app.json') && text[at.slice(1)] ? new Response(text[at.slice(1)], { headers: { ...HEADERS, 'content-type': 'application/json' } }) : new Response('nothing here', { status: 404, headers: HEADERS });
   };
 }
 export interface Service { url: string; stop(): Promise<void> }

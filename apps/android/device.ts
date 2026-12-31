@@ -15,7 +15,8 @@ import { type Held, type OurServer, ourServer } from './our-server.ts';
 
 const [mode, given] = process.argv.slice(2), byHand = mode === 'phone';
 if (mode !== 'phone' && mode !== 'emulator') { process.stderr.write('node device.ts phone | emulator <folder>\n'); process.exit(2); }
-const APP = 'day.vidura.app.debug', SCREEN = `${APP}/day.vidura.app.MainActivity`, PIN = '1470';
+/** PACKAGE=day.vidura.app: the finished app, which only an Android for developers lets anybody look into (way.sh). */
+const APP = process.env.PACKAGE ?? 'day.vidura.app.debug', SCREEN = `${APP}/day.vidura.app.MainActivity`, PIN = '1470';
 const folder = given ?? mkdtempSync(join(tmpdir(), 'vidura-device-')); mkdirSync(folder, { recursive: true });
 if (!given) process.stdout.write(`Pictures and notes go to ${folder}\n`);
 
@@ -818,6 +819,26 @@ await check('Forget everything leaves nothing behind', async () => {
   must(toRing(sh('dumpsys alarm'), APP) === 0, 'an alarm is left'); await start(); await drawn(); await example();
   must((await kotlin<{ database: string }>('Shell', 'start')).database !== before, 'the old key is still there'); must(!(await kotlin<{ seed?: string }>('Keys', 'load', { which: 'vault' })).seed, 'the seed is still there'); return undefined;
 });
+
+/** OVER=<a newer app as a file, signed with the same key>: it is put over this one as on somebody's phone, and nobody opens it until the tablet has rung (way.sh, decision 239). */
+const { OVER } = process.env;
+if (!byHand && OVER) {
+  await check('A newer app over this one keeps the records, the key and what is to ring', async () => {
+    const code = () => Number(sh(`dumpsys package ${APP}`).match(/versionCode=(\d+)/)?.[1]), key = async () => (await kotlin<{ database: string }>('Shell', 'start')).database, number = async () => (await kotlin<{ number: number }>('Shell', 'number')).number;
+    const holds = async (when: string) => { for (const [view, word] of [['tasks', /Paint the fence/], ['entries', /Petrol/i], ['health', /Metformin/]] as const) { const has = await records(view); must(word.test(has), `${when} the update ${view} does not have ${word}: ${has.slice(0, 300)}`); }
+      const rings = JSON.stringify(await told({ k: 'agenda' })); must(rings.includes('dose@'), `${when} the update no tablet is to ring: ${rings.slice(0, 300)}`); };
+    await withAi(); await ownDay(); await say('Paint the fence', { do: 'task', what: 'Paint the fence' }); await say('Paid 500 for petrol', { do: 'spend', what: 'Petrol', sum: '500' });
+    // That medicines are open for somebody comes from the server, a moment after they are in. A tablet said before that is only written down.
+    let seen = ''; await until('a tablet is taken in', 60, async () => { const act = await tablet('Metformin', 5), change = await say(`Metformin every day at ${(act.times as string[])[0]}`, act); if (JSON.stringify(await told({ k: 'agenda' })).includes('dose@')) return true; seen = await records('day'); await told({ k: 'run', c: { do: 'undo', change } }); await wait(4000); return false; }).catch((e: Error) => { throw new Error(`${e.message}: ${seen.replaceAll('\n', ' ').slice(0, 1200)}`); });
+    await holds('before'); const was = code(), lock = await key(), dose = (await told<{ entries: Planned[] }>({ k: 'agenda' })).entries.find((x) => x.about?.startsWith('dose@') && x.at > now()); must(dose, 'the tablet is not to ring'); must(await number() === was, 'the app does not know its own number');
+    await until('the alarm is set', 20, () => toRing(sh('dumpsys alarm'), APP) > 0); await wait(5000); await picture('30-before'); await end();
+    adb('install', '-r', '--user', '0', OVER); const is = code(); must(is > was, `the number went from ${was} to ${is}`); must(now() < dose.at - 3000, 'its minute was there before the update');
+    await until('the tablet rings, and nobody has opened the app since the update', 420, () => ringing().some((x) => x.key === dose.about)); const late = (now() - dose.at) / 1000; must(late < 60, `it rang ${late.toFixed(1)} s late`); await picture('30-rings');
+    await ownDay(); must(await number() === is, 'the page does not know its new number'); must(await key() === lock, 'the key of the records is another one'); await holds('after'); await picture('30-after');
+    await say('Post the letter', { do: 'task', what: 'Post the letter' }); must((await records('tasks')).includes('Post the letter'), 'nothing new can be said'); return `from ${was} to ${is}; the tablet rang ${late.toFixed(1)} s after its minute`;
+  });
+  await noAi();
+}
 
 input?.close(); socket?.close(); trySh(`pm clear --user 0 ${APP}`);
 // Words that stand in no name once ended in "all passed", and nothing had been tried (27 December).

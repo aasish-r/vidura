@@ -13,6 +13,7 @@ on:
       again: { description: 'Only this Kotlin test on the emulator, forty times, and the seconds of rest after each install. Or: cuts 20', type: string, default: '' }
       new_key: { description: 'A new test key, when the old one is lost. Google has to be told its fingerprint afterwards', type: boolean, default: false }
       release: { description: 'On main, after all tests: also the app that people install. It waits for the approval of the environment signing', type: boolean, default: false }
+      way: { description: 'The whole way of the app to people, with a key that is made in the run and thrown away. With release it is walked by itself', type: boolean, default: false }
 permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
 concurrency: { group: 'phone-${{ github.ref }}${{ inputs.again }}', cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
@@ -39,6 +40,14 @@ jobs:
         working-directory: apps/android
         env: { BUILD_NUMBER: '${{ github.run_number }}' }
         run: ../../tools/again.sh ./gradlew testDebugUnitTest lintRelease assembleDebug assembleRelease assembleDebugAndroidTest --console=plain
+      # An update has to be tried with two versions, and the number stands inside the app. Of its own, so that nothing after this takes it for the app of this run.
+      - name: The version after this one, for the way of the app to people
+        if: inputs.way || inputs.release
+        working-directory: apps/android
+        run: cp app/build/outputs/apk/release/app-release.apk this.apk && BUILD_NUMBER=$((GITHUB_RUN_NUMBER + 1)) ../../tools/again.sh ./gradlew assembleRelease --console=plain && mkdir -p next && mv app/build/outputs/apk/release/app-release.apk next/next.apk && mv this.apk app/build/outputs/apk/release/app-release.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.way || inputs.release
+        with: { name: next, path: apps/android/next/next.apk, retention-days: 3 }
       - name: What came out
         if: always()
         working-directory: apps/android/app/build
@@ -73,7 +82,7 @@ jobs:
           [ ! -f ~/test.keystore ] || { echo "::error::The old test key is still there, so no new one is made."; exit 1; }
           keytool -genkeypair -keystore ~/test.keystore -storetype PKCS12 -storepass not-a-secret -alias test -keyalg EC -groupname secp256r1 -validity 10000 -dname "CN=Vidura test build"
           echo "::warning::A new test key was made. Put its fingerprint into apps/android/signed-by.txt and into both Android clients at Google. An app from an earlier build has to be removed before this one installs."
-          keytool -list -v -keystore ~/test.keystore -storepass not-a-secret | grep 'SHA1:' | tee -a "$GITHUB_STEP_SUMMARY"
+          keytool -list -v -keystore ~/test.keystore -storepass not-a-secret | grep -E 'SHA(1|256):' | tee -a "$GITHUB_STEP_SUMMARY"
       - name: The test key is the one that Google knows
         if: ${{ !inputs.new_key }}
         run: apps/android/signed-by.sh ~/test.keystore
@@ -82,11 +91,43 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: apks, path: out/*.apk, retention-days: 30 }
 
+  # The whole way of the app to people but for the owner's key and the publishing: signed, held against the certificate, put into the site, installed, updated. The key is made here, lies on this machine only, and ends with it.
+  way:
+    needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' && (inputs.way || inputs.release) || inputs.app && inputs.way }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: unsigned, path: way, run-id: '${{ inputs.app || github.run_id }}', github-token: '${{ github.token }}' }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: next, path: way, run-id: '${{ inputs.app || github.run_id }}', github-token: '${{ github.token }}' }
+      - name: Signed, looked at, and put into the site
+        run: npm run build -w @vidura/web && apps/android/way.sh way
+      - name: Allow KVM, and find the phone's tools
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator" >> "$GITHUB_PATH"; echo ANDROID_SERIAL=emulator-5554 >> "$GITHUB_ENV"
+      # An Android as its developers have it: only there can the finished app be looked into, which has no door of its own.
+      - name: The phone starts (nothing of ours has run yet)
+        run: apps/android/phone.sh 'system-images;android-37.0;google_apis;x86_64' pixel_7 hw.cpu.ncore=4 hw.ramSize=4096M
+      - name: Installed, and updated with the same key
+        run: apps/android/way.sh way pictures
+      - if: always()
+        run: '[ ! -f pictures/checks.txt ] || { echo ''```''; cat pictures/checks.txt; echo ''```''; } >> "$GITHUB_STEP_SUMMARY"'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: way, path: pictures, if-no-files-found: ignore, retention-days: 14 }
+
   # The app that people install. The real key is in the environment `signing`, which lets in `main` only, and beside it runs Android's own signing tool and nothing else.
   # Asked for by hand: a run that waits for that approval keeps every later one of `main` waiting behind it. On 25 December eight were thrown out so.
   release:
-    if: ${{ !cancelled() && needs.emulator.result == 'success' && github.ref == 'refs/heads/main' && inputs.release }}
-    needs: emulator
+    if: ${{ !cancelled() && needs.emulator.result == 'success' && needs.way.result == 'success' && github.ref == 'refs/heads/main' && inputs.release }}
+    needs: [emulator, way]
     runs-on: ubuntu-latest
     environment: signing
     timeout-minutes: 10
@@ -103,6 +144,9 @@ jobs:
           key=$(mktemp); trap 'rm -f "$key"' EXIT
           echo "$KEYSTORE" | base64 -d > "$key"
           apps/android/sign.sh "$key" "$ALIAS" out/app-release.apk
+      # Without a secret: the certificate is the one that the site names, and the number is that of this run. What fails here is not kept.
+      - name: It is the app for people
+        run: '[ ! -f out/app-release.apk ] || apps/android/final.sh out/app-release.apk "$GITHUB_RUN_NUMBER" | tee -a "$GITHUB_STEP_SUMMARY"'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: release, path: out/*.apk, if-no-files-found: ignore, retention-days: 90 }
 

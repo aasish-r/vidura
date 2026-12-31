@@ -166,6 +166,8 @@ jobs:
     if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && (!inputs.only || inputs.only == 'all' || inputs.only == 'world') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    # In three parts, each with a server of its own: some walks look through all that the server has on its disk, and with eighty walks behind them that took minutes and then the whole time there was (31 December 2026).
+    strategy: { fail-fast: false, matrix: { part: [1, 2, 3] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -173,15 +175,16 @@ jobs:
       - uses: ./.github/actions/browsers
         with: { names: "chromium${{ inputs.safari && ' webkit' || '' }}" }
         timeout-minutes: 17
-      - run: npx vite build && npm run world -- --project chromium ${SAFARI:+--project webkit}
+      - run: npx vite build && npm run world -- --project chromium ${SAFARI:+--project webkit} --fully-parallel --shard=${{ matrix.part }}/3
         working-directory: apps/web
         env: { SAFARI: "${{ inputs.safari && 'webkit' || '' }}" }
       - name: Nothing from outside runs or is reached, on the page as Pages serves it
+        if: matrix.part == 1
         run: npm run build -w @vidura/web && npm run build -w @vidura/front && node apps/front/test/outside.mjs chromium $SAFARI
         env: { SAFARI: "${{ inputs.safari && 'webkit' || '' }}" }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
-        with: { name: world-traces, path: apps/web/test-results, retention-days: 7, if-no-files-found: ignore }
+        with: { name: "world-traces-${{ matrix.part }}", path: apps/web/test-results, retention-days: 7, if-no-files-found: ignore }
   # A real Chrome, its real maker and a desktop that writes down what it is shown. It waits for real minutes and hangs on Google's service, so it runs only when somebody asks for it.
   chrome:
     needs: seen

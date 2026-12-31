@@ -13,7 +13,7 @@ const google = (page: Page) => page.getByRole('button', { name: 'Continue with G
 const ways = (page: Page) => page.locator('button:visible, a:visible, input:visible, textarea:visible').allInnerTexts();
 
 test('the first page: who this is, one button, the page about privacy, and nothing else to press', async ({ page, context }) => {
-  await oneWay(context); await page.goto('/'); await expect(page.getByRole('heading', { level: 1 })).toContainText('I am Vidura.'); await expect(google(page)).toBeVisible();
+  await oneWay(context); await page.goto('/'); await expect(page.getByRole('heading', { level: 1 })).toHaveText('You rule your day. Vidura counsels.'); await expect(page.locator('main')).toContainText('I am Vidura.'); await expect(google(page)).toBeVisible();
   expect((await ways(page)).map((x) => x.trim())).toEqual(['Continue with Google', 'Privacy, in plain words']); await expect(page.locator('main')).not.toContainText(OLD);
   for (const words of ['software that uses AI', 'adults, 18 and over', 'the key lies in your own Google account', 'before you say yes']) await expect(page.locator('.notice')).toContainText(words);
   const box = (await google(page).boundingBox())!; expect(box.height).toBeGreaterThanOrEqual(44); expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);

@@ -14,8 +14,9 @@ export async function inventedGoogle(host: string): Promise<InventedGoogle> {
   const g: InventedGoogle = { asked: [], ours: [], says: 'yes', end: () => { s.closeAllConnections(); s.close(); } };
   const s = createServer({ key: readFileSync(key), cert: readFileSync(cert) }, (q, r) => {
     const u = new URL(q.url!, `https://${q.headers.host}`), page = (body: string) => { r.writeHead(200, { 'content-type': 'text/html' }).end(`<!doctype html><meta name="viewport" content="width=device-width"><title>Invented</title><style>button { position: fixed; inset: 0; width: 100%; font-size: 2rem }</style>${body}`); };
-    if (u.pathname === '/favicon.ico') { r.writeHead(404).end(); return; }
-    if (u.hostname !== 'accounts.google.com') { g.ours.push(u.pathname); page('<h1>The browser</h1>'); return; }
+    // A browser asks for more than the page: an icon, or the start of the site beforehand.
+    if (u.hostname === 'accounts.google.com' ? u.pathname !== '/o/oauth2/v2/auth' : u.pathname === '/favicon.ico') { r.writeHead(404).end(); return; }
+    if (u.hostname !== 'accounts.google.com') { g.ours.push(`${u.pathname} ${q.headers['sec-fetch-mode'] ?? ''} ${q.headers['sec-purpose'] ?? ''} ${new Date().toISOString().slice(11, 23)}`); page('<h1>The browser</h1>'); return; }
     if (q.method === 'GET') { g.asked.push(u.searchParams); page('<form method="post"><button>Meera</button></form>'); return; }
     // As Google does it: a redirect, after the tap.
     const p = u.searchParams, state = p.get('state')!, said: Record<string, string> = g.says === 'yes' ? { state, access_token: LEAVE, token_type: 'Bearer', expires_in: '3599', scope: p.get('scope')! } : { state, error: 'access_denied' };

@@ -266,7 +266,7 @@ export function Answer({ t }: { t: Turn }) {
       {t.testing && <StillTested line={t.testing} />}
       {(t.first?.foot ?? t.foot) && <FootNote>{t.first?.foot ?? t.foot}</FootNote>}
       {t.used && opens(t.used.go) && t.state !== 'choosing' && <div class="gutter"><To place={t.used.go} class="used">{COPY.used}</To></div>}
-      {!care && !t.apart && !asksLeave && t.state !== 'reading' && t.state !== 'choosing' && <><ForAdults turn={t.id} /><WentWrong /></>}
+      {!care && !t.apart && !asksLeave && t.state !== 'reading' && t.state !== 'choosing' && <><ForAdults turn={t.id} /><WentWrong key={t.id} {...(t.wrong ? { at: t.wrong } : {})} /></>}
     </>
   );
 }

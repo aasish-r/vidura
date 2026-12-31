@@ -45,6 +45,8 @@ function files(): Plugin {
       handler(_, bundle) {
         const worker = bundle['sw.js'];
         if (worker?.type !== 'chunk') return;
+        // It is no module, so with one import it would not start at all: no closed page would ring, and none would open without a connection.
+        if (worker.imports.length || worker.dynamicImports.length) throw new Error(`sw.js imports ${[...worker.imports, ...worker.dynamicImports].join(', ')}. It has to be one file: what it needs may be needed by no page`);
         const { names, version } = kept(bundle as Bundle);
         worker.code = worker.code.replaceAll('__FILES__', JSON.stringify(names)).replaceAll('__VERSION__', JSON.stringify(version));
       },

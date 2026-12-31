@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { Message, Words } from '@vidura/assistant/counting';
+import { DAYS_KEPT } from '@vidura/engine/diary';
 import { ON as GROUPS } from '@vidura/engine/shelves';
 import { LINES } from '@vidura/assistant/lines';
 import { TO_THE_MINUTE } from '@vidura/sync/to-the-minute';
@@ -31,4 +32,8 @@ test('the page says where a file lies, and it is so: with the switch on, also wh
 });
 test('groups are not switched on before the page says that a group\'s key of today opens on a locked phone, and that the phone asks our server at night too (decision 218)', () => {
   const all = page.replace(/<[^>]+>/g, '').replace(/\s+/g, ' '), told = [/key[^.]*group[^.]*locked phone|group[^.]*key[^.]*locked phone/i, /asks our server[^.]*at night/i]; for (const words of told) if (GROUPS) assert.match(all, words); else assert.doesNotMatch(all, words, 'it is not so yet');
+});
+test('the page says that a diary of what Vidura did is kept on the device, and for how long: the same days as the code keeps it (decision 242)', () => {
+  const all = page.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+  assert.match(all, new RegExp(`keeps a diary of what Vidura itself did there[^.]*none of your words, stays on that device, and each entry goes ${DAYS_KEPT} days after`));
 });

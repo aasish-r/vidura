@@ -9,8 +9,9 @@
 .named .why { font: var(--type-second); color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; }
 .named p { margin: 4px 0 0; font: var(--type-body); line-height: 1.47; color: var(--ink-2); }
 /* As wide as the line may be on a phone, never smaller than half as large again as the rest, and it grows with the person's own text size. */
-.ruled-day h1 { margin: 20px 0 0; font: var(--type-voice-first); font-size: clamp(2rem, 11.03vw, 2.6875rem); line-height: 1.12; outline: none; }
-.ruled-day h1 span { display: block; }
+.ruled-day h1, .the-line { margin: 20px 0 0; font: var(--type-voice-first); font-size: clamp(2rem, 11.03vw, 2.6875rem); line-height: 1.12; outline: none; }
+.ruled-day h1 span, .the-line span { display: block; }
+.the-line { margin-top: 0; }
 .ruled-day .knows { margin: 16px 0 0; font: var(--type-body); font-size: 1.0625rem; line-height: 1.47; }
 .ruled-day .ways { margin-top: 32px; padding-bottom: 0; }
 .ruled-day .ways h2 { font-weight: 600; margin-bottom: 2px; }
@@ -77,7 +78,7 @@ a.in-line.whole { display: inline-block; margin-block: -4px; }
   .phone.beginning { max-width: 752px; margin: 0 auto; }
   .first { padding-top: 96px; max-width: 520px; }
   .first.ruled-day { padding: calc(120px + var(--roof)) 0 0; width: 460px; max-width: 100%; margin-inline: auto; }
-  .ruled-day h1 { margin-top: 28px; font-size: 3.75rem; }
+  .ruled-day h1, .the-line { margin-top: 28px; font-size: 3.75rem; }
   .ruled-day .ways { margin-top: 36px; }
 }
 /* What they are on now, on top of today (#191). */

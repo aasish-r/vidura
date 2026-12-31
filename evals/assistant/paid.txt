@@ -1,1 +1,2 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
+../road/run.mjs --part tries --of told-about-medicine,whose-dose,ai-only --show --max-dollars 0.50

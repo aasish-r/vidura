@@ -563,7 +563,7 @@ const BREAKS = [
   ["secrets: the code of a locker has no place of its own", "packages/assistant/src/secrets.ts", "kind: lock && !bank ? 'lock' as const", "kind: !lock && !bank ? 'lock' as const", "../assistant/secrets", "the code of a door or a locker"],
   ["a number nobody can name goes to a model", "packages/assistant/src/mask.ts", "(m, at: number) => this.number(m, `${text}|${at}`, hold))", "(m) => m)", "../assistant/jobs", "a number that says nothing of itself"],
   ['a row of words in an old note goes out', 'packages/assistant/src/mask.ts', "blank(words, this.known.cleared, ['code', 'lock', 'password'])", 'words', 'doubt', 'an old note with such a row'],
-  // The owner's look of 31 December (229, 230, 231).
+  // The owner's look of 31 December (230, 231, 232).
   ['a question about a medicine can be put away', 'packages/engine/src/answers/bell.ts', 'return !(of && isDose(c.s, of)); };', 'return true; };', 'bell-off', 'one about a medicine cannot'],
   ['anything can be taken off the bell by its key', 'packages/engine/src/commands.ts', "bellKeys(c).includes(cmd.key) ? save", 'true ? save', 'bell-off', 'only what stands there'],
   ['a notice that was put away never asks again', 'packages/engine/src/answers/bell.ts', "`task:${t.id}:${t.due?.day ?? ''}`", '`task:${t.id}`', 'bell-off', 'another last day asks again'],

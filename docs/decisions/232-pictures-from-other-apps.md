@@ -1,4 +1,4 @@
-# 231: A picture shared from another app becomes a note
+# 232: A picture shared from another app becomes a note
 
 **31 December 2026, asked for by the owner.** The Android app took text and PDFs from other apps. Now it takes one picture at a time as well. The code is in `Opening.kt` (`Shared`), `packages/engine/src/inbox.ts` and `apps/web/src/phone.ts`.
 

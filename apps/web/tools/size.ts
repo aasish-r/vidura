@@ -70,7 +70,7 @@ const PARTS: Part[] = [
   { what: 'what is said of a medicine to somebody for whom they are not open', when: 'when they speak of one', is: /^not-ready-/, most: 500, without: [PAPER] },
   { what: 'how long something takes, and its last day', when: 'when a sentence names either', is: /^work-said-/, most: 6_000 },
   { what: 'a look ahead', when: 'when one is opened', is: /^ahead-/, most: 52_000 },
-  { what: 'what people share', when: 'after the first day, for somebody who is in a group (docs/decisions/212)', is: /^groups-/, most: 32_500 },   // 3.4 KB more since each person has a key of their own there (docs/decisions/238)
+  { what: 'what people share', when: 'after the first day, for somebody who is in a group (docs/decisions/212)', is: /^groups-/, most: 32_800 },   // 3.4 KB more since each person has a key of their own there (docs/decisions/238), and 0.3 since a group comes to all devices of the one who made it
   { what: 'sentences about what is shared', when: 'with the first sentence of somebody who is in a group', is: /^shelf-said-/, most: 12_500 },   // half a KB more since a name that nobody there has is asked about once (docs/decisions/231)
   { what: 'when somebody works, said back', when: 'when hours of work are filed', is: /^work-hours-/, most: 1_500 },
   { what: 'the record of the hours of work', when: 'when somebody tells them, or a look ahead is opened', is: /^hours-record-/, most: 3_000 },

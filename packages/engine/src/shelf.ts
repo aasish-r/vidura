@@ -144,7 +144,7 @@ export function shelvesOf(o: Around) {
     keyed(one, mine); mine = mineOf(one.sid)!; speak(one, mine); if (kept<boolean>(one.sql, 'fresh') && !one.vault.unsent()) one.sql.transaction([keep('fresh', false)]);
     if (kept<boolean>(one.sql, 'owes') || (!holdersOf(one).some((h) => h.kind === 'paper' && !h.unsure) && holdersOf(one).find((h) => h.kind === 'device')?.me)) await newDoor(one); else hang(one);
     // A group from before: its key went out in a change that nobody could take. It is made anew once, because the same one would be no change and would not go out again.
-    const w = written(one.sid)!; if (Object.keys(w).some((f) => ILL.test(f) && !(wellNamed(f) in w))) await newDoor(one);
+    const w = written(one.sid)!, ill = Object.keys(w).filter((f) => ILL.test(f) && !(wellNamed(f) in w)); if (ill.some((f) => f.startsWith('dev_'))) await newDoor(one); if (ill.length) note(one.sid, Object.fromEntries(ill.map((f) => [f, w[f]])) as Partial<Mine>);
     const door = doorOf(one), name = line(s.find(NAME)?.name, 80), at = o.holders(); note(one.sid, { ...(door ? { door } : {}), ...(name ? { name } : {}), ...(at ? { [`dev_${at.me}`]: id } : {}), ...learnt(one) });
     // Somebody who has gone, and a device of one's own that was taken out of one's own vault: they go from here too.
     const k = known(one), left = people(one, k).filter((p) => !p.me && !p.unsure && k.left(p.id, p.devices)).flatMap((p) => p.devices), gone = left.length ? [...left, ...k.with(left)] : [];

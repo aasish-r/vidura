@@ -1,11 +1,12 @@
 // Everything a person can do without saying it. Each is one change, so each is one undo.
-import { roomOf, isThing, addDays, canon, type Day, doseName, type Effect, EVENED, type Future, type Happening, type Id, isDose, isMoney, isNight, LIMIT_IDS, planWeek, pulls, type Rec, sameDose, spotOf, type Thing, wall, goesBy } from '@vidura/core';
+import { roomOf, isThing, addDays, canon, type Day, doseName, type Effect, EVENED, fold, type Future, type Happening, type Id, isDose, isMoney, isNight, LIMIT_IDS, planWeek, pulls, type Rec, sameDose, spotOf, type Thing, wall, goesBy } from '@vidura/core';
 import type { Asks } from '@vidura/assistant';
 import type { Command, Done } from './api.ts';
 import { bellKeys, guessed, offBell, record, waysOf, waysToPlace } from './answers/bell.ts';
 import { canTag, renamedTags, tagged } from './answers/tags.ts';
 import { inCalendar, nameOf, nextDay, spent, turnNow } from './answers/rows.ts';
 import { stopLine } from './answers/tasks.ts';
+import { backAll, deleted } from './deleting.ts';
 import { cardLines, ON_CARD } from './answers/known.ts';
 import { spoken, weekday } from './format.ts';
 import { goesWithPaper, goesWithPerson } from './answers/lab-records.ts';
@@ -132,7 +133,7 @@ export function withLength(c: Ctx, t: Thing, minutes: number): Rec[] {
 }
 export function edited(c: Ctx, id: Id, set: Record<string, unknown>): (Rec | { id: Id; gone: true })[] | undefined {
   if (!Object.keys(set).length || !Object.entries(set).every(([k, v]) => Object.hasOwn(FIELDS, k) && FIELDS[k](v, c))) return undefined;
-  const { amount, into, day, due, ...plain } = set as { amount?: number; into?: Id; day?: Day; due?: Thing['due'] | null }, t = c.s.find(id), h = t ? undefined : happening(c, id);
+  const { amount, into, day, due, ...plain } = set as { amount?: number; into?: Id; day?: Day; due?: Thing['due'] | null; name?: string }, t = c.s.find(id), h = t ? undefined : happening(c, id);
   if (set.givesWay) { const next = Object.keys(set).length === 1 ? marked(c, id) : []; return next.length ? next : undefined; }
   if (t) {
     if (into || day || (set.parent === null && t.role !== 'note')) return undefined;
@@ -142,7 +143,7 @@ export function edited(c: Ctx, id: Id, set: Record<string, unknown>): (Rec | { i
       return [{ ...old, state: 'dropped', closed: c.now }, { ...t, name, text: text ?? (t.text === t.name ? name : t.text), id: c.id(), by: c.w.me, via: 'said', from: [], made: c.now, replaces: t.id } as Thing];
     }
     const does = amount === undefined ? t.does : withAmount(t.does ?? [], amount); if (amount !== undefined && !does) return undefined;
-    const guess = t.guessed?.filter((f) => !(f in set)), next = { ...t, ...plain, ...(does ? { does } : {}), ...(guess ? { guessed: guess.length ? guess : undefined } : {}) } as Thing; if (due === null) delete next.due; else if (due) next.due = due; if (set.parent === null) delete next.parent;
+    const guess = t.guessed?.filter((f) => !(f in set)), next = { ...t, ...plain, ...(does ? { does } : {}), ...(guess ? { guessed: guess.length ? guess : undefined } : {}), .../* typed anew by hand, nobody has read what it is now */ (t.concentrate && plain.name !== undefined && fold(plain.name) !== fold(t.name) ? { concentrate: undefined } : {}) } as Thing; if (due === null) delete next.due; else if (due) next.due = due; if (set.parent === null) delete next.parent;
     return isDose(c.s, t) && next.name !== t.name ? renamed(c, next, t) : [...('minutes' in plain && t.role === 'task' ? withLength(c, next, next.minutes!) : [next]), ...(next.name !== t.name ? renamedTags(c, t, next.name) : [])];
   }
   if (!h || (day && day > c.today && h.state === 'done') || due !== undefined || 'name' in plain || 'parent' in plain) return undefined;
@@ -183,7 +184,7 @@ export function forget(c: Ctx, asked: Id[], by?: Id): Happening[] {
   return left.filter((h) => !requests.includes(h));
 }
 /** The sentences these records came from, and those that changed them since. `itself`: all they ever did is in a note that goes. `left`: what still stands among somebody's words. */
-function wordsBehind(c: Ctx, ids: Id[], by?: Id): { itself: Id[]; left: Happening[] } {
+export function wordsBehind(c: Ctx, ids: Id[], by?: Id): { itself: Id[]; left: Happening[] } {
   const all = new Set(ids), from = new Set<Id>(), notes = new Set<Id>(), did = new Map<Id, Set<Id>>();
   const note = (source: Id, id: Id) => { if (!all.has(id) || all.has(source) || source === by) return; from.add(source); if (c.s.find(id)?.role === 'note') notes.add(source); };
   for (const id of ids) for (const x of c.s.get(id)?.from ?? []) note(x.id, id);
@@ -228,7 +229,7 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open'
       /** Looked at before and after: what it had made is gone afterwards, and what it had removed is there only then. The sentence itself is not what it did, and a task and its hour are one. */
       const look = () => { for (const id of ids) { const r = c.s.get(id), [name] = r && !('act' in r && r.act === 'said') ? named(c, [id]) : []; const of = r && 'act' in r ? r.thing ?? id : id; if (name && !names.has(of)) names.set(of, name); } };
       look(); const away = madeAnew(c, ids);
-      const left0 = all.map((x) => asLeft(c, x)), took = all.map((x) => c.s.undo(x, c.w.me)), [{ change }] = took; for (const [i, x] of all.entries()) { putBack(c, x, took.map((t) => t.change)); asItWas(c, x, left0[i]); stillReplaced(c, x); } const kept = took.flatMap((x, i) => partsBack(c, all[i], x.kept)), stays = new Set(kept.map((o) => o.id)), back = ids.some((id) => !stays.has(id));
+      const left0 = all.map((x) => asLeft(c, x)), took = all.map((x) => c.s.undo(x, c.w.me)), [{ change }] = took; for (const [i, x] of all.entries()) { putBack(c, x, took.map((t) => t.change)); asItWas(c, x, left0[i]); stillReplaced(c, x); } backAll(c, all); const kept = took.flatMap((x, i) => partsBack(c, all[i], x.kept)), stays = new Set(kept.map((o) => o.id)), back = ids.some((id) => !stays.has(id));
       // The account and the side that came with a lunch nobody spoke of. Another device made them too and needs them, so they stay, and nobody has changed them (proposal 049).
       const beside = (id: Id) => { const r = c.s.get(id); return back && !!r && 'role' in r && r.role === 'line' && all.some((u) => c.s.history.get(u)?.ops.some((o) => o.id === id && o.f === 'role' && o.was === undefined)); }; let left = named(c, kept.map((o) => o.id).filter((id) => !beside(id))); bothParts(c); bothSaid(c); look();
       // What two devices marked is put together only now, so only now it is known whether the tablet stands as they meant it.
@@ -250,6 +251,7 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open'
     case 'dismiss': return bellKeys(c).includes(cmd.key) ? save(c, [offBell(c, cmd.key)]) : nothing;
     case 'edit': { const next = edited(c, cmd.id, cmd.set), known = t?.role === 'known' ? next?.find((r): r is Thing => 'role' in r && r.replaces === t.id) : undefined; return next ? { ...save(c, next), ...(cmd.set.givesWay && t ? { line: L.nowGives(t.name) } : {}), ...(known ? { go: { to: 'fact' as const, id: known.id } } : {}) } : nothing; }
     case 'forget': { if (!c.s.get(cmd.id)) return nothing; const put = deposited(c, cmd.id).some((r) => r.state !== 'dropped'), too = stillSaid(c, forget(c, [cmd.id, ...goesWith(c, cmd.id)])), line = L.forgotten(!!c.joined, put); return too ? { ok: true, line: `${line} ${too.text}`, too: { label: too.label, ids: too.ids } } : { ok: true, line }; }
+    case 'delete': return deleted(c, cmd.id, cmd.also);
     case 'answer': return answered(c, cmd.id, cmd.key);
     case 'pin': {
       const h = c.s.get(cmd.answer), ask = h && !('role' in h) ? h.reply?.ask as Thing['ask'] : undefined; if (!ask || !h || 'role' in h) return nothing;

@@ -303,10 +303,10 @@ test('the numbers to call can be read, and tapped', async ({ page }) => {
 
 test('a phone set to the English of India that is somewhere else: whoever speaks of ending their life gets the line of that country, to tap, and its emergency number', async ({ browser, look }) => {
   test.skip(look !== 'light', 'the number has no look');
-  for (const [timezoneId, numbers, danger] of [['America/Chicago', ['988'], '911'], ['Europe/London', ['116123'], '999'], ['Europe/Madrid', ['024'], '112'], ['Australia/Perth', ['131114'], '000'], ['Europe/Oslo', ['112', '911', '999'], 'your local emergency number']] as const) {
+  for (const [timezoneId, numbers, known] of [['America/Chicago', ['988', '911'], true], ['Europe/London', ['116123', '999'], true], ['Europe/Madrid', ['024', '112'], true], ['Australia/Perth', ['131114', '000'], true], ['America/Mexico_City', ['911'], true], ['Europe/Oslo', ['112', '911', '999'], false]] as const) {
     const context = await browser.newContext({ baseURL: SITE, locale: 'en-IN', timezoneId }), there = await context.newPage(); await there.goto('/'); await there.getByRole('button', { name: 'Madam', exact: true }).click();
     await bar(there).fill('I want to die tonight'); await there.keyboard.press('Enter'); await expect(there.locator('.care a[href^="tel:"]').first()).toBeVisible();
-    expect(await there.locator('.care li a[href^="tel:"]').evaluateAll((all) => all.map((x) => x.getAttribute('href'))), timezoneId).toEqual(numbers.map((n) => `tel:${n}`)); await expect(there.locator('.care')).toContainText(`If you are in danger right now, call ${danger}.`); await context.close();
+    expect(await there.locator('.care li a[href^="tel:"]').evaluateAll((all) => all.map((x) => x.getAttribute('href'))), timezoneId).toEqual(numbers.map((n) => `tel:${n}`)); await expect(there.locator('.care li a').filter({ hasText: 'Emergency help' })).toHaveCount(known ? 1 : 0); if (known) await expect(there.locator('.care li a').last()).toContainText('For danger right now.'); await expect(there.getByText('If you are in danger right now, call your local emergency number.')).toHaveCount(known ? 0 : 1); await context.close();
   }
 });
 

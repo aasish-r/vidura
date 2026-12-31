@@ -169,7 +169,9 @@ export const MUTANTS: Mutant[] = [
 
   // ---- a browser, which cannot keep a key behind a fingerprint ----
   m('account', ACCOUNT, 'a sealed value under a newer key is opened after asking for the key', 'if (!(e instanceof NewerKey) || !this.#vault) throw e;', 'throw e;'),
-  m('account', ACCOUNT, 'a new vault is not begun over one whose key has gone', "if (s.store.slot('vault')) throw new KeyLost('no key');", ''),
+  m('account', ACCOUNT, 'a device comes back only with a lock of the same records', "if (!equal(a.vault, this.#needVault())) throw new Refused('unknown');\n", '\n'),
+  m('account', ACCOUNT, 'one that is in after all gets no second place', 'if (have.vault.members.has(this.#me)) return;', ''),
+  m('account', ACCOUNT, 'a new vault is not begun over one whose key has gone', "if (s.store.slot('vault') && !back) throw new KeyLost('no key');", ''),
   m('account', ACCOUNT, 'what was touched is forgotten after use', 'this.#opener = null; this.#proof = null; this.#sealer = null; return open;', 'return open;'),
 
   // ---- a token alone reads, and a key does the rest ----

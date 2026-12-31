@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { demoEngine } from '@vidura/engine/demo';
 import { test as base, expect, leaveApp, type Locator, type Page } from './errors.ts';
+import { playedClock } from './clock.ts';
 import { medicinesOpen } from './opens.ts';
 import { accountPdf, month } from '@vidura/money/fixtures';
 import type { Look } from './playwright.config.ts';
@@ -395,10 +396,12 @@ test('a gap in a lane and a payment of today: the gap is named, and no name lies
 });
 
 test('from an empty app: a statement is handed over, one payment is a gift, one comes every month, and dinner that is said stands once (#128)', async ({ page, look }, info) => {
-  small(look); await page.goto('/'); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await say(page, 'Buy milk and eggs');
+  small(look);
+  // On a set day in the middle of a month: the list opens on one month, and on 1 January 2027 half of this lay in the one before.
+  const NOW = Date.parse('2026-12-20T11:00:00+05:30'); await playedClock(page, '2026-12-20T11:00'); await page.goto('/'); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await say(page, 'Buy milk and eggs');
   // By the calendar of the person: today, and the fifth of the last three months that have one.
-  const day = (t: number) => new Date(t + 5.5 * 36e5).toISOString().slice(0, 10), today = day(Date.now()), at = (back: number) => { const [y, m] = today.split('-').map(Number); return new Date(Date.UTC(y, m - 1 - back, 1)).toISOString().slice(0, 8); }, from = today.slice(8) >= '05' ? 0 : 1;
-  const months = [2, 1, 0].map((n) => ({ day: `${at(n + from)}05`, n: -79_900, words: 'UPI-AIRTEL-airtel@okbank' })), txs = [...months, { day: day(Date.now() - 2 * 864e5), n: -420_000, words: 'POS MYNTRA' }, { day: today, n: -61_240, words: 'POS SAMPLE BISTRO' }].sort((a, b) => (a.day < b.day ? -1 : 1));
+  const day = (t: number) => new Date(t + 5.5 * 36e5).toISOString().slice(0, 10), today = day(NOW), at = (back: number) => { const [y, m] = today.split('-').map(Number); return new Date(Date.UTC(y, m - 1 - back, 1)).toISOString().slice(0, 8); }, from = today.slice(8) >= '05' ? 0 : 1;
+  const months = [2, 1, 0].map((n) => ({ day: `${at(n + from)}05`, n: -79_900, words: 'UPI-AIRTEL-airtel@okbank' })), txs = [...months, { day: day(NOW - 2 * 864e5), n: -420_000, words: 'POS MYNTRA' }, { day: today, n: -61_240, words: 'POS SAMPLE BISTRO' }].sort((a, b) => (a.day < b.day ? -1 : 1));
   await choose(page, { name: 'statement.pdf', mimeType: 'application/pdf', buffer: Buffer.from(accountPdf({ from: `${at(2 + from)}01`, to: today, opening: 9_000_000, ends: '1234', txs })) });
   const done = page.getByText('All are new.', { exact: false }).first(), ask = page.locator('.handed .question .stack button').first(); for (let i = 0; i < 3; i++) { await expect(done.or(ask).first()).toBeVisible({ timeout: 20_000 }); if (await done.count()) break; await ask.click(); } await expect(done).toBeVisible();
   await say(page, 'Paid 600 for dinner'); await expect(page.locator('.turn .voice').last()).toContainText('It stands once.');

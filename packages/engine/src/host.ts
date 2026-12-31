@@ -270,7 +270,7 @@ export function createEngine(given: Options): Host {
   let leaves: Leaves | undefined, fetching: Promise<Leaves> | undefined, stopped = (o.sql && kept<boolean>(o.sql, 'ringStopped')) ?? false;
   const theLeaves = (): Promise<Leaves> => fetching ??= import('./browser-rings.ts').then(({ leaving }) => leaves = leaving({ vault: () => (over ? undefined : vault), ctx, ready: () => !over && !adrift && vault?.heard() === true }));
   const ringBrowsers = (): void => { if (over || !vault) return; if (leaves) leaves.look(); else if (life.store.things('service').some((t) => t.id.startsWith(RINGS))) void theLeaves().then((x) => { x.look(); }).catch(() => { /* with the next change */ }); };
-  /** What rings on the person's phones while their app is closed (237). Fetched once there is such a phone beside this device. */
+  /** What rings on the person's phones while their app is closed (248). Fetched once there is such a phone beside this device. */
   let lists: Leaving | undefined, asksLists: Promise<Leaving> | undefined;
   const theLists = (): Promise<Leaving> => asksLists ??= import('./phone-rings.ts').then(({ listing }) => lists = listing({ vault: () => (over ? undefined : vault), ctx, ready: () => !over && !adrift && vault?.heard() === true, me: () => vault?.account.holders.find((h) => h.me)?.id, rings: heldThere }));
   const ringPhones = (): void => { if (over || !vault) return; if (lists) lists.look(); else { const mine = vault.account.holders.find((h) => h.me)?.id; if (life.store.things('service').some((t) => t.id.startsWith('wakes:') && t.id !== `wakes:${mine}`)) void theLists().then((x) => { x.look(); }).catch(() => { /* with the next change */ }); } };
@@ -391,7 +391,8 @@ export function createEngine(given: Options): Host {
     // Fetched first, and only then looked: two steps at once would each make their own, and a link begun in one is not known to the other.
     const { keysOf } = await import('./keys.ts');
     keys ??= keysOf({
-      vault: joined, own: o.place?.().own, base: o.joins!.base, app: o.place?.().kind === 'phone', nameOf: (id) => deviceName(life.store.find(`holder:${id}`)?.name),
+      vault: joined, lost: () => (keyless ? o.sql?.all<{ body: Uint8Array<ArrayBuffer> }>("SELECT body FROM sync_slot WHERE name = 'vault'").map((r) => new Uint8Array(r.body))[0] : undefined),
+      mend: (back) => (joining ??= host.vault({ ...o.joins!, back }).then((v) => { keyless = false; return v; }, (e: unknown) => { joining = undefined; throw e; })), own: o.place?.().own, base: o.joins!.base, app: o.place?.().kind === 'phone', nameOf: (id) => deviceName(life.store.find(`holder:${id}`)?.name),
       eight: { get: () => o.sql && kept<Eight>(o.sql, 'eight'), set(e) { if (o.sql) o.sql.transaction([e ? keep('eight', e) : { sql: "DELETE FROM kept WHERE k = 'eight'" }]); } },
       invite: { get: () => inviteHeld, set(code) { inviteHeld = code; if (o.sql) o.sql.transaction([code ? keep('invite', code) : { sql: "DELETE FROM kept WHERE k = 'invite'" }]); } },
       kept(id, only) { const s = life.store, t = s.find(`holder:${id}`); if (t) try { change(() => s.commit(me, [{ ...t, text: only ? STAYS : TWICE }])); } catch { /* then it is not said in the list. The person has been told just now */ } },
@@ -502,7 +503,9 @@ export function createEngine(given: Options): Host {
     const store = life.store, name = store.find(me)?.name || (/^(sir|madam|ma'am)$/i.test(c.address) ? '' : c.address), kept = listed(c).s.between(addDays(c.today, -30), c.today).filter((h) => h.act === 'said'), m = model(), still = kept.filter(waits), older = still.filter((h) => isHeld(h) || !covered(store, h)).length;
     // Someone who spoke before answering has begun already, and is not asked again.
     const start = c.place.coming || !store.haps().next().done ? undefined : store.find('address') ? 'say' as const : 'hello' as const;
-    return { ready: true, first: !c.place.coming && nothingSaid(store), ...(c.counts ? { tells: true as const } : {}), ...(vault?.status(c) ?? { sync: 'none' as const, ...(o.joins && !looked && hasPlace() ? { opening: true as const } : {}), ...(o.joins ? { copy: L.copy.none, lock: lockHere() } : {}) }), ...(keyless ? { stopped: 'fault' as const, copy: L.copy.stopped.fault } : {}), waiting: still.length - older, ...(m === 'alone' ? {} : { model: m }), ...(m === 'yes' && older ? { older: older === 1 ? say('olderOne', {}, calm) : say('olderMany', { n: count(older) }, calm) } : {}), ...(start ? { start } : {}), moment: `${f.day(c.now.slice(0, 10), { long: true }).replace(/,? .*/, '')}, ${f.clock(c.now)}`, bell: waiting(listed(c)).count + (c.ends && !c.ends.read ? 1 : 0), ...(c.place.asked ? { asked: c.place.asked.line } : {}), address: c.address, initial: name.charAt(0).toUpperCase(), locale: o.locale, dayAt: c.today, ...o.about?.() };
+    // In an account that did not open here, for want of a file or an answer: that is no reason to say that there is none.
+    const closed = !!o.joins && looked && !keyless && hasSlot('vault');
+    return { ready: true, first: !c.place.coming && nothingSaid(store), ...(c.counts ? { tells: true as const } : {}), ...(vault?.status(c) ?? { sync: closed ? 'offline' as const : 'none' as const, ...(o.joins && !looked && hasSlot('vault') ? { opening: true as const } : {}), ...(o.joins ? { copy: closed ? L.copy.closed : L.copy.none, lock: lockHere() } : {}) }), ...(keyless ? { stopped: 'fault' as const, copy: L.copy.stopped.fault } : {}), waiting: still.length - older, ...(m === 'alone' ? {} : { model: m }), ...(m === 'yes' && older ? { older: older === 1 ? say('olderOne', {}, calm) : say('olderMany', { n: count(older) }, calm) } : {}), ...(start ? { start } : {}), moment: `${f.day(c.now.slice(0, 10), { long: true }).replace(/,? .*/, '')}, ${f.clock(c.now)}`, bell: waiting(listed(c)).count + (c.ends && !c.ends.read ? 1 : 0), ...(c.place.asked ? { asked: c.place.asked.line } : {}), address: c.address, initial: name.charAt(0).toUpperCase(), locale: o.locale, dayAt: c.today, ...o.about?.() };
   };
   let lastAsked = -Infinity; const AGAIN = 5 * 60_000;
   /** These need more than the records: a lock, a file's bytes, everything at once. */
@@ -667,6 +670,7 @@ export function createEngine(given: Options): Host {
   const met = () => {
     if (over || adrift) return; const busyHere = (id: Id) => reads?.busy(id) ?? false;
     for (let i = 0; i < 3 && uneven(ctx(), busyHere).length; i++) { const n = life.store.log.size; try { change(() => { even(ctx(), busyHere); }); } catch (e) { mistake(e); return; } if (life.store.log.size === n) break; }
+    if (life.store.upAgain().length) try { change(() => { life.store.takeOffAgain(me); }); } catch (e) { mistake(e); }
     if (lostParts(ctx()).length) try { change(() => { bothParts(ctx()); }); } catch (e) { mistake(e); }
     if (tagsApart(ctx()).length) try { change(() => { allTags(ctx()); }); } catch (e) { mistake(e); }
     const c = bare(); 
@@ -720,7 +724,7 @@ export function createEngine(given: Options): Host {
       // Its page is fetched first. Whoever has left it by then gets nothing drawn.
       let stop: (() => void) | undefined, left = false; wants.then(() => { if (!left && !over) stop = begin(); }, (e) => { if (left || over) return; mistake(e); failed?.(); }); return () => { left = true; stop?.(); };
     },
-    // A phone is told what this list knows of: by that it sees which of two is the newer one, its own or one that another device left (237).
+    // A phone is told what this list knows of: by that it sees which of two is the newer one, its own or one that another device left (248).
     agenda: (draw: (a: Agenda) => void) => watching((c) => { const a = withFocus(c, agendaOf(listed(c))); return o.joins && c.place.kind === 'phone' && vault?.account.holders.some((h) => h.me && c.s.find(`wakes:${h.id}`)) ? { ...a, seen: Object.fromEntries(c.s.seen) } : a; }, draw as never),
     // For the phone alone, and only once the groups are open: until then nobody knows which there are, and nothing is said.
     news: (draw) => watching(() => (over || adrift ? null : groups?.now() ? toPage(groups.news()) : !(o.shelves ?? SHELVES) || !shares() ? [] : null), ((all: Watched[] | null) => { if (all) draw(all); }) as never),

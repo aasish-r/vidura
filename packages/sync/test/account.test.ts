@@ -325,6 +325,17 @@ test('a device whose own key has gone says so, and does not begin a new vault ov
   await assert.rejects(t.device(phone.store, new Wallet()), KeyLost); assert.deepEqual([...phone.store.slot('ring.vault')!], before);
 });
 
+test('a device that was taken out, or lost its own key, comes in once more with a lock of the same records and with no other; its unsent work goes along, and one that is in gets no second place', async () => {
+  const { t, phone } = await ready(), key = new Passkey(), web = await t.device(); await phone.account.addPasskey(key); await web.account.enterWithPasskey(key); await web.sync.round(); const n = phone.account.holders.length + 1;
+  assert.equal(await web.account.comeBack(key), true); await phone.account.refresh(); assert.equal(phone.account.holders.length, n, 'it was in, so nothing is added');
+  const id = web.account.holders.find((h) => h.me)!.id; await phone.account.remove([id]); web.say('written outside'); await assert.rejects(web.sync.round(), Removed);
+  const other = new Passkey(); other.vault = key.vault; await assert.rejects(web.account.comeBack(other), Refused); const stranger = await t.device(), another = new Passkey(); await stranger.account.begin(t.server.invite()); await stranger.account.addPasskey(another); await assert.rejects(web.account.comeBack(another), Refused, 'a good lock of somebody else’s records'); assert.deepEqual([...web.account.vault!], [...phone.account.vault!]); key.gives = false; assert.equal(await web.account.comeBack(key), false); key.gives = true;
+  await assert.rejects(web.sync.round(), Removed); assert.equal(await web.account.comeBack(key), true); await web.sync.round(); await phone.sync.round(); assert.ok(phone.hears().includes('written outside')); assert.notEqual(web.account.holders.find((h) => h.me)!.id, id);
+  // Its own key is gone: nothing here is changed by a lock that does not fit.
+  const kept = [...web.store.slot('ring.vault')!], open = (p: Passkeys) => Account.open({ store: web.store, seeds: new Wallet(), transport: t.transport, host: 'app.example', now: () => t.time }, p); await assert.rejects(open(other), Refused); assert.deepEqual([...web.store.slot('ring.vault')!], kept);
+  assert.ok((await open(key)).holders.some((h) => h.me));
+});
+
 // ---- a phone whose lock for the sealed values has gone, or that never had one ----
 
 /** Android lets go of the key when a fingerprint is added (`dead`), and makes none while no fingerprint is known (`none`). Either way it throws, and does not say "nothing here". */
@@ -394,4 +405,9 @@ test('a second vault beside one\'s own can be shared (decision 212): each sees i
   const shelf = [...t.server.spaces.values()].find((s) => s.rings.vault.ring!.members.has(self(hers)))!, row = shelf.log.at(-1)!; assert.throws(() => lock.open({ at: 'box', dev: row.dev, n: row.n }, row.box));
   hers.forget('milk'); await rounds(hers, his, tablet); for (const d of [his, tablet]) assert.ok(!d.core.find('milk')?.name);
   for (const w of t.wire) for (const x of ['Milk', 'watch', 'litres', 'after Kiran', key, fresh]) assert.ok(!Buffer.from(w.bytes).includes(Buffer.from(x)), w.call);
+});
+test('what the devices in one vault make alike is the same on each, whenever it came in and whatever key there is now, and nobody else has it', async () => {
+  const t = new Town(), phone = await t.device(), other = await t.device(); await phone.account.begin(t.server.invite()); await other.account.begin(t.server.invite()); const was = phone.account.alike('x'); await onPaper(phone);
+  const laptop = await t.device(); await t.link(phone, laptop); assert.ok(equal(laptop.account.alike('x'), was)); assert.equal(await phone.account.remove([laptop.account.holders.find((h) => h.me)!.id]), true); const tablet = await t.device(); await t.link(phone, tablet);
+  for (const d of [phone, tablet]) assert.ok(equal(d.account.alike('x'), was)); assert.ok(!equal(phone.account.alike('y'), was)); assert.ok(!equal(other.account.alike('x'), was));
 });

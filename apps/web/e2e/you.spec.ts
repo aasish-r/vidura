@@ -23,12 +23,10 @@ test('what is written on Notes is a note, and it can be changed and forgotten', 
   await page.getByRole('textbox', { name: 'The note' }).fill('Amma\'s rasam\n\nThree tomatoes, not two.');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Three tomatoes, not two.')).toBeVisible();
-  // Forgetting asks once, and staying costs nothing.
-  await page.getByRole('button', { name: 'Forget it' }).click();
-  await page.getByRole('button', { name: 'Keep it' }).click();
-  await expect(page.getByText('Three tomatoes, not two.')).toBeVisible();
-  await page.getByRole('button', { name: 'Forget it' }).click();
-  await page.getByRole('group').getByRole('button', { name: 'Forget it' }).click();
+  // Deleting asks nothing, and Undo brings it back.
+  const del = page.getByRole('button', { name: 'Delete', exact: true }); await del.click(); await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('Three tomatoes, not two.')).toBeVisible(); await del.click(); await expect(page.getByRole('heading', { name: /^Deleted: Amma/ })).toBeFocused();
+  await page.getByRole('button', { name: 'Notes' }).click();
   await expect(page.getByRole('link', { name: 'Goa: places Asha mentioned', exact: false })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Amma\'s rasam', exact: false })).toHaveCount(0);
 });

@@ -70,3 +70,32 @@ test('"undo", said beside the picture of something that was told there, takes it
   // What was done before it is no part of the picture: then the answer is only said.
   const m = await open(), v = await m.tell('undo', { do: 'undo' }); assert.equal(v.shows, undefined); m.e.stop();
 });
+test('"no work on Tuesday": the day is taken out of the hours of work, and the picture stays in view and has changed by it', async () => {
+  const l = await open(); await l.tell('I work Monday to Friday, 9 to 5', { do: 'work_hours', on: [1, 2, 3, 4, 5], time: '09:00', end: '17:00' }); const was = await l.see(), t = await l.tell('No work on Tuesday', { do: 'drop', of: 'Work', in: 1 }); assert.deepEqual(t.shows, { view: 'ahead', in: { turn: l.id } }); assert.notDeepEqual((await l.see()).days, was.days); assert.match((await l.see()).line, /ready on Wednesday 30/);
+});
+test('"keep this plan", said there, keeps it like the button, and Undo takes all of it back; a yes that names another thing keeps nothing', async () => {
+  const yes: Told = { do: 'choice', what: 'this plan', kind: 'go', answers: true }, l = await open(), t = await l.tell('Keep this plan', yes); assert.equal(t.line, 'Kept. Your plan has changed.'); assert.deepEqual(t.shows, { view: 'ahead', in: { turn: l.id } }); assert.deepEqual(l.tasks(), [['Lotus Cafe menu redesign', 840, '2027-01-08']]); assert.equal((await l.see()).saved, true); assert.ok(t.change); await l.e.run({ do: 'undo', change: t.change! }); assert.deepEqual(l.tasks(), []); assert.equal((await l.see()).saved, false);
+  const s = await open(); await s.tell('Keep this plan', yes); await s.tell('undo', { do: 'undo' }); assert.deepEqual(s.tasks(), []);
+  const no = await open(); assert.equal((await no.tell('Not now', { ...yes, kind: 'skip' })).line, 'Nothing was added.'); assert.deepEqual(no.tasks(), []); assert.deepEqual(await no.bell(), []);
+  // With something told there before it, it is still the plan that is kept, and both stand.
+  const b = await open(); await b.tell('a logo for Divya', LOGO); await b.tell('Yes, do it', yes); assert.deepEqual(b.tasks().map((x) => x[0]).sort(), ['Logo for Divya', 'Lotus Cafe menu redesign']);
+  for (const a of [{ ...yes, what: 'The gig' }, { do: 'choice', kind: 'go' }, { ...yes, kind: 'move' }] as Told[]) { const o = await open(); await o.tell('Yes to that', a); assert.deepEqual(o.tasks(), [], JSON.stringify(a)); }
+  // While something is missing nothing is kept, and what it needs is said.
+  const h = hands(), n = await begun(h), id = (await n.say('Should I take on the Lotus Cafe menu, due 8 January?', [{ do: 'choice', what: 'Lotus Cafe menu', kind: 'go', until: '2027-01-08' }])).id, v = await n.say('Keep this plan', [yes], id); assert.deepEqual(n.tasks(), []); assert.match(v.line ?? '', /how long will it take/i);
+});
+test('"2 more hours a day this week", said there, is in the picture until that day, said twice it stays, and the usual hours are what they were', async () => {
+  const more: Told = { do: 'plan_week', n: 2, unit: 'hours', in: 0, to: 4 }, l = await open({ n: 90 }), was = await l.see(), t = await l.tell('I can do 2 more hours a day this week', more); assert.deepEqual(t.shows, { view: 'ahead', in: { turn: l.id } }); assert.match((await l.see()).line, /That is 2 more hours a day until Friday 1\./); assert.deepEqual(l.hours(), []); assert.deepEqual(l.tasks(), []);
+  // The AI also gives it as hours of work with an end, and the thing itself beside them. A week of long days is no new usual day.
+  for (const [on, until, end] of [[[1, 2, 3, 4, 5], 4, '19:00'], [[1, 2, 3], 2, '18:30']] as [number[], number, '19:00'][]) { const w = await open({ n: 90 }), week: Told = { do: 'work_hours', in: 0, to: until, time: '09:00', end, on }; await w.tell('longer this week', week, { do: 'choice', what: 'Take on the Lotus Cafe menu redesign', kind: 'go', n: 90, unit: 'h', until: '2027-01-08' }); assert.match((await w.see()).line, end === '19:00' ? /That is 2 more hours a day until Friday 1\./ : /That is 1\.5 more hours a day until Wednesday 30\./); assert.deepEqual(w.hours(), []); }
+  // Told without an end they are the usual ones.
+  const u = await open(); await u.tell('I work 9 to 7', { do: 'work_hours', time: '09:00', end: '19:00', on: [1, 2, 3, 4, 5] }); assert.deepEqual(u.hours(), [['12345', '09:00', 600]]);
+  await l.tell('2 more hours a day this week', more); assert.match((await l.see()).line, /2 more hours a day/); await l.tap(l.id, 'asked'); assert.deepEqual((await l.see()).days, was.days, 'and as asked it is as before');
+  // Forty minutes is no length of the page's own, so it is not rounded to one.
+  await l.tell('40 more minutes a day this week', { ...more, n: 40, unit: 'min' }); assert.deepEqual((await l.see()).days, was.days);
+});
+test('the same thing said with another length is the length of what is looked at, and there is still one plan', async () => {
+  const l = await open(), t = await l.tell('It takes 20 hours', { do: 'choice', what: 'Take on the Lotus Cafe menu redesign', kind: 'go', n: 20, unit: 'h', until: '2027-01-08' }); assert.deepEqual(t.shows, { view: 'ahead', in: { turn: l.id } }); assert.equal(await l.fresh(), '20'); await l.tap(l.id, (await l.see()).keep!.key); assert.deepEqual(l.tasks(), [['Lotus Cafe menu redesign', 1200, '2027-01-08']]);
+});
+test('what the AI hears of the page: that a plan is on the screen, and not that a task on the list is written nowhere', async () => {
+  const h = hands(), l = await begun(h), id = (await l.say(OPEN, [{ do: 'choice', what: 'Lotus Cafe menu redesign', n: 14, unit: 'h', kind: 'go', until: '2027-01-08' }])).id; await l.say('Hm', [{ do: 'words', what: 'Hm' }], id); assert.match(h.sent.at(-1)!.input.before, /^They are looking at a plan, .* Nothing of it is written down yet\. They said: Should I take on the Lotus Cafe/);
+});

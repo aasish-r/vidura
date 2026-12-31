@@ -20,8 +20,11 @@ A mistake is mended in the instructions, in what the model is given, in the form
 - **A share of a bill** says `share`, and names its bill. A `lend` or `receive` beside a `spend` that says nothing is asked about, and the bill is on record meanwhile. The bill stays one payment.
 - **What is certain is written, also when one part has to be asked.**
 - **The end of a medicine:** `day` is the first day without it, `until` the last one with a dose. The device works out the day between.
+- **"We" and "my friend"** (31 December 2026, asked of the real AI): "We both had ours" is their own dose, and who else had theirs is asked and never guessed. "My friend" is nobody on record, also when one person there is a friend. A question beside a dose is put; it was lost, because a medicine asks on its card and a dose has none.
 
-Held by: `packages/engine/test/one-road.test.ts` "settles the debt", "is one payment", "does not hold up", "does not ring on the 4th".
+- **What is said on the page of a plan** (31 December 2026, asked of the real AI): the AI hears that a plan is looked at, before the words that asked for it. A yes to it is `choice` with "this plan", `go` and `answers`. Longer days come as `plan_week` with a length or as `work_hours` with an end, and both change only the picture. The app goes by the form of the acts, and the same sentence elsewhere is what it always was. Held by: `packages/engine/test/look-told.test.ts` "keeps it like the button", `packages/engine/test/look-told.test.ts` "the usual hours are what they were".
+
+Held by: `packages/engine/test/one-road.test.ts` "settles the debt", "is one payment", "does not hold up", "does not ring on the 4th", "who else had theirs", "who is on no record".
 
 ## Weighed
 

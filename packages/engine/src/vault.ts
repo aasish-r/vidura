@@ -1,13 +1,13 @@
 // Sync, joined to the records. A change and the parcel that will carry it are written in one transaction, and so are a row from the server and what it held.
 import { type Change, mergeOf, openChange, packChange, deviceOf, type Id, type Stamp, wallAt } from '@vidura/core';
-import { b64, Sealed, unb64 } from '@vidura/crypto';
+import { b64, type Passkeys, Sealed, unb64 } from '@vidura/crypto';
 import { Account, type Clockwork, Shut, Loop, MemoryStore, Offline, type Open, type Seeds, type State, type Statement, type Store, Sync, sqlStore, tagOf, type Transport, Unopenable } from '@vidura/sync';
 import type { Status } from './api.ts';
 import { L } from './lines.ts';
 import { deviceName } from './told.ts';
 import { spokenAt } from './format.ts';
 import { keep, kept, type Life } from './saved.ts';
-import type { In, Out } from '@vidura/sync/protocol';
+import type { In, Out as Answer } from '@vidura/sync/protocol';
 import type { Sql } from './sql.ts';
 import type { Ctx, Place } from './views/types.ts';
 
@@ -32,7 +32,8 @@ export const GUESTS = {
 
 /** `seeds`: where this device keeps its keys. `host`: the app's full host name. `clockwork`: timers, for tests. */
 /** `transport` may be a promise of one, so that nobody without a vault loads what only a vault needs. */
-export interface VaultSetup { seeds: Seeds; transport: Transport | (() => Promise<Transport>); host: string; clockwork?: Clockwork; wait?: (ms: number) => Promise<void> }
+export type Out = 'removed' | 'forgotten';
+export interface VaultSetup { /** The lock with which a device comes back whose own key has gone. */ back?: Passkeys; seeds: Seeds; transport: Transport | (() => Promise<Transport>); host: string; clockwork?: Clockwork; wait?: (ms: number) => Promise<void>; /** As in `Setup` of @vidura/sync. */ first?: () => string }
 /** Nobody answered, or the server asks for a rest. */
 
 export interface Vault {
@@ -66,7 +67,7 @@ export interface Vault {
   /** Leaves hours for a browser, or takes them away, and says which wait there now. undefined: nothing is to ring in it, or the server said no. */
   remind(what: In<'remind'>): Promise<number[] | undefined>;
   /** Leaves the list of what is to ring on a closed phone, or only asks what lies there (phone-rings.ts). undefined: the server said no. */
-  leave(what: In<'leave'>): Promise<Out<'leave'> | undefined>;
+  leave(what: In<'leave'>): Promise<Answer<'leave'> | undefined>;
   /** The server's key, which a browser asks for before it may ring. */
   pushKey(): Promise<Uint8Array | undefined>;
   /** Where this browser is reached. null: it rings no more, and what waits is dropped. false: the server said no. */
@@ -77,6 +78,10 @@ export interface Vault {
   copied(): number | undefined;
   /** Copying has stopped, and this is why. */
   stopped(): string | undefined;
+  /** This device is not in any more: another one shut it out, or everything was forgotten. */
+  out(): Out | undefined;
+  /** And comes in once more, with a lock that opens the same records. What was written here meanwhile goes with it. */
+  comeBack(p: Passkeys): Promise<boolean | null>;
   /** Whose device sent something that was no box or no change of ours, and when that was first met here. It counts as nothing, and copying goes on. */
   odd(): { id: string; at: number }[];
   /** The server has answered, and nothing is being asked now: what others wrote up to then is here. */
@@ -102,7 +107,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
   if (o.sql) { const { sql } = o; real = sqlStore((q, args) => sql.all(q, args), (mine) => { if (gather) gather.push(...mine); else { landed(mine); } }); }
   else { const memory = new MemoryStore(); real = { slot: (n) => memory.slot(n), pending: (n) => memory.pending(n), boxes: (n) => memory.boxes(n), waiting: () => memory.waiting(), write(w) { memory.write(w); if (!gather) landed([]); } }; }
   const store: Store = { slot(n) { open(); return real.slot(n); }, pending(n) { open(); return real.pending(n); }, boxes(n) { open(); return real.boxes(n); }, waiting() { open(); return real.waiting(); }, write(w) { open(); real.write(w); } };
-  const account = await Account.open({ store, seeds: o.seeds, transport: typeof o.transport === 'function' ? await o.transport() : o.transport, host: o.host, now: o.clock, ...(o.wait ? { wait: o.wait } : {}) });
+  const account = await Account.open({ store, seeds: o.seeds, transport: typeof o.transport === 'function' ? await o.transport() : o.transport, host: o.host, now: o.clock, ...(o.first ? { first: o.first } : {}), ...(o.wait ? { wait: o.wait } : {}) }, o.back);
   /** What others wrote is drawn once a round has taken it in, and not after each of the small things sync keeps for itself. */
   type Whole = ConstructorParameters<typeof Sync>[0]['merge'];
   const face = { receive: (cs: Uint8Array[], from?: string[]) => { open(); seen = true; return merge.receive(cs, from); }, parts: () => merge.parts(), join: (p: Uint8Array) => { open(); seen = true; return merge.join(p); }, face: () => merge.face(), trim: (b: number) => { merge.trim(b); }, renumber: (t: string, u: Uint8Array[]) => merge.renumber(t, u), lack: (id: string, tags: string[]) => { merge.lack(id, tags); }, lacking: (ids: string[]) => { merge.lacking(ids); } } satisfies Record<keyof Whole, unknown> as Whole;
@@ -126,16 +131,20 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
     loop = new Loop(sync, () => !!account.vault, (s) => { if (GONE.has(s.state)) { hush(); quiet = true; } else if (quiet && s.state === 'synced') hear(); seen = false; heard(s.state, s.last); o.refresh(); }, o.clockwork);
     let quiet = false; const hear = () => { quiet = false; hush = account.listen((head, ring) => loop?.heard(head, ring !== undefined && ring > account.lock.ring.n)); }; hear();
   }
+  /** Kept, because the next opening may have no connection, and nobody is let in again by taking that away. Only an answer that fits takes it back. */
+  let out = o.sql ? kept<Out>(o.sql, 'out') : undefined;
+  const isOut = (now: Out | undefined) => { if (now === out) return; out = now; if (o.sql) try { landed([now ? keep('out', now) : { sql: "DELETE FROM kept WHERE k = 'out'" }]); } catch { /* the next look writes it */ } };
   let copied = o.sql ? kept<number>(o.sql, 'copied') : undefined, was: State = 'none';
   /** Kept, because "Last locked copy: 9 days ago" has to be true after a restart too. */
   const heard = (state: State, at: number | undefined) => {
+    if (state === 'removed' || state === 'forgotten') isOut(state); else if (state === 'synced') isOut(undefined);
     if (state === 'synced' && at !== undefined) { const old = copied; copied = at; if (o.sql && (old === undefined || at - old > 60_000)) try { landed([keep('copied', at)]); } catch { /* the next round writes it */ } }
     if (state === 'synced' && was !== 'synced') { o.up?.(); void account.asNew().then((news) => { if (news && account.early) o.refresh(); }, () => { /* the next time there is a connection */ }); }
     if (state !== 'working') was = state;
   };
   const stopped = (): NonNullable<Status['stopped']> | undefined => { const s = loop?.status, kept = sync?.fault;
     // No answer is no all-clear: what stopped the copying stands until it has been looked at and fits.
-    return !s || s.state === 'working' || SAID[s.state] ? kept ? kept === 'broken' ? 'broken' : 'fault' : undefined : s.what === 'broken' ? 'broken' : s.state as NonNullable<Status['stopped']>; };
+    return !s || s.state === 'working' || SAID[s.state] ? out ?? (kept ? kept === 'broken' ? 'broken' : 'fault' : undefined) : s.what === 'broken' ? 'broken' : s.state as NonNullable<Status['stopped']>; };
   const said = (why: NonNullable<Status['stopped']>): string => {
     const by = why === 'fault' ? account.strange : undefined; if (by !== undefined) return L.copy.strange(deviceName(o.life().store.find(`holder:${by}`)?.name));
     if (why === 'fault' && sync?.fault === 'refused') return L.copy.refused(!!copied);
@@ -158,7 +167,8 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
     },
     async goOn() { if (!sync?.goOn()) return false; await loop!.now(); return true; },
     async again() { if (!sync || !loop) return false; sync.retry(); await loop.now(); if (sync.fault && SAID[loop.status.state]) throw new Offline('nobody answered'); return !sync.fault; },
-    stopped() { const why = stopped(); return why && said(why); },
+    stopped() { const why = stopped(); return why && said(why); }, out: () => out,
+    async comeBack(p) { const inside = await account.comeBack(p); if (inside) isOut(undefined); return inside; },
     odd: () => [...sync?.odd ?? []].flatMap(([dev, at]) => { const id = account.holderOf(tagOf(dev)); return id === undefined ? [] : [{ id, at }]; }),
     devOf: (holder) => { const { ring } = account.lock; return ring.members.has(holder) ? ring.joined.get(holder) : undefined; },
     reading() { const r = !over && account.reading; return r && sync ? { ...r, after: sync.cursor } : undefined; },
@@ -177,7 +187,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
         ways = new Set(account.holders.filter((h) => h.sealed || (web && gone && !h.unsure)).map((h) => h.kind));
       // A phone that lost its own key to the sealed values asks like a browser, until a passkey or a paper key lets it back in. Where nothing opens them, it may start again.
       const lock = account.opensSealed || (gone && !web) ? 'here' as const : ways.has('passkey') ? 'passkey' as const : ways.has('paper') ? 'paper' as const : 'none' as const, base = { lock, ...(account.vault && account.alone ? { alone: true as const } : {}) };
-      if (!s) return { sync: 'none', copy: L.copy.none, ...base }; shown = SAID[s.state] ?? (s.state === 'working' ? shown === 'none' ? 'waiting' : shown : 'waiting');
+      if (!s) return { sync: 'none', copy: L.copy.none, ...base }; shown = s.state === 'none' && account.vault ? 'waiting' : SAID[s.state] ?? (s.state === 'working' ? shown === 'none' ? 'waiting' : shown : 'waiting');
       // Counted now. The loop's own word is from before the newest change was on the disk, or from before it at all.
       const n = sync?.waiting ?? s.waiting; if (n && shown === 'synced') shown = 'waiting';
       const why = stopped();

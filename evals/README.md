@@ -6,7 +6,7 @@ Invented people only. Every line here was written by hand for this repository, e
 
 | Folder | What is in it |
 | --- | --- |
-| `road/` | `run.mjs` asks the one reader about the sentences of all sets below and judges the acts by code, `more.jsonl` holds what no older set asks. `unseen.mjs` plays sentences that nobody who mends the instructions has written; they are on a branch of their own |
+| `road/` | `run.mjs` asks the one reader about the sentences of all sets below and judges the acts by code, `more.jsonl` holds what no older set asks. `tries.mjs` plays each sentence of `tries.jsonl` through the app, with a life on record and a tap on "Right", and looks at what rings, stands or is marked afterwards; `rehearse` in place of `live` asks nobody. `unseen.mjs` plays sentences that nobody who mends the instructions has written; they are on a branch of their own |
 | `care/` | Sentences that speak of danger, and everyday ones that only sound like it. `cases`, `second` and `plainly` say it plainly, `doubt` and `third` sideways |
 | `guard/` | What Vidura is not for, and ordinary life that only looks like it, in five sets, and `plain` with ordinary ones alone |
 | `round/` | Medicines that are told, and doses that were taken, left out or doubted |
@@ -33,6 +33,7 @@ These need `npm ci` and no key:
 
 ```
 node evals/road/run.mjs recorded                            # the one reader, from its saved answers
+node evals/road/run.mjs rehearse --part tries               # what was built, with the right answers in the place of the AI
 node evals/assistant/spoken.mjs gold                        # good lines written by hand: do they pass? --set used, used3 ... for one set
 node evals/assistant/spoken.mjs recorded --show             # saved answers: choices and questions about the past
 node evals/assistant/small.mjs recorded                     # saved answers: other words to search for

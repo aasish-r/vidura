@@ -8,8 +8,8 @@
     <uses-permission android:name="android.permission.health.WRITE_MENSTRUATION" />
     <uses-permission android:name="android.permission.health.WRITE_EXERCISE" />
 
-    <!-- Switched off for people until the owner says yes (CLOSED_PHONE, decision 237). Then both go into the main manifest. -->
-    <!-- To be woken by Google's service when another device changed what is to ring here (decision 237). -->
+    <!-- Switched off for people until the owner says yes (CLOSED_PHONE, decision 248). Then both go into the main manifest. -->
+    <!-- To be woken by Google's service when another device changed what is to ring here (decision 248). -->
     <uses-permission android:name="com.google.android.c2dm.permission.RECEIVE" />
     <application android:networkSecurityConfig="@xml/debug_network">
         <!-- Open to Google's service alone: no other app can have the right that it asks for. -->

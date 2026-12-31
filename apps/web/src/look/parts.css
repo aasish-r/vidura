@@ -168,6 +168,24 @@ a.band::after { content: ''; position: absolute; inset: -4px 0; }
 .group-head h2 a::after { content: ''; position: absolute; inset: auto -10px -6px; height: max(44px, 100% + 6px); }
 .task-row { display: flex; align-items: center; min-height: 44px; gap: 10px; }
 .task-row .row-in { min-width: 0; min-height: 44px; gap: 10px; }
+/* A row that can be deleted where it stands. A finger draws it aside, and the word lies at its end; it is an ordinary button that a screen reader and a keyboard reach as well. */
+.row.can-del { display: flex; align-items: stretch; gap: 0; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; margin-left: -20px; padding-left: 20px; scroll-padding-left: 20px; }
+.row-face { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
+.task-row > .row-face { display: flex; align-items: inherit; gap: 10px; }
+.task-row > .row-face { align-items: center; }
+.row-del { flex: none; align-self: stretch; min-width: 84px; min-height: 44px; padding: 0 16px; border: 0; background: var(--surface); color: var(--ink); font: var(--type-meta-strong); scroll-snap-align: end; cursor: pointer; }
+.row-del:focus-visible { outline-offset: -3px; }
+/* With a mouse nothing is drawn aside: the word comes when the row is meant. */
+@media (hover: hover) {
+  .row.can-del { position: relative; overflow: visible; margin-left: 0; padding-left: 0; }
+  .row-del { position: absolute; right: 0; top: 50%; translate: 0 -50%; min-width: 0; padding: 0 10px; border-radius: var(--radius-band); opacity: 0; }
+  .can-del:hover > .row-del, .row-del:focus-visible { opacity: 1; }
+}
+.gone, .gone-ways { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
+.gone { width: 100%; }
+.gone > .voice { flex: 1 1 100%; padding-bottom: 14px; }
+.gone > .undone { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+.gone-row { min-height: 44px; }
 .row-tags { flex: none; display: flex; gap: 4px; max-width: 38%; font: var(--type-label); font-weight: 400; color: var(--ink-2); }
 .row-tags > span { border: 1px solid var(--rule); border-radius: 1em; padding: 1px 7px; }
 .ring { position: relative; flex: none; width: 18px; height: 44px; display: grid; place-items: center; }
@@ -223,7 +241,7 @@ a.band::after { content: ''; position: absolute; inset: -4px 0; }
 .sheet button { width: 100%; min-height: 48px; padding: 8px 0; }
 
 /* ---- Links inside a line: room for a finger all round, and no line moves ---- */
-.back-bar .right a, .facts .note a, .notice a, a.in-line, a.from, .care .number { padding: 16px 8px; margin-inline: -8px; }
+.back-bar .right a, .facts .note a, .notice a, a.in-line, a.from { padding: 16px 8px; margin-inline: -8px; }
 
 /* ---- Pressed: a tint of the words over the part, at once, on everything that does something ---- */
 .button.main, .speak, .card.dark { --pressed: color-mix(in srgb, var(--on-action) 10%, transparent); }

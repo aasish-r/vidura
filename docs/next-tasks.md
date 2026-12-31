@@ -58,7 +58,12 @@ For whoever goes on building without having been there. Every task is small enou
 - [x] F5. Code that nothing reached is out: the question for the hour of a medicine with its day and time (`pick-time.tsx`), the buttons that only the old reading made, `since-said.ts`, `theirDose`. The questions on the day and `NoRing` stay: the card of a medicine that waits uses them.
 - [ ] F7. `inCash` in `deeds.ts` still reads "in cash" from the sentence by a pattern, and is used. The AI should say it in a field of its own: a new version of `act`, to be recorded together with F4.
 - [x] F6. A question of the AI about a reminder rings once; a sum to save for something without a last day stands on record, and gets its day when it is said; a value of a lab that is told stands on its line.
-- [ ] F8. Two tasks of one name stay two ([229](decisions/229-two-of-one-name.md)). It is built, and the real AI has not been asked yet: `evals/road/more.jsonl`, n1 to n10, together with F4 and F7. It costs money: the owner says yes first.
+- [x] F8. Two tasks of one name stay two ([229](decisions/229-two-of-one-name.md)). The real AI was asked on 31 December, `evals/road/more.jsonl`, n1 to n10: all ten were right.
+- [x] F9. The page of a plan before and after, and what is said there. "Take on the Meridian website" opens it with 14 and with 90 hours, and the AI hears that a plan is on the screen, for half an hour after it was asked for. Asked of the real AI on 31 December, in two runs (`evals/road/tries.jsonl`, plan1 to plan14, more1 to more6). **Not asked on the very last wording:** most of the danger set, and most medicines; they were right on the wording one step before it, which had one sentence more about long days and another half sentence about a yes to the plan. Whoever has the next run puts them in.
+- [x] F10. "Keep this plan", "not now" and "I can do 2 more hours a day this week", said on that page, do what the buttons do (`look-said.ts`).
+- [ ] F12. Hours of work with an end, "this week I work until 7", said anywhere else than on the page of a plan, become the usual hours for good: the act has `until` and nothing reads it (`settings()` in `one-road.ts`). The answer names the hours and has Undo. What they should become is not decided: the record knows one usual week.
+- [ ] F13. On the page of a plan the AI hears of it for half an hour, as the description says. After that "it takes 20 hours" is asked "What takes 20 hours?".
+- [x] F11. "Can I say yes to forty costumes?", with the costumes on the list by a last day only, opens the page of the plan, which asks how long it takes (`way5`).
 
 **Waits for the owner:** everything on a real phone, going online.
 

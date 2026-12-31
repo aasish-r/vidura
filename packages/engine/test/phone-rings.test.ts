@@ -1,4 +1,4 @@
-// A phone whose app is closed, and what another device leaves for it (docs/decisions/237): two whole engines and a server. The test holds the phone's own half of the key, and does with a list what Kotlin does (Elsewhere.kt, Rings.kt).
+// A phone whose app is closed, and what another device leaves for it (docs/decisions/248): two whole engines and a server. The test holds the phone's own half of the key, and does with a list what Kotlin does (Elsewhere.kt, Rings.kt).
 import './closed-phone-on.ts';
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';

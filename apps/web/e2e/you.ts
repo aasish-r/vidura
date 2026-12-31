@@ -10,7 +10,7 @@ export const YOU: Shot[] = [
   { name: 'Notes', moment: FRIDAY, at: '#/notes' },
   { name: 'Note', at: '#/note/places' },
   { name: 'NoteTags', at: '#/note/places', act: (p) => p.getByRole('button', { name: 'Add a tag' }).click() },
-  { name: 'NoteForget', at: '#/note/places', act: (p) => p.getByRole('button', { name: 'Forget it' }).click() },
+  { name: 'NoteDeleted', at: '#/note/places', act: (p) => p.getByRole('button', { name: 'Delete', exact: true }).click() },
   { name: 'NoteLinks', at: '#/note/balcony' },
   { name: 'Find', act: (p) => say(p, 'What did I say about the Goa budget?') },
   { name: 'You', at: '#/you' },

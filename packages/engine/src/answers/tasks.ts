@@ -5,10 +5,12 @@ import type { Ctx, Impl } from '../views/types.ts';
 import { paidOn } from './paid.ts';
 import { canTag, tagShelves, tagsOf, tagUnder } from './tags.ts';
 import { spoken, upper, weekday } from '../format.ts';
+import { happening } from '../commands.ts';
 import { stillTested } from '../tested.ts';
 import { L, to } from '../lines.ts';
+import { alone, ways } from '../deleting.ts';
 import { F, focusHere } from '../focus-now.ts';
-import { dueDose, earlyDose, ends, goTo, inSentence, isDone, nextDay, nextDose, planned, ruleText, taskRow, turnNow, outsider } from './rows.ts';
+import { dueDose, earlyDose, ends, goTo, inSentence, isDone, nameOf, nextDay, nextDose, planned, ruleText, taskRow, turnNow, outsider } from './rows.ts';
 
 const own = (c: Ctx, t: Thing) => t.holder === undefined || t.holder === c.w.me;
 /** How many of these were open at the end of that day. Unknown if any of them never said when it was made. */
@@ -42,7 +44,7 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
     const word = filter && !tags.has(filter) ? tagUnder(c, filter) : undefined; if (word && !plansOf(c.s).some((g) => tagKey(g.name) === tagKey(word))) tags.set(filter!, { name: word, n: 0 });
     const at = tags.has(filter ?? '') ? filter! : '', under = (t: Thing) => (at === work ? isWork(t) : !at || (on.get(t.id) ?? tagShelves(c, t)).some((x) => x.key === at)), shown = all.filter(under), mine = shown.filter((t) => own(c, t));
     const [first, ...rest] = [...tags].map(([k, x]) => ({ key: k, name: x.name, count: x.n }));
-    const row = (t: Thing): Row => { const more = on.get(t.id)!.filter((x) => x.key !== at).map((x) => x.name); return { ...taskRow(c, t), ...(more.length ? { tags: more } : {}) }; };
+    const row = (t: Thing): Row => { const more = on.get(t.id)!.filter((x) => x.key !== at).map((x) => x.name); const del = ways(c, t.id); return { ...taskRow(c, t), ...(del ? { del } : {}), ...(more.length ? { tags: more } : {}) }; };
     const groups = new Map<string, Thing[]>();
     for (const t of shown) { const key = planOf(c.s, t)?.id ?? ''; groups.set(key, [...groups.get(key) ?? [], t]); }
     const loose = groups.get(''), rows = rowsOf(c, shown, row); groups.delete('');
@@ -54,12 +56,15 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
       groups: [
         ...[...groups].sort(([x], [y]) => (age(c, x) < age(c, y) ? -1 : 1)).map(([id, ts]) => { const p = c.s.find(id)!; return { id, name: p.name, kind: p.role, go: goTo(c, p)!, rows: rows(ts) }; }),
         ...(loose ? [{ id: 'on-their-own', name: 'On their own', kind: c.f.count(loose.length, 'task', 'tasks'), rows: rows(loose) }] : []),
-      ],
+      ], ask: L.whichDel,
     };
   },
 
-  task(c, { id }) {
-    const t = c.s.find(id); if (!t) return { title: '', done: false, notes: [], facts: [], thread: [], buttons: [] };   // forgotten, perhaps on another device while the page was open
+  task(c, { id, turn }) {
+    const t = c.s.find(id), h0 = t ? undefined : happening(c, id), del = ways(c, id, turn), delOf = del ? { del: { ask: L.whichDel, ways: del } } : {};
+    // An appointment is one happening and no thing. Its page says when it is, and there it is moved or deleted.
+    if (h0 && alone(c, h0)) return { title: nameOf(c.s, h0), done: h0.state === 'done', notes: [], thread: [], buttons: [], ...delOf, ...(source(c, h0.from) ? { source: source(c, h0.from)! } : {}), facts: [{ label: h0.state === 'done' ? 'Done' : 'Planned', value: `${upper(spoken(c.f, h0.when.day, c.today, h0.when.start))}${h0.when.start ? `, ${c.f.clock(h0.when.start)}` : ''}` }, ...(h0.when.minutes ? [{ label: 'Takes', value: planned(c, h0.when.minutes) }] : [])] };
+    if (!t) return { title: '', done: false, notes: [], facts: [], thread: [], buttons: [] };   // forgotten, perhaps on another device while the page was open
     const done = isDone(c, t), h = nextDay(c, t), paid = paidOn(c, id), due = t.due?.day, parent = planOf(c.s, t) ?? c.s.find(t.parent), pays = t.does?.find((e) => e.kind === 'moves' && isMoney(e.unit) && e.n! > 0);
     const notes: { text: string; tone?: 'attention' }[] = [];
     if (!done && due === c.today) notes.push({ text: L.lastDayToday, tone: 'attention' });
@@ -89,7 +94,7 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
     const buttons: TaskViews['task']['out']['buttons'] = ended || l ? [] : dose ? (t.holder && !own(c, t)) ? [] : [...(!due1 ? [] : [due1.state === 'done' ? { key: 'reopen' as const, label: 'Open it again', of: due1.id } : { key: 'done' as const, label: due1.when.start ? L.takenAt(c.f.clock(due1.when.start), due1.when.start.slice(0, 10) < c.now.slice(0, 10)) : 'Taken', of: due1.id }]), ...(soon ? [{ key: 'early' as const, label: L.already, of: soon.id }] : [])] : done ? [{ key: 'reopen', label: 'Open it again' }] : t.holder && !own(c, t) ? [] : [
       ...(t.role !== 'rhythm' || (begun && turnNow(c, t, true)) ? [{ key: 'done' as const, label: pays ? L.paid : 'Done' }] : []), ...(h?.when.day === c.today || due === c.today ? [{ key: 'not-today' as const, label: 'Not today' }] : !h && !t.rule ? [{ key: 'place' as const, label: 'Find it a place' }] : []), ...(t.role === 'task' && focusHere(c)?.h.thing !== id ? [{ key: 'focus' as const, label: F.begin }] : [])];
     return {
-      title: t.name, ...(canTag(t) ? { tags: tagsOf(c, t) } : {}), ...(paid ? { given: paid.rows } : {}), ...(dose ? { dose: true as const } : {}), ...(l ? { limits: { button: L.limits.button, day: { label: L.limits.day, text: L.limits.hours(l.day), value: String(l.day / 60) }, extra: { label: L.limits.extra, text: L.limits.hours(l.extra), value: String(l.extra / 60) }, set: L.limits.set } } : {}), ...stillTested(dose && c.medicines !== 'still'), done, notes, facts, buttons, ...(ended ? { ended } : t.role === 'rhythm' && ends(t) && !(t.holder && !own(c, t)) ? { stop: L.stopThis } : {}),
+      title: t.name, ...delOf, ...(canTag(t) ? { tags: tagsOf(c, t) } : {}), ...(paid ? { given: paid.rows } : {}), ...(dose ? { dose: true as const } : {}), ...(l ? { limits: { button: L.limits.button, day: { label: L.limits.day, text: L.limits.hours(l.day), value: String(l.day / 60) }, extra: { label: L.limits.extra, text: L.limits.hours(l.extra), value: String(l.extra / 60) }, set: L.limits.set } } : {}), ...stillTested(dose && c.medicines !== 'still'), done, notes, facts, buttons, ...(ended ? { ended } : t.role === 'rhythm' && ends(t) && !(t.holder && !own(c, t)) ? { stop: L.stopThis } : {}),
       ...(waited >= 3 ? { line: L.waited(waited) } : {}), ...(source(c, t.from) ? { source: source(c, t.from)! } : {}),
       thread: thread(c.s, id).map((x) => ({ who: x.by === c.w.me ? 'You' : c.s.find(x.by)?.name ?? 'Vidura', when: x.when.day === c.today && x.when.start ? c.f.clock(x.when.start) : c.f.day(x.when.day, { from: c.today }), text: x.text ?? '' })),
     };

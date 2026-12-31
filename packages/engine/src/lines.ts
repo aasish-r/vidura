@@ -29,6 +29,14 @@ export const L = {
       : { text: `${made.length ? `What you said about it also made ${list}, ${stay}. ` : ''}${n} things you said about it still stand among your words.`, label: 'Forget them too' };
   },
   forgotten: (joined: boolean, deposits = false) => `Forgotten${deposits ? ', and what was to be put in each time with it' : ''}.${joined ? ' It leaves your other devices when they next open.' : ''}`,
+  // Deleted by a tap (docs/decisions/243). The name first, so that whoever slipped sees what went.
+  del: 'Delete', allOfThem: 'All of them', onlyOne: (day: string) => (/^(?:today|tomorrow|yesterday|tonight)$/.test(day) ? `Only ${day}’s` : `Only the one on ${day}`), whichDel: 'It repeats. Which shall go?', delToo: (n: number) => (n === 1 ? 'Delete that too' : 'Delete those too'),
+  deleted: (name: string) => (name.trim() ? `Deleted: ${name.trim().replace(/[.…]+$/, '')}.` : 'Deleted.'), deletedToo: (n: number) => (n === 1 ? 'That is deleted too.' : 'Those are deleted too.'),
+  deletedOne: (name: string, day: string) => `Deleted: ${name}, ${/^(?:today|tomorrow|yesterday|tonight)$/.test(day) ? `only ${day}’s` : `only the one on ${day}`}. The others stay.`,
+  deletedAll: (name: string, times: number) => `Deleted: ${name}, all of them${times ? `, also the ${times === 1 ? 'one' : inWords(times)} that ${times === 1 ? 'was' : 'were'} done` : ''}.`,
+  hoursGo: (time: string) => `The ${time} spent on it went too.`, paidStays: 'What was paid stays among your entries.',
+  planLeft: (plan: string, n: number) => (n ? `“${plan}” has ${inWords(n)} ${n === 1 ? 'task' : 'tasks'} left.` : `“${plan}” has no task left.`),
+  madeStays: (made: string[]) => `${made.slice(0, 3).map((x) => `“${x}”`).join(made.length > 3 ? ', ' : ' and ')}${made.length > 3 ? ` and ${made.length - 3} more` : ''} came from it and ${made.length === 1 ? 'stays' : 'stay'}.`,
   cardFull: (n: number) => `The card holds ${inWords(n)} lines, and it is full. Take one off first.`,
   // the day
   freeAfterOne: (thing: string, a: string) => `${upper(thing)} stands between you and a free evening${a}.`,
@@ -146,7 +154,7 @@ export const L = {
   first: {
     madam: 'Madam', sir: 'Sir', byName: 'By my name',
     about: 'I am software that uses AI, and I am for adults, 18 and over. Your records are kept locked on this device. No sentence goes to an AI model before you say yes.',
-    title: 'People say things like', foot: 'Tap one to change it, or say your own.',
+    title: 'People say things like', beginWith: 'To begin with', foot: 'Tap one to change it, or say your own.',
     now: 'Now in your Vidura', thisOnce: 'this once', allSetup: 'That is all the setup there is.', noRing: 'This page cannot ring. What has an hour waits in your day.', fridayOff: 'Can I take Friday off?', unless: ', unless you say otherwise', except: (days: string) => `, except ${days}`,
     will: {
       say: (a: string, what: string) => `Noted${a}. I will ${what}.`,
@@ -201,12 +209,12 @@ export const L = {
   foundNone: (words: string) => `I found nothing about ${words} in what you said, your notes or what I know.`, foundNoneKnown: (words: string) => `I know nothing about ${words}.`,
   youSaid: 'You said', sharedWithYou: 'Shared with you', fromWhom: (who: string) => `From ${who}`, aNoteGroup: 'A note', notesGroup: 'Notes', iKnow: 'What I know', inRecords: 'In your records',
   searchedHere: (kind: 'phone' | 'web', sent: number) => `Searched on this ${kind === 'phone' ? 'phone' : 'device'}, by word and by date.${sent ? ` ${upper(inWords(sent))} ${sent === 1 ? 'line' : 'lines'} went to the model to word this.` : ''}`,
-  hangsOn: (role: string) => `Hangs on the ${role}`, fromThisNote: 'What I know from it', keptWithNote: 'Kept with this note.', keptAsNote: 'Kept as a note.', aPicture: 'A picture', forgetNote: 'Forget this note for good? Nothing brings it back.', beforeThat: (was: string) => `Before that: ${was}`, thisDevice: 'This device',
+  hangsOn: (role: string) => `Hangs on the ${role}`, fromThisNote: 'What I know from it', keptWithNote: 'Kept with this note.', keptAsNote: 'Kept as a note.', aPicture: 'A picture', beforeThat: (was: string) => `Before that: ${was}`, thisDevice: 'This device',
   whatLeaves: (kind: 'phone' | 'web') => `What leaves this ${kind === 'phone' ? 'phone' : 'device'}, and when`, quote: (words: string) => `“${words}”`,
   answerGone: 'This answer used something you have since forgotten.',
   // keys, devices and the copy on the server
   copy: {
-    none: 'These records are on this device only.', soon: 'The first locked copy is on its way.', last: (when: string) => `Last locked copy: ${when}.`, waiting: (n: number) => `Waiting to be copied: ${things(n)}.`, notYet: 'There is no locked copy yet.', orWithout: 'I can also go on without it, if you say so.',
+    none: 'These records are on this device only.', closed: 'I could not open your account just now, so nothing new is copied yet. I try again when you come back to this page.', soon: 'The first locked copy is on its way.', last: (when: string) => `Last locked copy: ${when}.`, waiting: (n: number) => `Waiting to be copied: ${things(n)}.`, notYet: 'There is no locked copy yet.', orWithout: 'I can also go on without it, if you say so.',
     refused: (copied: boolean) => `For an hour the server has not taken what is here, so ${copied ? 'the locked copy is an older one' : 'there is no locked copy yet'}. Your records are safe on this device. I try again every quarter of an hour.`,
     rests: (at: string) => `The server rests until ${at}.`, offline: 'It goes when there is a connection.',
     /** A passkey or a key on paper that was used here and is of no use on a new device any more. */

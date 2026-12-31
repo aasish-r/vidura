@@ -42,6 +42,7 @@ export const LINES = table({
   offFromNow: { en: '{thing}: from {first} on it does not ring.' },
   ringsOnly: { en: 'It rings {days}.' },
   todayAt: { en: 'Today it rings at {at}.' },
+  stillRings: { en: '{name} still rings at {at}. Tell me if I should stop it.' },
   ringsAgain: { en: 'It rings again on {next}.' },
   lastIs: { en: 'The last one is on {day}.' },
   goOn: { en: '{thing} rings until {day}. Shall it go on after that?' },
@@ -205,6 +206,7 @@ export const LINES = table({
   noSecret: { en: 'Codes and passwords are not kept here, so I have none to tell.' },
   noLaw: { en: 'Law and tax need someone who can answer for them. I can keep the date, the papers and your question.' },
   tooFast: { en: 'Kept. That was a lot at once, so I will read it in a minute.' },
+  whoSees: { en: 'Nobody else sees what you write here, unless you share it with a group. What goes to the AI stands under “What leaves this device”.' },
   couldSay: { en: 'Here are a few things worth saying.' },
 
   // ---- Who somebody is, where that decides between care and watching
@@ -278,6 +280,7 @@ export const LINES = table({
   unmarked: { en: '{dose}: not marked.' },
   noDose: { en: '{dose}: nothing is marked, and nothing was due.' },
   cannotTell: { en: 'I cannot tell whether you took it.' },
+  cannotTellTheirs: { en: 'I cannot tell whether it was taken.' },
   notSure: { en: 'I am not sure which one you mean.' },
   noSuch: { en: 'I know of no {thing}.' },
   lastDose: { en: '{thing}: last marked {day}.' },

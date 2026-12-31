@@ -1,10 +1,11 @@
 // What people share: a vault of its own beside the person's, called a shelf (docs/decisions/212). It is made, locked, copied and forgotten by the code that does this for their own
 // records. Its store is apart, so whatever comes from it, also something made up, can change that shelf and nothing else.
 import { type Change, type Id, type Rec, type Stamp, type Store, type Thing, tooLarge, wallAt } from '@vidura/core';
-import { b64, newLinkSecret, unb64 } from '@vidura/crypto';
+import { b64, keyedId, newLinkSecret, personOf, saysLeft, saysTheirs, unb64 } from '@vidura/crypto';
 import type { Clockwork, Seeds, Transport } from '@vidura/sync';
 import { keep, kept, type Life, load, save, type Statement } from './saved.ts';
 import { apart, dropped } from './shelf-sql.ts';
+import { BYE, DEV, type Known, type Mine, type Says, WHO, whoseOn, YES } from './shelf-whose.ts';
 import type { Sql } from './sql.ts';
 import type { Watched } from './news.ts';
 import { openVault, type Vault } from './vault.ts';
@@ -15,8 +16,8 @@ export const SHARED = ['role', 'name', 'text', 'state', 'due', 'minutes', 'holde
 export const MOST_PEOPLE = 8, LONGEST_NAME = 200, LONGEST_TEXT = 2000;
 const ROLES = new Set(['task', 'note', 'known']);
 
-/** `name`: what this person calls them, or what they call themselves. `own`: what they call themselves, where that is something else. The others never hear of it. */
-export interface ShelfPerson { id: Id; name: string; own?: string; me: boolean; devices: Id[] }
+/** `name`: what this person calls them, or what they call themselves. `own`: what they call themselves, where that is something else. The others never hear of it. `unsure`: a device that nobody has spoken for, and `says` is the name it gives. */
+export interface ShelfPerson { id: Id; name: string; own?: string; me: boolean; devices: Id[]; unsure?: true; says?: string }
 /** `by`: who wrote it, known from the device it came from and not from what it says. `also`: other versions of its words, written apart, that nobody has settled. */
 export interface ShelfItem { id: Id; role: 'task' | 'note' | 'known'; name: string; text?: string; done: boolean; holder?: ShelfPerson | null; /** Somebody was asked by name to take it, and has not said yes or no. */ asked?: ShelfPerson; by?: ShelfPerson; made: string; day?: string; also?: string[] }
 /** `over`: nothing new comes here any more. `left`: this person went. `out`: somebody took them out, or the shelf is gone. */
@@ -28,8 +29,6 @@ export interface Meeting { digits: string; yes(): Promise<void>; no(): Promise<v
 /** Why something was not done. `code`: the server took no invite. `full`: this person has made as many as there may be for now. `many`: eight people are there. `long`: longer than others would be shown. `over`: nothing goes there any more. `finger`: the lock did not open. */
 export class NotShared extends Error { override name = 'NotShared'; readonly why: 'code' | 'full' | 'many' | 'long' | 'over' | 'link' | 'none' | 'finger'; constructor(why: NotShared['why']) { super(why); this.why = why; } }
 
-/** The record in the person's own vault. `door`: the shelf's key on paper, which lets their next device in. `dev_…`: which holder of the shelf each of their devices is. An older version keeps all this and shows none of it. */
-type Mine = Thing & { door: string; who: Id; over?: 'left' | 'out'; called?: string; [dev: `dev_${string}`]: Id | undefined; /** What this person calls one of the others: "sister". */ [as: `as_${string}`]: string | undefined };
 /** `meant`: a field of a shelf alone: the id there of the one person who is asked by name. An older app keeps it and shows nothing of it. */
 export type Asking = Partial<Thing> & { meant?: Id };
 interface Around {
@@ -39,15 +38,22 @@ interface Around {
   code(): Promise<string | undefined>;
   /** Who is in the person's own vault, once the server has answered. undefined: not known now. */
   holders(): { me: Id; all: Id[] } | undefined;
+  /** A secret that every device of this person makes alike, and nobody else. undefined: not known now. */
+  alike(what: string): Uint8Array | undefined;
 }
-interface One { n: number; sql: Sql; life: Life; vault: Vault; sid?: string; at?: { view: Shelf; for: string } }
+interface One { n: number; sql: Sql; life: Life; vault: Vault; held: Map<string, boolean>; sid?: string; at?: { view: Shelf; for: string } }
 /** `sid` is missing until the shelf is made or entered. `as`: the name this person is to be known by, for as long as it does not stand there. */
 interface Listed { n: number; sid?: string; as?: string }
 
 const line = (s: unknown, most: number): string => { const x = typeof s === 'string' ? s.replace(/[\p{C}\p{Zl}\p{Zp}]+/gu, ' ').replace(/ {2,}/g, ' ').trim() : ''; return x.length > most ? `${x.slice(0, most - 1)}…` : x; };
 /** Lines stay lines, and nothing that cannot be seen comes along. */
 const words = (s: unknown): string => { const x = typeof s === 'string' ? s.replace(/[^\P{C}\n]/gu, '').trim() : ''; return x.length > LONGEST_TEXT ? `${x.slice(0, LONGEST_TEXT - 1)}…` : x; };
-const own = (id: string): Id => `shelf:${id}`, WHO = 'who:', DEV = 'dev:', DOOR = 'door', NAME = 'shelf';
+/** A field of one's own record of a group is named after a device or a person. The id of a browser begins with `~` and that of a person with `who:`, and no field may be named so (`goodName` in core/src/shape.ts):
+ *  the person's other devices took the whole change for none, and with it went the key of the group (31 December 2026). On the record it stands under a name that passes, and is read as it was meant.
+ *  Never one that begins with `dev_`: a device from before takes one it does not know for a device that was lost, and throws it out. */
+const ILL = /^(as|is|nm|was|dev)_(who:|~)(.*)$/, WELL = /^(as|is|nm|was|dev)([wt])_(.*)$/;
+export const wellNamed = (f: string): string => f.replace(ILL, (_, what: string, of: string, id: string) => `${what}${of === '~' ? 't' : 'w'}_${id}`), asMeant = (f: string): string => f.replace(WELL, (_, what: string, of: string, id: string) => `${what}_${of === 't' ? '~' : 'who:'}${id}`);
+const own = (id: string): Id => `shelf:${id}`, DOOR = 'door', NAME = 'shelf';
 
 /** The link that is sent. All of it stands behind the `#`, so no server gets it. */
 export const linkOf = (base: string, secret: Uint8Array, offer: Offer): string => `${base}/with#${b64(new Uint8Array(secret))}.${b64(new TextEncoder().encode(JSON.stringify([line(offer.from, 80), line(offer.shelf, 80), offer.things ?? 0])))}`;
@@ -62,15 +68,16 @@ export type Shelves = ReturnType<typeof shelvesOf>;
 export function shelvesOf(o: Around) {
   const open = new Map<number, One>(); let over = false;
   const list = (): Listed[] => kept<Listed[]>(o.sql, 'shelves') ?? [], put = (next: Listed[]) => { o.sql.transaction([keep('shelves', next)]); };
-  const mineOf = (sid: string): Mine | undefined => o.own().find(own(sid)) as Mine | undefined;
+  const written = (sid: string) => o.own().find(own(sid)) as Record<string, unknown> | undefined;
+  const mineOf = (sid: string): Mine | undefined => { const w = written(sid); return w && { ...w, ...Object.fromEntries(Object.entries(w).filter(([f]) => WELL.test(f)).map(([f, v]) => [asMeant(f), v])) } as unknown as Mine; };
   const tag = () => Array.from(o.random(6), (x) => (x % 36).toString(36)).join(''), newId = (): Id => Array.from(o.random(16), (x) => (x % 32).toString(32)).join('');
   const now = (one?: One) => wallAt(Math.floor((one?.vault.now() ?? o.clock()) / 60_000), o.zone);
 
   async function begin(n: number, sid?: string): Promise<One> {
-    const sql = apart(o.sql, n), clock = () => one.vault?.now() ?? o.clock(), one = { n, sql, ...(sid ? { sid } : {}) } as One; one.life = load(sql, clock, tag);
+    const sql = apart(o.sql, n), clock = () => one.vault?.now() ?? o.clock(), one = { n, sql, held: new Map(), ...(sid ? { sid } : {}) } as One; one.life = load(sql, clock, tag);
     // The device's keys for this shelf lie under the lock of the file, as the records do. Whether it may be used is asked of the person before, by whoever calls: here nobody is asked again.
     const seeds: Seeds = { async load(w) { const s = kept<string>(sql, `seed.${w}`); return s === undefined ? null : unb64(s); }, async save(w, s) { sql.transaction([keep(`seed.${w}`, b64(s))]); }, async prove() { return 'yes'; } };
-    one.vault = await openVault({ seeds, transport: o.transport, host: o.host, clock: o.clock, sql, life: () => one.life, refresh() { delete one.at; if (!over) { o.refresh(); tendSoon(); } }, land(more) { save(sql, one.life, more); }, ...(o.clockwork ? { clockwork: o.clockwork } : {}), ...(o.wait ? { wait: o.wait } : {}) });
+    one.vault = await openVault({ first: keyedId, seeds, transport: o.transport, host: o.host, clock: o.clock, sql, life: () => one.life, refresh() { delete one.at; if (!over) { o.refresh(); tendSoon(); } }, land(more) { save(sql, one.life, more); }, ...(o.clockwork ? { clockwork: o.clockwork } : {}), ...(o.wait ? { wait: o.wait } : {}) });
     open.set(n, one); return one;
   }
   const next = () => Math.max(0, ...list().map((x) => x.n)) + 1;
@@ -84,23 +91,24 @@ export function shelvesOf(o: Around) {
     catch (e) { one.life = load(one.sql, () => one.vault.now(), tag); one.vault.reopened(); throw e; } finally { delete one.at; o.refresh(); }
   }
   const holdersOf = (one: One) => one.vault.account.holders, meOf = (one: One) => holdersOf(one).find((h) => h.me)?.id;
-  const people = (one: One): ShelfPerson[] => {
-    const s = one.life.store, rec = one.sid ? mineOf(one.sid) : undefined, mine = rec?.who, devices = holdersOf(one).filter((h) => h.kind === 'device'), whose = (id: Id): Id => { const t = s.find(`${DEV}${id}`)?.about; return typeof t === 'string' && s.find(t)?.role === 'person' ? t : `${DEV}${id}`; };
-    // Somebody who is in and has not said who they are stands there all the same.
-    return [...Map.groupBy(devices, (d) => d.me && mine ? mine : whose(d.id))].map(([id, ds]) => { const own = line(s.find(id)?.name, 80), as = rec?.[`as_${id}`]; return { id, name: as || own, ...(as && own && as !== own ? { own } : {}), me: id === mine || ds.some((d) => d.me), devices: ds.map((d) => d.id) }; });
+  const known = (one: One): Known => whoseOn({ s: one.life.store, account: one.vault.account, mine: one.sid ? mineOf(one.sid) : undefined, held: one.held, line: (x) => line(x, 80) });
+  /** Somebody who is in and has not said who they are stands there all the same, and so does a device that nobody has spoken for: by itself. */
+  const people = (one: One, { whose } = known(one)): ShelfPerson[] => {
+    const rec = one.sid ? mineOf(one.sid) : undefined, all = holdersOf(one).filter((h) => h.kind === 'device').map((d) => ({ d, w: whose(d.id) }));
+    return [...Map.groupBy(all, (x) => x.w.id)].map(([id, xs]) => { const { name: own, sure, says } = xs.find((x) => x.w.name)?.w ?? xs[0].w, as = rec?.[`as_${id}`]; return { id, name: as || own, ...(as && own && as !== own ? { own } : {}), me: id === rec?.who || xs.some((x) => x.d.me), devices: xs.map((x) => x.d.id), ...(sure ? {} : { unsure: true as const, ...(says ? { says } : {}) }) }; });
   };
   /** Whose device wrote this field. Somebody who has left is still named by what they wrote. */
-  const writer = (one: One, all: ShelfPerson[], id: Id): ShelfPerson | undefined => {
-    const s = one.life.store, at = s.wrote(id, 'role'), device = at?.slice(11); if (!device) return undefined; const holder = one.vault.account.holderOf(device); if (device === s.device) return all.find((p) => p.me); if (!holder) return undefined;
-    const who = s.find(`${DEV}${holder}`)?.about; return all.find((p) => p.devices.includes(holder)) ?? (typeof who === 'string' ? { id: who, name: line(s.find(who)?.name, 80), me: false, devices: [] } : undefined);
+  const writer = (all: ShelfPerson[], k: Known, id: Id): ShelfPerson | undefined => {
+    const device = k.wrote(id, 'role'); if (!device) return undefined; const w = k.whose(device);
+    return all.find((p) => p.devices.includes(device) || p.id === w.id) ?? (w.sure ? { id: w.id, name: w.name, me: false, devices: [] } : undefined);
   };
   /** Being asked is no yes: it stands "no one yet" until they take it. Whoever has gone is asked no more. */
   const askedOf = (t: Thing & { meant?: unknown }, all: ShelfPerson[]): { asked?: ShelfPerson } => { const p = t.role === 'task' && t.state !== 'done' && !t.holder ? all.find((x) => x.id === t.meant) : undefined; return p ? { asked: p } : {}; };
   const live = (t: Thing | undefined): t is Thing => !!t && !t.gone && ROLES.has(t.role) && typeof t.name === 'string';
   function view(one: One): Shelf {
-    if (one.at) return one.at.view; const s = one.life.store, all = people(one), mine = mineOf(one.sid!);
+    if (one.at) return one.at.view; const s = one.life.store, k = known(one), all = people(one, k), mine = mineOf(one.sid!);
     const items = [...s.things()].filter(live).map((t): ShelfItem => {
-      const text = words(t.text), also = [...s.versions(t.id, 'name'), ...s.versions(t.id, 'text')].map((v) => words(v.v)).filter(Boolean), by = writer(one, all, t.id);
+      const text = words(t.text), also = [...s.versions(t.id, 'name'), ...s.versions(t.id, 'text')].map((v) => words(v.v)).filter(Boolean), by = writer(all, k, t.id);
       return { id: t.id, role: t.role as ShelfItem['role'], name: line(t.name, LONGEST_NAME) || '…', ...(text ? { text } : {}), done: t.state === 'done', ...(t.holder === undefined ? {} : { holder: all.find((p) => p.id === t.holder) ?? null }), ...askedOf(t, all), ...(by ? { by } : {}), made: line(t.made, 16), ...(typeof t.due?.day === 'string' ? { day: line(t.due.day, 10) } : {}), ...(also.length ? { also } : {}) };
     }).sort((a, b) => (a.made + a.id < b.made + b.id ? -1 : 1));
     const v: Shelf = { id: one.sid!, name: line(s.find(NAME)?.name ?? mine?.name, 80), ...(mine?.called ? { called: mine.called } : {}), ...(mine?.over ? { over: mine.over } : {}), people: all, items, waiting: one.vault.account.vault ? one.vault.unsent() : 0 }; one.at = { view: v, for: v.id }; return v;
@@ -108,7 +116,7 @@ export function shelvesOf(o: Around) {
 
   // ---- what each device sees to by itself, whenever something has come in
   /** The person's own record of a shelf. Fields and not a whole, so that two of their devices can each write their own. What was drawn of a shelf says some of it, so it is drawn anew. */
-  const note = (sid: string, set: Partial<Mine>) => { const old = mineOf(sid), changed = Object.entries(set).some(([k, v]) => (old as Record<string, unknown> | undefined)?.[k] !== v); if (changed) for (const x of open.values()) delete x.at; if (changed) o.change((s) => { s.commit(o.ctx().w.me, [{ id: own(sid), role: 'service', name: '', by: o.ctx().w.me, via: 'said', made: o.ctx().now, ...old, ...set } as unknown as Rec]); }); };
+  const note = (sid: string, set: Partial<Mine>) => { const old = written(sid), to = Object.fromEntries(Object.entries(set).map(([f, v]) => [wellNamed(f), v])), changed = Object.entries(to).some(([k, v]) => old?.[k] !== v); if (changed) for (const x of open.values()) delete x.at; if (changed) o.change((s) => { s.commit(o.ctx().w.me, [{ id: own(sid), role: 'service', name: '', by: o.ctx().w.me, via: 'said', made: o.ctx().now, ...old, ...to } as unknown as Rec]); }); };
   /**
    * One key on paper that lets a next device in. It is made anew after somebody was taken out, because they knew the old one. Two devices may make one at the same moment, and then the
    * last one counts at the server. So the device that made it keeps it until the shelf names it, and nobody else ever makes another in its place.
@@ -124,20 +132,48 @@ export function shelvesOf(o: Around) {
     const { account } = one.vault; if (!account.vault || !one.sid) return;
     // Stopped between coming in and saying who it is.
     const as = list().find((x) => x.n === one.n)?.as; if (as !== undefined && !o.own().get(own(one.sid)) && one.vault.heard()) person(one, one.sid, as);
-    const mine = mineOf(one.sid), id = meOf(one), said = one.vault.status(o.ctx()).stopped;
+    let mine = mineOf(one.sid); const id = meOf(one), said = one.vault.status(o.ctx()).stopped;
     if (said === 'removed' || said === 'forgotten') {
+      // It had just come in, and had not told anybody yet whose it is. It comes in again with the next key.
+      if (said === 'removed' && kept<boolean>(one.sql, 'fresh')) { drop(one.n); return; }
       // Said by a device that is still this person's. One that was lost is thrown out too, and says nothing about them.
       const at = o.holders(); if (mine && !mine.over && at?.all.includes(at.me)) note(one.sid, { over: 'out' }); return;
     }
-    if (!mine || !id || !one.vault.heard()) return; const s = one.life.store, me = { by: mine.who, via: 'said' as const, made: now(one) };
+    if (!mine || !id || !one.vault.heard()) return; const s = one.life.store;
     if (mine.over) { if (!one.vault.unsent()) one.vault.stop(); return; }
-    if (s.find(`${DEV}${id}`)?.about !== mine.who) change(one, (x) => x.commit(mine.who, [{ id: `${DEV}${id}`, role: 'service', name: '', about: mine.who, ...me } as Rec]));
+    keyed(one, mine); mine = mineOf(one.sid)!; speak(one, mine); if (kept<boolean>(one.sql, 'fresh') && !one.vault.unsent()) one.sql.transaction([keep('fresh', false)]);
     if (kept<boolean>(one.sql, 'owes') || (!holdersOf(one).some((h) => h.kind === 'paper' && !h.unsure) && holdersOf(one).find((h) => h.kind === 'device')?.me)) await newDoor(one); else hang(one);
-    const door = doorOf(one), name = line(s.find(NAME)?.name, 80), at = o.holders(); note(one.sid, { ...(door ? { door } : {}), ...(name ? { name } : {}), ...(at ? { [`dev_${at.me}`]: id } : {}) });
+    // A group from before: its key went out in a change that nobody could take. It is made anew once, because the same one would be no change and would not go out again.
+    const w = written(one.sid)!, ill = Object.keys(w).filter((f) => ILL.test(f) && !(wellNamed(f) in w)); if (ill.some((f) => f.startsWith('dev_'))) await newDoor(one); if (ill.length) note(one.sid, Object.fromEntries(ill.map((f) => [f, w[f]])) as Partial<Mine>);
+    const door = doorOf(one), name = line(s.find(NAME)?.name, 80), at = o.holders(); note(one.sid, { ...(door ? { door } : {}), ...(name ? { name } : {}), ...(at ? { [`dev_${at.me}`]: id } : {}), ...learnt(one) });
     // Somebody who has gone, and a device of one's own that was taken out of one's own vault: they go from here too.
-    const gone = people(one).filter((p) => !p.me && s.find(p.id)?.state === 'dropped').flatMap((p) => p.devices);
+    const k = known(one), left = people(one, k).filter((p) => !p.me && !p.unsure && k.left(p.id, p.devices)).flatMap((p) => p.devices), gone = left.length ? [...left, ...k.with(left)] : [];
     const lost = !at ? [] : Object.entries(mineOf(one.sid)!).filter(([k, v]) => k.startsWith('dev_') && typeof v === 'string' && v !== id && !at.all.includes(k.slice(4)) && holdersOf(one).some((h) => h.id === v)).map(([, v]) => v as Id);
     if (gone.length || lost.length) await out(one, [...gone, ...lost]);
+  }
+  /** Each person has a key of their own here, which lies in their own vault, and is called by it. Somebody from the version before gets one, and two of their devices that begin in the same moment make the same. */
+  function keyed(one: One, mine: Mine): void {
+    const sid = one.sid!, made = mine.key ? unb64(mine.key) : o.alike(`person ${sid}`); if (!made) return; const key = b64(made as Uint8Array<ArrayBuffer>), who = WHO + personOf(made as Uint8Array<ArrayBuffer>);
+    note(sid, { key, who, self: mine.self ?? line(one.life.store.find(mine.who)?.name, 80), ...(mine.who === who ? {} : { [`was_${mine.who}`]: true }) });
+  }
+  /** What stands on the shelf about this person and each of their devices, written again where it is not so. What others were to know by the name before is hung on this one. */
+  function speak(one: One, mine: Mine): void {
+    const id = meOf(one)!, s = one.life.store, { who, self = '' } = mine, me = { by: who, via: 'said' as const, made: now(one) }, recs: Rec[] = [], k = known(one), { account } = one.vault, at = o.holders(), put = (r: object) => { recs.push({ role: 'service', name: '', ...me, ...r } as unknown as Rec); };
+    if (!mine.key) { if (s.find(DEV + id)?.about !== who) change(one, (x) => x.commit(who, [{ role: 'service', name: '', ...me, id: DEV + id, about: who } as Rec])); return; }
+    // Another one's word that this person has left is taken away. Their own stands.
+    const p = s.find(who), by = p?.state === 'dropped' ? k.wrote(who, 'state') : undefined; if (p?.role !== 'person' || p.name !== self || (by && k.whose(by).id !== who)) { const { state: _, ...rest } = p ?? {} as Thing; put({ ...rest, id: who, role: 'person', name: self }); } if (s.find(DEV + id)?.about !== who) put({ id: DEV + id, about: who });
+    const key = unb64(mine.key), { ring } = account.lock.ring, says = (device: Id, more: Partial<Says>) => { put({ id: YES + device, about: who, as: self, sig: saysTheirs(key, ring, device, self), ...more }); }, fits = (device: Id) => { const w = k.word(device); return w?.who === who && w.as === self ? w : undefined; };
+    if (!fits(id)?.both) says(id, { ok: account.saysMine(who.slice(WHO.length), self) });
+    for (const [f, d] of Object.entries(mine)) if (f.startsWith('dev_') && typeof d === 'string' && d !== id && at?.all.includes(f.slice(4)) && holdersOf(one).some((h) => h.id === d) && !fits(d)) says(d, {});
+    const old = (x: unknown) => typeof x === 'string' && x !== who && !!mine[`was_${x}`]; for (const t of [...s.things()].filter(live) as Asking[]) if (old(t.holder) || old(t.meant)) recs.push({ ...t, ...(old(t.holder) ? { holder: who } : {}), ...(old(t.meant) ? { meant: who } : {}) } as unknown as Rec);
+    if (recs.length) change(one, (x) => x.commit(who, recs));
+  }
+  /** Whose device each of the others is, kept in this person's own vault from the moment it is known. What they call somebody goes along when that one gets a key. */
+  function learnt(one: One): Partial<Mine> {
+    const mine = mineOf(one.sid!)!, k = known(one), set: Partial<Mine> = {}; for (const h of holdersOf(one)) {
+      if (h.kind !== 'device' || h.me) continue; const w = k.whose(h.id); if (!w.sure || w.id === mine.who) continue; if (mine[`is_${h.id}`] !== w.id) set[`is_${h.id}`] = w.id; if (w.name && !mine[`nm_${w.id}`]) set[`nm_${w.id}`] = w.name;
+      const was = mine[`is_${h.id}`], as = was && was !== w.id ? mine[`as_${was}`] : undefined; if (as && mine[`as_${w.id}`] === undefined) set[`as_${w.id}`] = as;
+    } return set;
   }
   /** Taken out in one step with every key on paper that they may know. The key of the shelf changes with it. */
   async function out(one: One, ids: Id[]): Promise<void> { const { account } = one.vault; await account.refresh(); const papers = holdersOf(one).filter((h) => h.kind === 'paper').map((h) => h.id), there = ids.filter((id) => holdersOf(one).some((h) => h.id === id)); if (!there.length) return; one.sql.transaction([keep('owes', true)]); await account.remove([...there, ...papers]); await newDoor(one); await one.vault.go(); }
@@ -147,7 +183,7 @@ export function shelvesOf(o: Around) {
       const sid = t.id.startsWith('shelf:') ? t.id.slice(6) : ''; if (!sid || t.over || t.gone || typeof t.door !== 'string' || list().some((x) => x.sid === sid)) continue;
       const n = next(); put([...list(), { n }]); let one: One | undefined;
       try { one = await begin(n); if (!await one.vault.account.enterWithPaper(t.door) || sidOf(one) !== sid) { drop(n); continue; } } catch (e) { if (open.has(n)) drop(n); throw e; }
-      settled(one, sid); await one.vault.go();
+      settled(one, sid); one.sql.transaction([keep('fresh', true)]); await one.vault.go(); if (one.vault.heard()) await tend(one).catch(() => {}); await one.vault.go();
     }
   }
   const settled = (one: One, sid: string) => { one.sid = sid; put(list().map((x) => (x.n === one.n ? { ...x, sid } : x))); };
@@ -157,7 +193,7 @@ export function shelvesOf(o: Around) {
   /** One round at a time. What cannot be done now, without a connection for example, is tried with the next thing that comes in. */
   const tendAll = (): Promise<void> => tending ??= turn(async () => { do { again = false; for (const one of [...open.values()]) if (!over) await tend(one).catch(() => {}); if (!over) await enter().catch(() => {}); } while (again && !over); }).finally(() => { tending = undefined; });
   const tendSoon = () => { if (tending) again = true; else queueMicrotask(() => { if (!over) void tendAll(); }); };
-  const person = (one: One, sid: string, name: string, more: Rec[] = []): void => { const who = `${WHO}${newId()}`, id = meOf(one)!, me = { by: who, via: 'said' as const, made: now(one) }; note(sid, { who, door: doorOf(one) ?? '' }); change(one, (s) => s.commit(who, [{ id: who, role: 'person', name: line(name, 80), ...me } as Rec, { id: `${DEV}${id}`, role: 'service', name: '', about: who, ...me } as Rec, ...more])); };
+  const person = (one: One, sid: string, name: string, more: Rec[] = []): void => { const key = o.random(32) as Uint8Array<ArrayBuffer>, who = WHO + personOf(key); note(sid, { who, key: b64(key), self: line(name, 80), door: doorOf(one) ?? '' }); if (more.length) change(one, (s) => s.commit(who, more.map((r) => ({ ...r, by: who }) as Rec))); speak(one, mineOf(sid)!); };
   const ready = (sid: string): { one: One; who: Id } => { const one = by(sid), mine = mineOf(sid); if (!mine || mine.over) throw new NotShared('over'); return { one, who: mine.who }; };
   const token = (sid: string, at: Stamp) => (at ? `${own(sid)}:${at}` : '');
 
@@ -180,8 +216,8 @@ export function shelvesOf(o: Around) {
     },
     /** Lets one person in. `link` is to be shown or sent at once; `meeting` comes when somebody has opened it, and then both see the same digits. */
     async invite(sid: string, base: string, stop?: AbortSignal): Promise<{ link: string; meeting: Promise<Meeting> }> {
-      const { one, who } = ready(sid); if (people(one).length >= MOST_PEOPLE) throw new NotShared('many'); const secret = newLinkSecret();
-      return { link: linkOf(base, secret, { from: one.life.store.find(who)?.name ?? '', shelf: view(one).name, things: view(one).items.length }), meeting: one.vault.account.linkOther(secret, stop).then((m) => ({ digits: m.digits, async yes() { await turn(() => m.letIn()); await one.vault.go(); }, no: () => m.refuse() })) };
+      const { one, who } = ready(sid); if (people(one).filter((p) => !p.unsure).length >= MOST_PEOPLE) throw new NotShared('many'); const secret = newLinkSecret();
+      return { link: linkOf(base, secret, { from: mineOf(sid)?.self ?? one.life.store.find(who)?.name ?? '', shelf: view(one).name, things: view(one).items.length }), meeting: one.vault.account.linkOther(secret, stop).then((m) => ({ digits: m.digits, async yes() { await turn(() => m.letIn()); await one.vault.go(); }, no: () => m.refuse() })) };
     },
     /** The other side of it. `yes` waits until they have been let in, and answers with the shelf. */
     async join(link: string, name: string, stop?: AbortSignal): Promise<{ digits: string; yes(): Promise<string>; no(): void }> {
@@ -209,13 +245,13 @@ export function shelvesOf(o: Around) {
     /** What this person calls it for themselves: "home". Empty takes it away. It stays in their own vault. */
     call(sid: string, as: string): void { if (!mineOf(sid)) throw new NotShared('none'); note(sid, { called: line(as, 80) }); for (const x of open.values()) delete x.at; },
     /** What this person calls one of the others for themselves: "sister". Empty takes it away. It stays in their own vault too. */
-    callOne(sid: string, who: Id, as: string): void { const p = people(by(sid)).find((x) => x.id === who); if (!mineOf(sid) || !p || p.me) throw new NotShared('none'); note(sid, { [`as_${who}`]: line(as, 80) }); },
+    callOne(sid: string, who: Id, as: string): void { const p = people(by(sid)).find((x) => x.id === who); if (!mineOf(sid) || !p || p.me) throw new NotShared('none'); note(sid, { [`as_${who}`]: line(as, 80) } as object); },
     /** For good, on this device alone, and only of a shelf that is over. */
     letGo(sid: string): void { const one = by(sid); if (!mineOf(sid)?.over) throw new NotShared('none'); drop(one.n); o.change((s) => { s.forget([own(sid)], o.ctx().w.me); }); },
-    async takeOut(sid: string, who: Id): Promise<void> { const { one } = ready(sid), p = people(one).find((x) => x.id === who); if (!p || p.me) throw new NotShared('none'); await turn(() => out(one, p.devices)); },
+    async takeOut(sid: string, who: Id): Promise<void> { const { one } = ready(sid), p = people(one).find((x) => x.id === who); if (!p || p.me) throw new NotShared('none'); await turn(() => out(one, p.unsure ? p.devices : [...p.devices, ...known(one).with(p.devices)])); },
     /** What stood there stays to be read. The others' devices take this person's out when they hear of it. The last one there deletes the shelf at the server. */
     async leave(sid: string): Promise<void> {
-      const { one, who } = ready(sid); await one.vault.account.refresh().catch(() => {}); if (people(one).length === 1) await one.vault.account.erase(); else change(one, (s) => s.commit(who, [{ ...s.find(who)!, state: 'dropped' }]));
+      const { one, who } = ready(sid); await one.vault.account.refresh().catch(() => {}); if (people(one).length === 1) await one.vault.account.erase(); else { const { key } = mineOf(sid)!; change(one, (s) => s.commit(who, [{ ...s.find(who)!, state: 'dropped' }, ...(key ? [{ id: BYE + who, role: 'service', name: '', by: who, via: 'said', made: now(one), sig: saysLeft(unb64(key), one.vault.account.lock.ring.ring) } as unknown as Rec] : [])])); }
       note(sid, { over: 'left' }); await one.vault.go().catch(() => {});
     },
     /** For a test alone: what a changed app could write. */

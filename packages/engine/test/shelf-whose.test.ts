@@ -115,3 +115,12 @@ test('two devices of one person that begin with the new version at the same mome
   for (const d of [meera, arjun, kiran]) { d.app = shelvesOf; await d.again(); } await two.shelves.start(); await t.round(arjun); await t.round(two); copy(); await t.round(arjun, two, meera, kiran); copy(); await t.round(arjun, two, meera, kiran);
   for (const d of [meera, kiran, arjun, two]) { assert.ok(person(d, 'Arjun').devices.length >= 2, d.id); assert.equal(d.item('Milk').holder?.name, 'Arjun'); assert.equal(names(d).length, 3, d.id); }
 });
+test('a group that is made now has no time of changing over, and one from before has it until the day it ends', async () => {
+  for (const app of [shelvesOf, was]) {
+    // Kiran's device, and one more that says it is of somebody from the version before.
+    const { t, meera, arjun, kiran, all, sid } = await family(app), old = t.device('Asha', undefined, undefined, was); await t.meet(meera, old, 'Asha'); await t.round(...all, old); for (const d of [meera, arjun, kiran]) { d.app = shelvesOf; await d.again(); } await t.round(...all, old);
+    const more = await another(t, kiran, sid, mineOf(old, sid).who); await t.round(...all, old, more); assert.equal(person(meera, 'Asha').devices.length, 1); assert.equal(meera.shelf().people.filter((p) => p.unsure).length, 1); await meera.shelves.takeOut(sid, person(meera, 'Kiran').id); await t.round(meera, arjun, old, more);
+    if (app === was) { assert.equal(count(meera), 4, 'it stays in a line of its own'); await meera.shelves.takeOut(sid, meera.shelf().people.find((p) => p.unsure)!.id); }
+    assert.equal(count(meera), 3); assert.deepEqual(names(meera), ['Arjun', 'Asha', 'Meera']); await reads(t, sid, meera, [meera, arjun, old], [kiran, more]);
+  }
+});

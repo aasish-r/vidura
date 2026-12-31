@@ -65,7 +65,7 @@ One more vault, and that several people share it: how many devices are in it, wh
 - **An older version** never opens the shelf. In a person's own vault it finds one record more, `shelf:…`, of the kind that already stands there for devices and browsers that ring. No page shows those, and what it does not know in them it keeps. (The first draft marked it with a higher `format`. That would have made every phone build its search anew, for nothing.)
 - **Sharing something that is mine already makes a copy** with these fields and no other: `role`, `name`, `text`, `state`, `due`, `minutes`, `holder`. Never the sentence, where it came from, earlier wordings, or what goal it serves. `Store.wire()`, written for this long ago, hands over all of that, so it is not used.
 - **Where I file it,** Work or Personal, will stand in my own vault, on that record. It comes with the pages.
-- **From whom a line comes** is known from the device it came from. Each person writes once on the shelf which devices are theirs, and the name they want.
+- **From whom a line comes** is known from the device it came from. Each person says on the shelf which devices are theirs, and the name they want, with a key of their own: [237](237-each-person-has-a-key-in-a-group.md).
 - **Text from others is data:** never an order, a rule or something Vidura knows about me.
 
 ## A question to a model

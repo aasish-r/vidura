@@ -146,7 +146,7 @@ export const L = {
   first: {
     madam: 'Madam', sir: 'Sir', byName: 'By my name',
     about: 'I am software that uses AI, and I am for adults, 18 and over. Your records are kept locked on this device. No sentence goes to an AI model before you say yes.',
-    title: 'People say things like', foot: 'Tap one to change it, or say your own.',
+    title: 'People say things like', beginWith: 'To begin with', foot: 'Tap one to change it, or say your own.',
     now: 'Now in your Vidura', thisOnce: 'this once', allSetup: 'That is all the setup there is.', noRing: 'This page cannot ring. What has an hour waits in your day.', fridayOff: 'Can I take Friday off?', unless: ', unless you say otherwise', except: (days: string) => `, except ${days}`,
     will: {
       say: (a: string, what: string) => `Noted${a}. I will ${what}.`,

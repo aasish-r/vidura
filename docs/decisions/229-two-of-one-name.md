@@ -25,7 +25,7 @@ The records, both kinds of rings, the marks and two devices that meet all keep t
 
 The same task told on two devices apart stands there twice, as before ([181](181-said-on-two-devices-is-one.md) is about medicines and money). An appointment that is said again with another hour, and with no word that it changed, is now two, and the answer says that the first stays.
 
-**The real AI has not been asked yet:** `evals/road/more.jsonl`, n1 to n10. The version of `act` stays, because neither what goes nor the form of the answer has changed.
+**The real AI was asked on 31 December 2026:** `evals/road/more.jsonl`, n1 to n10, all ten right. The version of `act` stays, because neither what goes nor the form of the answer has changed.
 
 ## What would change our mind
 

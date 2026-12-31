@@ -163,17 +163,18 @@ function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['quest
 
 /** Someone may be in danger. Fixed words, the numbers, and nothing else on the page. Vidura calls nobody.
  *  Every number is written out, because the person may be at a laptop, or reading it to someone else. */
-const Care = ({ care, of }: { care: NonNullable<Turn['care']>; of: Turn }) => (
-  <div class="gutter-card care">
-    <ul role="list">{care.calls.map((c) => <li key={c.tel}><a href={`tel:${c.tel}`}><strong>{c.say ?? COPY.call(c.tel)}</strong><span>{[c.name, c.note].filter(Boolean).join('. ')}</span></a></li>)}</ul>
-    {care.danger && <p>{care.danger.split(/(\d{3,})/).map((part, i) => (i % 2 ? <a key={part} href={`tel:${part}`} class="number">{part}</a> : part))}</p>}
+function Care({ care, of }: { care: NonNullable<Turn['care']>; of: Turn }) {
+  // Large text or a long sentence pushes the numbers down. The page then opens just far enough on that they stand above the bar, again when the bar takes its size, and no more once somebody has touched the page. Beside the page with Google's button there is no bar (decision 237), and nothing to stand above.
+  const calls = useRef<HTMLUListElement>(null);
+  useEffect(() => { const seen = new ResizeObserver(() => calls.current?.scrollIntoView({ block: 'nearest' })), stop = () => seen.disconnect(); const bar = document.querySelector('.say'); if (bar) seen.observe(bar); else calls.current?.scrollIntoView({ block: 'nearest' }); addEventListener('pointerdown', stop, { once: true }); return stop; }, [of.id]);
+  return <div class="gutter-card care">
+    <ul ref={calls} role="list">{care.calls.map((c) => <li key={c.tel}><a href={`tel:${c.tel}`}><strong>{c.say ?? COPY.call(c.tel)}</strong> <span>{c.name}</span> {c.note && <span class="more">{c.note}</span>}</a></li>)}</ul>
+    {care.danger && <p>{care.danger}</p>}
     {care.foot && <p class="second">{care.foot}</p>}
     {care.stay && isIn() && <Button look="text" onClick={focusSay}>{care.stay}</Button>}
-    {care.can && isIn() && <Button look="text" class="quiet" onClick={() => void offer('What can you do?')}>{care.can}</Button>}
-    {care.put && <Button look="text" class="quiet" onClick={() => void run({ do: 'choose', turn: of.id, key: 'put' })}>{care.put}</Button>}
     {care.close && <Button look="text" class="quiet" onClick={() => { if (care.note) shut.value = of.id; else go({ to: 'today' }, { replace: true }); }}>{care.close}</Button>}
-  </div>
-);
+  </div>;
+}
 
 /** The page was closed. Their words can go on record, by this tap and by nothing else. */
 function KeepWords({ of, note }: { of: string; note: NonNullable<NonNullable<Turn['care']>['note']> }) {

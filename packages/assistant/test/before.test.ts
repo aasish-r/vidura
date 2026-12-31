@@ -33,6 +33,6 @@ test('a medicine on record is named by its whole name, however it is written, an
 });
 
 test('the page for somebody in danger: their country\'s numbers, the one they chose, and nothing that was guessed', () => {
-  for (const [country, n] of Object.entries(NUMBERS)) { const s = careScreen(country), tel = n.harm ?? n.danger; if (tel) assert.ok(s.danger.includes(tel), country); assert.ok(s.calls.length, country); for (const c of s.calls) assert.match(c.tel, /^[+\d][\d ]*$/, `${country}: ${c.tel}`); }
-  const chosen = { name: 'Kiran', tel: '+91 00000 00000' }; assert.deepEqual(careScreen('IN', chosen).calls.at(-1), chosen); assert.ok(careScreen('XX', chosen).calls.some((c) => c.tel === chosen.tel)); assert.match(careScreen('XX').danger, /your local emergency number/);
+  for (const [country, n] of Object.entries(NUMBERS)) { const s = careScreen(country), tel = n.harm ?? n.danger; assert.ok(tel, country); assert.deepEqual(s.calls.filter((c) => c.name === 'Emergency help').map((c) => c.tel), [tel], country); assert.equal(s.danger, undefined, country); assert.equal(new Set(s.calls.map((c) => c.tel)).size, s.calls.length, `${country}: no number twice`); assert.ok(s.calls.length, country); for (const c of s.calls) assert.match(c.tel, /^[+\d][\d ]*$/, `${country}: ${c.tel}`); }
+  const chosen = { name: 'Kiran', tel: '+91 00000 00000' }; assert.deepEqual(careScreen('IN', chosen).calls[1], chosen); assert.ok(careScreen('XX', chosen).calls.some((c) => c.tel === chosen.tel)); assert.match(careScreen('XX').danger!, /your local emergency number/); assert.ok(careScreen('XX').calls.every((c) => c.name !== 'Emergency help'), 'no number is said to be the right one');
 });

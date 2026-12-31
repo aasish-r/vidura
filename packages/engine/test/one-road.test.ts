@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Done } from '../../assistant/src/acting.ts';
 import { createEngine } from '../src/host.ts';
+import { onRecord } from '../src/medicine-card.ts';
 
 const NOW = '2026-12-27T15:26:00+05:30';
 async function life(o: { on?: boolean; why?: 'offline' | 'no'; shut?: true; ask?: true } = {}) {
@@ -229,4 +230,22 @@ test('"stop it from the 4th" does not ring on the 4th, and "the last one is on t
     const t = await l.say(said, [{ do: 'med_stop', id: 'M1', ...act } as Partial<Done>]); assert.equal(t.medicines?.rows[0].how, 'end'); assert.ok((await l.e.run({ do: 'medicines', turn: t.id, rows: [{ key: 'm1' }] })).ok);
     const rings = [...l.e.ctx().s.between('2026-12-27', '2027-01-20')].filter((h) => h.act === 'do' && h.state === 'planned' && !!h.slot).map((h) => h.when.day).sort(); assert.equal(rings.at(-1) ?? '2026-12-26', last, said); l.e.stop();
   }
+});
+test('a wish for help beside a remark is answered too, and the remark is kept; on a hard day no examples are shown', async () => {
+  const l = await life(), acts: Partial<Done>[] = [{ do: 'words', what: 'I have been tired, so I had some tests done' }, { do: 'help', what: 'health' }], t = await l.say('I have been tired, so I had some tests done. I want to keep an eye on my health.', acts); assert.equal(t.line, 'Kept. Here are a few things worth saying.'); assert.match(JSON.stringify(t.could), /Track my weight/, 'with what begins there'); assert.doesNotMatch(JSON.stringify(t.could), /dinner/);
+  assert.doesNotMatch((await l.say('It has been a bad week. Help me with my health', acts, { hard: true })).line ?? '', /few things/);
+});
+test('"we both had ours": their own is marked, who else had theirs is asked, and nobody else is marked before that', async () => {
+  const l = await life(), set = await l.say('telma at 4 pm, and hers', [{ do: 'med_set', name: 'Telma', times: ['16:00'] }, { do: 'med_set', name: 'Ecosprin', times: ['16:00'], whose: 'P1' }]); await l.e.run({ do: 'medicines', turn: set.id, rows: [{ key: 'm1' }, { key: 'm2' }] }); l.wait(40); const sign = (name: string): string => onRecord(l.e.ctx()).find((m) => m.called === name)!.sign;
+  const took = () => l.haps().filter((h) => h.slot === '2026-12-27' && h.state === 'done').map((h) => l.e.store.find(h.thing)?.name), t = await l.say('We both had ours', [{ do: 'med_taken', id: sign('Telma') }], { sure: false, ask: 'Who else had theirs?', options: ['Amma', 'Somebody else'] });
+  assert.equal(t.state, 'asking'); assert.equal(t.question?.text, 'Who else had theirs?'); assert.match(t.line ?? '', /Telma, 16:00: taken/); assert.deepEqual(took(), ['Telma']);
+  l.answers({ acts: [{ do: 'med_taken', id: sign("Amma's Ecosprin") }], sure: true }); await l.e.run({ do: 'choose', turn: t.id, key: 's1' }); assert.deepEqual(took().sort(), ["Amma's Ecosprin", 'Telma']);
+});
+test('a dose of somebody who is on no record is theirs by the words that were said, and asked about hers it is not "you" who took it', async () => {
+  const l = await life(), set = await l.say('ecosprin for amma at 4 pm', [{ do: 'med_set', name: 'Ecosprin', times: ['16:00'], whose: 'P1' }]); await l.e.run({ do: 'medicines', turn: set.id, rows: [{ key: 'm1' }] }); l.wait(40);
+  assert.equal((await l.say('My friend took his Ecosprin', [{ do: 'med_taken', name: 'Ecosprin', whose: 'my friend' }])).line, "Noted. My friend's Ecosprin, today."); assert.equal(l.haps().filter((h) => h.slot && h.state === 'done').length, 0);
+  assert.match((await l.say('Did Amma get hers?', [{ do: 'ask_records', kind: 'dose', id: 'M1', day: '2026-12-27' }])).line!, /nothing is marked\. I cannot tell whether it was taken\.$/);
+});
+test('who sees what they write is answered, and no page stands in front of the answer', async () => {
+  const t = await (await life()).say('Does Amma see what I write here?', [{ do: 'help', what: 'privacy' }]); assert.match(t.line!, /^Nobody else sees what you write here, unless you share it with a group\./); assert.equal(t.go, undefined);
 });

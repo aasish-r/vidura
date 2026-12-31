@@ -31,3 +31,7 @@ test('several things are said as they were done, and what is not on the list is 
   l = await set(); const t = await l.say('Cancel the dentist and the opera', [drop('Dentist'), { do: 'drop', what: 'Opera' }]); assert.match(t.line!, /^Dentist is off\. ./); assert.notEqual(t.line, 'Dentist is off.'); assert.equal(l.haps().filter((h) => h.act === 'do' && h.state === 'planned').length, 2);
   l = await set(); assert.match((await l.say('Lunch 400 and cancel the opera', [{ do: 'spend', what: 'Lunch', sum: '400' }, { do: 'drop', what: 'Opera' }])).line!, /^₹400.*\. ./);
 });
+test('told that somebody must not have a tablet that rings for them: it is remembered, and said that it still rings, for that person and no other', async () => {
+  const l = await life(...MINE, AMMA[0]), was = l.open('2026-12-17', '2026-12-20'), said = async (act: Act) => (await l.say('about it', [act])).line!; assert.equal(await said({ do: 'avoid', what: 'telma' }), 'I will remember that. Telma still rings at 21:00. Tell me if I should stop it.');
+  assert.match(await said({ do: 'avoid', what: 'Telma', whose: 'Amma' }), /Amma's Telma still rings at 21:00\./); for (const act of [{ do: 'avoid', what: 'Metformin', whose: 'Amma' }, { do: 'avoid', what: 'Peanuts' }] as Act[]) assert.doesNotMatch(await said(act), /still rings/); assert.deepEqual(l.open('2026-12-17', '2026-12-20'), was, 'and it does');
+});

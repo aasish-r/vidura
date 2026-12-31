@@ -35,10 +35,10 @@ pictures=$2 app=day.vidura.app; mkdir -p "$pictures"
 [ "$(adb shell getprop ro.hardware | tr -d '\r')" = ranchu ] || { echo "This is not an emulator, so nothing is done to it."; exit 1; }
 adb uninstall $app > /dev/null 2>&1 || true; adb install --user 0 "$folder/app-release.apk" > /dev/null   # device.ts begins with an app that is there
 {
-  PACKAGE=$app FROM=$folder/app-release.apk OURS=$folder/next.apk ONLY='The app that people have is updated' node "$here/device.ts" emulator "$pictures"
+  PACKAGE=$app OVER=$folder/next.apk ONLY='A newer app over this one' node "$here/device.ts" emulator "$pictures"
   adb uninstall $app > /dev/null 2>&1 || true; adb install --user 0 "$folder/next.apk" > /dev/null
   refused 'An app with a lower number over it' adb install -r --user 0 "$folder/app-release.apk"
   refused 'An app signed with another key over it' adb install -r --user 0 "$folder/stranger.apk"
 } | tee "$pictures/checks.txt"
 # A name that fits no check would play none, and say nothing.
-grep -q '^pass  The app that people have is updated' "$pictures/checks.txt"
+grep -q '^pass  A newer app over this one' "$pictures/checks.txt"

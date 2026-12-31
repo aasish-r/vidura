@@ -1,4 +1,5 @@
 // Groups (issue 169), walked by two people with an app of their own each and our own server between them: from the tap on "Make a group" to a thing that both see, and out again.
+import { mayGo } from './may-go.ts';
 import AxeBuilder from '@axe-core/playwright';
 import type { Browser, BrowserContext } from '@playwright/test';
 import { expect, type Page, test } from '../errors.ts';
@@ -7,7 +8,7 @@ const BASE = Number(process.env.WORLD ?? 4170), ONE = BASE + 11, SLOW = { timeou
 const world = async <T>(name: string, more = ''): Promise<T> => { const r = await fetch(`http://localhost:${BASE + 10}/${name}/${encodeURIComponent(more)}`); if (!r.ok) throw new Error(await r.text()); return (await r.json()) as T; };
 const at = (place = '') => `http://localhost:${ONE}/${place}`, goes = (page: Page, hash: string) => page.evaluate((h) => { location.hash = h; }, hash);
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name }), says = (page: Page, words: string | RegExp) => page.locator('main').getByText(words).first();
-const say = async (page: Page, words: string) => { await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(words); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice, .gutter-card .voice').first()).toBeVisible(SLOW); const yes = page.locator('.may-go').getByRole('button', { name: 'Yes, you may' }); await page.waitForTimeout(300); if (await yes.isVisible()) { await yes.click(); await expect(yes).toHaveCount(0, SLOW); } };
+const say = async (page: Page, words: string) => { await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(words); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice, .gutter-card .voice').first()).toBeVisible(SLOW); await mayGo(page, SLOW); };
 /** Every page somebody meets on the way is also looked over: by the rules for people who hear it or go by keyboard, and for something cut off at the side, as it stands and with letters twice as large. */
 async function wellMade(page: Page, name: string) {
   const all = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze(); expect.soft(all.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`), name).toEqual([]);

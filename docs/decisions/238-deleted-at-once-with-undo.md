@@ -1,4 +1,4 @@
-# 236: A task or a note is deleted at once, with Undo, and forgotten when the Undo is over
+# 238: A task or a note is deleted at once, with Undo, and forgotten when the Undo is over
 
 **31 December 2026. The owner asked for it:** "Also allow deleting tasks on app and web", and the same for notes.
 

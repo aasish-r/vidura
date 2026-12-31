@@ -1,4 +1,4 @@
-// Deleting a task or a note (docs/decisions/236), from an empty app: where it stands and on its own page, at once and with Undo, by finger, by mouse and by keyboard.
+// Deleting a task or a note (docs/decisions/238), from an empty app: where it stands and on its own page, at once and with Undo, by finger, by mouse and by keyboard.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test as base } from './errors.ts';
 import type { Look } from './playwright.config.ts';

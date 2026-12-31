@@ -36,7 +36,7 @@ export interface Base {
   made?: Wall;                   // when it was written down, by the person's clock. A field and not worked out from stamps, because a snapshot keeps only the newest stamp
   format?: number;               // absent = 1. Set higher only where an older version would do harm by not understanding: it then leaves the whole record alone (docs/decisions/064)
   gone?: true;                   // its making was undone. Forgetting is another act: see Store.forget
-  deleted?: true;                // a person deleted it. It stands beside `gone`, which an older version reads: no word or tick from a device that had not heard of it brings it back, and after the days of an Undo it is forgotten (docs/decisions/236)
+  deleted?: true;                // a person deleted it. It stands beside `gone`, which an older version reads: no word or tick from a device that had not heard of it brings it back, and after the days of an Undo it is forgotten (docs/decisions/238)
 }
 
 export type Role =

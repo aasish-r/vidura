@@ -71,14 +71,14 @@ const PARTS: Part[] = [
   { what: 'how long something takes, and its last day', when: 'when a sentence names either', is: /^work-said-/, most: 6_000 },
   { what: 'a look ahead', when: 'when one is opened', is: /^ahead-/, most: 52_000 },
   { what: 'what people share', when: 'after the first day, for somebody who is in a group (docs/decisions/212)', is: /^groups-/, most: 28_500 },
-  { what: 'sentences about what is shared', when: 'with the first sentence of somebody who is in a group', is: /^shelf-said-/, most: 12_000 },
+  { what: 'sentences about what is shared', when: 'with the first sentence of somebody who is in a group', is: /^shelf-said-/, most: 12_500 },   // half a KB more since a name that nobody there has is asked about once (docs/decisions/231)
   { what: 'when somebody works, said back', when: 'when hours of work are filed', is: /^work-hours-/, most: 1_500 },
   { what: 'the record of the hours of work', when: 'when somebody tells them, or a look ahead is opened', is: /^hours-record-/, most: 3_000 },
   { what: 'what a question is answered with', when: 'when one is asked', is: /^answered-/, most: 5_000, without: [PAPER, CHOICE] },
   { what: 'the way of a file to the server and back', when: 'when there is a file at all', is: /^files-far-/, most: 5_000 },
   { what: 'the page of Time', when: 'when somebody opens it (#185)', is: /^time-page-/, most: 15_500 },
   { what: 'the two futures of a choice', when: 'when one is weighed, or its card is tapped', is: /^choices-/, most: 6_000 },
-  { what: 'what the phone tells by itself', when: 'when it hands over a fact', is: /^inbox-/, most: 10_000 },
+  { what: 'what the phone tells by itself', when: 'when it hands over a fact', is: /^inbox-/, most: 10_400 },   // 400 bytes more since a picture can be shared (docs/decisions/232)
   { what: 'what rings in a browser that is closed', when: 'once one of somebody’s browsers may ring', is: /^browser-rings-/, most: 5_000 },
   { what: 'a payment that is on record already', when: 'when one that comes again is said', is: /^said-again-/, most: 3_000, without: [PAPER] },
   { what: 'what "undo" means', when: 'when it is said', is: /^take-back-/, most: 3_500 },

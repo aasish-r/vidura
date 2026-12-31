@@ -58,6 +58,8 @@ export async function through(asked: Asked, f: Folder, engine: Promise<unknown>)
   // Whatever becomes of it, this page keeps neither its wider right nor the leave.
   const to = asked.how.how === 'go' ? '' : asked.how.how === 'out' ? '#/devices' : asked.from, end = async (x: Came) => { clearTimeout(late); afresh(x, x.ok && asked.how.how === 'go' && await waited() ? '#/join' : to, asked.how); }, late = setTimeout(() => { void end({ ok: false, line: G.late }); }, LONGEST);
   try {
-    await engine; await end(await withGoogle(f, asked.how, step, { code: inviteCode, done: inviteDone, begins, begun }));
+    await engine; const go = () => withGoogle(f, asked.how, step, { code: inviteCode, done: inviteDone, begins, begun });
+    // Two windows of one browser may come back from Google in the same moment: one after the other.
+    await end(await navigator.locks.request('google-way', go));
   } catch { await end({ ok: false, line: COPY.keys.failed }); }
 }

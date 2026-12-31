@@ -31,7 +31,7 @@ export function startInvite(use: (code: string) => Promise<{ ok: boolean; used?:
 export const inviteCode = async (): Promise<string | undefined> => { invited.value ??= await read<string>('invite'); return invited.value; };
 /** Typed or pasted by hand, in the phone's app. On the disk before anybody goes on to Google. */
 export const inviteGiven = async (code: string): Promise<void> => { invited.value = code; await keep('invite', code); };
-/** This device begins records under Google. The key may not have come to Google yet, and this says that it is still to be put there. */
-export const begins = (yes: boolean): Promise<void> => keep('google-begins', yes || undefined), begun = async (): Promise<boolean> => (await read<boolean>('google-begins')) === true;
+/** This device begins records under Google, and in which folder: the same word lies there. The key may not have come to Google yet, and this says that it is still to be put there. */
+export const begins = (as: string | false): Promise<void> => keep('google-begins', as || undefined), begun = async (): Promise<string | boolean> => (await read<string | boolean>('google-begins')) ?? false;
 /** It is used, or nobody can use it any more. */
 export const inviteDone = (): void => { invited.value = undefined; void keep('invite', undefined); };

@@ -39,7 +39,7 @@ for (const [what, google, line, asked] of [
 
 test('in the app: the phone would give the answer to a browser. The page says which setting, opens it, and the way goes on from there', async ({ page }) => {
   const now = await app(page, { says: { is: 'link' } }); await page.evaluate(() => { const c = (globalThis as unknown as { Capacitor: { nativePromise(p: string, m: string, o?: object): Promise<unknown> } }).Capacitor, was = c.nativePromise; c.nativePromise = async (p, m, o) => { if (m !== 'settings') return was(p, m, o); (globalThis as unknown as { opened: unknown }).opened = o; return {}; }; });
-  await go(page).click(); await expect(page.getByRole('heading', { name: /choose vidura\.example\. Come back after that\.$/ })).toBeFocused({ timeout: 15_000 });
+  await go(page).click(); await expect(page.getByRole('heading', { name: /tick vidura\.example\. Come back after that\.$/ })).toBeFocused({ timeout: 15_000 });
   await button(page, 'Open the settings').click(); await expect.poll(() => page.evaluate(() => (globalThis as unknown as { opened: unknown }).opened)).toEqual({ of: 'links' }); await expect(button(page, 'Use another account')).toHaveCount(0);
   await page.evaluate(() => { const g = JSON.parse(localStorage.getItem('invented-google')!) as Google; g.says = { is: 'yes' }; localStorage.setItem('invented-google', JSON.stringify(g)); }); await button(page, 'It is switched on').click();
   await expect(page.getByRole('heading', { name: 'There are no records for this Google account yet.' })).toBeVisible({ timeout: 15_000 }); expect((await now()).asked).toEqual(['ask', 'ask', 'list']);

@@ -178,7 +178,7 @@ const inFrontNow = (app: string) => inFront(sh('dumpsys activity activities'), a
 await check('The way in: where the phone would give Google’s answer to a browser, nobody is sent there, and the page says what to do', async () => {
   if (byHand) return 'left out: on this phone the link may be ours already';
   sh(`pm set-app-links-allowed --user cur --package ${APP} true`); sh(`pm set-app-links-user-selection --user cur --package ${APP} false ${ourHost()}`); must(trySh(`pm get-app-links --user cur ${APP}`).includes(ourHost()), 'Android does not know of our address');
-  await tapWords('Continue with Google'); await until('what to do', 20, async () => (await theFirst()).includes(`choose ${ourHost()}`)); must(inFrontNow(APP), 'another app came in front'); await picture('01-link');
+  await tapWords('Continue with Google'); await until('what to do', 20, async () => (await theFirst()).includes(`tick ${ourHost()}`)); must(inFrontNow(APP), 'another app came in front'); await picture('01-link');
   await tapWords('Open the settings'); await until('the page of the settings', 15, () => inFrontNow('com.android.settings')); await wait(5000); must(inFrontNow('com.android.settings'), 'the page of the settings did not stay'); await picture('01-link-settings'); sh('input keyevent 4'); await until('the app', 15, () => inFrontNow(APP)); return undefined;
 });
 if (!byHand) await check('The way in: the browser opens, comes back over the link, and she is signed in; what nobody asked for changes nothing', async () => {
@@ -196,7 +196,9 @@ if (!byHand) await check('The way in: the browser opens, comes back over the lin
     const leaves = async () => { await tapWords('Not now'); await until('the first page', 30, () => page<boolean>(byGoogle)); };
     // A no, by a tap at Google, and by closing the browser.
     await folder(); g.says = 'no'; await tapWords('Continue with Google'); await browser(1); yes(); await until('the app is back', 30, () => inFrontNow(APP)); await says('You said no at Google.'); await leaves();
-    await folder(); await tapWords('Continue with Google'); await browser(2); sh('input keyevent 4'); await until('the app is back', 30, () => inFrontNow(APP)); await says('You said no at Google.'); const old = g.asked.at(-1)!.get('state')!; await leaves();
+    await folder(); await tapWords('Continue with Google'); await browser(2);
+    // Chrome's own hints take the first press.
+    await until('the app is back', 40, async () => { if (inFrontNow(APP)) return true; sh('input keyevent 4'); await wait(2500); return inFrontNow(APP); }); await says('You said no at Google.'); const old = g.asked.at(-1)!.get('state')!; await leaves();
     // With an invite, and false answers on the way: another state, the state of the question before, and one that another app hands to the door itself.
     await folder(); g.says = 'yes'; await tapWords('I have an invite'); const code = await s.ask<string>('invite');
     await page(`(() => { const f = document.querySelector('.keys-form input'); f.value = ${JSON.stringify(code)}; f.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`); await wait(300); await tapWords('Continue with it'); await browser(3);

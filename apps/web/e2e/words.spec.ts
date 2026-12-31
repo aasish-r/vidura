@@ -308,22 +308,25 @@ for (const [what, at, field] of [['half a sentence', '/?demo', bar], ['a rewrite
 // ---- answers that can be seen ----
 
 test('what is refused is said where it was pressed, and a note that was not written keeps its form', async ({ page }) => {
-  await wire(page, { run: { always: { ok: false, line: 'The card holds twenty lines, and it is full. Take one off first.' }, write: { ok: false }, forget: { ok: false } }, views: { fact: { always: false } } });
+  await wire(page, { run: { always: { ok: false, line: 'The card holds twenty lines, and it is full. Take one off first.' }, write: { ok: false }, delete: { ok: false } }, views: { fact: { always: false } } });
   await page.goto('/?demo#/fact/garden'); await button(page, 'Put it on the card that goes with every answer').click();
   await expect(page.getByRole('main').getByText('The card holds twenty lines')).toBeVisible(); await expect(told(page)).toContainText('The card holds twenty lines'); await picture(page, 'FactRefused');
   await page.goto(RASAM); await button(page, 'Change it').click(); await page.keyboard.type(' Salt.'); await button(page, 'Save').click();
   await expect(page.locator('form .refused')).toHaveText('That did not work. Nothing was changed.'); await expect(note(page)).toHaveValue(/ Salt\.$/);
-  await button(page, 'Leave it').click(); await button(page, 'Forget it').click(); await page.getByRole('group').getByRole('button', { name: 'Forget it' }).click();
-  await expect(page.getByRole('group').getByText('That did not work. Nothing was changed.')).toBeVisible();
+  await button(page, 'Leave it').click(); await button(page, 'Delete').click();
+  await expect(page.getByRole('main').getByText('That did not work. Nothing was changed.')).toBeVisible(); await expect(button(page, 'Delete')).toBeVisible();
 });
 
 test('something is forgotten and the sentence it came from still stands: that is said in its place, and one button takes it as well', async ({ page }) => {
   const line = 'Forgotten. What you said on Monday also made “Buy a vase”, which stays. The sentence itself still stands among your words.', went = await wire(page, { run: { forget: { ok: true, line, too: { label: 'Forget that too', ids: ['one', 'two'] } } } });
-  for (const at of ['/?demo#/fact/garden', RASAM]) {
-    await page.goto('/?demo#/notes'); await page.goto(at); await button(page, 'Forget it').click(); await page.getByRole('group').getByRole('button', { name: 'Forget it' }).click(); went.ran.length = 0;
-    await expect(page.getByRole('heading', { name: line })).toBeFocused(); await expect(button(page, 'Forget it')).toHaveCount(0); if (at !== RASAM) await picture(page, 'StillSaid');
-    await button(page, 'Forget that too').click(); await expect(page.getByRole('heading', { name: line })).toHaveCount(0); expect(went.ran.filter((x) => x === 'forget')).toHaveLength(2);
-  }
+  await page.goto('/?demo#/notes'); await page.goto('/?demo#/fact/garden'); await button(page, 'Forget it').click(); await page.getByRole('group').getByRole('button', { name: 'Forget it' }).click(); went.ran.length = 0;
+  await expect(page.getByRole('heading', { name: line })).toBeFocused(); await expect(button(page, 'Forget it')).toHaveCount(0); await picture(page, 'StillSaid');
+  await button(page, 'Forget that too').click(); await expect(page.getByRole('heading', { name: line })).toHaveCount(0); expect(went.ran.filter((x) => x === 'forget')).toHaveLength(2);
+});
+test('a note is deleted and what came from it still stands: that is said in its place, one button takes it as well, and one Undo brings both back', async ({ page }) => {
+  const line = 'Deleted: Rasam. “Buy tamarind” came from it and stays.', went = await wire(page, { run: { delete: { ok: true, change: 'c1', line, too: { label: 'Delete that too', ids: ['one'] } }, undo: { ok: true } } });
+  await page.goto('/?demo#/notes'); await page.goto(RASAM); await button(page, 'Delete').click(); await expect(page.getByRole('heading', { name: line })).toBeFocused(); await picture(page, 'NoteDeleted'); await button(page, 'Delete that too').click(); await expect(button(page, 'Delete that too')).toHaveCount(0); expect(went.ran.filter((x) => x === 'delete')).toHaveLength(2);
+  await button(page, 'Undo').click(); await expect(button(page, 'Delete')).toBeVisible(); expect(went.ran.filter((x) => x === 'undo')).toHaveLength(2);
 });
 
 test('Not today stays on the page, says so, and can be undone', async ({ page }) => {
@@ -356,7 +359,7 @@ test('a task is moved to 17:40', async ({ page }) => {
 });
 
 test('a question or a form that takes the place of its button gets the focus, and gives it back', async ({ page }) => {
-  await page.goto(RASAM); await button(page, 'Forget it').click();
+  await page.goto('/?demo#/fact/garden'); await button(page, 'Forget it').click();
   await expect(page.getByRole('group').filter({ has: button(page, 'Keep it') })).toBeFocused();      // the question, and never the button that forgets
   await button(page, 'Keep it').click(); await expect(button(page, 'Forget it')).toBeFocused();
   await page.goto('/?demo#/fact/garden'); await button(page, 'Correct it').click(); await expect(page.getByRole('textbox', { name: 'The line' })).toBeFocused();

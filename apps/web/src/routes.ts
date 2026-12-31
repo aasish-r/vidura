@@ -10,7 +10,7 @@ type FieldsOf<P> = Exclude<keyof P, 'to'>;
 /** The parts of each address, in order. The type makes sure that no field of a place is forgotten or misspelt. */
 const SHAPES: { [K in PlaceName]: readonly FieldsOf<Extract<Place, { to: K }>>[] } = {
   today: [], day: ['day'], week: ['day'], night: ['day'], words: ['day'], said: ['id'], turn: ['id'], care: [],
-  tasks: ['filter'], task: ['id'],
+  tasks: ['filter'], task: ['id', 'turn'],
   track: ['page', 'add'], goal: ['id'], line: ['id'], entries: ['line', 'month'], haveOwe: [], health: [],
   notes: ['filter'], note: ['id'], bell: [],
   you: [], known: ['about'], card: [], fact: ['id'], used: ['answer'], sealed: [], reads: [], leaves: [], recovery: [], devices: [], device: ['id'], link: [], enter: [],

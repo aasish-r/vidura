@@ -5,7 +5,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-const LIMIT = 93_000;   // Half a KB for the question that is asked once more, until everybody has answered it (#192), and one for what somebody reads who is not signed in: it has to be there before anything else is (decision 240). One more for the line about the phone app: what it says is fetched only where there is one (decision 239). And half a one for what rang in this browser and what the phone was handed, which has to be noted when it happens (docs/decisions/242).
+const LIMIT = 94_500;   // Half a KB for the question that is asked once more, until everybody has answered it (#192), and one for what somebody reads who is not signed in: it has to be there before anything else is (decision 240). One more for the line about the phone app: what it says is fetched only where there is one (decision 239). One and a half for "Delete" with its line and its Undo on two lists and two pages (decision 243): fetched at the press it saved 0.1. And half a one for what rang in this browser and what the phone was handed, which has to be noted when it happens (docs/decisions/242).
 const dist = path.resolve(import.meta.dirname, '../dist');
 type Chunk = { file: string; imports?: string[]; isEntry?: boolean };
 const chunks = JSON.parse(readFileSync(path.join(dist, '.vite/manifest.json'), 'utf8')) as Record<string, Chunk>;

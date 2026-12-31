@@ -201,7 +201,10 @@ class SourcesPlugin : Plugin() {
     }
 
     @PluginMethod
-    fun read(call: PluginCall) { scope.launch { try { call.resolve(json("raw" to Sources.raw(context, call.strings("names"), call.getInt("days")!!.coerceIn(1, 30), call.getBoolean("asked", false)!!))) } catch (e: Exception) { call.failed(e) } } }
+    fun read(call: PluginCall) { scope.launch { try { val raw = try { Sources.raw(context, call.strings("names"), call.getInt("days")!!.coerceIn(1, 30), call.getBoolean("asked", false)!!) } finally { Follow.goOn(context) }; call.resolve(json("raw" to raw)) } catch (e: Exception) { call.failed(e) } } }
+    /** A stretch of the past year of a mailbox. Nothing, when there is no line, no leave or no engine. */
     @PluginMethod
-    fun follow(call: PluginCall) { scope.launch { try { val names = call.strings("names").toSet(); val stopped = "mail" in Follow.names(context) && "mail" !in names; Follow.set(context, names); if (stopped) call.resolve(json("mailGone" to Mail.stop(context))) else call.resolve() } catch (e: Exception) { call.failed(e) } } }
+    fun past(call: PluginCall) { scope.launch { try { call.resolve(json("body" to Mail.past(context, JSONObject(call.getString("since")!!))?.toString())) } catch (e: Exception) { call.failed(e) } } }
+    @PluginMethod
+    fun follow(call: PluginCall) { scope.launch { try { val names = call.strings("names").toSet(); val stopped = "mail" in Follow.names(context) && "mail" !in names; Follow.set(context, names); if (stopped) { Follow.done(context); call.resolve(json("mailGone" to Mail.stop(context))) } else call.resolve() } catch (e: Exception) { call.failed(e) } } }
 }

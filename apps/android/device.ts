@@ -11,6 +11,7 @@ import { site } from '../front/build.ts';
 import { accountPdf, BIG, month } from '@vidura/money/fixtures';
 import { NO_SERVER } from '../web/e2e/opens.ts';
 import { inFront, toRing } from './in-front.ts';
+import { CHROME, chromeLine, inventedGoogle, LEAVE, PORT } from './invented-google.ts';
 import { type Held, type OurServer, ourServer } from './our-server.ts';
 
 const [mode, given] = process.argv.slice(2), byHand = mode === 'phone';
@@ -147,6 +148,14 @@ async function start(): Promise<number> { if (locked()) await unlock(); const ms
 async function example(place = '') { await page(`localStorage.setItem('demo', 'yes'); location.href = '/?demo${place}'`); await wait(1500); await connect(); await drawn(); }
 const stop = () => { sh(`am force-stop ${APP}`); };
 
+const internet = (on: boolean) => { for (const x of ['wifi', 'data']) trySh(`svc ${x} ${on ? 'enable' : 'disable'}`); }, ourHost = () => site(readFileSync(join(import.meta.dirname, '../../workers/vault/wrangler.jsonc'), 'utf8'), readFileSync(join(import.meta.dirname, '../front/android.json'), 'utf8')).hosts[0];
+/** Our server answers this page. A page that was opened anew has to be told so again. */
+const through = (host: string) => send('Fetch.enable', { patterns: [{ urlPattern: `https://${host}/v1/*` }] });
+/** Android takes the leaves along with the records, and without this one nothing rings. */
+const emptied = () => { trySh(`pm clear --user 0 ${APP}`); trySh(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`); };
+/** Swiped away, or closed by Android to have its memory: the process is gone, and what it asked of Android stays. "Force stop" in the settings is something else, and takes the alarms along. */
+const end = async () => { sh('input keyevent 3'); await wait(1500); await until('the app has ended', 20, () => { sh(`am kill ${APP}`); return !pid(); }); };
+
 interface Fact { id: string; at: number; source: string; kind: string; body: Record<string, unknown> }
 const inbox = async () => (await kotlin<{ facts: string[] }>('Inbox', 'take')).facts.map((f) => JSON.parse(f) as Fact);
 const ring = (id: string, at: number, about: string) => ({ id, at, until: at + 3_600_000, exact: true, about, title: 'Vidura', body: 'Vitamin D, one tablet', locked: 'Tablet, 08:00', buttons: [{ key: 'taken', label: 'Taken', whileLocked: true }] });
@@ -165,12 +174,61 @@ trySh(`pm clear --user 0 ${APP}`);
 const sdk = Number(sh('getprop ro.build.version.sdk'));
 
 await check('The app starts, for the first time, with Continue with Google, and nobody needs an invite', async () => { const ms = await start(); await until('the button', 30, () => page<boolean>(byGoogle)); await wait(1500); await picture('01-first'); const said = await page<string>("[...document.querySelectorAll('button, textarea')].map((b) => b.innerText.trim()).join()"); must(said === 'Continue with Google', said); return `${ms} ms to the first picture`; });
-await check('Where there is no Google account it says so, and nothing is changed', async () => {
-  if (byHand) return 'left out: this phone has an account, and its folder is somebody’s own';
-  await page("(() => { globalThis.google = 'waits'; Capacitor.nativePromise('Google', 'ask', {}).then((x) => { globalThis.google = x.is + (x.code === undefined ? '' : `, ${x.code}`); }, (e) => { globalThis.google = `thrown: ${e.code || e.message}`; }); })()"); await wait(6000); await picture('01-google');
-  // Google's sheet may offer to add an account. Going back is a no.
-  const got = await until<string | undefined>('an answer', 40, async () => { const is = await page<string>('globalThis.google', 5); if (is !== 'waits') return is; sh('input keyevent 4'); await wait(2500); return undefined; }); must(/^(cannot|no|offline)/.test(got), got);
-  const list = await kotlin('Google', 'list').then(() => 'a list', (e: Error) => e.message); must(/leave/.test(list), `without a leave the folder answered: ${list}`); if (!inFront(sh('dumpsys activity activities'), APP)) await start(); return got;
+// ---- the way in, through the browser and back (decision 247). Google is invented, and so is its folder; the app, the browser, the link and our server are real ----
+const theFirst = () => page<string>("document.querySelector('main')?.innerText ?? ''"), tapWords = (words: string) => page(`(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent === ${JSON.stringify(words)}); if (!b) throw new Error('no button: ' + document.body.innerText.slice(0, 200)); b.click(); return 1; })()`);
+const inFrontNow = (app: string) => inFront(sh('dumpsys activity activities'), app);
+await check('The way in: where the phone would give Google’s answer to a browser, nobody is sent there, and the page says what to do', async () => {
+  if (byHand) return 'left out: on this phone the link may be ours already';
+  sh(`pm set-app-links-allowed --user cur --package ${APP} true`); sh(`pm set-app-links-user-selection --user cur --package ${APP} false ${ourHost()}`); must(trySh(`pm get-app-links --user cur ${APP}`).includes(ourHost()), 'Android does not know of our address');
+  await tapWords('Continue with Google'); await until('what to do', 20, async () => (await theFirst()).includes(`tick ${ourHost()}`)); must(inFrontNow(APP), 'another app came in front'); await picture('01-link');
+  await tapWords('Open the settings'); await until('the page of the settings', 15, () => inFrontNow('com.android.settings')); await wait(5000); must(inFrontNow('com.android.settings'), 'the page of the settings did not stay'); await picture('01-link-settings'); sh('input keyevent 4'); await until('the app', 15, () => inFrontNow(APP)); return undefined;
+});
+if (!byHand) await check('The way in: the browser opens, comes back over the link, and she is signed in; what nobody asked for changes nothing', async () => {
+  const host = ourHost(), g = await inventedGoogle(host), s = await ourServer(host, 4300), view = (link: string) => sh(`am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '${link}'`);
+  try {
+    internet(false); adb('reverse', `tcp:${PORT}`, `tcp:${PORT}`);
+    // What the person does in the settings.
+    sh(`pm set-app-links-user-selection --user cur --package ${APP} true ${host}`);
+    for (const at of ['/g', '/m', '/']) { const to = sh(`cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'https://${host}${at}'`); must(!to.includes(APP), `${at} is the browser's own way back, and Android gives it to the app: ${to}`); }
+    sh(`echo '${chromeLine(host)}' > /data/local/tmp/chrome-command-line`); sh('chmod 644 /data/local/tmp/chrome-command-line'); sh(`am set-debug-app --persistent ${CHROME}`); trySh(`am force-stop ${CHROME}`); trySh(`pm grant ${CHROME} android.permission.POST_NOTIFICATIONS`);
+    await s.ask(`limits/${encodeURIComponent('{"JOIN":"open"}')}`);          // as it goes online: anybody comes in
+    adb('logcat', '-c'); answers = s.answer; stop(); emptied(); sh(`pm set-app-links-user-selection --user cur --package ${APP} true ${host}`); await start(); await until('the button', 30, () => page<boolean>(byGoogle)); await through(host);
+    // Her hidden folder. The leave was made up, so Google itself would not open it.
+    const herFolder = () => page("(() => { const c = globalThis.Capacitor, was = c.nativePromise.bind(c), files = () => JSON.parse(localStorage.getItem('invented-folder') ?? '{}'); c.nativePromise = async (p, m, o = {}) => { if (p !== 'Google' || m === 'ask') return was(p, m, o); const f = files(); if (m === 'list') return { ids: Object.keys(f) }; if (m === 'read') return { text: f[o.id] }; const keep = () => localStorage.setItem('invented-folder', JSON.stringify(f)); if (m === 'write') { const id = 'f' + Date.now(); f[id] = o.text; keep(); return { id }; } delete f[o.id]; keep(); return {}; }; return 1; })()");
+    const browser = async (n: number) => { try { await until('Google in the browser', 60, () => g.asked.length === n); } catch (e) { throw new Error(`${(e as Error).message}; in front: ${trySh('dumpsys window | grep -m1 mCurrentFocus')}`); } await wait(2500); await picture(`01-browser-${n}`); };
+    const yes = () => { const [w, h] = sh('wm size').match(/(\d+)x(\d+)/)!.slice(1).map(Number); sh(`input tap ${w / 2} ${h / 2}`); }, says = (what: string) => until(`"${what}" on the page`, 40, async () => (await theFirst()).includes(what));
+    const leaves = async () => { await tapWords('Not now'); await until('the first page', 30, () => page<boolean>(byGoogle)); };
+    // A no, by a tap at Google, and by closing the browser.
+    await herFolder(); g.says = 'no'; await tapWords('Continue with Google'); await browser(1); yes(); await until('the app is back', 30, () => inFrontNow(APP)); await says('You said no at Google.'); await leaves();
+    await herFolder(); await tapWords('Continue with Google'); await browser(2);
+    // Chrome's own hints take the first press.
+    await until('the app is back', 40, async () => { if (inFrontNow(APP)) return true; sh('input keyevent 4'); await wait(2500); return inFrontNow(APP); }); await says('You said no at Google.'); const old = g.asked.at(-1)!.get('state')!; await leaves();
+    // Android takes away every screen that nobody looks at, ours too. Whatever becomes of the answer then, nobody is left before a page that waits for ever.
+    sh('settings put global always_finish_activities 1'); try { await herFolder(); await tapWords('Continue with Google'); await browser(3); yes(); await until('the app is back', 30, () => inFrontNow(APP)); await wait(3000); await connect(); await through(host); await until('the page goes on', 40, async () => !(await theFirst()).includes('One moment')); } finally { sh('settings put global always_finish_activities 0'); }
+    stop(); await start(); await until('the first page', 30, () => page<boolean>(byGoogle)); await through(host);
+    // The door is open, so nobody needs an invite. False answers on the way: another state, the state of the question before, and one that another app hands to the door itself.
+    await herFolder(); g.says = 'yes'; await tapWords('Continue with Google'); await browser(4);
+    const asked = g.asked.at(-1)!; must(asked.get('redirect_uri') === `https://${host}/ga` && asked.get('prompt') === 'select_account' && asked.get('scope') === 'https://www.googleapis.com/auth/drive.appdata' && asked.get('state') !== old, `asked for something else: ${asked}`);
+    const bad = (state: string) => `https://${host}/ga#state=${state}&access_token=false-leave&token_type=Bearer&scope=https://www.googleapis.com/auth/drive.appdata`;
+    const onceMore = async (n: number) => { await herFolder(); await tapWords('Continue with Google'); await browser(n); };
+    // Each of these ends the question, because Android closes the browser for them, and none of them lets anybody in.
+    let n = 4; for (const say of [() => view(bad('app-made-up')), () => view(bad(old)), () => sh(`am start -W -n ${APP}/day.vidura.app.BackActivity -a android.intent.action.VIEW -d '${bad('app-made-up')}'`), () => sh(`am start -W -n ${APP}/day.vidura.app.BackActivity`)]) {
+      say(); await until('the app is back', 30, () => inFrontNow(APP)); await says('Nothing was changed.'); must(await kotlin('Google', 'list').then(() => 'a list', (e: Error) => e.message) !== 'a list', 'a false answer let somebody into the folder'); must((await page<string>("localStorage.getItem('invented-folder') ?? ''")) === '', 'a false answer went on to the folder');
+      await tapWords('Go on').catch(() => tapWords('Not now')); await until('the first page', 30, () => page<boolean>(byGoogle)); await onceMore(++n);
+    }
+    yes(); await until('the app is back', 30, () => inFrontNow(APP)); line(`note  the browser asked our own address for: ${g.ours.join('; ') || 'nothing'}`); // A new key may open the records only after the phone's own lock has said yes. That was so before, and here is somebody who knows the code.
+    const lockAsks = () => /Biometric|ConfirmDevice|ConfirmLock/i.test(sh('dumpsys window').split('\n').filter((l) => /mCurrentFocus|mFocusedApp|mFocusedWindow/.test(l)).join());
+    await until('the phone’s own lock', 60, lockAsks); await wait(1000); sh(`input text ${PIN}`); sh('input keyevent 66');
+    await until('she is in', 90, () => page<boolean>("document.querySelector('.say textarea') !== null")).catch(async (e: Error) => { const sees = async () => page<string>("JSON.stringify([location.href, document.readyState, document.visibilityState, document.body.innerHTML.slice(0, 1500), { ...sessionStorage }, Object.keys(localStorage)])", 10).catch((x: Error) => x.message); writeFileSync(join(folder, 'not-in.txt'), `${await sees()}\n${await connect().then(sees, (x: Error) => x.message)}\n${trySh('logcat -d -v time | grep -iE "vidura|chromium|AndroidRuntime" | tail -200')}`); throw e; }); await picture('01-in');
+    must((await page<string>("localStorage.getItem('invented-folder') ?? ''")).includes('vault'), 'no key lies in the folder'); const [w] = [await page<string>('JSON.stringify([location.href, history.state, { ...localStorage }, { ...sessionStorage }])')]; must(!w.includes(LEAVE), 'the page holds the leave');
+    // Looked at before the script itself hands the old answer in: a link that nobody waits for opens the door by itself, and Android 17 writes that one down.
+    // The leave stands in no log, no file of the app and nothing that Android tells about its screens.
+    const log = adb('logcat', '-d').split('\n').filter((l) => l.includes(LEAVE)).join('\n'); if (log) line(`note  the leave in the log: ${log.replaceAll(LEAVE, 'LEAVE').slice(0, 600)}`);
+    const seen = Object.entries({ 'the log': log, 'the list of screens': sh('dumpsys activity activities'), 'the recent apps': sh('dumpsys activity recents'), 'a file': trySh(`run-as ${APP} grep -rl ${LEAVE} .`) }).filter(([what, text]) => (what === 'a file' ? text : text.includes(LEAVE))).map(([what]) => what); must(!seen.length, `the leave stands in ${seen.join(' and ')}`);
+    // The same answer once more, with the app open and with the app ended: it opens the app and nothing else.
+    for (const ended of [false, true]) { if (ended) await end(); view(g.back!); await until('the app', 20, () => inFrontNow(APP)); await connect(); await through(host); await until('her page as it was', 40, () => page<boolean>("document.querySelector('.say textarea') !== null && !document.querySelector('.at-google')")); must(await page<string>("sessionStorage.getItem('google-way-came') ?? ''") === '', 'something came of an old answer'); }
+    return `${g.asked.length} questions`;
+  } finally { writeFileSync(join(folder, 'way-back.txt'), `${JSON.stringify({ asked: g.asked.map(String), ours: g.ours }, null, 1)}\n${trySh(`pm get-app-links --user cur ${APP}`)}\n${trySh('dumpsys activity activities | head -150')}`); g.end(); s.end(); answers = undefined; stop(); emptied(); trySh('rm /data/local/tmp/chrome-command-line'); internet(true); try { adb('reverse', '--remove-all'); } catch { /* it was not there */ } trySh('am clear-debug-app'); trySh(`am force-stop ${CHROME}`); trySh(`pm revoke ${APP} android.permission.POST_NOTIFICATIONS`); trySh(`pm clear-permission-flags ${APP} android.permission.POST_NOTIFICATIONS user-set user-fixed`); await start(); }
 });
 await check('The page with the bar, for all that follows', async () => { await drawn(); return undefined; });
 await check('It runs from the phone and reaches nothing but Vidura', async () => {
@@ -297,11 +355,6 @@ interface Turn { id?: string; state: string; change?: string; medicines?: { rows
 /** Only the AI reads what is said (#192). So for the checks that begin with a sentence the phone belongs to somebody at our own server on this computer, whose relay asks a stand-in for the model.
  *  The app is the one that people get, and the phone has no internet meanwhile. */
 let ai: { s: OurServer; host: string } | undefined;
-const internet = (on: boolean) => { for (const x of ['wifi', 'data']) trySh(`svc ${x} ${on ? 'enable' : 'disable'}`); }, ourHost = () => site(readFileSync(join(import.meta.dirname, '../../workers/vault/wrangler.jsonc'), 'utf8'), readFileSync(join(import.meta.dirname, '../front/android.json'), 'utf8')).hosts[0];
-/** Our server answers this page. A page that was opened anew has to be told so again. */
-const through = (host: string) => send('Fetch.enable', { patterns: [{ urlPattern: `https://${host}/v1/*` }] });
-/** Android takes the leaves along with the records, and without this one nothing rings. */
-const emptied = () => { trySh(`pm clear --user 0 ${APP}`); trySh(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`); };
 /** Asked by the first check that says something. It ends with `noAi`, and then the phone belongs to nobody again. */
 async function withAi(): Promise<void> {
   if (ai) return; const host = ourHost(), s = await ourServer(host, 4300); stop(); emptied(); internet(false); answers = s.answer; ai = { s, host };
@@ -322,8 +375,6 @@ const say = async (text: string, ...acts: Act[]) => {
   must(change, `"${text}" was not filed: ${JSON.stringify(d ?? t).slice(0, 300)}`); return change;
 };
 const planned = async (title: string) => { const e = (await told<{ entries: Planned[] }>({ k: 'agenda' })).entries.filter((x) => x.title === title); must(e.length === 1, `${e.length} are to ring for ${title}, and not one`); return e[0]; };
-/** Swiped away, or closed by Android to have its memory: the process is gone, and what it asked of Android stays. "Force stop" in the settings is something else, and takes the alarms along. */
-const end = async () => { sh('input keyevent 3'); await wait(1500); await until('the app has ended', 20, () => { sh(`am kill ${APP}`); return !pid(); }); };
 /** FROM=<the app that people have> and OURS=<this one>, as files: the one is put over the other as on somebody's phone. `android.yml` with `from` (the number of the run that built the app people have) and `only`. */
 const { FROM, OURS } = process.env;
 if (!byHand && FROM && OURS) await check('The app that people have is updated: signed in, records, keys and alarms are kept', async () => {
@@ -814,7 +865,7 @@ if (!byHand) await check('The tests for a phone leave everything as it was, and 
   const all = () => sh(`run-as ${APP} sh -c 'cd /data/user_de/0/${APP}; find files -type f | sort | xargs md5sum; cd /data/user/0/${APP}; find no_backup/keys -type f | sort | xargs md5sum'`), rings = () => toRing(sh('dumpsys alarm'), APP);
   const run = (what: string) => trySh(`am instrument -w --user 0 ${what} ${APP}.test/androidx.test.runner.AndroidJUnitRunner 2>&1`), SAFE = 'day.vidura.app.PhoneSafeTest';
   const files = all(), had = rings(); must(had > 0 && /agenda/.test(files) && /inbox/.test(files) && /vault/.test(files), `there is nothing to lose: ${had} rings, ${files.replaceAll('\n', ' ')}`);
-  const no = run(`-e asPhone yes -e notClass ${SAFE}`), refused = new Set([...no.matchAll(/refuses to run on a phone: (\S+)/g)].map((m) => m[1])); must(refused.size === 2 && !/^OK/m.test(no) && !/INSTRUMENTATION_FAILED/.test(no), `refused: ${[...refused].join(', ')}: ${no.slice(-200)}`);
+  const no = run(`-e asPhone yes -e notClass ${SAFE}`), refused = new Set([...no.matchAll(/refuses to run on a phone: (\S+)/g)].map((m) => m[1])); must(refused.size === 3 && !/^OK/m.test(no) && !/INSTRUMENTATION_FAILED/.test(no), `refused: ${[...refused].join(', ')}: ${no.slice(-200)}`);
   must(all() === files, 'a test that refused has changed a file'); must(rings() === had, 'a ring was lost to a test that refused');
   const read = run(['onlyTheseDoorsStandOpenToOtherApps', 'theAppAsksAndroidForNoMoreThanThis', 'nothingGoesIntoABackup'].map((t) => `${SAFE}#${t}`).join(',').replace(/^/, '-e class ')); must(/^OK \(3 tests\)/m.test(read), read.slice(-300)); must(all() === files && rings() === had, 'a test that only reads has changed something');
   // These open the app, which does then what it does whenever it is opened.

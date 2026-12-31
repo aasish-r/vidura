@@ -158,7 +158,9 @@ test('the page about privacy names Google where a calendar can be read, and only
 test('what is deployed today: Google is the way in (issue 171)', () => { const { way } = JSON.parse(readFileSync(new URL('../google.json', import.meta.url), 'utf8')); assert.equal(way, '466128532518-vh2a97reb57mun9kbl07ivjpsog3au91.apps.googleusercontent.com'); });
 test('the way in with a Google account: one setting opens /g, there the files of the Drive alone, and the page about privacy says what it means', () => {
   const ID = '1234-abc.apps.googleusercontent.com', on = files(site(settings, android, JSON.stringify({ way: ID, for: 'try' }))), html = readFileSync(new URL('../../web/index.html', import.meta.url), 'utf8'), told = readFileSync(new URL('../../web/privacy.html', import.meta.url), 'utf8');
-  assert.match(on._redirects, /^\/g \/ 200$/m); const made = page(html, { way: ID }, 'vidura.day'); assert.match(made, new RegExp(`name="google-way" content="${ID}" data-at="https://vidura.day"`)); assert.match(made, /name="google-calendar" content=""/);
+  assert.match(on._redirects, /^\/g \/ 200$/m);
+  // Google's answer for the phone's app has an address of its own. A browser that is given it opens the page, and that page may do nothing it may not do elsewhere: it cannot speak to the Drive.
+  assert.match(on._redirects, /^\/ga \/ 200$/m); assert.match(on._headers, /^\/ga\n {2}Cache-Control: no-store\n(?! )/m); const made = page(html, { way: ID }, 'vidura.day'); assert.match(made, new RegExp(`name="google-way" content="${ID}" data-at="https://vidura.day"`)); assert.match(made, /name="google-calendar" content=""/);
   assert.match(AT_WAY, /connect-src 'self' https:\/\/www\.googleapis\.com\/drive\/v3\/files https:\/\/www\.googleapis\.com\/drive\/v3\/files\/ https:\/\/www\.googleapis\.com\/upload\/drive\/v3\/files;/); assert.doesNotMatch(on._headers + on._redirects, /calendar/);
   assert.match(privacy(told, { way: ID }), /Whoever gets into your Google account gets into Vidura, and without that account your records cannot be opened\./); assert.doesNotMatch(privacy(told, {}), /gets into Vidura|data-(?:when|unless)/);
   // Nobody is told of a passkey of theirs, or of a key on paper, where neither is offered; and without Google both stand there as before.
@@ -168,8 +170,8 @@ test('what is deployed today holds the owner’s client id for the calendar, and
   const now = readFileSync(new URL('../google.json', import.meta.url), 'utf8'), { calendar, for: whom } = JSON.parse(now) as { calendar: string; for: string }; assert.match(calendar, /^457833672633-/); assert.equal(whom, 'all');
   assert.match(page('<meta name="google-calendar" content="" /><meta name="google-way" content="" /><meta name="google-mail" content="" />', site(settings, android, now), site(settings, android, now).hosts[0]), /data-at="https:\/\/vidura\.day" data-for="all"/);
 });
-test('what is deployed today offers the mail of banks to everybody in a browser (the owner, 27 December 2026), and not in the phone app', () => {
+test('what is deployed today offers the mail of banks to everybody in a browser (the owner, 27 December 2026), and in the phone app since 31 December (the owner: "Yes swap and switch on")', () => {
   const now = readFileSync(new URL('../google.json', import.meta.url), 'utf8'), { mail, app } = JSON.parse(now) as { mail: string; app: boolean }; assert.match(mail, /^41822090562-/);
-  assert.equal(app, false, 'the app on a phone belongs to the project of the way in, and giving back the leave for mail there would end that too (docs/google.md)'); assert.notEqual(mail.split('-')[0], (JSON.parse(now) as { way: string }).way.split('-')[0], 'mail and the way in are two projects');
+  assert.equal(app, true, 'the app asks for mail in the project for mail, and signs in with the web client of the other one (decision 247)'); assert.notEqual(mail.split('-')[0], (JSON.parse(now) as { way: string }).way.split('-')[0], 'mail and the way in are two projects');
   const f = files(site(settings, android, now)); assert.match(f._headers, /\/m\n {2}! Content-Security-Policy\n.*gmail\.googleapis\.com/); assert.match(f._redirects, /^\/m \/ 200$/m);
 });

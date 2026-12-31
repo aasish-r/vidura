@@ -102,6 +102,13 @@ async function readYear(e: Engine, leave: Leave, until: number): Promise<Done> {
     const got = await ask(since, leave, { until, from, pace: one, file: async (x) => { d = await e.run({ do: 'mail', read: { ...x, back: since.after! } }); return x.more && !d.more ? { ...d, ok: false } : d; }, far: (read) => { now = read; far.value = { read: before + read }; } }); if (!got) return d; before += now; now = 0;
   } while (d.more && leave()); return d;      // a stretch that is begun when the time is over ends at once, and says that there is more
 }
+/** The same in the phone's app, where the phone asks Google and this page files what comes. No leave is in here. */
+export async function yearByPhone(run: Engine['run'], past: (since: string) => Promise<{ body?: string }>): Promise<Done> {
+  const from = Date.now(); let d: Done = { ok: false }; do {
+    const { since } = await run({ do: 'mail', older: true }); if (!since) return d; const { body } = await past(JSON.stringify(since)), got = body && JSON.parse(body) as MailBody; if (!got) return d.ok ? { ...d, line: M.yearBroke } : { ok: false, line: M.failed };
+    d = await run({ do: 'mail', read: { ...got, end: got.end === 'ended' ? 'later' : got.end, from, back: since.after! } });
+  } while (d.more); return d;
+}
 /** Google answers this without a word that a page may read. So it is asked for something afterwards, and only a no to that says that the leave is gone. */
 async function giveBack(leave: string): Promise<boolean> {
   const { GMAIL } = await import('@vidura/money/gmail');

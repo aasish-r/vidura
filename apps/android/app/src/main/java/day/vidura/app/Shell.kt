@@ -78,6 +78,7 @@ class ShellPlugin : Plugin() {
             "reminders" -> Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
             "health" -> if (Build.VERSION.SDK_INT >= 34) Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS").putExtra(Intent.EXTRA_PACKAGE_NAME, context.packageName) else Intent("androidx.health.ACTION_HEALTH_CONNECT_SETTINGS")
             "screen" -> Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, ours)
+            "links" -> Intent(Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, ours)
             "over" -> Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, ours)
             else -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, ours)
         }

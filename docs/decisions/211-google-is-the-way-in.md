@@ -21,6 +21,6 @@ Held by: `apps/web/e2e/world/google-way.spec.ts` "an invite and two taps on the 
 - **To Google and back:** none of Google's scripts is in our page. The leave for the folder comes behind the `#` of `/g`, the one address whose policy lets the page speak to Drive, and the app is loaded afresh afterwards. Google is asked for no name and no address.
 - **Since 31 December 2026 nobody gets in without it,** also where records lie on the device already ([237](237-nobody-in-without-signing-in.md)).
 
-**Since 31 December 2026 whoever has no records begins them with the button, without an invite** ([238](238-the-door-is-open.md)). Another account than last time therefore begins empty records, and the page after it says so.
+**Since 31 December 2026 whoever has no records begins them with the button, without an invite** ([239](239-the-door-is-open.md)). Another account than last time therefore begins empty records, and the page after it says so.
 
 **What would change our mind:** Google closes this road (it advises its own script for new apps), or people lose their account and with it everything.

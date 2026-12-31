@@ -1,4 +1,4 @@
-// Coming without an invite, and what one person may take of the AI in a day (docs/decisions/238): what only the real Worker can get wrong. The questions both servers answer stand in packages/sync/test/suite.ts.
+// Coming without an invite, and what one person may take of the AI in a day (docs/decisions/239): what only the real Worker can get wrong. The questions both servers answer stand in packages/sync/test/suite.ts.
 import { createExecutionContext, runDurableObjectAlarm, runInDurableObject } from 'cloudflare:test';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { create, holder } from '@vidura/crypto';

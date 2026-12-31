@@ -75,7 +75,7 @@ export interface Row { seq: number; dev: number; n: number; box: Bytes }
 export interface Calls {
   // ---- before signing in ----
   /** Make a vault. `ring` and `sealed` are the two rings, everything from the first change on, under the rules of ringAdd. Sending the same again gives the same vault, so a lost answer costs nothing.
-   *  `code`: empty for whoever comes without an invite (docs/decisions/238). The server says by a setting of its own whether that opens anything. */
+   *  `code`: empty for whoever comes without an invite (docs/decisions/239). The server says by a setting of its own whether that opens anything. */
   begin: { in: { code: string; ring: Signed[]; sealed: Signed[] }; out: { vault: Bytes } };
   /** One use, two minutes. */
   challenge: { in: { vault: Bytes }; out: { challenge: Bytes } };

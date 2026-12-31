@@ -10,7 +10,7 @@ test('where it rings: the page says of each place what is so', () => {
   assert.equal(/It cannot ring on an iPhone\./.test(words), !iphone, 'the iPhone'); assert.equal(/It cannot ring in a browser/.test(words), !browser, 'a browser'); assert.equal(/Only the Android app rings\./.test(words), android && !iphone && !browser, 'Android');
 });
 /** The owner said yes to these on 25 December 2026, letter by letter, and to the ends of the fifth and the ninth as they are now on 27 December. An eleventh said that an invite is not to be passed on; it went on 31 December, when the owner
- *  let everybody share the link (238). Whoever changes one needs a new yes, and then changes it here as well. */
+ *  let everybody share the link (239). Whoever changes one needs a new yes, and then changes it here as well. */
 const TERMS = [
   'Vidura is made by one person, and there is no company behind it.', 'It is for adults, 18 and over.', 'Vidura is not for emergencies. Call your local emergency number.',
   'What you put in is yours. We cannot read the locked copy, and we ask for no rights in it.',

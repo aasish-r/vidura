@@ -24,7 +24,7 @@ This is the whole list. A new column in [`tables.ts`](../workers/vault/src/table
 - For a browser that may ring: the address of its push service, and for each hour that waits a number that says nothing, the time to five minutes, and a locked text, equally long for all. Any device of the person leaves them and takes them away. One that was sent is deleted.
 - Whether several people share it ([212](decisions/212-sharing-between-people.md)), and for a person's own vault how many such groups they have made lately. Not which ones, and not who is in them. It could conclude it, because one phone asks for all of them at the same moment.
 - Which parts of an early version were opened for it by an invite, medicines and help with choices ([190](decisions/190-one-switch-in-the-vault.md)). Not whether it uses them. For everybody both are open since 31 December 2026.
-- For one that began without an invite: in which hour, for a week, and until when it goes if nothing is ever written in it ([238](decisions/238-the-door-is-open.md)).
+- For one that began without an invite: in which hour, for a week, and until when it goes if nothing is ever written in it ([239](decisions/239-the-door-is-open.md)).
 - How much of today's share of the AI it has used, one number. It is written over the next day.
 - How many model calls of each kind it took tickets for today, and one number for this month: what those tickets weigh together, each kind with a weight of its own. It is written over when the next month begins.
 
@@ -90,7 +90,7 @@ A paper key counts as a way in once the person has said that it is written down.
 | | `ALSO_HOSTS` | `vidura-app.pages.dev` | Other addresses that still answer, with spaces between ([moving.md](moving.md)). One that somebody has used is never taken out in a hurry |
 | | `FILES` | `r2` | Where locked files sit: in the person's own database, or in a bucket bound as `BUCKET`. See [Files in a bucket](#files-in-a-bucket) |
 | | `VERSION`, and in the relay too | empty | Set by the script that puts it online: the commit. Every answer names it in the header `x-vidura-version` |
-| | `JOIN` | `open` | **The switch of the door.** `open`: anybody begins after signing in with Google. Any other word: only with an invite. Whoever is in never meets it ([238](decisions/238-the-door-is-open.md)) |
+| | `JOIN` | `open` | **The switch of the door.** `open`: anybody begins after signing in with Google. Any other word: only with an invite. Whoever is in never meets it ([239](decisions/239-the-door-is-open.md)) |
 | | `NEW_A_DAY`, `NEW_FROM_ONE` | 300, 20 | How many may begin without an invite in a day (UTC), in all and from one address. `none`: as many as like. Whatever is no number is 0 |
 | | `PERSON_DOLLARS` | 2 | What one person may take of the AI in a day |
 | | `FIRST_DOLLARS`, `NEW_DOLLARS` | 2, `none` | Two brakes for a flood, both off: the share of a vault without an invite in its first 24 hours, and what all of the last seven days may take together |

@@ -33,7 +33,7 @@
     // Model calls of each kind, per person per day (docs/research/r4.md, 3.9). Other limits are in packages/sync/src/protocol.ts.
     // Words that are open for whoever is in, whatever their invite said (decision 190). `medicines` since 31 December 2026, by the owner's word. Taken out again, no new medicine is taken in, and one that rings goes on ringing until its person has read that it will end.
     "OPEN_FOR_ALL": "choices medicines",
-    // The switch of the door (decision 238). "invite": a vault begins only with an invite of the owner's. "open": anybody begins one after signing in with Google. It counts for new people alone: whoever is in stays in.
+    // The switch of the door (decision 239). "invite": a vault begins only with an invite of the owner's. "open": anybody begins one after signing in with Google. It counts for new people alone: whoever is in stays in.
     "JOIN": "open",
     // How many may begin without an invite in a day (UTC), in all and from one address. "none": as many as like.
     "NEW_A_DAY": "300", "NEW_FROM_ONE": "20",

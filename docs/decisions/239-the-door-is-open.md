@@ -1,4 +1,4 @@
-# 238: Anybody comes in by one link, and everybody can share it
+# 239: Anybody comes in by one link, and everybody can share it
 
 The owner, 31 December 2026: "I need a link which I can share with people which they can join in once they click. Let everyone using the app share/invite people using link. We don't need to keep it strictly by invite only from me." And on the ticket the same evening: the door is open for everyone, each person has a share of the AI for themselves and there is no common limit, and medicines are open for everyone.
 
@@ -54,4 +54,6 @@ Weighed: *counting what each ticket may cost at most when it is given out* would
 
 More than a few real people who read "come back tomorrow". Records that begin and are never used by the hundred. Then a proof of being a person, which the owner decides on.
 
-Held by: `packages/sync/test/suite.ts` "a vault begins only while the door is open", "without an invite so many come in a day", "holds less and makes fewer groups while it is new"; `workers/vault/test/open.workerd.test.ts` "only one word opens the door", "the door keeps no address", "goes after thirty days", "stays with one box in it", "only they wait", "leave a part of the day to those who were there before"; `workers/relay/test/share.workerd.test.ts` "whose share is used up", "when the vault does not answer"; `apps/web/e2e/world/open-door.spec.ts` "from the link on an empty phone", "two devices that begin in the same second", "the door is closed at the server", "come back tomorrow", "keeps them, without an invite", "through signing in and then into that group", "Share Vidura"
+The switch, the limits of a day and the smaller room are among the questions that the real server and the one in memory are both asked (`packages/sync/test/suite.ts`).
+
+Held by: `workers/vault/test/open.workerd.test.ts` "only one word opens the door", "the door keeps no address", "goes after thirty days", "stays with one box in it", "only they wait", "leave a part of the day to those who were there before"; `workers/relay/test/share.workerd.test.ts` "whose share is used up", "when the vault does not answer"; `apps/web/e2e/world/open-door.spec.ts` "from the link on an empty phone", "two devices that begin in the same second", "the door is closed at the server", "come back tomorrow", "keeps them, without an invite", "through signing in and then into that group", "Share Vidura"

@@ -1,4 +1,4 @@
-// One person's share of the day (docs/decisions/238), from the relay's side: it asks with a locked way back and a price, and what it hears is yes or no.
+// One person's share of the day (docs/decisions/239), from the relay's side: it asks with a locked way back and a price, and what it hears is yes or no.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { today } from '@vidura/server';
 import { E, ask, ticket, till } from './ask.ts';

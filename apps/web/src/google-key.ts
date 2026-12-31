@@ -19,7 +19,7 @@ export const written = (k: Key): string => JSON.stringify({ v: 1, vault: b64(k.v
 export function readKey(words: string): Key | undefined {
   try { const x = JSON.parse(words) as Record<string, unknown>; if (x.v !== 1 || ![x.vault, x.key].every((s) => typeof s === 'string' && /^[\w-]{43}$/.test(s))) return undefined; return { vault: unb64(x.vault as string), key: unb64(x.key as string) }; } catch { return undefined; }
 }
-/** Before anybody begins records, a file says so, and which device it is stands in no way in it. It is no key and opens nothing (decision 238). */
+/** Before anybody begins records, a file says so, and which device it is stands in no way in it. It is no key and opens nothing (decision 239). */
 export const CLAIM = JSON.stringify({ v: 1, begins: true });
 export const isClaim = (words: string): boolean => words === CLAIM;
 export const newKey = (vault: Uint8Array): Key => ({ vault: new Uint8Array(vault), key: crypto.getRandomValues(new Uint8Array(32)) });

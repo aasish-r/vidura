@@ -9,14 +9,15 @@ import { arrived } from './arrival.ts';
 import { M } from './mail-copy.ts';
 import { mailClient as client } from './google-on.ts';
 import { came } from './mail-said.ts';
-import { go } from './router.ts';
+import { go, place } from './router.ts';
+import { hearing } from './say/draft.ts';
 
 /** What is going on, for the row of "What Vidura reads". */
 export const reading = signal(false);
 /** How many mails were looked at, and how many there are once that is known. */
 export const far = signal<{ read: number; of?: number } | undefined>(undefined);
 
-const ASKED = 'mail-asked', CAME = 'mail-came', OLD = 600_000, MINUTE = 60_000;
+const ASKED = 'mail-asked', CAME = 'mail-came', OLD = 600_000, MINUTE = 60_000, STILL = 20_000;
 type How = 'read' | 'year' | 'stop';
 interface Asked { how: How; state: string; at: number }
 const fresh = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
@@ -41,8 +42,14 @@ async function answer(): Promise<{ how: How; leave?: string; line?: string } | u
 
 /** The end of it: what came of it is said by an app that was loaded afresh and can no longer speak to Google. */
 function afresh(x: NonNullable<typeof came.value>): void { try { sessionStorage.setItem(CAME, JSON.stringify(x)); } catch { /* then it is not said */ } history.replaceState(null, '', `/${location.hash.startsWith('#/') ? location.hash : '#/reads'}`); location.reload(); }
-/** A long reading leaves time to go to another page. Whoever is writing there finishes first, for two minutes at most, and comes back to the place where they were. */
-async function writing(): Promise<void> { const at = document.activeElement; for (let i = 0; i < 120 && (at instanceof HTMLInputElement || at instanceof HTMLTextAreaElement) && at === document.activeElement && at.value; i++) await new Promise((go) => { setTimeout(go, 1000); }); }
+/** While it reads, somebody may be on any other page of ours. The page has to be loaded afresh at the end, because only that takes away its right to speak to Google; the leave itself is forgotten before. So that waits for a moment in which
+ *  nobody loses anything: they look at the mail again, or they put the app away or touch nothing for a while, and write and say nothing. Not beyond `end`: the wider right has its limit. They come back to the place where they were. */
+async function quiet(end: number, touched: () => number): Promise<void> {
+  const writes = () => { const at = document.activeElement; return hearing.value || (at instanceof HTMLElement && (at.isContentEditable || ((at instanceof HTMLInputElement || at instanceof HTMLTextAreaElement) && !!at.value))); };
+  while (Date.now() < end && (writes() || (place.value.to !== 'reads' && !document.hidden && Date.now() - touched() < STILL))) await new Promise((go) => { setTimeout(go, 500); });
+}
+/** When somebody last touched this page. */
+function touches(): () => number { let at = Date.now(); const now = () => { at = Date.now(); }; for (const x of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'scroll']) addEventListener(x, now, { capture: true, passive: true }); return () => at; }
 export function after(): void {
   try { const s = sessionStorage.getItem(CAME); if (!s) return; sessionStorage.removeItem(CAME); const m = JSON.parse(s) as Record<string, unknown>; if (typeof m.line === 'string') came.value = { line: m.line, ...(typeof m.change === 'string' ? { change: m.change } : {}), ...(m.revoke ? { revoke: true as const } : {}) }; } catch { /* nothing to say */ }
 }
@@ -56,11 +63,11 @@ export async function turnedAway(first: Promise<unknown>): Promise<void> {
 export async function fromGoogle(engine: Promise<Engine>): Promise<void> {
   const a = back; back = undefined; if (!a?.leave) return; go({ to: 'reads' }, { replace: true }); let leave: string | undefined = a.leave; delete a.leave;
   // Whatever becomes of it, this page does not keep its wider right. A minute before that the reading ends by itself, and says how far it came.
-  const until = Date.now() + 14 * MINUTE;
+  const began = Date.now(), until = began + 14 * MINUTE, touched = touches();
   const late = setTimeout(() => { leave = undefined; afresh({ line: M.late }); }, 15 * MINUTE);
   try {
     if (a.how === 'stop') { const gone = await giveBack(leave); leave = undefined; afresh({ line: gone ? M.gaveBack : M.notBack, ...(gone ? {} : { revoke: true }) }); return; }
-    reading.value = true; const e = await engine, d = await alone(() => (a.how === 'year' ? readYear : read)(e, () => leave, until)); leave = undefined; clearTimeout(late); await writing(); afresh({ line: d.line ?? M.failed, ...(d.change ? { change: d.change } : {}) });
+    reading.value = true; const e = await engine, d = await alone(() => (a.how === 'year' ? readYear : read)(e, () => leave, until)); leave = undefined; clearTimeout(late); await quiet(began + 15 * MINUTE, touched); afresh({ line: d.line ?? M.failed, ...(d.change ? { change: d.change } : {}) });
   } catch { leave = undefined; afresh({ line: M.failed }); } finally { clearTimeout(late); }
 }
 type Leave = () => string | undefined;

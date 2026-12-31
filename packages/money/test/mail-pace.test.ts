@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { type Asked, gmailReader, pace, readBox } from '../src/index.ts';
-import { type Run, type ReadBox } from '../src/gmail.ts';
+import type { ReadBox, Run } from '../src/gmail.ts';
 import { mailLog, reasonOf, refusal } from '../src/gmail-pace.ts';
 import { COUNTS, idOf, playClock, playGmail, playLimit, REFUSED, unitsOf } from './make/gmail.ts';
 import { mail, ME } from './make/mails.ts';
@@ -28,8 +28,8 @@ test('1,000 mails and more: read to the end when there is time, in under 20 minu
 });
 test('a few new mails do not wait', async () => { const { r, took } = await reads(playClock(), many(5)); assert.equal(r.facts.length, 5); assert.ok(took * 60 < 5, `${took * 60} seconds`); });
 for (const how of COUNTS) test(`two devices at once share the limit, counted by ${how}: each is refused, goes slower, and both come to the end`, async () => {
-  const c = playClock(), limit = playLimit(how, { refusals: true }), all = await Promise.all([reads(c, many(150), { limit }), reads(c, many(150), { limit })]);
-  for (const { r, took } of all) { assert.deepEqual([r.end, r.facts.length], ['all', 150]); assert.ok(took < 15, `${took}`); } assert.ok(limit.refused > 0 && limit.refused < 40, `${limit.refused}`);
+  const c = playClock(), limit = playLimit(how, { refusals: true }), all = await Promise.all([reads(c, many(250), { limit }), reads(c, many(250), { limit })]);
+  for (const { r, took } of all) { assert.deepEqual([r.end, r.facts.length], ['all', 250]); assert.ok(took < 15, `${took}`); } assert.ok(limit.refused > 0 && limit.refused <= 10, `${limit.refused} refusals: at the old speed it is refused again and again`);
 });
 test('a timer that the browser slows down to once a minute does not make it slower than half, nor faster than the limit', async () => {
   const limit = playLimit('any 60 seconds'), { r, took, asked } = await reads(playClock(), many(400), { limit, late: (ms) => Math.ceil(ms / MIN) * MIN }); assert.deepEqual([r.end, r.facts.length, limit.refused], ['all', 400, 0]); assert.ok(took < 14, `${took}`); assert.ok(most(asked) <= 5000);

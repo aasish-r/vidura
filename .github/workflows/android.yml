@@ -93,7 +93,7 @@ jobs:
   # The whole way of the app to people but for the owner's key and the publishing: signed, held against the certificate, put into the site, installed, updated. The key is made here, lies on this machine only, and ends with it.
   way:
     needs: build
-    if: ${{ !cancelled() && needs.build.result == 'success' && (inputs.way || inputs.release) }}
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.app) && (inputs.way || inputs.release) }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -101,9 +101,9 @@ jobs:
         with: { persist-credentials: false }
       - uses: ./.github/actions/packages
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: unsigned, path: way }
+        with: { name: unsigned, path: way, run-id: '${{ inputs.app || github.run_id }}', github-token: '${{ github.token }}' }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: next, path: way }
+        with: { name: next, path: way, run-id: '${{ inputs.app || github.run_id }}', github-token: '${{ github.token }}' }
       - name: Signed, looked at, and put into the site
         run: npm run build -w @vidura/web && apps/android/way.sh way
       - name: Allow KVM, and find the phone's tools

@@ -16,11 +16,11 @@ if [ $# = 1 ]; then
   names() { jq -n --arg c "$1" --argjson app "$2" '{ package: "day.vidura.app", certs: [$c | select(. != "")], app: $app }' > "$front/android.json"; }
   names '' null; refused 'No certificate is named yet' "$here/final.sh" "$folder/next.apk"
   names "$(keytool -list -v -keystore "$folder/final.p12" -storepass:env KEYSTORE_PASSWORD -alias vidura | sed -n 's/^[[:space:]]*SHA256: //p')" null
-  "$here/final.sh" "$folder/app-release.apk" "$GITHUB_RUN_NUMBER"
-  read -r number sum <<< "$("$here/final.sh" "$folder/next.apk" "$((GITHUB_RUN_NUMBER + 1))" | tail -1)"
+  "$here/final.sh" "$folder/app-release.apk"; read -r this _ <<< "$("$here/final.sh" "$folder/app-release.apk" | tail -1)"
+  read -r number sum <<< "$("$here/final.sh" "$folder/next.apk" "$((this + 1))" | tail -1)"
   refused 'An app signed with another key' "$here/final.sh" "$folder/stranger.apk"
   refused 'The app as the build leaves it' "$here/final.sh" "$folder/stand-in.apk"
-  refused 'An app with another number' "$here/final.sh" "$folder/next.apk" "$GITHUB_RUN_NUMBER"
+  refused 'An app with another number' "$here/final.sh" "$folder/next.apk" "$this"
   { cat "$folder/next.apk"; echo; } > "$folder/changed.apk"; refused 'An app that somebody has changed' "$here/final.sh" "$folder/changed.apk"
   names "$(jq -r '.certs[0]' "$front/android.json")" "$(jq -n --argjson n "$number" --arg s "$sum" '{ number: $n, sha256: $s }')"
   export WHOLE=yes; mkdir -p "$front/app"; refused 'A site without its app' node "$front/build.ts"
@@ -33,6 +33,7 @@ fi
 
 pictures=$2 app=day.vidura.app; mkdir -p "$pictures"
 [ "$(adb shell getprop ro.hardware | tr -d '\r')" = ranchu ] || { echo "This is not an emulator, so nothing is done to it."; exit 1; }
+adb uninstall $app > /dev/null 2>&1 || true; adb install --user 0 "$folder/app-release.apk" > /dev/null   # device.ts begins with an app that is there
 {
   PACKAGE=$app FROM=$folder/app-release.apk OURS=$folder/next.apk ONLY='The app that people have is updated' node "$here/device.ts" emulator "$pictures"
   adb uninstall $app > /dev/null 2>&1 || true; adb install --user 0 "$folder/next.apk" > /dev/null

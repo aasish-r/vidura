@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { Message, Words } from '@vidura/assistant/counting';
+import { DAYS_KEPT } from '@vidura/engine/diary';
 import { ON as GROUPS } from '@vidura/engine/shelves';
 import { LINES } from '@vidura/assistant/lines';
 import { TO_THE_MINUTE } from '@vidura/sync/to-the-minute';
@@ -21,7 +22,7 @@ test('and each part of a line to the people who make Vidura', () => {
   const TOLD: Record<keyof Words, RegExp> = { words: /You see the words first/, kind: /whether it is a wish/, on: /the Android app, an iPhone or a browser/ };
   for (const [what, words] of Object.entries(TOLD)) assert.match(line, words, what);
 });
-test('and what our server and a browser’s maker learn of a ring: the hour to five minutes, or its minute once the switch is on. The page, the question and the answer say the same', () => {
+test('and what our server and a browser’s maker learn of a ring: the hour to its minute, or to five minutes when that is turned off. The page, the question and the answer say the same', () => {
   for (const words of [/only that browser opens them/, /It sees when something rings, and not what/, /can hint at a habit/]) assert.match(page.replace(/\s+/g, ' '), words);
   for (const words of [page.replace(/\s+/g, ' ').split('if you let a browser ring:')[1].slice(0, 120), COPY.cannotRing.ask, String(LINES.askNotifyPage.en)]) { assert.match(words, /the hours that are waiting/); assert.equal(words.includes('to five minutes'), !TO_THE_MINUTE, words); }
 });
@@ -31,4 +32,8 @@ test('the page says where a file lies, and it is so: with the switch on, also wh
 });
 test('groups are not switched on before the page says that a group\'s key of today opens on a locked phone, and that the phone asks our server at night too (decision 218)', () => {
   const all = page.replace(/<[^>]+>/g, '').replace(/\s+/g, ' '), told = [/key[^.]*group[^.]*locked phone|group[^.]*key[^.]*locked phone/i, /asks our server[^.]*at night/i]; for (const words of told) if (GROUPS) assert.match(all, words); else assert.doesNotMatch(all, words, 'it is not so yet');
+});
+test('the page says that a diary of what Vidura did is kept on the device, and for how long: the same days as the code keeps it (decision 242)', () => {
+  const all = page.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+  assert.match(all, new RegExp(`keeps a diary of what Vidura itself did there[^.]*none of your words, stays on that device, and each entry goes ${DAYS_KEPT} days after`));
 });

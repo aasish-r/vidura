@@ -64,7 +64,8 @@ const copied = async (page) => { await goes(page, '#/devices'); await until('the
 async function allowed(chrome, page, opens = 'choices,medicines') {
   await page.goto(at(ONE, `i#${await world('invite', opens)}`)); await button(page, 'I am 18 or over. Use my invite').click();
   // What is said before the invite is taken waits under Notes, and nobody asks whether the AI may read it. A person is slower than this script.
-  await copied(page); await say(page, 'Remind me to water the plants'); await copied(page);
+  // And the page loads itself afresh once the invite is taken: what is typed before that goes with the old one (31 December).
+  await copied(page); await wait(4000); await copied(page); await say(page, 'Remind me to water the plants'); await copied(page);
   await so('the page has not been allowed anything yet', async () => { const p = await page.evaluate(() => Notification.permission); if (p !== 'default') throw new Error(p); });
   const far = Date.now() + 5 * 3_600_000; await say(page, `Remind me to feed the cat on ${day(far)} at ${clock(far)}`);
   await so('under the answer it asks, and Chrome shows its own question', async () => { await button(page, 'Allow').click({ timeout: 30_000 });
@@ -111,7 +112,7 @@ const WALKS = {
     await so('marked on the other device after its first ring: no second one half an hour later', async () => { await wait(Math.max(0, t1 + 30 * MIN + 90_000 - Date.now())); const n = rings(`Medicine, ${clock(t1)}`).length; if (n !== 1) throw new Error(`it rang ${n} times`); });
     await so(`marked by nobody: the second one comes half an hour after ${clock(t2)}`, async () => { const x = await until('it', () => rings(`Medicine, ${clock(t2)}`)[1], Math.max(0, t2 + 30 * MIN - Date.now()) + 90_000); return `${Math.round((x.when - t2 - 30 * MIN) / 1000)} s after its time, ${x.replaces ? 'in the place of the first' : 'as a new one'}`; });
   },
-  /** As people have it today (TO_THE_MINUTE is off): our server is told five minutes and no less, so what is nearer never comes from Google. The open page rings for it by itself, on its minute and once. */
+  /** With TO_THE_MINUTE turned off, so that nothing comes from Google: our server is told five minutes and no less, so what is nearer never comes from Google. The open page rings for it by itself, on its minute and once. */
   async open() {
     const first = await new Chrome('one', 9333).open(); open.push(first); const page = await first.page(); await allowed(first, page);
     // Its five minutes have begun when it is said, as in the owner's try of 28 December.

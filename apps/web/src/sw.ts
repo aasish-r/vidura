@@ -2,6 +2,7 @@
 // from the server. A new version waits until the old one's windows are closed, so no window ever mixes the two. It comes in earlier
 // only when a window asks for it (newer.ts), because the old version can no longer open the records or reach the vault.
 import { FILES, VERSION } from 'virtual:files';
+import { noteRang } from './noted.ts';
 
 const here = self as unknown as ServiceWorkerGlobalScope;
 const SHELF = `files-${VERSION}`;
@@ -36,6 +37,7 @@ here.addEventListener('push', (e) => {
     const until = n.data?.until, stands = !!n.tag && until !== undefined && (await here.registration.getNotifications({ tag: n.tag }).catch(() => [])).some((x) => (x.data as { until?: unknown } | null)?.until === until);
     for (const w of await here.clients.matchAll({ includeUncontrolled: true, type: 'window' })) w.postMessage({ rang: [n.tag, until] });
     await here.registration.showNotification(n.title || 'Vidura', { ...(n.lang ? { lang: n.lang } : {}), ...(n.tag ? { tag: n.tag, renotify: !stands } : {}), ...late, icon: './apple-touch-icon.png', data: { navigate: n.navigate, until } });
+    if (n.tag) await noteRang(n.tag);
   })());
 });
 // A tap leads to what rang: in the window that is open, or in a new one. Nowhere but into the app.

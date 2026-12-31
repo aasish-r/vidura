@@ -41,6 +41,15 @@ async function pair() {
   const s = b.e.store, ids = { dose: s.between(D, D).find((h) => h.slot)!.id, bank: s.things('task').find((t) => /bank/i.test(t.name))!.id, dentist: s.between('2026-12-19', '2026-12-19').find((h) => /dentist/i.test(h.text ?? ''))!.id }; return { a, b, ids };
 }
 
+test('what ours deletes stays gone on the version that is online, whatever that one did without having heard of it, and rings on neither', async () => {
+  const acts: [string, (l: Life, id: string) => Promise<unknown>][] = [['nothing', async () => {}], ['name', (l, id) => l.e.run({ do: 'edit', id, set: { name: 'Ring the bank' } })], ['tick', (l, id) => l.e.run({ do: 'tick', id, done: true })], ['move', (l, id) => l.e.run({ do: 'move', id, day: '2026-12-21', at: '11:00' })]];
+  for (const on of ['bank', 'dentist'] as const) for (const [what, act] of acts) {
+    if (on === 'dentist' && what === 'name') continue; const { a, b, ids } = await pair(), id = ids[on]; a.at(ist(`${D}T08:00`)); b.at(ist(`${D}T08:00`)); assert.ok((await b.e.run({ do: 'delete', id })).ok); a.at(ist(`${D}T08:10`)); await act(a, id); b.at(ist(`${D}T08:20`));
+    meet(a, b); b.e.change(() => { b.e.store.takeOffAgain('me'); }); meet(a, b); const seenOn = async (l: Life) => { const out: string[] = []; for (const day of [D, '2026-12-19', '2026-12-21']) { const v = await l.e.once('day', { day }); out.push(...[...v.above, ...v.today, ...v.below].map((r) => r.name).filter((n) => (on === 'bank' ? /bank/i : /dentist/i).test(n))); } return out; };
+    for (const l of [a, b]) { assert.equal(l.e.store.get(id), undefined, `${on}, ${what}`); assert.deepEqual(await seenOn(l), [], `${on}, ${what}, ${l === a ? 'online' : 'ours'}`); } assert.equal(face(a), face(b)); await a.becomes(ours); meet(a, b); assert.equal(face(a), face(b)); assert.equal(a.e.store.get(id), undefined); a.e.stop(); b.e.stop();
+  }
+});
+
 test('the version that is online and ours in any order: each shows the same, nothing is lost, and both agree once both are updated', { timeout: 300_000 }, async () => {
   const step = fc.record({ who: fc.constantFrom('old', 'ours'), what: fc.constantFrom('done', 'open', 'move', 'long', 'off', 'name', 'undo', 'say', 'meet'), on: fc.constantFrom('dose', 'bank', 'dentist'), n: fc.integer({ min: 0, max: 3 }) }); let differed = 0;
   await fc.assert(fc.asyncProperty(fc.array(step, { minLength: 3, maxLength: 10 }), async (steps) => {

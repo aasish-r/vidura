@@ -23,12 +23,10 @@ test('what is written on Notes is a note, and it can be changed and forgotten', 
   await page.getByRole('textbox', { name: 'The note' }).fill('Amma\'s rasam\n\nThree tomatoes, not two.');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Three tomatoes, not two.')).toBeVisible();
-  // Forgetting asks once, and staying costs nothing.
-  await page.getByRole('button', { name: 'Forget it' }).click();
-  await page.getByRole('button', { name: 'Keep it' }).click();
-  await expect(page.getByText('Three tomatoes, not two.')).toBeVisible();
-  await page.getByRole('button', { name: 'Forget it' }).click();
-  await page.getByRole('group').getByRole('button', { name: 'Forget it' }).click();
+  // Deleting asks nothing, and Undo brings it back.
+  const del = page.getByRole('button', { name: 'Delete', exact: true }); await del.click(); await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('Three tomatoes, not two.')).toBeVisible(); await del.click(); await expect(page.getByRole('heading', { name: /^Deleted: Amma/ })).toBeFocused();
+  await page.getByRole('button', { name: 'Notes' }).click();
   await expect(page.getByRole('link', { name: 'Goa: places Asha mentioned', exact: false })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Amma\'s rasam', exact: false })).toHaveCount(0);
 });
@@ -240,7 +238,7 @@ test('the page that says early version: one tap from You; without any script, an
   await link.click(); await expect(page.getByRole('heading', { name: 'This is an early version' })).toBeVisible(); await expect(page.getByRole('heading', { name: 'The terms' })).toBeVisible(); await page.getByRole('link', { name: 'Vidura', exact: true }).click(); await expect(page.locator('main')).toBeVisible();
 });
 test('tell us what went wrong: one tap under an answer, the button in sight', async ({ page }) => {
-  await page.goto('/?demo=counted'); await tell(page, 'Call the bank tomorrow at 5 pm'); await page.getByRole('button', { name: 'Tell us what went wrong' }).click(); const form = page.locator('.went-wrong form'), box = form.locator('textarea');
+  await page.goto('/?demo=counted'); await tell(page, 'Call the bank tomorrow at 5 pm'); await page.getByRole('button', { name: 'Tell us what went wrong' }).click(); await page.getByRole('button', { name: 'Write to the people who make Vidura' }).click(); const form = page.locator('.went-wrong form'), box = form.locator('textarea');
   await expect(box).toBeFocused(); const show = form.getByRole('button', { name: 'Show me what goes' }), bar = page.locator('.say'), low = async (x: typeof box) => { const b = (await x.boundingBox())!; return b.y + b.height; }; expect(await low(show), 'not under the bar').toBeLessThanOrEqual((await bar.boundingBox())!.y);
   await page.keyboard.type('It put the bank on Friday. Tell Kiran.'); await show.click(); await expect(form.getByText(/^This is all that goes/)).toBeVisible(); await expect(box).toHaveValue('It put the bank on Friday. Tell [a name].');
   await form.getByRole('button', { name: 'Send it' }).click(); await expect(page.locator('.went-wrong').getByText('Sent. I cannot tell you if or when something comes of it.')).toBeVisible();

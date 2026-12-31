@@ -42,7 +42,7 @@ export const COPY = {
     cannot: (languages: string) => `This phone cannot hear ${languages || 'a language that is not in the list'}. The microphone on your keyboard may.`, either: 'Typing works in either script.',
   },
   asksYou: 'Vidura asks',
-  cannotRing: { no: 'Notifications are off, so nothing can ring. It waits in your day.', cannot: 'This page cannot ring. It waits in your day.', ask: 'To ring you here, I need this browser’s leave. It rings while this browser is running. Our server then keeps the hours that are waiting, to five minutes, and never the words.', open: 'Open settings' },
+  cannotRing: { no: 'Notifications are off, so nothing can ring. It waits in your day.', cannot: 'This page cannot ring. It waits in your day.', ask: 'To ring you here, I need this browser’s leave. It rings while this browser is running. Our server then keeps the hours that are waiting, to the minute, and never the words.', open: 'Open settings' },
   begin: {
     noGoal: 'No goal yet. Each one gets a column here: how far it is, and its way to the day.', goal: 'Add a goal',
   },
@@ -51,7 +51,7 @@ export const COPY = {
   tileThere: 'It is there. Swipe down from the top of your phone to find it.', noTile: 'Then not. The microphone here stays where it is.', tileFailed: 'Your phone did not add it.',
   first: { title: 'Welcome', yourName: 'Your name', before: 'I have used Vidura before' },
   mayGo: { older: 'Read them', task: 'Make it a task' },
-  allNotes: 'Notes', tags: 'Tags', addTag: 'Add a tag', newTag: 'A tag, in your own words', putTag: 'Add', isGoal: 'goal', isProject: 'project', dismiss: 'Dismiss', dismissed: 'Off the list', changeIt: 'Change it', saveIt: 'Save', leaveIt: 'Leave it', forgetIt: 'Forget it', keepIt: 'Keep it', theNote: 'The note', theLine: 'The line',
+  allNotes: 'Notes', tags: 'Tags', addTag: 'Add a tag', newTag: 'A tag, in your own words', putTag: 'Add', isGoal: 'goal', isProject: 'project', dismiss: 'Dismiss', dismissed: 'Off the list', changeIt: 'Change it', saveIt: 'Save', leaveIt: 'Leave it', del: 'Delete', forgetIt: 'Forget it', keepIt: 'Keep it', theNote: 'The note', theLine: 'The line',
   noWords: 'There are no words to save.', changedSince: 'This was changed after you began. Both are here, and Save puts this one in its place.',
   correctIt: 'Correct it', putOnCard: 'Put it on the card that goes with every answer', offCard: 'Take it off the card', about: 'About', cameFrom: 'Came from', beforeThat: 'Before that', whereUsed: 'Where it was used',
   searchKnown: 'Search what Vidura knows', restComes: 'The rest comes only with its subject', toldMe: 'You told me', workedAfresh: 'Worked out afresh from your days',

@@ -10,3 +10,7 @@ export async function playedClock(page: Page, at: string) {
   });
   return async (to: string) => { by = Date.parse(`${to}:00+05:30`) - Date.now(); await page.evaluate((by) => new Promise<void>((yes) => { (globalThis as unknown as { __by: number }).__by = by; const all = new BroadcastChannel('clock'); all.onmessage = (e) => { if (e.data === 'heard') { all.close(); yes(); } }; all.postMessage(by); }), by); };   // the worker has it too, or a page asked for at once would be drawn by the old clock
 }
+/** The person's date as it is, so what a test dates with today fits. */
+export const dateHere = (ms = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(ms);
+/** Today at eleven, whenever it is played. Between midnight and four Vidura still counts the day before, and four walks were red for that on the first night of 2027. */
+export const atEleven = (page: Page) => playedClock(page, `${dateHere()}T11:00`);

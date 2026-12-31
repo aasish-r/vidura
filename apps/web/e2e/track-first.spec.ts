@@ -1,5 +1,6 @@
 // Money and Body from the first day (#184): with no records, with one, with two and with months. Each has its picture.
 import type { Page } from '@playwright/test';
+import { atEleven } from './clock.ts';
 import { expect, test as base } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 import { grow, isBig, say } from './screens.ts';
@@ -68,7 +69,7 @@ test('Time with nothing on record says that today is not known, draws no week, a
   await page.getByRole('link', { name: /^Your week, hour by hour/ }).click(); await expect(page.locator('.seven-days li')).toHaveCount(7); await expect(page.locator('.seven-strip b')).toHaveCount(0); await expect(page.locator('.seven-kinds li')).toHaveText(['Not known168h']); await expect(page.locator('.seven-bars')).toHaveCount(0); await fits(page); await picture(page, info.project.name, 'TimeWeekNone'); await page.locator('.back-bar button').click(); await expect(page.locator('.today-card')).toBeVisible();
 });
 test('from an empty app: what is said stands in today, and a night has its place and no figure', async ({ page }) => {
-  await page.goto('/#/track/body'); await lane(page, 'Sleep').getByRole('link').click(); await page.locator('input[name=figure]').fill('7'); await page.getByRole('button', { name: 'Keep' }).click(); await expect(page.getByText(/I will draw your sleep/).first()).toBeVisible(); await page.goto('/#/track/time'); const kinds = page.locator('.today-card .seven-kinds li'); await expect(kinds.filter({ hasText: 'Asleep' })).toHaveText('Asleep'); await expect(page.locator('.track-time')).not.toContainText('7h'); await page.goto('/#/track/body'); await expect(lane(page, 'Sleep')).toContainText('7h');
+  await atEleven(page); await page.goto('/#/track/body'); await lane(page, 'Sleep').getByRole('link').click(); await page.locator('input[name=figure]').fill('7'); await page.getByRole('button', { name: 'Keep' }).click(); await expect(page.getByText(/I will draw your sleep/).first()).toBeVisible(); await page.goto('/#/track/time'); const kinds = page.locator('.today-card .seven-kinds li'); await expect(kinds.filter({ hasText: 'Asleep' })).toHaveText('Asleep'); await expect(page.locator('.track-time')).not.toContainText('7h'); await page.goto('/#/track/body'); await expect(lane(page, 'Sleep')).toContainText('7h');
 });
 test('on a phone that may not look yet Time has one button', async ({ page }, info) => {
   await shows('time', {}, [])(page); await page.goto('/#/track/time'); await expect(page.getByText('On your phone I can see which apps take your time')).toBeVisible(); await expect(page.locator('.gap-card').getByRole('button')).toHaveCount(1); await picture(page, info.project.name, 'TimeAsk');

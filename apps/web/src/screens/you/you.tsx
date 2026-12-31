@@ -7,6 +7,7 @@ import { run, status, useView } from '../../engine.ts';
 import { byPhone, client, elsewhere, mailClient, onlyGoogle } from '../../google-on.ts';
 import { groupsOn } from '../../groups-on.ts';
 import { MADE } from '../../mistakes.ts';
+import { AppLine } from '../../parts/app-line.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { Chevron } from '../../parts/icons.tsx';
 import { Older } from '../../parts/leave.tsx';
@@ -43,6 +44,7 @@ export function YouScreen() {
           <Rows>{v.exits.map((x) => <li key={x.id} class="row list-row"><button type="button" class="row-in" onClick={() => send(x.say)}><span class="name">{x.name}<span class="note">{x.note}</span></span><Chevron /></button></li>)}</Rows>
         </section>
       )}
+      <AppLine on="you" />
       <WentWrong />
       {firstPage() && <><p class="gutter second">{COPY.story.is}</p><p class="gutter"><a class="used" href={EARLY}>{COPY.early.page}</a></p></>}
       <p class="gutter"><a class="used" href={PRIVACY}>{COPY.privacy}</a></p>
@@ -120,6 +122,7 @@ export function ReadsScreen() {
         <To place={v.leaves.go!} class="card link-card"><span>{v.leaves.name}</span><Chevron /></To></div>}
       {v && elsewhere && <p class="gutter mail-elsewhere">{COPY.mailElsewhere}<a class="used" href={`${elsewhere}/#/reads`}>{new URL(elsewhere).host}</a>.</p>}
       {v && <FootNote>{v.foot}</FootNote>}
+      {v && <AppLine on="beside" />}
       {v && <Speaks />}
     </Page>
   );

@@ -63,7 +63,7 @@ const BREAKS = [
   ['at /calendar the page may ask Google for anything', 'apps/front/policy.ts', 'https://www.googleapis.com/calendar/v3/calendars/primary/events', 'https://www.googleapis.com', 'apps/front/test/front.test.ts'],
   ['the first red rule hides the others', 'tools/safe/quick.ts', 'while (next < beside.length)', 'while (next < beside.length && !red.length)', 'tools/safe/test/quick.test.ts', 'also after a red one'],
   ['a list of planted faults is left out of the quick rules', 'tools/safe/quick.ts', "'workers/count-breaks.mjs', ", '', 'tools/safe/test/quick.test.ts', 'no list of planted faults'],
-  ['mail is offered in the phone app, where stopping it would end the way in too', 'apps/front/google.json', '"app": false', '"app": true', 'apps/front/test/front.test.ts', 'offers the mail of banks to everybody'],
+  ['bank mail is no longer offered in the phone app', 'apps/front/google.json', '"app": true', '"app": false', 'apps/front/test/front.test.ts', 'offers the mail of banks to everybody'],
   ['the switch of the calendar opens the mail too', 'apps/front/build.ts', "[s.mail, '/m', AT_MAIL]", "[s.mail || s.calendar, '/m', AT_MAIL]", 'apps/front/test/front.test.ts', 'one empty setting is the switch'],
   ['the page about privacy speaks of a key on paper where Google is the way in', 'apps/front/build.ts', "on.way ? '' : before + after", 'before + after', 'apps/front/test/front.test.ts'],
   ['a calendar can be read at Google and the page about privacy does not say so', 'apps/front/build.ts', "(id ? inside : '')", "''", 'apps/front/test/front.test.ts'],

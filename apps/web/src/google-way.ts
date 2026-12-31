@@ -71,7 +71,7 @@ export async function turnedAway(first: Promise<unknown>): Promise<void> { back 
 export async function fromGoogle(engine: Promise<unknown>): Promise<void> {
   const { asked, leave } = back ?? {}; back = undefined; if (asked && leave) await through(asked, folder(leave), engine);
 }
-/** In the phone's own app: Google's page asks in the browser, and the phone does what is to be done in the folder. This page never sees the leave (decision 235). */
+/** In the phone's own app: Google's page asks in the browser, and the phone does what is to be done in the folder. This page never sees the leave (decision 237). */
 async function overSheet(asked: Asked): Promise<void> {
   if (now.value?.is === 'busy') return; now.value = { is: 'busy' }; const g = (await phone).google, no = (line: string) => { afresh({ ok: false, line, ...(line === G.no ? { other: true as const } : {}) }, asked.from, asked.how); };
   const got = g ? await g.ask().catch(() => ({ is: 'cannot' as const })) : { is: 'cannot' as const }; if (got.is === 'link') { now.value = { is: 'say', line: G.link(siteName), other: asked.how, link: true }; return; } if (!g || got.is !== 'yes') { no(got.is === 'no' ? G.no : got.is === 'failed' ? G.noAnswer : G.cannot); return; }

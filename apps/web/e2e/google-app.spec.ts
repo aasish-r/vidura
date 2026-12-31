@@ -1,4 +1,4 @@
-// "Continue with Google" in the phone's own app (#171, decision 235): Google's page asks in the phone's browser, and the phone does what is to be done in the folder. The phone and Google are invented here.
+// "Continue with Google" in the phone's own app (#171, decision 237): Google's page asks in the phone's browser, and the phone does what is to be done in the folder. The phone and Google are invented here.
 import { test as base, expect, type Page } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 import { playShell, wire } from './wire.ts';

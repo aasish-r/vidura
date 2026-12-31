@@ -13,6 +13,8 @@ The web app's screens in a Capacitor shell, and the Kotlin for what a page canno
 | `Pull`, `Focus`, `Card` | A focus the person started (issue 191): when to ask what pulled them away, the watcher that runs only then, and the question over the other app |
 | `Sources`, `Follow` | Calendar, Health Connect and screen time; reading them with no screen |
 | `Mail` | Bank mail: asks Google for the leave and fetches what the rules in `packages/money` name. It decides nothing, and the leave leaves this file only for Google |
+| `MailLeave` | Whose leave is it? One of another project than the one for mail is neither used nor given back, or stopping mail would end the way in |
+| `Way`, `Google`, `Drawer` | "Continue with Google" ([decision 237](../../docs/decisions/237-the-app-signs-in-through-the-browser-and-reads-mail.md)): the question to Google's page in the browser, the door for its one answer, and the hidden folder |
 | `Speech` | Speech into words on the phone, or not at all |
 | `Passkeys` | Android's Credential Manager, with the values that open the vault |
 | `Shell` | The first call, the tile, the settings pages, forgetting |
@@ -39,7 +41,7 @@ The build never meets our signing key. Gradle signs with a stand-in, and [`sign.
 
 ### The test key
 
-Google lets the app in by its name and its signature (issue 171). So every build looks whether the test key is the one in [`signed-by.txt`](signed-by.txt), and is red when it is another one or none: an app that Google does not know cannot open anybody's records. GitHub throws a cache away after a week without use, or when there is too much in it.
+Google knows the app by its name and its signature. Since [decision 237](../../docs/decisions/237-the-app-signs-in-through-the-browser-and-reads-mail.md) that is needed for bank mail and no longer for signing in; an app from before it still needs it for that. So every build looks whether the test key is the one in [`signed-by.txt`](signed-by.txt), and is red when it is another one or none. GitHub throws a cache away after a week without use, or when there is too much in it.
 
 When it is gone:
 1. Start the workflow Android on `main` by hand, with `new_key`. Its summary shows the new SHA-1.

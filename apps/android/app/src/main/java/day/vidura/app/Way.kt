@@ -17,7 +17,7 @@ import java.security.SecureRandom
 import java.util.Base64
 
 /**
- * One question to Google's page, and its one answer (docs/decisions/235). It lives in memory alone: when the app has ended meanwhile, no answer fits any more and the person taps once more.
+ * One question to Google's page, and its one answer (docs/decisions/237). It lives in memory alone: when the app has ended meanwhile, no answer fits any more and the person taps once more.
  * An answer that does not fit changes nothing, and the question goes on waiting for the one that does.
  */
 class Way(private val client: String, private val host: String, private val clock: () -> Long) {

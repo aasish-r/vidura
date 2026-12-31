@@ -81,7 +81,7 @@ export interface Passkeys {
   get(input: PrfInput, coming?: boolean): Promise<PasskeyAnswer | null>;
 }
 
-/** The hidden folder that Google Drive keeps for Vidura in the person's own account (docs/decisions/208, 235). What stands in our file is for the caller to know.
+/** The hidden folder that Google Drive keeps for Vidura in the person's own account (docs/decisions/208, 237). What stands in our file is for the caller to know.
  *  Everything but `ask` throws with a `code`: 'offline', 'leave' (ask again), 'gone', or 'failed'. A folder that could not be read is never an empty one. */
 export interface Drawer {
   /** Google's own page, in the phone's browser, which asks for the account every time. `quiet`: in the same tap as a moment ago, so nobody is asked twice. no: closed or refused. link: the phone would not bring the answer to this app, so nobody was sent away; `settings('links')` is where that is changed. failed: Google said neither yes nor no. cannot: this phone has no browser. */

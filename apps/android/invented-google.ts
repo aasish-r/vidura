@@ -24,5 +24,5 @@ export async function inventedGoogle(host: string): Promise<InventedGoogle> {
   });
   await new Promise<void>((ok, no) => { s.on('error', no); s.listen(PORT, '0.0.0.0', ok); }); return g;
 }
-/** 10.0.2.2 is this computer, as an emulator sees it. */
-export const chromeLine = (host: string) => `_ --disable-fre --no-first-run --no-default-browser-check --ignore-certificate-errors --host-resolver-rules="MAP accounts.google.com 10.0.2.2:${PORT},MAP ${host} 10.0.2.2:${PORT}"`;
+/** The phone has no internet meanwhile, or the app would speak to the real server: this port of the phone itself leads to this computer (`adb reverse`). */
+export const chromeLine = (host: string) => `_ --disable-fre --no-first-run --no-default-browser-check --ignore-certificate-errors --host-resolver-rules="MAP accounts.google.com 127.0.0.1:${PORT},MAP ${host} 127.0.0.1:${PORT}"`;

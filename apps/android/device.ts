@@ -11,7 +11,7 @@ import { site } from '../front/build.ts';
 import { accountPdf, BIG, month } from '@vidura/money/fixtures';
 import { NO_SERVER } from '../web/e2e/opens.ts';
 import { inFront, toRing } from './in-front.ts';
-import { CHROME, chromeLine, inventedGoogle, LEAVE } from './invented-google.ts';
+import { CHROME, chromeLine, inventedGoogle, LEAVE, PORT } from './invented-google.ts';
 import { type Held, type OurServer, ourServer } from './our-server.ts';
 
 const [mode, given] = process.argv.slice(2), byHand = mode === 'phone';
@@ -172,7 +172,7 @@ trySh(`pm clear --user 0 ${APP}`);
 const sdk = Number(sh('getprop ro.build.version.sdk'));
 
 await check('The app starts, for the first time, with Continue with Google and a place for an invite', async () => { const ms = await start(); await until('the button', 30, () => page<boolean>(byGoogle)); await wait(1500); await picture('01-first'); const said = await page<string>("[...document.querySelectorAll('button, textarea')].map((b) => b.innerText.trim()).join()"); must(said === 'Continue with Google,I have an invite', said); return `${ms} ms to the first picture`; });
-// ---- the way in, through the browser and back (decision 235). Google is invented, and so is its folder; the app, the browser, the link and our server are real ----
+// ---- the way in, through the browser and back (decision 237). Google is invented, and so is its folder; the app, the browser, the link and our server are real ----
 const theFirst = () => page<string>("document.querySelector('main')?.innerText ?? ''"), tapWords = (words: string) => page(`(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent === ${JSON.stringify(words)}); if (!b) throw new Error('no button: ' + document.body.innerText.slice(0, 200)); b.click(); return 1; })()`);
 const inFrontNow = (app: string) => inFront(sh('dumpsys activity activities'), app);
 await check('The way in: where the phone would give Google’s answer to a browser, nobody is sent there, and the page says what to do', async () => {
@@ -184,6 +184,7 @@ await check('The way in: where the phone would give Google’s answer to a brows
 if (!byHand) await check('The way in: the browser opens, comes back over the link, and she is signed in; what nobody asked for changes nothing', async () => {
   const host = ourHost(), g = await inventedGoogle(host), s = await ourServer(host, 4300), view = (link: string) => sh(`am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '${link}'`);
   try {
+    internet(false); adb('reverse', `tcp:${PORT}`, `tcp:${PORT}`);
     // What the person does in the settings.
     sh(`pm set-app-links-user-selection --user cur --package ${APP} true ${host}`);
     for (const at of ['/g', '/m', '/']) { const to = sh(`cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'https://${host}${at}'`); must(!to.includes(APP), `${at} is the browser's own way back, and Android gives it to the app: ${to}`); }
@@ -205,14 +206,14 @@ if (!byHand) await check('The way in: the browser opens, comes back over the lin
     const asked = g.asked.at(-1)!; must(asked.get('redirect_uri') === `https://${host}/ga` && asked.get('prompt') === 'select_account' && asked.get('scope') === 'https://www.googleapis.com/auth/drive.appdata' && asked.get('state') !== old, `asked for something else: ${asked}`);
     const bad = (state: string) => `https://${host}/ga#state=${state}&access_token=false-leave&token_type=Bearer&scope=https://www.googleapis.com/auth/drive.appdata`;
     view(bad('app-made-up')); view(bad(old)); sh(`am start -W -n ${APP}/day.vidura.app.BackActivity -a android.intent.action.VIEW -d '${bad('app-made-up')}'`); await wait(2500); must(!inFrontNow(APP), 'a false answer took the browser away');
-    yes(); await until('the app is back', 30, () => inFrontNow(APP)); line(`note  the browser asked our own address for: ${g.ours.join('; ') || 'nothing'}`); await until('she is in', 90, () => page<boolean>("document.querySelector('.say textarea') !== null")); await picture('01-in');
+    yes(); await until('the app is back', 30, () => inFrontNow(APP)); line(`note  the browser asked our own address for: ${g.ours.join('; ') || 'nothing'}`); await until('she is in', 90, () => page<boolean>("document.querySelector('.say textarea') !== null")).catch(async (e: Error) => { const sees = async () => page<string>("JSON.stringify([location.href, document.readyState, document.visibilityState, document.body.innerHTML.slice(0, 1500), { ...sessionStorage }, Object.keys(localStorage)])", 10).catch((x: Error) => x.message); writeFileSync(join(folder, 'not-in.txt'), `${await sees()}\n${await connect().then(sees, (x: Error) => x.message)}\n${trySh('logcat -d -v time | grep -iE "vidura|chromium|AndroidRuntime" | tail -200')}`); throw e; }); await picture('01-in');
     must((await page<string>("localStorage.getItem('invented-folder') ?? ''")).includes('"f1"'), 'no key lies in the folder'); const [w] = [await page<string>('JSON.stringify([location.href, history.state, { ...localStorage }, { ...sessionStorage }])')]; must(!w.includes(LEAVE), 'the page holds the leave');
     // The same answer once more, with the app open and with the app ended: it opens the app and nothing else.
     for (const ended of [false, true]) { if (ended) await end(); view(g.back!); await until('the app', 20, () => inFrontNow(APP)); await connect(); await through(host); await until('her page as it was', 40, () => page<boolean>("document.querySelector('.say textarea') !== null && !document.querySelector('.at-google')")); must(await page<string>("sessionStorage.getItem('google-way-came') ?? ''") === '', 'something came of an old answer'); }
     // The leave stands in no log, no file of the app and nothing that Android tells about its screens.
     const seen = Object.entries({ 'the log': adb('logcat', '-d'), 'the list of screens': sh('dumpsys activity activities'), 'the recent apps': sh('dumpsys activity recents'), 'a file': trySh(`run-as ${APP} grep -rl ${LEAVE} .`) }).filter(([what, text]) => (what === 'a file' ? text : text.includes(LEAVE))).map(([what]) => what); must(!seen.length, `the leave stands in ${seen.join(' and ')}`);
     return `${g.asked.length} questions`;
-  } finally { writeFileSync(join(folder, 'way-back.txt'), `${JSON.stringify({ asked: g.asked.map(String), ours: g.ours }, null, 1)}\n${trySh(`pm get-app-links --user cur ${APP}`)}\n${trySh('dumpsys activity activities | head -150')}`); g.end(); s.end(); answers = undefined; stop(); emptied(); trySh('rm /data/local/tmp/chrome-command-line'); trySh('am clear-debug-app'); trySh(`am force-stop ${CHROME}`); await start(); }
+  } finally { writeFileSync(join(folder, 'way-back.txt'), `${JSON.stringify({ asked: g.asked.map(String), ours: g.ours }, null, 1)}\n${trySh(`pm get-app-links --user cur ${APP}`)}\n${trySh('dumpsys activity activities | head -150')}`); g.end(); s.end(); answers = undefined; stop(); emptied(); trySh('rm /data/local/tmp/chrome-command-line'); internet(true); try { adb('reverse', '--remove-all'); } catch { /* it was not there */ } trySh('am clear-debug-app'); trySh(`am force-stop ${CHROME}`); await start(); }
 });
 await check('The page with the bar, for all that follows', async () => { await drawn(); return undefined; });
 await check('It runs from the phone and reaches nothing but Vidura', async () => {

@@ -86,7 +86,7 @@ These cost nothing now and are expensive later. The core has the fields already.
 
 **Taken out for now, by the owner on 25 December 2026:** "Give me everything", all records as a file. Whoever asks for it hears that it is not possible yet. The code is kept in `kept/money-mail-health-emergency-help`, a row in the index of the branch `kept/for-later`.
 
-**Built behind a switch, off:** mail reading, until the owner has a Google project.
+**Mail reading** is on in a browser and in the phone app ([170](decisions/170-bank-mail-is-read-on-the-device.md), [237](decisions/237-the-app-signs-in-through-the-browser-and-reads-mail.md)).
 
 **Later in this release, only when the rest is solid:** screen time, the quick-settings tile.
 

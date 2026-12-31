@@ -82,7 +82,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Google's answer to "Continue with Google", and nothing else (docs/decisions/235). -->
+        <!-- Google's answer to "Continue with Google", and nothing else (docs/decisions/237). -->
         <activity android:name=".BackActivity" android:exported="true" android:theme="@android:style/Theme.NoDisplay" android:taskAffinity="" android:excludeFromRecents="true" android:noHistory="true">
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />

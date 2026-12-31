@@ -47,6 +47,6 @@ test('the tap is believed only for such a page: no other answer becomes a note b
   const e = await life([{ do: 'task', what: 'Call Asha' }]), t = await e.say('Call Asha'); assert.equal((await e.run({ do: 'choose', turn: t.id, key: 'note' })).ok, false); assert.equal(notes(e).length, 0); e.stop();
 });
 test('a day with that page on it stays one on which nothing is offered or quoted, also when the words were kept', async () => {
-  const e = await life([{ do: 'care' }]), of = async () => { await e.idle(); const c = listed(e.ctx()); assert.ok(c.telling, 'the rules are there'); return [c.telling.calm(c), c.telling.bad(c, c.today)]; }; assert.deepEqual(await of(), [true, false]);
-  const t = await e.say(CHEST); assert.deepEqual(await of(), [false, true]); assert.ok((await e.run({ do: 'choose', turn: t.id, key: 'note' })).ok); await e.run({ do: 'putAway', turn: t.id }); assert.deepEqual(await of(), [false, true]); e.stop();
+  const e = await life([{ do: 'care' }]), of = async () => { await e.idle(); const c = listed(e.ctx()); assert.ok(c.telling, 'the rules are there'); return [c.telling.calm(c), c.telling.bad(c, c.today), c.telling.bad(c, '2026-12-20')]; }; assert.deepEqual(await of(), [true, false, false]);
+  const t = await e.say(CHEST); assert.deepEqual(await of(), [false, true, true]); assert.ok((await e.run({ do: 'choose', turn: t.id, key: 'note' })).ok); await e.run({ do: 'putAway', turn: t.id }); assert.deepEqual(await of(), [false, true, true]); e.stop();
 });

@@ -271,7 +271,7 @@ const BREAKS = [
   ['the page for a pain in the chest does not open', 'src/screens/say/turn.tsx', ': t.care && <Care care={t.care}', ': false && <Care care={t.care!}', 'the page opens with the numbers first'],
   ['the page about danger has no way out of its own', 'src/screens/say/turn.tsx', '{care.close && <Button', '{false && <Button', 'one tap closes it'],
   ['closing the page files a note by itself', 'src/screens/say/turn.tsx', 'if (care.note) shut.value = of.id;', "if (care.note) { shut.value = of.id; void run({ do: 'choose', turn: of.id, key: 'note' }); }", 'nothing is filed'],
-  ['once closed, the page about danger stays shut for the next sentence', 'src/screens/say/turn.tsx', "care && shut.value === t.id ? t.care?.note", "care && (shut.value === t.id || (shut.value && localStorage.setItem('shut', '1')) || localStorage.getItem('shut')) ? t.care?.note", 'opens the page again'],
+  ['once closed, the page about danger stays shut for the next sentence', 'src/screens/say/turn.tsx', "const ask = care && shut.value === t.id ?", "if (shut.value) sessionStorage.setItem('shut', '1'); const ask = care && sessionStorage.getItem('shut') ?", 'opens the page again'],
   ['what is said after the page was closed is still said on it', 'src/say/say.ts', "shut.value === p.id ? { to: 'day'", "false ? { to: 'day'", 'an ordinary sentence again'],
   ['somebody who comes back finds the care page', 'src/say/say.ts', "void run({ do: 'putAway', turn: id }).catch(() => {});", '', 'whoever takes up the phone afterwards'],
   ['the page keeps its last drawing in memory', 'src/engine.ts', 'if ((out as { apart?: true } | undefined)?.apart) return;', '', 'whoever takes up the phone afterwards'],

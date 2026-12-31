@@ -97,7 +97,7 @@ function Digits({ d, busy, waits, onYes, onNo }: { d: NonNullable<GroupBack['dig
   return (
     <>
       <Title note={d.lead}>{d.title}</Title>
-      <Card><p class="six" data-digits><span aria-hidden="true">{all.slice(0, 3)} {all.slice(3)}</span><span class="hidden">{all.split('').join(' ')}</span></p></Card>
+      <Card><p class="same-six" data-digits><span aria-hidden="true">{all.slice(0, 3)} {all.slice(3)}</span><span class="hidden">{all.split('').join(' ')}</span></p></Card>
       <Two yes={d.yes} no={d.no} busy={busy} onYes={onYes} onNo={onNo} />
       {busy ? <p class="gutter second" role="status">{waits}</p> : <FootNote>{d.foot}</FootNote>}
     </>

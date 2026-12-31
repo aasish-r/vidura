@@ -21,7 +21,7 @@ section:has(> .rows > .group-row .faces i:nth-child(3)) .faces { min-width: 74px
 .points .row { display: flex; align-items: flex-start; gap: 12px; padding-block: 9px; min-height: 0; }
 .points .row > :first-child { flex: none; width: 18px; min-height: 21px; display: grid; place-items: center; }
 .points .name, .group-row .name { display: block; overflow: visible; -webkit-line-clamp: none; overflow-wrap: anywhere; }
-.six { margin: 0; padding: 14px 0 10px; text-align: center; font: var(--type-title); font-size: 2.5rem; line-height: 1.2; font-weight: 600; letter-spacing: .22em; margin-right: -.22em; font-variant-numeric: tabular-nums; }
+.same-six { margin: 0; padding: 14px 0 10px; text-align: center; font: var(--type-title); font-size: 2.5rem; line-height: 1.2; font-weight: 600; letter-spacing: .22em; margin-right: -.22em; font-variant-numeric: tabular-nums; }
 .from-group { display: flex; gap: 12px; padding-top: 10px; }
 .from-group blockquote { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .from-group blockquote::before { content: '“'; }

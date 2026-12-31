@@ -52,7 +52,7 @@ const hasTask = async (page: Page, name: string, how: { timeout?: number } = SLO
 const USE = 'I am 18 or over. Use my invite', comes = async (page: Page, door = ONE, code?: string) => { await page.goto(at(door, `i#${code ?? await world<string>('invite')}`)); await button(page, USE).click(); };
 /** A new person at door one, with an invite, one thing said, and its first locked copy made. */
 async function begun(page: Page, said = say) {
-  await comes(page);
+  await taken(page, () => comes(page));
   await expect.poll(() => page.url()).toBe(at(ONE, ''));                    // the invite is out of the address at once
   await said(page, 'Remind me to water the plants');
   await goes(page, '#/devices');

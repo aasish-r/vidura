@@ -29,7 +29,7 @@ const BREAKS = [
   ['a note that was on its way outlives the vault', VAULT, 'if (!this.made) { await door.drop([name]); throw new Status(401); }', '', 'on its way when everything was forgotten'],
   ['a place that its maker does not know yet is given up', VAULT, "if (how !== 'gone') break;", 'break;', 'so new that its maker does not know it yet'],
   ['a place that is new is given up after half a minute', VAULT, "|| (how === 'gone' && late < NEW)", '', 'only a delay'],
-  ['a phone whose place is new is given up after half a minute, and never woken', VAULT, '&& Date.now() < until)', '&& Date.now() < 0)', 'a phone is woken with nothing in the message'],
+  ['a phone whose place is new is given up after half a minute, and never woken', VAULT, '&& Date.now() < until)', '&& Date.now() < 0)', 'a phone is woken with nothing in the message', 'vault, with closed phones'],
   ['what cannot be sent holds up the next hour', VAULT, "again ? Date.now() / 1000 : 0)[0].at", '0)[0].at', 'holds up no other'],
   ['what cannot be sent is tried again at once and without end', VAULT, "...(again ? [again] : []), ", '', 'holds up no other'],
   ['what was dropped meanwhile rings all the same', VAULT, "how = still ? await", 'how = url ? await', 'dropped while a place is asked again'],

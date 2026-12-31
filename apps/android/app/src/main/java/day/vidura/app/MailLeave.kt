@@ -7,7 +7,7 @@ import java.net.URL
 import java.net.URLEncoder
 
 /**
- * Two things that Google is asked about a leave for mail, and never about another: whose it is, and to take it back (docs/decisions/242).
+ * Two things that Google is asked about a leave for mail, and never about another: whose it is, and to take it back (docs/decisions/247).
  * Taking one leave back takes back every leave that the person gave to the same project of ours. The way in lives in another project, and that is what keeps them signed in.
  * So a leave is used and given back only when Google itself says that it belongs to the project for mail. Until the owner has moved the app there it does not, and then nothing is read and nothing is taken back.
  */

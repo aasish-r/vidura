@@ -1,4 +1,4 @@
-// The way in, as the phone's own app has it (decision 242): Google's page asks in the phone's browser, and the phone does what is to be done in the folder. The leave never comes to this page.
+// The way in, as the phone's own app has it (decision 247): Google's page asks in the phone's browser, and the phone does what is to be done in the folder. The leave never comes to this page.
 // In a file of its own: no browser needs it, except the one line at the end.
 import { COPY } from './copy.ts';
 import type { How } from './google-flow.ts';

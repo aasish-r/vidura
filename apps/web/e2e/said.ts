@@ -16,7 +16,7 @@ const named = (x: string): string => { const n = x.replace(/^the /i, ''); return
 const VARIES: [RegExp, (m: RegExpExecArray, today: string, at: string) => Heard][] = [
   [/^take on (.+?)(?:, (\d+) hours)?, due (.+?)\.?$/i, (m, today) => [{ do: 'choice', what: named(m[1]), kind: 'go', ...(m[2] ? { n: +m[2], unit: 'hours' } : {}), to: until(m[3], today) }]],
   [/^(ravi's draft|write the report|the yearly accounts)(?:, (\d+) hours)?,? by (.+?)\.?$/i, (m, today) => [{ do: 'task', what: named(m[1]), ...(m[2] ? { n: +m[2], unit: 'hours' } : {}), to: until(m[3], today) }]],
-  [/^(buy a ladder|buy a broom|finish the meridian deck) by friday(?:, the small one)?$/i, (m, today) => [{ do: 'task', what: m[1], to: until('friday', today) }]],
+  [/^(buy a ladder|buy a broom|finish the meridian deck) by friday(?:, the small one)?$/i, (m, today) => [{ do: 'task', what: m[1], ...(/deck/i.test(m[1]) ? { kind: 'work' as const } : {}), to: until('friday', today) }]],
   [/^(?:it takes|takes) (\d+) hours$/i, (m) => [{ do: 'correct', n: +m[1], unit: 'hours' }]],
   [/^(?:paid|spent) (\d+)(?: euros)? (?:for|on|at) (?:the )?(.+?)(?: today)?$/i, (m) => [{ do: 'spend', what: m[2].replace(/ for the meridian website$/i, ''), sum: m[1], ...(/euros/.test(m[0]) ? { currency: 'EUR' } : {}), ...(/meridian website/i.test(m[2]) ? { of: 'Meridian website' } : {}) }]],
   [/^(lunch|chai)(?: with the team,)? (\d+)$/i, (m) => [{ do: 'spend', what: /team/.test(m[0]) ? 'Lunch with the team' : m[1], sum: m[2] }]],
@@ -42,6 +42,7 @@ const SAID: Ear = [
   [/^dinner tomorrow at 8 pm/i, [{ do: 'event', what: 'Dinner', in: 1, time: '20:00' }]],
   [/^i never work more than 8 hours a day/i, [{ do: 'remember', what: 'Never works more than 8 hours a day' }]],
   [/^i work monday to friday, 9 to 5/i, [{ do: 'work_hours', on: [1, 2, 3, 4, 5], time: '09:00', end: '17:00' }]],
+  [/^keep this plan$/i, [{ do: 'choice', what: 'this plan', kind: 'go' }], { answers: true }], [/^i can do 2 more hours a day until friday$/i, [{ do: 'work_hours', on: [1, 2, 3, 4, 5], time: '09:00', end: '19:00', in: 0, till: 5 }]],
   [/^plan my week/i, [{ do: 'plan_week' }]], [/^what now\??$/i, [{ do: 'plan_now' }]], [/^what can you do\??$/i, [{ do: 'help' }]], [/^what do you know about me\??$/i, [{ do: 'ask_known' }]],
   [/^forget everything$/i, [{ do: 'forget' }]], [/^undo$/i, [{ do: 'undo' }]],
   [/^what was going on in early november/i, [{ do: 'week_was', in: -46, to: -37 }]], [/^what was different two weeks ago/i, [{ do: 'week_was', in: -14, to: -14 }]],

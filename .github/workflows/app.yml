@@ -1,0 +1,51 @@
+# Publishes the phone app that a run of Android has signed with the final key. Started by hand with the number of that run, and only after the owner's approval. docs/phone-app.md goes through it step by step.
+# Nobody is offered it by this alone: the site offers what apps/front/android.json names, once a Deploy has put that online.
+name: Publish the app
+on:
+  workflow_dispatch:
+    inputs:
+      run: { description: 'The number of the run of Android on main that signed the app, from its address', type: string, required: true }
+permissions: { contents: read }
+concurrency: { group: publish-the-app, cancel-in-progress: false }
+jobs:
+  # `signing` asks its approver again for this job. It takes none of the secrets there. Beside the right to write run git, gh and Android's own tool that reads a signature.
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: signing
+    permissions: { contents: write, actions: read }
+    timeout-minutes: 10
+    env: { GH_TOKEN: '${{ github.token }}', REPO: '${{ github.repository }}', RUN: '${{ inputs.run }}' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      # An environment that asks nobody lets every run through without a word. Then nothing is published.
+      - name: Somebody had to say yes
+        run: |
+          asks=$(gh api "repos/$REPO/environments/signing" --jq '[.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[]?] | length') || asks=0
+          [ "${asks:-0}" -gt 0 ] || { echo "::error title=Nobody was asked::The environment signing has no required reviewer, or that cannot be read. Settings, Environments, signing, Required reviewers. Nothing was published."; exit 1; }
+      - name: The run is a green one of Android on main
+        run: |
+          [[ "$RUN" =~ ^[0-9]+$ ]] || { echo "::error::That is not the number of a run."; exit 1; }
+          is=$(gh api "repos/$REPO/actions/runs/$RUN" --jq '[.path, .head_branch, .head_repository.full_name, .conclusion] | join(" ")')
+          [ "$is" = ".github/workflows/android.yml main $REPO success" ] || { echo "::error::It is: $is"; exit 1; }
+          gh api "repos/$REPO/actions/runs/$RUN" --jq '"COMMIT=" + .head_sha' >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: release, path: out, run-id: '${{ inputs.run }}', github-token: '${{ github.token }}' }
+      - name: Signed with the final key, and newer than every app before
+        run: |
+          mv out/app-release.apk out/vidura.apk
+          said=$(apps/android/final.sh out/vidura.apk) || { echo "$said"; exit 1; }
+          read -r number sum <<< "$(tail -1 <<< "$said")"
+          before=$(gh api "repos/$REPO/releases?per_page=100" --jq '.[].tag_name' | sed -n 's/^\(app\|early\)-0\.1\.\([0-9]*\)$/\2/p' | sort -n | tail -1)
+          [ "$number" -gt "${before:-0}" ] || { echo "::error::Its number is $number, and there is one with $before already. Android puts no lower number over a higher one."; exit 1; }
+          echo "NUMBER=$number" >> "$GITHUB_ENV"; echo "SUM=$sum" >> "$GITHUB_ENV"
+      - name: Publish
+        run: |
+          gh api "repos/$REPO/releases" -f tag_name="app-0.1.$NUMBER" -f target_commitish="$COMMIT" -F draft=true -f name="Vidura for Android 0.1.$NUMBER" -f body="For Android 12 and later. It is offered at https://vidura.day, where it also says what Android asks. SHA-256: $SUM" --jq '"RELEASE=" + (.id | tostring)' >> "$GITHUB_ENV"
+      # First as a draft that nobody sees, so that there is never one without its file.
+      - name: With its file
+        run: |
+          curl -fsS --max-time 180 -X POST -H "Authorization: Bearer $GH_TOKEN" -H 'Content-Type: application/vnd.android.package-archive' --data-binary @out/vidura.apk "https://uploads.github.com/repos/$REPO/releases/$RELEASE/assets?name=vidura.apk" > /dev/null
+          gh api -X PATCH "repos/$REPO/releases/$RELEASE" -F draft=false > /dev/null
+          { echo "Published: 0.1.$NUMBER. Now this goes into \`apps/front/android.json\`, in the place of \`\"app\"\`, and the next Deploy offers it:"; echo; echo "\`\"app\": { \"number\": $NUMBER, \"sha256\": \"$SUM\" }\`"; } >> "$GITHUB_STEP_SUMMARY"

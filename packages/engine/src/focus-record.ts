@@ -29,7 +29,9 @@ export function focusRecs(c: Ctx, x: FocusAct, id: () => Id): Did | undefined {
     const from = at(c, x.from), until = x.until && at(c, x.until), n = until ? until - from : undefined; if (from > c.w.now || (n !== undefined && (n <= 0 || n > FOCUS_MOST))) return undefined;
     // The one before is over at that minute. One that nobody ended for three hours counts nothing, so it is left to its question.
     const runs = openNow(c).findLast((r) => r.is === 'runs' && r.from < from), before = runs && ended(c, runs, from), block = blockOf(c, x.thing, from), h: Happening = { ...base(x.name, x.thing), state: 'planned', when: { day: dayOf(c, x.from), start: x.from, ...(n ? { minutes: n } : {}) }, focus: { ...(block ? { block } : {}), ...(x.art ? { art: x.art } : {}) }, effects: [] };
-    return { recs: [...(before ? [before] : []), h], ...(before?.when.minutes && before.state === 'done' ? { before: { name: focusName(runs!), ...(runs!.h.focus?.art ? { art: runs!.h.focus.art } : {}), minutes: before.when.minutes } } : {}) };
+    // Whoever begins one by hand has said that this needs it, and Undo takes both. On what is shared it is not written: the others would see it.
+    const t = c.s.find(x.thing), needs = t?.role === 'task' && !t.with && !t.concentrate ? [{ ...t, concentrate: true as const }] : [];
+    return { recs: [...(before ? [before] : []), h, ...needs], ...(before?.when.minutes && before.state === 'done' ? { before: { name: focusName(runs!), ...(runs!.h.focus?.art ? { art: runs!.h.focus.art } : {}), minutes: before.when.minutes } } : {}) };
   }
   if (x.do === 'spent') { const h: Happening = { ...base(upper(x.name), x.thing), state: 'done', when: { day: x.from ? dayOf(c, x.from) : x.day, ...(x.from ? { start: x.from } : {}), minutes: x.minutes }, effects: [] }; return { recs: [{ ...h, effects: effectsOf(c, h, x.minutes) }] }; }
   const r = openNow(c).find((q) => q.h.id === x.id); if (!r) return undefined;

@@ -82,8 +82,8 @@
             </intent-filter>
         </activity>
 
-        <!-- Google's answer to "Continue with Google", and nothing else (docs/decisions/242). -->
-        <activity android:name=".BackActivity" android:exported="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:launchMode="singleTask" android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density|fontScale">
+        <!-- Google's answer to "Continue with Google", and nothing else (docs/decisions/247). -->
+        <activity android:name=".BackActivity" android:exported="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:launchMode="singleTask" android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density">
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

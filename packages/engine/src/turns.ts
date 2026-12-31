@@ -140,7 +140,7 @@ export function turnsOf(o: Told): Turns {
     const from = (ids: readonly (Id | undefined)[]) => { const all = namesOf(o.ctx().s, ids.filter((x) => x !== undefined)); if (!all.length) return; for (const x of all) of.add(x); kept.of = [...of]; };
     const onIt = here?.to === 'turn' ? replyOf(get(here.id))?.shows : undefined, look = onIt?.view === 'ahead' ? replyOf(get(onIt.in.turn))?.look : undefined;
     const hands: Hands = {
-      ...(look && !look.left && !look.kept && !look.told?.length ? { onLook: true as const } : {}), me, f: o.ctx().f,
+      ...(look && !look.left && !look.kept ? { onLook: async (acts, answers) => (await aheadOf()).onPlan(o.ctx(at), look, acts, answers) } satisfies Partial<Hands> : {}), me, f: o.ctx().f,
       async send<J extends JobName>(job: J, input: Input<J>, took?: Took[]) { if (alone) { why.last = 'no'; return { ok: false, why: 'no' }; } if (job === 'weigh' || job === 'careful' || job === 'recall') from(took?.flatMap((t) => t.of) ?? []); if (namesEvent(o.ctx(at), input as object, took)) { why.last = 'no'; return { ok: false, why: 'no' }; } const r = await send(id, job, input as Input, took); if (!r.ok) why.last = r.why; return r; },
       async find(words, among) { const c = o.ctx(at); return named(listed(c), words, among).map((n) => (inCalendar(happening(c, n.id)) ? { ...n, theirs: true as const } : n)); },
       pays(d) { return paysNow(o.ctx(at), id, d); },
@@ -248,14 +248,15 @@ export function turnsOf(o: Told): Turns {
     const { hands, kept, why } = handsFor(id, here, at, show, !!typed);
     const before = askedBy(o.ctx(at), id);
     // What is said while the care page is open stands in no list either, whatever it is read as (hush.ts).
-    let r: Reply; try { const a = await road().then((m) => m.oneRoad(text, hands, undefined, typed)).then(withCards); r = replyFor(id, a, kept, why.last); if (hands.me.inCare && r.state !== 'care') r.hush = true; r = await besidePicture(id, text, r, here, a.takes); if (a.answers && before) { const left = over(before, r.state === 'asking' && !!r.question?.options.every((x) => x.key !== 'once'), a.state === 'care'); if (left.length) r.question = { ...r.question!, next: [...r.question!.next ?? [], ...left] }; } write(id, r, a.keep); if (a.state === 'stopped') looked(id, text, r, a); }
+    let r: Reply; try { const a = await road().then((m) => m.oneRoad(text, hands, undefined, typed)).then(withCards); r = replyFor(id, a, kept, why.last); if (hands.me.inCare && r.state !== 'care') r.hush = true; r = await besidePicture(id, text, r, here, a.onPlan); if (a.answers && before) { const left = over(before, r.state === 'asking' && !!r.question?.options.every((x) => x.key !== 'once'), a.state === 'care'); if (left.length) r.question = { ...r.question!, next: [...r.question!.next ?? [], ...left] }; } write(id, r, a.keep); if (a.state === 'stopped') looked(id, text, r, a); }
     catch (e) { failedAt(id, e); if (causes(o.ctx(), id).changed.length) finish(o.ctx(), id); else if (e instanceof NotRead) write(id, { state: 'kept', waits: 'late', line: L.notReadYet }); else write(id, { state: 'kept', line: say('failed', {}, voice(c, text)) }); }                       // whatever went wrong, the words are kept and that is said
     closed(id); return draw(id);
   }
   /** Something was told on the page of an open look: the answer has the picture under it, which has changed by it. Where that part does not come, the answer is what it was. */
-  async function besidePicture(id: Id, text: string, r: Reply, here: Go | undefined, takes?: number): Promise<Reply> {
+  async function besidePicture(id: Id, text: string, r: Reply, here: Go | undefined, plan?: Answer['onPlan']): Promise<Reply> {
     const on = here?.to === 'turn' ? replyOf(get(here.id))?.shows : undefined; if (on?.view !== 'ahead' || ofMedicine(o.ctx(), text)) return r;
-    const m = await aheadOf().catch(() => undefined); return m?.toldOfIt({ ctx: () => listed(o.ctx()), change: o.change, write, since: L.changedSince }, on.in.turn, text, takes, r) ?? m?.beside(o.ctx(), id, (here as { id: Id }).id, on.in.turn, r, write) ?? r;
+    // What it writes on the look is counted there like a tap on it, or a plan that was kept would be evened out again.
+    const m = await aheadOf().catch(() => undefined), of = on.in.turn, own = !working.has(of); if (own) begin(of); try { return m?.toldOfIt({ ctx: () => listed(o.ctx()), change: o.change, write, since: L.changedSince }, on.in.turn, text, plan, r) ?? m?.beside(o.ctx(), id, (here as { id: Id }).id, on.in.turn, r, write) ?? r; } finally { if (own) began.delete(of); }
   }
   /** "I do not keep those" is said of what is on record, and not of what was meant to be. So the record is read again after it was written. */
   function looked(id: Id, text: string, r: Reply, a: Pick<Answer, 'sealed'>): void {
@@ -464,7 +465,7 @@ const known: ReadonlySet<string> = new Set<Exclude<keyof Option, (typeof DOES)[n
 /** A button that does nothing this version knows, and something that it does not. */
 const DEEDS: ReadonlySet<string> = new Set([...WRITES, 'plan_day', 'plan_week', 'address', 'who_is'] satisfies Deed['do'][]);
 /** Everything a deed can say here. A new meaning comes as a new field, so the types ask for each one, and a deed with any other is not done by halves (#97, proposal 047). */
-const FIELDS: Record<keyof Deed, true> = { as: true, on: true, do: true, what: true, gloss: true, who: true, money: true, measure: true, job: true, when: true, work: true, repeat: true, days: true, id: true, dose: true, many: true, turn: true, turns: true, from: true, off: true, pause: true, but: true, note: true, another: true, replaces: true, rests: true, stays: true, everyDay: true, beside: true, was: true, anyDay: true, part: true, owes: true, back: true, share: true, flow: true, left: true, picked: true, all: true, resumes: true, goesOn: true, clause: true, byPlace: true, heard: true, sure: true, ahead: true };
+const FIELDS: Record<keyof Deed, true> = { as: true, on: true, do: true, what: true, gloss: true, who: true, money: true, measure: true, job: true, when: true, concentrate: true, work: true, repeat: true, days: true, id: true, dose: true, many: true, turn: true, turns: true, from: true, off: true, pause: true, but: true, note: true, another: true, replaces: true, rests: true, stays: true, everyDay: true, beside: true, was: true, anyDay: true, part: true, owes: true, back: true, share: true, flow: true, left: true, picked: true, all: true, resumes: true, goesOn: true, clause: true, byPlace: true, heard: true, sure: true, ahead: true };
 const WHEN: Record<keyof Deed['when'], true> = { day: true, week: true, month: true, at: true, part: true, untilDay: true, untilAt: true }, OFTEN: Record<keyof NonNullable<Deed['days']>, true> = { on: true, every: true, weeks: true, months: true, monthDay: true };
 const only = (o: object | undefined, known: object): boolean => Object.keys(o ?? {}).every((f) => Object.hasOwn(known, f));
 const newerDeed = (d: Deed): boolean => !DEEDS.has(d.do) || !only(d, FIELDS) || !only(d.when, WHEN) || !only(d.days, OFTEN);

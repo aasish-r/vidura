@@ -9,7 +9,7 @@ import org.json.JSONArray
 import java.util.concurrent.Executors
 
 /**
- * "Continue with Google" on a phone (docs/decisions/242). Google's page asks, in the browser, because Google refuses it inside a web view; the answer comes back over a link that Android gives to this app alone.
+ * "Continue with Google" on a phone (docs/decisions/247). Google's page asks, in the browser, because Google refuses it inside a web view; the answer comes back over a link that Android gives to this app alone.
  * The leave stays in this object, in memory, and the page never sees it. It opens one hidden folder and nothing else of the account.
  */
 @CapacitorPlugin(name = "Google")

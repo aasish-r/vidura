@@ -48,6 +48,11 @@ interface Listed { n: number; sid?: string; as?: string }
 const line = (s: unknown, most: number): string => { const x = typeof s === 'string' ? s.replace(/[\p{C}\p{Zl}\p{Zp}]+/gu, ' ').replace(/ {2,}/g, ' ').trim() : ''; return x.length > most ? `${x.slice(0, most - 1)}…` : x; };
 /** Lines stay lines, and nothing that cannot be seen comes along. */
 const words = (s: unknown): string => { const x = typeof s === 'string' ? s.replace(/[^\P{C}\n]/gu, '').trim() : ''; return x.length > LONGEST_TEXT ? `${x.slice(0, LONGEST_TEXT - 1)}…` : x; };
+/** A field of one's own record of a group is named after a device or a person. The id of a browser begins with `~` and that of a person with `who:`, and no field may be named so (`goodName` in core/src/shape.ts):
+ *  the person's other devices took the whole change for none, and with it went the key of the group (31 December 2026). On the record it stands under a name that passes, and is read as it was meant.
+ *  Never one that begins with `dev_`: a device from before takes one it does not know for a device that was lost, and throws it out. */
+const ILL = /^(as|is|nm|was|dev)_(who:|~)(.*)$/, WELL = /^(as|is|nm|was|dev)([wt])_(.*)$/;
+export const wellNamed = (f: string): string => f.replace(ILL, (_, what: string, of: string, id: string) => `${what}${of === '~' ? 't' : 'w'}_${id}`), asMeant = (f: string): string => f.replace(WELL, (_, what: string, of: string, id: string) => `${what}_${of === 't' ? '~' : 'who:'}${id}`);
 const own = (id: string): Id => `shelf:${id}`, DOOR = 'door', NAME = 'shelf';
 
 /** The link that is sent. All of it stands behind the `#`, so no server gets it. */
@@ -63,7 +68,8 @@ export type Shelves = ReturnType<typeof shelvesOf>;
 export function shelvesOf(o: Around) {
   const open = new Map<number, One>(); let over = false;
   const list = (): Listed[] => kept<Listed[]>(o.sql, 'shelves') ?? [], put = (next: Listed[]) => { o.sql.transaction([keep('shelves', next)]); };
-  const mineOf = (sid: string): Mine | undefined => o.own().find(own(sid)) as Mine | undefined;
+  const written = (sid: string) => o.own().find(own(sid)) as Record<string, unknown> | undefined;
+  const mineOf = (sid: string): Mine | undefined => { const w = written(sid); return w && { ...w, ...Object.fromEntries(Object.entries(w).filter(([f]) => WELL.test(f)).map(([f, v]) => [asMeant(f), v])) } as unknown as Mine; };
   const tag = () => Array.from(o.random(6), (x) => (x % 36).toString(36)).join(''), newId = (): Id => Array.from(o.random(16), (x) => (x % 32).toString(32)).join('');
   const now = (one?: One) => wallAt(Math.floor((one?.vault.now() ?? o.clock()) / 60_000), o.zone);
 
@@ -110,7 +116,7 @@ export function shelvesOf(o: Around) {
 
   // ---- what each device sees to by itself, whenever something has come in
   /** The person's own record of a shelf. Fields and not a whole, so that two of their devices can each write their own. What was drawn of a shelf says some of it, so it is drawn anew. */
-  const note = (sid: string, set: Partial<Mine>) => { const old = mineOf(sid), changed = Object.entries(set).some(([k, v]) => (old as Record<string, unknown> | undefined)?.[k] !== v); if (changed) for (const x of open.values()) delete x.at; if (changed) o.change((s) => { s.commit(o.ctx().w.me, [{ id: own(sid), role: 'service', name: '', by: o.ctx().w.me, via: 'said', made: o.ctx().now, ...old, ...set } as unknown as Rec]); }); };
+  const note = (sid: string, set: Partial<Mine>) => { const old = written(sid), to = Object.fromEntries(Object.entries(set).map(([f, v]) => [wellNamed(f), v])), changed = Object.entries(to).some(([k, v]) => old?.[k] !== v); if (changed) for (const x of open.values()) delete x.at; if (changed) o.change((s) => { s.commit(o.ctx().w.me, [{ id: own(sid), role: 'service', name: '', by: o.ctx().w.me, via: 'said', made: o.ctx().now, ...old, ...to } as unknown as Rec]); }); };
   /**
    * One key on paper that lets a next device in. It is made anew after somebody was taken out, because they knew the old one. Two devices may make one at the same moment, and then the
    * last one counts at the server. So the device that made it keeps it until the shelf names it, and nobody else ever makes another in its place.
@@ -137,6 +143,8 @@ export function shelvesOf(o: Around) {
     if (mine.over) { if (!one.vault.unsent()) one.vault.stop(); return; }
     keyed(one, mine); mine = mineOf(one.sid)!; speak(one, mine); if (kept<boolean>(one.sql, 'fresh') && !one.vault.unsent()) one.sql.transaction([keep('fresh', false)]);
     if (kept<boolean>(one.sql, 'owes') || (!holdersOf(one).some((h) => h.kind === 'paper' && !h.unsure) && holdersOf(one).find((h) => h.kind === 'device')?.me)) await newDoor(one); else hang(one);
+    // A group from before: its key went out in a change that nobody could take. It is made anew once, because the same one would be no change and would not go out again.
+    const w = written(one.sid)!, ill = Object.keys(w).filter((f) => ILL.test(f) && !(wellNamed(f) in w)); if (ill.some((f) => f.startsWith('dev_'))) await newDoor(one); if (ill.length) note(one.sid, Object.fromEntries(ill.map((f) => [f, w[f]])) as Partial<Mine>);
     const door = doorOf(one), name = line(s.find(NAME)?.name, 80), at = o.holders(); note(one.sid, { ...(door ? { door } : {}), ...(name ? { name } : {}), ...(at ? { [`dev_${at.me}`]: id } : {}), ...learnt(one) });
     // Somebody who has gone, and a device of one's own that was taken out of one's own vault: they go from here too.
     const k = known(one), left = people(one, k).filter((p) => !p.me && !p.unsure && k.left(p.id, p.devices)).flatMap((p) => p.devices), gone = left.length ? [...left, ...k.with(left)] : [];

@@ -1,6 +1,7 @@
 // The answer to one sentence. The words are there at once; what they became, and what Vidura says, arrive under them.
 
 import { onlyGoogle } from '../../google-on.ts';
+import { isIn } from '../../signed-in.ts';
 import { type Signal, signal, useSignal } from '@preact/signals';
 import type { Command, Done, FutureCard, Go, Out, Row, Turn } from '@vidura/engine';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
@@ -163,14 +164,14 @@ function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['quest
 /** Someone may be in danger. Fixed words, the numbers, and nothing else on the page. Vidura calls nobody.
  *  Every number is written out, because the person may be at a laptop, or reading it to someone else. */
 function Care({ care, of }: { care: NonNullable<Turn['care']>; of: Turn }) {
-  // Large text or a long sentence pushes the numbers down. The page then opens just far enough on that they stand above the bar, again when the bar takes its size, and no more once somebody has touched the page. The bar is on every page that answers.
+  // Large text or a long sentence pushes the numbers down. The page then opens just far enough on that they stand above the bar, again when the bar takes its size, and no more once somebody has touched the page. Beside the page with Google's button there is no bar (decision 240), and nothing to stand above.
   const calls = useRef<HTMLUListElement>(null);
-  useEffect(() => { const seen = new ResizeObserver(() => calls.current?.scrollIntoView({ block: 'nearest' })), stop = () => seen.disconnect(); seen.observe(document.querySelector('.say')!); addEventListener('pointerdown', stop, { once: true }); return stop; }, [of.id]);
+  useEffect(() => { const seen = new ResizeObserver(() => calls.current?.scrollIntoView({ block: 'nearest' })), stop = () => seen.disconnect(); const bar = document.querySelector('.say'); if (bar) seen.observe(bar); else calls.current?.scrollIntoView({ block: 'nearest' }); addEventListener('pointerdown', stop, { once: true }); return stop; }, [of.id]);
   return <div class="gutter-card care">
     <ul ref={calls} role="list">{care.calls.map((c) => <li key={c.tel}><a href={`tel:${c.tel}`}><strong>{c.say ?? COPY.call(c.tel)}</strong> <span>{c.name}</span> {c.note && <span class="more">{c.note}</span>}</a></li>)}</ul>
     {care.danger && <p>{care.danger}</p>}
     {care.foot && <p class="second">{care.foot}</p>}
-    {care.stay && <Button look="text" onClick={focusSay}>{care.stay}</Button>}
+    {care.stay && isIn() && <Button look="text" onClick={focusSay}>{care.stay}</Button>}
     {care.close && <Button look="text" class="quiet" onClick={() => { if (care.note) shut.value = of.id; else go({ to: 'today' }, { replace: true }); }}>{care.close}</Button>}
   </div>;
 }

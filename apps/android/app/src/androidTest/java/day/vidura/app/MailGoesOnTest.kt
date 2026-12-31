@@ -30,7 +30,8 @@ import java.util.concurrent.ConcurrentHashMap
  */
 @RunWith(AndroidJUnit4::class)
 class MailGoesOnTest {
-    companion object { @ClassRule @JvmField val only = EmulatorOnly(); private const val ALL = 130 }
+    companion object { @ClassRule @JvmField val only = EmulatorOnly() }
+    private val ALL = 130
     private val test = InstrumentationRegistry.getInstrumentation()
     private val ctx: Context = test.targetContext
     private fun shell(command: String) = ParcelFileDescriptor.AutoCloseInputStream(test.uiAutomation.executeShellCommand(command)).use { String(it.readBytes()) }

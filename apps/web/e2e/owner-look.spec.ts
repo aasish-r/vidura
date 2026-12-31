@@ -2,6 +2,7 @@
 import { expect, type Page, test as base } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 import { say } from './screens.ts';
+import { playShell } from './wire.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 
@@ -36,4 +37,14 @@ test('a tag with the name of a goal puts the task under that goal, and says that
   await page.goto('/?demo#/task/electricity'); await page.getByRole('button', { name: 'Add a tag' }).click(); await expect(chip(page, 'Goa trip goal', false)).toBeVisible(); await picture(page, info.project.name, 'TaskTags'); await fits(page);
   await page.getByRole('textbox', { name: 'A tag, in your own words' }).fill('goa trip'); await page.getByRole('button', { name: 'Add', exact: true }).click(); await expect(chip(page, 'Goa trip', true)).toBeVisible();
   const name = await page.locator('main h1').innerText(); await page.evaluate(() => { location.hash = '#/goal/goa'; }); await expect(page.getByRole('main').getByRole('link', { name: new RegExp(name.slice(0, 12)) }).first()).toBeVisible();
+});
+
+test('a photo shared to the phone app opens as a note, is drawn there by a tap, and is among the notes, once', async ({ page }, info) => {
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFElEQVR4nGP8z8DAwMDAxMDAwMAAAA0DAQGvZt8wAAAAAElFTkSuQmCC', size = Buffer.from(png, 'base64').length; await playShell(page);
+  await page.addInitScript(({ png, size }) => {
+    const c = (globalThis as unknown as { Capacitor: { nativePromise(p: string, m: string, o?: object): Promise<unknown> } }).Capacitor, was = c.nativePromise; c.nativePromise = async (p, m, o) => (p === 'Inbox' && m === 'bytes' ? { data: png, more: false } : was(p, m, o));
+    if (!sessionStorage.getItem('shared')) { sessionStorage.setItem('shared', '1'); localStorage.setItem('inbox', JSON.stringify([JSON.stringify({ id: 'share:1', at: Date.now(), source: 'share', kind: 'file', body: { name: 'Fridge list.png', type: 'image/png', size } })])); }
+  }, { png, size });
+  await page.goto('/'); await expect(page.locator('main h1')).toHaveText('Fridge list'); await page.locator('.file-chip .file-name').click(); const img = page.locator('.file-open img'); await expect(img).toBeVisible(); expect(await img.evaluate((x: HTMLImageElement) => x.naturalWidth)).toBe(2); await picture(page, info.project.name, 'SharedPhoto'); await fits(page);
+  expect(await page.evaluate(() => localStorage.getItem('inbox'))).toBe('[]'); await page.goto('/#/notes'); await expect(page.getByRole('link', { name: /Fridge list/ })).toHaveCount(1);
 });

@@ -2,7 +2,7 @@
 
 **31 December 2026, asked for by the owner.** The Android app took text and PDFs from other apps. Now it takes one picture at a time as well. The code is in `Opening.kt` (`Shared`), `packages/engine/src/inbox.ts` and `apps/web/src/phone.ts`.
 
-Held by: `packages/engine/test/shared-picture.test.ts` "a shared picture becomes a note", "what can carry a script is no picture"
+Held by: `packages/engine/test/shared-picture.test.ts` "a shared picture becomes a note", "what can carry a script is no picture"; `apps/web/e2e/owner-look.spec.ts` "shared to the phone app opens as a note"
 
 The Kotlin half is held by `SharedTest.kt`, with a planted fault in `apps/android/breaks.mjs`, and on an emulator by "A photo shared from another app stands with the notes" in `apps/android/device.ts`.
 

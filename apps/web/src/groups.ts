@@ -10,12 +10,13 @@ import { joins } from './lock.ts';
 export const step = async (s: GroupStep): Promise<GroupBack> => (await engine).groups(s).catch((): GroupBack => ({ ok: false, line: COPY.keys.moved }));
 /** The address that a link begins with. */
 export const base = (): string => joins()?.base ?? location.origin;
-/** The link this window was opened with, given out once. */
-export const opened = async (): Promise<string | undefined> => { const { group } = arrived; delete arrived.group; return group ?? await waited(true); };
+/** The link this window was opened with. */
 const NAME = 'group-link', GOOD = 600_000;
+/** `opened` does not take it away yet: a page that is drawn twice while the records open would lose it. `linkRead` does, once it stands there. */
+export const opened = async (): Promise<string | undefined> => arrived.group ?? await waited(), linkRead = async (): Promise<void> => { delete arrived.group; await keep(NAME, undefined); };
 /** Before somebody goes to Google. */
 export const linkWaits = async (): Promise<void> => { if (arrived.group) await keep(NAME, { link: arrived.group, at: Date.now() }); };
-/** The link that waited. `out`: and it is read once. One that is too old is thrown away: the other phone does not wait for it any more. */
-export async function waited(out = false): Promise<string | undefined> {
-  const was = await read<{ link: string; at: number }>(NAME), age = was ? Date.now() - was.at : 0, good = !!was && age >= 0 && age < GOOD; if (was && (out || !good)) await keep(NAME, undefined); return good ? was.link : undefined;
+/** The link that waited. One that is too old is thrown away: the other phone does not wait for it any more. */
+export async function waited(): Promise<string | undefined> {
+  const was = await read<{ link: string; at: number }>(NAME), age = was ? Date.now() - was.at : 0, good = !!was && age >= 0 && age < GOOD; if (was && !good) await keep(NAME, undefined); return good ? was.link : undefined;
 }

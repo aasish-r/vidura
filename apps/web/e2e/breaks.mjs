@@ -319,7 +319,7 @@ const BREAKS = [
   ['a closed door says that something of ours is broken', 'src/google-flow.ts', 'return !d.shut ? said(d) : spent', 'return true ? said(d) : spent', 'the door is closed at the server', 'world'],
   ['whoever has a used invite is turned away at an open door', 'src/google-flow.ts', "here.done(); d = await step({ step: 'invite', code: '' }); }", 'here.done(); }', 'the door is closed at the server', 'world'],
   ['the link to a group is lost on the way to Google', 'src/groups.ts', 'if (arrived.group) await keep(', 'if (false) await keep(', 'through signing in and then into that group', 'world'],
-  ['the link to a group stays on the device after it was read', 'src/groups.ts', 'if (was && (out || !good))', 'if (was && !good)', 'through signing in and then into that group', 'world'],
+  ['the link to a group stays on the device after it was read', 'src/groups.ts', 'delete arrived.group; await keep(NAME, undefined); }', 'delete arrived.group; }', 'through signing in and then into that group', 'world'],
   ['closing the sheet for sharing copies the link behind their back', '../../packages/phone/src/web.ts', "return (e as Error).name === 'AbortError'", 'return !e', 'Share Vidura', 'world'],
   ['nobody can tell that they are in', 'src/screens/first/first.tsx', '{onlyGoogle ? COPY.keys.google.first : v.line}', '{v.line}', 'whoever came in can tell', 'world'],
   ['an answer from Google that nobody here asked for is taken', 'src/google-way.ts', "one('state') !== asked.state", 'false', 'an answer nobody asked for', 'world'],

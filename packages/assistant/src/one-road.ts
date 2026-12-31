@@ -4,7 +4,7 @@ import { addDays, type Clock, counted, type Day, dow, fold, wall } from '@vidura
 import { asMedicine, cardRow, type Done, type Heard, heard, worked } from './acting.ts';
 import { ABOUT, type Deed, type Query, WAYS, type When, type Who } from './acts.ts';
 import { decimals, parseMeasure } from './amounts.ts';
-import { confirm, notTold, partLine, plainVoice, ringsSay } from './confirm.ts';
+import { confirm, notTold, partLine, plainVoice, ringsSay, whenText } from './confirm.ts';
 import { amiss } from './figures.ts';   // here and not fetched: a sentence with a sum has to go through where no file can be had any more
 import { WISHES } from './hands.ts';
 import type { Answer, Asks, FocusSaid, Hands, Named, OnRoad, Option, Took, Why } from './hands.ts';
@@ -265,6 +265,8 @@ export async function tapped(o: Option, said: string, h: Hands, before?: string)
   // A question of a version before this one, that would have gone on asking by rules that are gone. Nothing is guessed, and that is said.
   return { ...base, line: say('sayOnceMore', {}, quiet) };
 }
+/** Their own words as a note, as they stand. No model reads them. */
+export async function asNote(said: string, h: Hands): Promise<Answer> { const what = blank(said, h.me.cleared); return written([{ do: 'note', what, when: {} }], h, { address: '', lang: 'en' }, nothing(what)); }
 /** One change with one Undo, and the line that says what it was. What is forgotten leaves no change behind it, and it is gone all the same. */
 async function written(deeds: Deed[], h: Hands, v: Voice, base: Answer, instead?: string): Promise<Answer> {
   const done = await h.commit(deeds, instead), quiet = plainVoice(v); const planned = deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week');
@@ -276,7 +278,7 @@ async function written(deeds: Deed[], h: Hands, v: Voice, base: Answer, instead?
   const warn = [...new Set(deeds.filter((d) => d.do === 'task' || d.do === 'event').flatMap((d) => h.never?.({ do: 'choice', what: d.what, ...(d.who ? { who: d.who } : {}), when: {}, said: d.what }, 'task')?.warn ?? []))];
   // What was put right reached the one and not what else was said with it, and of work in pieces one piece was moved: both are said as they are.
   if (done.rest?.length) return { ...a, line: say('correctedPart', { now: done.now ?? '', rest: done.rest.map((t) => `“${t}”`).join(', ') }, quiet) };
-  const said = done.days ? deeds.map((d, i) => (done.days![i] ? { ...d, when: { ...d.when, day: done.days![i] } } : d)) : deeds; return { ...a, line: [done.part && deeds.length === 1 ? [partLine(done.part, h, v), ...(done.untold === undefined ? [] : [notTold(done.untold, v)])].join(' ') : confirm(said, h, v, done.untold), done.told ? say('bankHasIt', { amount: h.f.money(done.told.n, done.told.unit) }, quiet) : '', done.settled ? open(done.settled, h, quiet) : '', ringsSay(done.rings, h, v), warn.length ? mustNot(warn, quiet) : ''].filter(Boolean).join(' ') };
+  const said = done.days ? deeds.map((d, i) => (done.days![i] ? { ...d, when: { ...d.when, day: done.days![i] } } : d)) : deeds; return { ...a, line: [done.part && deeds.length === 1 ? [partLine(done.part, h, v), ...(done.untold === undefined ? [] : [notTold(done.untold, v)])].join(' ') : confirm(said, h, v, done.untold), done.had && done.untold === undefined ? say('wasAt', { when: whenText(done.had, h, quiet) }, quiet) : '', done.stays ? say('staysToo', { when: whenText(done.stays, h, quiet) }, quiet) : '', done.told ? say('bankHasIt', { amount: h.f.money(done.told.n, done.told.unit) }, quiet) : '', done.settled ? open(done.settled, h, quiet) : '', ringsSay(done.rings, h, v), warn.length ? mustNot(warn, quiet) : ''].filter(Boolean).join(' ') };
 }
 /** What is still open between them, once somebody has paid back. */
 function open(x: { who: string; left: number; unit: string; mine?: true }, h: Hands, v: Voice): string { const amount = h.f.money(Math.abs(x.left), x.unit), theirs = x.left > 0 !== !!x.mine; return x.left === 0 ? say('nothingOpen', { who: x.who }, v) : say(x.left < 0 ? (theirs ? 'owedToYou' : 'youOwe') : theirs ? 'stillOwes' : 'youStillOwe', { who: x.who, amount }, v); }

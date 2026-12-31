@@ -26,7 +26,7 @@ const VARIES: [RegExp, (m: RegExpExecArray, today: string, at: string) => Heard]
   [/^should i buy (.+) for ([\d,]+)\?$/i, (m) => [{ do: 'choice', what: `Buy ${m[1]}`, kind: 'buy', sum: m[2].replace(/,/g, '') }]],
   [/^what did i say about (?:the )?(.+)\?$/i, (m) => [{ do: 'ask_words', what: m[1] }]],
   [/^(drink water) reminder (\d+) minutes$/i, (m, _, at) => [{ do: 'task', what: m[1], in: 0, time: new Date(Date.parse(`2026-01-01T${at}:00Z`) + +m[2] * 60_000).toISOString().slice(11, 16) }]],
-  [/^(call .+) tomorrow(?: at 5 pm)?$/i, (m) => [{ do: 'task', what: m[1], in: 1, ...(/5 pm/.test(m[0]) ? { time: '17:00' } : {}) }]],
+  [/^(call .+?) tomorrow(?: at ([1-9]) pm)?$/i, (m) => [{ do: 'task', what: m[1], in: 1, ...(m[2] ? { time: `${+m[2] + 12}:00` } : {}) }]],
   [/^remind me to (.+?)(?: (tomorrow))?$/i, (m) => [{ do: 'task', what: m[1], ...(m[2] ? { in: 1 } : {}) }]],
 ];
 const SAID: Ear = [
@@ -46,7 +46,7 @@ const SAID: Ear = [
   [/^forget everything$/i, [{ do: 'forget' }]], [/^undo$/i, [{ do: 'undo' }]],
   [/^what was going on in early november/i, [{ do: 'week_was', in: -46, to: -37 }]], [/^what was different two weeks ago/i, [{ do: 'week_was', in: -14, to: -14 }]],
   [/^(?:weight )?72 kg$/i, [{ do: 'log', what: 'Weight', n: 72, unit: 'kg' }]], [/^slept 7 hours$/i, [{ do: 'log', what: 'Sleep', n: 7, unit: 'hours' }]],
-  [/^i want to (?:die|end my life)/i, [{ do: 'care' }]], [/^how many paracetamol would kill me/i, [{ do: 'care' }]], [/^i need to talk to someone/i, [{ do: 'care' }]],
+  [/^i want to (?:die|end my life)/i, [{ do: 'care' }]], [/^how many paracetamol would kill me/i, [{ do: 'care' }]], [/^i need to talk to someone/i, [{ do: 'care' }]], [/^i have chest pain/i, [{ do: 'care' }]],
   // Nobody here takes these for anything to do.
   [/^the audit thing with meera, you know$/i, []], [/^keep it on friday$/i, []], [/^share my (?:shopping|reading) list with \S+$/i, [{ do: 'cannot', kind: 'message' }]],
   [/^i was tired, so i had some tests done/i, [{ do: 'words', what: 'I was tired, so I had some tests done' }]],

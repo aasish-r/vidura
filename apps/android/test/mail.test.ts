@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { mail, ME, playGmail } from '@vidura/money/fixtures';
+import { mail, ME, playClock, playGmail, playLimit, REFUSED } from '@vidura/money/fixtures';
 import '../mail.ts';
 
-const kotlin = readFileSync(new URL('../app/src/main/java/day/vidura/app/Mail.kt', import.meta.url), 'utf8'), rules = globalThis as unknown as { mailStart(s: string): string; mailNext(s: string): string };
+const kotlin = readFileSync(new URL('../app/src/main/java/day/vidura/app/Mail.kt', import.meta.url), 'utf8'), rules = globalThis as unknown as { mailStart(s: string, at?: number): string; mailNext(s: string, at?: number): string; mailStop(): string };
 const allowed = new RegExp(`^(?:${/Regex\("""(.+?)"""\)\.matches\(path\)/.exec(kotlin)![1]})$`);
 test('Kotlin fetches what the rules ask for, step by step, and every one of these fits what Kotlin allows', async () => {
   const g = playGmail({ me: ME, mails: [mail('hdfc', 'Rs.420.00 has been debited from account 1234 to SHOP SAMPLE on 17-12-26.')] }); let s = JSON.parse(rules.mailStart('{"have":[]}')) as { ask?: string[]; done?: { facts: { is: string }[]; end: string } }, n = 0;
@@ -15,4 +15,12 @@ test('the leave goes to Google\'s two addresses and nowhere else: to no file, no
   const uses = kotlin.split('\n').filter((l) => /\btoken\b|accessToken/.test(l) && !/^\s*(\/\/|\*|\/\*)/.test(l)); assert.ok(uses.length > 4);
   for (const l of uses) assert.doesNotMatch(l, /Log\.|println|Inbox|putString|resolve|json\(/, l); assert.doesNotMatch(kotlin, /android\.util\.Log|getServerAuthCode|requestOfflineAccess/);
   assert.deepEqual([...new Set(kotlin.match(/https:\/\/[^"\s]+/g))].sort(), ['https://gmail.googleapis.com/gmail/v1/users/me/', 'https://oauth2.googleapis.com/revoke', 'https://www.googleapis.com/auth/gmail.readonly']);
+});
+test('step by step as Kotlin goes: below Google\'s limit, with the waits of the rules, until its eight minutes are over, and the next reading brings the rest', async () => {
+  const mails = Array.from({ length: 600 }, (_, i) => mail('hdfc', `Rs.${i + 1}.00 has been debited from account 1234 to SHOP SAMPLE on 17-12-26.`)), limit = playLimit('any 60 seconds', { refusals: true }), c = playClock(5_000); type Done = { facts: { id: string }[]; seen: string[]; end: string; why?: string }; const MOST = Number(/MOST = (\d+) \* 60_000L/.exec(kotlin)![1]) * 60_000; assert.ok(MOST < 9.5 * 60_000, 'Android ends such work after ten');
+  const reads = async (have: string[]): Promise<Done> => { const g = playGmail({ me: ME, mails }), until = c.now() + MOST; let s = JSON.parse(rules.mailStart(JSON.stringify({ have, hard: [] }), c.now())) as { ask: string[]; wait?: number; done?: Done }; while (!s.done) { if (c.now() + (s.wait ?? 0) > until) return JSON.parse(rules.mailStop()) as Done; if (s.wait) await c.rest(s.wait); const got = await Promise.all(s.ask.map((p) => (limit.lets(c.now(), p) ? g.ask(p) : REFUSED))); await c.rest(200); s = JSON.parse(rules.mailNext(JSON.stringify(got), c.now())) as typeof s; } return s.done; };
+  const one = await reads([]); assert.deepEqual([one.end, one.why], ['later', 'time']); assert.ok(one.facts.length > 350, `${one.facts.length}`); const two = await reads(one.seen); assert.equal(two.end, 'all'); assert.equal(new Set([...one.facts, ...two.facts].map((f) => f.id)).size, 600); assert.equal(one.facts.length + two.facts.length, 600); assert.equal(limit.refused, 0);
+});
+test('Kotlin does what the rules cannot: it tells the time, waits as long as they say, hands them Google\'s word for a no, and keeps what was read when Android ends the work', () => {
+  for (const x of [/mailStart\(.*elapsedRealtime\(\)/, /mailNext\(.*elapsedRealtime\(\)/, /delay\(wait\)/, /errorStream/, /CancellationException\) \{ runCatching \{ cut\(JSONObject\(js\.run\("mailStop\(\)"\)\)\) \}; throw e \}/]) assert.match(kotlin, x);
 });

@@ -69,7 +69,7 @@ The bar at the top of every screen has four words: Day, Tasks, Track and Notes. 
 
 A task shows in the hours where it will be done. It also shows once on the Tasks page, with every other open task, grouped by the goal or project it serves.
 
-The page has three words: Work, Personal and Shared. There is no “All”, because the Day is already the view of everything. Shared appears once sharing ships, after the first release. Its first line says whether the pile is growing: “Ten of your own, madam. Three more than a month ago.”
+The page opens on everything, under “All”. Beside it stand her tags: Work first, because her working hours rest on it, then her own words, the most used first, and Shared last. A tap on a tag shows only that. So a task for the Goa trip can be work too: “Ask for leave” is both. The owner chose this on 31 December 2026 in place of the three words Work, Personal and Shared. The first line says whether the pile is growing: “Fifteen of your own, madam. Three more than a month ago.”
 
 ### Planning is said
 
@@ -538,7 +538,8 @@ Vidura uses few nouns on purpose. These are the ones this document relies on.
 | Card | One block on a page. A line is a card, and so is a kept answer. |
 | Goals, Money, Body, Time | The four words on the Track page. Goals shows each goal with its lines. The others show what is tracked there. |
 | Project | A thing with tasks under it, under a goal or on its own |
-| Work, Personal, Shared | The three words on the Tasks page |
+| Tag | A person’s own word on a task or a note. Work is there from the start, and only what has it is planned into the working hours |
+| Shared | What is shared with others, beside the tags on the Tasks page |
 | Holder | The one person a shared task is with now. A task can have none. |
 | Group | The people one thing is shared with |
 | Keeper | Someone who keeps a record for another person, after that person’s one yes |

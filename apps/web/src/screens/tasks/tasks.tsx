@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { COPY, SHARED } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
 import { groupsOn } from '../../groups-on.ts';
-import { tagsOnTasks } from '../../tags-on.ts';
 import { BackBar, Page, SubWords, TopBar, wide } from '../../parts/frame.tsx';
 import { To } from '../../parts/link.tsx';
 import { Limits } from '../../parts/limits.tsx';
@@ -29,14 +28,14 @@ function SharedSide() {
 const Count = () => { const v = useShared(); return v ? <span class="how-many"> {v.groups.reduce((n, g) => n + g.rows.length, 0)}</span> : null; };
 export function TasksScreen({ at }: { at: Extract<Go, { to: 'tasks' }> }) { return groupsOn && at.filter === 'shared' ? <SharedScreen /> : <OwnTasks at={at} />; }
 function SharedScreen() {
-  const v = useShared(), own = useView('tasks', tagsOnTasks), line = v?.line && <div class="line"><Voice heading>{v.line}</Voice></div>, filters = own && <Filters now="shared" own={own.filters} />;
+  const v = useShared(), own = useView('tasks', {}), line = v?.line && <div class="line"><Voice heading>{v.line}</Voice></div>, filters = own && <Filters now="shared" own={own.filters} />;
   return <Page ready={!!v && !!own}><TopBar />{wide.value ? <>{line && <p class="date">Tasks</p>}{line}{filters}</> : <>{filters}{line}</>}<SharedSide /></Page>;
 }
 const Filters = ({ now, own }: { now: string; own: Out<'tasks'>['filters'] }) => (
-  <SubWords now={now} to={(k) => ({ to: 'tasks', ...(k ? { filter: k } : {}) })} items={[...own, ...(groupsOn ? [{ key: 'shared', name: SHARED, more: <Count /> }] : [])]} />
+  <SubWords chips now={now} to={(k) => ({ to: 'tasks', ...(k ? { filter: k } : {}) })} items={[...own, ...(groupsOn ? [{ key: 'shared', name: SHARED, more: <Count /> }] : [])]} />
 );
 function OwnTasks({ at }: { at: Extract<Go, { to: 'tasks' }> }) {
-  const filter = at.filter ?? '', v = useView('tasks', { ...tagsOnTasks, ...(filter ? { filter } : {}) });
+  const filter = at.filter ?? '', v = useView('tasks', filter ? { filter } : {});
   const kept = useRef({ filter, ticked: new Set<string>(), groups: [] as Group[] });
   if (kept.current.filter !== filter) kept.current = { filter, ticked: new Set(), groups: [] };
   const groups = v ? withTicked(kept.current.groups, v.groups, kept.current.ticked) : [];

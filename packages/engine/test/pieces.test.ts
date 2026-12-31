@@ -47,7 +47,7 @@ test('a tick on one piece is that piece, and taken off again it stands as it did
 test('who moves one piece of several is told which, and what stays where', async () => {
   { const l = await shape('several'), t = await l.say(`Move the ${NAME} to Friday`, act({ do: 'move', of: NAME, in: 4 })); assert.equal(t.line, 'Fri 1 Jan now holds the 8 hours of today. The rest stays: Tue 29: 6 hours.'); }
   const l = await shape('several'), d = await l.e.run({ do: 'move', id: l.id, day: '2027-01-01' }); assert.equal(d.line, 'Fri 1 Jan now holds the 8 hours of today. 6 hours stay on Tue 29.');
-  const one = await shape('one'), t = await one.say(`Move the ${NAME} to Friday`, act({ do: 'move', of: NAME, in: 4 })); assert.equal(t.line, 'Meridian website is now Fri 1 Jan.', 'the whole of it, so it is said as before');
+  const one = await shape('one'), t = await one.say(`Move the ${NAME} to Friday`, act({ do: 'move', of: NAME, in: 4 })); assert.equal(t.line, 'Meridian website is now Fri 1 Jan. Before, it was today at 09:00.', 'the whole of it, so it is said as before');
   const u = await l.say(`The ${NAME} is due on the 12th now`, act({ do: 'move', of: NAME, until: '2027-01-12' })); assert.match(u.line!, /^Meridian website, by .*12/);
 });
 test('hours that were worked are never written over when the rest is laid anew', async () => {

@@ -56,7 +56,7 @@ export function timeToday(c: Ctx): { line: string; today: TimeToday } {
   for (const { h, w } of near) if (h.when.start) paint(part(w.is, w.name), span(h.when, c.w.zone) as [number, number] | undefined);
   // One that runs is counted until this minute.
   for (const r of openFocus(c.s, c.w.now, c.w.zone)) if (r.is === 'runs' && r.from >= from) paint(part('deep', deepName), [r.from, c.w.now]);
-  for (const p of is.subarray(0, ends)) if (p) parts[p - 1].n++;
+  for (const p of is) if (p) parts[p - 1].n++;
 
   // What has no hour stands in no place of the bar, and still takes its minutes from what is not known: short looks at an app, and "worked two hours".
   let free = ends - parts.reduce((n, p) => n + p.n, 0); const more = (p: number, n: number) => { const x = Math.max(0, Math.min(n, free)); parts[p - 1].n += x; free -= x; };
@@ -66,7 +66,7 @@ export function timeToday(c: Ctx): { line: string; today: TimeToday } {
   // In the order of the day, then the apps. Whatever has no line of its own is in one line together.
   const first = (p: Part) => { const i = is.indexOf(parts.indexOf(p) + 1); return i < 0 ? until : i; }, told = parts.filter((p) => p.n && p.is !== 'takes' && p.is !== 'useful'), own = told.filter((p) => p.is === 'other').sort((a, b) => b.n - a.n), rest = own.length > NAMED ? own.slice(NAMED - 1) : [], one = (i: Is) => parts.find((p) => p.is === i && p.n);
   const lines: Part[] = [...told.filter((p) => !rest.includes(p)).sort((a, b) => first(a) - first(b)), ...(rest.length ? [{ is: 'other' as const, name: P.today.others, n: rest.reduce((n, p) => n + p.n, 0) }] : []), ...[one('takes'), one('useful')].filter((p) => !!p), ...(free ? [{ is: 'unknown' as const, name: T.week.unknown, n: free }] : [])];
-  const runs: { from: number; to: number; is: Is }[] = []; for (let i = 0; i < ends; i++) { if (!is[i]) continue; const kind = parts[is[i] - 1].is, l = runs.at(-1); if (l && l.to === i && l.is === kind && is[i] === is[i - 1]) l.to = i + 1; else runs.push({ from: i, to: i + 1, is: kind }); }
+  const runs: { from: number; to: number; is: Is }[] = []; for (let i = 0; i < is.length; i++) { if (!is[i]) continue; const kind = parts[is[i] - 1].is, l = runs.at(-1); if (l && l.to === i && l.is === kind && is[i] === is[i - 1]) l.to = i + 1; else runs.push({ from: i, to: i + 1, is: kind }); }
 
   const a = to(c.address), long = (n: number) => (n < 60 ? P.today.minutes(n) : c.f.minutes(n)), work = one('deep')?.n ?? 0, most = apps?.takes[0], had = most && most.n >= LITTLE ? P.today.had(most.name, long(most.n)) : '';
   const line = work ? [P.today.deepSoFar(deepName, long(work), a), had].filter(Boolean).join(' ') : free === ends ? P.today.none(a) : free * 2 > ends || !had ? P.today.little(a) : P.today.hadSoFar(most!.name, long(most!.n), a);

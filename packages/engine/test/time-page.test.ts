@@ -28,9 +28,14 @@ test('today as it is drawn: each minute once, and all of them together are the d
   assert.deepEqual(t.today.rows.map((r) => [r.is, r.name, r.note, r.text]), [['asleep', 'Asleep', undefined, undefined], ['other', 'Run', undefined, '45m'], ['deep', 'Deep work', undefined, '2h 50m'], ['meetings', 'Meetings', undefined, '2h 30m'], ['takes', 'Instagram', 'took your time', '35m'], ['useful', 'Slack', 'useful', '20m'], ['unknown', 'Not known', undefined, '3h 12m']]);
   assert.equal(t.today.rows.reduce((s, r) => s + minutes(r.text), 390), 16 * 60 + 42); assert.ok(t.today.parts.every((p) => p.to <= t.today.lived), 'nothing after now');
 });
+test('two things at one time have the minute once, and what goes on is counted until now', async () => {
+  const e = life(); put(e, did('meet', 'Meetings', D, '14:00', 150), did('walk', 'Walk', D, '16:32', 60)); await e.take([phone(D, false, [app(D, 'Instagram', 'social', ['14:30', '15:00'])])], none); const t = await time(e);
+  assert.deepEqual(t.today.rows.map((r) => [r.name, r.text]), [['Meetings', '2h'], ['Walk', '10m'], ['Instagram', '30m'], ['Not known', '14h 02m']]); assert.ok(t.today.parts.every((p) => p.to <= t.today.lived), 'nothing after now');
+});
 test('no figure of sleep stands on Time or on the week below it, whatever is on record, and Body keeps it', async () => {
   const e = life(); for (let i = 0; i < 14; i++) await e.take([night(addDays(D, -i))], none); put(e, did('nap', 'Slept', '2026-12-13', undefined, 430, { effects: [{ thing: 'sleep', kind: 'reads', n: 430, unit: 'min' }] }));
   const all = [await time(e), await e.once('timeWeek', {})]; for (const x of all) assert.doesNotMatch(JSON.stringify(x), /slee?p[^"]*\d|slept|asleep \d|6h 55|7h|49h/i); assert.deepEqual(all[1].line, 'Beside your nights, I saw and was told nothing of your week. I do not guess the rest.');
+  assert.deepEqual((await time(e)).today.rows[0], { is: 'asleep', name: 'Asleep' });
   const w = await e.once('timeWeek', {}); assert.deepEqual(w.week.kinds.filter((k) => k.is === 'asleep'), [{ is: 'asleep', label: 'Asleep' }]); assert.ok(w.week.days[0].parts.some((p) => p.is === 'asleep')); assert.match(w.week.days[1].said, /asleep/);
   const body = await e.once('track', { page: 'body' }); assert.match(body.groups[0].cards.find((k) => k.name === 'Sleep')!.value, /\dh/); assert.ok((await e.once('line', { id: 'sleep' })).title);
 });
@@ -40,7 +45,10 @@ test('half a day of the phone is written nowhere, is sent nowhere, and goes with
   for (const s of ['What takes my time?', 'What did I do today?']) { await e.say(s); await e.idle(); } assert.ok(sent.length); for (const x of sent) assert.doesNotMatch(x, /qwortle/i);
   await e.run({ do: 'connect', source: 'screen', on: false }); assert.ok(!(await rows(e)).some(([a]) => a === 'Qwortle'));
 });
-test('a day of the phone that is half said and is not today is not taken for today', async () => { const e = life(); await e.take([phone('2026-12-10', false, [app('2026-12-10', 'Instagram', 'social', ['20:00', '21:00'])])], none); assert.deepEqual(await rows(e), [['Not known', '16h 42m']]); });
+test('a day of the phone that is half said and is not today is not taken for today', async () => { const e = life(); await e.take([phone('2026-12-10', false, [app('2026-12-10', 'Instagram', 'social', ['20:00', '21:00'])])], none); assert.deepEqual(await rows(e), [['Not known', '16h 42m']]);
+  await e.take([phone(D, false, [app(D, 'Instagram', 'social', ['08:00', '08:10'])]), phone('2026-12-10', false, [app('2026-12-10', 'Instagram', 'social', ['20:00', '21:00'])])], none); assert.deepEqual((await rows(e))[0], ['Instagram', '10m'], 'and it does not take the place of today');
+  const o = life({ at: () => ist('2026-12-18', '00:20') }); await o.take([phone('2026-12-18', false, [app('2026-12-18', 'Instagram', 'social', ['00:02', '00:12'])], ist('2026-12-18', '00:20'))], none); assert.equal(o.ctx().today, D); assert.deepEqual(await rows(o), [['Not known', '24h']], 'after midnight neither');
+});
 test('the last word of the phone about today counts, and the person’s own word for an app', async () => {
   const e = life(); await e.take([phone('2026-12-16', true, [app('2026-12-16', 'Instagram', 'social', ['20:00', '20:30'])]), phone(D, false, [app(D, 'Instagram', 'social', ['08:00', '08:10'])]), phone(D, false, [app(D, 'Instagram', 'social', ['08:00', '08:10'], ['12:00', '12:20'])])], none); assert.deepEqual((await rows(e))[0], ['Instagram', '30m']);
   await e.run({ do: 'appWord', id: 'app:com.instagram', as: 'none' }); assert.deepEqual(await rows(e), [['Not known', '16h 42m']]);

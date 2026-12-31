@@ -6,6 +6,7 @@ import { emptied, failed, known, run, status, stillHere, tookBack } from './engi
 import { inShell } from './offline.ts';
 import { Announcer } from './parts/announce.tsx';
 import { CannotShow, Safe, TryAgain } from './parts/cannot-show.tsx';
+import { AppLine } from './parts/app-line.tsx';
 import { BackBar, Page, Standing, Words, wide } from './parts/frame.tsx';
 import { LoadAgain } from './parts/load-again.tsx';
 import { Button, Forget } from './parts/words.tsx';
@@ -117,6 +118,7 @@ function CannotOpen({ why }: { why: keyof typeof COPY.trouble }) {
   return (
   <main class="cannot">
     <h1 class="voice">{why === 'newer' && inShell ? COPY.newer.app : COPY.trouble[why]}</h1>
+    {why === 'newer' && <AppLine on="old" />}
     {why === 'newer' ? <LoadAgain /> : !WAITS.has(why) && <TryAgain />}
     {away(why) && (onlyGoogle ? <GoogleButton /> : <Button onClick={() => go({ to: 'enter' })}>{COPY.keys.lostHere}</Button>)}
     {why === 'unreadable' && away(why) && <Forget ask={COPY.forgetLocked} onYes={async () => { const d = await forgetHere(); if (!d.need) return d; lock.ask(forgetHere); return { ok: true }; }} />}
@@ -159,7 +161,7 @@ export function App() {
       <div key="page" class={`${laptop ? 'laptop' : 'phone'}${first || asks ? ' beginning' : ''}${faded ? ' faded' : ''}`} inert={faded} onFocusIn={() => { if (open) uncover(); }}>
         {laptop && <header key="words"><span class="wordmark">Vidura</span><Words /></header>}
         {laptop && <section key="day" class="day-side" aria-label="The day"><Safe of={at}><DayScreen at={at.to === 'day' ? at : { to: 'today' }} /></Safe></section>}
-        <main key="main">{tookBack.value && !first && !asks && <p class="undone took-back" dir="auto">{tookBack.value}</p>}<CannotShow />{asks ? <Safe key="invite"><InvitePage /></Safe> : first ? <Safe key="first"><FirstMinute /></Safe> : <><CameBack /><AskedCard /><Safe key="screen" of={at}><Screens /></Safe></>}</main>
+        <main key="main">{tookBack.value && !first && !asks && <p class="undone took-back" dir="auto">{tookBack.value}</p>}<CannotShow />{asks ? <Safe key="invite"><InvitePage /></Safe> : first ? <Safe key="first"><FirstMinute /></Safe> : <><CameBack /><AppLine on="day" /><AskedCard /><Safe key="screen" of={at}><Screens /></Safe></>}</main>
       </div>
       <Announcer key="heard" />
       {!wide.value && <SayBar key="bar" />}

@@ -1,2 +1,4 @@
-# The certificate of the test key that signs every build on GitHub, SHA-1. The two Android clients at Google carry the same one (#171).
-D0:C1:F7:A6:44:A9:71:39:C5:C3:CA:C0:DE:CE:19:96:55:91:30:EC
+# The certificate of the test key that signs every build on GitHub. The two Android clients at Google carry its SHA-1 (#171).
+# The site never names it: `TEST_CERTIFICATE` in apps/front/build.ts has its SHA-256 and refuses it, and so does final.sh.
+SHA1: D0:C1:F7:A6:44:A9:71:39:C5:C3:CA:C0:DE:CE:19:96:55:91:30:EC
+SHA256: 9F:ED:F2:8C:19:A5:97:73:EB:36:2D:17:2B:13:0D:37:FC:17:F1:2D:1A:2E:50:27:F6:F8:2C:31:40:EF:38:4C

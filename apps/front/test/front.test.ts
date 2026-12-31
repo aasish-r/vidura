@@ -1,7 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { files, page, privacy, site, unanswered } from '../build.ts';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { files, offering, page, privacy, site, TEST_CERTIFICATE, theApp, unanswered } from '../build.ts';
 import { AT_CALENDAR, AT_MAIL, AT_WAY, HEADERS } from '../policy.ts';
 import { pages } from '../pages.ts';
 import { onRequest } from '../functions/v1/[[path]].ts';
@@ -105,6 +108,33 @@ test('the phone app is named only with a whole certificate', () => {
   assert.equal(link.target.package_name, 'day.vidura.app'); assert.deepEqual(link.target.sha256_cert_fingerprints, [cert]); assert.ok(link.relation.includes('delegate_permission/common.get_login_creds'));
   for (const bad of ['', 'AB:CD', cert.toLowerCase(), `${cert}:AB`]) assert.throws(() => site(settings, with1(bad)));
   assert.throws(() => site(settings.replace(/"APP_HOST": "[^"]+"/, '"APP_HOST": "https://vidura.day"'), android));
+});
+const CERT = Array.from({ length: 32 }, () => 'AB').join(':'), APP = { number: 512, sha256: 'a'.repeat(64) }, named = (certs: string[], app: unknown) => JSON.stringify({ package: 'day.vidura.app', certs, app });
+test('the site refuses the certificate of the test key, whose key is no secret', () => {
+  const listed = /^SHA256: (.*)$/m.exec(readFileSync(new URL('../../android/signed-by.txt', import.meta.url), 'utf8'))?.[1]; assert.equal(listed, TEST_CERTIFICATE, 'the two places name one test key');
+  for (const certs of [[TEST_CERTIFICATE], [CERT, TEST_CERTIFICATE]]) for (const app of [null, APP]) assert.throws(() => site(settings, named(certs, app)), /test key/);
+});
+test('the phone app is offered only when it is named whole, with the certificate that signed it', () => {
+  const html = '<meta name="phone-app" content="" />', at = (certs: string[], app: unknown) => site(settings, named(certs, app));
+  for (const bad of [{ number: 0, sha256: APP.sha256 }, { number: 1.5, sha256: APP.sha256 }, { number: '512', sha256: APP.sha256 }, { number: 512 }, { number: 512, sha256: 'A'.repeat(64) }]) assert.throws(() => at([CERT], bad));
+  assert.throws(() => at([], APP), /certificate/);
+  const off = at([CERT], null), on = at([CERT], APP);
+  assert.equal(offering(html, off.android.app), html); assert.equal(offering(html, on.android.app), '<meta name="phone-app" content="512" />'); assert.throws(() => offering('', APP));
+  assert.equal(files(off)['phone-app.json'], '{"number":0}'); assert.equal(files(on)['phone-app.json'], '{"number":512}'); assert.doesNotMatch(files(off)._headers, /vidura\.apk/);
+  const rules = files(on)._headers.split(/\n(?=\/)/), rule = (p: string) => rules.find((r) => r.startsWith(`${p}\n`)) ?? '';
+  assert.match(rule('/vidura.apk'), /android\.package-archive/); assert.match(rule('/vidura.apk'), /no-cache/); assert.match(rule('/phone-app.json'), /Allow-Origin: https:\/\/localhost\n/); assert.equal(files(on)._headers.split('Allow-Origin').length, 2, 'the phone app may read the one number and nothing else');
+});
+test('the app that lies there is the one that was named, or the site that goes online is not built', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'app-')), file = join(folder, 'vidura.apk');
+  try {
+    const app = { number: 512, sha256: createHash('sha256').update('the app').digest('hex') };
+    assert.equal(theApp(null, file, true), null); assert.equal(theApp(app, file, false), null, 'a trial without the file offers nothing'); assert.throws(() => theApp(app, file, true), /not here/);
+    writeFileSync(file, 'another'); for (const whole of [true, false]) assert.throws(() => theApp(app, file, whole), /not the app/); writeFileSync(file, 'the app'); assert.equal(theApp(app, file, true), app);
+  } finally { rmSync(folder, { recursive: true, force: true }); }
+  const deploy = readFileSync(new URL('../../../.github/workflows/deploy.yml', import.meta.url), 'utf8'); assert.match(deploy, /- run: apps\/front\/fetch-app\.sh\n\s+- run: npm run build --workspace apps\/front\n\s+env: \{ WHOLE: 'yes' \}/);
+});
+test('friends get the app only when it signs in through the browser: Google knows the final certificate in the project for mail alone', () => {
+  const { app } = JSON.parse(android) as { app: unknown }; if (app) assert.ok(existsSync(new URL('../../android/app/src/main/java/day/vidura/app/Way.kt', import.meta.url)), 'docs/google.md, "The signing key comes first"');
 });
 test('one empty setting is the switch for Google’s calendar: off, there is no address, no wider policy and no id in the page', () => {
   const ID = '1234-abc.apps.googleusercontent.com', made = (calendar: string) => files(site(settings, android, JSON.stringify({ calendar, for: 'try' }))), off = made(''), on = made(ID), html = '<meta name="google-calendar" content="" /><meta name="google-way" content="" /><meta name="google-mail" content="" />';

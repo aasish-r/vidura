@@ -3,6 +3,7 @@ import type { Out } from '@vidura/engine';
 import { arrived } from '../../arrival.ts';
 import { COPY } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
+import { AppLine } from '../../parts/app-line.tsx';
 import { Page } from '../../parts/frame.tsx';
 import { Button, FootNote, Voice } from '../../parts/words.tsx';
 import { useSignal } from '@preact/signals';
@@ -97,6 +98,7 @@ export function OneButton() {
           {/* The link itself is kept nowhere, so it does not come back from Google with them. */}
           {arrived.group && <p class="second">{COPY.groups.first}</p>}
           <p class="notice">{COPY.keys.google.about} {status.value?.forgets && COPY.forgets} <a href={PRIVACY}>{COPY.privacy}</a></p>
+          <AppLine on="first" />
         </div>
       )}
     </Page>

@@ -15,7 +15,8 @@ import { type Held, type OurServer, ourServer } from './our-server.ts';
 
 const [mode, given] = process.argv.slice(2), byHand = mode === 'phone';
 if (mode !== 'phone' && mode !== 'emulator') { process.stderr.write('node device.ts phone | emulator <folder>\n'); process.exit(2); }
-const APP = 'day.vidura.app.debug', SCREEN = `${APP}/day.vidura.app.MainActivity`, PIN = '1470';
+/** PACKAGE=day.vidura.app: the finished app, which only an Android for developers lets anybody look into (way.sh). */
+const APP = process.env.PACKAGE ?? 'day.vidura.app.debug', SCREEN = `${APP}/day.vidura.app.MainActivity`, PIN = '1470';
 const folder = given ?? mkdtempSync(join(tmpdir(), 'vidura-device-')); mkdirSync(folder, { recursive: true });
 if (!given) process.stdout.write(`Pictures and notes go to ${folder}\n`);
 

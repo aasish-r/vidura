@@ -1,6 +1,7 @@
 // What a sentence becomes. A deed is already checked: every amount, day and person in it is settled, so here is only filing.
 // All deeds of one sentence are laid on one draft and written as one change, so that one Undo takes them all back.
 import { addDays, beforeHour, canon, type Clock, type Day, dayNo, days as daysOf, digitsOf, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isMoney, isThing, mins, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, sideOf, spotOf, terms, type Thing, wall, type Window, goesBy } from '@vidura/core';
+import { tagUnder } from './answers/tags.ts';
 import { type Deed, parseAmount, type When, type Who, whoseIs } from '@vidura/assistant';
 import { balanceOf, Draft, gaveBack, lastTime, moves, owedBy, sharedOut, sort, UNSORTED } from '@vidura/money';
 import type { Go } from './api.ts';
@@ -177,7 +178,7 @@ class Filing {
       case 'note': {
         // "Add to this note": the words go under what is there.
         const h = this.here, open = h?.to === 'note' ? this.c.s.find(h.id) : undefined; if (open?.role === 'note') { this.change([{ ...open, text: [open.text ?? open.name, x.what.trim()].join('\n\n') }]); break; }
-        const g = this.goalHere(); this.put(this.thing('note', title(upper(x.what.trim())), { text: x.what.trim(), ...(g ? { parent: g } : {}) })); break; }
+        const g = this.goalHere(), at = this.here, w = at?.to === 'notes' ? tagUnder(this.c, at.filter) : undefined; this.put(this.thing('note', title(upper(x.what.trim())), { text: x.what.trim(), ...(g ? { parent: g } : {}), ...(w ? { tagWords: [w] } : {}) })); break; }
       case 'who_is': { const t = this.c.s.find(x.who?.id); if (t?.role === 'person') this.change([{ ...t, text: x.what }]); break; }
       case 'address': this.change([addressed(this.c, x.what)]); break;
       case 'plan_day': case 'plan_week': this.plan(x); break;

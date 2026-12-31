@@ -56,6 +56,7 @@ export interface Thing extends Base {
   name: string;
   text?: string;
   parent?: Id;                   // goal, project, or one of the two sides
+  tagWords?: string[];           // note or task: the person's own tags. One that is called like a goal links to it (tags.ts). An older version shows none and keeps them
   state?: 'open' | 'done' | 'dropped' | 'waiting';
   closed?: Wall;                 // when it was done or dropped. With `made`, it says how big the pile was on any day
   // doing
@@ -206,7 +207,7 @@ const like = (must: Record<string, Check>, may: Record<string, Check> = {}): Che
   };
 };
 const when = like({ day }, { start: wall, minutes: num, zone: str }), effects = list(like({ thing: str, kind: str }, { n: num, unit: str })), base = { format: num, from: list(like({ id: str })), made: wall, with: str, about: str };
-const aThing = like({ id: str, role: str, name: str }, { ...base, text: str, parent: str, state: str, closed: wall, due: like({ day }, { at: clock }), minutes: num, wanted: num, guessed: list(str), leastMinutes: num, decimals: num, does: effects, members: list(str), serves: str, replaces: str, ends: list(str),
+const aThing = like({ id: str, role: str, name: str }, { ...base, text: str, parent: str, tagWords: list(str), state: str, closed: wall, due: like({ day }, { at: clock }), minutes: num, wanted: num, guessed: list(str), leastMinutes: num, decimals: num, does: effects, members: list(str), serves: str, replaces: str, ends: list(str),
   needs: like({}, { windows: list(like({ from: clock, to: clock }, { on: list(num) })), notBefore: wall, after: str, place: str }), rule: like({ freq: (v) => v === 'day' || v === 'week' || v === 'month', from: day }, { every: (v) => num(v) && (v as number) >= 1, on: list(num), monthDay: num, until: day, at: clock, minutes: num }),
   line: like({ unit: str, shape: str }, { start: num }), target: like({ value: num, by: day, since: day }, { start: num }), ask: like({ of: str, thing: str, per: str }), file: like({ type: str, size: num }), question: like({ kind: str, ways: list(like({ label: str })) }, { expires: wall, guess: str }) });
 const aHappening = like({ id: str, act: str, state: str, when, effects }, { ...base, thing: str, slot: day, text: str, instead: str, spells: list(like({ thing: str, at: str, minutes: num })), moves: list(like({ from: when, at: wall })), did: when, lasts: num, told: list(like({ to: str, text: str })), reply: like({}), focus: like({}, { block: str, away: num, still: wall, art: str }), pull: like({ focus: str, app: str }, { why: str, went: str }), pullWords: str, lab: like({ test: str, name: str }, { word: str, unit: str, range: str, lo: num, hi: num, decimals: num }) });

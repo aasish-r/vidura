@@ -34,7 +34,7 @@ function AllLanes({ groups, frame, add }: { groups: Track['groups']; frame?: Dra
   const drawn = groups.map((g) => ({ ...g, cards: g.cards.filter(isLane) })).filter((g) => g.cards.length), all = drawn.flatMap((g) => g.cards), rows = groups.flatMap((g) => g.cards).filter((k) => !isLane(k) && !k.weeks);
   return (
     <>
-      {(all[0]?.drawing ?? frame) && <Lanes of={(all[0]?.drawing ?? frame)!} groups={drawn.map((g) => ({ name: g.name, go: g.go, span: g.cards.length }))}>{drawn.flatMap((g) => g.cards.map((k) => <Lane key={k.id} name={k.name} value={k.value} drawing={k.drawing!} go={k.go} empty={k.empty} named={g.cards.length === 1 && g.name === k.name} />))}{add && frame && all.length < 3 && <><AddLane go={add} {...(all.length ? {} : { alone: frame.now })} /></>}</Lanes>}
+      {(all[0]?.drawing ?? frame) && <Lanes of={(all[0]?.drawing ?? frame)!} groups={drawn.map((g) => ({ name: g.name, go: g.go, span: g.cards.length }))}>{drawn.flatMap((g) => g.cards.map((k) => <Lane key={k.id} name={k.name} value={k.value} drawing={k.drawing!} go={k.go} empty={k.empty} named={g.cards.length === 1 && g.name === k.name} />))}{add && frame && !all.length && <AddLane go={add} now={frame.now} />}</Lanes>}
       {rows.length > 0 && <Rows>{rows.map((k) => <ListRow key={k.id} row={cardRow(k)} />)}</Rows>}
     </>
   );
@@ -68,9 +68,11 @@ function Body({ v }: { v: Track }) {
           {k.note && <p class="second">{k.note}</p>}
         </section>
       ))}
+      {/* What is not connected yet is asked first; where it came from is told below the lanes. */}
+      {v.past?.ask && <Past p={v.past} body />}
       {rest.length > 0 && <section class="card lines-card"><AllLanes groups={rest} /></section>}
       {v.labs && <section class="card lines-card labs-card" aria-label={COPY.labs}><AllLanes groups={[{ cards: v.labs.cards }]} />{v.labs.row && <Rows>{<ListRow row={v.labs.row} />}</Rows>}</section>}
-      <Past p={v.past} body />
+      {!v.past?.ask && <Past p={v.past} body />}
       <RowCard title={COPY.medicinesToday} rows={v.medicines ?? []} />
       {v.coming.length ? <RowCard title={COPY.bodyAhead} rows={v.coming} /> : <section class="card row-card"><h2 class="label">{COPY.bodyAhead}</h2><p class="second">{COPY.noBodyAhead}</p></section>}
       {v.rows.map((r) => (r.note ? <section key={r.id} class="card row-card"><h2 class="label">{r.name}</h2><Rows><ListRow row={{ ...r, name: r.note, note: undefined }} /></Rows></section> : <RowCard key={r.id} rows={[r]} />))}
@@ -105,7 +107,7 @@ export function TrackScreen({ at }: { at: Extract<Go, { to: 'track' }> }) {
         <div class={`track track-${page}`}>
           <Part v={{ ...v, groups: v.groups.filter((g) => !kept.includes(g)) }} />
           {kept.map((g) => <section key={g.name}><h2 class="label">{g.name}</h2><Rows>{g.cards.map((k) => <ListRow key={k.id} row={cardRow(k)} />)}</Rows></section>)}
-          {page !== 'goals' ? <To place={{ to: 'track', page, add: 'new' }} class="track-more"><PlusIcon />{COPY.begin.more}</To> : v.groups.flatMap((g) => g.cards).length > 2 && <To place={{ to: 'track', page, add: 'goal' }} class="track-more"><PlusIcon />{COPY.begin.goal}</To>}
+          {page !== 'goals' ? <To place={{ to: 'track', page, add: 'new' }} class="track-more"><PlusIcon />{COPY.begin.more}</To> : v.groups.length > 0 && <To place={{ to: 'track', page, add: 'goal' }} class="track-more"><PlusIcon />{COPY.begin.goal}</To>}
         </div>
       )}
     </Page>

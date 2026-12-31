@@ -17,6 +17,15 @@ test('with no records Money and Body keep their frame: every lane by its name, n
   assert.deepEqual(await names(e, 'body'), [['Weight', 'nothing yet'], ['Sleep', 'nothing yet'], ['Steps', 'nothing yet']]); assert.deepEqual(b.rows.map((r) => [r.name, r.note]), [['Health record', 'Nothing yet']]); assert.deepEqual(b.coming, []); assert.ok(m.line && b.line);
   for (const k of [...m.groups, ...b.groups].flatMap((g) => g.cards)) { const d = k.drawing!; assert.deepEqual([d.lived, d.marks, d.path, d.target], [[], [], undefined, undefined], k.name); assert.equal(d.months.length, 6, k.name); assert.ok(d.now > 0 && d.now < 1); assert.equal(k.empty, true); assert.doesNotMatch(d.said!, /\d/); }
 });
+test('an empty lane of money opens the page where it will stand, and asks nothing (the owner, 31 December)', async () => {
+  const e = empty(); assert.deepEqual((await page(e, 'money')).groups[0].cards.map((k) => k.go), [{ to: 'entries', line: 'spending' }, { to: 'haveOwe' }]);
+});
+test('two weights a day apart are a short line and no stroke from edge to edge, and their goal has thirty days until there is more (the owner, 31 December)', async () => {
+  const e = empty(); put(e, { id: 'g', role: 'goal', name: 'Lighter', by: 'me', via: 'said' }, line('w', 'Weight', 'g', 'level', { parent: 'g' }), read('w', '2026-12-16', 94_000, 'g'), read('w', '2026-12-17', 93_800, 'g'));
+  const d = (await e.once('track', { page: 'goals' })).groups[0].cards[0].drawing!, [a, b] = d.lived.flat(); assert.ok(Math.abs(a.y - b.y) < 0.06, `${a.y} ${b.y}`); assert.ok(b.x - a.x > 0.02, 'a day can be seen'); assert.match(d.months[0].text, /^\d+ Nov$/);
+  put(e, read('w', '2026-12-15', 80_000, 'g')); const far = (await e.once('track', { page: 'goals' })).groups[0].cards[0].drawing!.lived.flat().map((p) => p.y); assert.deepEqual([Math.min(...far), Math.max(...far)], [0, 1], 'what really moved has the whole lane');
+  put(e, line('w', 'Weight', 'g', 'level', { parent: 'g', target: { value: 88_000, by: '2027-03-01', since: '2026-12-16' } })); const aimed = (await e.once('track', { page: 'goals' })).groups[0].cards[0].drawing!; assert.ok(aimed.target, 'with a day to reach, the six months are drawn that hold it');
+});
 test('what is already to be paid stands on Spending before anything was spent, and its figure stays empty (#184)', async () => {
   const e = empty(); put(e, { id: 'account', role: 'line', name: 'Account', by: 'me', via: 'said', line: { unit: 'INR', shape: 'level', kind: 'account' } } as Rec, { id: 'spending', role: 'line', name: 'Spending', by: 'me', via: 'said', line: { unit: 'INR', shape: 'sum', kind: 'spend' } } as Rec, { id: 'rent', role: 'line', name: 'Rent', by: 'me', via: 'said', parent: 'spending', line: { unit: 'INR', shape: 'sum', kind: 'spend' } } as Rec,
     { id: 'due', act: 'do', by: 'me', via: 'said', state: 'planned', text: 'Rent', when: { day: '2027-01-01' }, effects: [{ thing: 'account', kind: 'moves', n: -22_000_00, unit: 'INR' }, { thing: 'rent', kind: 'moves', n: 22_000_00, unit: 'INR' }] } as Rec);

@@ -55,7 +55,7 @@ export const L = {
   /** What could be said for a day ahead. No name in it: whom somebody would like to meet is not for us to guess. */
   forDay: (day: string) => `Lunch on ${day} at one`,
   nothingWritten: 'Nothing was written down on this day.',
-  sleepNotSeen: 'Last night · not seen', nightNotSeen: 'The night before · not seen',
+  sleepNotSeen: 'Sleep last night · no data', nightNotSeen: 'Sleep the night before · no data',
   finger: 'This file is locked. Shall I open it with what is sealed here?', openIt: 'Open it', leaveIt: 'Leave it locked',
   noLock: 'There is no lock on this device yet, so I did not keep that number.',
   sharedSize: 'This was longer than I can keep. Here is its beginning. All of it is still where you shared it from.', fileSize: 'A file can be 25 MB at most, and not empty.',

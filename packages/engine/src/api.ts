@@ -129,6 +129,8 @@ export type Command =
   | { do: 'place'; ids: Id[] | 'all'; from: Day; to: Day }       // plan these
   | { do: 'move'; id: Id; day: Day | null; at?: Clock }          // null: no day
   | { do: 'clear'; day: Day }                                    // take everything off a day. Medicines stay, and so do sleep and payments
+  | { do: 'tag'; id: Id; name: string; on: boolean }             // a tag of a note or a task. One that is called like a goal links to it
+  | { do: 'dismiss'; key: string }                                // off the bell, by the key that stands beside it in the view. The thing itself stays as it is
   | { do: 'edit'; id: Id; set: Record<string, unknown> }         // only fields the view marked as editable
   /** Something in a group (views/groups.ts). `edit` takes `set`. What was forgotten there is gone for everybody, and has no Undo. */
   | { do: 'shared'; group: string; id: string; how: 'done' | 'open' | 'take' | 'give' | 'forget' | 'edit'; set?: { name?: string; text?: string } }

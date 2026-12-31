@@ -8,7 +8,7 @@ import { announce } from '../../parts/announce.tsx';
 import { Bars } from '../../parts/drawing.tsx';
 import { BackBar, Page, SubWords, TopBar } from '../../parts/frame.tsx';
 import { CalendarOffer } from '../../parts/calendar-line.tsx';
-import { Chevron, PlusIcon } from '../../parts/icons.tsx';
+import { Chevron } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
 import { SevenDays } from '../../parts/seven-days.tsx';
 import { Button, Pair, Title, Undo, useRefused, Voice } from '../../parts/words.tsx';
@@ -112,7 +112,7 @@ export function TimeScreen({ v, children }: { v: Out<'track'>; children: Compone
     <Page ready={!!t}>
       <TopBar />
       <SubWords now="time" to={(k) => ({ to: 'track', page: k })} items={(v.pages ?? []).map((k) => ({ key: k, name: PAGES[k] }))} />
-      {t && <><div class="line"><Voice heading>{t.line}</Voice></div><div class="track track-time"><div class="cards"><TimeParts t={t} /></div>{children}<To place={{ to: 'track', page: 'time', add: 'new' }} class="track-more"><PlusIcon />{COPY.begin.more}</To></div></>}
+      {t && <><div class="line"><Voice heading>{t.line}</Voice></div><div class="track track-time"><div class="cards"><TimeParts t={t} /></div>{children}</div></>}
     </Page>
   );
 }

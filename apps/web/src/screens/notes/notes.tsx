@@ -5,11 +5,12 @@ import { COPY } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
 import { BackBar, Page, SubWords, TopBar } from '../../parts/frame.tsx';
 import { FileChip } from '../../parts/file.tsx';
-import { Chevron, PlusIcon } from '../../parts/icons.tsx';
+import { Chevron } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
 import { Rewrite, useRewrite } from '../../parts/rewrite.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
-import { Button, Forget, Pair, StillSaid, useRefused } from '../../parts/words.tsx';
+import { Tags } from '../../parts/tags.tsx';
+import { Button, Forget, Pair, StillSaid } from '../../parts/words.tsx';
 import { leave } from '../../rewrites.ts';
 import { back } from '../../router.ts';
 
@@ -36,20 +37,6 @@ export function NotesScreen({ at }: { at: Extract<Go, { to: 'notes' }> }) {
 }
 
 type Note = Out<'note'>;
-/** The goal or project it hangs on. A tap on another moves it there, and on the one that is on takes it off. */
-function Tags({ id, tags }: { id: string; tags: NonNullable<Note['tags']> }) {
-  const all = useSignal(false), refused = useRefused(), shown = all.value ? tags : tags.filter((t) => t.on);
-  const hang = async (t: (typeof tags)[number]) => { all.value = false; refused.told(await run({ do: 'edit', id, set: { parent: t.on ? null : t.id } })); };
-  return (
-    <fieldset class="tags" aria-label={COPY.tags}>
-      <span class="label" aria-hidden="true">{COPY.tags}</span>
-      {shown.map((t) => <button key={t.id} type="button" class="chip" aria-pressed={t.on} onClick={() => void hang(t)}>{t.name}</button>)}
-      {(all.value ? false : tags.length > shown.length) && <button type="button" class="chip add" aria-label={COPY.addTag} onClick={() => { all.value = true; }}><PlusIcon /></button>}
-      {refused.line}
-    </fieldset>
-  );
-}
-
 /** Two devices wrote different words. The newer stand above; these are the others, behind one line. */
 const Other = ({ id, other }: { id: string; other: NonNullable<Note['other']> }) => (
   <details class="gutter other">
@@ -86,7 +73,7 @@ export function NoteScreen({ at }: { at: Extract<Go, { to: 'note' }> }) {
           {v.goal && <To place={v.goal.go} class="card link-card"><span><span class="label">{v.goal.kind}</span><b>{v.goal.name}</b></span><Chevron /></To>}
         </div>
       )}
-      {v?.tags && <Tags id={at.id} tags={v.tags} />}
+      {v?.tags && <Tags key={at.id} id={at.id} tags={v.tags} />}
       {v?.other && <Other id={at.id} other={v.other} />}
       {v?.links && <section class="gutter group"><h2 class="label">{v.links.title}</h2><Rows>{v.links.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
       {v?.ask && !change.open && <div class="under note-under"><Button look="text" ref={change.button} onClick={change.begin}>{COPY.changeIt}</Button><Forget key={at.id} ask={v.ask} look="text" onYes={forget} /></div>}

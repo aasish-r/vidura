@@ -22,3 +22,4 @@ export * from './screens.ts';
 export * from './limits.ts';
 export * from './look-ahead.ts';
 export * from './same-kind.ts';
+export * from './tags.ts';

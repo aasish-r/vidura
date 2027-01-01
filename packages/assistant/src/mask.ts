@@ -163,7 +163,7 @@ export class Mask {
     // Only now, and on what can still be read: whatever was hidden by then stays hidden, and no word is judged otherwise because another one was parted.
     const first = out; out = this.apart(out, hold); theirs(true); if (out !== first) rest();
     // A stand-in and a digit would run together ("P15000"), so a dot goes between them and is taken out again by `show`.
-    const sent = out.replace(/\uE000(\d+)\uE001/gu, (m, i) => (held[+i] ? m : '')).replace(/\uE000(\d+)\uE001(?=(\p{Nd})?(?:\uE000(\d+)\uE001)?)/gu, (_, i, digit, then) => { const t = held[+i]; if (!(digit || /^\p{Nd}/u.test(held[+(then ?? -1)] ?? ''))) return t; this.worded.set(`${t}·`, this.made.get(t)?.text ?? t); return `${t}·`; });
+    const sent = out.replace(/\uE000(\d+)\uE001/gu, (m, i) => (held[+i] ? m : '')).replace(/\uE000(\d+)\uE001(?=(\p{M}*\p{Nd})?(?:\uE000(\d+)\uE001)?)/gu, (_, i, digit, then) => { const t = held[+i]; if (!(digit || /^\p{Nd}/u.test(held[+(then ?? -1)] ?? ''))) return t; this.worded.set(`${t}·`, this.made.get(t)?.text ?? t); return `${t}·`; });
     for (const m of sent.matchAll(TOKEN)) { const before = sent[m.index - 1] ?? ''; if (/[A-Za-z_]/.test(before)) this.joined.add(before + m[0]); }
     return sent;
   }
@@ -172,6 +172,8 @@ export class Mask {
   private apart(text: string, hold: (t: string) => string): string {
     const all = [...this.known.people.flatMap((p) => [p.name, ...(p.also ?? [])].flatMap((n) => { const first = n.split(/\s+/)[0]; return begins(this.known, first).length ? [n, first] : [n]; })), ...this.known.places].filter((n) => n.length > 2).sort((a, b) => b.length - a.length).map(literal); if (!all.length) return text;
     const one = all.join('|'), run = new RegExp(`(?<![\\p{L}\\p{M}])(?:${one})(['’]s)?(?=[\\p{L}\\p{Nd}])`, 'giu'), next = new RegExp(`^(?:${one})`, 'iu');
+    // "Raghu'Asha": the gate would stop it for the second, and the first may be a name as well.
+    text = text.replace(new RegExp(`(?<![\\p{L}\\p{M}'’])([\\p{L}\\p{M}'’]*[\\p{L}\\p{M}])(['’]+)(?=(?:${one})(?![\\p{L}\\p{M}]))`, 'giu'), (_, front: string, sign: string) => { const p = this.find(front); return `${hold(this.token(p ? 'P' : 'N', front, p))}${sign}${hold('')}`; });
     for (let was = ''; was !== text;) { was = text; text = was.replace(run, (m, owns: string | undefined, at: number) => {
       const rest = was.slice(at + m.length), word = /^[\p{L}\p{M}]+/u.exec(was.slice(at))![0];
       return owns || (!this.find(word) && !GIVEN.has(bare(word)) && !everyday(bare(word)) && (next.test(rest) || (/\p{Lu}$/u.test(m) ? /^[^\p{Ll}\p{Lu}]/u : /^\P{Ll}/u).test(rest))) ? m + hold('') : m;

@@ -3,7 +3,7 @@ import { toldOfSites } from '../apps-read.ts';
 import { brought } from '../brought.ts';
 import { own } from '../own-lock.ts';
 import { sealedAt, sealedValues } from '../sealed.ts';
-import { addDays, dayNo, dow, type Happening, type Id, isThing, isWork, spotOf, type Thing, upwards, goesBy, livedOn } from '@vidura/core';
+import { addDays, dayNo, dow, type Happening, type Id, isThing, isWork, spotOf, type Thing, upwards, goesBy, livedOn, keptForThem, isMemory } from '@vidura/core';
 import type { Row } from '../api.ts';
 import { upper, weekday } from '../format.ts';
 import { P } from '../further-lines.ts';
@@ -28,7 +28,7 @@ const SHELVES: Shelf[] = ['people', 'goals', 'money', 'body', 'work', 'you', 'ot
 const UNNAMED = 'unnamed';
 /** Every known line is about something, so it finds its own shelf. */
 function shelf(c: Ctx, t: Thing): Shelf {
-  if (t.page === 'body') return 'body'; if (t.page === 'money') return 'money'; const a = c.s.find(t.about); if (!a && t.role === 'known' && t.about !== c.w.me) return 'people'; if (!a || a.id === c.w.me) return 'you';
+  if (t.page === 'body') return 'body'; if (t.page === 'money') return 'money'; const a = c.s.find(t.about); if (!a && keptForThem(t) && t.about !== c.w.me) return 'people'; if (!a || a.id === c.w.me) return 'you';
   if (a.role === 'person' || a.role === 'group') return 'people'; if (a.role === 'service' || a.page === 'money' || a.line?.kind === 'account' || a.line?.kind === 'spend') return 'money'; if (a.page === 'body') return 'body';
   for (const p of upwards(c.s, a)) { if (isWork(p)) return 'work'; if (p.role === 'goal') return 'goals'; } return a.role === 'project' ? 'goals' : 'other';
 }
@@ -89,7 +89,7 @@ export const youViews: Omit<Impl<YouViews>, 'reads'> = {
   card(c) { const all = cardLines(c); return { rows: all.map((t) => factRow(c, t)), free: Math.max(0, ON_CARD - all.length), line: P.cardLine(cardSent(c).length, !!all[0] && goesBy(all[0].id, 'address')), foot: P.cardFoot(ON_CARD, all.length) }; },
 
   fact(c, { id }) {
-    const t = c.s.find(id); if (t?.role !== 'known' || t.sealed) return { text: '', about: '', from: { text: '' }, since: '', replaces: [], usedIn: [], always: false, source: '', words: '', ask: '', foot: '' };
+    const t = c.s.find(id); if (!keptForThem(t)) return { text: '', about: '', from: { text: '' }, since: '', replaces: [], usedIn: [], always: false, source: '', words: '', ask: '', foot: '' };
     const src = t.from?.map((x) => c.s.get(x.id)).find((r) => !!r), go = goTo(c, src), was = c.s.find(t.replaces);
     return {
       source: t.via === 'worked' ? L.workedOut : L.youToldMe, words: goesBy(t.id, 'address') ? t.text ?? '' : t.name, ask: was ? P.forgetWithOld : P.forgetFact, foot: P.factFoot(c.place.kind, !!c.joined, !!src && isThing(src) && src.role === 'note'),
@@ -102,9 +102,9 @@ export const youViews: Omit<Impl<YouViews>, 'reads'> = {
   used(c, { answer }) {
     const h = c.s.get(answer), r = h && !isThing(h) ? replyOf(h) : undefined; if (!h || isThing(h) || !r) return { title: '', left: P.nothingSent, card: [], groups: [], when: '' };
     const { card, rows } = usedIn(c, h), no = new Set(c.s.between(h.when.day, c.today).filter((x) => x.act === 'answer' && x.instead === h.id).map((x) => x.thing)), sent = sentOf(h).length > 0;
-    const of = (id: Id) => { const x = c.s.get(id); return !x || (!isThing(x) && x.act !== 'said') ? 'day' : !isThing(x) || x.role === 'note' ? 'words' : x.role === 'known' ? 'known' : 'day'; };
+    const of = (id: Id) => { const x = c.s.get(id); return !x || (!isThing(x) && x.act !== 'said') ? 'day' : keptForThem(x) ? 'known' : !isThing(x) || x.role === 'note' ? 'words' : 'day'; };
     const drawn = rows.map((x) => {
-      const t = c.s.find(x.id), known = t?.role === 'known'; if (no.has(x.id)) return { ...x, note: P.notForThis }; if (!c.s.get(x.id) || (known && !live(t))) return x;
+      const t = c.s.find(x.id), known = isMemory(t); if (no.has(x.id)) return { ...x, note: P.notForThis }; if (!c.s.get(x.id) || (known && !live(t))) return x;
       return { ...x, ways: [...(known ? [{ how: 'untrue' as const, label: P.wrongFact }] : []), { how: 'not-for-this' as const, label: P.rightNotThis }] };
     });
     return {
@@ -151,5 +151,5 @@ function countsOf(c: Ctx, k: NonNullable<Ctx['counts']>): NonNullable<YouViews['
 function outOf(c: Ctx, h: Happening): string[] {
   const r = replyOf(h)!, ids = [...r.uses ?? [], ...(r.facts ?? []).map((f) => f.about)], used = ids.map((id) => c.s.get(id ?? '')).filter((x) => !!x), things = [...c.s.things()], bodily = (t: Thing | undefined) => t?.page === 'body' || t?.line?.kind === 'body';
   const has = (of: (t: Thing) => boolean) => things.some((t) => !t.sealed && !t.with && of(t)), went = (of: (t: Thing) => boolean) => used.some((x) => isThing(x) ? of(x) : [x.thing, ...x.effects.map((e) => e.thing)].some((id) => { const t = c.s.find(id); return !!t && of(t); }));
-  return [has(bodily) && !went(bodily) && !/\b(sleep|asleep|slept|weight)\b/i.test((r.facts ?? []).map((f) => f.text).join(' ') + (r.sums ?? []).map((x) => x.covers).join(' ')) ? L.health.toLowerCase() : '', has((t) => t.role === 'note') && !went((t) => t.role === 'note') ? P.yourNotes : ''].filter(Boolean);
+  return [has(bodily) && !went(bodily) && !/\b(sleep|asleep|slept|weight)\b/i.test((r.facts ?? []).map((f) => f.text).join(' ') + (r.sums ?? []).map((x) => x.covers).join(' ')) ? L.health.toLowerCase() : '', has((t) => t.role === 'note' && !isMemory(t)) && !went((t) => t.role === 'note' && !isMemory(t)) ? P.yourNotes : ''].filter(Boolean);
 }

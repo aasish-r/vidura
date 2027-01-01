@@ -1,7 +1,7 @@
 // The first minute and the first days: how to be addressed, what people say, where the first sentence went, and one offer a day at most.
 // docs/design/first-week.md has the words and the order.
 import { orWhen } from '../near.ts';
-import { addDays, type Day, dow, type Happening, type Id, isDose, isMoney, isThing, noDay, type Rec, type Thing, goesBy } from '@vidura/core';
+import { addDays, type Day, dow, type Happening, type Id, isDose, isMoney, isThing, noDay, type Rec, type Thing, goesBy, keptForThem } from '@vidura/core';
 import { DAYS } from '../agenda.ts';
 import { say, type Voice } from '@vidura/assistant/lines';
 import { UNSORTED } from '@vidura/money/unsorted';
@@ -35,8 +35,7 @@ export function placeRow(c: Ctx, r: Rec): Row {
   if (r.role === 'task') { const h = c.s.touching(r.id).find((x) => x.thing === r.id && x.state === 'planned'); if (h) { const [when, where] = on(h.when.day, h.when.start); return base(r.name, `${when}${orWhen(c, h)}`, where); } return base(r.name, r.due ? `${L.by} ${c.f.day(r.due.day, { from: c.today })}` : undefined, L.where.none); }
   if (r.role === 'goal') { const t = c.s.things('line').find((l) => l.parent === r.id)?.target, day = t?.by ?? r.due?.day; return base(r.name, [t && c.f.amount(t.value, c.s.things('line').find((l) => l.parent === r.id)!.line!.unit), day && `${L.by} ${c.f.day(day, { from: c.today })}`].filter(Boolean).join(' ') || undefined, L.where.track); }
   if (r.role === 'line') return base(r.name, r.line?.unit === 'count' && r.line.shape === 'sum' ? L.countedWhenSaid : undefined, L.where.track);
-  if (r.role === 'note') return base(r.name, undefined, L.where.notes);
-  return base(r.name, undefined, r.role === 'known' ? L.where.known : '');
+  return base(r.name, undefined, keptForThem(r) ? L.where.known : r.role === 'note' ? L.where.notes : '');
 }
 
 const small = (s: string) => /^\p{Lu}(?!\p{Lu})/u.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s;
@@ -68,7 +67,7 @@ export function understood(c: Ctx, made: Rec[], hour: boolean, said = '', sure =
     if (r.role === 'task') { const h = c.s.touching(r.id).find((x) => x.thing === r.id && x.state === 'planned'); const ring = h && reminds(r); return h ? ring ? W.remind(ring, when(h.when)) : W.hold(when(h.when), /^The /.test(r.name) ? small(r.name) : inSentence(r.name)) : r.due ? W.until(long(r), near(r.due.day)) : W.noDay(long(r)); }
     if (r.role === 'goal') return [...c.s.things('line')].some((x) => x.parent === r.id && x.wanted !== undefined) ? undefined /* the usual answer names the sum and asks for the day */ : W.goal(inSentence(r.name, 'the'));
     if (r.role === 'line') return r.line?.unit === 'count' && r.line.shape === 'sum' ? W.tally(small(r.name)) : r.page === 'body' || r.page === 'time' ? W.line(small(r.name)) : undefined;
-    return r.role === 'note' ? W.note : undefined;
+    return r.role === 'note' && !keptForThem(r) ? W.note : undefined;
   };
   // A plan is told with its task, a line with what it serves, and nobody is told that a person was written down.
   const told = made.filter((r) => isThing(r) ? !(r.role === 'person' || r.role === 'service' || (r.role === 'line' && ((!!r.parent && own.has(r.parent)) || made.some((x) => (isThing(x) ? x.serves === r.id : x.effects.some((e) => e.thing === r.id)))))) : !(r.thing && own.has(r.thing))), all = [...told.filter((r) => isDose(c.s, r)), ...told.filter((r) => !isDose(c.s, r))].map(clause);   // a medicine first, also when its hour had to be asked for

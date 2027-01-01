@@ -1,6 +1,6 @@
 // The records on disk. Everything a change touched is written in one transaction, so a stop at any moment leaves the state before it or after it.
 // The store in memory answers every question; the tables exist to start again from, and to search.
-import { addDays, type Change, type Day, fold, FORMAT, type Gap, type Id, isThing, type Joining, type Later, type Op, type Rec, type Reg, sound, type Stamp, stampOf, Store, type Written } from '@vidura/core';
+import { addDays, type Change, type Day, fold, FORMAT, type Gap, type Id, isThing, type Joining, type Later, type Op, type Rec, type Reg, sound, type Stamp, stampOf, Store, type Written, isMemory } from '@vidura/core';
 import type { Sql } from './sql.ts';
 
 export interface Statement { sql: string; args?: unknown[] }
@@ -31,7 +31,7 @@ export const VERSION = STEPS.length;
  * `fold`, `searchable` and `dayOf`, and a step above cannot make them again, because a step is SQL. So whoever changes what one of the three gives adds one
  * here, and every device makes them again after its update (`remaking`). A test holds what they give and is red until that is done (docs/decisions/089).
  */
-export const RULES = 2;
+export const RULES = 3;
 /** The newest `format` this version reads counts as well: a record that was set aside is in no index, and has to come in when it can be read. */
 const NOW_BY = `${RULES}.${FORMAT}`;
 
@@ -48,7 +48,7 @@ export function prepare(sql: Sql): void {
 }
 
 /** Where `glimpse` looks for a record: its day, '' for a thing that is still open, nothing for what it only needs when something names it. */
-export const dayOf = (r: Rec): string | null => !sound(r) ? null : !isThing(r) ? r.when.day : r.role === 'note' || r.state === 'done' || r.state === 'dropped' ? null : '';
+export const dayOf = (r: Rec): string | null => !sound(r) ? null : !isThing(r) ? r.when.day : (r.role === 'note' && !isMemory(r)) || r.state === 'done' || r.state === 'dropped' ? null : '';
 /** What a search may find in a record. A sealed one shows its name only; the value is not in the record at all. */
 export const searchable = (r: Rec): string => r.gone ? '' : isThing(r) ? [r.name, r.sealed ? undefined : r.text].filter(Boolean).join('\n') : r.text ?? '';
 

@@ -2,7 +2,7 @@
 // And "ok" is never said when nothing was kept.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { type Rec, Store } from '@vidura/core';
+import { type Rec, Store, memories } from '@vidura/core';
 import * as fc from 'fast-check';
 import { createEngine, type Host } from '../src/host.ts';
 import { glimpse, load, save } from '../src/saved.ts';
@@ -71,7 +71,7 @@ test('two devices: one forgets and says again, the other changes the old one whi
     let t = NOW; const a = new Store('aaaa', () => ++t), b = new Store('bbbb', () => t + ahead), made = a.commit('me', [address('sir')]); b.receive(structuredClone(made));
     const gone = a.forget('address', 'me'), anew = a.commit('me', [address('madam')]), away = b.commit('me', [address('sir Arjun', { always: true })]), undo = b.undo(away.at, 'me').change, again = b.commit('me', [address('old sir')]);
     const to = (s: Store, cs: typeof made[]) => { for (const c of cs) s.receive(structuredClone(c)); }; if (first === 'a') { to(b, [gone, anew]); to(a, [away, undo, again]); } else { to(a, [away, undo, again]); to(b, [anew, gone]); }
-    for (const s of [a, b]) { assert.equal(s.find('address')?.text, 'madam'); assert.equal(s.things('known').length, 1); assert.doesNotMatch(JSON.stringify([s.snapshot(), [...s.log.values()]]), /"(old sir|sir|sir Arjun)"/); }
+    for (const s of [a, b]) { assert.equal(s.find('address')?.text, 'madam'); assert.equal(memories(s).length, 1); assert.doesNotMatch(JSON.stringify([s.snapshot(), [...s.log.values()]]), /"(old sir|sir|sir Arjun)"/); }
     assert.deepEqual([...a.recs], [...b.recs]);
     // And what the other one says from now on goes to the new one.
     const c = b.commit('me', [{ ...b.find('address')!, text: 'Meera' }]); a.receive(structuredClone(c)); assert.equal(a.find('address')?.text, 'Meera');

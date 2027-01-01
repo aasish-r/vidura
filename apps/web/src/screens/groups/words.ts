@@ -6,5 +6,5 @@ export const G = {
   isDone: (x: string) => `Done: ${x}`, openAgain: (x: string) => `Open again: ${x}`, took: (x: string) => `You have it: ${x}`, gave: (x: string) => `Nobody has it now: ${x}`, changed: (x: string) => `Changed: ${x}`, forgot: (x: string) => `Deleted: ${x}`,
   forgetAsk: 'Delete it for everybody in the group? Nothing brings it back. What somebody has read, they have read.',
   callIt: 'Call it something else, for yourself', onlyYou: 'Only you see that name. Leave it empty to take it away.', called: (x: string) => `You call it “${x}”`,
-  code: 'A code for the other phone’s camera', copied: 'Copied. Send it to one person.', making: 'One moment. The link is being made.', another: 'Invite somebody else', waitsOther: 'Waiting for the other phone.', looks: 'Looking for the other phone.',
+  code: 'A code for the other phone’s camera', copied: 'Copied. Send it to one person.', making: 'One moment. The link is being made.', another: 'Invite somebody else', waitsOther: 'Waiting for the other phone.', looks: 'Looking for the other phone. The page with the link has to be open there.',
 };

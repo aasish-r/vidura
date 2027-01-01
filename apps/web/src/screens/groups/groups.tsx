@@ -216,7 +216,7 @@ export function GroupInviteScreen({ at }: { at: Extract<Go, { to: 'groupInvite' 
         : line.value ? <><div class="line"><Voice heading>{line.value}</Voice></div><div class="gutter-card stack"><Button look="main" onClick={() => go({ to: 'group', id: at.id }, { replace: true })}>{COPY.keys.done}</Button><Button onClick={() => void start()}>{G.another}</Button></div></>
         : <>
           <Title note={v.lead}>{v.title}</Title>
-          {v.then && <p class="gutter second" dir="auto">{v.then}</p>}
+          {v.then && <div class="gutter-card"><p class="second" dir="auto">{v.then}</p></div>}
           {link.value ? <Card label={v.send}>{new TextEncoder().encode(link.value).length <= MOST && <Code link={link.value} />}<div class="stack"><Button onClick={() => void send()}>{v.send}</Button></div>{sent.value && <p class="second">{sent.value}</p>}</Card> : !lock.gate && <p class="gutter second" role="status">{G.making}</p>}
           {lock.gate}
           <FootNote>{v.foot}</FootNote>

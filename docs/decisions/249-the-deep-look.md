@@ -4,7 +4,7 @@
 
 Nine readers brought 100 findings. Each one that led to a change was first tried by somebody who had not found it: a test that was red for the reason given, or the code read again. What did not hold was dropped. What the owner decides stands as a question on the ticket and was not touched.
 
-Held by: `packages/engine/test/phone.test.ts` "more than three weeks away rings as well"; `packages/engine/test/bank-and-bill.test.ts` "is one payment: ticked", "after any order of mail"; `packages/assistant/test/road.test.ts` "a long list of people", "looks like a sign of ours"; `packages/assistant/test/jobs.test.ts` "differ only by an accent"; `packages/assistant/test/kinds.test.ts` "are no death"; `tools/safe/test/sets.test.ts` "with one stale answer"; `packages/engine/test/shelf.test.ts` "has one Undo"; `apps/web/e2e/world/groups.spec.ts` "same six digits"; `apps/web/e2e/world/world.spec.ts` "sealed: typed into the lock"; `apps/web/e2e/one-way.spec.ts` "at another address of ours"; `apps/front/test/front.test.ts` "as long as the relay takes".
+Held by: `packages/engine/test/phone.test.ts` "more than three weeks away rings as well"; `packages/engine/test/bank-and-bill.test.ts` "is one payment: ticked", "after any order of mail"; `packages/assistant/test/road.test.ts` "a long list of people", "looks like a sign of ours"; `packages/assistant/test/jobs.test.ts` "differ only by an accent"; `packages/assistant/test/kinds.test.ts` "are no death"; `tools/safe/test/sets.test.ts` "with one stale answer"; `packages/engine/test/shelf.test.ts` "has one Undo"; `apps/web/e2e/world/groups.spec.ts` "same six digits"; `apps/web/e2e/world/world.spec.ts` "sealed: typed into the lock"; `apps/web/e2e/one-way.spec.ts` "at another address of ours"; `packages/engine/test/one-road.test.ts` "is not opened again by an"; `apps/front/test/front.test.ts` "as long as the relay takes".
 
 Everything here is taken back by reverting the commit that its row names.
 
@@ -23,6 +23,17 @@ Everything here is taken back by reverting the commit that its row names.
 | "Forget it" under a sealed number asks first | It was the only "Forget it" that did not, and nothing brings such a number back |
 | At an older address of ours nobody new can begin; one line leads to vidura.day | What somebody wrote there reached no other device (240). Whoever has records there goes on |
 | Two private findings, both small | The details are with the lead, as [security.md](../security.md) says |
+
+## Several things in one sentence
+
+Built three times. The first two did more at once and had one wide Undo; somebody who had not written them found 17 and 9 faults in them, so they were not joined. What joined is the smallest: whatever was done before is done as before.
+
+| What | Why |
+| --- | --- |
+| What a sentence asks for and is not done is named: "I have not done this yet: ... Say it by itself." | The AI gave every part, and the first kind of them won. The others went without a word |
+| Of two things to forget both are dealt with, and each question about the records has an answer | The second was dropped, and the answer said "Forgotten" |
+| "This week I work until 7" says that these are the usual hours from now on, and that the end cannot be kept yet | It said nothing. Hours for some days alone need a shape of record that an older app counts twice: the owner's question, kept on `build/deep-sentence2` |
+| "Undo" asks first when a dose was marked in the same sentence, and names it | One Undo takes back a whole sentence. Since a tap can come much later, it opened a dose that was long taken |
 
 ## Reminders
 

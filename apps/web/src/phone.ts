@@ -130,7 +130,7 @@ export const cannotMail = async (): Promise<boolean> => (await Promise.race([pho
 const told = (p: Phone): Phone => (!byPhone ? p : { ...p, sources: { ...p.sources, read: async (names, days, asked) => {
   if (!names.includes('mail') || (await p.sources.leave()).mail !== 'yes') return p.sources.read(names, days, asked);
   // What came of the one before, or of a stop, is over with the next reading.
-  came.value = undefined; reading.value = true; try { return await p.sources.read(names, days, asked); } finally { reading.value = false; }
+  came.value = undefined; reading.value = true; try { const since = (await desks?.run({ do: 'mail', look: true }))?.since; return await p.sources.read(names, days, asked, !!since && !since.have.length && since.after === undefined); } finally { reading.value = false; }
 } } });
 /** "Connect" on a source that is switched on and that this phone does not allow: its own question, or its settings once it will not ask again. */
 export async function askPhone(source: Row): Promise<void> {

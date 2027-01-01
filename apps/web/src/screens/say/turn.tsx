@@ -254,6 +254,7 @@ export function Answer({ t }: { t: Turn }) {
       {t.ringsOff && <LetRing />}
       {/* Told on the page of a look: its own way back stands under it, and the picture comes after. */}
       {beside && t.change && (t.state === 'done' || t.state === 'asking') && <div class="gutter undo-row"><Undo key={t.change} change={t.change} /></div>}
+      {t.leads && <div class="gutter-card"><Pair><Button small look="main" onClick={() => go(t.leads!.go)}>{t.leads.label}</Button></Pair></div>}
       {t.shows && <Shown shows={t.shows} of={t.id} silent={!t.line} />}
       {t.from && <FromGroups from={t.from} />}
       {t.first && !beside && <NowInVidura t={t} title={t.first.title} />}

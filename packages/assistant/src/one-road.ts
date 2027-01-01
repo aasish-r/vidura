@@ -228,8 +228,13 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
   // A value of a lab stands on the line of its reports, in their unit, and the table of what a lab measures is asked on this device.
   if (h.lab && got.acts.length && got.acts.every((x) => x.do === 'log' && x.what && x.n !== undefined && !x.whose && !x.who)) { const l = await h.lab(got.acts.map((x) => ({ what: x.what!, n: x.n!, ...(x.unit ? { unit: x.unit } : {}), day: x.day ?? h.me.today }))); if (l) return { ...b, state: 'done', ...l }; }
   // What is for others is looked up on the device, for somebody who is in a group. The model has not heard of any.
-  const name = (x: string): string => on.is.get(x)?.name ?? x, others = h.shelves ? await (await import('./shelf-said.ts')).toGroups(got, said, input.said ?? '', name, () => made(got, on, said, h, v).deeds, h, v, b) : undefined; if (others && 'answer' in others) return others.answer;
-  if (others) got.acts = others.acts; /* a medicine that is deleted by its name alone is that one */ got.acts = got.acts.map((x) => { const sign = x.do === 'forget' && !x.id && x.what && [...on.is].find(([k, y]) => k[0] === 'M' && fold(y.name) === fold(x.what!))?.[0]; return sign ? { ...x, id: sign } : x; }); const m = made(got, on, said, h, v); if (others) m.lines.push(others.aside);
+  // An act about something that is nowhere, or a deposit without a sum, still says what goes to the group, and nothing of their own hangs on it.
+  const name = (x: string): string => on.is.get(x)?.name ?? x, [lone] = !got.acts.length && bad.length === 1 && /^(?:id|sum)$/.test(bad[0].field) && bad[0].act.shared ? bad : [], stray = lone && (({ id: _, ...y }: Done): Done => y)(lone.act), mine = stray ? [stray] : got.acts;
+  const S = mine.some((x) => x.shared) ? await import('./shelf-said.ts') : undefined, tasks = (acts: Done[]): Done[] => S?.asTasks(acts, h.me.last?.name) ?? acts;
+  const others = h.shelves ? await (S ?? await import('./shelf-said.ts')).toGroups({ ...got, acts: mine }, said, input.said ?? '', name, () => made({ ...got, acts: tasks(mine) }, on, said, h, v).deeds, h, v, b) : undefined; if (others && 'answer' in others) return others.answer;
+  if (stray && !others) { const [t] = tasks(mine); if (t.do === 'task') { got.acts = [t]; unread.length = 0; } } else if (!others) got.acts = tasks(got.acts);
+  const none = h.noGroup ? S?.noGroup(got.acts, (x) => S.standsIn(x, said, input.said ?? ''), quiet) : undefined;
+  if (others) got.acts = others.acts; /* a medicine that is deleted by its name alone is that one */ got.acts = got.acts.map((x) => { const sign = x.do === 'forget' && !x.id && x.what && [...on.is].find(([k, y]) => k[0] === 'M' && fold(y.name) === fold(x.what!))?.[0]; return sign ? { ...x, id: sign } : x; }); const m = made(got, on, said, h, v); if (others) m.lines.push(others.aside); if (none) m.lines.push(none.line);
   // No act goes without a word (226): what is neither done nor asked nor answered is named. Beside a question of the AI it waits, because the sentence is read once more with the answer.
   const rest = (x: Answer, did: (y: Done) => boolean, waits = false): Answer => {
     const left = got.acts.filter((y) => LATER.has(y.do) && !did(y)), things = [...new Set(left.filter((y) => y.do !== 'undo').map((y) => undone(y, on, h)))].join(', '); if (!left.length || (waits && got.acts.length === 1)) return x;
@@ -250,6 +255,7 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
   if (aside.length) a = { ...a, whole: true, state: a.change ? 'done' : m.lines.length ? 'done' : 'kept', line: [m.doubt && !unsure.length ? '' : a.line, ...aside].filter(Boolean).join(' ') };
   // What Vidura cannot do yet may be told to the people who make it: only when nothing else was declined, on no hard day and beside no medicine. The words go nowhere before they say so themselves (hands.ts, WISHES).
   const no = got.hard ? [] : got.acts.filter((x) => x.do === 'cannot'), [wish] = no.map((x) => WISHES.find((w) => w === x.kind)); if (wish && no.every((x) => (WISHES as readonly string[]).includes(x.kind ?? '')) && got.acts.every((x) => x.medicine !== 'yes' && x.medicine !== 'unsure')) a = { ...a, wish };
+  if (none && a.change) a = { ...a, leads: none.leads };
   if (m.doubt) a = { ...a, state: 'done', beside: true };
   // Is it a part of the bill or money of its own? Both are ready behind a tap.
   asks.push(...m.open.map(({ part, own, bill }): Asks => ({ text: say(part.who ? 'partOf' : 'partOfBare', { who: part.who?.name ?? '', amount: h.f.money(part.money!.minor, part.money!.currency), all: h.f.money(bill.money!.minor, bill.money!.currency), what: bill.what }, quiet).replace(/ for (?=\?)/, ''), options: [{ key: 'part', label: 'A part of it', deeds: [part] }, { key: 'apart', label: 'On its own', deeds: [own] }] })));
@@ -329,6 +335,7 @@ export async function tapped(o: Option, said: string, h: Hands, before?: string)
   // Which fund gives way was chosen: it is marked, and the choice that waited for it is weighed.
   if (o.gives) { const { id, choice, line } = o.gives, change = await h.givesWay(id), a = await (await import('./answered.ts')).answerIt(choice, said, h, new Mask(h.me), v, base, false, line); return { ...a, ...(change ? { change } : {}) }; }
   if (o.shares) return (await import('./shelf-said.ts')).shared(o.shares, h, v, base);
+  if (o.leads) return (await import('./shelf-said.ts')).toldNotIn(o.leads, h, v, base);
   if (o.deeds?.length) {
     if (o.deeds.every((d) => d.do === 'delete')) return (await import('./off-the-list.ts')).tappedOff(o, h, quiet, base);
     // What a button puts in the place of a payment may be stopped, paid or of another sum by now.

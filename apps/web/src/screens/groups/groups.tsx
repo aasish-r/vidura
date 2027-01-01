@@ -192,12 +192,12 @@ export function GroupScreen({ at }: { at: Extract<Go, { to: 'group' }> }) {
 const Code = ({ link }: { link: string }) => { const { size, path } = useMemo(() => qr(link), [link]); return <svg class="code" role="img" aria-label={G.code} viewBox={`0 0 ${size} ${size}`} shape-rendering="crispEdges"><path d={path} /></svg>; };
 
 export function GroupInviteScreen({ at }: { at: Extract<Go, { to: 'groupInvite' }> }) {
-  const v = useView('groupInvite', { id: at.id }), link = useSignal(''), digits = useSignal<GroupBack['digits']>(undefined), line = useSignal(''), busy = useSignal(false), sent = useSignal(''), here = useRef(true), lock = useLock(true);
+  const v = useView('groupInvite', { id: at.id, ...(at.turn ? { turn: at.turn } : {}) }), link = useSignal(''), digits = useSignal<GroupBack['digits']>(undefined), line = useSignal(''), busy = useSignal(false), sent = useSignal(''), here = useRef(true), lock = useLock(true);
   const ends = (d: GroupBack) => { link.value = ''; digits.value = undefined; line.value = d.line ?? COPY.keys.failed; announce(line.value); };
   const start = () => {
     line.value = ''; sent.value = ''; digits.value = undefined; link.value = '';
     return lock.open(async () => {
-      const d = await step({ step: 'invite', id: at.id, base: base() }); if (!here.current || d.need) return d; if (!d.ok) { ends(d); return { ok: true }; } link.value = d.link!;
+      const d = await step({ step: 'invite', id: at.id, base: base(), ...(at.turn ? { turn: at.turn } : {}) }); if (!here.current || d.need) return d; if (!d.ok) { ends(d); return { ok: true }; } link.value = d.link!;
       void step({ step: 'came' }).then((c) => { if (!here.current || link.value !== d.link) return; if (c.ok) digits.value = c.digits; else ends(c); }); return d;
     });
   };
@@ -216,6 +216,7 @@ export function GroupInviteScreen({ at }: { at: Extract<Go, { to: 'groupInvite' 
         : line.value ? <><div class="line"><Voice heading>{line.value}</Voice></div><div class="gutter-card stack"><Button look="main" onClick={() => go({ to: 'group', id: at.id }, { replace: true })}>{COPY.keys.done}</Button><Button onClick={() => void start()}>{G.another}</Button></div></>
         : <>
           <Title note={v.lead}>{v.title}</Title>
+          {v.then && <p class="gutter second" dir="auto">{v.then}</p>}
           {link.value ? <Card label={v.send}>{new TextEncoder().encode(link.value).length <= MOST && <Code link={link.value} />}<div class="stack"><Button onClick={() => void send()}>{v.send}</Button></div>{sent.value && <p class="second">{sent.value}</p>}</Card> : !lock.gate && <p class="gutter second" role="status">{G.making}</p>}
           {lock.gate}
           <FootNote>{v.foot}</FootNote>

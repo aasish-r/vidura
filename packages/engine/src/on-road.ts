@@ -38,7 +38,7 @@ function told(c: Ctx, h: Happening): string[] {
   const read = (r.show ?? []).some((x) => c.s.get(x)?.via === 'read') || c.s.between(addDays(c.today, -7), addDays(c.today, 60)).some((x) => x.via === 'read' && (x.text?.length ?? 0) > 3 && (r.line ?? '').includes(x.text!));
   if (read) return [`They said: ${h.text}. Vidura answered from their calendar or papers`];
   // What a group is called, who is in it and what stands there does not go along: only what this person said themselves.
-  if (r.from?.length || (typeof r.change === 'string' && r.change.startsWith('shelf:')) || r.question?.options.some((x) => 'shares' in x)) return [`They said: ${h.text}. Vidura ${r.question ? 'asked something, and nothing of it is written down yet' : 'did it'}`];
+  if (r.from?.length || (typeof r.change === 'string' && r.change.startsWith('shelf:')) || r.shows?.view === 'group' || r.leads || r.question?.options.some((x) => 'shares' in x || 'leads' in x)) return [`They said: ${h.text}. Vidura ${r.question && !r.change ? 'asked something, and nothing of it is written down yet' : 'did it'}`];
   // A plan that is on the screen and not kept: what comes next may be about it ("it takes 20 hours"). It stands before their words, because a long line is cut at its end.
   if (r.look && !r.look.kept && !r.look.left) return [`They are looking at a plan, which shows what this does to their days, and Vidura asked whether to keep it. ${r.look.task ? 'It is on their list without its hours' : 'Nothing of it is written down yet'}. They said: ${h.text}`];
   // A note is never told on by its name, and the answer names what was deleted.

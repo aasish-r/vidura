@@ -1,12 +1,14 @@
 // The pages about groups, the steps in which somebody comes and goes, and what a tap does (docs/decisions/212). Fetched when the first of them is needed.
 // It draws what shelf.ts keeps, and holds nothing itself but one meeting that is going on.
 import type { Command, Done } from './api.ts';
+import type { Happening } from '@vidura/core';
 import { spoken, upper } from './format.ts';
 import type { Options } from './host.ts';
 import { G } from './groups-lines.ts';
 import { L, to } from './lines.ts';
 import { LinkFailed, Offline, Resting, SaidNo } from '@vidura/sync';
-import { type Meeting, readLink, type Shelf, type ShelfItem, type ShelfPerson, type Shelves } from './shelf.ts';
+import { replyOf } from './reply.ts';
+import { type Meeting, readLink, type Shelf, type ShelfItem, type ShelfPerson, type Shelves, type Wanted, waitsThere } from './shelf.ts';
 import { type Gathered, gather, type Lends, sharedBy } from './shelf-hands.ts';
 import type { Hands } from '@vidura/assistant';
 import type { Watched } from './news.ts';
@@ -37,7 +39,7 @@ export const groupViews: Impl<GroupViews> = {
     if (!c.groups) return OFF; const g = of(c, id); if (isGone(g)) return g; const rows = [...g.items].reverse().map((t) => row(c, g, t));      // the newest first
     return { face: face(g), rows: rows.filter((r) => r.tick !== 'done'), done: rows.filter((r) => r.tick === 'done'), foot: g.over ? '' : G.sees, ...(g.stuck ? { stuck: { line: G.stuck[g.stuck.why], ...(g.stuck.goOn ? { goOn: G.goOn } : {}), again: G.again } } : g.waiting && !g.over ? { waits: G.waits(g.waiting) } : {}), ...(g.over ? { letGo: G.letGo } : { ...(g.people.length < MOST_IN ? { invite: G.invite } : {}), leave: G.leave }) };
   },
-  groupInvite(c, { id }) { if (!c.groups) return OFF; const g = of(c, id); if (isGone(g)) return g; if (g.over) return { gone: G.not.over }; return { title: G.inviteTo(g.name), lead: G.inviteHow, send: G.send, foot: G.inviteFoot, points: { title: G.theySee, rows: [{ yes: true, text: G.all(g.name), note: G.things(g.items.length) }, { yes: false, text: G.nothingElse, note: G.notYour }] } }; },
+  groupInvite(c, { id, turn }) { if (!c.groups) return OFF; const g = of(c, id); if (isGone(g)) return g; if (g.over) return { gone: G.not.over }; return { title: G.inviteTo(g.name), lead: G.inviteHow, ...((w) => (w ? { then: G.then(w.as, w.of.flatMap((x) => g.items.find((t) => t.id === x)?.name ?? [])) } : {}))(wantedBy(c, g, turn)), send: G.send, foot: G.inviteFoot, points: { title: G.theySee, rows: [{ yes: true, text: G.all(g.name), note: G.things(g.items.length) }, { yes: false, text: G.nothingElse, note: G.notYour }] } }; },
   groupOut(c, { id, who }) {
     if (!c.groups) return OFF; const g = of(c, id); if (isGone(g)) return g; const p = g.people.find((x) => x.id === who); if (!p || g.over) return { gone: g.over ? G.not.over : G.not.none };
     if (p.me) return { title: G.leaveQ(g.name), lead: G.leaveLead, points: { title: G.stays, rows: [{ yes: true, text: G.keep, note: G.keepNote }, ...(others(g).length ? [{ yes: true, text: G.othersKeep, note: G.cannot }] : [])] }, foot: others(g).length ? G.leaveFoot : G.leaveLast, yes: G.leaveYes, no: G.asIs, me: true };
@@ -50,6 +52,10 @@ export const groupViews: Impl<GroupViews> = {
   },
 };
 const MOST_GROUPS = 8, MOST_IN = 8;
+/** Whom a sentence missed in this group, and what it had for them that still waits there. It is looked up in the person's own words, so nothing of it stands in the link. */
+function wantedBy(c: Ctx, g: Shelf, turn: string | undefined): Wanted | undefined {
+  const l = turn ? replyOf(c.s.get(turn) as Happening | undefined)?.leads : undefined; return l?.to === 'invite' && l.on === g.id ? { as: l.as, of: l.of.filter((x) => g.items.some((t) => t.id === x && waitsThere(t))) } : undefined;
+}
 
 /** Under an answer: the words themselves, as they stand in the group now. */
 function groupsFrom(c: Ctx, refs: { on: string; id: string }[]): GroupFrom[] {
@@ -81,7 +87,7 @@ export function stepsOf(o: { shelves(): Promise<Shelves | undefined>; ctx(): Ctx
         const all = await o.shelves(); if (!all) return { ok: false, line: G.noPlace }; const called = (id: string) => all.all().find((g) => g.id === id)?.name ?? '';
         switch (s.step) {
           case 'make': { if (!s.name.trim()) return { ok: false, line: G.nameless }; return { ok: true, id: await all.make(s.name, s.from) }; }
-          case 'invite': { await end(); const stop = new AbortController(), mine = begins({ stop, id: s.id }); try { const { link, meeting } = await all.invite(s.id, s.base, stop.signal); meeting.catch(() => {}); if (now !== mine) { stop.abort(); return { ok: false, line: G.stopped }; } mine.meeting = meeting; return { ok: true, link }; } catch (e) { if (now === mine) now = undefined; throw e; } }
+          case 'invite': { await end(); const stop = new AbortController(), mine = begins({ stop, id: s.id }); try { const { link, meeting } = await all.invite(s.id, s.base, stop.signal, ((g) => g && wantedBy(o.ctx(), g, s.turn))(all.all().find((x) => x.id === s.id))); meeting.catch(() => {}); if (now !== mine) { stop.abort(); return { ok: false, line: G.stopped }; } mine.meeting = meeting; return { ok: true, link }; } catch (e) { if (now === mine) now = undefined; throw e; } }
           case 'came': { const mine = now; if (!mine?.meeting) return { ok: false, line: G.met }; try { const m = await mine.meeting; if (now !== mine) { void Promise.resolve(m.no()).catch(() => {}); return { ok: false, line: G.stopped }; } mine.no = () => m.no(); mine.yes = async () => { await m.yes(); return undefined; }; return { ok: true, digits: digits(m.digits, '') }; } catch { if (now === mine) { now = undefined; return { ok: false, line: G.met }; } return { ok: false, line: G.stopped }; } }
           case 'join': {
             await end(); const stop = new AbortController(), mine = begins({ stop }), read = readLink(s.link); if (!read) { now = undefined; return { ok: false, line: G.not.link }; }

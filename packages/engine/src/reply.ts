@@ -1,6 +1,6 @@
 // What an answer leaves behind on the sentence it answered. It is stored with the sentence, so that an answer opened again says what it said then.
 import { addDays, type Day, type Happening, type Id, type Proposal, type Stamp, type Store, type Thing } from '@vidura/core';
-import type { Answer, Asks, Deed, Pending } from '@vidura/assistant';
+import type { Answer, Asks, Deed, Leads, Pending } from '@vidura/assistant';
 import type { Look } from './ahead.ts';
 import type { FutureCard, Go, Turn } from './api.ts';
 
@@ -21,6 +21,7 @@ export interface Reply {
   quote?: Id;
   show?: Id[];                   // records that were the answer
   from?: { on: string; id: string }[];   // things in groups that were the answer. Their words are not kept here
+  leads?: Leads;                 // a way on under the line: to the link for somebody who is not in a group yet, or to making one. It says what is asked of whoever comes in by it
   sums?: { value: string; covers: string }[];   // the figures behind a line, as they were worked out then
   ask?: Thing['ask'];            // what `pin` keeps
   shows?: Turn['shows']; go?: Go; could?: true | 'body' | 'money'; /** `export`: asked before that was taken out, and by an app that still has it. */ leaving?: Turn['leaving'] | 'export';

@@ -38,7 +38,7 @@ export type Go =
   | { to: 'notes'; filter?: string } | { to: 'note'; id: Id } | { to: 'bell' }
   | { to: 'you' } | { to: 'person'; id: Id } | { to: 'card' } | { to: 'used'; answer: Id } | { to: 'sealed' } | { to: 'reads' } | { to: 'leaves' }
   | { to: 'devices' } | { to: 'device'; id: string }
-  | { to: 'groups' } | { to: 'group'; id: string } | { to: 'groupInvite'; id: string } | { to: 'groupOut'; id: string; who: string } | { to: 'join' };   // link: let another device in, or come in from one. enter: "I have used Vidura before"
+  | { to: 'groups' } | { to: 'group'; id: string } | { to: 'groupInvite'; id: string; /** The sentence that named somebody who is not in it yet. */ turn?: Id } | { to: 'groupOut'; id: string; who: string } | { to: 'join' };   // link: let another device in, or come in from one. enter: "I have used Vidura before"
 
 /** One row that stands for a record, wherever it is listed. */
 export interface Row {
@@ -99,6 +99,8 @@ export interface Turn {
   shows?: { view: 'changed' | 'planned'; in: { change: string } } | { view: 'whatNow'; in: Record<string, never> } | { view: 'ahead'; in: { turn: Id } } | { view: 'group'; in: { id: string } } | { view: 'different'; in: { day: Day } };
   /** The answer is from what people share: whose words, and from which group. Drawn under the line. */
   from?: GroupFrom[];
+  /** A button under the line that opens a page: "Invite her", "Make a group". Nothing has happened before that, and Vidura sends nothing. */
+  leads?: { go: Go; label: Text };
   /** Filed, and its days can be looked at. Send `choose` with the key `fit`. */
   fits?: Text;
   /** How long a task will take, asked once and beside the answer. Send `takes`. */

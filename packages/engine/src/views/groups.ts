@@ -24,7 +24,8 @@ export interface GroupViews {
   /** One group. `mark`: the change that was just made, so that its row can stand out. `gone`: there is no such group here. */
   group: { in: { id: string }; out: Off | { off?: undefined; gone: Line } | { off?: undefined; gone?: undefined; face: GroupFace; rows: GroupRow[]; done: GroupRow[]; foot: Text; stuck?: { line: Line; goOn?: Text; again: Text }; waits?: Text; invite?: Text; leave?: Text; letGo?: Text } };   // waits: "2 things go out when there is a connection". invite, leave, letGo: the label of a button that may stand there
   /** Before somebody is invited: what they will see. */
-  groupInvite: { in: { id: string }; out: Off | { off?: undefined; gone: Line } | { off?: undefined; gone?: undefined; title: Text; lead: Text; send: Text; foot: Text; points: { title: Text; rows: GroupPoint[] } } };
+  /** `turn`: it is opened from an answer about somebody who is not in the group yet. Then `then` says what whoever comes in is asked for. */
+  groupInvite: { in: { id: string; turn?: string }; out: Off | { off?: undefined; gone: Line } | { off?: undefined; gone?: undefined; title: Text; lead: Text; then?: Text; send: Text; foot: Text; points: { title: Text; rows: GroupPoint[] } } };
   /** Before somebody is taken out, or before one leaves (`who` is oneself). */
   groupOut: { in: { id: string; who: string }; out: Off | { off?: undefined; gone: Line } | { off?: undefined; gone?: undefined; title: Text; lead: Text; points: { title: Text; rows: GroupPoint[] }; foot: Text; yes: Text; no: Text; me?: true } };
   /** Tasks, Shared: what is still open, group by group, in the order of the list of groups. */
@@ -37,7 +38,7 @@ export interface GroupFrom { group: string; title: Text; letter: Text; words: Te
 /** Everything that changes who is in. Like `keys`: never a view and never a command, because a link and six digits are for the eyes once. */
 export type GroupStep =
   | { step: 'make'; name: string; from: string }                  // from: the name this person gives themselves. Empty: the others see "Somebody", and may call them what they like. Answers with `id`
-  | { step: 'invite'; id: string; base: string }                  // base: the address of the app. Answers with `link`, good for ten minutes and for one person
+  | { step: 'invite'; id: string; base: string; turn?: string }                  // base: the address of the app. Answers with `link`, good for ten minutes and for one person
   | { step: 'goOn' | 'again'; id: string }                         // copying has stopped in this group (`stuck`): go on without the piece that does not open, or look once more
   | { step: 'came' }                                              // after `invite`: waits until somebody has opened the link. Answers with `digits`
   | { step: 'read'; link: string }                                // on the other phone: what the link says, before anything happens. Answers with `offer`

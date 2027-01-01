@@ -6,6 +6,10 @@ import { careful, pick } from '../../tools/safe/changed.ts';
 
 const here = import.meta.dirname, code = join(here, 'app/src/main/java/day/vidura/app');
 const BREAKS = [
+  ['swiped away right after another one, a reminder comes back', 'Bell.kt', 'if (stilled.remove(key)) notes(ctx).cancel(key, TAG_ID); hush', 'hush'],
+  ['a tablet that rings anew goes with an old swipe', 'Bell.kt', 'stilled -= r.key; ', ''],
+  ['a reminder cannot be swiped away', 'Bell.kt', '.setAutoCancel(true).setOnlyAlertOnce(quiet)', '.setAutoCancel(true).setOngoing(true).setOnlyAlertOnce(quiet)'],
+  ['a tablet that was swiped away counts as taken', 'Bell.kt', 'return Bell.swiped(ctx, intent.getStringExtra("key") ?: return, intent.getLongExtra("at", 0).takeIf { it > 0 })', 'return Bell.answer(ctx, "", intent.getStringExtra("key") ?: return, "taken", false)'],
   ['a note of a ring holds its words', 'Notes.kt', 'n.with(at, "rang", r.about)', 'n.with(at, "rang", r.about, r.title)'],
   ['a ring that could not be shown is noted each time', 'Notes.kt', 'it.kind == "shut" && it.id == r.about', 'false'],
   ['what the bell did is kept for ever', 'Notes.kt', '.filter { it.at >= at / MINUTE - KEPT }', ''],

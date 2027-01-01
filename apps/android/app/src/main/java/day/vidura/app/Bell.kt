@@ -92,7 +92,7 @@ object Bell {
      */
     private fun show(ctx: Context, due: List<Ring>, notice: (Ring) -> Notification) {
         val inOrder = Rings.loudFirst(due); if (inOrder.first().channel != Channel.REST) Thread.sleep((heard + SECOND - SystemClock.elapsedRealtime()).coerceIn(0, SECOND))
-        for (r in inOrder) notes(ctx).notify(r.key, TAG_ID, notice(r)); heard(); if (inOrder.first().channel != Channel.REST) mind(ctx)
+        for (r in inOrder) { stilled -= r.key; notes(ctx).notify(r.key, TAG_ID, notice(r)) }; heard(); if (inOrder.first().channel != Channel.REST) mind(ctx)
     }
     @Volatile private var heard = -SECOND
     /** Something of ours has just made a sound, here or for a group. */
@@ -133,9 +133,17 @@ object Bell {
     @Synchronized
     fun hush(ctx: Context, key: String, at: Long? = null) {
         for (n in ringing(ctx)) if (n.tag != key && !Rings.unheard(n.notification.`when`, at, System.currentTimeMillis() - n.postTime)) {
-            notes(ctx).cancel(n.tag, TAG_ID); notes(ctx).notify(n.tag, TAG_ID, silent(ctx, n.notification))
+            stilled += n.tag; notes(ctx).cancel(n.tag, TAG_ID); notes(ctx).notify(n.tag, TAG_ID, silent(ctx, n.notification))
         }
     }
+    /** What `hush` and `unbroken` have put back, by key, until it rings anew. */
+    private val stilled = HashSet<String>()
+    /**
+     * Swiped away. Two that are swiped away one right after the other, or all at once: the first makes the second quiet by putting it back, and it may have been gone already by then.
+     * So its own word that it was swiped away takes it off once more. Only one that was put back here: a tablet that rings anew under the same name meanwhile is another notice, and stays.
+     */
+    @Synchronized
+    fun swiped(ctx: Context, key: String, at: Long?) { if (stilled.remove(key)) notes(ctx).cancel(key, TAG_ID); hush(ctx, key, at) }
     private fun silent(ctx: Context, n: Notification) = Notification.Builder.recoverBuilder(ctx, n).setGroup(HUSHED).setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY).build()
     /** The notices whose minute is not over, and that nobody has made quiet. */
     private fun ringing(ctx: Context) = System.currentTimeMillis().let { now -> notes(ctx).activeNotifications.filter { it.id == TAG_ID && it.notification.channelId in LOUD && it.notification.group != HUSHED && now - it.postTime < LASTS } }
@@ -160,7 +168,7 @@ object Bell {
         val heard = audio.activePlaybackConfigurations.any { it.audioAttributes.usage == AudioAttributes.USAGE_ALARM }
         val may = audio.getStreamVolume(AudioManager.STREAM_ALARM) > 0 && notes(ctx).currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_NONE && notes(ctx).getNotificationChannel(n.notification.channelId)?.let { it.sound == tone(ctx) && it.importance >= NotificationManager.IMPORTANCE_DEFAULT } == true
         if (!Rings.beginsAgain(heard, may, ctx.getSystemService(PowerManager::class.java).isInteractive, now - n.postTime, now - first, tries)) return
-        notes(ctx).notify(n.tag, TAG_ID, Notification.Builder.recoverBuilder(ctx, n.notification).setOnlyAlertOnce(false).addExtras(Bundle().apply { putLong(FIRST, first); putInt(TRIES, tries + 1) }).build()); heard()
+        stilled += n.tag; notes(ctx).notify(n.tag, TAG_ID, Notification.Builder.recoverBuilder(ctx, n.notification).setOnlyAlertOnce(false).addExtras(Bundle().apply { putLong(FIRST, first); putInt(TRIES, tries + 1) }).build()); heard()
     }
     private fun tone(ctx: Context) = Uri.parse("android.resource://${ctx.packageName}/raw/reminder")
 
@@ -279,7 +287,7 @@ class RingReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val woken = System.currentTimeMillis()
         if (intent.action == Bell.MIND) return Bell.mind(ctx)
-        if (intent.action == Bell.AWAY) return Bell.hush(ctx, intent.getStringExtra("key") ?: return, intent.getLongExtra("at", 0).takeIf { it > 0 })
+        if (intent.action == Bell.AWAY) return Bell.swiped(ctx, intent.getStringExtra("key") ?: return, intent.getLongExtra("at", 0).takeIf { it > 0 })
         if (intent.action == Bell.OPENED) { Bell.unlocked(ctx, intent.getIntExtra("tries", 0)); return }
         val ring = intent.getStringExtra("ring")?.let { Ring.of(JSONObject(it)) }; val again = ring?.buttons?.find { it.key == intent.getStringExtra("button") && it.again != null }
         if (intent.action == Bell.PRESS && again != null) Bell.later(ctx, ring, again)

@@ -131,15 +131,17 @@ export function mailOf(o: Post) {
   const gaveNow = (facts: Told[], wrote: Record<string, string>): Pick<MailKept, 'gave'> => {
     const gave = Object.fromEntries(Object.entries(k.gave ?? {}).map(([bank, x]) => [bank, { ...x }])); for (const x of facts) if (x.is === 'unread') { const name = wrote[x.issuer] ?? '', why = x.why ?? 'form', bank = gave[name] ?? {}; gave[name] = { ...bank, [why]: (bank[why] ?? 0) + 1 }; } return Object.keys(gave).length ? { gave } : {};
   };
-  const question = (c: Ctx): { id: Id; title: string; asks: Asks } | undefined => {
-    const n = k.needs[0], at = (ms: number) => spoken(c.f, livedOn(c.w, wallAt(Math.floor(ms / 60_000), c.w.zone)), c.today), ask = (key: string, title: string, text: string, options: Asks['options']) => ({ id: MAIL_ASKS, title, asks: { paper: MAIL_ASKS, key, text, options } });
-    if (k.left) return ask(LEFT, M.stopped, M.whatOf, [{ key: 'keep', label: M.keepThem }, { key: 'forget', label: M.takeOut }]);
-    if (n && mailOn(c)) return ask(n.key, M.wrote(n.issuer ?? ''), n.about === 'whose' ? PAPER.whose(n.kind, n.ends) : PAPER.which(n.kind, n.ends), n.options.map((x) => ({ key: x.key, label: x.name ?? PAPER.option[x.key] ?? x.key })));
-    const x = mailOn(c) ? [...c.s.haps()].filter(toCheck).sort((a, b) => b.when.day.localeCompare(a.when.day) || a.id.localeCompare(b.id)) : [], h = x[0], sum = h?.effects.find((e) => e.kind === 'moves' && e.n! > 0);
-    if (h) return ask(`${CHECK}${h.id}`, [nameOf(c.s, h) || M.payment, sum && c.f.money(sum.n!, sum.unit!), spoken(c.f, h.when.day, c.today)].filter(Boolean).join(', '), `${M.likely} ${x.length > 1 ? M.more(x.length - 1) : ''}`.trim(), [{ key: 'right', label: M.right }, { key: 'wrong', label: M.wrong }]);
-    if (k.ended && !k.ended.said && mailOn(c)) return ask(ENDED, M.ended(at(k.ended.at)), M.endedHow, [{ key: 'ok', label: M.endedOk }]);
-    return undefined;
+  /** All that is asked about the mail, in the order in which it is asked: one at a time, and the next one where somebody took the first off the bell. */
+  const questions = (c: Ctx): { id: Id; title: string; asks: Asks; mark?: string }[] => {
+    const on = mailOn(c), at = (ms: number) => spoken(c.f, livedOn(c.w, wallAt(Math.floor(ms / 60_000), c.w.zone)), c.today), ask = (key: string, title: string, text: string, options: Asks['options'], mark?: number) => ({ ...(mark === undefined ? {} : { mark: String(mark) }), id: MAIL_ASKS, title, asks: { paper: MAIL_ASKS, key, text, options } });
+    if (k.left) return [ask(LEFT, M.stopped, M.whatOf, [{ key: 'keep', label: M.keepThem }, { key: 'forget', label: M.takeOut }])];
+    if (!on) return [];
+    const needs = k.needs.map((n) => ask(n.key, M.wrote(n.issuer ?? ''), n.about === 'whose' ? PAPER.whose(n.kind, n.ends) : PAPER.which(n.kind, n.ends), n.options.map((x) => ({ key: x.key, label: x.name ?? PAPER.option[x.key] ?? x.key }))));
+    const x = [...c.s.haps()].filter(toCheck).sort((a, b) => b.when.day.localeCompare(a.when.day) || a.id.localeCompare(b.id));
+    const likely = x.map((h, i) => { const sum = h.effects.find((e) => e.kind === 'moves' && e.n! > 0), left = x.length - 1 - i; return ask(`${CHECK}${h.id}`, [nameOf(c.s, h) || M.payment, sum && c.f.money(sum.n!, sum.unit!), spoken(c.f, h.when.day, c.today)].filter(Boolean).join(', '), `${M.likely} ${left ? M.more(left) : ''}`.trim(), [{ key: 'right', label: M.right }, { key: 'wrong', label: M.wrong }]); });
+    return [...needs, ...likely, ...(k.ended && !k.ended.said ? [ask(ENDED, M.ended(at(k.ended.at)), M.endedHow, [{ key: 'ok', label: M.endedOk }], k.ended.at)] : [])];
   };
+  const question = (c: Ctx) => questions(c)[0] as ReturnType<typeof questions>[number] | undefined;
   /** Why mails were looked at and nothing stands on the page of money, from what this device counts anyway. Not while an account waits for an answer: that is said already. What was taken out is found by the mail's id: a record that is gone keeps it. */
   const nothing = (c: Ctx): string => {
     if (k.added || k.again !== undefined || k.needs.length || !k.have.length) return ''; const ids = new Set(k.have.map((x) => `mail:${x}`)), gone = new Set([...ids].filter((x) => c.s.forgotten.has(x))), here = new Set<string>();
@@ -196,7 +198,7 @@ export function mailOf(o: Post) {
       const rules = await load(), d = file(rules, [], { others: 0, opened: 0 }, { answers: { ...k.answers, [key]: option } }, sumOf()), next = question(o.ctx());
       return option === 'not mine' ? { ok: true, line: M.notYours, ...(next ? { asks: next.asks } : {}) } : { ok: true, ...(d.change ? { change: d.change } : {}), ...(d.sum.added ? { line: d.line ?? '' } : {}), ...(next ? { asks: next.asks } : {}) };
     }),
-    open: (c: Ctx) => { const q = question(c); return q ? [q] : []; },
+    /** The bell asks the first of them that was not taken off it. */ open: questions,
     /** It is connected, anew or again: nothing of an earlier leave is held against it. */
     began(): Pick<Done, 'asks'> { const { ended: _, left: __, none: ___, ...rest } = k; o.change(() => {}, () => [save(rest)]); return {}; },
     /** It is stopped. What waited for an answer goes, and what was filed is asked about. */

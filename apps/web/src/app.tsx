@@ -17,7 +17,6 @@ import type { Place, PlaceName } from './routes.ts';
 import { beginning } from './say/first.ts';
 import { draft } from './say/draft.ts';
 import { SayBar } from './say/say-bar.tsx';
-import { BellScreen } from './screens/bell/bell.tsx';
 import { DayScreen, NightScreen } from './screens/day/day.tsx';
 import { SaidScreen, WordsScreen } from './screens/day/said.tsx';
 import { FirstMinute, SignIn } from './screens/first/first.tsx';
@@ -46,20 +45,20 @@ import { LeavesScreen, ReadsScreen, UsedScreen, YouScreen } from './screens/you/
 type ScreenFor<K extends PlaceName> = FunctionComponent<{ at: Extract<Place, { to: K }> }>;
 
 /** Every place and its screen. It does not compile if a place in the contract has no screen and is not in the list of what is left. */
-/** The pages about groups come when one of them is opened. While the switch is off none is, and an address that names one opens the day. */
-type OfGroups = typeof import('./screens/groups/groups.tsx');
-function later<P extends object>(which: (m: OfGroups) => FunctionComponent<P>): FunctionComponent<P> {
+/** A page that comes when it is opened, and not with the first screen: the bell, and the pages about groups. While the switch for groups is off none of those is, and an address that names one opens the day. */
+function later<M, P extends object>(from: () => Promise<M>, which: (m: M) => FunctionComponent<P>): FunctionComponent<P> {
   return (x: P) => {
-    const [Here, came] = useState<FunctionComponent<P>>(), [failed, fails] = useState(false); useEffect(() => { let here = true; import('./screens/groups/groups.tsx').then((m) => { if (here) came(() => which(m)); }, () => { if (here) fails(true); }); return () => { here = false; }; }, []);
+    const [Here, came] = useState<FunctionComponent<P>>(), [failed, fails] = useState(false); useEffect(() => { let here = true; from().then((m) => { if (here) came(() => which(m)); }, () => { if (here) fails(true); }); return () => { here = false; }; }, []);
     return Here ? <Here {...x} /> : <Page ready={failed}><BackBar />{failed && <p class="gutter second">{COPY.groups.notHere}</p>}</Page>;
   };
 }
+const groups = () => import('./screens/groups/groups.tsx');
 const SCREENS: { [K in PlaceName]: ScreenFor<K> } = {
   today: DayScreen, day: DayScreen, week: ({ at }) => <WeekScreen day={at.day} />, night: NightScreen, words: WordsScreen, said: SaidScreen, turn: TurnScreen, care: () => <DayScreen at={{ to: 'today' }} />,
-  tasks: TasksScreen, task: TaskScreen, bell: BellScreen,
+  tasks: TasksScreen, task: TaskScreen, bell: later(() => import('./screens/bell/bell.tsx'), (m) => m.BellScreen),
   notes: NotesScreen, note: NoteScreen, you: YouScreen, person: PersonScreen, card: CardScreen, used: UsedScreen, reads: ReadsScreen, leaves: LeavesScreen,
   sealed: SealedScreen, devices: DevicesScreen, device: DeviceScreen, older: OlderScreen,
-  groups: later((m) => m.GroupsScreen), group: later((m) => m.GroupScreen), groupInvite: later((m) => m.GroupInviteScreen), groupOut: later((m) => m.GroupOutScreen), join: later((m) => m.JoinScreen),
+  groups: later(groups, (m) => m.GroupsScreen), group: later(groups, (m) => m.GroupScreen), groupInvite: later(groups, (m) => m.GroupInviteScreen), groupOut: later(groups, (m) => m.GroupOutScreen), join: later(groups, (m) => m.JoinScreen),
   track: TrackScreen, goal: GoalScreen, line: LineScreen, entries: EntriesScreen, haveOwe: HaveOweScreen, health: HealthScreen, medicines: MedicinesScreen,
 };
 

@@ -4,7 +4,8 @@ import { b64, type Passkeys, Sealed, unb64 } from '@vidura/crypto';
 import { Account, type Clockwork, Shut, Loop, MemoryStore, Offline, type Open, type Seeds, type State, type Statement, type Store, Sync, sqlStore, tagOf, type Transport, Unopenable } from '@vidura/sync';
 import type { Status } from './api.ts';
 import { L } from './lines.ts';
-import { deviceName } from './told.ts';
+import { deviceName } from './device-name.ts';
+import { whoCame } from './told.ts';
 import { spokenAt } from './format.ts';
 import { keep, kept, type Life } from './saved.ts';
 import type { In, Out as Answer } from '@vidura/sync/protocol';
@@ -57,6 +58,8 @@ export interface Vault {
   again(): Promise<boolean>;
   /** What the pages say about a device nobody has confirmed. */
   guests: typeof GUESTS;
+  /** Who came and who went, in words (told.ts). */
+  whoCame: typeof whoCame;
   /** The number of a device that is in. */
   devOf(holder: Id): number | undefined;
   /** What a closed phone needs to see that something is new (news.ts), and up to where this device has it all. */
@@ -149,7 +152,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
   };
   if (account.vault) begin();
   return {
-    guests: GUESTS,
+    guests: GUESTS, whoCame,
     account,
     async conceal(id, value, anew, open = account.take()) {
       const lock = async (by: Open) => ({ locked: b64(await account.conceal(id, 'locked', new Sealed(value), by)) });

@@ -82,7 +82,7 @@ for (const form of ['text', 'base64']) test(`if words did leave a device unlocke
 test('two browsers, one life: what is said in one is in the other, and the server can read neither', async ({ context }) => {
   const page = await signedIn(context); await comeIn(page, TWO); await hasTask(page, 'Water the plants');
   const one = await context.newPage(); await one.goto(at(ONE)); await say(one, 'Remind me to call the bank'); await hasTask(page, 'Call the bank'); await say(page, 'Remind me to oil the door'); await hasTask(one, 'Oil the door');
-  await goes(one, '#/devices'); await expect(one.getByRole('heading', { name: 'Devices', exact: true })).toBeVisible(); await expect(one.locator('.list-row')).toHaveCount(2);
+  await goes(one, '#/devices'); await expect(one.getByRole('heading', { name: 'Devices', exact: true })).toBeVisible(); await expect(one.locator('section').filter({ has: one.getByRole('heading', { name: 'Devices', exact: true }) }).locator('.list-row')).toHaveCount(2);
   await onlyLocked('Water the plants', 'Call the bank', 'Oil the door');
   await goes(one, '#/bell'); await expect(one.getByRole('heading', { name: 'Who can open your records' })).toBeVisible(SLOW); await expect(one.getByRole('link', { name: /^Chrome on \w+ came in/ })).toBeVisible();
 });
@@ -161,7 +161,7 @@ test('a server put back to an earlier day: the app still opens, and keeps new wo
   await goes(page, '#/bell'); await expect(page.locator('.notice')).toHaveText(/does not fit what is here/); for (const x of ['Water the plants', 'Sweep the yard', 'Fix the tap', 'Count the chairs']) await hasTask(page, x);
 });
 test('two tabs of one browser: the vault goes with the records to the tab in front, and nothing is lost or sent twice', async ({ context }) => {
-  const page = await signedIn(context); await comeIn(page, TWO); const tab = await context.newPage(); await tab.goto(at(TWO)); await say(tab, 'Remind me to wash the car'); await goes(tab, '#/devices'); await copied(tab); await expect(tab.locator('.list-row')).toHaveCount(2);
+  const page = await signedIn(context); await comeIn(page, TWO); const tab = await context.newPage(); await tab.goto(at(TWO)); await say(tab, 'Remind me to wash the car'); await goes(tab, '#/devices'); await copied(tab); await expect(tab.locator('section').filter({ has: tab.getByRole('heading', { name: 'Devices', exact: true }) }).locator('.list-row')).toHaveCount(2);
   const one = await context.newPage(); await one.goto(at(ONE)); await hasTask(one, 'Wash the car'); await expect(one.getByText('Wash the car', { exact: true })).toHaveCount(1);
 });
 const sayYes = async (page: Page) => { await goes(page, '#/leaves'); await button(page, 'Yes, my words may go').click(); await expect(button(page, 'Stop sending my words')).toBeVisible(); mayGoAlready(page); };

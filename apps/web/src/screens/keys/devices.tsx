@@ -7,7 +7,7 @@ import { isOlder, step } from '../../lock.ts';
 import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { LoadAgain } from '../../parts/load-again.tsx';
-import { ListRow, Rows } from '../../parts/rows.tsx';
+import { ListRow, Rows, Told } from '../../parts/rows.tsx';
 import { Button, Card, Pair, Title, Voice } from '../../parts/words.tsx';
 import { back } from '../../router.ts';
 import { livesAt, onlyGoogle } from '../../google-on.ts';
@@ -39,6 +39,7 @@ export function DevicesScreen() {
       {onlyGoogle && v && !v.google && !s?.stopped && <div class="gutter"><GoogleButton /></div>}
       {v && v.devices.length > 0 && <section class="gutter"><h2 class="label">{D.list}</h2><Rows>{v.devices.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
       {v && v.ways.length > 0 && <section class="gutter"><h2 class="label">{D.ways}</h2><Rows>{v.ways.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
+      {v?.told && <Told rows={v.told} />}
       {promised.value === false && <div class="gutter"><p class="second">{D.mayClear}</p><Button look="text" onClick={() => void askToKeep()}>{D.askIt}</Button></div>}
     </Page>
   );

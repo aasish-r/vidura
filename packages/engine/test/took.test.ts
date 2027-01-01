@@ -4,8 +4,9 @@ import { test } from 'node:test';
 import type { Rec } from '@vidura/core';
 import { createEngine } from './ai.ts';
 
+/** Each look at the clock is a moment later. A short one: with a whole second the minutes of a focus hung on how often the app looks. */
 function life() {
-  let t = Date.parse('2026-12-22T10:00:00+05:30'); const e = createEngine({ clock: () => (t += 1000), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }) });
+  let t = Date.parse('2026-12-22T10:00:00+05:30'); const e = createEngine({ clock: () => (t += 10), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }) });
   const write = (...recs: object[]) => e.ctx().s.commit(e.ctx().w.me, recs.map((r) => ({ by: e.ctx().w.me, via: 'said', ...('role' in r ? { made: e.ctx().now } : {}), ...r }) as Rec)); write({ id: 'web', role: 'project', name: 'Meridian website' });
   return { e, write, wait: (min: number) => { t += min * 60_000; }, page: () => e.once('goal', { id: 'web' }), task: (id: string, name: string, more: object = {}) => write({ id, role: 'task', name, parent: 'web', ...more }), tick: (id: string, done = true) => e.run({ do: 'tick', id, done }), took: (id: string, minutes: number) => e.run({ do: 'took', id, minutes }), [Symbol.dispose]: () => e.stop() };
 }
@@ -21,7 +22,7 @@ test('skipped is skipped: it does not come back, and neither does one that was d
 test('not asked: what is small, what is long ago, and what a focus has counted already', async () => {
   using l = life(); l.task('s', 'Call the printer', { minutes: 10 }); await l.tick('s'); assert.equal((await l.page()).took, undefined);
   l.task('f', 'Write the pitch'); await l.e.run({ do: 'focus', id: 'f', how: 'start' }); l.wait(50); const id = [...l.e.ctx().s.haps()].find((x) => x.focus)!.id; await l.e.run({ do: 'focus', id, how: 'done' }); await l.tick('f'); assert.equal((await l.page()).took, undefined); assert.match((await l.page()).given[0].right!, /50m$/);
-  l.task('o', 'Old thing'); await l.tick('o'); assert.ok((await l.page()).took); l.wait(8 * 1440); assert.equal((await l.page()).took, undefined);
+  l.wait(1); l.task('o', 'Old thing'); await l.tick('o'); assert.ok((await l.page()).took); l.wait(8 * 1440); assert.equal((await l.page()).took, undefined);
 });
 test('an answer about nothing changes nothing', async () => {
   using l = life(); l.task('k', 'Home page text'); for (const [id, n] of [['k', 60], ['web', 60], ['nothing', 60]] as const) assert.equal((await l.took(id, n)).ok, false, id); await l.tick('k'); for (const n of [7, -60, 6000, Number.NaN]) assert.equal((await l.took('k', n)).ok, false, `${n}`);

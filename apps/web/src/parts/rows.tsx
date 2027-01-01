@@ -123,6 +123,11 @@ export const ListRow = ({ row, lead, end }: { row: Row; lead?: ComponentChildren
 );
 export const Rows = ({ children, label, look }: { children: ComponentChildren; label?: string; look?: 'ruled' | 'card' }) => <ul role="list" class={`rows ${look ?? 'ruled'}`} aria-label={label}>{children}</ul>;
 
+/** Who came and who went. Several devices on one day are one row: how many, and behind it which. */
+export const Told = ({ rows, end }: { rows: (Row & { rows?: Row[]; off?: string[] })[]; end?: (r: Row & { off?: string[] }) => ComponentChildren }) => <section class="gutter"><h2 class="label">{COPY.keys.told}</h2><Rows>{rows.map((r) => (r.rows ? (
+  <li key={r.id} class={`row list-row came-in${end ? ' with-end' : ''}`}><details><summary class="row-in"><Name row={r} /><span class="right">{r.right}</span></summary><Rows>{r.rows.map((x) => <ListRow key={x.id} row={x} />)}</Rows></details>{end?.(r)}</li>
+) : <ListRow key={r.id} row={r} end={end?.(r)} />))}</Rows></section>;
+
 /** A task: a real checkbox, then its name, then its day. The ring follows the finger at once. If the engine says no, it goes back to what the records say. */
 /** A phone has room for one tag beside the name, and says how many more there are. A laptop shows them all. */
 const RowTags = ({ tags }: { tags: string[] }) => { const shown = wide.value ? tags : tags.slice(0, 1), over = tags.length - shown.length; return <span class="row-tags">{shown.map((t) => <span key={t} class="one-line" dir="auto">{t}</span>)}{over > 0 && <span>+{over}</span>}</span>; };

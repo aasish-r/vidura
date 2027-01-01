@@ -293,6 +293,11 @@ test('a likely payment stands among the entries with its question: yes settles i
   const g = playGmail({ me: ME, mails }); await e.run({ do: 'mail', read: { ...(await readBox(gmailReader({ have: [] }), (p) => g.ask(p), async () => {}))!, from: NOW + 1 } }); assert.equal(spent(e) - was, 47_000); assert.deepEqual(await bell(e), []);
   await e.run({ do: 'undo', change: gone.change! }); assert.equal(spent(e) - was, 103_000); assert.equal((await bell(e)).length, 1);
 });
+test('a question about a likely payment is taken off the bell, and the next one comes: none waits behind one that somebody put away', async () => {
+  const e = engine(); await on(e); await reads(e, [mail('hdfc', 'Rs.420.00 whooshed from your card 4321 at SHOP SAMPLE on 16-12-26.'), mail('hdfc', 'Rs.560.00 whooshed from your card 4321 at BOOK SAMPLE on 16-12-26.')]); const was = spent(e), [one, ...more] = await bell(e); assert.equal(more.length, 0, 'one at a time');
+  assert.ok((await e.run({ do: 'dismiss', keys: one.off! })).ok); const [two] = await bell(e); assert.ok(two && two.title !== one.title, 'the other one'); assert.ok((await e.run({ do: 'dismiss', keys: two.off! })).ok); assert.deepEqual(await bell(e), []); assert.equal(spent(e), was, 'nothing was settled by that');
+  const away = (await e.once('bell', {})).away!; assert.deepEqual(away.map((q) => q.title).sort(), [one.title, two.title].sort()); assert.ok((await pick(e, away.find((q) => q.title === one.title)!, 'right')).ok); assert.equal((await e.once('bell', {})).away!.length, 1);
+});
 test('a phone that had called senders refused, from a later day on: with the new reader all their ninety days are asked for again, and nothing stands twice', async () => {
   const sql = nodeSql(), e = engine(meera(), { sql }), day = 86_400, at = (ago: number) => NOW - ago * day * 1000, mails = [{ ...card('50.00', 'TEA SAMPLE'), at: at(1) }, { ...mail('axis', 'Rs.70.00 has been debited from your HDFC Bank Credit Card ending 4321 at OLD SAMPLE on 20-11-26.'), at: at(27) }], sec = Math.floor(NOW / 1000); await on(e); await reads(e, [mails[0]]); const was = spent(e); e.stop();
   const { eyes: _, ...old } = kept<Record<string, unknown>>(sql, 'mail')!; sql.transaction([keep('mail', { ...old, after: sec - day, owed: { 'axisbank.com': sec - day, 'cred.club': sec - day }, unsought: ['Axis', 'CRED'] })]);

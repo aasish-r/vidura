@@ -138,7 +138,7 @@ export type Command =
   | { do: 'clear'; day: Day }                                    // take everything off a day. Medicines stay, and so do sleep and payments
   | { do: 'tag'; id: Id; name: string; on: boolean; of?: Id }    // a tag of a note or a task. `of`: whom or what it names. Without it a name that two have comes back as `which`
   | { do: 'memory'; id: Id; how: 'right' | 'wrong' | 'quiet' | 'loud' }   // something Vidura knows: it is so, it is not so, do not bring it up, you may again
-  | { do: 'dismiss'; key: string }                                // off the bell, by the key that stands beside it in the view. The thing itself stays as it is
+  | { do: 'dismiss'; keys: string[] }                             // off the bell, by the keys that stood beside them in the view, so that nothing goes that was not shown. One Undo for all. The thing itself stays as it is
   | { do: 'edit'; id: Id; set: Record<string, unknown> }         // only fields the view marked as editable
   /** Something in a group (views/groups.ts). `edit` takes `set`. What was forgotten there is gone for everybody, and has no Undo. */
   | { do: 'shared'; group: string; id: string; how: 'done' | 'open' | 'take' | 'give' | 'forget' | 'edit'; set?: { name?: string; text?: string } }

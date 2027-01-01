@@ -12,13 +12,14 @@ type Every = 'month' | 'year';
 const everyOf = (q: Thing): Every | undefined => (q.question?.kind === `${REPEATS}:month` ? 'month' : q.question?.kind === `${REPEATS}:year` ? 'year' : undefined);
 /** The question, filed with the paper that brought it to light. */
 export const repeatAsked = (c: Pick<Ctx, 'now' | 'today'>, r: { id: Id; payee: string; every: Every; seen: Id[] }): Rec => ({ id: r.id, role: 'question', name: r.payee, by: 'vidura', via: 'worked', made: c.now, state: 'open', question: { kind: `${REPEATS}:${r.every}`, ways: [], of: r.seen.at(-1)!, expires: `${addDays(c.today, 14)}T04:00` } });
-/** For the bell, one at a time. */
+/** For the bell, which asks one at a time. */
 export function repeated(c: Ctx): { id: Id; title: string; asks: Asks }[] {
+  const all: { id: Id; title: string; asks: Asks }[] = [];
   for (const q of c.s.things('question')) {
     const every = q.state === 'open' && !(q.question!.expires && q.question!.expires <= c.now) ? everyOf(q) : undefined, h = every && c.s.get(q.question!.of ?? ''), out = h && !isThing(h) ? h.effects.find((e) => e.kind === 'moves' && e.n! > 0) : undefined;
-    if (every && out) return [{ id: q.id, title: q.name, asks: { paper: q.id, key: REPEATS, text: SAYS[every](c.f.money(out.n!, out.unit!)), options: [{ key: 'yes', label: SAYS.yes[every] }, { key: 'no', label: SAYS.no }] } }];
+    if (every && out) all.push({ id: q.id, title: q.name, asks: { paper: q.id, key: REPEATS, text: SAYS[every](c.f.money(out.n!, out.unit!)), options: [{ key: 'yes', label: SAYS.yes[every] }, { key: 'no', label: SAYS.no }] } });
   }
-  return [];
+  return all;
 }
 /** Their answer. Yes: from the next one on it stands among what is coming, and the real one takes its place when it comes. */
 export function answerRepeat(c: Ctx, id: Id, key: string): { ok: boolean; change?: string; line?: string } {

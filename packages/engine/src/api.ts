@@ -136,7 +136,7 @@ export type Command =
   | { do: 'snooze'; id: Id; to: SnoozeKey; turn?: Id }           // put off, by a way that the view gave (`snooze`). Of what repeats only this turn goes, of an appointment only its reminder
   | { do: 'clear'; day: Day }                                    // take everything off a day. Medicines stay, and so do sleep and payments
   | { do: 'tag'; id: Id; name: string; on: boolean }             // a tag of a note or a task. One that is called like a goal links to it
-  | { do: 'dismiss'; key: string }                                // off the bell, by the key that stands beside it in the view. The thing itself stays as it is
+  | { do: 'dismiss'; keys: string[] }                             // off the bell, by the keys that stood beside them in the view, so that nothing goes that was not shown. One Undo for all. The thing itself stays as it is
   | { do: 'edit'; id: Id; set: Record<string, unknown> }         // only fields the view marked as editable
   /** Something in a group (views/groups.ts). `edit` takes `set`. What was forgotten there is gone for everybody, and has no Undo. */
   | { do: 'shared'; group: string; id: string; how: 'done' | 'open' | 'take' | 'give' | 'forget' | 'edit'; set?: { name?: string; text?: string } }

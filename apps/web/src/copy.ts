@@ -51,7 +51,7 @@ export const COPY = {
   tileThere: 'It is there. Swipe down from the top of your phone to find it.', noTile: 'Then not. The microphone here stays where it is.', tileFailed: 'Your phone did not add it.',
   first: { title: 'Welcome', yourName: 'Your name', before: 'I have used Vidura before' },
   mayGo: { older: 'Read them', task: 'Make it a task' },
-  allNotes: 'Notes', tags: 'Tags', addTag: 'Add a tag', newTag: 'A tag, in your own words', putTag: 'Add', isGoal: 'goal', isProject: 'project', dismiss: 'Dismiss', dismissed: 'Off the list', changeIt: 'Change it', saveIt: 'Save', leaveIt: 'Leave it', del: 'Delete', forgetIt: 'Forget it', keepIt: 'Keep it', theNote: 'The note', theLine: 'The line',
+  allNotes: 'Notes', tags: 'Tags', addTag: 'Add a tag', newTag: 'A tag, in your own words', putTag: 'Add', isGoal: 'goal', isProject: 'project', dismiss: 'Dismiss', dismissed: 'Off the list', clearAll: 'Clear all', things: (n: number) => `${n} things`, stillOpen: (n: number) => `Dismissed, without an answer: ${n}`, changeIt: 'Change it', saveIt: 'Save', leaveIt: 'Leave it', del: 'Delete', forgetIt: 'Forget it', keepIt: 'Keep it', theNote: 'The note', theLine: 'The line',
   noWords: 'There are no words to save.', changedSince: 'This was changed after you began. Both are here, and Save puts this one in its place.',
   correctIt: 'Correct it', putOnCard: 'Put it on the card that goes with every answer', offCard: 'Take it off the card', about: 'About', cameFrom: 'Came from', beforeThat: 'Before that', whereUsed: 'Where it was used',
   searchKnown: 'Search what Vidura knows', restComes: 'The rest comes only with its subject', toldMe: 'You told me', workedAfresh: 'Worked out afresh from your days',

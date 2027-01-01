@@ -19,11 +19,13 @@ export interface TaskViews {
     stop?: Text; ended?: true;       // stop: it repeats, and may end here. ended: it was stopped, and nothing can be done with it any more but Undo
   } };
   /** Waiting on you: what needs an answer, and nothing else. */
-  bell: { in: Record<string, never>; out: { notice?: { text: Text; go?: Go; /** Told until it has been read: the tap that says so, with `choose`. */ tap?: { turn: string; key: string; label: Text } }; line: Line; /** `off`: it can be taken off the bell, with `dismiss`. */ tasks: (Row & { off?: string })[];
+  bell: { in: Record<string, never>; out: { notice?: { text: Text; go?: Go; /** Told until it has been read: the tap that says so, with `choose`. */ tap?: { turn: string; key: string; label: Text }; off: string[] }; line: Line; /** `off`: what to name to take it off the bell, with `dismiss`. */ tasks: (Row & { off?: string[] })[];
+    /** What taking off does not do, where somebody could think that it does. */ foot?: Text;
+    /** Taken off and still without an answer: it can be answered here. */ away?: TaskViews['bell']['out']['questions'];
     /** Who can open the records changed: one row for each who came or went, for two weeks. Devices that came in on one day are one row, with the list behind it. */
-    told?: { rows: (Row & { rows?: Row[] })[]; foot: Text };
+    told?: { rows: (Row & { rows?: Row[]; off?: string[] })[]; foot: Text };
     /** `decided` replaces the futures once it is answered: what was chosen, the opened guess, and perhaps an offer to stop asking (answered with `answer`). */
-    questions: { id: string; off?: string; when?: Text; title: Text; futures: FutureCard[]; guess?: Text; note?: Text;            // note: why it is asked, although it need not be, or again
+    questions: { id: string; off?: string[]; when?: Text; title: Text; futures: FutureCard[]; guess?: Text; note?: Text;            // note: why it is asked, although it need not be, or again
       asks?: Asks;                                                 // a paper that waits: `title` says which, `asks` what is not known. No futures. Answered with the command `paper`
       decided?: { change: string; by?: Text; guess?: { text: Text; right?: boolean[]; note?: Text }; offer?: { id: string; line: Line; options: { key: string; label: Text }[] } } }[] } };
 }

@@ -2,7 +2,8 @@
 // nobody writes the next one.
 import { addDays, type Day, type Happening, type Id, instant, isDose, isMoney, isPlan, minWall, span, type Thing, timeOf, wall, type Wall, wallAt, wallMin } from '@vidura/core';
 import type { Deed } from '@vidura/assistant';
-import { waiting } from './answers/bell.ts';
+import { openQuestions } from './answers/bell.ts';
+import { openLooks } from './look-open.ts';
 import { nameOf } from './answers/rows.ts';
 import type { Go } from './api.ts';
 import { farAhead, thingOf, YEAR } from './far-ahead.ts';
@@ -138,8 +139,9 @@ export function agendaOf(c: Ctx): Agenda {
   };
   for (const t of c.s.things()) if (t.role === 'task' && t.due && t.due.day >= before && t.state !== 'done' && t.state !== 'dropped' && (t.holder === undefined || t.holder === c.w.me))
     ends(t.id, t.due.day, t.due.at ? wall(t.due.day, t.due.at) : wall(addDays(t.due.day, 1), '00:00'), { title: t.name, body: L.lastDayToday, locked: L.oneEnds, buttons: [{ key: 'done', label: t.does?.some((e) => isMoney(e.unit)) ? L.paid : 'Done' }, ...snoozeLastDay()] }, { to: 'task', id: t.id });
-  for (const x of waiting(c).looks) if (!x.ask) ends(`look@${x.id}`, x.due, wall(addDays(x.due, 1), '00:00'), { title: x.name, body: L.lastDayToday, locked: L.oneAnswer, buttons: [] }, { to: 'turn', id: x.id });
-  for (const q of waiting(c).questions) if (q.question?.expires) ends(q.id, minWall(wallMin(q.question.expires) - 1).slice(0, 10), q.question.expires, { title: q.name, locked: L.oneAnswer, buttons: [] }, { to: 'bell' });
+  // By the records, and not by the list behind the bell: whoever clears that list silences nothing.
+  for (const x of openLooks(c)) if (!x.ask) ends(`look@${x.id}`, x.due, wall(addDays(x.due, 1), '00:00'), { title: x.name, body: L.lastDayToday, locked: L.oneAnswer, buttons: [] }, { to: 'turn', id: x.id });
+  for (const q of openQuestions(c)) if (q.question?.expires) ends(q.id, minWall(wallMin(q.question.expires) - 1).slice(0, 10), q.question.expires, { title: q.name, locked: L.oneAnswer, buttons: [] }, { to: 'bell' });
 
   // What a tablet's ring says hangs on what else rings at that minute. One that rings only after an answer changes nothing about the ones that are filed: the difference is in its own words.
   const kinds: Tablet[] = [], kindOf = (t: Tablet) => { const i = kinds.findIndex((x) => same(x, t)); return i < 0 ? kinds.push(t) - 1 : i; }, due = new Map<number, string[]>(); for (const [t, x] of [...[...all, ...doses(c, addDays(last, 1), addDays(last, 1))].map(({ h, about }) => [tabletOf(c, h), about] as const), ...[...tablets].map(([n, t]) => [t, n.split('#')[0]] as const)]) { const k = kindOf(t); due.set(k, [...due.get(k) ?? [], x]); }

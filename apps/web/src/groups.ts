@@ -6,12 +6,13 @@ import { COPY } from './copy.ts';
 import { engine } from './engine.ts';
 import { keep, read } from './keep.ts';
 import { joins } from './lock.ts';
+import { DAY_LINK } from '@vidura/sync/day-link';
 
 export const step = async (s: GroupStep): Promise<GroupBack> => (await engine).groups(s).catch((): GroupBack => ({ ok: false, line: COPY.keys.moved }));
 /** The address that a link begins with. */
 export const base = (): string => joins()?.base ?? location.origin;
 /** The link this window was opened with. */
-const NAME = 'group-link', GOOD = 600_000;
+const NAME = 'group-link', GOOD = DAY_LINK ? 86_400_000 : 600_000;
 /** What was read and not answered yet. Only in this page's memory, and no longer than a link is good: whoever looks at something else first and comes back finds the invitation again. */
 let unanswered: { link: string; at: number } | undefined;
 /** `opened` does not take it away yet: a page that is drawn twice while the records open would lose it. `linkRead` takes it off the device, once it stands there, and `linkOver` forgets it: they joined, said no, or it led nowhere. */

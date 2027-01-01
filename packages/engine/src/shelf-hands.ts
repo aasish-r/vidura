@@ -17,8 +17,11 @@ export async function gather({ o, ...h }: Lends): Promise<Gathered> {
     holders() { const v = h.vault(), all = v?.heard() ? v.account.holders : [], mine = all.find((x) => x.me); return mine && { me: mine.id, all: all.map((x) => x.id) }; },
     alike(what) { const v = h.vault(); return v?.heard() ? v.account.alike(what) : undefined; },
   });
-  await s.start(); const asks = async () => { if (!await h.unlock(h.vault()?.account.take())) throw new NotShared('finger'); };
-  return { ...s, /** Everything here is emptied: what is shared stays with the others, and this person goes from it, as far as somebody answers. */ async outOfAll() { for (const x of s.all()) if (!x.over) await s.leave(x.id).catch(() => {}); s.end(); }, async make(...a) { await asks(); return s.make(...a); }, async join(...a) { await asks(); return s.join(...a); }, async takeOut(...a) { await asks(); return s.takeOut(...a); }, async invite(...a) { await asks(); return s.invite(...a); } };
+  await s.start(); let asked = -Infinity; const asks = async () => { if (!await h.unlock(h.vault()?.account.take())) throw new NotShared('finger'); asked = o.clock(); };
+  // A link that waits for a day is answered hours after it was made, by whoever holds the phone then. So the lock is asked for again before somebody is let in or goes in.
+  const still = async () => { const ago = o.clock() - asked; if (ago < 0 || ago > 600_000) await asks(); };
+  return { ...s, /** Everything here is emptied: what is shared stays with the others, and this person goes from it, as far as somebody answers. */ async outOfAll() { for (const x of s.day.comings()) await s.day.leaveIt(x.n); for (const x of s.all()) if (!x.over) await s.leave(x.id).catch(() => {}); s.end(); }, async make(...a) { await asks(); return s.make(...a); }, async join(...a) { await asks(); return s.join(...a); }, async takeOut(...a) { await asks(); return s.takeOut(...a); }, async invite(...a) { await asks(); return s.invite(...a); },
+    day: { ...s.day, async invite(...a) { await asks(); return s.day.invite(...a); }, async join(...a) { await asks(); return s.day.join(...a); }, async agree(...a) { await still(); return s.day.agree(...a); }, async come(...a) { await still(); return s.day.come(...a); } } };
 }
 
 export const sharedBy = (all: Shelves, ctx: () => Ctx): Hands['shelves'] => (all.all().every((x) => x.over) ? undefined : {

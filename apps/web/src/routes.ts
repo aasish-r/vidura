@@ -16,7 +16,7 @@ const SHAPES: { [K in PlaceName]: readonly FieldsOf<Extract<Place, { to: K }>>[]
   track: ['page', 'add'], goal: ['id'], line: ['id'], entries: ['line', 'month'], haveOwe: [], health: [], medicines: ['about'],
   notes: ['filter'], note: ['id'], bell: [],
   you: [], person: ['id'], card: [], used: ['answer'], sealed: [], reads: [], leaves: [], devices: [], device: ['id'], older: [],
-  groups: [], group: ['id'], groupInvite: ['id', 'turn'], groupOut: ['id', 'who'], join: [],
+  groups: [], group: ['id'], groupInvite: ['id', 'turn'], groupOut: ['id', 'who'], join: ['on'],
 };
 /** `care` says where a sentence was spoken. It is an answer's page, so it has no address of its own.
  *  Fields that a place cannot do without. An address that lacks one leads to today. */

@@ -3,6 +3,7 @@
 // not have never writes a row. Beside them stand three sums of people (docs/measuring/how.md): the door is told that somebody moved, and not who.
 import { DurableObject } from 'cloudflare:workers';
 import { SHELF, TIMES } from '@vidura/sync/protocol';
+import { dayNoteFits } from '@vidura/sync/server';
 import { group, monthOf, stepsFrom, today } from '@vidura/server';
 import type { Env } from './env.ts';
 import { giveBack, take, type Taken } from './share.ts';
@@ -85,22 +86,25 @@ export class Door extends DurableObject<Env> {
   /** A vault is forgotten: its notes go, and its invite, or the same code would open a new one with a new day's allowance. */
   forget(names: Uint8Array[], ring: Uint8Array): void { this.drop(names); this.sql.exec('DELETE FROM invite WHERE ring = ?', buf(ring)); }
 
-  /** The caller has checked that a signed-in device is asking. The slot '' marks a mailbox as open. */
-  async open(name: Uint8Array): Promise<void> {
-    const now = Date.now();
+  /** The caller has checked that a signed-in device is asking. The slot '' marks a mailbox as open, and a byte in it says that it waits for a day (docs/decisions/276). */
+  async open(name: Uint8Array, day = false): Promise<void> {
+    const now = Date.now(), until = now + (day ? TIMES.dayLink : TIMES.mailbox);
     if (this.live(name, now)) return;
     this.sql.exec('DELETE FROM box WHERE name = ?', buf(name));
-    this.sql.exec("INSERT INTO box(name, slot, until, body) VALUES(?, '', ?, NULL)", buf(name), now + TIMES.mailbox);
-    await this.wake(now + TIMES.mailbox);
+    this.sql.exec("INSERT INTO box(name, slot, until, body) VALUES(?, '', ?, ?)", buf(name), until, day ? new Uint8Array([1]).buffer : null);
+    await this.wake(until);
   }
   /** The first to write a slot has it. Someone who copied the code and comes second finds it taken. */
-  put(name: Uint8Array, slot: string, body: Uint8Array): 'ok' | 'unknown' | 'taken' {
+  put(name: Uint8Array, slot: string, body: Uint8Array): 'ok' | 'unknown' | 'taken' | 'bad' {
     const until = this.live(name, Date.now());
-    if (!until) return 'unknown';
+    if (!until) return 'unknown'; if (this.isDay(name) && !dayNoteFits(slot, body.length)) return 'bad';
     if (this.sql.exec('INSERT OR IGNORE INTO box(name, slot, until, body) VALUES(?, ?, ?, ?)', buf(name), slot, until, buf(body)).rowsWritten) return 'ok';
     const there = this.sql.exec<{ body: ArrayBuffer }>('SELECT body FROM box WHERE name = ? AND slot = ?', buf(name), slot).one().body;
     return same(there, body) ? 'ok' : 'taken';       // the same note again: its answer was lost
   }
+  /** One that waits for a day goes at once, with its notes. */
+  close(name: Uint8Array): void { if (this.isDay(name)) this.sql.exec('DELETE FROM box WHERE name = ?', buf(name)); }
+  private isDay(name: Uint8Array): boolean { return this.sql.exec("SELECT 1 FROM box WHERE name = ? AND slot = '' AND body IS NOT NULL", buf(name)).toArray().length > 0; }
   get(name: Uint8Array, slot: string): Uint8Array | 'unknown' | 'wait' {
     if (!this.live(name, Date.now())) return 'unknown';
     const row = this.sql.exec<{ body: ArrayBuffer }>('SELECT body FROM box WHERE name = ? AND slot = ?', buf(name), slot).toArray()[0];

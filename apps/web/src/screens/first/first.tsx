@@ -13,10 +13,9 @@ import { begun } from '../../invited.ts';
 import { enoughToday } from '../../google-way.ts';
 import { useLock } from '../keys/gate.tsx';
 import { GoogleButton } from '../keys/google.tsx';
+import { Older } from '../keys/older.tsx';
 import { forgetHere } from '../keys/forget-here.ts';
 import type { Outside } from '../../signed-in.ts';
-import { comingIn } from '../../lock.ts';
-import { go } from '../../router.ts';
 import { ON as FIRST_PAGE, STORY } from '../../first-page.ts';
 import { EARLY, PRIVACY } from '../../privacy.ts';
 import { askingName } from '../../say/first.ts';
@@ -46,7 +45,6 @@ function Ruled({ v }: { v: Out<'hello'> }) {
         {v.ways.map((w) => <WayButton key={w.label} w={w} />)}
       </section>
       <p class="promise">{status.value?.forgets ? COPY.forgets : COPY.story.locked} {COPY.story.asks} <a href={PRIVACY}>{COPY.privacy}</a></p>
-      {!onlyGoogle && <button type="button" class="used back-again" onClick={() => { comingIn.value = true; go({ to: 'enter' }); }}>{COPY.first.before}</button>}
     </div>
   );
 }
@@ -57,8 +55,6 @@ function Hello() {
     <Page ready={!!v}>
       {v && (
         <div class="first hello">
-          {/* First of all, to the eye and to a screen reader: whoever comes back has read the rest before. */}
-          {!onlyGoogle && <button type="button" class="used back-again" onClick={() => { comingIn.value = true; go({ to: 'enter' }); }}>{COPY.first.before}</button>}
           {/* Whoever came in with Google has read who this is and the small print, before the button. */}
           <Voice heading first>{onlyGoogle ? COPY.keys.google.first : v.line}</Voice>
           {!onlyGoogle && <p class="notice">{v.about} <a href={PRIVACY}>{COPY.privacy}</a></p>}
@@ -100,11 +96,12 @@ function Anew() {
 }
 /** Google is the one way in (issue 171): who this is, one button, and the small print. Nothing can be told to it before, because nothing would keep it.
  *  Whoever has records here already reads that they are here and what becomes of them, and whoever was in reads why they are not any more (decision 240). */
-export function SignIn({ why }: { why: Outside }) {
-  if (livesAt) return <Page ready><div class="first hello one-way"><h1 class="the-line" tabIndex={-1}>{STORY.line.map((x) => <span key={x}>{x} </span>)}</h1><p class="second">{STORY.knows}</p><p>{G.livesAt}<a class="used" href={livesAt}>{new URL(livesAt).host}</a>.</p></div></Page>;
-  return <SignInHere why={why} />;
+/** `before`: they came by the address of a way in from before Google. */
+export function SignIn({ why, before }: { why: Outside; before: boolean }) {
+  if (livesAt) return <Page ready><div class="first hello one-way"><h1 class="the-line" tabIndex={-1}>{STORY.line.map((x) => <span key={x}>{x} </span>)}</h1><p class="second">{STORY.knows}</p><p>{G.livesAt}<a class="used" href={livesAt}>{new URL(livesAt).host}</a>.</p><Older /></div></Page>;
+  return <SignInHere why={why} before={before} />;
 }
-function SignInHere({ why }: { why: Outside }) {
+function SignInHere({ why, before }: { why: Outside; before: boolean }) {
   const v = useView('hello', {}), s = status.value, enough = enoughToday(), here = why === 'none' && !s?.start;
   return (
     <Page ready={!!v}>
@@ -114,6 +111,7 @@ function SignInHere({ why }: { why: Outside }) {
           {why === 'none' ? <><h1 class="the-line" tabIndex={-1}>{STORY.line.map((x) => <span key={x}>{x} </span>)}</h1><Voice>{enough ? G.enough : v.line}</Voice>{!enough && <p class="second">{STORY.knows}</p>}</> : <Voice heading first>{enough ? G.enough : why === 'key' ? G.keyGone : s?.copy ?? ''}</Voice>}
           {(here || why === 'removed') && <p class="second">{here ? G.here : G.backIn}</p>}
           <div class="ways">{enough ? <GoogleButton look="plain">{G.another}</GoogleButton> : <GoogleButton />}</div>
+          {before && <Older />}
           {why === 'forgotten' && <Anew />}
           {arrived.group && <p class="second">{COPY.groups.first}</p>}
           {why === 'none' && <p class="second"><strong>{COPY.invite.early}</strong> {COPY.invite.alone} <a class="in-line" href={EARLY}>{COPY.story.terms}</a></p>}

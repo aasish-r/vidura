@@ -10,7 +10,7 @@ import { Chevron } from '../../parts/icons.tsx';
 import { Rows } from '../../parts/rows.tsx';
 import { Button, Voice } from '../../parts/words.tsx';
 import { EARLY, PRIVACY } from '../../privacy.ts';
-import { useInvite } from '../keys/link.tsx';
+import { useInvite } from '../../use-invite.ts';
 
 const I = COPY.invite;
 /** The button that was pressed is gone, so whoever works by keyboard or by ear stands at the top of what came in its place. */

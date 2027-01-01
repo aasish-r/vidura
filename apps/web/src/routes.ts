@@ -2,8 +2,10 @@
 // Everything sits after the `#`, which a browser never sends: no server sees which record was open.
 import type { Go } from '@vidura/engine';
 
+/** The addresses of the ways in from before Google. Whoever still has one, in a bookmark or as the code of another device, reads what to do (decision 257). */
+const BEFORE = new Set(['recovery', 'link', 'enter']);
 /** Somewhere in the app. `today` is the day as it is now, so it follows midnight; a `day` stays where it is. */
-export type Place = Go | { to: 'today' };
+export type Place = Go | { to: 'today' } | { to: 'older' };
 export type PlaceName = Place['to'];
 type FieldsOf<P> = Exclude<keyof P, 'to'>;
 
@@ -13,7 +15,7 @@ const SHAPES: { [K in PlaceName]: readonly FieldsOf<Extract<Place, { to: K }>>[]
   tasks: ['filter'], task: ['id', 'turn'],
   track: ['page', 'add'], goal: ['id'], line: ['id'], entries: ['line', 'month'], haveOwe: [], health: [],
   notes: ['filter'], note: ['id'], bell: [],
-  you: [], known: ['about'], card: [], fact: ['id'], used: ['answer'], sealed: [], reads: [], leaves: [], recovery: [], devices: [], device: ['id'], link: [], enter: [],
+  you: [], known: ['about'], card: [], fact: ['id'], used: ['answer'], sealed: [], reads: [], leaves: [], devices: [], device: ['id'], older: [],
   groups: [], group: ['id'], groupInvite: ['id'], groupOut: ['id', 'who'], join: [],
 };
 /** `care` says where a sentence was spoken. It is an answer's page, so it has no address of its own.
@@ -34,6 +36,7 @@ export function address(place: Place): string {
 
 export function placeAt(hash: string): Place {
   const [to, ...parts] = hash.replace(/^#?\/?/, '').split('/');
+  if (BEFORE.has(to)) return { to: 'older' };
   if (!Object.hasOwn(SHAPES, to) || to === 'care') return { to: 'today' };
   const place: Record<string, string> = { to };
   for (const [i, field] of (SHAPES[to as PlaceName] as readonly string[]).entries()) {
@@ -65,8 +68,8 @@ export function parentOf(place: Place): Place {
   if (place.to === 'health') return { to: 'track', page: 'body' };
   if (word === 'tasks' || word === 'track' || word === 'notes') return place.to === word ? { to: 'today' } : { to: word };
   if (place.to === 'card' || place.to === 'fact' || (place.to === 'known' && place.about !== undefined)) return { to: 'known' };
-  if (['known', 'sealed', 'reads', 'leaves', 'recovery', 'devices'].includes(place.to)) return { to: 'you' };
-  if (place.to === 'device' || place.to === 'link') return { to: 'devices' };
+  if (['known', 'sealed', 'reads', 'leaves', 'devices'].includes(place.to)) return { to: 'you' };
+  if (place.to === 'device' || place.to === 'older') return { to: 'devices' };
   if (place.to === 'groups') return { to: 'you' }; if (place.to === 'group' || place.to === 'join') return { to: 'groups' }; if (place.to === 'groupInvite' || place.to === 'groupOut') return { to: 'group', id: place.id };
   return { to: 'today' };
 }

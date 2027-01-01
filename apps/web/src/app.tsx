@@ -24,13 +24,12 @@ import { FirstMinute, SignIn } from './screens/first/first.tsx';
 import { InvitePage } from './screens/first/invite.tsx';
 import { AskedCard, CameBack } from './screens/keys/asked.tsx';
 import { DeviceScreen, DevicesScreen } from './screens/keys/devices.tsx';
-import { onlyGoogle, SHUT } from './google-on.ts';
+import { onlyGoogle } from './google-on.ts';
 import { groupsOn } from './groups-on.ts';
 import { cameBack } from './lock.ts';
 import { now } from './google-way.ts';
 import { GoogleButton, GooglePage } from './screens/keys/google.tsx';
-import { EnterScreen, LinkScreen } from './screens/keys/link.tsx';
-import { RecoveryScreen } from './screens/keys/recovery.tsx';
+import { Older, OlderScreen } from './screens/keys/older.tsx';
 import { SealedScreen } from './screens/keys/sealed.tsx';
 import { forgetHere } from './screens/keys/forget-here.ts';
 import { NoteScreen, NotesScreen } from './screens/notes/notes.tsx';
@@ -59,7 +58,7 @@ const SCREENS: { [K in PlaceName]: ScreenFor<K> } = {
   today: DayScreen, day: DayScreen, week: ({ at }) => <WeekScreen day={at.day} />, night: NightScreen, words: WordsScreen, said: SaidScreen, turn: TurnScreen, care: () => <DayScreen at={{ to: 'today' }} />,
   tasks: TasksScreen, task: TaskScreen, bell: BellScreen,
   notes: NotesScreen, note: NoteScreen, you: YouScreen, known: KnownScreen, card: CardScreen, fact: FactScreen, used: UsedScreen, reads: ReadsScreen, leaves: LeavesScreen,
-  sealed: SealedScreen, recovery: RecoveryScreen, devices: DevicesScreen, device: DeviceScreen, link: LinkScreen, enter: EnterScreen,
+  sealed: SealedScreen, devices: DevicesScreen, device: DeviceScreen, older: OlderScreen,
   groups: later((m) => m.GroupsScreen), group: later((m) => m.GroupScreen), groupInvite: later((m) => m.GroupInviteScreen), groupOut: later((m) => m.GroupOutScreen), join: later((m) => m.JoinScreen),
   track: TrackScreen, goal: GoalScreen, line: LineScreen, entries: EntriesScreen, haveOwe: HaveOweScreen, health: HealthScreen,
 };
@@ -70,7 +69,7 @@ const keyOf = (at: Place) => (wide.value && (at.to === 'today' || at.to === 'day
 /** A page that has nothing to show after this long comes all the same. */
 const LONGEST = 1000;
 /** What may show a number, a key or a code goes the moment it is left. */
-const GOES = new Set<PlaceName>(['sealed', 'recovery', 'devices', 'device', 'link', 'enter']);
+const GOES = new Set<PlaceName>(['sealed', 'devices', 'device']);
 /** The page that was opened, and until it has something to show the one before it. An engine that is busy for a moment, as after the first day, left the screen empty meanwhile. */
 function Screens() {
   const at = place.value, key = keyOf(at), opened = useRef({ key, n: 0 }), stands = useRef({ n: 0, at, full: false }), [, again] = useState(0);
@@ -120,7 +119,7 @@ function CannotOpen({ why }: { why: keyof typeof COPY.trouble }) {
     <h1 class="voice">{why === 'newer' && inShell ? COPY.newer.app : COPY.trouble[why]}</h1>
     {why === 'newer' && <AppLine on="old" />}
     {why === 'newer' ? <LoadAgain /> : !WAITS.has(why) && <TryAgain />}
-    {away(why) && (onlyGoogle ? <GoogleButton /> : <Button onClick={() => go({ to: 'enter' })}>{COPY.keys.lostHere}</Button>)}
+    {away(why) && (onlyGoogle ? <GoogleButton /> : <Older />)}
     {why === 'unreadable' && away(why) && <Forget ask={COPY.forgetLocked} onYes={async () => { const d = await forgetHere(); if (!d.need) return d; lock.ask(forgetHere); return { ok: true }; }} />}
     {lock.gate}
   </main>
@@ -136,18 +135,16 @@ const Emptied = ({ line }: { line: string }) => (
   </main>
 );
 
-const shut = new Set<string>([...(onlyGoogle ? SHUT : []), ...(groupsOn ? [] : ['groups', 'group', 'groupInvite', 'groupOut', 'join'])]);
+const shut = new Set<string>(groupsOn ? [] : ['groups', 'group', 'groupInvite', 'groupOut', 'join']);
 effect(() => { if (shut.has(place.value.to)) go({ to: 'today' }, { replace: true }); });
 export function App() {
-  const at = place.value, first = beginning.value, asks = askingInvite.value && !!invited.value && at.to !== 'enter' && at.to !== 'link', open = over.value && !draft.value && !first, faded = open && !byKeys.value, laptop = wide.value && !first && !asks;
+  const at = place.value, first = beginning.value, asks = askingInvite.value && !!invited.value && at.to !== 'older', open = over.value && !draft.value && !first, faded = open && !byKeys.value, laptop = wide.value && !first && !asks;
   const trouble = status.value?.trouble, Newer = newerLine.value;
   useSameField();
   if (emptied.value !== undefined) return <Emptied line={emptied.value} />;
   if (now.value) return <GooglePage n={now.value} />;
-  // Records that a browser cleared, or that will not open, come back through the pages for coming in, so those open even now.
-  const coming = away(trouble) && (at.to === 'enter' || at.to === 'link');
-  if (failed.value || (trouble && !coming)) return <CannotOpen why={trouble ?? 'broken'} />;
-  if (!known.value && at.to !== 'enter' && at.to !== 'link') return <main class="opening" aria-busy="true"><p class="wordmark">Vidura</p></main>;
+  if (failed.value || trouble) return <CannotOpen why={trouble ?? 'broken'} />;
+  if (!known.value) return <main class="opening" aria-busy="true"><p class="wordmark">Vidura</p></main>;
   // Whoever has just come in is told so while their records open. The button again, or a day that is empty, looked as if it had not worked (issue 174).
   if (onlyGoogle && (cameBack.value ? !status.value?.ready || status.value.opening : status.value?.start && status.value.opening)) return <main class={cameBack.value ? 'cannot at-google' : 'opening'} aria-busy="true">{cameBack.value ? <h1 class="voice">{COPY.keys.google.opening}</h1> : <p class="wordmark">Vidura</p>}</main>;
   // The one button and nothing beside it, not even the bar. At whatever address somebody new comes in: a link to a group, or a page that somebody sent them.
@@ -155,7 +152,7 @@ export function App() {
   if (who.value !== 'in') {
     // Numbers that somebody may need this minute wait for no account.
     if (at.to === 'turn' && answers.value.get(at.id)?.state === 'care') return <><div class="phone"><main><Safe key="care"><TurnScreen at={at} /></Safe></main></div><Announcer /></>;
-    return who.value === 'opening' ? <main class="opening" aria-busy="true"><p class="wordmark">Vidura</p></main> : <><div class="phone beginning"><main><CannotShow /><Safe><SignIn why={who.value} /></Safe></main></div><Announcer /></>;
+    return who.value === 'opening' ? <main class="opening" aria-busy="true"><p class="wordmark">Vidura</p></main> : <><div class="phone beginning"><main><CannotShow /><Safe><SignIn why={who.value} before={at.to === 'older'} /></Safe></main></div><Announcer /></>;
   }
   // One tree at both widths, so that turning the phone keeps the page and what is on it. By keyboard the bar comes first on a wide page and last on a phone.
   // Under a finger the page is dim behind the open examples, and nothing there can be read or pressed. By keyboard it is neither: Tab goes on to it, and the examples close.

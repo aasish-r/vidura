@@ -87,7 +87,7 @@ async function beginNow(f: Folder, keys: Key[], step: Step, here: Here): Promise
 /** The key first, and then its place among those who open the records: one that opens nothing yet does no harm. */
 async function lay(f: Folder, vault: Uint8Array, step: Step, here: Here): Promise<Came> {
   const k = newKey(vault); try { k.id = await f.put(written(k)); } catch { return { ok: false, line: G.noAnswer }; }
-  const d = await by(k, step, (t) => ({ step: 'passkey', made: t, google: true })); if (d.ok) { await hold(k); await here.begins(false); } else await f.drop(k.id).catch(() => { /* it opens nothing */ }); return said(d);
+  const d = await by(k, step, (t) => ({ step: 'passkey', made: t })); if (d.ok) { await hold(k); await here.begins(false); } else await f.drop(k.id).catch(() => { /* it opens nothing */ }); return d.need ? { ok: false, line: G.oldLock } : said(d);
 }
 
 /** The device that goes knows the key: it lies in its drawer. So a new one is made, and the old one goes together with the device. The new one is in the folder first, or the other devices would find nothing there. */

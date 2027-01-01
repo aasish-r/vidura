@@ -1,4 +1,4 @@
-// A key on paper was asked for somewhere without a lock. Every device says so on whatever page is open, at each opening, until it is made or stopped.
+// A key on paper was asked for somewhere without a lock. Only a version from before Google does that, and our server still takes it. Every device says so on whatever page is open, at each opening, until it is made or stopped.
 import { effect, signal, useSignal } from '@preact/signals';
 import { COPY, NAMES } from '../../copy.ts';
 import { status } from '../../engine.ts';
@@ -19,8 +19,7 @@ export const CameBack = () => (cameBack.value ? <div class="gutter came-back"><V
 
 export function AskedCard() {
   const said = useSignal(''), line = status.value?.asked;
-  // The page about the key says the same, with the same button.
-  if ((!line && !said.value) || seen.value || place.value.to === 'recovery') return null;
+  if ((!line && !said.value) || seen.value) return null;
   const stop = async () => { const d = await step({ step: 'stop' }); said.value = d.ok ? '' : d.line ?? COPY.keys.failed; if (d.line) announce(d.line); };
   return (
     <Card label={COPY.keys.told}>

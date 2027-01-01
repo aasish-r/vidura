@@ -5,7 +5,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Out } from '@vidura/engine';
 import { COPY } from '../../copy.ts';
 import { run, status } from '../../engine.ts';
-import { byPhone, mailClient, onlyGoogle } from '../../google-on.ts';
+import { byPhone, mailClient } from '../../google-on.ts';
 import { invited } from '../../invited.ts';
 import { ON as FIRST_PAGE } from '../../first-page.ts';
 import { keep, read } from '../../keep.ts';
@@ -60,7 +60,7 @@ export function WentWrong({ at }: { at?: { of?: string } }) {
   const open = useSignal(!!at), [Here, came] = useState<Explained>(), [failed, fails] = useState(false), ready = !!status.value?.ready;
   useEffect(() => { let here = true; if (open.value && !Here) import('./wrong.tsx').then((m) => { if (here) came(() => m.Explained); }, () => { if (here) { fails(true); open.value = false; } }); return () => { here = false; }; }, [open.value]);
   if (!ready) return null;
-  return <div class="gutter makers went-wrong">{open.value && Here ? <Here Tell={TellForm} Arrow={Chevron} google={{ byPhone, mailClient, onlyGoogle }} {...(at?.of ? { of: at.of } : {})} close={() => { open.value = false; }} /> : <Button look="text" class="quiet" onClick={() => { fails(false); open.value = true; }}>{COPY.early.wrong}</Button>}{failed && <p class="second">{COPY.notFinished}</p>}</div>;
+  return <div class="gutter makers went-wrong">{open.value && Here ? <Here Tell={TellForm} Arrow={Chevron} google={{ byPhone, mailClient }} {...(at?.of ? { of: at.of } : {})} close={() => { open.value = false; }} /> : <Button look="text" class="quiet" onClick={() => { fails(false); open.value = true; }}>{COPY.early.wrong}</Button>}{failed && <p class="second">{COPY.notFinished}</p>}</div>;
 }
 
 /** Somebody without an invite has met no page that says whom Vidura is for. So it stands once, under the first answer, with the way to the terms, and never beside a hard moment. Somebody with an invite reads it before it is used. */

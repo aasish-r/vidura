@@ -205,7 +205,7 @@ export function GroupInviteScreen({ at }: { at: Extract<Go, { to: 'groupInvite' 
   useEffect(() => { here.current = true; void getReady().then(() => { if (here.current) void start(); }); return () => { here.current = false; link.value = ''; void step({ step: 'stop' }); }; }, []);
   const send = async () => {
     const url = link.value; if (navigator.share) try { await navigator.share({ url }); return; } catch (e) { if ((e as Error).name === 'AbortError') return; }
-    sent.value = await copyText(url) ? G.copied : COPY.keys.link.notCopied; announce(sent.value);
+    sent.value = await copyText(url) ? G.copied : COPY.keys.notCopied; announce(sent.value);
   };
   const say = async (yes: boolean) => { if (busy.value) return; busy.value = true; try { ends(await step({ step: yes ? 'same' : 'stop' })); } finally { busy.value = false; } };
   if (!isOn(v)) return <Page ready={!!v}><BackBar /><Gone v={v} /></Page>;
@@ -213,7 +213,7 @@ export function GroupInviteScreen({ at }: { at: Extract<Go, { to: 'groupInvite' 
     <Page ready>
       <BackBar />
       {digits.value ? <Digits d={digits.value} busy={busy.value} waits={G.waitsOther} onYes={() => void say(true)} onNo={() => void say(false)} />
-        : line.value ? <><div class="line"><Voice heading>{line.value}</Voice></div><div class="gutter-card stack"><Button look="main" onClick={() => go({ to: 'group', id: at.id }, { replace: true })}>{COPY.keys.link.done}</Button><Button onClick={() => void start()}>{G.another}</Button></div></>
+        : line.value ? <><div class="line"><Voice heading>{line.value}</Voice></div><div class="gutter-card stack"><Button look="main" onClick={() => go({ to: 'group', id: at.id }, { replace: true })}>{COPY.keys.done}</Button><Button onClick={() => void start()}>{G.another}</Button></div></>
         : <>
           <Title note={v.lead}>{v.title}</Title>
           {link.value ? <Card label={v.send}>{new TextEncoder().encode(link.value).length <= MOST && <Code link={link.value} />}<div class="stack"><Button onClick={() => void send()}>{v.send}</Button></div>{sent.value && <p class="second">{sent.value}</p>}</Card> : !lock.gate && <p class="gutter second" role="status">{G.making}</p>}
@@ -238,7 +238,7 @@ export function JoinScreen() {
     <Page ready>
       <BackBar />
       {digits.value ? <Digits d={digits.value} busy={busy.value} waits={G.waitsOther} onYes={() => void say(true)} onNo={() => void say(false)} />
-        : line.value ? <><div class="line"><Voice heading>{line.value}</Voice></div><div class="gutter-card stack"><Button look="main" onClick={() => go({ to: 'groups' }, { replace: true })}>{COPY.keys.link.done}</Button></div></>
+        : line.value ? <><div class="line"><Voice heading>{line.value}</Voice></div><div class="gutter-card stack"><Button look="main" onClick={() => go({ to: 'groups' }, { replace: true })}>{COPY.keys.done}</Button></div></>
         : o ? <>
           <Title note={o.lead}><span dir="auto">{o.title}</span></Title>
           <Points of={o.points} />
@@ -260,7 +260,7 @@ export function GroupOutScreen({ at }: { at: Extract<Go, { to: 'groupOut' }> }) 
   const v = useView('groupOut', { id: at.id, who: at.who }), line = useSignal(''), busy = useSignal(false), lock = useLock(true);
   const yes = async (me: boolean) => { if (busy.value) return; busy.value = true; try { await lock.open(async () => { const d = await step(me ? { step: 'leave', id: at.id } : { step: 'takeOut', id: at.id, who: at.who }); if (d.ok) { line.value = d.line ?? COPY.done; announce(line.value); } return d; }); } finally { busy.value = false; } };
   // The person is out of the list by now, so the page has nothing left to ask. What came of it stands there first.
-  if (line.value) return <Page ready><BackBar /><div class="line"><Voice heading>{line.value}</Voice></div><div class="gutter-card stack"><Button look="main" onClick={() => go({ to: 'group', id: at.id }, { replace: true })}>{COPY.keys.link.done}</Button></div></Page>;
+  if (line.value) return <Page ready><BackBar /><div class="line"><Voice heading>{line.value}</Voice></div><div class="gutter-card stack"><Button look="main" onClick={() => go({ to: 'group', id: at.id }, { replace: true })}>{COPY.keys.done}</Button></div></Page>;
   if (!isOn(v)) return <Page ready={!!v}><BackBar /><Gone v={v} /></Page>;
   return (
     <Page ready>

@@ -83,7 +83,7 @@ function reminder(c: Ctx, here: Here, noted: Mark[], x: Rang): Said {
   // Nothing could be shown.
   const off = ring !== undefined && ring !== 'yes', now = good([off ? !allow && R.browserSwitch : R.onNow]), mend = off && allow ? { fix: allow } : {};
   if (shut) return { line: R.shut(due), ...now, ...mend };
-  if (web && !c.joined) return { line: R.pageAlone, fix: { label: R.signIn, do: 'go', go: { to: 'enter' } } }; if (web && ring === undefined) return { line: R.cannot };
+  if (web && !c.joined) return { line: R.pageAlone, fix: { label: R.signIn, do: 'go', go: { to: 'devices' } } }; if (web && ring === undefined) return { line: R.cannot };
   if (off) return may && may.why !== 'yes' ? { line: R.off(due), ...good([!allow && R.browserSwitch]), ...mend } : { line: R.offNow, ...good([R.offSince, !allow && R.browserSwitch]), ...mend };
   if (may && may.why !== 'yes') return { line: R.wasShut(due) };
   if (web && !c.place.rings) return { line: R.notReached, fix: { label: R.allow, do: 'ring' } };
@@ -99,7 +99,7 @@ function reminder(c: Ctx, here: Here, noted: Mark[], x: Rang): Said {
 // ---- another device ----
 
 function device(c: Ctx, here: Here): Said {
-  if (!c.joined) return { line: R.alone, fix: { label: R.signIn, do: 'go', go: { to: 'enter' } } };
+  if (!c.joined) return { line: R.alone, fix: { label: R.signIn, do: 'go', go: { to: 'devices' } } };
   const all = here.marks.filter((m) => m.is === 'sync'), others = (c.place.devices ?? []).filter((d) => !d.thisOne && !d.closed), last = here.copied === undefined ? undefined : when(c, Math.floor(here.copied / 60_000));
   const names = others.map((d) => { const at = here.heard.find((x) => x.id === d.id)?.at; return at === undefined ? R.notHeard(called(d.name)) : R.last(called(d.name), when(c, Math.floor(at / 60_000))); });
   if (here.stopped) { const from = all.findLast((m, i) => m.why === 'stopped' && all[i - 1]?.why !== 'stopped'); return { line: R.halted(from ? since(c, from.at) : ''), ...good([here.copy]), fix: { label: R.look, do: 'go', go: { to: 'devices' } } }; }

@@ -77,7 +77,7 @@ export const P = {
   aboutYouHead: 'About you', connected: 'Connected', yourWho: (who: string) => `your ${who}`,
   /** Where Google is the one way in (issue 171). */
   googleSealed: 'No model sees these.', googleLost: ['Once it is shut out, it gets nothing new. What is already on it may still be there.', 'Sign it out of your Google account as well, or it can come in again.'],
-  none: 'Nothing yet', aboutYou: 'What Vidura knows about you', sealed: 'Sealed', sealedNote: 'Facts no model ever sees', whatIRead: 'What Vidura reads', someOn: (n: number, of: number) => n ? `${n} of ${of} on` : 'None on', keyKept: 'Kept', keyNone: 'Not made yet',
+  none: 'Nothing yet', aboutYou: 'What Vidura knows about you', sealed: 'Sealed', sealedNote: 'Facts no model ever sees', whatIRead: 'What Vidura reads', someOn: (n: number, of: number) => n ? `${n} of ${of} on` : 'None on',
   always: 'Always with Vidura', goWithAll: (n: number) => n ? `${upper(inWords(n))} ${n === 1 ? 'line that goes' : 'lines that go'} with every answer` : 'No line goes with every answer yet',
   allOf: (n: number) => `All ${n}`, fromDays: 'From your days', weeksOf: (n: number, of: number) => `${n} of the last ${of} weeks`, mostDays: (name: string, day: string, at: string) => `${name}, most ${day}s at ${at}.`, takesAbout: (length: string) => `It takes about ${length}.`,
   things: (n: number) => `${inWords(n)} ${n === 1 ? 'thing' : 'things'}`,
@@ -108,10 +108,6 @@ export const P = {
     { id: 'makers' as const, title: 'To the people who make Vidura', text: 'What you write in the box below, when you send it and not before. It goes with the month, whether it is a wish, and whether this is the Android app, an iPhone or a browser. It is deleted within about three months.', when: 'Only when you tap Send' }] : []),
     { id: 'never' as const, title: 'Never', text: `What is kept under Sealed, to a model. What you write in Notes, before you ask about it. Your statements and mail: they are read on ${it}.` }]; },
   leavesFoot: (kind: 'phone' | 'web') => `While it works, the model does read the masked text. Vidura does not claim that nothing leaves this ${kind === 'phone' ? 'phone' : 'device'}.`,
-  keyIsKept: 'You have a key on paper. It opens your records if every device is lost. Vidura keeps no copy of it.',
-  keyAbout: (kind: 'phone' | 'web', more: boolean) => more ? 'A way back in that needs no device.' : `The one way back in if this ${kind === 'phone' ? 'phone' : 'device'} is lost.`,
-  keyLast: (a: string) => `If your devices are ever all gone${a}, and their lock with them, only this key lets you back in. Nobody else can.`,
-  keyWarning: (kind: 'phone' | 'web', a: string) => `Lose this ${kind === 'phone' ? 'phone' : 'device'} without one${a}, and I cannot let you back in. Nor can anyone else.`,
   noLines: 'A line is one thing you want to see move. Name one, or only count something.',
   noneNoted: (during: string) => `none noted ${during}`,
 };

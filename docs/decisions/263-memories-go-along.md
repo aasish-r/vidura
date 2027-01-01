@@ -57,6 +57,10 @@ What the days themselves show ("You call Amma most Thursdays at nine") is counte
 
 `apps/web/privacy.html` has to say it as well, or `apps/web/test/privacy.test.ts` is red.
 
+These words are ready for it, under "What goes to the AI", right after "With each sentence you say, the AI also gets". They go in together with the switch and not before, because the page tells what is so:
+
+> What Vidura remembers of a person, a goal or a tag goes along when you name it or speak on its page, and so does what you marked "Always with Vidura": 12 lines at most, each with the names in it swapped for signs. Those are notes with the tag Memory. You find them in Notes, where you can change or delete each one. What you marked "Don't bring up" stays on your devices, and so does what is under Sealed, what came from your mail, your calendar or a statement, and what somebody else wrote. Your other notes go only when you ask about your past.
+
 ## What would change our mind
 
 If the question "I only remember it from before" comes often, the reading takes too much from memories, and then the first job gets only names and who they are.

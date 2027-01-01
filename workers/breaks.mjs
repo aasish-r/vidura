@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { globSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pick } from '../tools/safe/changed.ts';
+import { noticed } from '../tools/safe/noticed.ts';
 
 const root = path.resolve(import.meta.dirname, '..'), only = process.argv[2] ?? '', VAULT = 'workers/vault/src/vault.ts', GATE = 'workers/vault/src/index.ts', DOOR = 'workers/vault/src/door.ts', FILES = 'workers/vault/src/files.ts';
 /** What is broken, in which file, what is replaced by what, a part of the name of the test that must notice, and where it runs. */
@@ -93,7 +94,7 @@ for (const [what, file, from, to, test, place] of pick(root, BREAKS, (b) => [b[1
   const at = path.join(root, file), whole = readFileSync(at, 'utf8');
   if (whole.split(from).length !== 2) { missed.push(`"${what}": its line does not stand once in ${file}`); continue; }
   let r; try { const before = run(test, place); if (before.status || !/Tests\s+\d+ passed/.test(before.stdout)) { missed.push(`"${what}": its test is missing, or fails before anything is broken`); continue; } writeFileSync(at, whole.replace(from, () => to)); r = run(test, place); } finally { writeFileSync(at, whole); }
-  const noticed = r.status !== 0 && /Tests\s+\d+ failed/.test(r.stdout); n++; say(`${noticed ? 'noticed' : 'MISSED '}  ${what}`); if (!noticed) missed.push(`"${what}": no test failed`);
+  const { is, why } = noticed(r.status === 0, `${r.stdout}${r.stderr}`, /Tests\s+\d+ failed/); n++; say(`${{ noticed: 'noticed', fell: 'CRASHED', passed: 'MISSED ' }[is]}  ${what}${why && `: ${why}`}`); if (is !== 'noticed') missed.push(`"${what}": ${is === 'fell' ? 'its test only fell over' : 'no test failed'}`);
 }
 if (!n && !missed.length) missed.push(`no fault has "${only}" in its name, so nothing is proven`);
 say(`\n${n} promises broken, ${missed.length} not noticed`); if (missed.length) { say(missed.join('\n')); process.exitCode = 1; }

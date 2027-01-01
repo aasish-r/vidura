@@ -5,6 +5,7 @@ import { cpSync, existsSync, globSync, mkdtempSync, readFileSync, rmSync, writeF
 import { availableParallelism, tmpdir } from 'node:os';
 import path from 'node:path';
 import { pick } from '../../../tools/safe/changed.ts';
+import { noticed } from '../../../tools/safe/noticed.ts';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 /** What is broken, in which file, what is replaced by what, and the test that must notice. */
@@ -336,14 +337,14 @@ const BREAKS = [
   ['a lost device keeps the key that opens everything', '../../packages/engine/src/keys.ts', 'await account.remove([s.id, ...old]);', 'await account.remove([s.id]);', 'a device that is shut out: Google once', 'world'],
   ['the key at Google does not open what is sealed', 'src/google-key.ts', "sealed: await of('sealed')", 'sealed: crypto.getRandomValues(new Uint8Array(32))', 'what is sealed opens with it too', 'world'],
   ['the line about records on their way stays when they are here', 'src/screens/keys/asked.tsx', "if (comes.value && status.value?.sync === 'synced')", 'if (false)', 'whose records come a moment later', 'world'],
-  ['a day from before the records came is shown once more', 'src/engine.ts', 'whole = true; last.clear();', 'whole = true;', 'whose records come a moment later', 'world'],
+  ['a day from before the records came is shown once more', 'src/engine.ts', 'whole = true; last.clear();', 'whole = true;', 'meets no day from before them', 'world'],
   ['a link opens nothing for somebody who is in already', 'src/invited.ts', 'if (onlyGoogle && !away) {', 'if (false) {', 'for somebody who is signed in already', 'world'],
   ['the word of a link is lost on the way in with Google', 'src/google-flow.ts', 'await hold(k); /* a code', 'await hold(k); here.done(); /* a code', 'keeps its word for whoever comes in', 'world'],
   ['a button that can only fail stands there for the rest of the day', 'src/google-way.ts', 'return left > 0 && left <= DAY;', 'return false;', 'enough devices came in for one day', 'world'],
-  ['the button comes back for a moment after a sign-in that worked', 'src/app.tsx', 'if (onlyGoogle && (cameBack.value ?', 'if (onlyGoogle && !status.value && (cameBack.value ?', 'on a slow phone nothing after Google', 'world'],
+  ['whoever has signed in is no longer told that they are in while the records open', 'src/app.tsx', 'if (onlyGoogle && (cameBack.value ?', 'if (onlyGoogle && !status.value && (cameBack.value ?', 'they are in for as long as the records open', 'world'],
   ['another account gets a key for records that Google opens', 'src/google-flow.ts', 'if (now!.google && !own && as !== true) return', 'if (false) return', 'no other folder gets a key for them', 'world'],
   ['whoever has records on the device gets in without signing in', 'src/signed-in.ts', "if (s?.ready) return s.stopped === 'fault' ? 'key' : 'none';", "if (s?.ready) return s.stopped === 'fault' ? 'key' : s.start ? 'none' : 'in';", 'a phone: a device with records and no account', 'world'],
-  ['the day is seen for a moment before the page with the button', 'src/signed-in.ts', "return last === 'yes' && !s?.dayAt ? 'in' : 'opening';", "return 'in';", 'a phone: a device with records and no account', 'world'],
+  ['the day is seen for a moment before the page with the button', 'src/signed-in.ts', "return last === 'yes' && !s?.dayAt ? 'in' : 'opening';", "return 'in';", 'until the records have answered', 'world'],
   ['nobody is told that there are records on the device', 'src/screens/first/first.tsx', "here = why === 'none' && !s?.start;", 'here = false;', 'a phone: a device with records and no account', 'world'],
   ['a file dropped on the page with the button is filed', 'src/say/hand.ts', 'if (!isIn()) return;', '', 'a file dropped on the page', 'world'],
   ['a device that was shut out goes on as if all were well', 'src/signed-in.ts', "if (s?.stopped === 'removed' || s?.stopped === 'forgotten') return s.stopped;", '', 'a device that was shut out says so', 'world'],
@@ -462,10 +463,10 @@ await share(mine, async (lane, [what, name, from, to, guard, project = 'chromium
   try {
     if (!(await build(lane)).ok) { console.log(`STALE   ${what}: it does not build`); missed++; return; }
     const { ok, out } = await test(lane, project, guard);
-    // Failing for want of a test is not noticing.
-    const noticed = !ok && /\d+ failed/.test(out);
-    console.log(`${noticed ? 'caught ' : 'MISSED '} ${what}`);
-    if (!noticed) { missed++; console.log(out.slice(-600)); }
+    // Failing for want of a test, or of time, is not noticing.
+    const { is, why } = noticed(ok, out, /\d+ failed/);
+    console.log(`${{ noticed: 'caught ', fell: 'CRASHED', passed: 'MISSED ' }[is]} ${what}${why && `: ${why}`}`);
+    if (is !== 'noticed') { missed++; console.log(out.slice(-600)); }
   } finally { writeFileSync(file, was); }
 });
 console.log(missed ? `${missed} of ${mine.length} went unnoticed` : `All ${mine.length} were noticed`);

@@ -46,6 +46,8 @@ enum class Channel(val id: String, val from: String? = null, /** How loud `from`
         const val LOUD = 4
         /** The channel of before that nothing uses any more. */
         const val OLD = "exact"
+        /** Which to take away, of those that are there and those in which a notice still stands. */
+        fun over(there: Collection<String>, stands: Collection<String>) = there.filter { it == OLD && it !in stands }
         /** A short touch every two seconds, a little longer each time, as long as the tone lasts. */
         val TOUCH = LongArray(58) { n -> val long = minOf(120L + 15 * (n / 2), 450L); if (n % 2 == 1) long else if (n == 0) 0 else 2000 - minOf(120L + 15 * (n / 2 - 1), 450L) }
     }

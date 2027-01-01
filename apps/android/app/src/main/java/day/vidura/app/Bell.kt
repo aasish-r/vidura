@@ -125,7 +125,7 @@ object Bell {
      */
     fun mind(ctx: Context) {
         if (ringing(ctx).isEmpty() && SystemClock.elapsedRealtime() - heard > SECOND) return
-        if (ctx.getSystemService(AudioManager::class.java).mode != AudioManager.MODE_NORMAL) return hush(ctx, "")
+        if (ctx.getSystemService(AudioManager::class.java).mode != AudioManager.MODE_NORMAL) hush(ctx, "")      // and looked at once more: a notice that was shown this moment is not on Android's list yet
         val alarms = ctx.getSystemService(AlarmManager::class.java); val look = PendingIntent.getBroadcast(ctx, 5, Intent(ctx, RingReceiver::class.java).setAction(MIND), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         if (alarms.canScheduleExactAlarms()) alarms.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + 5000, look)
     }
@@ -166,7 +166,7 @@ object Bell {
         }
         all.createNotificationChannel(NotificationChannel(Channel.REST.id, ctx.getString(R.string.channel_rest), NotificationManager.IMPORTANCE_DEFAULT))
         // With a channel go the notices that stand in it. So the old one waits until its last is answered.
-        if (all.getNotificationChannel(Channel.OLD) != null && all.activeNotifications.none { it.notification.channelId == Channel.OLD }) all.deleteNotificationChannel(Channel.OLD)
+        for (id in Channel.over(all.notificationChannels.map { it.id }, all.activeNotifications.map { it.notification.channelId })) all.deleteNotificationChannel(id)
     }
 
     private fun notification(ctx: Context, r: Ring, at: Long = r.at): Notification {

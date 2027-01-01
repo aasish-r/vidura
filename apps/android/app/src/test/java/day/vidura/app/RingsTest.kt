@@ -105,6 +105,11 @@ class RingsTest {
         assertEquals("no name of before is used again, or Android would bring its old sound back", emptyList<String>(), listOf(Channel.TABLETS, Channel.TASKS).map { it.id }.filter { it == Channel.OLD || it == Channel.REST.id })
     }
 
+    @Test fun `the old channel goes, and not while a notice stands in it`() {
+        val there = listOf("rest", "exact", "groups", "ring-tablets", "ring-tasks")
+        assertEquals(listOf("exact"), Channel.over(there, listOf("rest", "ring-tasks"))); assertEquals(emptyList<String>(), Channel.over(there, listOf("exact"))); assertEquals(emptyList<String>(), Channel.over(there - "exact", emptyList()))
+    }
+
     @Test fun `it vibrates as long as the tone lasts, and not without end`() {
         assertEquals(58_000L, Channel.TOUCH.sum() + 2000 - Channel.TOUCH.last()); assert(Channel.TOUCH.all { it in 0..2000 }); assertEquals(0L, Channel.TOUCH.first()); assert(Channel.TOUCH[1] < Channel.TOUCH.last())
     }

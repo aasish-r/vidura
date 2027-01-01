@@ -2,8 +2,6 @@
 // elsewhere, nothing is refused by the page's own policy, and axe finds nothing serious.
 import AxeBuilder from '@axe-core/playwright';
 import { test as base, expect, type Page } from './errors.ts';
-import { placeAt } from '../src/routes.ts';
-import { opens } from '../src/screens/left.ts';
 import type { Look } from './playwright.config.ts';
 import { FIRST, FIRST_LAPTOP } from './first.ts';
 import { grow, isBig, LAPTOP as MAIN_LAPTOP, open, PHONE as MAIN } from './screens.ts';
@@ -99,8 +97,6 @@ for (const s of [...PHONE, ...LAPTOP]) {
     expect.soft(await axe(page), 'axe').toEqual([]);
     if (which === 'light' || which === 'narrow') expect.soft(await tooSmall(page), 'nothing smaller than a finger').toEqual([]);
     expect.soft(await behindBar(page), 'the end of the page stands above the bar').toBe(0);
-    const links = await page.locator('a[href^="#"]').evaluateAll((all) => all.map((a) => a.getAttribute('href')!));
-    expect.soft(links.filter((to) => !opens(placeAt(to))), 'no link to a page that is not built').toEqual([]);
     expect.soft(outside, 'nothing fetched from elsewhere').toEqual([]);
   });
 }

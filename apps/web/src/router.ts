@@ -1,7 +1,6 @@
 // Where the person is. Back always works, and a page is found again where it was left.
 import { batch, signal } from '@preact/signals';
 import { address, type Place, parentOf, placeAt, same } from './routes.ts';
-import { opens } from './screens/left.ts';
 
 /** Kept with each step in the browser's history. */
 interface Step { key: string; depth: number; from?: Place; over?: true }
@@ -26,17 +25,13 @@ let follows: { how: 'replaceState' | 'pushState'; next: Step; at: string }[] = [
 const newKey = () => crypto.randomUUID();
 const isStep = (x: unknown): x is Step => typeof x === 'object' && x !== null && 'key' in x && 'depth' in x;
 
-/** A page that is not built, in an old address or a reminder, is the day. */
-const built = (to: Place): Place => (opens(to) ? to : { to: 'today' });
-
 function arrive(next: Step, to: Place) {
   step = next;
   batch(() => { place.value = to; cameFrom.value = next.from; over.value = next.over === true; });
 }
 
 /** `stay`: the page changes by itself while somebody writes in the bar, so what lies over it stays. `still`: only a part of the page changes, so it is not scrolled and the focus stays where it is. */
-export function go(where: Place, how: { replace?: boolean; stay?: boolean; still?: boolean } = {}) {
-  const to = built(where);
+export function go(to: Place, how: { replace?: boolean; stay?: boolean; still?: boolean } = {}) {
   if (same(to, place.value) && !over.value) { window.scrollTo(0, 0); return; }
   if (!over.value) scrolls.set(step.key, window.scrollY);
   arrival = how.still ? undefined : { moved: true };
@@ -98,7 +93,7 @@ export function startRouter() {
   const { over: _, ...plain } = first;
   if (first !== known || first.over) history.replaceState(plain, '');
   arrival = { moved: false, ...returning(plain.key) };
-  arrive(plain, built(placeAt(location.hash)));
+  arrive(plain, placeAt(location.hash));
 
   window.addEventListener('popstate', (e) => {
     const again = closing === 'again'; closing = undefined;
@@ -110,7 +105,7 @@ export function startRouter() {
     if (!isStep(e.state)) history.replaceState(next, '');
     const samePage = next.key === step.key;                        // only the thing over the page went away
     if (!samePage) { scrolls.set(step.key, window.scrollY); arrival = { moved: true, ...returning(next.key) }; }
-    batch(() => { arrive(next, built(placeAt(location.hash))); if (again && samePage) lay(); });
+    batch(() => { arrive(next, placeAt(location.hash)); if (again && samePage) lay(); });
   });
   window.addEventListener('pagehide', () => {
     scrolls.set(step.key, window.scrollY);

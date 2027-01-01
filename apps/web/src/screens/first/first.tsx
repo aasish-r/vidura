@@ -21,7 +21,6 @@ import { firstPage, STORY } from '../../first-page.ts';
 import { EARLY, PRIVACY } from '../../privacy.ts';
 import { askingName } from '../../say/first.ts';
 import { focusSay, offer } from '../../say/say-bar.tsx';
-import { opens } from '../left.ts';
 
 const G = COPY.keys.google;
 type Way = Out<'hello'>['ways'][number];
@@ -44,7 +43,7 @@ function Ruled({ v }: { v: Out<'hello'> }) {
         {v.ways.map((w) => <Button key={w.label} onClick={() => pick(w)}>{w.label}</Button>)}
       </section>
       <p class="promise">{status.value?.forgets ? COPY.forgets : COPY.story.locked} {COPY.story.asks} <a href={PRIVACY}>{COPY.privacy}</a></p>
-      {!onlyGoogle && opens({ to: 'enter' }) && <button type="button" class="used back-again" onClick={() => { comingIn.value = true; go({ to: 'enter' }); }}>{COPY.first.before}</button>}
+      {!onlyGoogle && <button type="button" class="used back-again" onClick={() => { comingIn.value = true; go({ to: 'enter' }); }}>{COPY.first.before}</button>}
     </div>
   );
 }
@@ -56,7 +55,7 @@ function Hello() {
       {v && (
         <div class="first hello">
           {/* First of all, to the eye and to a screen reader: whoever comes back has read the rest before. */}
-          {!onlyGoogle && opens({ to: 'enter' }) && <button type="button" class="used back-again" onClick={() => { comingIn.value = true; go({ to: 'enter' }); }}>{COPY.first.before}</button>}
+          {!onlyGoogle && <button type="button" class="used back-again" onClick={() => { comingIn.value = true; go({ to: 'enter' }); }}>{COPY.first.before}</button>}
           {/* Whoever came in with Google has read who this is and the small print, before the button. */}
           <Voice heading first>{onlyGoogle ? COPY.keys.google.first : v.line}</Voice>
           {!onlyGoogle && <p class="notice">{v.about} <a href={PRIVACY}>{COPY.privacy}</a></p>}

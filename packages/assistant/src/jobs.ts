@@ -48,8 +48,8 @@ export const jobs = {
 export type JobName = keyof typeof jobs;
 export type Input<J extends JobName = JobName> = { [K in keyof (typeof jobs)[J]['fields']]?: string } & (J extends 'act' | 'weigh' | 'look' ? { memories?: string } : object) & (J extends 'look' ? { known?: string; rules?: string } : object);
 
-/** THE SWITCH for memories that go along with a sentence (docs/decisions/263), off until a run with the real AI was agreed with the owner and was good. It turns on all of it, here and at the relay: the field that goes, the instructions, and the list of what was used. */
-const MEMORIES_GO: boolean = false;
+/** THE SWITCH for memories that go along with a sentence (docs/decisions/263), on since 1 January 2027, when the owner had read what the runs with the real AI showed. It turns on all of it, here and at the relay: the field that goes, the instructions, and the list of what was used. */
+const MEMORIES_GO: boolean = true;
 /** At most so many lines, each and all together at most so long. */
 export const MOST = { rows: 12, row: 200, all: 1500 } as const;
 /** Do they go? */

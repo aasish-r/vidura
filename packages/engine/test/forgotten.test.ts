@@ -73,7 +73,7 @@ test('forgetting takes its words out of a line that was looked at once more, and
   assert.ok((await e.run({ do: 'forget', id: 'x' })).ok); assert.doesNotMatch(all(e, sql), HOLDS); assert.doesNotMatch(await request(e, t.id), HOLDS);
 });
 test('every field of every job is known: whoever adds one says here whose words it holds', () => {
-  const theirs = ['now', 'days', 'currency', 'said', 'choice', 'question', 'words', 'form', 'lang', 'mood', 'missing', 'kind', 'ours', 'known'], taken = ['hours', 'people', 'before', 'things', 'facts', 'earlier', 'rules', 'found', 'sums', 'line', 'medicines', 'open', 'goals'];
+  const theirs = ['now', 'days', 'currency', 'said', 'choice', 'question', 'words', 'form', 'lang', 'mood', 'missing', 'kind', 'ours', 'known'], taken = ['hours', 'people', 'before', 'things', 'facts', 'earlier', 'rules', 'found', 'sums', 'line', 'medicines', 'open', 'goals', 'memories'];
   for (const [job, { fields }] of Object.entries(jobs)) for (const f of Object.keys(fields)) assert.ok(theirs.includes(f) || taken.includes(f), `${job}.${f}`);
 });
 test('a fund that was offered to give way leaves the question with its name', async () => {

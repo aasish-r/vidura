@@ -11,6 +11,7 @@
 - **The same minute is one tablet,** or no hour at all, where the medicine has a single hour a day. A tick stands before a record beside it, one with an hour before one without, and then the lower id. It is not said in the bell, as with a tick.
 - **In doubt there are two:** another minute, a medicine with several hours a day and no hour said, two that one device told, and one more that was told after the first was heard of. That one gets the minute it was told, so it can be known from one that had heard of nothing. Two that were one warn for nothing, but one that was two could lead to a third.
 - **An Undo takes back its own word.** The dose stands as long as the other device's word does, and the answer says so.
+- **What was taken back stays taken back, whoever puts it up again** (2 January 2027). While two devices were apart, one took its dose back; the other, which had not heard of it, had told the same one, taken the first off for it and then taken its own back, so it put the first up again. That was written later and won over the Undo: one tablet more than was taken, and two where it was told once more. Such a dose is taken off again as part of that very Undo, so an Undo of the Undo still brings it back. The same holds for one that was deleted by hand.
 
 **Why.** Somebody who uses the browser first and the phone later said their medicine twice. It was marked as taken, and the phone rang for it again.
 
@@ -24,4 +25,4 @@
 
 **What would change our mind.** Somebody who truly takes the same medicine twice at one minute and tells one device each.
 
-Held by: `packages/engine/test/both-said.test.ts` "it is as if the medicine had been told once"; `packages/engine/test/both-said.test.ts` "a third device that knew only one of them"; `packages/engine/test/both-said.test.ts` "said once in the bell"; `packages/engine/test/one-dose.test.ts` "the same dose told on two devices apart"; `packages/engine/test/one-dose.test.ts` "in any doubt there are two"; `packages/engine/test/one-dose.test.ts` "it still stands"
+Held by: `packages/engine/test/both-said.test.ts` "it is as if the medicine had been told once"; `packages/engine/test/both-said.test.ts` "a third device that knew only one of them"; `packages/engine/test/both-said.test.ts` "said once in the bell"; `packages/engine/test/one-dose.test.ts` "the same dose told on two devices apart"; `packages/engine/test/one-dose.test.ts` "in any doubt there are two"; `packages/engine/test/one-dose.test.ts` "it still stands"; `packages/engine/test/one-dose.test.ts` "taken back where it was told"; `packages/engine/test/one-dose.test.ts` "deleted by hand where it was told"

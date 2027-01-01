@@ -95,6 +95,17 @@ test('taken back on one device it still stands, because the other one told it to
 test('taken back on one before the two have met: what the other one told stands', async () => {
   for (const first of [0, 1]) { const l = await two(), says = [await l.say(0, 'at 8:10', took('08:10')), await l.say(1, 'at 8:10', took('08:10'))]; await l.undo(first, says[first]); await l.meet(); l.both(['08:10']); }
 });
+test('taken back where it was told, while the other device had told it too, taken the first one off for that, and taken its own back: it is gone on both, one more that is told is one, and an Undo of the Undo brings it back', async () => {
+  // Which of the two is taken off is up to their ids, and that is chance. So it is tried until it was the first one, and then the second device puts it up again without having heard that it was taken back.
+  for (const then of ['nothing', 'again', 'back', 'back apart', 'back after'] as const) for (let i = 0, off = false; !off; i++) {
+    assert.ok(i < 40, 'chance never took it off'); const l = await two('needed'), e = l.e[1], a = await l.say(0, 'at 8:10', took('08:10')); await l.meet(); l.cut(); const [h] = e.store.between(D, D).filter((x) => x.act === 'do' && x.state === 'done');
+    const u = (await l.undo(0, a)).change!, b = await l.say(1, 'at 8:10', took('08:10')); await l.e[1].idle(); off = e.store.isOff(h.id); await l.undo(1, b); if (!off) continue; assert.deepEqual(l.marks(1), ['08:10'], 'it has not heard of the Undo, so there the first one stands');
+    if (then === 'again') await l.say(0, 'at 8:10', took('08:10')); if (then === 'back apart') await l.undo(0, u); await l.meet(); l.both(then === 'again' || then === 'back apart' ? ['08:10'] : [], then); await l.meet(); l.both(then === 'again' || then === 'back apart' ? ['08:10'] : [], `${then}, and it stays so`);
+    if (then === 'back') { await l.undo(0, u); await l.meet(); l.both(['08:10'], then); }
+    // Brought back on a device that had not heard what was settled meanwhile, and told on the other once more.
+    if (then === 'back after') { l.cut(); await l.undo(0, u); await l.say(1, 'at 8:10', took('08:10')); await l.meet(); l.both(['08:10'], then); await l.meet(); l.both(['08:10'], `${then}, and it stays so`); }
+  }
+});
 test('put to another hour or taken away by hand after they have met, that is the one tablet, and the other record does not come back', async () => {
   for (const how of ['hour', 'gone'] as const) {
     const l = await two(); for (const i of [0, 1]) await l.say(i, 'at 8:10', took('08:10')); await l.meet(); const e = l.e[0], [h] = e.store.between(D, D).filter((x) => x.act === 'do' && x.state === 'done');
@@ -109,21 +120,32 @@ test('put to another hour on a device that had not heard that it was one: what w
     await l.meet(); l.both(['08:10', '08:40']);
   }
 });
+test('deleted by hand where it was told, while the other device had told it too, taken the first one off for that, and taken its own back: it stays deleted, and an Undo brings it back', async () => {
+  for (const then of ['nothing', 'back', 'back apart'] as const) for (let i = 0, off = false; !off; i++) {
+    assert.ok(i < 40, 'chance never took it off'); const l = await two('needed'), [e0, e] = l.e; await l.say(0, 'at 8:10', took('08:10')); await l.meet(); l.cut(); const [h] = e.store.between(D, D).filter((x) => x.act === 'do' && x.state === 'done');
+    const gone = e0.change(() => e0.store.commit('me', [{ id: h.id, gone: true }])), b = await l.say(1, 'at 8:10', took('08:10')); await e.idle(); off = e.store.isOff(h.id); await l.undo(1, b); if (!off) continue;
+    if (then === 'back apart') await l.undo(0, gone.at); await l.meet(); l.both(then === 'back apart' ? ['08:10'] : [], then); await l.meet(); l.both(then === 'back apart' ? ['08:10'] : [], `${then}, and it stays so`);
+    if (then === 'back') { await l.undo(0, gone.at); await l.meet(); l.both(['08:10'], then); await l.meet(); l.both(['08:10'], `${then}, and it stays so`); }
+  }
+});
 test('forgotten on one device, the other record of it goes too, and its name with it', async () => {
   const l = await two('needed'); for (const i of [0, 1]) await l.say(i, 'at 8:10', took('08:10')); await l.meet(); const all = [...l.e[0].store.recs.values()].filter((r) => 'act' in r && r.act === 'do' && r.effects.some((x) => x.unit === 'dose')), [h] = all.filter((r) => !r.gone); assert.equal(all.length, 2);
   assert.ok((await l.e[0].run({ do: 'forget', id: h.id })).ok); await l.meet(); for (const e of l.e) for (const r of all) assert.ok(e.store.forgotten.has(r.id)); l.both([]);
 });
 test('dice: whoever tells, takes back and meets when, there are as many of one minute as one device has told, and never fewer', async () => {
   const step = fc.record({ d: fc.nat(2), act: fc.constantFrom('tell', 'tell', 'undo', 'redo', 'meet', 'cut', 'some'), at: fc.constantFrom('08:10', '08:40') });
-  await fc.assert(fc.asyncProperty(fc.array(step, { minLength: 3, maxLength: 10 }), fc.boolean(), async (steps, needed) => {
-    const l = await two(needed ? 'needed' : ['08:00'], 3), all: { d: number; at: string; change: string; back?: string }[] = []; let n = 0;
-    for (const s of steps) {
-      if (s.act === 'tell') all.push({ d: s.d, at: s.at, change: await l.say(s.d, `at ${s.at}`, took(s.at)) }); else if (s.act === 'some') { l.at(`${D}T09:${String(++n + 10)}`); all.push({ d: s.d, at: 'some', change: await l.say(s.d, 'took it', took()) }); } else if (s.act === 'meet') { await l.meet(); l.cut(); }
+  // Half of the tries begin with a dose that all have heard of, and then mostly tell the same minute and take back: what went wrong there was met by the even dice once in some hundred tries.
+  const known = fc.array(fc.record({ d: fc.nat(2), act: fc.constantFrom('tell', 'tell', 'tell', 'undo', 'undo', 'undo', 'undo', 'redo', 'redo', 'meet', 'pair'), at: fc.constantFrom('08:10', '08:10', '08:10', '08:10', '08:40') }), { minLength: 5, maxLength: 11, size: 'max' }).map((x) => [{ d: 0, act: 'tell', at: '08:10' }, { d: 0, act: 'meet', at: '08:10' }, ...x]);
+  await fc.assert(fc.asyncProperty(fc.oneof(fc.array(step, { minLength: 3, maxLength: 10 }), known), fc.boolean(), fc.constantFrom(2, 3), async (steps, needed, n0) => {
+    const l = await two(needed ? 'needed' : ['08:00'], n0), all: { d: number; at: string; change: string; back?: string }[] = []; let n = 0;
+    for (const x of steps) {
+      const s = { ...x, d: x.d % n0 };
+      if (s.act === 'tell') all.push({ d: s.d, at: s.at, change: await l.say(s.d, `at ${s.at}`, took(s.at)) }); else if (s.act === 'some') { l.at(`${D}T09:${String(++n + 10)}`); all.push({ d: s.d, at: 'some', change: await l.say(s.d, 'took it', took()) }); } else if (s.act === 'meet') { await l.meet(); l.cut(); } else if (s.act === 'pair') { await l.meet([0, 1, 2].filter((i) => i < n0 && (n0 < 3 || i !== s.d))); l.cut(); }
       else if (s.act === 'undo') { const x = all.findLast((y) => y.d === s.d && !y.back); if (x) x.back = (await l.undo(s.d, x.change)).change!; } else if (s.act === 'redo') { const x = all.findLast((y) => y.d === s.d && y.back); if (x) { await l.undo(s.d, x.back!); delete x.back; } }
     }
     const some = all.some((x) => x.at === 'some'), live = all.filter((x) => !x.back), most = Math.max(...[0, 1, 2].map((d) => live.filter((x) => x.d === d).length));
     // One without an hour may be one of the others, so only the least and the most of them are known, and that all devices agree.
-    await l.meet(); if (some) { const has = l.marks(0); assert.ok(has.length >= most && has.length <= live.length, `${JSON.stringify(steps)}: ${has.join()}`); l.both(has); await l.meet(); l.both(has, 'and it stays so'); return; }
-    const want = ['08:10', '08:40'].flatMap((at) => Array.from({ length: Math.max(...[0, 1, 2].map((d) => all.filter((x) => x.d === d && x.at === at && !x.back).length)) }, () => at)); l.both(want, JSON.stringify(steps)); await l.meet(); l.both(want, 'and it stays so');
+    await l.meet(); if (some) { const has = l.marks(0); assert.ok(has.length >= most && has.length <= live.length, `${`${n0} ${JSON.stringify(steps)}`}: ${has.join()}`); l.both(has); await l.meet(); l.both(has, 'and it stays so'); return; }
+    const want = ['08:10', '08:40'].flatMap((at) => Array.from({ length: Math.max(...[0, 1, 2].map((d) => all.filter((x) => x.d === d && x.at === at && !x.back).length)) }, () => at)); l.both(want, `${n0} ${JSON.stringify(steps)}`); await l.meet(); l.both(want, 'and it stays so');
   }), { numRuns: +(process.env.DICE ?? 12) });
 });

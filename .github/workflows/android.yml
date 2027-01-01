@@ -196,7 +196,7 @@ jobs:
   # Once. Ten times, each on a phone that was never started before, when asked for by hand or in the commit message: for a check that fails at random.
   emulator:
     needs: sign
-    if: ${{ !cancelled() && (needs.sign.result == 'success' && !inputs.release || inputs.app && !inputs.way) && !(inputs.again && inputs.twelve) }}
+    if: ${{ !cancelled() && needs.sign.result == 'success' && !inputs.release && !inputs.twelve || inputs.app && !inputs.way && !inputs.twelve }}
     runs-on: ubuntu-latest
     timeout-minutes: ${{ (inputs.only || inputs.again || inputs.full) && 45 || 25 }}
     # Eight phones side by side, each with its groups of checks, dealt out by the minutes they took (apps/android/groups.ts). One phone where only one thing was asked for.
@@ -237,7 +237,7 @@ jobs:
   # Android 12, with the web view it came with.
   oldest:
     needs: sign
-    if: ${{ !cancelled() && !inputs.only && !inputs.release && !inputs.way && (!inputs.again || inputs.twelve) && (needs.sign.result == 'success' || inputs.app && inputs.twelve) }}
+    if: ${{ !cancelled() && needs.sign.result == 'success' && !inputs.only && !inputs.release && (!inputs.again || inputs.twelve) || inputs.app && inputs.twelve && !inputs.way }}
     runs-on: ubuntu-latest
     timeout-minutes: ${{ inputs.again && 45 || 30 }}
     steps:

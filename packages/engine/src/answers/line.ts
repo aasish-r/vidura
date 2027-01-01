@@ -152,7 +152,7 @@ const isRight = () => ({ text: M.isRight, options: [{ key: 'right', label: M.rig
 /** The newest payments, for the page of money. Each leads to its own page, and a likely one asks here as well. */
 export const lastEntries = (c: Ctx, n: number): EntryRow[] => c.s.between(addDays(c.today, -35), c.today).filter((h) => isEntry(c, h, undefined)).reverse().slice(0, n).map((h) => {
   const k = kindOf(c, h), day = spoken(c.f, h.when.day, c.today), check = toCheck(h);
-  return { id: h.id, name: nameOf(c.s, h) || k?.kind || M.payment, ...(k ? { right: c.f.money(k.n, k.unit) } : {}), note: check ? M.check : day, go: { to: 'line' as const, id: h.id }, ...(check ? { tone: 'attention' as const, asks: isRight() } : {}) };
+  return { id: h.id, name: nameOf(c.s, h) || k?.kind || M.payment, ...(k ? { right: c.f.money(k.n, k.unit) } : {}), note: check ? M.check : h.effects.some((e) => e.kind === 'moves' && e.thing.startsWith('place:')) ? `${M.ownMoney}, ${day}` : day, go: { to: 'line' as const, id: h.id }, ...(check ? { tone: 'attention' as const, asks: isRight() } : {}) };
 });
 export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'haveOwe' | 'health' | 'medicines'> = {
   goal(c, { id }) {

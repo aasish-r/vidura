@@ -43,7 +43,7 @@ function AllLanes({ groups, frame, add }: { groups: Track['groups']; frame?: Dra
   );
 }
 
-const Goals = ({ v }: { v: Track }) => <>{!!v.medicines?.length && <div class="cards"><RowCard title={COPY.medicinesToday} rows={v.medicines} /></div>}<AllLanes groups={v.groups} frame={v.frame} add={{ to: 'track', page: 'goals', add: 'goal' }} />{v.rows.length > 0 && <Rows>{v.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows>}</>;
+const Goals = ({ v }: { v: Track }) => <><AllLanes groups={v.groups} frame={v.frame} add={{ to: 'track', page: 'goals', add: 'goal' }} />{v.rows.length > 0 && <Rows>{v.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows>}</>;
 
 /** Where bank mail stands, always at the same place. Fetched only where mail can be read, or where another address of ours can. */
 const mailHere = !!mailClient || byPhone;

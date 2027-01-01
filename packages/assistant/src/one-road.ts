@@ -237,7 +237,7 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
     // Two of the same name are told apart by whom each is about, or by its day: two buttons never look the same (issue 136, row 40).
     const f = gone.id ? on.is.get(gone.id) : undefined, of = gone.who ?? gone.whose, one: Named[] = f ? [{ id: f.ids[0], name: f.name }] : [], words = [gone.what ?? '', of ? on.is.get(of)?.name ?? of : ''].filter(Boolean).join(' ');
     // A fact first, then an entry, then what stands on a list.
-    for (const among of ['known', 'entry', 'open'] as const) if (!one.length) one.push(...(await h.find(words, among)).filter((n) => !n.theirs && ![...on.is].some(([k, y]) => k[0] === 'M' && y.ids.includes(n.id))));   // a medicine is never wiped out by a loose word
+    for (const among of ['known', 'entry', 'open'] as const) if (!one.length) one.push(...(await h.find(words, among)).filter((n) => !n.theirs && !n.dose));   // no medicine and no mark of a dose is wiped out by a loose word
     const called = (x: Named) => [x.name, x.note].filter(Boolean).join(', '); if (!one.length) return { ...a, line: [a.line, say('whichMeant', {}, quiet)].filter(Boolean).join(' ') };
     // What the bin could delete goes its way, at once and with Undo (docs/decisions/243). Anything else that is forgotten does not come back, so it is asked, whoever understood it.
     return (await import('./off-the-list.ts')).offTheList(one, gone.day, called, h, quiet, a);

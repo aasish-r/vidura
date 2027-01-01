@@ -41,6 +41,29 @@ async function pair() {
   const s = b.e.store, ids = { dose: s.between(D, D).find((h) => h.slot)!.id, bank: s.things('task').find((t) => /bank/i.test(t.name))!.id, dentist: s.between('2026-12-19', '2026-12-19').find((h) => /dentist/i.test(h.text ?? ''))!.id }; return { a, b, ids };
 }
 
+const SUNDAYS = 'Zorbix on Sundays at ten in the evening', W = 'I take Zorbix every day at ten now, and buy milk', ACTS: Record<string, object[]> = { [SUNDAYS]: [{ do: 'med_set', name: 'Zorbix', every: 'week', on: [0], times: ['22:00'] }], [W]: [{ do: 'med_set', name: 'Zorbix', every: 'day', times: ['22:00'] }, { do: 'task', what: 'Buy milk' }] };
+/** Two linked devices of two versions. The question of one sentence, whether a tablet of Sundays is for every day now, is answered on both while they are apart, each in another way. */
+async function answered(first: Version, second: Version) {
+  const time = { now: ist('2026-12-17T10:00') }, server = new MemoryServer(() => time.now), m = meeting(), cut = { on: false };
+  const make = async (v: Version) => {
+    const e = v.engine.createEngine({ clock: () => ++time.now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql: nodeSql(), relay: async (job: string, input: unknown) => (job === 'act' ? { ok: true, out: { acts: ACTS[(input as { said: string }).said], sure: true } } : { ok: false, why: 'offline' }) as never });
+    const vault = await e.vault({ seeds: wallet() as never, host: 'app.example', clockwork: { now: () => time.now, random: () => 0.5, after: () => 0, cancel: () => {} }, wait: m.waits(), transport: server.transport((call, _, after) => { m.heard(call, after); if (cut.on) throw new Offline('cut'); }) as never }); return { e, vault, go: async () => { await vault.go().catch(() => {}); await e.idle(); } };
+  };
+  const a = await make(first), b = await make(second), round = async (n: number) => { for (let i = 0; i < n; i++) for (const x of [a, b]) { time.now += 60_000; await x.go(); } }; await a.vault.account.begin(server.invite()); await a.go(); await a.vault.account.newPaper(); await a.vault.account.wroteDown();
+  const secret = newLinkSecret(), [host, guest] = await Promise.all([a.vault.account.linkOther(secret), b.vault.account.linkHere(secret)]); await Promise.all([host.letIn(), guest.come()]); await a.e.run({ do: 'connect', source: 'model', on: true }); for (const said of [SUNDAYS, W]) { await a.e.say(said); await a.e.idle(); } await round(2);
+  const id = b.e.store.between('2026-12-17', '2026-12-17').find((h) => h.act === 'said' && h.text === W)!.id; cut.on = true; for (const [i, x] of [a, b].entries()) { time.now += 60_000; assert.ok((await x.e.run({ do: 'choose', turn: id, key: ['leave', 'daily'][i] })).ok); await x.e.idle(); } cut.on = false;
+  return { a, b, round };
+}
+test('two versions that even out an answer differently come to rest: neither corrects the other again and again (proposal 050)', async () => {
+  // One that never gives a record back that somebody had taken off, and has no brake. The brake of ours is enough.
+  const other = await version('here', [['packages/engine/src/twins.ts', 'c.s.agree(h.id, (x, id) => ats.has(x.at) || (!gone &&', 'c.s.agree(h.id, (x, id) => ats.has(x.at) || (gone &&'], ['packages/core/src/store.ts', 'return !had || since(had.at, o.id);', 'return true;']]);
+  for (const [first, second] of [[other, ours], [ours, other]]) {
+    const { a, b, round } = await answered(first, second);
+    await round(6); const wrote = [a, b].map((x) => x.e.store.log.size); await round(6); assert.deepEqual([a, b].map((x) => x.e.store.log.size), wrote, 'nobody writes any more');
+    for (const x of [a, b]) { assert.deepEqual(x.e.store.things('task').map((y) => y.name), ['Buy milk']); assert.deepEqual(x.e.store.things('rhythm').filter((y) => y.state !== 'dropped').map((y) => `${y.name} ${y.rule!.freq} ${y.rule!.at}`), ['Zorbix day 22:00'], 'it rings as the later answer says'); } a.e.stop(); b.e.stop();
+  }
+});
+
 test('what ours deletes stays gone on the version that is online, whatever that one did without having heard of it, and rings on neither', async () => {
   const acts: [string, (l: Life, id: string) => Promise<unknown>][] = [['nothing', async () => {}], ['name', (l, id) => l.e.run({ do: 'edit', id, set: { name: 'Ring the bank' } })], ['tick', (l, id) => l.e.run({ do: 'tick', id, done: true })], ['move', (l, id) => l.e.run({ do: 'move', id, day: '2026-12-21', at: '11:00' })]];
   for (const on of ['bank', 'dentist'] as const) for (const [what, act] of acts) {

@@ -85,7 +85,8 @@ export function weigh(w0: World, asked: Proposal): Future {
   const own = (id: Id) => !isDoseId(w0.s, id), p: Proposal = { ...asked, ...(asked.drop ? { drop: asked.drop.filter(own) } : {}), ...(asked.move ? { move: asked.move.filter((m) => own(m.id)) } : {}) };
   const trip = p.trip, w: World = trip ? { ...w0, zoneOn: (d) => d >= trip.from && d <= trip.to ? trip.zone : w0.zoneOn?.(d) ?? w0.zone } : w0;
   const { s, now, zone } = w, zoneAt = (d: Day) => w.zoneOn?.(d) ?? zone, there = (t: number) => { const d = wallAt(t, zone).slice(0, 10); return wallAt(t, zoneAt(d)); };
-  const today = wallAt(now, zone).slice(0, 10), days = w.horizon ?? 14, last = addDays(today, days), zoff = offset(zone, now);
+  // At least two weeks, and always a week beyond the day that is asked about: of a day that nobody looked at it would be said that it has room.
+  const today = wallAt(now, zone).slice(0, 10), far = Math.max(0, ...[...(p.add ?? []).map((x) => x.when?.day), ...(p.move ?? []).map((m) => m.to.day)].flatMap((d) => (d ? [dayNo(d) - dayNo(today)] : []))), days = Math.max(w.horizon ?? 14, far && far + 7), last = addDays(today, days), zoff = offset(zone, now);
   const costs: Cost[] = [], does: Happening[] = [], tell: string[] = [], ask = new Set<Id>(); let fits = true, proven = true;
   const all = [...s.between(addDays(today, -1), last).filter((h) => !w.plus?.some((x) => x.id === h.id)), ...(w.plus ?? [])].filter((h) => h.act === 'do' && h.state === 'planned' && !isDose(s, h) && !p.drop?.includes(h.id) && !p.move?.some((m) => m.id === h.id));
   const timed = all.flatMap((h) => { const x = roomOf(h, zoneAt(h.when.day)); return x && x[1] > x[0] && x[1] > now && mine(s, h, w.me) ? [{ h, a: x[0], b: x[1], give: giveOf(s, h) }] : []; });

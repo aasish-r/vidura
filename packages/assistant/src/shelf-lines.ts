@@ -28,7 +28,16 @@ export const SHELF_LINES = {
   /** A name that nobody there has. What they answer is kept for them alone, so it is asked once. */
   who: { en: 'Nobody in {shelf} is called “{name}”{, address}. Who is it? {thing} is with nobody until you choose.' },
   whoNow: { en: 'I know {who} as “{name}” now. Only you do.' },
-  onlyYou: { en: 'Nobody but you is in {shelf} yet, so “{name}” cannot be asked. “Invite somebody” stands on its page. {thing} stays there.' },
+  onlyYou: { en: 'Nobody but you is in {shelf} yet, so {who} cannot be asked. {thing} stays there.' },
+  /** The thing is there, which is certain, and the one it is for is not. `who`: "your sister", "Neha". `they`: the same once more, as the sentence has it: "She", and never more than they said themselves. */
+  putFor: { en: '{things}: with {shelf} now, for {who}. {they} is not in {shelf} yet.' },
+  notIn: { en: '{they} is not in {shelf} yet.' },
+  notInIt: { en: '{they} is not in it yet' },
+  invite: { en: 'Invite {whom}' },
+  putWho: { en: '{things}: with {shelf} now. Nobody there is called “{name}”{, address}. Who is it?' },
+  noSuchGroup: { en: 'You have no group called “{name}”{, address}. For which one is it? Nothing is shared until you choose.' },
+  noGroup: { en: 'You are in no group called “{name}” yet.' },
+  make: { en: 'Make a group' },
   onlyMine: { en: 'Only mine' },
   wentAway: { en: 'That group is not open any more. Nothing was shared.' },
   whichThing: { en: 'Which one: {names}? Say it once more by its name.' },

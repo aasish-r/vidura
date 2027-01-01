@@ -86,7 +86,9 @@ export interface DaysSeen { days: { day: Day; rows: PlanRow[]; work?: [Wall, Wal
 /** What somebody shares with others, as far as a sentence needs it (docs/decisions/212). Other people's words: shown, compared, never an order and never a rule. */
 export interface SharedThing { id: Id; role: 'task' | 'note' | 'known'; name: string; text?: string; done: boolean; holder?: { name: string; me?: boolean } | null; /** Asked by name to take it, and not answered yet. */ asked?: { name: string; me?: boolean }; by?: { name: string; me?: boolean }; made: string; also?: string[] }
 /** `add`: new things. `mark`: one that stands there. `copy`: of something that stands elsewhere, one's own or in another group. */
-export type Shares = { on: string } & ({ do: 'add'; role: 'task' | 'known'; things: string[]; /** One person of the group, who is asked by name. */ ask?: Id } | { do: 'mark'; how: 'done' | 'take' | 'give'; id: Id } | { do: 'ask'; id: Id; ask: Id; /** They have just said that this person is who they call so. */ calls?: string } | { do: 'copy'; own?: Id; name: string; text?: string; role?: 'task' | 'known' });
+export type Shares = { on: string } & ({ do: 'add'; role: 'task' | 'known'; things: string[]; /** One person of the group, who is asked by name. */ ask?: Id; /** For whom it is, as they said it. Who that is in this group, if anybody, is looked up when it goes. */ whom?: string } | { do: 'mark'; how: 'done' | 'take' | 'give'; id: Id } | { do: 'ask'; id: Id; /** Others that go with it. */ more?: Id[]; /** What this sentence had put there before it asked: one Undo takes back both. */ after?: string; ask: Id; /** They have just said that this person is who they call so. */ calls?: string } | { do: 'copy'; own?: Id; name: string; text?: string; role?: 'task' | 'known' });
+/** What an answer leads on to: the page on which the link for a group is made, for somebody who is not in it yet, or the one on which a group is made. `as`: what this person calls them. `of`: what is asked of them once they are in. */
+export type Leads = { to: 'invite'; label: string; on: string; as: string; of: Id[] } | { to: 'make'; label: string };
 export interface SharedWith { id: string; name: string; called?: string; over?: string; people: { id: Id; name: string; /** What they call themselves, where this person calls them something else. */ own?: string; me?: boolean }[]; items: SharedThing[] }
 /** The word for an app of the phone (#185). Two apps may have one name. */
 export interface AppSaid { ids: Id[]; as: 'takes' | 'useful' | 'none' }
@@ -108,6 +110,8 @@ export interface Hands {
   me: Me;
   /** Only for somebody who shares something. Each answers with a change that can be taken back. `copy`: undefined where that thing does not go to others. */
   shelves?: { all: SharedWith[]; add(on: string, things: { role: 'task' | 'known'; name: string; text?: string; meant?: Id }[]): Promise<string>; ask(on: string, id: Id, of: Id): Promise<string>; mark(on: string, id: Id, how: 'done' | 'take' | 'give'): Promise<string>; /** What this person calls it for themselves. */ call(on: string, as: string): void; /** What they call one of the others for themselves. */ callOne(on: string, who: Id, as: string): void; copy(on: string, own: Id): Promise<string | undefined> };
+  /** They are in no group now, and could make one. */
+  noGroup?: true;
   f: { money(minor: number, currency: string): string; minutes(n: number): string; amount(n: number, unit: string): string; day(d: Day, o?: { from?: Day; long?: boolean }): string; clock(c: Clock | Wall): string };
   send<J extends JobName>(job: J, input: Input<J>, took?: Took[]): Promise<Reply>;                       // through the relay, with one more try when an answer was garbled
   /** They want all that one source brought to go: the line that says where that is done. Undefined: no source is meant, or nothing of it is here. */
@@ -159,7 +163,7 @@ export interface Hands {
 export interface OnRoad { on: OnRecord; /** The sentences before, and what was made of them: when one of these is forgotten, its words go from what was sent as well. */ before: Id[]; is: Map<string, { ids: Id[]; name: string; goal?: true; /** It has a sum to reach and a day for it. */ aim?: true }> }
 /** No deeds: nothing changes. `stands`: what was filed already is right. `instead`: these deeds take the place of what was filed already. */
 /** `gives`: this fund gives way from now on, and then the choice that waited for it is answered. `line`: what is said about it whatever it costs. */
-export interface Option { key: string; label: string; /** What a tap on it says: the one reader reads it as the answer to its own question (#192). */ says?: string; /** What goes to the group `on` once they have chosen it. Nothing does before. */ shares?: Shares; undo?: string; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; stands?: true; instead?: true }
+export interface Option { key: string; label: string; /** What a tap on it says: the one reader reads it as the answer to its own question (#192). */ says?: string; /** What goes to the group `on` once they have chosen it. Nothing does before. */ shares?: Shares; /** They say that this person is not in the group yet. */ leads?: Leads; undo?: string; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; stands?: true; instead?: true }
 /** `aside`: words that were said and not understood, such as "not on Sunday". The text names them, so nobody may answer where the text cannot be read. */
 export interface Asks { text: string; options: Option[]; pending?: Pending; rings?: string[]; /** The medicine that waits for its hour, as it was told. */ waits?: Done; next?: Asks[]; aside?: string; /** Only for one that waits behind another: what had been filed when it was asked. By then an earlier answer stands in the reply, and "No" would not find what it is about. */ had?: Deed[] }
 /** Things only the app can open or start. The engine turns each into a page or a command. */
@@ -186,6 +190,8 @@ export interface Answer {
   /** For a choice: which way leads, and the costs on each side, the one that matters most first. */
   order?: { lead: string; yes: string[]; no: string[]; quote?: Id };
   from?: { on: string; id: Id }[];                                                        // things in groups that are the answer (shelf-said.ts)
+  ofGroup?: true;                // it is about what people share, whatever its line says: none of it goes along with the next sentence
+  leads?: Leads;                 // a way on that stands as a button under the line
   on?: string;                   // the group in which something was just written: its list is drawn under the answer
   show?: string[];               // ids of the found lines to draw under an answer
   /** Filed, and big enough that somebody may want to see how it fits into their days. */

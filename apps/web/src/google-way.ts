@@ -44,7 +44,7 @@ export const enoughToday = (): boolean => { try { const left = Number(localStora
 export function afresh(x: Came, to: string, how?: How): void { enough(x); try { sessionStorage.setItem(CAME, JSON.stringify({ ok: x.ok, line: x.line, ...(x.comes ? { comes: true } : {}), ...(x.other && how ? { other: how } : {}) })); } catch { /* then it is not said */ } history.replaceState(null, '', `/${to}`); location.reload(); }
 /** Said once, by the page after that one. */
 export function saidThen(): void {
-  try { const s = sessionStorage.getItem(CAME); if (!s) return; sessionStorage.removeItem(CAME); const x = JSON.parse(s) as { ok?: unknown; line?: unknown; other?: How; comes?: true }; if (typeof x.line !== 'string' || !x.line || x.line === G.enough) return; if (x.ok && /^(?:#\/?)?$/.test(location.hash)) { cameBack.value = x.line; comes.value = !!x.comes; } else now.value = { is: 'say', line: x.line, ...(x.other ? { other: x.other } : {}) }; } catch { /* nothing was kept */ }
+  try { const s = sessionStorage.getItem(CAME); if (!s) return; sessionStorage.removeItem(CAME); const x = JSON.parse(s) as { ok?: unknown; line?: unknown; other?: How; comes?: true }; if (typeof x.line !== 'string' || !x.line || x.line === G.enough) return; if (x.ok && location.hash === '#/join') return;   /* they came by the link of a group, and that page stands there now */ if (x.ok && /^(?:#\/?)?$/.test(location.hash)) { cameBack.value = x.line; comes.value = !!x.comes; } else now.value = { is: 'say', line: x.line, ...(x.other ? { other: x.other } : {}) }; } catch { /* nothing was kept */ }
 }
 
 let back: ReturnType<typeof answer> | undefined;

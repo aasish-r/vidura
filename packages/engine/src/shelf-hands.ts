@@ -22,7 +22,8 @@ export async function gather({ o, ...h }: Lends): Promise<Gathered> {
 }
 
 export const sharedBy = (all: Shelves, ctx: () => Ctx): Hands['shelves'] => (all.all().every((x) => x.over) ? undefined : {
-  all: all.all(),
+  /** As it is now: what was put there a moment ago stands in it. */
+  get all() { return all.all(); },
   async add(on, things) { return all.add(on, things); },
   async ask(on, id, of) { return all.ask(on, id, of); },
   async mark(on, id, how) { return all.mark(on, id, how); },

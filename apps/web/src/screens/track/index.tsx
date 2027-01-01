@@ -60,7 +60,7 @@ function Money({ v }: { v: Track }) {
       {/* Where mail can be read, its card offers a statement too, and nothing asks for one a second time. */}{v.past?.ask && !mailHere && <div class="cards"><Past p={v.past} hand={handOver} /></div>}
       {!drawn && v.coming.length > 0 && <section><h2 class="label">{COPY.comingUp}</h2><Rows>{v.coming.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
       {(v.went || v.last) && <div class="gutter entries">
-        {v.went && <section><h2 class="label">{v.went.title}</h2><Bars bars={v.went.bars} /></section>}
+        {v.went && <section><h2 class="label">{v.went.title}</h2><Bars bars={v.went.bars} />{v.went.note && <p class="second">{v.went.note}</p>}</section>}
         {v.last && <section><h2 class="label">{v.last.title}</h2><ul role="list">{v.last.rows.map((r) => <EntryRow key={r.id} row={r} />)}</ul></section>}
       </div>}
       {v.rows.length > 0 && <Rows>{v.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows>}

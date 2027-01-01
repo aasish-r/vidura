@@ -150,12 +150,12 @@ test('three months of one mailbox: every payment goes in once with its sum, side
   const { mails, payments } = mailbox(Date.UTC(2026, 11, 31, 15, 0)), got = mails.map((m) => read(m)).flatMap((f) => (f.is === 'entry' && !f.app ? [`${f.line.day} ${f.line.n} ${!f.doubt}`] : [])); assert.ok(mails.length > 300, `${mails.length}`); assert.ok(payments.length > 180, `${payments.length}`);
   assert.deepEqual(got, payments.map((p) => `${p.day} ${p.n} ${p.sure}`)); assert.equal(mails.map((m) => read(m)).filter((f) => f.is === 'unread').length, 3, 'three offers with two sums each are counted, and not taken for payments');
 });
-test('a card bill that the bank, the card and a payment app each tell of is one payment and no spending, whoever comes first and whether they come together or apart', () => {
+test('a card bill that the bank, the card and a payment app each tell of is one payment, counted once as a card bill while no purchase on it is known, whoever comes first and whether they come together or apart', () => {
   const on = 'Thu, 31 Dec 2026 15:00:00 +0530', bank = { ...letter('hdfcbank.net', 'You have done a UPI txn. Check details!', on, box(row('Rs.3000.00 is debited from your account ending 1234 towards VPA *******ed@oksample (CRED Club) on 31-12-26.'), row('UPI transaction reference no.: 600000000109.'), HDFC)), id: 'mail:b' }, card = { ...letter('icicibank.com', 'Payment received on your ICICI Bank Credit Card', on, '<p>We have received payment of INR 3,000.00 on your ICICI Bank Credit Card account 4000 XXXX XXXX 5678 on 31-Dec-2026.</p>'), id: 'mail:c' }, app = { ...WHOLE.find((w) => w.name === 'CRED, the card bill is paid')!.mail, id: 'mail:a' };
   for (const order of [[bank, card, app], [card, app, bank], [app, bank, card]]) for (const batches of [[order], order.map((x) => [x])]) {
     const s = new Store('a', () => Date.UTC(2027, 0, 1)), k = (): Known => ({ s, me: 'me', pack: packs.IN, today: '2027-01-01', now: '2027-01-01T10:00' });
     for (const mails of batches) { const f = proposeMail(mails.map((x) => read(x)), k()); assert.deepEqual(f.needs, []); s.commit('me', f.records); }
-    const all = [...s.haps()].filter((h) => h.act === 'do'); assert.equal(all.length, 1); assert.deepEqual(all[0].effects.map((e) => e.n).sort(), [-300_000, 300_000]); assert.ok(!spending(s, '2026-12-01', '2027-01-01').total);
+    const all = [...s.haps()].filter((h) => h.act === 'do'); assert.equal(all.length, 1); assert.deepEqual(all[0].effects.flatMap((e) => e.n ?? []).sort(), [-300_000, 300_000]); assert.deepEqual(spending(s, '2026-12-01', '2027-01-01').by.map((x) => [x.t.name, x.v]), [['Card bills', 300_000]]);
   }
 });
 test('hostile mail is quick, and never more than text', async () => {

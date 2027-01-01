@@ -13,7 +13,7 @@ export interface Known { s: Store; me: Id; pack: SaidPack; today: Day; now?: Wal
 /** Lines that hold what is not known yet: the other end of a card payment, money before Vidura. They have no kind, so no list of what she has or owes shows them. */
 export const HOLDING = { cash: 'Cash taken out', 'put-away': 'Put away', 'card-payments': 'Card payments', 'loan-payments': 'Loan payments', outside: 'Before Vidura' } as const;
 const INCOME = { salary: 'Salary', 'money-in': 'Money in', interest: 'Interest' } as const;
-export type Spot = LineId | keyof typeof HOLDING | keyof typeof INCOME | 'instalments';
+export type Spot = LineId | keyof typeof HOLDING | keyof typeof INCOME | 'instalments' | 'card-bills';
 
 export class Draft {
   readonly k: Known; private put = new Map<Id, Rec>(); private dropped = new Set<Id>(); private spots = new Map<string, ReturnType<Draft['seek']>>();
@@ -35,7 +35,7 @@ export class Draft {
   }
   base(from?: Happening['from']) { return { by: this.k.me, via: 'read' as const, ...(from ? { from } : {}) }; }
 
-  lines(kind: 'account' | 'loan', unit: string): Thing[] { return [...this.things('line')].filter((t) => t.line?.kind === kind && t.line.unit === unit && !t.with && t.state !== 'dropped'); }
+  lines(kind: 'account' | 'loan', unit: string): Thing[] { return [...this.things('line')].filter((t) => t.line?.kind === kind && t.line.unit === unit && !t.with && t.state !== 'dropped' && !t.id.startsWith('place:')); }
   /** The line money can land on. An existing one with that name is used, whoever made it. */
   find(spot: Spot, unit: string): Id | undefined { return this.look(spot, unit).there; }
   /** The same, and made now, in this change, if there is none. */
@@ -48,7 +48,7 @@ export class Draft {
   /** Asked once for every payment there is, so an answer is kept until a line is written. */
   private look(spot: Spot, unit: string) { const k = `${spot} ${unit}`; let x = this.spots.get(k); if (!x) { x = this.seek(spot, unit); this.spots.set(k, x); } return x; }
   private seek(spot: Spot, unit: string) {
-    const spend = spot in LINES, income = spot in INCOME, name = spend ? LINES[spot as LineId] : income ? INCOME[spot as keyof typeof INCOME] : spot === 'instalments' ? 'Owed in instalments' : HOLDING[spot as keyof typeof HOLDING];
+    const spend = spot in LINES || spot === 'card-bills', income = spot in INCOME, name = spot === 'card-bills' ? 'Card bills' : spend ? LINES[spot as LineId] : income ? INCOME[spot as keyof typeof INCOME] : spot === 'instalments' ? 'Owed in instalments' : HOLDING[spot as keyof typeof HOLDING];
     const kind = spend ? 'spend' as const : income ? 'income' as const : spot === 'instalments' ? 'loan' as const : undefined, fits = (t?: Thing) => t?.line && t.line.unit === unit && t.line.kind === kind && !t.with;
     const plain = unit === this.k.pack.unit ? spot : `${spot}-${unit.toLowerCase()}`, id = this.free(!this.get(plain) || fits(this.thing(plain)) ? plain : `line:${plain}`), there = fits(this.thing(id)) ? id : [...this.things('line')].find((t) => fold(t.name) === fold(name) && fits(t))?.id;
     return { there, id, name, kind };

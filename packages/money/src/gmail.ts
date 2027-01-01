@@ -4,7 +4,7 @@ import type { Gave } from './alert.ts';
 import { COST, type Pace, pace, reasonOf, refusal, type Why } from './gmail-pace.ts';
 import { type Mail, type MailFact, fromGmail, readMail, senderOf, toMe } from './mail.ts';
 import { DOMAINS } from './posts.ts';
-import { header, signers, under } from './signed.ts';
+import { header, signers, under, toName } from './signed.ts';
 import { clean } from './text.ts';
 export { type Pace, pace } from './gmail-pace.ts';
 
@@ -23,6 +23,7 @@ export interface ReadBox {
   seen: string[];
   /** opened: mails that were read. others: a bank's mail that was written to another address. */
   opened: number; others: number;
+  /** How their bank writes the person's own name, beside their address. */ name?: string;
   /** Who wrote to this address at all, and how many mails: a bank that never does has no address of this person, and that is said. */
   wrote?: Record<string, { name: string; n: number }>;
   /** ended: the leave has gone. later: it stopped before the end, and `why` says what stopped it. What was read until then counts. */
@@ -81,7 +82,7 @@ export interface Reading {
 export function gmailReader(o: Reading = {}) {
   const most = o.most ?? MOST, speed = o.pace ?? pace(), have = new Set(o.have), hard = new Set(o.hard), since = Math.floor(o.after ?? 0), owed = Object.fromEntries(Object.entries(o.left ?? {}).filter(([d, n]) => DOMAINS.includes(d) && Number.isFinite(n) && n >= 0));
   const wrote: NonNullable<ReadBox['wrote']> = {}, said: Record<string, number> = {}, failed: string[] = [], found = new Set<string>();
-  let out = { facts: [] as Told[], seen: [] as string[], opened: 0, others: 0 }, read = 0, begun = 0, cut = false, over: Pick<ReadBox, 'end' | 'why'> | undefined;
+  let out = { facts: [] as Told[], seen: [] as string[], opened: 0, others: 0 } as { facts: Told[]; seen: string[]; opened: number; others: number; name?: string }, read = 0, begun = 0, cut = false, over: Pick<ReadBox, 'end' | 'why'> | undefined;
   let me = '', now: Job[] = [], clock = -Infinity, hold = -Infinity, lanes = AT_ONCE, refused = 0, unsaid = 0, dead = 0, wins = 0;
   const wait: Record<Kind, Job[]> = { me: [{ path: 'profile?fields=emailAddress', is: 'me', tries: 0 }], probe: [], list: [], mail: [], top: [] };
   /** What Google would not search for in this reading. `answered`: it has answered a search at all. */
@@ -130,7 +131,7 @@ export function gmailReader(o: Reading = {}) {
       if (!toMe(m, me)) { out.others++; done(j); return; }
       wait.mail.push({ path: `messages/${j.id}?format=full&fields=id,payload`, is: 'mail', id: j.id, tries: 0 }); return;
     }
-    const f = reading(m, me); out.opened++; done(j); if (f) out.facts.push(f);
+    const f = reading(m, me), name = toName(m); if (name) out.name = name; out.opened++; done(j); if (f) out.facts.push(f);
   };
   const reading = (m: Mail, me: string): Told | undefined => { const f = readMail(m, { me }); return f.is === 'nothing' ? undefined : f.is === 'unread' ? { is: 'unread', id: f.id, issuer: f.issuer, ...(f.why ? { why: f.why } : {}) } : f; };
   /** This one does not come, and the others do. */

@@ -5,6 +5,7 @@ import { UNSORTED } from './unsorted.ts';
 import { addDays, Draft, gap, leg, moves, total, type PaperKnown } from './draft.ts';
 import { type Answers, bill, empty, fileLines, type Filing, oneEach } from './file.ts';
 import type { MailFact } from './mail.ts';
+import { answered, cardBills, ownMoves, unanswered } from './own.ts';
 import { POSTS } from './posts.ts';
 import { nameOf } from './match.ts';
 import { noise } from './noise.ts';
@@ -16,7 +17,7 @@ import { accountOf, type Group, groupOf, keyOf, type Loose } from './whose.ts';
 /** apart: told by a payment app alone. The bank tells of the same payment, so it is counted here and not filed twice. */
 export type MailFiling = Filing & { apart: number; /** Which these are: the bank's own word may stand in the next piece of the same reading. */ alone: Id[]; /** From an account that is asked about first. */ held: Id[]; /** New entries that somebody has to look at. */ maybe: number; /** Accounts that were made. */ made: Id[]; banks: Record<Id, string>; /** Where payments went whose mails name no number, or by an answer, by its key. */ loose: Record<string, Loose> };
 /** `more`: the reading goes on. `banks`: which bank an account is at. `again`: what the person wants to answer anew: asked while there is no answer, and then what was filed moves. */
-export interface MailWith { more?: boolean; banks?: Record<Id, string>; again?: (Loose & { was?: Id[] })[] }
+export interface MailWith { more?: boolean; banks?: Record<Id, string>; again?: (Loose & { was?: Id[] })[]; /** What the person says of a place under their own name: `own`, `invest`, `other`, an account, or `again`: it is asked anew. */ place?: { id: Id; is: string } }
 type Entry = Extract<MailFact, { is: 'entry' }>;
 /**
  * Facts from mails to records. Whose account it is, whose.ts says: one that is new here is made, and where that is open the person is asked, and until then nothing from it counts. A foreign amount is written with an estimate if the day's rate is there, and else in its own currency; the statement's own figure replaces it later.
@@ -52,6 +53,8 @@ export function proposeMail(all: MailFact[], known: PaperKnown, answers: Answers
     if (f.is === 'bill') bill(d, at, { n: f.money.n, by: f.day }, unit, src, addDays(f.day, -30)); else commit(d, at, f.payee, f.day, f.money.n, unit, src, seen);
   }
   for (const x of o.again ?? []) changed(d, x, { answers, out });
+  const place = o.place && d.thing(o.place.id), said = place && (o.place!.is === 'again' ? unanswered(place) : answered(d, place, o.place!.is)); if (said) d.set(said);
+  ownMoves(d); cardBills(d);
   out.made = out.accounts.flatMap((x) => (x.isNew ? [x.id] : []));
   out.counts.unread = fresh.filter((f) => f.is === 'unread' || odd(f)).length;
   const records = d.records(); return { ...out, records, maybe: records.filter((r) => !isThing(r) && toCheck(r)).length };

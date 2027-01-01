@@ -103,6 +103,7 @@ test('a card used abroad, and a card bill paid before its day', async () => {
 
 test('which account: asked only when it matters', async () => {
   const m = month(true), arjun = { ...m.account, holder: 'ARJUN SAMPLE' }, s = fresh(), p = await read(accountPdf(arjun)), f = propose(p, know(s)); assert.equal(f.needs[0].about, 'whose'); assert.deepEqual(f.records, []);
+  assert.equal(propose(p, { ...know(s), names: ['Meera Sample'] }).needs[0]?.about, 'whose', 'the same family name is somebody else');
   assert.deepEqual(propose(p, know(s), { [f.needs[0].key]: 'not mine' }).records, [], 'nothing of his is kept'); assert.ok(propose(p, know(s), { [f.needs[0].key]: 'mine' }).records.length > 5);
   const d = meera(); d.commit('meera', [{ ...(d.thing('account') as Thing), ends: undefined } as Rec]); const g = propose(await read(accountPdf(m.account)), know(d)); assert.deepEqual(g.needs, [], 'three lines that agree say which account it is'); write(d, g); assert.deepEqual(d.thing('account').ends, ['1234']);
   const e = meera(); e.commit('meera', [{ ...(e.thing('account') as Thing), ends: undefined } as Rec]); const q = propose(await read(accountPdf(acct([{ day: '2026-12-03', n: -100, words: 'X' }]))), know(e)); assert.deepEqual([q.needs[0].about, q.needs[0].options.map((o) => o.key)], ['which', ['account', 'new', 'not mine']]);

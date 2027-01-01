@@ -1,5 +1,5 @@
 // "The question is not making sense" (the owner, 1 January 2027): which account a payment was on is asked only where that is open, with the payments, and the answer can be changed. From an empty app, in the browser, with invented mails.
-import { mail } from '@vidura/money/fixtures';
+import { mail, ME } from '@vidura/money/fixtures';
 import { expect, test as base, usualWindow } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 import { google } from './played-mail.ts';
@@ -25,4 +25,14 @@ test('with two accounts at the bank the question shows the payments and only acc
   await page.getByRole('button', { name: 'HDFC account ending 7788' }).click(); await page.goto('/#/track/money'); await expect(card).toContainText('8 entries'); await expect(asks).toHaveCount(0);
   await page.locator('.entry').filter({ hasText: 'Zomato Sample' }).getByRole('link').click(); await page.getByRole('link', { name: /Left HDFC account ending 7788/ }).click(); await page.getByRole('button', { name: 'Ask me again' }).click(); await page.getByRole('button', { name: 'HDFC account ending 1234' }).click(); await page.goto('/#/track/money');
   await page.locator('.entry').filter({ hasText: 'Zomato Sample' }).getByRole('link').click(); await expect(page.getByRole('link', { name: /Left HDFC account ending 1234/ })).toBeVisible();
+});
+/** As the bank writes them: the name stands beside the address. */
+const named = (m: ReturnType<typeof mail>) => ({ ...m, headers: m.headers.map(([k, v]) => [k, k === 'To' ? `Meera Rao <${ME}>` : v] as [string, string]) });
+const own = (n: string, to: string, who: string, back: number, ref: number) => named(mail('hdfc', `Rs.${n} is debited from your account ending 1234 towards VPA ${to} (${who}) on ${day(back)}. UPI transaction reference no.: ${ref}.`));
+test('a payment to their own name is asked about once, with where it went, and an investment stands under what was put away; a card bill whose purchases are not known says so', async ({ page, context }, info) => {
+  await google(context, [own('2500.00', '*****2222@examplebank', 'Meera Rao', 1, 600000000701), own('3000.00', 'cred.club@oksample', 'CRED Club', 2, 600000000702), own('180.00', '*****31@oksample', 'Chai Sample', 1, 600000000703)]); await page.goto('/#/track/money'); const card = page.locator('.mail-card'), asks = card.locator('.mail-asks');
+  await card.getByRole('button', { name: 'Read my bank’s mail' }).click({ timeout: 20_000 }); await page.getByRole('button', { name: 'Go on to Google' }).click(); await expect(card).toContainText('3 entries, last read today', { timeout: 40_000 });
+  await expect(page.getByText('Card bills are counted where I know no purchases on the card.')).toBeVisible(); await page.screenshot({ path: `pictures/${info.project.name}-question-5-own.png`, fullPage: true });
+  await expect(asks).toContainText('A payment went to your own name. What is that account?'); await expect(asks).toContainText('The mail shows the end of its address: 2222@examplebank. I do not count it as spending.'); await expect(page.locator('.lane').filter({ hasText: 'Spending' })).not.toContainText('5,'); await asks.getByRole('button', { name: 'An investment of mine' }).click(); await expect(asks).toHaveCount(0); await expect(page.locator('.lane').filter({ hasText: 'Investment' })).toContainText('₹2,500'); await page.screenshot({ path: `pictures/${info.project.name}-question-6-put-away.png`, fullPage: true });
+  await page.locator('.entry').filter({ hasText: 'Cred Club' }).getByRole('link').click(); await expect(page.getByText('I know no purchases on that card, so I count the bill itself as spending.')).toBeVisible(); await page.getByRole('button', { name: 'It was something else' }).click(); await expect(page.getByText('Then it is a payment like any other.').first()).toBeVisible();
 });

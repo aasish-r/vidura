@@ -6,7 +6,7 @@ import type { Back } from '@vidura/assistant';
 import { nameOf } from './answers/rows.ts';
 import { run } from './commands.ts';
 import { L } from './lines.ts';
-import { causedBy } from './twins.ts';
+import { causedBy, together } from './twins.ts';
 import { type Reply, replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';
 
@@ -29,9 +29,9 @@ function lastBefore(c: Ctx, own: Id): { x: Change; key: Stamp } | undefined {
   return best;
 }
 /** What a change was about, by name: what happened or is planned before the things it needed. "Lunch", and not the account and the kind of spending that came with the first one. */
-function about(c: Ctx, x: Change): { what?: string; of: Id[] } {
+function about(c: Ctx, x: Change, several = false): { what?: string; of: Id[] } {
   const recs = [...new Set(x.ops.map((o) => o.id))].flatMap((id) => { const r = c.s.recs.get(id); return r && !words(c, id) ? [r] : []; });
-  const best = [recs.filter((r) => !isThing(r)), recs.filter((r) => isThing(r) && r.role !== 'line'), recs].find((l) => l.length) ?? [], names = new Map<Id, string>();
+  const best = [several ? [] : recs.filter((r) => !isThing(r)), recs.filter((r) => (several && !isThing(r)) || (isThing(r) && r.role !== 'line')), recs].find((l) => l.length) ?? [], names = new Map<Id, string>();
   // A medicine is always among the names, and first: whoever reads "Lunch" would not know that a tablet no longer rings (#121).
   const doses = recs.filter((r) => isDoseId(c.s, r.id)); for (const r of [...doses, ...best]) { const name = isThing(r) ? r.name : nameOf(c.s, r) || (r.thing ? (c.s.recs.get(r.thing) as { name?: string } | undefined)?.name ?? '' : ''), of = isThing(r) ? r.id : r.thing ?? r.id; if (name && !names.has(of)) names.set(of, name); }
   const pills = new Set(doses.map((r) => (isThing(r) ? r.id : r.thing ?? r.id))), all = [...names], tablets = [...new Set(all.filter(([id]) => pills.has(id)).map(([, n]) => n))], rest = all.filter(([id, n]) => !pills.has(id) && !tablets.includes(n)).map(([, n]) => n), clean = (n: string) => n.replace(/[.?!]+$/, '');
@@ -43,12 +43,12 @@ export function takeBack(c: Ctx, own: Id, yes?: string, held: string[] = []): Ba
   const last = yes ? undefined : lastBefore(c, own), at = yes ? c.s.numberOf(yes) : last?.x.at, x = at ? c.s.history.get(at) : undefined;
   if (last?.x.forget) return { is: 'forgotten', of: [] };
   if (!at || !x || c.s.undone(at) || !(c.s.holds(at) || c.s.removes(at) || heldByOther(c, at))) return { is: 'nothing', of: [] };
-  const { what, of } = about(c, x);
+  const parts = together(c, at).sort(), all: Change = { ...x, ops: parts.flatMap((k) => c.s.history.get(k)?.ops ?? []) }, { what, of } = about(c, all, parts.length > 1);   // what goes back with it is named too
   if (last && what) {
     const end = c.s.wrote(own, 'act') ?? '~', me = c.s.get(own), day = me && !isThing(me) ? me.when.day : c.today, wall = wallAt(Math.floor(timeOf(last.key) / 60_000_000), c.w.zone), on = livedOn(c.w, wall);
     const since = [...c.s.haps()].filter((h) => { const s = c.s.wrote(h.id, 'act') ?? ''; return h.act === 'said' && h.id !== own && h.id !== x.from && s > last.key && s < end; });
     // A ring that comes or goes, with other things said since. Nobody would see which.
-    const medicine = since.length > 0 && x.ops.some((o) => isDoseId(c.s, o.id));
+    const medicine = since.length > 0 && all.ops.some((o) => isDoseId(c.s, o.id));
     // Something else was said since, and whoever says "undo" now looks at that: words that were only kept, "Noted.", a no, a question that is open, a change that was cleaned away in the same turn. So the older thing is named first (#150).
     // Whoever only looked something up meant no change (#75). An "undo", and what it took back, is settled: the next one goes a step further. The change of an "undo" comes right after its words, before anything else is said.
     const said = since.map((h) => c.s.wrote(h.id, 'act')!).sort(), undos = [...c.s.history.fresh()].filter((y) => y.undoes).map((y) => y.at), settled = (h: Happening) => { const did = causedBy(c, h.id); if (did.length && did.every((y) => c.s.undone(y.at))) return true; const at = c.s.wrote(h.id, 'act')!, next = said.find((s) => s > at) ?? end; return undos.some((u) => u > at && u < next); };

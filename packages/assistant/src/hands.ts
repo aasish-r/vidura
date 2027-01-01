@@ -131,8 +131,8 @@ export interface Hands {
   /** A focus that begins, ends or gets more time, and hours that were told afterwards (#191), all of one sentence as one change. The device knows which one runs. Without a change it could not be, and the line says why.
    *  `other`: they are done with something that no focus is on, so it is the thing itself. */
   focus?(all: FocusSaid[]): Promise<{ change?: string; line: string; other?: Id }>;
-  /** When they work, as they said it: a record of its own, one change with one Undo. */
-  worksAt?(rule: { on: number[]; at: Clock; minutes: number; more?: { at: Clock; minutes: number } }, most?: number): Promise<string>;
+  /** When they work, as they said it: a record of its own, one change with one Undo. `from`: it begins on that day. With `until` it holds on those days alone, and the usual hours stay; with no days of the week it is for the usual ones. Empty: it could not be. */
+  worksAt?(rule: { on: number[]; at: Clock; minutes: number; more?: { on?: number[]; at: Clock; minutes: number }; from?: Day; until?: Day }): Promise<string>;
   /** The longest day of work that they allow themselves, in minutes. A line that says why, where it cannot be. */
   atMost?(minutes: number): Promise<{ change?: string; line: string }>;
   ahead?(asks: { name: string; minutes?: number; due?: Day; at?: { start: Wall; minutes: number }[]; about?: Id; /** It stands on their list, with a last day and no hours in the plan yet. */ listed?: Id; /** Whole days off work. Their hours are the hours of work on record. */ off?: Day[] }[], question?: true): Promise<boolean>;
@@ -148,7 +148,7 @@ export interface OnRoad { on: OnRecord; /** The sentences before, and what was m
 /** `gives`: this fund gives way from now on, and then the choice that waited for it is answered. `line`: what is said about it whatever it costs. */
 export interface Option { key: string; label: string; /** What a tap on it says: the one reader reads it as the answer to its own question (#192). */ says?: string; /** What goes to the group `on` once they have chosen it. Nothing does before. */ shares?: Shares; undo?: string; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; stands?: true; instead?: true }
 /** `aside`: words that were said and not understood, such as "not on Sunday". The text names them, so nobody may answer where the text cannot be read. */
-export interface Asks { text: string; options: Option[]; pending?: Pending; rings?: string[]; next?: Asks[]; aside?: string; /** Only for one that waits behind another: what had been filed when it was asked. By then an earlier answer stands in the reply, and "No" would not find what it is about. */ had?: Deed[] }
+export interface Asks { text: string; options: Option[]; pending?: Pending; rings?: string[]; next?: Asks[]; aside?: string; /** What else this sentence had done when it was asked, for the reader that reads the answer. */ done?: string; /** Only for one that waits behind another: what had been filed when it was asked. By then an earlier answer stands in the reply, and "No" would not find what it is about. */ had?: Deed[] }
 /** Things only the app can open or start. The engine turns each into a page or a command. */
 export type Opens = 'could' | 'leaves' | 'reads' | 'known' | 'export' | 'forgetEverything' | 'person';
 /** The whole list of what may be passed on (the lead's, 22 December 2026). What docs/guardrails.md declines is not on it, and neither is anything in doubt. */

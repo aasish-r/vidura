@@ -38,6 +38,7 @@ export interface Reply {
   whole?: true;                  // no other line takes the place of this one
   beside?: true;                 // taken twice, or it came up again
   uses?: Id[]; facts?: { text: string; about?: Id }[];
+  quiet?: number;                // so many memories of its subject stayed behind, because they are not to be brought up
   waits?: Waits;
   cleared?: true;                // state still open, after "No, go on". It says only that another device asked, and opens nothing: that device reads it (doubt.ts)
   medicine?: true;               // the sentence speaks of a medicine, as the rules saw when it was answered

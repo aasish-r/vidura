@@ -3,6 +3,8 @@
 import { onRecord, ringsNow } from './medicines.ts';
 import { takenIn } from './medicine-past.ts';
 import { askedAbout } from './called.ts';
+import { goAlong } from './go-along.ts';
+import { isQuiet } from './quiet.ts';
 import { mustNot } from './must-not.ts';
 import { ruleText, inCalendar, nameOf } from './answers/rows.ts';
 import { dosesNow, oftenOf } from './doses.ts';
@@ -11,6 +13,7 @@ import { type Deed, type Answer, askFirst, blank, firstHour, type Hands, type In
 import type { Open } from '@vidura/sync';
 import type { Doubts, Held } from './doubt.ts';
 import { COMMON_PLACE } from '@vidura/assistant/remind';
+import { along } from '@vidura/assistant/jobs';
 import type { Typed } from '@vidura/assistant/typed';
 import type { Done, FutureCard, Go, Turn } from './api.ts';
 import { moment } from './answers/futures.ts';
@@ -139,12 +142,15 @@ export function turnsOf(o: Told): Turns {
   /** The hands for one turn. Each asks for the records afresh, because they may change while a model is thinking. */
   function handsFor(id: Id, here: Go | undefined, at: { day: Day; now: string } | undefined, step: (r: Partial<Reply>) => void, /** Nothing of it goes to the AI. */ alone = false) {
     const kept: Partial<Reply> = {}, why: { last?: Why } = {}, behind: { asks?: Asks; of?: Id[] } = {}, own = get(id)?.text, me: Me = { ...meOf(o, id, here, at), ...(o.doubts.cleared(id, own) ? { cleared: own } : {}) }, of = new Set<Id>();
+    const mute = (s: string): boolean => sealed(s).length > 0 || !!askFirst(s, { ...me, inCare: undefined } as Me);
+    // What Vidura knows of the people, goals and words in the sentence, or of whoever's page it was said on. By everything there is, or nobody would see that one of them was said in danger.
+    if (along.on && own) { const c = o.ctx(at), on = here && 'id' in here ? c.s.find(here.id) : undefined, g = goAlong(c, [own, on && (on.role === 'person' || on.role === 'goal' || on.role === 'project') ? on.name : ''].filter(Boolean).join('\n'), mute); me.along = g.rows; if (g.left) kept.quiet = g.left; }
     /** Whatever the answer is worded, drawn or worked out from. Who somebody is and the hours of work are told to a model and never to the person. */
     const from = (ids: readonly (Id | undefined)[]) => { const all = namesOf(o.ctx().s, ids.filter((x) => x !== undefined)); if (!all.length) return; for (const x of all) of.add(x); kept.of = [...of]; };
     const onIt = here?.to === 'turn' ? replyOf(get(here.id))?.shows : undefined, look = onIt?.view === 'ahead' ? replyOf(get(onIt.in.turn))?.look : undefined;
     const hands: Hands = {
       ...(look && !look.left && !look.kept ? { onLook: async (acts, answers) => (await aheadOf()).onPlan(o.ctx(at), look, acts, answers) } satisfies Partial<Hands> : {}), me, f: o.ctx().f,
-      async send<J extends JobName>(job: J, input: Input<J>, took?: Took[]) { if (alone) { why.last = 'no'; return { ok: false, why: 'no' }; } if (job === 'weigh' || job === 'careful' || job === 'recall') from(took?.flatMap((t) => t.of) ?? []); if (namesEvent(o.ctx(at), input as object, took)) { why.last = 'no'; return { ok: false, why: 'no' }; } const r = await send(id, job, input as Input, took); if (!r.ok) why.last = r.why; return r; },
+      async send<J extends JobName>(job: J, input: Input<J>, took?: Took[]) { if (alone) { why.last = 'no'; return { ok: false, why: 'no' }; } if (job === 'weigh' || job === 'careful' || job === 'recall') from(took?.flatMap((t) => t.of) ?? []); if (namesEvent(o.ctx(at), input as object, took)) { why.last = 'no'; return { ok: false, why: 'no' }; } const r = await send(id, job, input as Input, took); if (!r.ok) why.last = r.why; else if (job === 'act' && (r.out as { ask?: unknown } | null)?.ask) from(took?.flatMap((t) => (t.field === 'memories' ? t.of : [])) ?? []); return r; },
       /** Fetched when somebody says it. What is not there is then looked for as anything else. */
       async brought(words) { return (await import('./brought.ts').catch(() => undefined))?.whereOut(o.ctx(at), words); },
       async find(words, among) { const c = o.ctx(at); return named(listed(c), words, among).map((n) => ({ ...n, ...(inCalendar(happening(c, n.id)) ? { theirs: true as const } : {}), ...(isDose(c.s, c.s.get(n.id) ?? happening(c, n.id)) ? { dose: true as const } : {}) })); },
@@ -176,7 +182,7 @@ export function turnsOf(o: Told): Turns {
       },
       async road() { const m = await import('./on-road.ts').catch(() => { throw new NotRead('what is on record did not come'); }), c = listed(o.ctx(at)), r = m.onRoad(c, { currency: me.currency, ...(me.hours ? { hours: me.hours } : {}) }, saidBefore(o.ctx(at), id).slice(-3), onRecord(c));
         // "No, go on" was for that one sentence, this once. What stands on record and may hold a secret goes with no other: its row keeps its place, and says nothing.
-        const mute = (s: string): boolean => sealed(s).length > 0 || !!askFirst(s, { ...me, inCare: undefined } as Me), row = <T extends { name: string; note?: string }>(x: T): T => (mute(x.name) ? { ...x, name: PRIVATE, note: undefined } : x);
+        const row = <T extends { name: string; note?: string }>(x: T): T => (mute(x.name) ? { ...x, name: PRIVATE, note: undefined } : x);
         return { ...r, on: { ...r.on, people: r.on.people.map((p) => (p.is && mute(p.is) ? { name: p.name } : p)), open: r.on.open.map(row), goals: r.on.goals.map(row), ...(r.on.before ? { before: r.on.before.filter((x) => !mute(x)) } : {}) } }; },
       ...((x) => (x ? { shelves: x } : {}))(o.sharing?.(() => o.ctx(at))),
       async undo(yes) {
@@ -225,7 +231,7 @@ export function turnsOf(o: Told): Turns {
       ...(choosing ? { ...kept, cards: inOrder(kept.cards, a.order), ...(a.order?.quote ? {} : { quote: undefined }) } : {}), ...(!choosing && kept.ask ? { ask: kept.ask } : {}), ...(!choosing && kept.sums?.length ? { sums: kept.sums } : {}),
       ...(a.show?.length ? { show: a.show } : {}), ...(a.same ? { same: a.same } : {}), ...(a.care ? { care: { ...a.care, foot: a.care.foot ?? L.careFoot } } : {}),
       ...(a.from?.length ? { from: a.from } : {}), ...(a.on ? { shows: { view: 'group' as const, in: { id: a.on } } } : a.opens === 'whatNow' ? { shows: { view: 'whatNow' as const, in: {} } } : a.opens === 'ahead' && kept.look ? { shows: { view: 'ahead' as const, in: { turn: id } }, look: kept.look } : a.opens === 'different' && a.week ? { shows: { view: 'different' as const, in: { day: a.week } } } : a.opens === 'planned' && change ? { shows: { view: 'planned' as const, in: { change } } } : {}), ...(page ? { go: page } : {}), ...(leaving ? { leaving } : {}), ...(a.opens === 'could' ? { could: a.about ?? true as const } : {}), ...(a.opens === 'wrong' ? { wrong: a.of ? { of: a.of } : {} } : {}),
-      ...(a.fits ? { fit: true as const } : {}), ...(a.whole ? { whole: true as const } : {}), ...(a.uses.length ? { uses: a.uses } : {}), ...(of.length ? { of } : {}), ...(a.again ? { waits: waitsFor(why) } : {}), ...(a.wish ? { wish: a.wish } : {}), ...(a.asksDose ? { asksDose: true as const } : {}), ...(a.beside ? { beside: true as const } : {}),
+      ...(a.fits ? { fit: true as const } : {}), ...(a.whole ? { whole: true as const } : {}), ...(a.uses.length ? { uses: a.uses } : {}), ...(kept.quiet ? { quiet: kept.quiet } : {}), ...(of.length ? { of } : {}), ...(a.again ? { waits: waitsFor(why) } : {}), ...(a.wish ? { wish: a.wish } : {}), ...(a.asksDose ? { asksDose: true as const } : {}), ...(a.beside ? { beside: true as const } : {}),
     };
   }
 
@@ -443,7 +449,7 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
   // The last sentence set up one medicine and no other: whose it is can be put right (#147).
   const hoursNow = (name: string) => things.filter((t) => t.role === 'rhythm' && t.state !== 'dropped' && isDose(s, t) && fold(doseName(s, t)) === fold(name));
   const setUp = (changed?.made ?? []).map((x) => s.get(x.id)).filter((x): x is Thing => !!x && isThing(x) && x.role === 'rhythm' && isDose(s, x)), oneSetUp = !!it && setUp.some((x) => x.id === it.id) && new Set(setUp.map((x) => doseName(s, x))).size === 1 && hoursNow(doseName(s, setUp[0])).every((t) => setUp.some((x) => x.id === t.id)) && !(touched ?? []).some((x) => !setUp.includes(x as Thing));
-  const rules = things.filter((t) => !out.has(t.id) && t.always && !t.quiet && t.state !== 'dropped' && !t.sealed && !goesBy(t.id, 'address'));
+  const rules = things.filter((t) => !out.has(t.id) && t.always && !isQuiet(c, t) && t.state !== 'dropped' && !t.sealed && !goesBy(t.id, 'address'));
   const open = things.filter((t) => (isTask(t) || (t.role === 'rhythm' && !goesBy(t.serves, 'sleep') && t.give !== 'hold') || t.role === 'goal') && t.state !== 'done' && t.state !== 'dropped').sort((a, b) => ((b.made ?? '') + b.id < (a.made ?? '') + a.id ? -1 : 1));
   const asked = replyOf(s.get(askedBy(c, id) ?? '') as Happening | undefined)?.question, waits = [asked, ...asked?.next ?? []].flatMap((q) => q?.waits ?? []);
   const inCare = here?.to === 'care' || (here?.to === 'turn' && replyOf(s.get(here.id) as Happening | undefined)?.state === 'care');

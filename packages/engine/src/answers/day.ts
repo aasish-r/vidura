@@ -1,5 +1,5 @@
 import { couldBeTask } from '@vidura/assistant/could-be';
-import { roomOf, addDays, unanswered, type Day, day as dayOf, dayNo, doseName, dow, giveOf, type Happening, isDose, isNight, noDay, wallAt, goesBy, livedOn, pageOf } from '@vidura/core';
+import { roomOf, addDays, unanswered, type Day, day as dayOf, dayNo, doseName, dow, giveOf, type Happening, isDose, isNight, noDay, wallAt, goesBy, livedOn, pageOf, type Thing } from '@vidura/core';
 import type { Row } from '../api.ts';
 import type { DayViews } from '../views/day.ts';
 import type { Ctx, Impl } from '../views/types.ts';
@@ -54,6 +54,13 @@ function runsInto(c: Ctx): { mine: Happening; line: string } | undefined {
     const name = nameOf(c.s, h).trim(); return { mine, line: L.runsInto(inSentence(nameOf(c.s, mine)), name.length > 48 ? `${name.slice(0, 47).trimEnd()}…` : name, c.f.clock((a < x ? h : mine).when.start!), Math.sign(a - x)) }; }
   return undefined;
 }
+/** Put off today, on its last day, and not done: it keeps one quiet row until the day is over, or the day would look free of it. Only what somebody took off, and not what an Undo did. */
+function putOff(c: Ctx): Thing[] {
+  const due = c.s.things('task').filter((t) => t.due?.day === c.today && t.state !== 'done' && t.state !== 'dropped' && (!t.holder || t.holder === c.w.me)), today = (d: Day | undefined) => d === c.today;
+  return due.filter((t) => { const hs = c.s.touching(t.id).filter((h) => h.act === 'do' && h.thing === t.id); return !hs.some((h) => h.state === 'planned' && today(h.when.day))
+    && (c.s.takenOff(t.id).some((h) => h.state === 'planned' && today(h.when.day) && !c.s.history.get(c.s.wrote(h.id, 'gone') ?? '')?.undoes) || hs.some((h) => h.state === 'planned' && h.when.day > c.today && !!h.moves?.some((m) => today(m.from.day)))); });
+}
+const putOffRow = (c: Ctx, t: Thing): Row => { const del = ways(c, t.id); return { id: t.id, name: t.name, note: L.putOff, right: L.itsLastDay, tone: 'attention', tick: 'open', go: { to: 'task', id: t.id }, ...(del ? { del } : {}) }; };
 /** What is left of today, in one sentence. A short night is named without an address, as health always is. */
 function line(c: Ctx, parts: ReturnType<typeof dayOf>, night: Happening | undefined): string | undefined {
   const a = to(c.address), at = (h: Happening) => c.f.clock(h.when.start!), role = (h: Happening) => c.s.find(h.thing)?.role;
@@ -110,7 +117,7 @@ export const dayViews: Pick<Impl<DayViews>, 'day'> = {
     // What the server has decided about medicines waits here until they have read it: before that nothing ends (opens.ts).
     const ending = isToday && c.ends && !c.ends.read ? [{ id: READ, said: c.ends.names.join(', '), text: L.medicines.ends(c.f.day(c.ends.day, { long: true })), options: [{ key: 'read', label: L.medicines.read }], notice: true as const }] : [];
     const asks = isToday ? [...ending, ...c.coach?.tonight(c) ?? [], ...openHours(c).open.reverse().map(({ h, r }) => ({ id: h.id, said: h.text ?? '', text: r.question!.text, options: r.question!.options.map(({ key, label }) => ({ key, label })), mayRing: true as const }))] : [];
-    const bare = !above.length && !parts.noHour.length && !below.length, young = isToday && !firstDay(c);
+    const put = isToday ? putOff(c) : [], loose = isToday ? noDay(c.s, c.w.me, c.today).filter((t) => !put.includes(t)) : [], bare = !above.length && !parts.noHour.length && !below.length, young = isToday && !firstDay(c);
     const hit = isToday ? runsInto(c) : undefined, begins = hit && hit.mine.when.start! > c.now ? goTo(c, hit.mine) : undefined;
     const first = isToday ? firstPage(c, bare) ?? back(c) : undefined, said = on?.line ?? first ?? (isToday ? hit?.line ?? line(c, parts, night) : undefined), slept = sleptBefore(c, d), rest = isToday ? restOfWeek(c) : undefined;
     return {
@@ -119,12 +126,12 @@ export const dayViews: Pick<Impl<DayViews>, 'day'> = {
       ...(asks.length ? { asks } : {}),
       // They said yes when less went to the AI. It is asked once more, here at the next opening, and until then nothing goes (#192).
       ...(isToday && c.model === 'ask' && c.s.find(CONSENT)?.state === 'open' ? { agree: { ask: say('mayGo', {}, EN), what: say('mayGoAgain', {}, EN), gets: say('mayGoGets', {}, EN), who: say('mayGoWho', {}, EN), more: say('mayGoMore', {}, EN), without: say('mayGoWithout', {}, EN), yes: say('mayGoYes', {}, EN), no: say('mayGoNo', {}, EN) } } : {}),
-      ...(slept ? { sleptBefore: slept } : {}), above: rows(above), today: rows(parts.noHour), below: rows(below).map((r) => r.id === chief?.id ? { ...r, strong: true as const } : r),
+      ...(slept ? { sleptBefore: slept } : {}), above: rows(above), today: rows(parts.noHour), ...(put.length ? { putOff: put.map((t) => putOffRow(c, t)) } : {}), below: rows(below).map((r) => r.id === chief?.id ? { ...r, strong: true as const } : r),
       ...(d >= c.today && sleepAfter(c, d) ? { sleepAfter: sleepAfter(c, d)! } : {}),
       ...(isToday && c.doubts?.().length ? { doubts: c.doubts().map((x) => ({ id: x.id, line: say('isSecret', {}, x.voice), note: say('doubtWaits', {}, x.voice), at: atText(c, { when: { day: x.day, start: x.now } }), show: say('showIt', {}, x.voice), go: { to: 'turn' as const, id: x.id } })) } : {}),
-      ...(bare && !first && !on && !asks.length ? { empty: d < c.today ? L.nothingWritten : !isToday ? L.nothingThen : c.place.coming ? L.keys.coming : young ? L.nothingYet : L.nothingFixed(noDay(c.s, c.w.me, c.today).length) } : {}),
+      ...(bare && !first && !on && !asks.length ? { empty: d < c.today ? L.nothingWritten : !isToday ? L.nothingThen : c.place.coming ? L.keys.coming : young ? L.nothingYet : L.nothingFixed(loose.length) } : {}),
       // "One thing has no day", and right under it stands which one.
-      ...(isToday && bare && !first && !on && !asks.length && !c.place.coming && !young && noDay(c.s, c.w.me, c.today).length ? { loose: noDay(c.s, c.w.me, c.today).slice(0, 3).map((t) => ({ id: t.id, name: t.name, tone: 'plain' as const, go: { to: 'task' as const, id: t.id } })) } : {}),
+      ...(isToday && bare && !first && !on && !asks.length && !c.place.coming && !young && loose.length ? { loose: loose.slice(0, 3).map((t) => ({ id: t.id, name: t.name, tone: 'plain' as const, go: { to: 'task' as const, id: t.id } })) } : {}),
       ...(rest ? { rest } : {}),
       ...(unread(c, d).length ? { waiting: unread(c, d).map((h) => ({ id: h.id, text: h.text ?? '', note: L.waitingFor(waitedOut(h, c.today) ? 'held' : replyOf(h)!.waits!), ...(canBeTask(h) && couldBeTask(h.text ?? '') ? { held: true as const } : {}) })) } : {}),
     };

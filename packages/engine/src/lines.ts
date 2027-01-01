@@ -107,6 +107,9 @@ export const L = {
   andMove: (yes: string, names: string[]) => names.length === 1 ? `${yes}, and move ${names[0]}` : `${yes}, and move ${inWords(names.length)} things`, andMoveOne: (yes: string) => `${yes}, and move one thing`,
   renewsItself: 'Nothing to do. It renews itself.',
   cancelYourself: 'You cancel it yourself before then.',
+  letGo: (name: string) => `You let ${name} go.`,
+  lapses: (name: string, day: string) => `${name} lapses ${/^(today|tomorrow|yesterday)$/.test(day) ? day : `on ${day}`}.`,
+  cancelIt: (name: string, by: string, day: string) => `You let ${name} go. Cancel it there ${by === 'today' ? 'today' : by === 'tomorrow' ? 'by tomorrow' : `by ${by}`}, or it renews ${/^(today|tomorrow)$/.test(day) ? day : `on ${day}`}.`,
   // the bell
   bellEmpty: 'Nothing needs you today.',
   bellNew: (n: number) => `${upper(inWords(n))} ${n === 1 ? 'thing is' : 'things are'} new. Please look at ${n === 1 ? 'it' : 'them'} below.`,
@@ -177,7 +180,7 @@ export const L = {
   underTag: (n: number, tag: string, today: string[], a: string) => `${firstWord(n)} under ${tag}${a}. ${!today.length ? 'None is for today.' : today.length === 1 ? `Only ${today[0]} is for today.` : `${upper(inWords(today.length))} are for today.`}`,
   noneHere: 'Nothing waiting here.',
   comesAgain: 'Comes again', onlyAgain: (n: number, a: string) => `Only what comes again${a}, ${inWords(n)} in all.`,
-  notInPlan: 'not in your plan yet', todayLast: 'today, last day', wasDue: (d: string) => `was due ${d}`, byDay: (d: string) => `by ${d}`, lastDayToday: 'Today is the last day.',
+  notInPlan: 'not in your plan yet', todayLast: 'today, last day', wasDue: (d: string) => `was due ${d}`, byDay: (d: string) => `by ${d}`, lastDayToday: 'Today is the last day.', putOff: 'put off', itsLastDay: 'last day',
   // what rings. A locked phone shows these to anyone: never a name, an illness or an amount
   anotherTablet: (at: string, tablet: boolean) => `Another ${tablet ? 'tablet' : 'medicine'}, ${at}`,
   othersTablet: (at: string, tablet: boolean) => `A ${tablet ? 'tablet' : 'medicine'} for somebody else, ${at}`, yours: 'Yours', somebody: 'Somebody else', tookIt: (which?: string) => `Taken${which ? `: ${which}` : ''}`,

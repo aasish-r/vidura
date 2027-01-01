@@ -17,5 +17,5 @@ test('from an empty app: an aim is said, days are said, a step is offered, taken
 });
 test('from an empty app: a subscription is said with its sum, and three days before it comes it is asked about', async () => {
   const l = await empty('2026-12-01'), t = await l.say('Hotstar 1499 every year on 18 December', { do: 'spend', what: 'Hotstar', amount: '1499', day: '2026-12-18', repeat: 'yearly' }); assert.equal(t.state, 'done', t.line); await l.go('2026-12-14'); assert.equal((await l.bell()).questions.length, 0);
-  await l.go('2026-12-15'); const q = (await l.bell()).questions[0]; assert.match(q.title, /^Hotstar renews on .*18.*1,?499/); await l.e.run({ do: 'answer', id: q.id, key: 'way:1' }); assert.match((await l.bell()).questions[0].title, /^Hotstar lapses/);
+  await l.go('2026-12-15'); const q = (await l.bell()).questions[0]; assert.match(q.title, /^Hotstar renews on .*18.*1,?499/); await l.e.run({ do: 'answer', id: q.id, key: 'way:1' }); assert.match((await l.bell()).questions[0].title, /^You let Hotstar go\. Cancel it there/);
 });

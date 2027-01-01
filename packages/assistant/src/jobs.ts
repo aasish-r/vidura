@@ -27,7 +27,7 @@ const SPOKEN = { lang: { max: 20 }, mood: { max: 10 } } as const;
 
 export const jobs = {
   // The one reader (#192): a sentence into finished acts, with what is on record beside it. Nothing reads the sentence after it
-  act: job({ ...SONNET, version: 5, kind: 'read', maxTokens: 2400, timeoutMs: 10000, units: 870,
+  act: job({ ...SONNET, version: 5, kind: 'read', maxTokens: 2400, timeoutMs: 10000, units: 880,
     fields: { now: { max: 60 }, days: { max: 700 }, currency: { max: 3 }, hours: { max: 80 }, people: { max: 1200 }, medicines: { max: 1600, many: true }, open: { max: 2400, many: true }, goals: { max: 800, many: true }, before: { max: 800, many: true }, said: { max: 1200 } } }),
   // Other words to search for, after a search that found nothing
   widen_search: job({ ...HAIKU, version: 1, kind: 'read', maxTokens: 120, timeoutMs: 3000, units: 2, fields: { question: { max: 400 } } }),

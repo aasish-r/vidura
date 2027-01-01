@@ -14,6 +14,9 @@ test('a medicine is one row under its tag with the next time, and a tick marks t
 test('two hours of one medicine are one row, and the same medicine of two people is two', async () => {
   const l = await life('2027-01-04T07:00'); await l.say('Zorvex at 8 and 8', [{ ...ZORVEX, times: ['08:00', '20:00'] }]); await l.say("Amma's Zorvex at 8", [{ ...ZORVEX, times: ['08:00'], whose: 'Amma' }]); l.to('08:10'); const rows = await again(l); assert.equal(rows.length, 2);
   const mine = rows.find((r) => r.name === 'Zorvex')!; await l.e.run({ do: 'tick', id: mine.of!, done: true }); assert.deepEqual(l.all('2027-01-04').filter((x) => x.endsWith('done')), ['04 08:10 Zorvex done']); assert.deepEqual((await short(l)).sort(), ["Amma's Zorvex today 08:00 open", 'Zorvex today 20:00']);
+  l.to('20:10'); const late = (await again(l)).find((r) => r.name === 'Zorvex')!; assert.equal(late.right, 'today 20:00'); await l.e.run({ do: 'tick', id: late.of!, done: true }); assert.deepEqual(l.all('2027-01-04').filter((x) => x.endsWith('done')), ['04 08:10 Zorvex done', '04 20:10 Zorvex done'], 'the very dose that the row names, whichever record it stands on');
+  // Written down without the owner in its name, it is still somebody else's.
+  const me = l.e.ctx().w.me, hers = [...l.e.store.things()].find((t) => t.role === 'rhythm' && !!t.about)!; l.e.change(() => l.e.store.commit(me, [{ ...hers, name: 'Zorvex' }, { ...l.e.store.find(hers.serves)!, name: 'Zorvex' }])); assert.equal((await again(l)).length, 2);
 });
 test('a dose that was missed yesterday is not offered as one of today', async () => {
   const l = await life('2027-01-04T12:00'); await l.say('Zorvex at 8 every evening', [ZORVEX]); l.to('2027-01-05T12:00'); assert.deepEqual(await short(l), ['Zorvex today 20:00']);

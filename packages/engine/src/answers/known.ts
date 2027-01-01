@@ -4,6 +4,7 @@ import type { Row } from '../api.ts';
 import { spoken } from '../format.ts';
 import { called } from '../called.ts';
 import { L } from '../lines.ts';
+import { isQuiet } from '../quiet.ts';
 import { replyOf } from '../reply.ts';
 import type { Ctx } from '../views/types.ts';
 import { sentOf } from '../went.ts';
@@ -16,7 +17,7 @@ export const live = (t: Thing) => t.state !== 'dropped';
 export const factText = (c: Ctx, t: Thing): string => goesBy(t.id, 'address') ? (t.text ? L.iCallYou(t.text) : L.noAddress) : t.name;
 /** Those of them that leave with an answer. How to address her is put in here, on the device, and is never sent. */
 export const cardSent = (c: Ctx): Thing[] => cardLines(c).filter((t) => !goesBy(t.id, 'address'));
-export const cardLines = (c: Ctx): Thing[] => facts(c).filter((t) => live(t) && !t.quiet && (t.always || goesBy(t.id, 'address'))).sort((a, b) => (goesBy(a.id, 'address') ? -1 : goesBy(b.id, 'address') ? 1 : (a.made ?? '') + a.id < (b.made ?? '') + b.id ? -1 : 1));
+export const cardLines = (c: Ctx): Thing[] => facts(c).filter((t) => live(t) && !isQuiet(c, t) && (t.always || goesBy(t.id, 'address'))).sort((a, b) => (goesBy(a.id, 'address') ? -1 : goesBy(b.id, 'address') ? 1 : (a.made ?? '') + a.id < (b.made ?? '') + b.id ? -1 : 1));
 /** Written or changed by their own hand. Vidura changes such a one no more. */
 export const byHand = (t: Thing): boolean => !!t.own || (!t.from?.length && t.via === 'said' && t.by !== 'vidura' && t.about === undefined);
 /** "4 March", today and yesterday by their names. */
@@ -29,11 +30,11 @@ export function whence(c: Ctx, t: Thing): string {
 }
 export const factRow = (c: Ctx, t: Thing): Row => ({ id: t.id, name: factText(c, t), note: whence(c, t), go: { to: 'note', id: t.id } });
 
-/** Called wrong, rewritten by the person, or deleted: what rested on it holds no more. One that only ended, because something newer was told, was true then. */
-const takenBack = (c: Ctx, id: Id): boolean => { const t = c.s.find(id); if (!t) return true; if (!isMemory(t) || live(t)) return false; const next = memories(c.s).find((x) => x.replaces === id); return !next || !!next.own; };
+/** Called wrong, rewritten by the person, deleted, no memory any more, or not to be brought up: what rested on it holds no more. One that only ended, because something newer was told, was true then. */
+const takenBack = (c: Ctx, h: Happening, id: Id, /** By a search, which finds notes as well. */ found: boolean): boolean => { const t = c.s.find(id); if (!c.s.get(id)) return true; if (t?.role !== 'note' || (found && !isMemory(t))) return false; if (!isMemory(t) || isQuiet(c, t) || (c.s.wrote(id, 'name') ?? '') > (c.s.wrote(h.id, 'act') ?? '') || (c.s.wrote(id, 'text') ?? '') > (c.s.wrote(h.id, 'act') ?? '')) return true; if (live(t)) return false; const next = memories(c.s).find((x) => x.replaces === id); return !next || !!next.own; };
 /** What the answer itself says it rests on, and is not drawn under it already. `off`: one of these memories holds no more, so what was worded from it is taken back. */
 export function restsOn(c: Ctx, h: Happening, drawn: ReadonlySet<Id>): { rows: Row[]; off: boolean } {
-  const r = replyOf(h), sent = sentOf(h).map((x) => x.job); if (!r || !sent.length) return { rows: [], off: false }; const found = sent.includes('recall'), ids = [...new Set(found ? r.show ?? [] : r.uses ?? [])], wrong = ids.filter((id) => isMemory(c.s.find(id)) && takenBack(c, id));
+  const r = replyOf(h), sent = sentOf(h).map((x) => x.job); if (!r || !sent.length) return { rows: [], off: false }; const found = sent.includes('recall'), ids = [...new Set(found ? r.show ?? [] : r.uses ?? [])], wrong = ids.filter((id) => takenBack(c, h, id, found));
   const rows = found ? [] : ids.filter((id) => !drawn.has(id) && !wrong.includes(id)).flatMap((id): Row[] => { const x = c.s.get(id), m = c.s.find(id), go = goTo(c, x); return !x || !go ? [] : [isMemory(m) ? { ...factRow(c, m), name: called(c, m) } : { id, name: isThing(x) ? x.name : x.act === 'said' ? L.quote(x.text ?? '') : nameOf(c.s, x), note: isThing(x) ? kindOf(x) : L.saidOn(spoken(c.f, x.when.day, c.today)), go }]; });
   return { rows, off: wrong.length > 0 && sent.some((j) => j === 'weigh' || j === 'recall') };
 }

@@ -6,7 +6,7 @@ import { type Memory, written } from './memories.ts';
 import { plainForm } from './plain.ts';
 
 export interface OnRecord {
-  now: string; currency: string; hours?: string; people: { name: string; is?: string; also?: string[] }[]; medicines: { name: string; whose?: string; times: Clock[]; days?: string; until?: Day; /** For that one day. Said in an answer, and not to the AI, which has read "until" since the beginning. */ once?: true; next?: string; today?: string }[]; open: { name: string; note?: string }[]; goals: { name: string; note?: string }[]; before?: string[]; /** Only so that they can be hidden: they stand on no list. */ places?: string[]; /** What goes along of what Vidura knows. */ memories?: readonly Memory[]; /** Their own name, for the same reason. */ name?: string;
+  now: string; currency: string; hours?: string; people: { name: string; is?: string; also?: string[] }[]; medicines: { name: string; whose?: string; times: Clock[]; days?: string; until?: Day; /** For that one day. Said in an answer, and not to the AI, which has read "until" since the beginning. */ once?: true; next?: string; today?: string }[]; open: { name: string; note?: string }[]; goals: { name: string; note?: string }[]; before?: string[]; /** Only so that they can be hidden: they stand on no list. */ places?: string[]; /** What goes along of what Vidura knows. */ memories?: readonly Memory[]; /** Which sign on the list of people is this person's. */ signOf?: (who: string) => string | undefined; /** Their own name, for the same reason. */ name?: string;
 }
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], line = (s: string): string => s.replace(/\s+/g, ' ').trim(), weekday = (d: Day): string => WD[new Date(`${d}T00:00:00Z`).getUTCDay()];
 /** Of a long page only the beginning goes, so no more of it is looked through. It ends between two words, or half a number would be none. */
@@ -18,7 +18,7 @@ export function given(open: OnRecord, words: string, hide = false): { input: Inp
   const days = Array.from({ length: 24 }, (_, i) => addDays(today, i - 9)).map((d) => `${weekday(d)} ${d}${d === today ? ' (today)' : ''}`).join(', ');
   const people = list(r.people, 'P', LISTED, (p) => `${p.name}${p.is ? `, ${p.is}` : ''}${p.also?.length ? `, also called ${p.also.join(' or ')}` : ''}`, 1150).replaceAll('\n', '; ');
   const whole = line(said), room = 1200, goes = whole.length > room ? whole.slice(0, whole.lastIndexOf(' ', room) + 1 || room).trim() : whole;
-  const along = r.memories ? written(r.memories, sign) : [];
+  const along = r.memories ? written(r.memories, sign, (who) => { const p = open.signOf?.(who); return p && ids.has(p) ? p : undefined; }) : [];
   return { ids, shown, along: along.map((x) => x.of), ...(goes.length < whole.length ? { cut: shown(goes.split(' ').slice(-4).join(' ')) } : {}), input: {
     now: `${weekday(today)} ${today}, ${r.now.slice(11, 16)}`, days, currency: r.currency, ...(r.hours ? { hours: line(r.hours).slice(0, 80) } : {}), ...(people ? { people } : {}),
     medicines: list(r.medicines, 'M', 20, (m) => `${m.name}, ${m.whose ? `for ${m.whose}` : 'their own'}, ${m.times.length ? `${m.times.join(' and ')}, ` : ''}${m.days ?? 'every day'}${m.until ? ` until ${m.until}` : ''}${m.next ? `, then ${m.next}` : ''}${m.today ? `; today: ${m.today}` : ''}`, 1600) || 'none',

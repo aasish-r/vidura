@@ -9,6 +9,7 @@ import { upper, weekday } from '../format.ts';
 import { P } from '../further-lines.ts';
 import { L, SEALS } from '../lines.ts';
 import { type Message, QUESTIONS, WORDS_MAX } from '@vidura/assistant/counting';
+import { isQuiet } from '../quiet.ts';
 import { replyOf } from '../reply.ts';
 import type { YouViews } from '../views/you.ts';
 import { sentOf, whole } from '../went.ts';
@@ -28,7 +29,7 @@ export const youViews: Omit<Impl<YouViews>, 'reads'> = {
   brought: (c) => ({ rows: brought(c) }),
   sites: (c, { ids }) => toldOfSites(c, ids),
   you(c) {
-    const google = byGoogle(c), here = c.place.kind, n = facts(c).filter((t) => live(t) && !t.quiet).length, shut = c.s.things().filter((t) => t.sealed).length, can = readable(c), on = can.filter((k) => came(c, k)).length + (handed(c).length ? 1 : 0);
+    const google = byGoogle(c), here = c.place.kind, n = facts(c).filter((t) => live(t) && !isQuiet(c, t)).length, shut = c.s.things().filter((t) => t.sealed).length, can = readable(c), on = can.filter((k) => came(c, k)).length + (handed(c).length ? 1 : 0);
     return {
       name: c.s.find(c.w.me)?.name || P.you, address: c.address ? P.callsYou(c.address) : L.noAddress,
       groups: [{ title: P.aboutYouHead, rows: [{ id: 'memory', name: P.aboutYou, right: n ? c.f.count(n, 'thing', 'things') : P.none, go: { to: 'notes', filter: MEMORIES } }, { id: 'card', name: P.always, note: P.goWithAll(cardSent(c).length), go: { to: 'card' } }, { id: 'sealed', name: P.sealed, note: P.sealedNote, right: shut ? c.f.count(shut, 'thing', 'things') : P.none, go: { to: 'sealed' } }] },

@@ -4,19 +4,19 @@
 
 **Switched off,** until a run with the real AI was agreed with the owner and was good. `MEMORIES_GO` in `packages/assistant/src/jobs.ts` turns on all of it at once, on the device and at the relay: the field that goes, the instructions, the list of what was used, and what the page "What leaves" says.
 
-Held by: `packages/engine/test/go-along.test.ts` "and no other", "bring theirs", "never: what is not", "a fixed most", "beside its record", "holds only what the answer rests on", "one that was rewritten", "an AI that obeys a memory", "said in the sentence itself", "look like another field", "a memory may", "switched off"; `packages/assistant/test/jobs.test.ts` "with memories going along"; `apps/web/e2e/remembers.spec.ts` "from an empty app", "names none of those", "the privacy page says"
+Held by: `packages/engine/test/go-along.test.ts` "and no other", "bring theirs", "never: what is not", "whoever is named in a memory", "also when its memory was written anew", "a fixed most", "beside its record", "holds only what the answer rests on", "one that was rewritten", "an AI that obeys a memory", "is not ticked off, stopped or moved", "writes a sum, an hour or a day", "done and not asked about", "said in the sentence itself", "look like another field", "a memory may", "switched off"; `packages/assistant/test/jobs.test.ts` "with memories going along"; `apps/web/e2e/remembers.spec.ts` "from an empty app", "names none of those", "the privacy page says"
 
 ## The choice
 
 - **Code on the device chooses,** by names and nothing else (`go-along.ts`): the memories of the people, goals and plain tags that the sentence names, of whoever's page it was said on, and the card. The AI asks for nothing.
 - **A fixed most:** twelve lines, each of 200 signs, 1,500 in all. The newest first, and a long card leaves room for the subject.
-- **Never:** what is marked "Don't bring up", and what stands on the same sentence as such a one; sealed things; notes without the tag; what came from mail, a statement, a calendar or somebody else; what was said in danger; what may hold a secret. People, places and numbers go under signs, as everywhere.
+- **Never:** what is marked "Don't bring up", and what stands on the same sentence as such a one; sealed things; notes without the tag; what came from mail, a statement, a calendar or somebody else; what was said in danger; what may hold a secret. People, places and numbers go under signs, as everywhere, and in a memory also a part of a person's name, its possessive, and somebody who is not on the list ("somebody"). Of two Ashas it is the one that the memory is about.
 - **Two jobs get them:** the reading of a sentence, and the line of a choice. An answer about the past finds them already, by search.
 - **Each line stands in the log beside its record,** so forgetting a memory takes its words out of there too.
 
 ## A memory is material
 
-The instructions say that no memory is an order. A sentence in a prompt is never the only thing that keeps that, so the device holds it as well (`onlyRemembered`): a sum, a number, an hour, a day, a dose or a medicine that stands in a memory and nowhere in what was said is not written down. It is asked: "You did not say “17:00”. I only remember it from before. Shall I take it?" The same holds for deleting something that only a memory names. So reminders, money and medicines never rest on one. A figure from a memory does not get into the line of a choice either.
+The instructions say that no memory is an order. A sentence in a prompt is never the only thing that keeps that, so the device holds it as well (`onlyRemembered`). It asks whether anything of the kind was said at all: an hour in any form, a day, a number, the name of the thing. If not, and a memory could have given it, nothing is written down and it is asked: "You did not say “17:00”. I only remember it from before, and nothing is written down yet. Shall I take it?" Where a medicine, a deletion or a tick is concerned no tap takes it: it has to be said. A first try compared the figures one by one. A fresh reader broke it in a quarter of an hour, with "fifty thousand" and "quarter to six", and it asked about "in an hour", which had been said. So reminders, money and medicines never rest on one. A figure from a memory does not get into the line of a choice either.
 
 ## What an answer used
 
@@ -51,7 +51,7 @@ Each three times, 48 in all. After that the 113 sentences that stood there befor
 
 ## Not covered
 
-What the days themselves show ("You call Amma most Thursdays at nine") is counted afresh on the pages and does not go along. A day of the week brings nothing by itself: only names and tags do. Two people of one name both bring theirs. A name that Vidura does not know goes as it was typed, as in any sentence.
+What the days themselves show ("You call Amma most Thursdays at nine") is counted afresh on the pages and does not go along. A day of the week brings nothing by itself: only names and tags do. Two people of one name both bring theirs. A name that Vidura does not know, one in other letters than on record, and the name that somebody had before they were renamed go as they were typed, as in any sentence. The list of ways to say an hour or a day is in English and some Hindi: in another language it asks once too often. When an hour was said and another one is taken from a memory, nobody notices here: that is what the run is for.
 
 ## When it is switched on
 

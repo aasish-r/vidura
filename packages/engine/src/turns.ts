@@ -4,6 +4,7 @@ import { onRecord, ringsNow } from './medicines.ts';
 import { takenIn } from './medicine-past.ts';
 import { askedAbout } from './called.ts';
 import { goAlong } from './go-along.ts';
+import { isQuiet } from './quiet.ts';
 import { mustNot } from './must-not.ts';
 import { ruleText, inCalendar, nameOf } from './answers/rows.ts';
 import { dosesNow, oftenOf } from './doses.ts';
@@ -448,7 +449,7 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
   // The last sentence set up one medicine and no other: whose it is can be put right (#147).
   const hoursNow = (name: string) => things.filter((t) => t.role === 'rhythm' && t.state !== 'dropped' && isDose(s, t) && fold(doseName(s, t)) === fold(name));
   const setUp = (changed?.made ?? []).map((x) => s.get(x.id)).filter((x): x is Thing => !!x && isThing(x) && x.role === 'rhythm' && isDose(s, x)), oneSetUp = !!it && setUp.some((x) => x.id === it.id) && new Set(setUp.map((x) => doseName(s, x))).size === 1 && hoursNow(doseName(s, setUp[0])).every((t) => setUp.some((x) => x.id === t.id)) && !(touched ?? []).some((x) => !setUp.includes(x as Thing));
-  const rules = things.filter((t) => !out.has(t.id) && t.always && !t.quiet && t.state !== 'dropped' && !t.sealed && !goesBy(t.id, 'address'));
+  const rules = things.filter((t) => !out.has(t.id) && t.always && !isQuiet(c, t) && t.state !== 'dropped' && !t.sealed && !goesBy(t.id, 'address'));
   const open = things.filter((t) => (isTask(t) || (t.role === 'rhythm' && !goesBy(t.serves, 'sleep') && t.give !== 'hold') || t.role === 'goal') && t.state !== 'done' && t.state !== 'dropped').sort((a, b) => ((b.made ?? '') + b.id < (a.made ?? '') + a.id ? -1 : 1));
   const asked = replyOf(s.get(askedBy(c, id) ?? '') as Happening | undefined)?.question, waits = [asked, ...asked?.next ?? []].flatMap((q) => q?.waits ?? []);
   const inCare = here?.to === 'care' || (here?.to === 'turn' && replyOf(s.get(here.id) as Happening | undefined)?.state === 'care');

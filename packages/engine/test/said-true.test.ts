@@ -34,7 +34,7 @@ test('a measure, a payment that comes again and a debt are each forgotten once t
     const l = await life(), all = () => JSON.stringify([...l.e.store.haps()].filter((x) => x.act !== 'said').map((x) => x.text).concat(l.things('rhythm').map((r) => r.name))); await l.say(act); await l.say({ do: 'spend', what: 'Dinner', sum: '600' }); assert.match(all(), left); const t = await l.say({ do: 'forget', what }); assert.equal(t.state, 'asking', `${what}: ${t.line}`); assert.match(all(), left, 'nothing goes before the tap');
     await l.e.run({ do: 'choose', turn: t.id, key: t.question!.options.at(-2)!.key }); assert.doesNotMatch(all(), left, `${what}: gone`); assert.match(all(), /Dinner/, 'and nothing else is'); l.e.stop();
   }
-  const p = await life(); await p.say({ do: 'med_set', name: 'Metformin', times: ['20:00'] }); const t = await p.say({ do: 'forget', what: 'Metformin' }); assert.match(t.question!.text, /by mistake/); assert.equal(p.things('rhythm').length, 1, 'nothing goes before the tap');
+  const p = await life(); await p.say({ do: 'task', medicine: 'yes', name: 'Metformin', times: ['20:00'] }); const t = await p.say({ do: 'forget', what: 'Metformin' }); assert.match(t.question!.text, /by mistake/); assert.equal(p.things('rhythm').length, 1, 'nothing goes before the tap');
 });
 test('one word that is put right never takes the place of a note with a sum in it: the sum stands nowhere else', async () => {
   const l = await life(), NOTE = 'The gardener gets 1200 for each visit'; await l.say({ do: 'note', what: NOTE }); const notes = () => l.things('note').map((t) => t.text ?? t.name);

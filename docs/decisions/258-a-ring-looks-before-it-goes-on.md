@@ -46,6 +46,12 @@ The December way is gone from the code. Analytics is not in it, nothing of it be
 4. `debugImplementation` becomes `implementation`, the two parts of the debug manifest go into the main one, `src/debug/.../Woken.kt` takes the place of the one in `src/release`, and `shipped.txt` is written anew.
 5. The page about privacy says what Google learns (the table above and the one in 248).
 
+## Tried on a simulated phone (Android 17, in its deepest sleep, app closed and locked, 1 January 2027)
+
+- The sleeping app alone did not reach our server. A moment later, at a ring, it did: Android lets the app through whose alarm has just gone off.
+- Three reminders at one minute, all on the screen within half a second of it. The one that was ticked on the computer and the one that was moved there were gone after 0.9 seconds. The third went on, and was heard. The moved one rang at its new minute.
+- With a server that takes the line and never answers, and with no connection at all: each rang on its minute and went on.
+
 ## The four questions
 
 - **What can be read that could not be before, and by whom?** Our server hears the phone ask each time something begins to ring. So whoever runs it, or breaks into it, could learn the minute of each ring, and not what it is. No table keeps it, and the line in the log names nobody. Before, it knew such minutes only of browsers that may ring. Google: nothing, while it is off.

@@ -107,6 +107,9 @@ export const L = {
   andMove: (yes: string, names: string[]) => names.length === 1 ? `${yes}, and move ${names[0]}` : `${yes}, and move ${inWords(names.length)} things`, andMoveOne: (yes: string) => `${yes}, and move one thing`,
   renewsItself: 'Nothing to do. It renews itself.',
   cancelYourself: 'You cancel it yourself before then.',
+  letGo: (name: string) => `You let ${name} go.`,
+  lapses: (name: string, day: string) => `${name} lapses ${/^(today|tomorrow|yesterday)$/.test(day) ? day : `on ${day}`}.`,
+  cancelIt: (name: string, by: string, day: string) => `You let ${name} go. Cancel it there ${by === 'today' ? 'today' : by === 'tomorrow' ? 'by tomorrow' : `by ${by}`}, or it renews ${/^(today|tomorrow)$/.test(day) ? day : `on ${day}`}.`,
   // the bell
   bellEmpty: 'Nothing needs you today.',
   bellNew: (n: number) => `${upper(inWords(n))} ${n === 1 ? 'thing is' : 'things are'} new. Please look at ${n === 1 ? 'it' : 'them'} below.`,
@@ -139,8 +142,8 @@ export const L = {
   hourPassed: 'That hour has passed. Ask me again, and I will look at what is left.',
   changedSince: 'Your day has changed since. Here it is as it stands now.',
   /** What rings of a medicine after something was said about it. */
-  onceOnly: 'once', whenNeeded: 'when needed', notedPast: (n: string, dates: string) => `Noted for your history: ${n}, ${dates}. It does not ring.`, sinceOn: (day: string) => `on record since ${day}`, takenOn: (dates: string) => `earlier, ${dates}`, datesUnknown: 'dates unknown', untilOnly: (d: string) => `until ${d}, since when is unknown`, fromOnly: (d: string) => `from ${d}, until when is unknown`,
-  rings: { off: (n: string) => `${n} is off. It does not ring any more.`, needed: (n: string) => `${n}, only when it is needed. It does not ring.`, next: (day: string, at: string) => `Next: ${day} at ${at}.`, out: (n: string, days: string, at?: string) => `${n}${at ? ` at ${at}` : ''} is left out ${days}.`, last: (n: string, day: string) => `${n} rings until ${day}.`, none: 'After that nothing more is due.', once: 'This once.', until: (day: string) => `until ${day}`, after: (often: string) => `Afterwards ${often}, as before.`, later: (day: string, at: string) => `From ${day} on at ${at}.` },
+  onceOnly: 'once', whenNeeded: 'when needed', notedPast: (n: string, dates: string) => `Noted for your history: ${n}, ${dates}. It does not ring.`, sinceOn: (day: string) => `on record since ${day}`, takenOn: (dates: string) => `earlier, ${dates}`, wasBefore: (x: string) => `Before: ${x}`, datesUnknown: 'dates unknown', untilOnly: (d: string) => `until ${d}, since when is unknown`, fromOnly: (d: string) => `from ${d}, until when is unknown`,
+  rings: { off: (n: string) => `${n} is off. It does not ring any more.`, needed: (n: string) => `${n}, only when it is needed. It does not ring.`, next: (day: string, at: string) => `Next: ${day} at ${at}.`, out: (n: string, days: string, at?: string) => `${n}${at ? ` at ${at}` : ''} is left out ${days}.`, last: (n: string, day: string) => `${n} rings until ${day}.`, none: 'After that nothing more is due.', once: 'This once.', until: (day: string) => `until ${day}`, after: (often: string) => `Afterwards ${often}, as before.`, later: (day: string, at: string) => `From ${day} on ${at}.` },
   nothingChanged: 'I changed nothing. What rang before rings on.', standsAlready: 'That is how it stands already, so I changed nothing.',
   lastLikeThis: 'After the last one like this, you said',
   aside: (words: string) => `One record cannot be shown${words ? `: "${words}"` : ''}.`, asideMany: (n: string, names: string[]) => `${n} records cannot be shown${names.length ? `: ${names.map((x) => `"${x}"`).join(', ')}` : ''}.`, asideNewer: (many = false) => many ? 'A newer Vidura wrote them. Update this one, and they are shown.' : 'A newer Vidura wrote it. Update this one, and it is shown.',
@@ -177,7 +180,7 @@ export const L = {
   underTag: (n: number, tag: string, today: string[], a: string) => `${firstWord(n)} under ${tag}${a}. ${!today.length ? 'None is for today.' : today.length === 1 ? `Only ${today[0]} is for today.` : `${upper(inWords(today.length))} are for today.`}`,
   noneHere: 'Nothing waiting here.',
   comesAgain: 'Comes again', onlyAgain: (n: number, a: string) => `Only what comes again${a}, ${inWords(n)} in all.`,
-  notInPlan: 'not in your plan yet', todayLast: 'today, last day', wasDue: (d: string) => `was due ${d}`, byDay: (d: string) => `by ${d}`, lastDayToday: 'Today is the last day.',
+  notInPlan: 'not in your plan yet', todayLast: 'today, last day', wasDue: (d: string) => `was due ${d}`, byDay: (d: string) => `by ${d}`, lastDayToday: 'Today is the last day.', putOff: 'put off', itsLastDay: 'last day',
   // what rings. A locked phone shows these to anyone: never a name, an illness or an amount
   anotherTablet: (at: string, tablet: boolean) => `Another ${tablet ? 'tablet' : 'medicine'}, ${at}`,
   othersTablet: (at: string, tablet: boolean) => `A ${tablet ? 'tablet' : 'medicine'} for somebody else, ${at}`, yours: 'Yours', somebody: 'Somebody else', tookIt: (which?: string) => `Taken${which ? `: ${which}` : ''}`,

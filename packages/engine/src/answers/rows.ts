@@ -1,6 +1,6 @@
 // How a record looks as a row, wherever it is listed.
 import { alone } from '../deleting.ts';
-import { roomOf, addDays, unanswered, type Day, dayNo, doseName, type Happening, instant, isDose, isMoney, isThing, type Rec, type Rule, isWork, type Store, type Thing, wall, wallAt, goesBy, livedOn } from '@vidura/core';
+import { roomOf, addDays, unanswered, type Day, dayNo, doseName, type Happening, instant, isDose, isMoney, isThing, nameThen, type Rec, type Rule, isWork, type Store, stoodAs, type Thing, wall, wallAt, goesBy, livedOn } from '@vidura/core';
 import type { Go, Row, Strip } from '../api.ts';
 import { spoken, weekday, tonight } from '../format.ts';
 import { ofAButton } from '@vidura/assistant/typed';
@@ -60,9 +60,9 @@ export const planned = (c: Ctx, n: number): string => n < 120 ? `${n} min` : c.f
 
 /** "Not marked" is never "not taken". Marked, it says when it was due and when it was taken, the same on every page. */
 /** The hour a row stands at. A dose that was taken carries the minute of the tap, and stays where it was due: its row must not move away under the finger. */
-export const standsAt = (c: Ctx, h: Happening): string | undefined => { const at = isDose(c.s, h) && h.state === 'done' && !h.moves?.length ? c.s.find(h.thing)?.rule?.at : undefined; return at ? `${h.slot ?? h.when.day}T${at}` : h.when.start; };
+export const standsAt = (c: Ctx, h: Happening): string | undefined => { const at = isDose(c.s, h) && h.state === 'done' && !h.moves?.length ? stoodAs(c.s, h)?.rule?.at : undefined; return at ? `${h.slot ?? h.when.day}T${at}` : h.when.start; };
 export function medicineRow(c: Ctx, h: Happening): Row {
-  const name = doseName(c.s, h), t = c.s.find(h.thing), from = standsAt(c, h)?.slice(11) ?? t?.rule?.at, to = goTo(c, t), base = { id: h.id, name, dose: true as const, ...(to ? { go: to } : {}), ...(from ? { time: { from } } : {}) };
+  const name = nameThen(c.s, h), t = c.s.find(h.thing), from = standsAt(c, h)?.slice(11) ?? t?.rule?.at, to = goTo(c, t), base = { id: h.id, name, dose: true as const, ...(to ? { go: to } : {}), ...(from ? { time: { from } } : {}) };
   if (h.state === 'done') { const n = h.effects.find((e) => e.unit === 'dose')?.n ?? 1; return { ...base, tone: 'done', tick: 'done', right: `taken${h.when.start ? ` ${c.f.clock(h.when.start)}` : ''}${n > 1 ? `, ${n}` : ''}` }; }
   if (h.state === 'skipped') return { ...base, tone: 'done', right: 'left out' };
   const due = !h.when.start || h.when.start <= c.now;

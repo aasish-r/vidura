@@ -33,8 +33,8 @@ const days = (a: Day, b: Day): number => Math.round((Date.parse(b) - Date.parse(
 export function toldOf(d: Deed, today: Day, name: (id: string) => string | undefined): Told | undefined {
   const w = d.when, of = d.id ?? d.on?.id, on = d.repeat === 'weekdays' ? [1, 2, 3, 4, 5] : d.days?.on ?? (d.days?.monthDay ? [d.days.monthDay] : undefined), each = d.days?.every ?? d.days?.weeks ?? d.days?.months;
   const base: Told = { do: d.do as Done['do'], ...(d.what ? { what: d.what } : {}), ...(d.who ? { who: d.who.name } : {}), ...(d.money ? { sum: `${d.money.minor / 100}`, currency: d.money.currency } : {}), ...(d.measure ? { n: d.measure.n, unit: d.measure.unit } : {}), ...(w.day ? { in: days(today, w.day) } : {}), ...(w.untilDay ? { to: days(today, w.untilDay) } : {}), ...(w.at ? { time: w.at } : {}), ...(w.untilAt ? { end: w.untilAt } : {}), ...(d.repeat ? { every: EVERY[d.repeat] } : {}), ...(on ? { on } : {}), ...(each && each > 1 ? { each } : {}), ...(d.ahead ? { remind: d.ahead } : {}), ...(of && name(of) ? { of: name(of)! } : {}) };
-  if (d.dose !== undefined && d.do === 'log') { const { what: _, ...x } = base; return { ...x, do: d.left ? 'med_missed' : 'med_taken', name: d.dose || d.what, ...(d.many ? { n: d.many } : {}) }; }
-  if (d.dose !== undefined && d.do === 'task') { const { what: _, time, who, of: __, ...x } = base; return { ...x, do: 'med_set', name: d.dose, ...(time ? { times: [time] } : {}), ...(who ? { whose: who } : {}) }; }
+  if (d.dose !== undefined && d.do === 'log') { const { what: _, ...x } = base; return { ...x, medicine: 'yes', ...(d.left ? { do: 'drop', kind: 'missed' } : { do: 'done' }), name: d.dose || d.what, ...(d.many ? { n: d.many } : {}) }; }
+  if (d.dose !== undefined && d.do === 'task') { const { what: _, time, who, of: __, ...x } = base; return { ...x, do: 'task', medicine: 'yes', name: d.dose, ...(time ? { times: [time] } : {}), ...(who ? { whose: who } : {}) }; }
   return base;
 }
 const key = (today: Day, said: string): string => `${today} ${said.trim()}`;
@@ -57,7 +57,7 @@ export function createEngine(o: Parameters<typeof real>[0], own = false, make: t
     if (own && !same) { const mine = await itself(); if (mine?.ok) return mine; }
     const told = same ?? LIST[key(now, said)]; if (!told) return await itself() ?? { ok: false, why: 'offline' };
     const rows = [i.medicines, i.open, i.goals].flatMap((x) => (x ?? '').split('\n')), sign = (name: string): string | undefined => rows.find((r) => new RegExp(`^[MTG]\\d+ ${name.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}(?:,|$)`).test(r))?.split(' ')[0] ?? /* "Amma's Metformin" goes out as "P1's Metformin" */ rows.find((r) => /^[MTG]\d+ P\d+'s /.test(r) && name.toLowerCase().endsWith(r.replace(/^\S+ P\d+'s /, '').split(',')[0].toLowerCase()))?.split(' ')[0];
-    const acts = told.map(({ of, in: from, to, ...a }) => { const id = of ? sign(of) : a.do === 'med_taken' || a.do === 'med_missed' ? sign(a.name ?? '') : undefined; return { ...a, ...(id ? { id } : {}), ...(from === undefined ? {} : { day: addDays(now, from) }), ...(to === undefined ? {} : { until: addDays(now, to) }) }; });
+    const acts = told.map(({ of, in: from, to, from: later, ...a }) => { const id = of ? sign(of) : a.name && (a.do === 'done' || a.do === 'drop') ? sign(a.name) : undefined; return { ...a, ...(id ? { id } : {}), ...(from === undefined ? {} : { day: addDays(now, from) }), ...(later === undefined ? {} : { from: addDays(now, later as unknown as number) }), ...(to === undefined ? {} : { until: addDays(now, to) }) }; });
     return { ok: true, out: { acts, sure: true } } as never;
   };
   e = make({ ...o, relay } as never); const say = e.say.bind(e), run = e.run.bind(e);

@@ -1,8 +1,8 @@
 // A subscription that is about to renew becomes a question with two futures, and before it is asked Vidura seals its guess (the philosophy, "The sealed guess"; #128, decision 210).
 // Everything is worked out here from what is on record. No model is asked, and Vidura cancels nothing: it changes its own records, and says what the person has to do elsewhere.
-import { addDays, type Day, dayNo, digitsOf, type Happening, isMoney, type Thing } from '@vidura/core';
+import { addDays, type Day, digitsOf, type Happening, isMoney, type Thing } from '@vidura/core';
 import { type Asked, family, fromHabit, kindOf, lost, mayOffer, stillAsk } from '@vidura/assistant/habit';
-import { guessed, waysOf } from './answers/bell.ts';
+import { bare, errand, guessed, SUM, waysOf } from './answers/bell.ts';
 import { answersOf } from './coach-view.ts';
 import { toSave } from './commands.ts';
 import { paysOf } from './pays.ts';
@@ -18,10 +18,10 @@ const ABOUT: [string, RegExp][] = [
 ];
 /** Rare sums are always asked about, whatever was agreed. */
 const BAND: Record<string, number> = { INR: 2000, JPY: 3000, KRW: 30_000 }, OTHERS = 25, BEFORE = 3;
-/** "Hotstar, 1499": the name without its sum, and the sum in whole units if there is one. */
-const SUM = /,\s*([^\d\s,]{0,4}\s?(\d[\d,]*(?:\.\d+)?)(?:\s?[A-Z]{3})?)\s*$/u, parts = (c: Ctx, t: Thing): { name: string; n?: number; sum?: string; unit: string } => {
+/** Its name without the sum, and the sum in whole units if there is one. */
+const parts = (c: Ctx, t: Thing): { name: string; n?: number; sum?: string; unit: string } => {
   const p = paysOf(c, t), m = SUM.exec(t.name), unit = p?.unit ?? c.s.things('line').find((x) => x.line?.kind === 'account' && isMoney(x.line.unit))?.line?.unit ?? (c.country === 'IN' ? 'INR' : ''), n = m ? +m[2].replaceAll(',', '') : undefined;
-  return { name: m ? t.name.slice(0, m.index) : t.name, unit, ...(p ? { n: p.n / 10 ** digitsOf(p.unit), sum: c.f.money(p.n, p.unit) } : n ? { n, sum: m![1].trim() } : {}) };
+  return { name: bare(t.name), unit, ...(p ? { n: p.n / 10 ** digitsOf(p.unit), sum: c.f.money(p.n, p.unit) } : n ? { n, sum: m![1].trim() } : {}) };
 };
 const kindFor = (name: string, n: number | undefined, unit: string): string | undefined => { const about = ABOUT.find(([, re]) => re.test(name))?.[0], most = BAND[unit] ?? OTHERS; return about && kindOf('renewal', about, n === undefined ? 'unknown' : n < most ? `<${most}` : 'above'); };
 /** The next renewals that nobody was asked about yet: theirs alone, and not paid or left out already. */
@@ -50,5 +50,3 @@ export function askRenewals(c: Ctx): void {
     if (own) { const saved = c.s.find(id)!, way = waysOf(c, saved).find((w) => w.f.label === guessed(saved)); if (way) c.s.commit('vidura', [...toSave(c, way.f), ...(way.f.label === LAPSE ? [errand(c, x.name, x.h, x.t)] : []), { ...saved, state: 'done', closed: c.now, question: { ...saved.question!, answer: way.f.label } }]); }
   }
 }
-/** What was let go by itself still has to be cancelled by the person, so it stands on their list with its last day. */
-const errand = (c: Ctx, name: string, h: Happening, t: Thing): Thing => ({ id: `cancel:${h.id}`, role: 'task', name: `Cancel ${name}`, by: 'vidura', via: 'worked', made: c.now, state: 'open', ...(t.parent ? { parent: t.parent } : {}), due: { day: addDays(h.when.day, dayNo(h.when.day) > dayNo(c.today) ? -1 : 0) } });

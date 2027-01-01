@@ -1,7 +1,7 @@
 // One day: dark sleep at both ends, and "now" between what happened and what is planned.
 
 import { useSignal } from '@preact/signals';
-import type { Go, Out } from '@vidura/engine';
+import type { Go, Out, Row } from '@vidura/engine';
 import type { FunctionComponent } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
@@ -78,9 +78,9 @@ function FocusLater(x: FocusOf) {
 
 /** The first day has no band for a night that Vidura did not see. A week with nothing in it is not drawn. */
 export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: boolean }) {
-  const slept = v.sleptBefore, { by, stays } = useWent(day, v.whichDel), was = useRef<Pick<Day, 'above' | 'today' | 'below'>>({ above: [], today: [], below: [] }); useMarks(day);
+  const slept = v.sleptBefore, { by, stays } = useWent(day, v.whichDel), was = useRef<Pick<Day, 'above' | 'today' | 'below'> & { putOff: Row[] }>({ above: [], today: [], putOff: [], below: [] }); useMarks(day);
   // What was deleted here keeps its place until the day is opened again.
-  const all = { above: withGone(was.current.above, v.above, stays), today: withGone(was.current.today, v.today, stays), below: withGone(was.current.below, v.below, stays) }; was.current = all;
+  const all = { above: withGone(was.current.above, v.above, stays), today: withGone(was.current.today, v.today, stays), putOff: withGone(was.current.putOff, v.putOff ?? [], stays), below: withGone(was.current.below, v.below, stays) }; was.current = all;
   return (
     <>
       {head && <DayHead v={v} />}
@@ -96,6 +96,7 @@ export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: b
           {v.now && <NowRow at={v.now} />}
           {v.waiting?.map((w) => <li key={w.id} class="unread"><Said>{w.text}</Said><p class="label">{w.note}</p>{w.held && <MakeTask turn={w.id} />}</li>)}
           {all.today.map((r) => <DayRow key={r.id} row={r} when={v.isToday ? COPY.today : COPY.anyTime} marks by={by} />)}
+          {all.putOff.map((r) => <DayRow key={r.id} row={r} when={COPY.anyTime} marks by={by} />)}
           {all.below.map((r) => <DayRow key={r.id} row={r} marks by={by} />)}
         </ol>
         {!head && v.empty && <Voice>{v.empty}</Voice>}

@@ -9,7 +9,7 @@ const PROMISE = /\b(I will|I'll|shall I) (ask|remind|call|ring|tell|wake)\b/i, P
 type Ring = 'yes' | 'no' | 'ask' | undefined;
 /** `ring`: what the phone allows. `web`: a page in a browser. */
 const life = async (ring: Ring | 'web' = 'yes', o: Parameters<typeof begin>[1] = {}): Promise<Life> => { const l = await begin('2026-12-23T10:00', { ...(ring === 'web' ? { place: () => ({ kind: 'web' as const }) } : {}), ...o }); if (ring && ring !== 'web') await l.e.run({ do: 'ringing', ring }); return l; };
-const TABLET: Act = { do: 'med_set', name: 'Thyroid tablet', times: ['08:00'] }, DENTIST: Act = { do: 'event', what: 'Dentist', day: '2026-12-25', time: '17:00' };
+const TABLET: Act = { do: 'task', medicine: 'yes', name: 'Thyroid tablet', times: ['08:00'] }, DENTIST: Act = { do: 'event', what: 'Dentist', day: '2026-12-25', time: '17:00' };
 const rung = async (l: Life) => (await l.agenda()).entries.filter((x) => !x.after && !x.id.startsWith('open/')), at = async (l: Life) => (await rung(l)).map((x) => clockOf(x.at).slice(5).replace('T', ' ')), kept = (l: Life) => l.haps().map((h) => [h.when.start, h.ahead]);
 
 test('where nothing can ring, every answer with an hour says so itself, and none promises it', async () => {

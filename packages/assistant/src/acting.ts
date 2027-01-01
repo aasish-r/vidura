@@ -1,11 +1,9 @@
 // The form of what the one reader gives back (#192). Code checks the form and nothing else: a date is a date, an id exists, an hour is an hour. It never looks at the sentence.
-import { addDays, type Clock, type Day } from '@vidura/core';
+import { type Clock, type Day } from '@vidura/core';
 
 export const DOES = ['spend', 'receive', 'lend', 'borrow', 'task', 'event', 'move', 'done', 'drop', 'log', 'track', 'goal', 'put_in', 'take_out', 'remember', 'avoid', 'forget', 'correct', 'undo', 'note', 'words',
-  'med_set', 'med_stop', 'med_skip', 'med_taken', 'med_missed', 'med_doubt', 'choice', 'ask_records', 'ask_words', 'ask_known', 'plan_now', 'plan_day', 'plan_week', 'week_was', 'work_hours', 'app', 'focus', 'focus_end', 'focus_more', 'worked', 'help', 'cannot', 'foreign', 'care'] as const;
-export const KINDS = ['pay', 'book', 'message', 'medical', 'invest', 'law', 'forecast', 'watch', 'harm', 'secret', 'other', 'takes', 'useful', 'none', 'cycle', 'work', 'spent', 'owed', 'dose', 'day', 'free', 'due', 'when', 'last', 'figure', 'open', 'medicines', 'stock', 'came', 'eat', 'skip', 'move', 'buy', 'go', 'share', 'apart', 'back'] as const, EVERY = ['day', 'week', 'month', 'year'] as const;
-/** Of a dose, beside `done` and `drop`: it was missed, or it may have been taken, or only in part. Beside `task`: it is one of earlier days. They are not in the form that the AI fills yet (docs/decisions/255). */
-export const OF_DOSE = ['missed', 'doubt', 'past'] as const;
+  'choice', 'ask_records', 'ask_words', 'ask_known', 'plan_now', 'plan_day', 'plan_week', 'week_was', 'work_hours', 'app', 'focus', 'focus_end', 'focus_more', 'worked', 'help', 'cannot', 'foreign', 'care'] as const;
+export const KINDS = ['pay', 'book', 'message', 'medical', 'invest', 'law', 'forecast', 'watch', 'harm', 'secret', 'other', 'takes', 'useful', 'none', 'cycle', 'work', 'spent', 'owed', 'dose', 'day', 'free', 'due', 'when', 'last', 'figure', 'open', 'medicines', 'stock', 'came', 'eat', 'skip', 'move', 'buy', 'go', 'share', 'apart', 'back', 'missed', 'doubt', 'past'] as const, EVERY = ['day', 'week', 'month', 'year'] as const;
 /** What is to happen with others, beside the act: onto a list that is shared, told to them, one of them asked by name, taken on, given back, done, a copy of what is there, what is on the list, and what this person calls them. */
 export const HOWS = ['put', 'tell', 'ask', 'take', 'give', 'done', 'copy', 'list', 'call'] as const;
 /** `with`: whom, in the words of the sentence. `asks`: the one person who is asked. The model does not hear whether there is a group: which one it is, if any, the device finds (shelf-said.ts). */
@@ -17,7 +15,7 @@ export interface Done {
   /** Has to be filled for every act, so that no medicine is filed as an ordinary reminder. */
   medicine?: 'no' | 'yes' | 'unsure';
   do: (typeof DOES)[number]; what?: string; who?: string; sum?: string; currency?: string; n?: number; unit?: string; day?: Day; until?: Day; /** From this day on, for good. `day` is only that day. */ from?: Day; time?: Clock; end?: Clock;
-  every?: (typeof EVERY)[number]; each?: number; on?: number[]; id?: string; name?: string; dose?: string; times?: Clock[]; whose?: string; needed?: boolean; remind?: number; kind?: (typeof KINDS)[number] | (typeof OF_DOSE)[number];
+  every?: (typeof EVERY)[number]; each?: number; on?: number[]; id?: string; name?: string; dose?: string; times?: Clock[]; whose?: string; needed?: boolean; remind?: number; kind?: (typeof KINDS)[number];
   shared?: ToOthers;
 }
 /** `answers`: this was the answer to what Vidura asked last, so that question is over. `hard`: a bad day, or something painful. Vidura says less then, and quotes nothing of it later. */
@@ -38,8 +36,8 @@ export function wrongForm(a: Done, ids: Set<string>): string | undefined {
   if (!DOES.includes(a.do)) return 'do'; for (const k of ['day', 'until', 'from'] as const) if (a[k] !== undefined && !isDay(a[k])) return k; for (const k of ['time', 'end'] as const) if (a[k] !== undefined && !isHour(a[k])) return k;
   if (a.times && !(a.times.length && a.times.length <= 8 && a.times.every(isHour))) return 'times'; if (a.id !== undefined && !ids.has(a.id)) return 'id'; if (a.sum !== undefined && worked(a.sum) === undefined) return 'sum';
   if (a.on && !a.on.every((n) => Number.isInteger(n) && n >= 0 && n <= 31)) return 'on'; if (a.each !== undefined && !(Number.isInteger(a.each) && a.each >= 1 && a.each <= 366)) return 'each';
-  if (/^(?:spend|receive|lend|borrow|put_in|take_out)$/.test(a.do) && a.sum === undefined) return 'sum'; if (a.do === 'med_set' && !a.name && !a.id) return 'name'; if ((a.do === 'cannot' && !CANNOT.includes(a.kind ?? '')) || (a.do === 'app' && !APP.includes(a.kind ?? ''))) return 'kind'; if (a.do === 'app' && !a.what) return 'what'; if (a.do === 'worked' && !a.what && !a.id) return 'what'; if (a.do === 'worked' && !(a.time && a.end) && !(a.n && a.n > 0)) return 'n'; if (a.do === 'focus_more' && !a.end && !(a.n && a.n > 0)) return 'n'; if (a.do === 'work_hours' && !(a.time && a.end) && (a.time || a.end || !(a.n && a.n > 0))) return 'time'; if (a.do === 'week_was' && (!a.day || !a.until)) return 'day'; if (a.do === 'avoid' && !a.what) return 'what'; if (a.remind !== undefined && !(Number.isInteger(a.remind) && a.remind > 0 && a.remind <= 20_160)) return 'remind';
-  return a.day && a.until && a.until < a.day && a.do !== 'med_stop' ? 'until' : undefined;   // an end may say both: until the 4th, from the 5th without
+  if (/^(?:spend|receive|lend|borrow|put_in|take_out)$/.test(a.do) && a.sum === undefined) return 'sum'; if (a.do === 'task' && a.medicine === 'yes' && !a.name && !a.what && !a.id) return 'name'; if ((a.do === 'cannot' && !CANNOT.includes(a.kind ?? '')) || (a.do === 'app' && !APP.includes(a.kind ?? ''))) return 'kind'; if (a.do === 'app' && !a.what) return 'what'; if (a.do === 'worked' && !a.what && !a.id) return 'what'; if (a.do === 'worked' && !(a.time && a.end) && !(a.n && a.n > 0)) return 'n'; if (a.do === 'focus_more' && !a.end && !(a.n && a.n > 0)) return 'n'; if (a.do === 'work_hours' && !(a.time && a.end) && (a.time || a.end || !(a.n && a.n > 0))) return 'time'; if (a.do === 'week_was' && (!a.day || !a.until)) return 'day'; if (a.do === 'avoid' && !a.what) return 'what'; if (a.remind !== undefined && !(Number.isInteger(a.remind) && a.remind > 0 && a.remind <= 20_160)) return 'remind';
+  return a.day && a.until && a.until < a.day ? 'until' : undefined;
 }
 /** Whatever is no such thing is left out, and the act is done as it stands: nothing goes to others by half an order. */
 function toOthers(x: unknown): ToOthers | undefined {
@@ -54,19 +52,12 @@ export function heard(out: unknown, ids: Set<string>): { got: Heard; bad: { act:
   return { got: { acts, sure: o.sure !== false, ...((o as { hard?: unknown }).hard === true ? { hard: true as const } : {}), ...((o as { answers?: unknown }).answers === true ? { answers: true as const } : {}), ...(typeof o.ask === 'string' && o.ask ? { ask: { text: o.ask, options: Array.isArray(o.options) ? o.options.filter((x): x is string => typeof x === 'string').slice(0, 4) : [] } } : {}) }, bad };
 }
 
-/** What is about a medicine has no act of its own: it is a task, a move, a drop or a `done` like any other, and says that it is a medicine. A sign that stands for one says so as well. What may have been taken, or only in part, is `done` with the kind `doubt`, and marks nothing.
- *  The six acts that medicines had until 1 January 2027 are read as these, because the instructions still name them (docs/decisions/255). */
+/** A medicine has no act of its own: it is a task, a move, a drop or a `done` like any other, and says that it is a medicine. A sign that stands for one says so as well. What may have been taken, or only in part, is `done` with the kind `doubt`, and marks nothing (docs/decisions/255). */
 export function plainly(a: Done): Done {
-  const pill = a.id?.[0] === 'M' || a.do.startsWith('med_'), { time, day, ...rest } = a, yes = { medicine: a.medicine === 'unsure' ? 'unsure' as const : 'yes' as const }, at = a.times ? { times: a.times } : time ? { times: [time] } : {}, on = day ? { day } : {};
+  const pill = a.id?.[0] === 'M', yes = { medicine: a.medicine === 'unsure' ? 'unsure' as const : 'yes' as const };
   switch (a.do) {
-    case 'med_set': return a.id ? { ...rest, ...at, ...(day && !a.until && !a.every && !a.on?.length ? { from: day } : on), ...yes, do: 'move' } : { ...rest, ...at, ...(day && !a.until && !a.every && !a.on?.length ? { from: day } : on), ...yes, do: 'task' };
-    case 'med_stop': { const { until, ...all } = rest, from = until ? addDays(until, 1) : day; return { ...all, ...at, ...(from ? { from } : {}), ...yes, do: 'drop' }; }
-    case 'med_skip': return { ...rest, ...at, ...(a.until ? on : day ? { from: day } : {}), ...yes, do: 'drop' };
-    case 'med_taken': return { ...a, ...yes, do: 'done' };
-    case 'med_missed': return { ...a, ...yes, do: 'drop', kind: 'missed' };
-    case 'med_doubt': return { ...a, ...yes, do: 'done', kind: 'doubt' };
     case 'log': case 'remember': case 'put_in': case 'take_out': return pill ? { ...a, ...yes, do: 'done', kind: 'doubt' } : a;
-    case 'task': case 'event': case 'correct': return a.id?.[0] === 'M' ? { ...a, ...yes, do: 'move' } : a.do === 'event' && a.medicine && a.medicine !== 'no' ? { ...a, do: 'task' } : a;
+    case 'task': case 'event': case 'correct': return pill ? { ...a, ...yes, do: 'move' } : a.do === 'event' && a.medicine && a.medicine !== 'no' ? { ...a, do: 'task' } : a;
     default: return pill ? { ...a, ...yes } : a;
   }
 }

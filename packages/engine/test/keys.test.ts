@@ -737,7 +737,7 @@ test('a calendar that the phone reads stands on the web page of the same person 
 
 // ---- whoever is not signed in, and whoever is not any more (decision 240) ----
 const tasks = async (x: Dev) => { const names = [...x.e.store.things('task')].filter((t) => !t.gone).map((t) => t.name).sort(); return names; };
-const TASK = (what: string): Says => ({ do: 'task', what }), PILL: Says = { do: 'med_set', name: 'Thyronorm', times: ['07:00'], every: 'day' };
+const TASK = (what: string): Says => ({ do: 'task', what }), PILL: Says = { do: 'task', medicine: 'yes', name: 'Thyronorm', times: ['07:00'], every: 'day' };
 const ringsOf = (x: Dev): Promise<string[]> => new Promise((y) => { const stop = x.e.agenda((a) => { y(a.entries.map((r) => `${r.about} ${r.at}`)); queueMicrotask(() => { stop(); }); }); });
 /** Said on one device, and read as this. */
 const says = async (t: Town, x: Dev, words: string, as: Says[]) => { await x.e.run({ do: 'connect', source: 'model', on: true }); await t.ai.say(x.e, words, as); await x.e.idle(); };

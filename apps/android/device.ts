@@ -465,6 +465,17 @@ const planned = async (title: string) => { const e = (await told<{ entries: Plan
 /** FROM=<the app that people have> and OURS=<this one>, as files: the one is put over the other as on somebody's phone. `android.yml` with `from` (the number of the run that built the app people have) and `only`. */
 const { FROM, OURS } = process.env;
 begins('update');
+if (!byHand && FROM && OURS) await check('The app that people have is put aside with reminders waiting: each rings once and in the new way, a notice that stood there is not lost by us, and the old channel goes', async () => {
+  const code = () => Number(sh(`dumpsys package ${APP}`).match(/versionCode=(\d+)/)?.[1] ?? 0);
+  stop(); trySh(`pm uninstall ${APP}`); adb('install', FROM); const was = code(); trySh(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`); await start(); await example();
+  // It rings once as it always did, so that its channels are there as on somebody's phone.
+  await setAgenda([ring('before', now() - 500, 'before')]); await until('the old app rings', 10, () => ringing().some((x) => x.key === 'before')); must(channels().includes('exact') && !channels().includes('ring-tasks'), `this is no app of before: ${channels().join(', ')}`); must(sounds() === 0, 'the old app rings like an alarm already');
+  const at = now() + 75_000; await setAgenda([thing('task', at), ring('pill', at + 75_000, 'pill')], ['before']); await end(); adb('install', '-r', OURS); const is = code(); must(is > was, `the number went from ${was} to ${is}`); must(now() < at - 3000, 'its minute was there before the update'); must(!pid(), 'the app was opened');
+  for (const [key, when, channel] of [['task', at, 'ring-tasks'], ['pill', at + 75_000, 'ring-tablets']] as const) {
+    const r = await until(`${key} rings`, 120, () => ringing().find((x) => x.key === key)), late = (now() - when) / 1000; must(late < 8, `${key}: ${late.toFixed(1)} s late`); must(r.whole.includes(channel), `${key} rings in the old way`); await until(`the sound of ${key}`, 5, () => sounds() === 1); must(ringing().filter((x) => x.key === key).length === 1, `${key} stands there twice`);
+  }
+  must(!channels().includes('exact') && channels().includes('ring-tasks') && channels().includes('rest'), `the phone's settings name ${channels().join(', ')}`); await quietIn(70, 'its minute'); await wait(5000); must(sounds() === 0, 'it rang again'); return `from ${was} to ${is}`;
+});
 if (!byHand && FROM && OURS) await check('The app that people have is updated: signed in, records, keys and alarms are kept', async () => {
   // Google is invented, as in apps/web/e2e/google-app.spec.ts. It is put in place when the page is read and before its own script runs.
   // The phone has no internet, so that nothing of this ever reaches the real address. Our server is behind the debugging door all the same, and the page is told that there is a connection.

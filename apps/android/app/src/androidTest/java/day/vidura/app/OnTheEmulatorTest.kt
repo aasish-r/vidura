@@ -211,6 +211,20 @@ class OnTheEmulatorTest {
         test.waitForMonitorWithTimeout(opens, 8000)?.let { screen -> test.runOnMainSync { screen.finish() }; test.waitForIdleSync() }; test.removeMonitor(opens); shell("input keyevent 3")
     }
 
+    /** Android plays the sound of one notice at a time. On 1 January 2027 a notice of Google's came half a second after a reminder, and the reminder was silent from then on. */
+    private fun another(tag: String) { shell("cmd notification post -t Arjun $tag Hello"); sounds("the sound of another app takes its place", false, 4000) }
+    @Test fun anotherAppsSoundInTheMiddleOfARingDoesNotEndIt() {
+        if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS"); shell("input keyevent 223"); Thread.sleep(1500)
+        try {
+            rings(due("pill", soft = false)); Thread.sleep(1500); another("one"); sounds("it begins again", true, 9000); shows("and stands there once", "pill")
+            another("two"); sounds("and once more", true, 9000); Bell.answer(ctx, "pill", "pill", "taken", closes = false); sounds("answered", false, 2000); Thread.sleep(7000); assertFalse("answered is answered", sounding()); shows("and gone")
+        } finally { shell("input keyevent 224"); shell("wm dismiss-keyguard") }
+    }
+    @Test fun whoeverHasThePhoneOpenInTheirHandIsNotRungAtAnew() {
+        if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS"); shell("input keyevent 224"); shell("wm dismiss-keyguard"); Thread.sleep(1500)
+        rings(due("seen")); Thread.sleep(1500); another("three"); Thread.sleep(8000); assertFalse("it stays quiet", sounding()); shows("and stands there", "seen"); forget("seen")
+    }
+
     @Test fun twoAtOneMinuteAreOneSoundStandAsTwoAndOneAnswerMakesBothQuiet() {
         if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS")
         for (first in listOf("a", "b")) {

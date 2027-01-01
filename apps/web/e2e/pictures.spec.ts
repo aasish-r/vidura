@@ -18,7 +18,9 @@ const tooWide = (page: Page) => page.evaluate(() => {
   if (document.documentElement.scrollWidth > width) out.push(`the page is ${document.documentElement.scrollWidth} wide`);
   for (const e of document.querySelectorAll<HTMLElement>('body *')) {
     if (e.closest('.hidden, .lane-row, svg') || e.matches('.week-now, .ring input, .block a, .can-del > .row-del')) continue;   // "Delete" waits beyond the end of its row until the row is drawn aside: the row scrolls, and the page does not (delete.spec.ts). A block cuts a long name, and the day under it says it whole
-    const box = e.getBoundingClientRect();
+    const box = e.getBoundingClientRect(), row = e.closest('.sub-words.chips');
+    // The tags on the page of tasks are one row that a finger pushes aside (takes.spec.ts). The row itself stays on the page, and each of its words fits it whole.
+    if (row && e !== row) { if (box.width > row.clientWidth) out.push(`too wide for its row: ${e.textContent}`); continue; }
     if (box.width && (box.right > width + 1 || box.left < -1)) out.push(`${e.tagName}.${e.className} ${Math.round(box.left)} to ${Math.round(box.right)}`);
     // Words that are cut: a box that holds text and hides what does not fit.
     const style = getComputedStyle(e);

@@ -1,5 +1,7 @@
 # 081 · One keyring says who may open the vault, and who may sign in
 
+Holds in part: one list and a signed challenge still; the passkey, the paper key and the six digits of a second device are switched off as ways in, see [211](211-google-is-the-way-in.md).
+
 22 December 2026 · team B3 · changes four things in [`docs/research/r2.md`](../research/r2.md); accepted by the lead on the board
 
 **Choice.**

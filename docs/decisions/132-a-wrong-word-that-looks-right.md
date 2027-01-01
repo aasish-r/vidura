@@ -1,5 +1,7 @@
 # 132 · A wrong word that looks right
 
+Holds in part: no question back, and what was filed is said again; the set in `evals/heard/` is gone and only English is filed, see [214](214-english-only-for-now.md).
+
 E1, 22 December 2026. The set is `evals/heard/`, the figures are from its run without a model.
 
 **The danger.** "Sixty" heard as "sixteen", Kiran as Karan, Sunday as Monday, five o'clock as nine. The sentence is whole, the model reads it well, and the record is wrong. Vidura cannot know. The person can, if they see it.

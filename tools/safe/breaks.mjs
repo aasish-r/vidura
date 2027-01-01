@@ -51,6 +51,7 @@ const BREAKS = [
   ['an unknown main counts as nothing changed', 'tools/safe/changed.ts', 'catch { return undefined; }', "catch { return { base: '', files: [] }; }", 'tools/safe/test/changed.test.ts', 'what a branch has changed'],
   ['the app no longer calls something that is built, and nobody hears of it', 'packages/engine/src/keys.ts', /await account\.stopPaper\([^)]*\);/g, '', 'tools/safe/test/called.test.ts', 'in the app itself'],
   ['two decisions get one number', 'tools/safe/held.ts', 'twice(files).concat(', '([] as string[]).concat(', 'tools/safe/test/held.test.ts', 'one number, one decision'],
+  ['a decision overturns another and that one stays unmarked', 'tools/safe/held.ts', 'concat(unmarked(f, text, read))', 'concat([])', 'tools/safe/test/held.test.ts', 'that one has no mark'],
   ['a rule in a workflow names a branch that will be gone', '.github/workflows/web.yml', "github.ref != 'refs/heads/main'", "github.ref_name == 'build/first'", 'tools/safe/test/workflows.test.ts'],
   ['a run on main is cut off by the next push', '.github/workflows/codeql.yml', "cancel-in-progress: \"${{ github.ref != 'refs/heads/main' }}\"", 'cancel-in-progress: true', 'tools/safe/test/workflows.test.ts'],
   ['the methods of a class are not asked about', 'tools/safe/called.ts', "if (d.type === 'ClassDeclaration') methods(v, name); }", '}', 'tools/safe/test/called.test.ts', 'a method that only a test calls'],

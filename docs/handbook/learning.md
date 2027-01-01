@@ -1,6 +1,6 @@
 # What we learn is kept where it stops the fault
 
-Team L1's page. The owner asked for it: whatever this project learns, from its own faults and from the owner's corrections, ends up where it helps the next one by itself. Not a diary. What is not used again is not worth keeping.
+The owner asked for it: whatever this project learns, from its own faults and from the owner's corrections, ends up where it helps the next one by itself. Not a diary. What is not used again is not worth keeping.
 
 ## Each round
 

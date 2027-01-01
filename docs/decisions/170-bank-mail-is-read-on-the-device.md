@@ -1,5 +1,7 @@
 # 170 · Bank mail is read on the device, and counts only when it is plain
 
+Holds in part: the Android app reads mail too, by Google's own sheet, see [247](247-the-app-signs-in-through-the-browser-and-reads-mail.md).
+
 23 December 2026 · team P1 · [issue 78](https://github.com/aasish-r/vidura/issues/78) · the code is in `packages/money/src/{signed,posts,alert,gmail,gmail-pace,mail,mail-file,plain-words}.ts`, `packages/engine/src/bank-mail.ts`, `apps/web/src/mail.ts` and `apps/android/.../Mail.kt`
 
 **Switched on in the browser** on 27 December 2026, by the owner: `mail` in `apps/front/google.json` holds the client id. It begins only when a person taps *Connect* and says yes at Google. **In the phone app** since 31 December ([247](247-the-app-signs-in-through-the-browser-and-reads-mail.md)): the way in left the app's client free for it. No real mailbox had been read when it was switched on.

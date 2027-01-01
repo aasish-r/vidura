@@ -1,5 +1,7 @@
 # 073 · How speed is measured, and what it is held to
 
+Holds in part: the limits of size are others now (`apps/web/tools/size.ts` holds them), and no join waits for a measured speed, see [testing.md](../testing.md).
+
 22 December 2026 · C4 · `apps/web/e2e/speed/run.mjs`, the job "speed" of the workflow "Web app"
 
 ## The choice

@@ -66,7 +66,7 @@ const pair = (a: Check, b: Check): Check => (v) => Array.isArray(v) && v.length 
 const regs: Check = (v) => isObj(v) && named(v) && Object.values(v).every((r) => like(r, [['at', empty], ['src', mark]], REG) && plain(r));
 const record: Check = (v) => isObj(v) && id(v.id) && named(v, 'id') && plain(v), tag: Check = (v) => typeof v === 'string' && /^[0-9a-z-]{1,24}$/.test(v);
 const gap: Check = (v) => like(v, [['id', text], ['d', tag], ['from', empty]], [['to', stamp], ['over', some(text)]]) && plain(v);
-/** The second layer: for each guest, by the tag of its stamps, the newest that it wrote in this field, and what was answered of it (guest.ts). */
+/** The second layer: for each guest, by the tag of its stamps, the newest that it wrote in this field, and what was answered of it. */
 const twice = some(pair(stamp, stamp)), laid: Check = (v) => like(v, [['at', stamp], ['got', whole]], [['over', some(mark)], ['again', flag]]);
 const lay: Check = (v) => like(v, [], [['g', (g) => isObj(g) && Object.entries(g).every(([k, x]) => laid(x) && (x as { at: string }).at.slice(11) === k)], ['shut', twice], ['open', twice]]) && plain(v);
 const layer: Check = some((x) => Array.isArray(x) && x.length === 3 && id(x[0]) && goodName(x[1]) && lay(x[2]));

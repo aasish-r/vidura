@@ -239,6 +239,14 @@ test('only what was read counts as had: a leave that the phone does not keep, an
   await r.list([]); assert.deepEqual(told.at(-1), {});
 });
 
+test('mail without a leave is not "had", whatever the phone hands over, so Connect asks Google; what became of its page is told before anything is read', async () => {
+  const base = webPhone('h'), done: string[] = [], told: unknown[] = []; let end = 'ended', why: string | undefined, leave = 'ask', how = 'closed';
+  const phone = { ...base, sources: { ...base.sources, leave: async () => ({ mail: leave }), ask: async (n: string[]) => { done.push(`ask ${n}`); return { mail: leave, mailAsked: how }; }, follow: async () => {}, read: async (n: string[], _: unknown, asked: boolean) => { done.push(`read ${n}${asked ? ' now' : ''}`); return { facts: [{ id: 'mail:1', at: 1, source: 'mail', kind: 'read', body: { from: 1, facts: [], seen: [], opened: 0, others: 0, end, ...(why ? { why } : {}) } }], refused: [] }; } } } as unknown as Phone;
+  const r = reader(phone, async () => {}, (s) => { told.push(s); }, () => {}, (x) => { done.push(x); });
+  await r.list(['mail']); assert.deepEqual(told.at(-1), { mail: 'ask' }, 'an end'); assert.deepEqual(done, ['read mail'], 'mail was on already, so nobody is asked'); end = 'none'; await r.again(); assert.deepEqual(told.at(-1), { mail: 'ask' }, 'never given');
+  done.length = 0; await r.ask(['mail']); assert.deepEqual(done, ['ask mail', 'closed', 'read mail now']); how = 'yes'; leave = 'yes'; end = 'all'; done.length = 0; await r.ask(['mail']); assert.deepEqual(done, ['ask mail', 'yes', 'read mail now'], 'at once, also when it was looked at a moment ago'); assert.deepEqual(told.at(-1), { mail: 'had' });
+  end = 'ended'; why = 'no'; await r.again(); assert.deepEqual(told.at(-1), { mail: 'had' }, 'the leave stands, and only this mailbox is closed');
+});
 test("Google's hidden folder: four calls cross, a fault keeps its word, and a browser has none", async () => {
   const kept = new Map<string, string>(), b = bridge({
     'Google.ask': () => ({ is: 'yes' }), 'Google.list': () => ({ ids: [...kept.keys()] }), 'Google.read': (o) => { if (!kept.has(o.id as string)) throw Object.assign(new Error('gone'), { code: 'gone' }); return { text: kept.get(o.id as string) }; },

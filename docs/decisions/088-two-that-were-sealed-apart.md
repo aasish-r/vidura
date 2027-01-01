@@ -1,5 +1,7 @@
 # 088 · Two that were sealed apart
 
+Holds in part: with the key from Google, choosing and beginning afresh ask the person nothing, and no passkey or key on paper, see [211](211-google-is-the-way-in.md).
+
 22 December 2026 · team K1 · issue 17, proposed by C3 · the code is in `packages/core/src/schema.ts` (`WORDS`), `packages/engine/src/sealed.ts` and `sealAnew` in `packages/sync/src/account.ts`
 
 **Choice.** The locked value of a sealed fact is merged like a person's own words. When two devices seal the same kind without having heard of each other, both values stand on every device until the person has chosen. The page Sealed shows both, with where and when, and choosing needs the lock. The bell holds it until then, without a value. If both turn out to be the same number when the lock opens, one is kept and nobody is asked. While two wait, a third is not taken, and a locked statement is tried with both.

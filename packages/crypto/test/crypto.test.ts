@@ -5,14 +5,14 @@ import * as fc from 'fast-check'
 import { b64, equal, lp, rand, text, unb64, utf8 } from '../src/bytes.ts'
 import { LOCK_BYTES, type Place, boxKey, openWith, pad, paddedLength, sealWith, unpad } from '../src/envelope.ts'
 import { TooNew } from '../src/rules.ts'
-import { PRF_INPUT, databaseKey, lockSeed, newDeviceSeed, openSeed, paperHolder, passkeyHolder } from '../src/holders.ts'
+import { PRF_INPUT, newDeviceSeed, paperHolder, passkeyHolder } from '../src/holders.ts'
 import { type Holder, holder, sign, unwrap, wrapTo } from '../src/identity.ts'
 import { commitment, digits, kept, mailboxName, newLinkSecret, openNote, sealNote } from '../src/link.ts'
 import { BECH32M, hrpValues, newRecoverySecret, parseRecovery, polymod, recoveryText } from '../src/recovery.ts'
 import * as R from '../src/ring.ts'
 import { type Ring, type Signed, opMsg, packRing, unpackRing } from '../src/rules.ts'
 import { Sealed, lockValue, openValue } from '../src/sealed.ts'
-import { claim, inviteEntry, inviteHolder, leave, openShared, rotate, sealShared } from '../src/shared.ts'
+import { claim, inviteEntry, inviteHolder, leave, rotate } from './makers.ts'
 import { inspect } from 'node:util'
 
 const bytes = (n: number) => fc.uint8Array({ minLength: n, maxLength: n })
@@ -203,54 +203,40 @@ test('11 a sealed value has no text form, and an open vault does not open it', a
   for (const leak of [() => String(v), () => `${v as unknown as string}`, () => JSON.stringify({ a: [v] }), () => (v as unknown as string) + 'x', () => Number(v)]) assert.throws(leak, /no text form/)
   assert.ok(!inspect(v, { showHidden: true, depth: 9 }).includes('ABCDE')); assert.deepEqual(Object.keys(v), [])
 })
-test('seeds: a browser keeps its own locked, and every use of one gives a different key', async () => {
-  const seed = newDeviceSeed(), l = await lockSeed(seed)
-  assert.ok(equal(await openSeed(l), seed)); assert.equal(l.key.extractable, false)
-  await assert.rejects(crypto.subtle.exportKey('raw', l.key))
-  assert.ok(!equal(databaseKey(seed), seed)); assert.ok(!equal(PRF_INPUT.vault, PRF_INPUT.sealed))
+test('seeds: every use of one gives a different key', async () => {
+  assert.ok(!equal(PRF_INPUT.vault, PRF_INPUT.sealed))
   const p = newRecoverySecret(); assert.ok(!equal((await paperHolder(p, 'vault')).signPub, (await paperHolder(p, 'sealed')).signPub))
 })
 
-test('7 sharing (not exported): invite, claim, read history, remove; the link dies when used', async () => {
+test('7 a second person in a ring: invite, claim, read history, remove; the link dies when used', async () => {
   const meera = await holder(), kiran = await holder(), thief = await holder()
   const g = await R.create(meera, 'person'); let s = g.state, key = g.key
   const secret = rand(32), inv = inviteEntry(s.ring, await inviteHolder(secret), 'member')
   s = R.apply(s, await R.add(s, meera, g.me, key, inv))
-  const rec = rand(16), first = sealShared(new R.Lock(s, key), meera, g.me, rec, 1, 'Eggless, please.')
+  const rec = rand(16), at = (rev: number): Place => ({ at: 'record', record: rec, rev }), first = new R.Lock(s, key).seal(at(1), utf8('Eggless, please.'))
   const c = await claim(s, secret, inv.id, kiran), late = await claim(s, secret, inv.id, thief)
   const before = s; s = R.apply(s, c.op)
   assert.throws(() => R.apply(s, late.op), /does not follow/)
   await assert.rejects(claim(s, secret, inv.id, thief))
   const link = await open(before, inv.id, await inviteHolder(secret))
   key = await R.currentKey(s, g.me, meera); assert.ok(equal(key, c.key)); let lock = new R.Lock(s, key)
-  assert.deepEqual(openShared(lock, rec, 1, first), { by: g.me, body: 'Eggless, please.' })
-  const second = sealShared(lock, kiran, c.me, rec, 2, 'I have the restaurant.')
-  assert.equal(openShared(lock, rec, 2, second).by, c.me)
-  assert.throws(() => openShared(link, rec, 2, second), 'someone who kept the link reads nothing new')
+  assert.equal(text(lock.open(at(1), first)), 'Eggless, please.')
+  const second = lock.seal(at(2), utf8('I have the restaurant.'))
+  assert.throws(() => link.open(at(2), second), 'someone who kept the link reads nothing new')
   await assert.rejects(async () => R.apply(s, (await R.remove(s, kiran, c.me, key, [g.me])).op), /only an owner/)
-  assert.throws(() => openShared(lock, rec, 3, sealShared(lock, kiran, g.me, rec, 3, 'as Meera')), /not signed/)
   const out = await R.remove(s, meera, g.me, key, [c.me]); s = R.apply(s, out.op); lock = new R.Lock(s, out.key)
   await assert.rejects(open(s, c.me, kiran))
-  assert.equal(openShared(lock, rec, 2, second).by, c.me, 'what Kiran wrote still says Kiran')
+  assert.equal(text(lock.open(at(2), second)), 'I have the restaurant.', 'what was written before still opens')
 })
-test('7 sharing: after someone leaves, nobody writes until the key has changed', async () => {
+test('7 after someone leaves, the key has to change', async () => {
   const a = await holder(), b = await holder(), g = await R.create(a, 'person'); let s = g.state
   const m = R.memberEntry(s.ring, b, 'person', undefined, 'member'); s = R.apply(s, await R.add(s, a, g.me, g.key, m))
   assert.throws(() => R.apply(s, leave(s, a, g.me)), /heir/)
   s = R.apply(s, leave(s, a, g.me, m.id))
   assert.equal(s.members.get(m.id)!.role, 'owner')
-  assert.throws(() => sealShared(new R.Lock(s, g.key), b, m.id, rand(16), 1, 'x'), /change the key/)
+  assert.ok(s.mustRotate)
   const r = await rotate(s, b, m.id, g.key); s = R.apply(s, r.op)
-  sealShared(new R.Lock(s, r.key), b, m.id, rand(16), 1, 'x')
-  assert.ok(!equal(r.key, g.key))
-})
-test('8 sharing: two chains shown to two people are noticed at the first record', async () => {
-  const a = await holder(), b = await holder(), x = await holder(), g = await R.create(a, 'person')
-  const s = R.apply(g.state, await R.add(g.state, a, g.me, g.key, R.memberEntry(g.state.ring, b, 'person', undefined, 'member')))
-  const forA = R.apply(s, await R.add(s, a, g.me, g.key, R.memberEntry(s.ring, x, 'person', undefined, 'member')))
-  const forB = R.apply(s, await R.add(s, a, g.me, g.key, R.memberEntry(s.ring, await holder(), 'person', undefined, 'member')))
-  const r = rand(16)
-  assert.throws(() => openShared(new R.Lock(forB, g.key), r, 1, sealShared(new R.Lock(forA, g.key), a, g.me, r, 1, 'hi')), /different member list/)
+  assert.ok(!s.mustRotate); assert.ok(!equal(r.key, g.key))
 })
 test('base64url: what is read is what was written, and there is one way to write it', () => {
   const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'

@@ -1,5 +1,7 @@
 # 196 · The plan before and after a new yes
 
+Holds in part: the sentence is read by the AI and not by the phone alone, see [226](226-one-road.md); how long something takes is asked and never taken from earlier work, see [234](234-nobodys-time-is-guessed.md).
+
 V4, 25 December 2026, for #143. The rules are the lead's.
 
 Held by: `packages/core/test/look-ahead.test.ts` "14 hours, due the 20th", "44 hours", "two promises break", "a promise moves and is still kept", "nobody said how long it takes", "kept, the plan is the picture", "by dice: nothing stands on something else", "by dice: with hours of its own", "not late only because work moves whole"; `packages/engine/test/look.test.ts` "nothing is saved by looking", "one Undo brings all of it back", "the field at the bottom", "danger, a secret and a medicine", "Can I take Friday off", "work in pieces"; `packages/engine/test/look-new.test.ts` "a plain task is filed at once", "waits in the bell", "never more than eight hours a day", "can be said in plain words", "hours of work ring nowhere"

@@ -10,7 +10,8 @@ const bar = (page: Page) => page.getByRole('textbox', { name: 'Tell Vidura, or a
 /** Which version this window runs: the name of its first script. */
 const runs = (page: Page) => page.evaluate(() => [...document.scripts].map((x) => /index-[^.]+/.exec(x.src)?.[0]).filter(Boolean).join());
 const again = async (page: Page, door: number) => { await page.goto('about:blank'); await page.goto(at(door)); await expect(bar(page)).toBeVisible(SLOW); };
-const day = (n: number) => new Date(Date.now() + 5.5 * 36e5 + n * 864e5).toISOString().slice(0, 10), TODAY = day(0), TOMORROW = day(1);
+/** Vidura's own day: until four in the morning it is still the one before. */
+const day = (n: number) => new Date(Date.now() + 5.5 * 36e5 - 4 * 36e5 + n * 864e5).toISOString().slice(0, 10), TODAY = day(0), TOMORROW = day(1);
 /** What the stand-in for the AI reads in each sentence. */
 const SAID: Record<string, object[]> = {
   'Water the plants tomorrow at 9': [{ do: 'task', what: 'Water the plants', day: TOMORROW, time: '09:00' }],

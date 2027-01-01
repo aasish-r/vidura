@@ -1,10 +1,8 @@
 // Puts this version online, one part after the other, and stops at the first thing that is not right. Started by the Deploy workflow, or by hand from a
 // clean `main` after `npm run build --workspace apps/web && npm run build --workspace apps/front`:
-//   CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... node workers/online.ts [--look | --day] [--anew N]
+//   CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... node workers/online.ts [--look | --day]
 //   --look      only what is looked at before. Changes nothing.
 //   --day       what can change by itself, looked at once a day (look.yml): the token, the secrets, previews, the addresses, the vaults, the line that names the version online. Needs no build, and a token that only reads.
-//   --anew N    the vaults made by what is online cannot be read by this version, there are N with something in them, and all of them may be deleted. The
-//               script asks for it when it counts them. It is refused for good once a version is online whose vaults go on.
 // It knows secrets by name only: Cloudflare never gives back what is in one. docs/going-online.md is the page to it.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -29,7 +27,7 @@ export interface Hands {
   say(line: string): void;
   wait(ms: number): Promise<void>;
 }
-export interface Plan { /** The first seven letters of the commit. */ version: string; commit: string; /** So many vaults may be deleted. */ anew?: number }
+export interface Plan { /** The first seven letters of the commit. */ version: string; commit: string }
 
 const VAULT = 'workers/vault/wrangler.jsonc', RELAY = 'workers/relay/wrangler.jsonc', PROJECT = 'vidura-app', DIST = 'apps/front/dist';
 export const BASE = `https://${PROJECT}.pages.dev`;
@@ -147,18 +145,13 @@ export async function running(h: Hands): Promise<{ commit: string; named: boolea
   const said = await h.fetch(`${BASE}/v1/pushKey`, { method: 'POST', body: encode({}) as Uint8Array<ArrayBuffer>, headers: { 'content-type': 'application/cbor' } }).then((r) => r.headers.get('x-vidura-version') ?? '', () => { throw new Stop('The address does not answer.', `Look at ${BASE} and at Cloudflare's own page about disturbances.`); });
   return /^[0-9a-f]{7}$/.test(said) ? { commit: said, named: true } : { commit: history(h)[0] ?? '', named: false };
 }
-/** True: the old vaults are to be deleted before the new version comes. Only for a version from before the first opening, only with the number that was counted, and never on a guess. */
-export async function theVaults(h: Hands, p: Plan): Promise<boolean> {
-  const file = 'workers/vault/src/tables.ts', { commit, named } = await running(h), was = steps(commit ? h.old(commit, file) : undefined), here = steps(read(h, file)), goOn = carries(was, here);
-  // Somebody may have gone back to the old version after the opening. Then what answers is old, and the vaults are people's.
-  const opened = named || history(h).some((c) => c && carries(steps(h.old(c, file)), here));
-  if (p.anew !== undefined && (goOn || opened || !was)) throw new Stop('Nothing is started anew here.', opened || goOn ? `A version whose vaults go on was online already (now: ${commit || 'not known'}), so they are people's, and they go on. Start again without --anew.` : 'It is not known which version is online, so nothing is deleted.');
-  if (goOn) { h.say(`  the vaults made by ${commit} go on in this version`); return false; }
+/** The vaults are people's, and nothing here can delete one: a version goes on with them, or it does not go online. */
+export async function theVaults(h: Hands): Promise<string> {
+  const file = 'workers/vault/src/tables.ts', { commit, named } = await running(h), was = steps(commit ? h.old(commit, file) : undefined), here = steps(read(h, file));
+  if (carries(was, here)) return `the vaults made by ${commit} go on in this version`;
   if (named) throw new Stop(`A step of the tables that ran in ${commit} was changed, so this version shuts everybody out.`, 'Put it back as it was, and add a new step at the end of STEPS in workers/vault/src/tables.ts.');
-  const n = await filled(h), many = `${n} vault${n === 1 ? '' : 's'}`;
-  if (p.anew !== undefined) { if (n !== p.anew) throw new Stop(`There are ${n} with something in them, and not ${p.anew}.`, 'Look again whose they are. Nothing was deleted.'); h.say(`  ${many} from before the opening will be deleted, as you said`); return true; }
-  if (!n) { h.say(`  what is online (${commit || 'not known'}) made vaults that this version cannot read, and none has anything in it. An empty one has no tables, so nothing half-old stays`); return false; }
-  throw new Stop(`${many} with something in ${n === 1 ? 'it, which' : 'them, which'} this version cannot read (online: ${commit || 'not known'}).`, `Whose? If they are only left over from a check, start again with --anew ${n} (in the workflow: "anew"): that deletes them for good. If one may be a person's, stop here and speak to them first.`);
+  const n = await filled(h); if (!n) return `what is online (${commit || 'not known'}) made vaults that this version cannot read, and none has anything in it. An empty one has no tables, so nothing half-old stays`;
+  throw new Stop(`${n} vault${n === 1 ? '' : 's'} with something in ${n === 1 ? 'it, which' : 'them, which'} this version cannot read (online: ${commit || 'not known'}).`, 'They are people\'s. This version has to read them, or it does not go online.');
 }
 
 /** Who may open a vault is checked from its first change on by every device that comes in. So what the version online writes down has to be kept as a test before another one follows. */
@@ -254,28 +247,21 @@ export async function day(h: Hands, p: Plan): Promise<void> {
   h.say(`Once a day, nothing is changed (${p.version})`);
   h.say(`  ${await theToken(h, true)}`); for (const one of [theSecrets, noPreview]) h.say(`  ${one(h)}`);
   h.say(`  ${await theAddresses(h)}`);
-  await theVaults(h, p);
+  h.say(`  ${await theVaults(h)}`);
   h.say(`  ${await theLine(h)}`);
 }
 /** Everything that is looked at before. The first that is not right ends it, and nothing has been changed. */
-export async function look(h: Hands, p: Plan): Promise<boolean> {
+export async function look(h: Hands, p: Plan): Promise<void> {
   h.say(`Before anything is changed (${p.version})`);
   h.say(`  ${await theToken(h)}`);
   for (const one of [theSite, theSecrets, theBucket, theLimits, noPreview]) h.say(`  ${one(h, p)}`);
   h.say(`  ${await theAddresses(h)}`);
-  const anew = await theVaults(h, p); if (!anew) h.say(`  ${await theChains(h, p.version)}`);
+  h.say(`  ${await theVaults(h)}`); h.say(`  ${await theChains(h, p.version)}`);
   h.say(`  ${await theLine(h, p.version)}`);
-  return anew;
 }
-/** Deletes the vaults of a version from before the opening. A Worker that only says "later" takes the place of the vault for a moment, and its settings declare the class Vault as deleted. The secrets stay, and so do invites, which lie at the door. */
-export const ANEW = 'workers/vault/anew/wrangler.jsonc';
 /** The Workers first: the page may need a call that only the new vault knows. An old page still works with a new vault. */
 export async function go(h: Hands, p: Plan): Promise<void> {
-  if (await look(h, p)) {
-    h.say('the old vaults: being deleted');
-    try { h.wrangler(['deploy', '--config', ANEW]); } catch { throw new Stop('The old vaults could not be deleted.', `What wrangler said stands above. Look which version answers now, and go back with: npx wrangler rollback --config ${VAULT}`); }
-    h.say('the old vaults are gone');
-  }
+  await look(h, p);
   const done: string[] = [];
   for (const part of PARTS) {
     const so = done.length ? `New already: ${done.join(' and ')}. They work with the older parts` : 'Nothing else was changed';
@@ -294,9 +280,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const say = (line: string) => { process.stdout.write(`${line}\n`); if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n\n`); };
   const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token } = process.env, wrangler = path.join(root, 'node_modules/.bin/wrangler');
   try {
-    const { values } = parseArgs({ options: { look: { type: 'boolean' }, day: { type: 'boolean' }, anew: { type: 'string' } } });
+    const { values } = parseArgs({ options: { look: { type: 'boolean' }, day: { type: 'boolean' } } });
     if (!account || !token) throw new Stop('CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_API_TOKEN is not here.', 'Use the Deploy workflow, which has them.');
-    if (values.anew && !/^\d{1,6}$/.test(values.anew)) throw new Stop('--anew wants a number.', 'It is the number of vaults that the script counted.');
     if (git('status', '--porcelain')) throw new Stop('Something here is in no commit.', 'Only what is on main goes online.');
     const commit = git('rev-parse', 'HEAD');
     if (git('rev-parse', 'origin/main') !== commit) throw new Stop('This is not the newest main.', 'Merge first. Only main goes online.');
@@ -307,7 +292,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
       fetch: (at, init) => fetch(at, { ...init, signal: AbortSignal.timeout(15_000), cache: 'no-store' }),
       old: (c, file) => { try { return git('show', `${c}:${file}`); } catch { return undefined; } },
     };
-    await (values.day ? day : values.look ? look : go)(h, { version: commit.slice(0, 7), commit, ...(values.anew ? { anew: Number(values.anew) } : {}) });
+    await (values.day ? day : values.look ? look : go)(h, { version: commit.slice(0, 7), commit });
   } catch (e) {
     if (!(e instanceof Stop)) throw e;
     say(`STOPPED. ${e.message}\n${e.todo}`); process.exitCode = 1;

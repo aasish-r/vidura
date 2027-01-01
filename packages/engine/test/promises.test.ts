@@ -1,7 +1,7 @@
 // Promises of docs/design/first-week.md that no test held (issue 1, proposal 024). Each starts from an empty life that is only spoken to: the example life hides what never happens there.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Act } from '@vidura/assistant';
+import type { Act } from './old-act.ts';
 import { addDays, type Happening, type Rec, Store } from '@vidura/core';
 import type { Device } from '../src/views/first.ts';
 import { createOwn as createEngine } from './ai.ts';

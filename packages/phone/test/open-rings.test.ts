@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { type TestContext, test } from 'node:test';
 import type { Entry } from '../src/index.ts';
+import { maySpeak } from '../src/may-speak.ts';
 import { openRings } from '../src/open-rings.ts';
 
 const T = Date.UTC(2026, 11, 28, 10, 28), MIN = 60_000, e = (about: string, at: number, more: Partial<Entry> = {}): Entry => ({ id: `${about}/${at}`, at, until: at + 180 * MIN, exact: true, about, title: 'Call the bank', locked: `A reminder, ${about}`, buttons: [], go: '{"to":"day"}', ...more });
@@ -26,6 +27,11 @@ test('ticked in time it does not ring; what had its hour before the page was ope
 });
 test('a tablet rings by itself only while the page is in touch: it may be marked elsewhere. It rings when the page is in touch again, and not after ten minutes', async (t) => {
   const p = page(t); p.is.sure = (m) => !m; p.rings.set([e('dose@x', T + MIN), e('dose@y', T + 9 * MIN), e('a', T + MIN)]); await p.go(3 * MIN); assert.deepEqual(p.shown, ['A reminder, a']); await p.go(9 * MIN); p.is.sure = () => true; await p.go(MIN); assert.deepEqual(p.shown, ['A reminder, a', 'A reminder, dose@y']);
+});
+test('about a tablet an open page speaks while it is in touch, or where no other device holds the records; and never after another tab took over', async (t) => {
+  assert.equal(maySpeak(undefined, false), false); assert.deepEqual([maySpeak({ sync: 'offline' }, false), maySpeak({ sync: 'offline' }, true), maySpeak({ sync: 'synced' }, true)], [true, false, true]);
+  for (const sync of ['offline', 'waiting', 'resting']) assert.equal(maySpeak({ sync, only: true }, true), true, sync); for (const medicine of [true, false]) assert.equal(maySpeak({ sync: 'synced', only: true, trouble: 'elsewhere' }, medicine), false);
+  const p = page(t); p.is.sure = (m) => maySpeak({ sync: 'offline', only: true }, m); p.rings.set([e('dose@x', T + MIN)]); await p.go(3 * MIN); assert.deepEqual(p.shown, ['A reminder, dose@x'], 'a train, one device, and the tablet of eight');
 });
 test('without leave nothing rings, and the last line of a list that has ended is none of its hours', async (t) => {
   const p = page(t); p.is.may = false; p.rings.set([e('a', T + MIN), { ...e('b', T + MIN), after: 'x' }, { ...e('c', T + MIN), id: 'open/2027-01-01' }]); await p.go(3 * MIN); assert.deepEqual(p.shown, []); p.is.may = true; await p.go(MIN); assert.deepEqual(p.shown, ['A reminder, a']);

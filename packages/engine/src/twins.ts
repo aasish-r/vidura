@@ -4,7 +4,7 @@
 // Money is not taken off without a word: a sum that only the other answer had is asked about.
 import { addDays, canon, type Change, deviceOf, type Effect, EVENED, type Happening, type Id, isThing, type Rec, type Rule, type Stamp, type Thing } from '@vidura/core';
 import type { Deed, Option } from '@vidura/assistant';
-import { say, type Voice, voiceFor } from '@vidura/assistant/lines';
+import { say, type Voice } from '@vidura/assistant/lines';
 import { type Reply, replyOf, WAITS_DAYS } from './reply.ts';
 import { hushed } from './hush.ts';
 import type { Ctx } from './views/types.ts';
@@ -46,7 +46,9 @@ function piecesWith(c: Ctx, at: Stamp): Stamp[] {
  *  And what a sentence did at once beside the card of its medicine goes with that card: "undone", and the medicine rang on, or stayed silent. */
 export function together(c: Ctx, at: Stamp): Stamp[] {
   const along = piecesWith(c, at); if (along.length > 1) return along;
-  const id = c.s.history.get(at)?.from, same = (x: Stamp) => timeIn(x) === timeIn(at), all = (r: Reply, off?: true) => [at, ...causedBy(c, id!).map((x) => x.at).filter((x) => !same(x) && !c.s.undone(x) && (c.s.holds(x) || (off && c.s.removes(x))) && r.counts?.some((y) => timeIn(y) === timeIn(x)))];
+  const id = c.s.history.get(at)?.from, same = (x: Stamp) => timeIn(x) === timeIn(at), all = (r: Reply, off?: true) => [at, ...causedBy(c, id!).map((x) => x.at).filter((x) => !same(x) && !c.s.undone(x) && (c.s.holds(x) || (off && c.s.removes(x))) && !(off && !c.s.removes(x) && asked(x)) && r.counts?.some((y) => timeIn(y) === timeIn(x)))];
+  // What a sentence did before it had to ask is over when the tap comes, minutes or a day later: a dose that was marked, a dinner that was paid. The Undo of the tap leaves it, and only what else was deleted comes back with it.
+  function asked(x: Stamp): boolean { return c.s.writes(id!).some((k) => k > x && !!c.s.history.get(k)?.ops.some((o) => o.id === id && o.f === 'reply' && (o.was as Reply | undefined)?.state === 'asking')); }
   for (const k of id ? c.s.writes(id) : []) for (const o of c.s.history.get(k)?.ops ?? []) {
     const r = o.id === id && o.f === 'reply' ? o.v as Reply | undefined : undefined; const was = o.was as Reply | undefined, card = !!was?.medicines && !!was.change && !r?.medicines && !!r?.change && same(r.change); if (!r?.change || (!card && (!same(r.change) || !was?.question?.options.some((x) => x.key === 'stands')))) continue;
     return all(r);
@@ -162,7 +164,7 @@ function one(c: Ctx, h: Happening, r: Reply, all: Change[], others: Change[]): v
   const stand = gone ? [] : mine.filter((x) => !c.s.undone(x.at)), ats = new Set(stand.map((x) => x.at)); c.s.agree(h.id, (x, id) => ats.has(x.at) || (!gone && !c.s.undone(x.at) && givenBack(c, h.id, id)), 'vidura');
   const fresh = others.filter((x) => !r.asked?.some((k) => timeIn(k) === timeIn(x.at)) && !c.s.undone(x.at)); if (gone || r.chosen === 'no' || !fresh.length || (mine.length && !stand.length)) return;
   const here = sums(stand), there = sums(fresh), more = beyond(there, here); if (!more.length) return;
-  const v: Voice = { address: '', lang: voiceFor('', h.text ?? '').lang }, told = (xs: Sum[]) => xs.map((x) => c.f.money(x.n, x.unit)).join(' + '), deeds = answerWith(c, h.id, fresh.at(-1)!.at)?.deeds?.filter((d) => d.money) ?? [];
+  const v: Voice = { address: '' }, told = (xs: Sum[]) => xs.map((x) => c.f.money(x.n, x.unit)).join(' + '), deeds = answerWith(c, h.id, fresh.at(-1)!.at)?.deeds?.filter((d) => d.money) ?? [];
   const as = (xs: Sum[]): Deed[] => { const left = [...deeds]; return xs.map((x) => { const i = left.findIndex((d) => d.money!.minor === x.n && d.money!.currency === x.unit); return i < 0 ? { do: x.do, what: x.what, money: { minor: x.n, currency: x.unit }, when: x.day ? { day: x.day } : {} } : left.splice(i, 1)[0]; }); };
   const options: Option[] = here.length
     ? [{ key: 'stands', label: told(here), stands: true }, { key: 'other', label: told(there), deeds: as(there), instead: true }, ...(beyond(here, there).length ? [{ key: 'both', label: say('bothOf', {}, v), deeds: as(more) }] : [])]

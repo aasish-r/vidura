@@ -1,5 +1,7 @@
 # 204. Money that is said for a plan hangs on that plan, and is an entry like any other beside
 
+Holds in part: `for-plan.ts` is gone: the AI says which plan the money was for, and without it the words are only kept, see [226](226-one-road.md).
+
 25 December 2026, V1, on the owner's order in issue 142. Changed on 27 December, when the owner brought money back: until then a sum that belonged to no plan was only a note.
 
 **The choice.** "Spent 200 on the website for my project" is an entry of its kind, out of an account, as every payment is. It serves that project beside: the page of the project shows what was told so far, each currency by itself, and leads to its entries. The same goes for a goal, and for a piece of work that somebody took on (`packages/engine/src/work.ts`). "Lunch 400" is an entry and hangs on nothing.

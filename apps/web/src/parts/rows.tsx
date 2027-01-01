@@ -5,7 +5,6 @@ import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { COPY } from '../copy.ts';
 import { run } from '../engine.ts';
-import { opens } from '../screens/left.ts';
 import { Chevron, Tick } from './icons.tsx';
 import { FileChip } from './file.tsx';
 import { wide } from './frame.tsx';
@@ -116,7 +115,7 @@ export const ListRow = ({ row, lead, end }: { row: Row; lead?: ComponentChildren
       {(lead ?? row.lead ?? row.time?.from) && <span class="lead">{lead ?? row.lead ?? row.time?.from}</span>}
       <Name row={row} />
       {row.right && <span class="right">{row.right}</span>}
-      {opens(row.go) && <Chevron />}
+      {row.go && <Chevron />}
     </>)}
     {end}
   </li>
@@ -127,14 +126,19 @@ export const Rows = ({ children, label, look }: { children: ComponentChildren; l
 /** A phone has room for one tag beside the name, and says how many more there are. A laptop shows them all. */
 const RowTags = ({ tags }: { tags: string[] }) => { const shown = wide.value ? tags : tags.slice(0, 1), over = tags.length - shown.length; return <span class="row-tags">{shown.map((t) => <span key={t} class="one-line" dir="auto">{t}</span>)}{over > 0 && <span>+{over}</span>}</span>; };
 export function TaskRow({ row, onTick, by }: { row: Row; onTick?: (id: string) => void; by?: Deleting }) {
-  const [asked, ask] = useState<boolean>(), done = asked ?? row.tick === 'done';
-  const tick = (to: boolean) => { ask(to); const back = () => { ask(undefined); }; run({ do: 'tick', id: row.id, done: to }).then(back, back); };
+  const [asked, ask] = useState<boolean>(), done = asked ?? row.tick === 'done', undo = last.value?.id === row.id ? last.value.change : undefined, way = useRef<HTMLButtonElement>(null);
+  // The box that was pressed is gone, so the focus goes to the way back.
+  useEffect(() => { const now = last.peek(); if (undo && now?.focus) { now.focus = false; way.current?.focus({ preventScroll: true }); } }, [undo]);
+  // Something that repeats is marked for the very turn that the row names, and the row then shows the next one. So its Undo stands at its end.
+  const tick = (to: boolean) => { ask(to); const back = () => { ask(undefined); }; run({ do: 'tick', id: row.of ?? row.id, done: to }).then((d) => { if (row.of && d.ok && d.change) { last.value = { id: row.id, change: d.change, focus: true }; announce(d.line ?? `${row.name}: ${row.mark ? COPY.taken : COPY.done}`); } back(); }, back); };
+  const takeBack = (change: string) => void run({ do: 'undo', change }).then((d) => { if (d.ok) { last.value = undefined; announce(COPY.undone); } });
   return (
     <DeletableRow id={row.id} name={row.name} ways={row.del} by={by} class={`row task-row tone-${row.tone ?? 'plain'}${done ? ' ticked' : ''}${row.tick ? '' : ' held-row'}${aboutDose(row)}`}>
       {row.tick
-        ? <label class="ring"><input type="checkbox" checked={done} aria-label={`Done: ${row.name}`} onChange={(e) => { onTick?.(row.id); tick(e.currentTarget.checked); }} /><i>{done && <Tick />}</i></label>
+        ? <label class="ring"><input type="checkbox" checked={done} aria-label={`${row.mark ?? 'Done'}: ${row.name}${row.mark ? `, ${row.right}` : ''}`} onChange={(e) => { if (!row.of) onTick?.(row.id); tick(e.currentTarget.checked); }} /><i>{done && <Tick />}</i></label>
         : <span class="ring held"><i /></span>}
       {inside(row, <><Name row={row} />{row.tags && <RowTags tags={row.tags} />}{row.right && <span class="right">{row.right}</span>}</>)}
+      {undo && <Button look="text" ref={way} aria-label={`${COPY.undo}: ${row.name}`} onClick={() => takeBack(undo)}>{COPY.undo}</Button>}
     </DeletableRow>
   );
 }

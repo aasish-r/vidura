@@ -3,7 +3,7 @@ import test from 'node:test';
 import * as core from '@vidura/core';
 import * as fc from 'fast-check';
 import { dayOfText } from '../src/dates.ts';
-import { convert, digitsOf, estimate, isCurrency, parseMinor, split } from '../src/money.ts';
+import { digitsOf, estimate, isCurrency, type Money, parseMinor } from '../src/money.ts';
 import { DE, IN } from '../src/packs/index.ts';
 import { figure, foreignIn } from '../src/table.ts';
 import { alike, calm, clean } from '../src/text.ts';
@@ -19,13 +19,10 @@ test('an amount is read from its digits, or refused', () => {
 test('print and read come back the same, in every currency and both ways of grouping', async () => {
   await fc.assert(fc.property(fc.integer({ min: 0, max: 1e12 }), fc.constantFrom(...UNITS), fc.constantFrom('in', 'west'), (n, u, style) => assert.equal(parseMinor(print(n, u, style as 'in'), u), n)));
 });
-test('a split never loses or makes a paisa, and nobody is more than one from fair', async () => {
-  assert.deepEqual(split(10_000, [1, 1, 1]), [3334, 3333, 3333]); assert.throws(() => split(100, [0, 0])); assert.throws(() => split(100, []));
-  await fc.assert(fc.property(fc.integer({ min: -1e12, max: 1e12 }), fc.array(fc.integer({ min: 0, max: 1000 }), { minLength: 1, maxLength: 9 }).filter((w) => w.some((x) => x > 0)), (n, w) => { const out = split(n, w), W = w.reduce((a, b) => a + b, 0); assert.equal(out.reduce((a, b) => a + b, 0), n); out.forEach((x, i) => { assert.ok(Math.abs(x - (n * w[i]) / W) <= 1); if (!w[i]) assert.equal(x, 0); }); }));
-});
-test('conversion rounds once, half away from zero, and keeps each currency to its own decimals', () => {
-  assert.deepEqual(convert({ n: 2000, unit: 'USD' }, 'INR', '92.12'), { n: 184_240, unit: 'INR' }); assert.equal(convert({ n: -1500, unit: 'JPY' }, 'INR', '0.605').n, -90_750); assert.equal(convert({ n: 1, unit: 'INR' }, 'INR', '0.5').n, 1); assert.equal(convert({ n: -1, unit: 'INR' }, 'INR', '0.5').n, -1); assert.equal(convert({ n: 1, unit: 'INR' }, 'INR', '0.49').n, 0);
-  assert.throws(() => convert({ n: 1, unit: 'USD' }, 'INR', '1e3')); assert.throws(() => convert({ n: 9e15, unit: 'USD' }, 'INR', '92'));
+test('an estimate rounds once, half away from zero, and keeps each currency to its own decimals', () => {
+  const at = (m: Money, to: string, rate: string) => estimate(m, to, { day: '2026-12-17', base: m.unit, source: 'test', per: { [to]: rate } })!;
+  assert.deepEqual(at({ n: 2000, unit: 'USD' }, 'INR', '92.12'), { n: 184_240, unit: 'INR' }); assert.equal(at({ n: -1500, unit: 'JPY' }, 'INR', '0.605').n, -90_750); assert.equal(at({ n: 1, unit: 'USD' }, 'INR', '0.5').n, 1); assert.equal(at({ n: -1, unit: 'USD' }, 'INR', '0.5').n, -1); assert.equal(at({ n: 1, unit: 'USD' }, 'INR', '0.49').n, 0);
+  assert.throws(() => at({ n: 1, unit: 'USD' }, 'INR', '1e3')); assert.throws(() => at({ n: 9e15, unit: 'USD' }, 'INR', '92'));
   const r = { day: '2026-12-17', base: 'EUR', source: 'test', per: { USD: '1.10', INR: '101.2', KWD: '0.33' } }; assert.deepEqual(estimate({ n: 1100, unit: 'USD' }, 'INR', r), { n: 101_200, unit: 'INR' }); assert.equal(estimate({ n: 1000, unit: 'EUR' }, 'KWD', r)!.n, 3300); assert.equal(estimate({ n: 1, unit: 'GBP' }, 'INR', r), undefined);
 });
 test('a printed figure says which way, or is not a figure', () => {

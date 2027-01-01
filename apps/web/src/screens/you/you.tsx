@@ -15,7 +15,7 @@ import { To } from '../../parts/link.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
 import { Button, FootNote, Pair, Title, Undo, useRefused, Voice } from '../../parts/words.tsx';
 import { askPhone, counts, lookAgain, rowState } from '../../phone.ts';
-import { firstPage } from '../../first-page.ts';
+import { ON as FIRST_PAGE } from '../../first-page.ts';
 import { EARLY, PRIVACY } from '../../privacy.ts';
 import { send } from '../../say/say.ts';
 import { KeptInvite } from '../first/invite.tsx';
@@ -48,7 +48,7 @@ export function YouScreen() {
       {v && <ShareRow />}
       <AppLine on="you" />
       <WentWrong />
-      {firstPage() && <><p class="gutter second">{COPY.story.is}</p><p class="gutter"><a class="used" href={EARLY}>{COPY.early.page}</a></p></>}
+      {FIRST_PAGE && <><p class="gutter second">{COPY.story.is}</p><p class="gutter"><a class="used" href={EARLY}>{COPY.early.page}</a></p></>}
       <p class="gutter"><a class="used" href={PRIVACY}>{COPY.privacy}</a></p>
     </Page>
   );

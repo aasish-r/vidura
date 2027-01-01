@@ -49,9 +49,5 @@ export function rank<R extends { text: string; fold: string; day: string; score:
   const pts = (r: R) => { const words = new Set(r.text.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu)), fw = new Set(r.fold.match(/[\p{L}\p{N}]+/gu)); let n = 0; for (const [w, f] of ws) n += words.has(w) ? 1.2 : fw.has(f) ? 1.1 : r.text.toLowerCase().includes(w) && w.length > 2 ? 0.8 : f.length > 2 && r.fold.includes(f) ? 0.6 : 0; return n; };
   return rows.map((r) => ({ r, p: pts(r) })).sort((a, b) => b.p - a.p || a.r.score - b.r.score || (a.r.day < b.r.day ? 1 : -1)).map((x) => x.r);
 }
-export const SQL = {
-  make: `CREATE VIRTUAL TABLE words USING fts5(text, fold, id UNINDEXED, day UNINDEXED, act UNINDEXED, tokenize = 'trigram')`,
-  find: `SELECT id, day, text, fold, bm25(words, 2.0, 1.0) AS score FROM words WHERE words MATCH ? AND day BETWEEN ? AND ? ORDER BY score LIMIT 60`,
-};
 /** Any script of India in rough Latin letters, as `latin` does it for Devanagari alone. */
 export const latinOf = (s: string): string => latin(twin(s.normalize()));

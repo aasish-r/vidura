@@ -5,7 +5,7 @@ import type { Go, GroupBack, GroupFace, GroupFrom, GroupPoint, GroupRow, Out } f
 import { useEffect, useMemo, useRef } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
-import { base, linkRead, opened, step } from '../../groups.ts';
+import { base, linkOver, linkRead, opened, step } from '../../groups.ts';
 import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { Chevron, CrossIcon, Tick } from '../../parts/icons.tsx';
@@ -228,10 +228,10 @@ export function GroupInviteScreen({ at }: { at: Extract<Go, { to: 'groupInvite' 
 export function JoinScreen() {
   const offer = useSignal<GroupBack['offer']>(undefined), digits = useSignal<GroupBack['digits']>(undefined), line = useSignal(''), typed = useSignal(''), wrong = useSignal(''), name = useSignal(''), busy = useSignal(false), here = useRef(true), link = useRef(''), lock = useLock(true), you = useView('you', {});
   const read = async (words: string) => { const d = await step({ step: 'read', link: words.trim() }); if (!here.current) return; if (d.offer) { link.current = words.trim(); offer.value = d.offer; wrong.value = ''; typed.value = ''; } else wrong.value = d.line ?? COPY.keys.failed; };
-  useEffect(() => { here.current = true; void opened().then((was) => was && here.current ? read(was).then(() => { if (!here.current) return; void linkRead(); if (wrong.value) { line.value = wrong.value; announce(line.value); } }) : undefined); return () => { here.current = false; link.current = ''; void step({ step: 'stop' }); }; }, []);
+  useEffect(() => { here.current = true; void opened().then((was) => was && here.current ? read(was).then(() => { if (!here.current) return; void linkRead(was); if (wrong.value) { linkOver(); line.value = wrong.value; announce(line.value); } }) : undefined); return () => { here.current = false; link.current = ''; void step({ step: 'stop' }); }; }, []);
   useEffect(() => { if (!name.value && you && you.name !== 'You') name.value = you.name; }, [you]);
-  const ends = (d: GroupBack) => { digits.value = undefined; offer.value = undefined; link.current = ''; line.value = d.line ?? COPY.keys.failed; announce(line.value); };
-  const join = async () => { if (busy.value) return; busy.value = true; try { await lock.open(async () => { const d = await step({ step: 'join', link: link.current, from: name.value }); if (!here.current || d.need) return d; if (d.ok) digits.value = d.digits; else ends(d); return { ok: true }; }); } finally { busy.value = false; } };
+  const ends = (d: GroupBack) => { linkOver(); digits.value = undefined; offer.value = undefined; link.current = ''; line.value = d.line ?? COPY.keys.failed; announce(line.value); };
+  const join = async () => { if (busy.value) return; busy.value = true; try { await lock.open(async () => { const d = await step({ step: 'join', link: link.current, from: name.value }); if (!here.current || d.need) return d; if (d.ok) { linkOver(); digits.value = d.digits; } else ends(d); return { ok: true }; }); } finally { busy.value = false; } };
   const say = async (yes: boolean) => { if (busy.value) return; busy.value = true; try { const d = await step({ step: yes ? 'same' : 'stop' }); if (yes && d.ok && d.id && here.current) { if (d.line) announce(d.line); go({ to: 'group', id: d.id }, { replace: true }); return; } ends(d); } finally { busy.value = false; } };
   const o = offer.value;
   return (
@@ -244,7 +244,7 @@ export function JoinScreen() {
           <Points of={o.points} />
           <FootNote>{o.model}</FootNote>
           {known(you) ? <p class="gutter second">{G.seenAs(known(you))}</p> : <div class="gutter-card stack"><Field label={o.name} maxLength={80} autocomplete="given-name" value={name.value} wrong={wrong.value} onInput={(e) => { name.value = e.currentTarget.value; wrong.value = ''; }} /><p class="second">{G.noName}</p></div>}
-          <Two yes={o.yes} no={o.no} busy={busy.value || unready()} onYes={() => void join()} onNo={back} />
+          <Two yes={o.yes} no={o.no} busy={busy.value || unready()} onYes={() => void join()} onNo={() => { linkOver(); back(); }} />
           {busy.value && !lock.gate && <p class="gutter second" role="status">{G.looks}</p>}
           {lock.gate}
           <FootNote>{o.foot}</FootNote>

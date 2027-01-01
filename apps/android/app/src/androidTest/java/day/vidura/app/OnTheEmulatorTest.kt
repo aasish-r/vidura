@@ -310,8 +310,8 @@ class OnTheEmulatorTest {
         })!!
         try {
             val id = calendar.lastPathSegment!!.toLong(); val holiday = LocalDate.now().plusDays(3); val hour = (System.currentTimeMillis() / 1000 + 3600) * 1000   // Android keeps whole seconds
-            // On a phone that has just started, Android's own calendar is still busy with itself and refuses an entry now and then: red twice on 27 December and once on 1 January, when ten seconds were not enough, on Android 12. So it gets a minute. That is our preparation and not what is tried here.
-            fun <T> calm(put: () -> T): T { repeat(30) { try { return put() } catch (_: android.database.sqlite.SQLiteException) { Thread.sleep(2000) } }; return put() }
+            // On a phone that has just started, Android's own calendar is still busy with itself and refuses an entry now and then: red twice on 27 December and once on 1 January, when ten seconds were not enough, on Android 12. So it gets a minute, also where it refuses by giving nothing back. That is our preparation and not what is tried here.
+            fun <T> calm(put: () -> T): T { repeat(30) { try { put()?.let { return it } } catch (_: android.database.sqlite.SQLiteException) {}; Thread.sleep(2000) }; return put() }
             fun add(title: String, from: Long, to: Long, allDay: Boolean): Uri = calm { ctx.contentResolver.insert(Events.CONTENT_URI, ContentValues().apply {
                 put(Events.CALENDAR_ID, id); put(Events.TITLE, title); put(Events.DTSTART, from); put(Events.DTEND, to); put(Events.ALL_DAY, if (allDay) 1 else 0); put(Events.EVENT_TIMEZONE, if (allDay) "UTC" else ZoneId.systemDefault().id)
             }) }!!

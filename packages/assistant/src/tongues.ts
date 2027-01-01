@@ -1,6 +1,5 @@
-// Which language a sentence is in, when it is neither English nor Hindi, and how the platform writes a day or a length of time there.
-// Vidura's own fixed sentences exist in English and in Hindi. A line that a model writes can be in any language, and what code puts into it has to be in the same one.
-import { addDays, type Day, dayNo, fold, latinOf, nightOf, type Wall } from '@vidura/core';
+// Which language a sentence is in, when it is neither English nor Hindi, and what its days and its names look like there. Vidura answers in English only (decision 214): this is for what somebody typed, and for a line of a model's that came back in another language.
+import { addDays, fold, latinOf } from '@vidura/core';
 
 const words = (s: string) => new Set(s.split(' '));
 /** Small everyday words that point to one language. Words that are also English or Hindi in Latin letters are left out. */
@@ -41,9 +40,9 @@ const SPOKEN = new Set(['es', 'pt', 'fr', 'de', 'it']);
 const UNSPOKEN = new Set(['hu', 'ro', 'cs', 'fi', 'vi', 'ta', 'te', 'kn', 'ml', 'bn', 'mr', 'gu', 'pa']);
 /** What is said of too many tablets and of dying. It comes with every opening, because danger waits for no file. */
 const GRAVE: Record<string, string> = { es: 'he tomé tomado pastilla pastillas morir matarme quitarme', pt: 'tomei engoli comprimido comprimidos remédio morrer matar', fr: "j'ai pris avalé comprimé comprimés pilules pilule plaquette toutes mourir", de: 'tablette tabletten geschluckt genommen alle sterben umbringen', it: 'preso ingoiato compresse compressa pastiglie pillole morire tutte uccidermi' };
-let told: [string, Set<string>][] | undefined, more: Record<string, string> | undefined;
+let told: [string, Set<string>][] | undefined;
 /** Every word that `foreign` goes by. One that is also English or Hindi here does not count twice. */
-const TOLD = (): [string, Set<string>][] => told ??= MARKS.map(([code, set]) => [code, GRAVE[code] ? new Set([...set, ...`${GRAVE[code]} ${more?.[code] ?? ''}`.split(' ').filter((x) => x && !ENGLISH.has(x) && !HINDI.has(x))]) : set]);
+const TOLD = (): [string, Set<string>][] => told ??= MARKS.map(([code, set]) => [code, GRAVE[code] ? new Set([...set, ...GRAVE[code].split(' ').filter((x) => x && !ENGLISH.has(x) && !HINDI.has(x))]) : set]);
 const TWINS = new Set(['no', 'me', 'a', 'as', 'do', 'so', 'to', 'on', 'in', 'an', 'is', 'at', 'he', 'die', 'war', 'us']);
 /** Marathi and Nepali share their letters with Hindi. These words, and the letter that Hindi does not have, tell them apart. */
 const NAGARI: [string, RegExp][] = [
@@ -78,77 +77,26 @@ export function foreign(text: string): string | undefined {
   }
   return !home && w.length > 3 && w.some((x) => /[^\p{ASCII}'’]/u.test(x)) ? 'xx' : undefined;
 }
-/** Is this line clearly in another language than `want`? Italian once came back in Spanish. Two words more than the right language has are asked for, because neighbours share many. */
-export function strays(line: string, want: string): boolean {
-  if (want === 'xx') return false; const text = line.replace(/\{[^}]*\}|["“][^"”]*["”]/g, ' ');
-  // Spanish and Portuguese share most of their small words, and not these letters.
-  if ((want === 'es' && /\p{L}(?:ão|ões|ção)(?!\p{L})|(?<!\p{L})(?:não|você|então|já|há)(?!\p{L})/iu.test(text)) || (want === 'pt' && /[¿¡ñ]/i.test(text))) return true;
-  const script = (t: string) => SCRIPTS.find(([, re]) => re.test(t))?.[0];
-  const theirs = script(text), wanted = SCRIPTS.some(([c]) => c === want); if (theirs || wanted) return theirs !== want && !(wanted && !text.trim());
-  const w = new Set(text.toLowerCase().normalize('NFC').match(/[\p{L}\p{M}'’]+/gu) ?? []), hits = (set: Set<string>) => [...w].filter((x) => set.has(x)).length, all: [string, Set<string>][] = [...MARKS.filter(([c]) => c !== 'xx'), ['en', ENGLISH], ['hi', HINDI]];
-  const right = hits(all.find(([c]) => c === want)?.[1] ?? new Set()); return all.some(([c, set]) => c !== want && hits(set) > right + 1);
+/** Is this line clearly in another language than English? Two words more than English has are asked for, because neighbours share many. */
+export function strays(line: string): boolean {
+  const text = line.replace(/\{[^}]*\}|["“][^"”]*["”]/g, ' '); if (SCRIPTS.some(([, re]) => re.test(text))) return true;
+  const w = new Set(text.toLowerCase().normalize('NFC').match(/[\p{L}\p{M}'’]+/gu) ?? []), hits = (set: Set<string>) => [...w].filter((x) => set.has(x)).length, right = hits(ENGLISH);
+  return [...MARKS.map(([, set]) => set), HINDI].some((set) => hits(set) > right + 1);
 }
-/** What a model is told to answer in. */
-export const named = (code: string): string => (code === 'xx' ? '' : new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? '');
+/** Its English name. */
+const named = (code: string): string => (code === 'xx' ? '' : new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? '');
 
-// ---- The platform's own formats
-
-const place = (code: string, country = 'IN') => { const l = `${code === 'xx' ? 'en' : code}-${country}`; try { return Intl.getCanonicalLocales(l)[0]; } catch { return code === 'xx' ? 'en-GB' : code; } };
-const at = (d: Day) => new Date(`${d}T00:00:00Z`), write = (code: string, country: string | undefined, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(place(code, country), { timeZone: 'UTC', ...o });
-const DATED = (code: string, year: boolean): Intl.DateTimeFormatOptions => ({ day: 'numeric', month: code === 'xx' ? 'numeric' : 'long', ...(year ? { year: 'numeric' } : {}) });
-/** Morning, afternoon, evening and night of today, of tomorrow and of a day in the week, as people say them: "lunes por la mañana", "stasera", "Montagabend". A clock time after a comma reads like a form. */
-const PARTS: Record<string, { today: string[]; tomorrow: string[]; on: (day: string, i: number) => string }> = {
-  es: { today: ['esta mañana', 'esta tarde', 'esta tarde', 'esta noche'], tomorrow: ['mañana por la mañana', 'mañana por la tarde', 'mañana por la tarde', 'mañana por la noche'], on: (d, i) => `${d} por la ${['mañana', 'tarde', 'tarde', 'noche'][i]}` },
-  pt: { today: ['hoje de manhã', 'hoje à tarde', 'hoje à noite', 'hoje à noite'], tomorrow: ['amanhã de manhã', 'amanhã à tarde', 'amanhã à noite', 'amanhã à noite'], on: (d, i) => `${d} ${['de manhã', 'à tarde', 'à noite', 'à noite'][i]}` },
-  fr: { today: ['ce matin', 'cet après-midi', 'ce soir', 'cette nuit'], tomorrow: ['demain matin', 'demain après-midi', 'demain soir', 'demain dans la nuit'], on: (d, i) => `${d} ${['matin', 'après-midi', 'soir', 'dans la nuit'][i]}` },
-  de: { today: ['heute Morgen', 'heute Nachmittag', 'heute Abend', 'heute Nacht'], tomorrow: ['morgen früh', 'morgen Nachmittag', 'morgen Abend', 'morgen Nacht'], on: (d, i) => `${d}${['morgen', 'nachmittag', 'abend', 'nacht'][i]}` },
-  it: { today: ['stamattina', 'oggi pomeriggio', 'stasera', 'stanotte'], tomorrow: ['domani mattina', 'domani pomeriggio', 'domani sera', 'domani notte'], on: (d, i) => `${d} ${['mattina', 'pomeriggio', 'sera', 'notte'][i]}` },
-};
-const NOON: Record<string, (day: string) => string> = { es: (d) => `${d} al mediodía`, pt: (d) => `${d} ao meio-dia`, fr: (d) => `${d} à midi`, de: (d) => (/tag$|woch$/.test(d) ? `${d}mittag` : `${d} Mittag`), it: (d) => `${d} a mezzogiorno` };
-/** A day with an hour, in a language that is spoken here. A day more than a week away needs no hour. */
-function partAs(code: string, when: Wall, today: Day, country?: string): string | undefined {
-  const p = PARTS[code]; if (!p) return undefined; const day = nightOf(when), away = dayNo(day) - dayNo(today), h = +when.slice(11, 13), i = h < 4 ? 3 : h < 12 ? 0 : h < 17 ? 1 : h < 21 ? 2 : 3;
-  if (/T12:[0-2]/.test(when) && away >= 0 && away < 7) return NOON[code](away < 2 ? new Intl.RelativeTimeFormat(place(code, country), { numeric: 'auto' }).format(away, 'day') : write(code, country, { weekday: 'long' }).format(at(day)));
-  return !away ? p.today[i] : away === 1 ? p.tomorrow[i] : away > 1 && away < 7 ? p.on(write(code, country, { weekday: 'long' }).format(at(day)), i) : dayAs(code, when.slice(0, 10), today, country);
-}
-/** "ayer", "sábado", "3 de diciembre", and in plain digits "3/12". The day is always there. */
-export function dayAs(code: string, when: Day | Wall, today: Day, country?: string, year = false): string {
-  const at0 = when.length > 10 ? partAs(code, when, today, country) : undefined; if (at0) return at0;
-  const day = when.slice(0, 10), away = dayNo(day) - dayNo(today), clock = when.length > 10 ? `, ${write(code, country, { hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }).format(new Date(`${day}T${when.slice(11, 16)}:00Z`))}` : '';
-  if (code !== 'xx' && Math.abs(away) < 2) return `${new Intl.RelativeTimeFormat(place(code, country), { numeric: 'auto' }).format(away, 'day')}${clock}`;
-  if (code !== 'xx' && away > 1 && away < 7) return `${write(code, country, { weekday: 'long' }).format(at(day))}${clock}`;
-  return `${write(code, country, DATED(code, year || Math.abs(away) > 300)).format(at(day))}${clock}`;
-}
-export const spanAs = (code: string, from: Day, to: Day, today: Day, country?: string): string => write(code, country, DATED(code, dayNo(today) - dayNo(from) > 300)).formatRange(at(from), at(to));
-/** "2 horas", "1 h 30 min". */
-export function lengthAs(code: string, minutes: number, country?: string): string {
-  const h = Math.floor(minutes / 60), m = minutes % 60; if (code === 'xx') return [h && `${h} h`, (m || !h) && `${m} min`].filter(Boolean).join(' ');
-  const one = (n: number, unit: string, unitDisplay: 'long' | 'short') => new Intl.NumberFormat(place(code, country), { style: 'unit', unit, unitDisplay }).format(n), both = h && m ? 'short' : 'long'; return [h && one(h, 'hour', both), (m || !h) && one(m, 'minute', both)].filter(Boolean).join(' ');
-}
-/** "2 días": a small count of days, weeks or months. Nothing for a unit that the platform does not know, such as nights. */
-export function unitsAs(code: string, n: string, of: string, country?: string): string | undefined {
-  const unit = of.match(/^(day|week|month)s?$/)?.[1]; return unit && code !== 'xx' && /^\d+$/.test(n) ? new Intl.NumberFormat(place(code, country), { style: 'unit', unit, unitDisplay: 'long' }).format(+n) : undefined;
-}
-/** "this week", "last month", in that language. Not every platform knows every one. */
-export const aroundNow = (code: string, by: number, unit: 'day' | 'week' | 'month' | 'year', country?: string): string | undefined => (code === 'xx' ? undefined : new Intl.RelativeTimeFormat(place(code, country), { numeric: 'auto' }).format(by, unit));
-/** The seven weekdays, to notice one that a model wrote by itself. */
-export const weekdays = (code: string): string[] => (code === 'xx' ? [] : Array.from({ length: 7 }, (_, i) => write(code, undefined, { weekday: 'long' }).format(at(addDays('2026-12-14', i)))));
+/** The seven weekdays there, to know one that somebody typed. */
+export const weekdays = (code: string): string[] => { if (code === 'xx') return []; let at = code; try { at = Intl.getCanonicalLocales(`${code}-IN`)[0]; } catch { /* the code alone, then */ } const name = new Intl.DateTimeFormat(at, { timeZone: 'UTC', weekday: 'long' }); return Array.from({ length: 7 }, (_, i) => name.format(new Date(`${addDays('2026-12-14', i)}T00:00:00Z`))); };
 
 // ---- A name as it stands on record
 
-/** What languages hang on to a name. In an answer in another language only the name is wanted: "Zoli", and not "Zolinak". */
-const ENDINGS: Record<string, string> = {
-  hu: 'nak|nek|val|vel|\\p{L}al|\\p{L}el|t|at|et|ot|öt|hoz|hez|höz|tól|től|ról|ről|nál|nél|ra|re|ba|be|ban|ben|ból|ből|ért|é|éval|ig|ék|éknak|éknál', tr: "['’](?:a|e|ya|ye|ı|i|u|ü|yı|yi|yu|yü|nın|nin|nun|nün|ın|in|un|ün|da|de|ta|te|dan|den|tan|ten|la|le|yla|yle)", fi: 'n|lle|lla|lta|lle|ssa|sta|a|ä|lle|ksi',
-  ta: 'kku|ku|oda|kitta|ode|a', te: 'ki|ku|ni|nu|tho|to|di', kn: 'ge|na|nige|alli|du|inda', ml: 'inu|nu|inte|nte|ude|odu|e', bn: 'er|r|ke|der|te', mr: 'la|cha|chi|che|ne|shi|sathi', gu: 'ne|no|ni|na|nu|e', pa: 'nu|da|di|de|ne',
-};
 const heard = (w: string) => fold(w).replace(/a+$/, '');
-/** The same for names written in their own letters: "বাবাইয়ের" is Babai's, "വള്ളിയുടെ" Valli's. The ending stays behind a hyphen, because it says whose. */
+/** What the languages of India hang on to a name written in their own letters: "বাবাইয়ের" is Babai's, "വള്ളിയുടെ" Valli's. The ending stays behind a hyphen, because it says whose. */
 const OWN_ENDINGS = /(?:யோடு?|யோட|வோடு?|வோட|ோடு?|ோட|க்கு|வுக்கு|யுக்கு|ுக்கு|யின்|வின்|ின்|யை|வை|கிட்ட|యొక్క|కి|కు|ని|తో|గారి|ಗೆ|ನಿಗೆ|ಳಿಗೆ|ಯ|ನ|ಳ|ಜೊತೆ|യുടെ|ന്റെ|ിന്റെ|ക്ക്|യ്ക്ക്|ിന്|യെ|യോട്|വിനു|വിന്|ിനു|നു|വിനെ|നെ|വിന്റെ|য়ের|ের|র|কে|য়|ને|નો|ની|નું|નાં|ના|ਨੂੰ|ਦਾ|ਦੀ|ਦੇ|ଙ୍କ|ଙ୍କୁ|କୁ|ର|ला|चा|ची|चे|च्या|ने|शी)$/u;
-const plainly = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-export function bareNames(text: string, names: string[], code: string | undefined): string {
-  if (/[\u0900-\u0d7f]/.test(text)) { const sounds = new Set(names.filter((n) => n.length > 2 && !/\s/.test(n)).map((n) => heard(n))); text = text.replace(/[\u0900-\u0d7f][\u0900-\u0d7f\u200c\u200d]*/g, (w) => { if (sounds.has(heard(w))) return w; for (let s = w, i = 0; i < 2; i++) { const end = s.match(OWN_ENDINGS); if (!end || end.index! < 2) break; s = s.slice(0, end.index); if (sounds.has(heard(s))) return `${s}-${w.slice(s.length)}`; } return w; }); }
-  const ends = code && ENDINGS[code]; if (!ends) return text; const known = new Set(names.map((n) => n.toLowerCase()));
-  return names.filter((n) => n.length > 2 && !/\s/.test(n)).reduce((s, n) => s.replace(new RegExp(`(?<![\\p{L}\\p{M}])(${plainly(n)})-?(?:${ends})(?![\\p{L}\\p{M}])`, 'giu'), (m, own: string) => (known.has(m.toLowerCase()) ? m : own)), text);
+export function bareNames(text: string, names: string[]): string {
+  if (!/[\u0900-\u0d7f]/.test(text)) return text; const sounds = new Set(names.filter((n) => n.length > 2 && !/\s/.test(n)).map((n) => heard(n)));
+  return text.replace(/[\u0900-\u0d7f][\u0900-\u0d7f\u200c\u200d]*/g, (w) => { if (sounds.has(heard(w))) return w; for (let s = w, i = 0; i < 2; i++) { const end = s.match(OWN_ENDINGS); if (!end || end.index! < 2) break; s = s.slice(0, end.index); if (sounds.has(heard(s))) return `${s}-${w.slice(s.length)}`; } return w; });
 }
 /** Words in a script of India, outside quotation marks, in Latin letters: for whoever is answered in English, a name has to be readable there. `all`: a title in quotation marks as well, in a line that code wrote. */
 export const readable = (line: string, all = false): string => line.replace(/(?<=[\u0900-\u0d7f])-(?=[\u0900-\u0d7f])/g, '').split(/(["“][^"”]*["”])/).map((part, i) => (i % 2 && !all ? part : part.replace(/[\u0900-\u0d7f][\u0900-\u0d7f\u200c\u200d]*/g, (w) => { const s = latinOf(w); return s.replace(/^\p{Ll}/u, (c) => c.toUpperCase()); }))).join('');

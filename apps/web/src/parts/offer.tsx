@@ -9,7 +9,6 @@ import { addTile, allowRinging, type Can, can, tried } from '../phone.ts';
 import { go } from '../router.ts';
 import { send } from '../say/say.ts';
 import { LockOffer } from '../screens/keys/devices.tsx';
-import { opens } from '../screens/left.ts';
 import { TellForm } from '../screens/you/makers.tsx';
 import { announce } from './announce.tsx';
 import { To } from './link.tsx';
@@ -36,7 +35,7 @@ function Offered({ turn, device }: { turn?: string; device: Can }) {
   const telling = useSignal(false);
   /** Once the lock is offered here its card stays, or what came of it would go with the offer before anybody has read it. */
   const locking = useSignal(false);
-  const o = v?.offer && (!v.offer.go || opens(v.offer.go)) ? v.offer : undefined, key = o?.key;
+  const o = v?.offer, key = o?.key;
   useEffect(() => {
     if (!key) return;
     offering.value = key;

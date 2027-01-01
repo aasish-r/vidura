@@ -20,8 +20,9 @@ export default defineConfig<object, { look: Look }>({
   fullyParallel: true,
   forbidOnly: true,
   retries: 0,
+  timeout: 60_000,                 // some wait half a minute for what the app itself does only then
   reporter: [['list']],
-  use: { baseURL: SITE, locale: 'en-IN', timezoneId: 'Asia/Kolkata', reducedMotion: 'reduce', serviceWorkers: 'block', trace: 'retain-on-failure' },
+  use: { baseURL: SITE, locale: 'en-IN', timezoneId: 'Asia/Kolkata', reducedMotion: 'reduce', serviceWorkers: 'block', trace: 'retain-on-failure', actionTimeout: 30_000 },       // a button that never comes ends its own wait, and not the whole test: see tools/safe/noticed.ts
   projects: (['chromium', 'webkit'] as const).flatMap((browserName) => (Object.keys(LOOKS) as Look[]).filter((look) => (look !== 'zoomed' && look !== 'narrow') || browserName === 'chromium').map((look) => ({ name: `${browserName}-${look}`, use: { ...LOOKS[look], browserName, look } }))),
   // Vite's own lock takes a server that was stopped a moment ago for one that still runs. The port, which is strict, tells the truth.
   webServer: { command: `npx vite preview --port ${PORT} --strictPort --bypass-lock`, cwd: '..', url: SITE, reuseExistingServer: false },

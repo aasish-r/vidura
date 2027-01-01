@@ -171,9 +171,6 @@ export const isThing = (r: Rec): r is Thing => 'role' in r;
 
 export interface Ask { of: 'count' | 'sum' | 'level'; thing: Id; per: 'day' | 'week' | 'month'; from?: Day }
 
-/** Written on a shared thing, but only for me: where I file it, on which page, whether it goes with every answer. */
-export const MINE = new Set(['parent', 'page', 'always', 'takesSpare']);
-
 /** Fields that hold a person's own words. When two devices wrote different ones, both are kept (R1); every other field is last writer wins. */
 /** `locked` is what a person sealed: nobody can compare two of them without the lock, so two that were sealed apart both stand until the person has chosen. */
 export const WORDS = new Set(['name', 'text', 'told', 'locked']);

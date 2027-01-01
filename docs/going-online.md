@@ -44,13 +44,9 @@ Every answer names the commit that gave it, in the header `x-vidura-version`. To
 
 **Online now:** `d8cbf34b676d3df7e2ac9b2fa9bc0c295461346a` (the newest version arrives by itself, a bin to delete with, where bank mail stands on the page of money, asking what went wrong in one's own words, 1 January 2027). Whoever puts another version online changes this line: a test lets the app of that commit and ours share one life ([`beside-online.test.ts`](../packages/engine/test/beside-online.test.ts)).
 
-What stands there since 21 December 2026 was put there by hand before anybody could come in. **No vault made by it can be carried over:** the first tables and the form of a change to a ring were still being worked on. So the script counts the vaults that hold anything.
+The vaults are people's. The script looks whether this version goes on with those that are there, and stops when it does not. Nothing in it can delete a vault: what could, for the days before the opening, was taken out on 1 January 2027 ([249](decisions/249-the-deep-look.md)).
 
-- **None:** it goes on. A vault that was forgotten has no tables, so nothing half-old stays.
-- **Some:** it stops and names the number. If they are only left over from a check, start `go` once more and put that number into `anew`. That deletes them for good, and the vault begins anew. Invites and secrets stay. If one may be somebody's, speak to them first.
-- **`anew` is over with the first opening.** From then on the vault names its own version, and Pages remembers the ones before, so the script refuses to delete anything, whatever is typed, also after going back to the old version.
-
-**There is no way back to that version once somebody has an account in the new one.** Tried by hand on 22 December, with the old Workers over the new tables: their devices keep all their records, but nothing is copied and nobody new comes in, until the newer version is there again. Then everything goes on, also what was said meanwhile. The page can go back to "Not open yet" at any time, and then nobody new begins.
+**There is no way back to a version from before the opening once somebody has an account in the new one.** Tried by hand on 22 December, with the old Workers over the new tables: their devices keep all their records, but nothing is copied and nobody new comes in, until the newer version is there again. Then everything goes on, also what was said meanwhile. The page can go back to "Not open yet" at any time, and then nobody new begins.
 
 From this version on:
 
@@ -171,7 +167,6 @@ Cloudflare measured at most 8 ms for the older one. So this one should lie a lit
 ## Only the real thing can tell
 
 - [ ] Whether the token may count the vaults: `look` says it. It needs to read Workers Scripts.
-- [ ] Whether `anew` deletes as Cloudflare describes it. Its settings were checked by wrangler and never sent.
 - [ ] Whether a token that only reads may list the names of secrets, and whether Cloudflare says when a token ends. The first Look tells.
 - [ ] With what number Cloudflare answers a request that it ended. We take every one from 500 on that names no time to come back.
 - [ ] Whether the names in Cloudflare's figures are right that Usage asks for: how our Workers ended, their processor time, and R2. The first run says so in words when one is not.

@@ -1,22 +1,15 @@
 // What the phone checks before it believes a model. A failed check never writes anything: the sentence is kept as words.
 import { oversteps } from './oversteps.ts';
-import { weekdays } from './tongues.ts';
 
-/** Counts and days written out as words. The model gets them behind ids, so one it was not given is its own. "One" and the Hindi "do" are left out: both are everyday words.
- *  Each language has its own list, and a line is read with its own only: "das" is ten in Hindi, "the" in German and "of the" in Portuguese. */
-const HINDI_COUNTS = 'teen|chaar|char|paanch|panch|chhe|chhah|chah|saat|aath|nau|das|dus|gyarah|barah|bees|dono baar', COUNTS: Record<string, RegExp> = { en: /\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|twice|thrice|half)\b/gi };
-COUNTS.hi = new RegExp(`${COUNTS.en.source.slice(0, -3)}|${HINDI_COUNTS})\\b`, 'gi');
+/** Counts and days written out as words. The model gets them behind ids, so one it was not given is its own. "One" is left out: it is an everyday word. */
+const COUNTS = /\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|twice|thrice|half)\b/gi;
 const DAYS = /\b(?:(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|January|February|March|April|June|July|August|September|October|November|December|tomorrow|yesterday)\b/g;
+const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 /** What a small count is worth, so that "teen baar" is right when the fact says "the last three times", and "three" when it says 3. */
 const WORTH = new Map('two do dono twice|three teen thrice|four chaar char|five paanch panch|six chhe chhah chah|seven saat|eight aath|nine nau|ten das dus|eleven gyarah|twelve barah'.split('|').flatMap((row, i) => row.split(' ').map((w) => [w, i + 2] as const)));
 /** The Hindi "do" is two only before something that is counted. In "what do I owe" it is not. */
 const DO_IS_TWO = /\bdo (?=(?:baar|din|dino|dinon|raat|raaton|hafte|mahine|saal|ghante|minute|log|logon|cheez\w*|kaam|chai|dafa|jagah|bacche|goli)\b)/;
 const worths = (seen: string): Set<number> => new Set([...seen.replace(/\bdo\b/g, ' ').matchAll(/[\p{L}\p{M}]+|(?<![\d.,/:])\d{1,2}(?![\d.,/:]*\d)/gu)].map((m) => WORTH.get(m[0]) ?? (/^\d/.test(m[0]) ? +m[0] : 0)).concat(DO_IS_TWO.test(seen) ? 2 : 0));
-/** The same for a few other languages, from two on. "Dos" is two in Spanish and "of the" in Portuguese. */
-const ELSEWHERE: Record<string, string> = { es: 'dos tres cuatro cinco seis siete ocho nueve diez once doce quince veinte cien mil', pt: 'dois tres quatro cinco seis sete oito nove dez onze doze quinze vinte cem mil duas três', fr: 'deux trois quatre cinq six sept huit neuf dix onze douze quinze vingt cent mille', de: 'zwei drei vier fünf sechs sieben acht neun zehn elf zwölf fünfzehn zwanzig hundert tausend', it: 'due tre quattro cinque sei sette otto nove dieci undici dodici quindici venti cento mille' };
-for (const [lang, row] of Object.entries(ELSEWHERE)) COUNTS[lang] = new RegExp(`(?<!\\p{L})(${row.split(' ').join('|')})(?!\\p{L})`, 'giu');
-/** "Dos" is worth 2 when the fact says 2. */
-const worth = (w: string, lang: string): number => { const i = ELSEWHERE[lang]?.split(' ').indexOf(w) ?? -1; return i < 0 ? WORTH.get(w) ?? 0 : w === 'duas' ? 2 : w === 'três' ? 3 : i < 11 ? i + 2 : [15, 20, 100, 1000][i - 11] ?? 0; };
 /** A word with a digit in it that is the name of a thing: a test, a vitamin, a quarter. */
 const NAMED_SO = /^(hba1c|a1c|spo2|t3|t4|b6|b12|d2|d3|h1n1|q[1-4]|co2|mp3|4g|5g|3d)$/i;
 /** Sentences, not counting a short answer that opens the line: "Not yet." */
@@ -25,7 +18,7 @@ const sentences = (s: string): number => s.split(/[.?](?:\s|$)/).filter((x) => x
 export const LONGEST_LINE = 36;
 const TELLS = /^(?:at|by|on|in|to|from|for|since|till|until|about|around|only|just|of|and|or|is|was|are|were|the|over|under|than|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\p{L}*|(?:sun|mon|tue|wed|thu|fri|sat)\p{L}*)$/iu;
 /** A line a model wrote for Vidura to say. `ids`: what it may name. `quotes`: their own words, which may be repeated exactly. `given`: the texts it was shown, where a name such as "Q4 plan" may hold a digit. Returns what is wrong. */
-export function lineFaults(line: string, ids: Iterable<string>, quotes: string[] = [], given: string[] = [], lang?: string, typed = '', counted: Iterable<number> = []): string[] {
+export function lineFaults(line: string, ids: Iterable<string>, quotes: string[] = [], given: string[] = [], typed = '', counted: Iterable<number> = []): string[] {
   const bad: string[] = [], seen = given.join(' ').toLowerCase(), shown = new Set(seen.match(/[\p{L}\p{N}]+/gu)), known = new Set([...ids, 'address']); let bare = line;
   for (const m of line.matchAll(/\{([^}]*)\}/g)) if (!known.has(m[1])) bad.push(`unknown id ${m[1]}`);
   for (const m of line.matchAll(/["“]([^"”]+)["”]/g)) { const q = m[1].replace(/[.,]$/, ''); if (quotes.some((x) => x.includes(q))) bare = bare.replace(m[0], ''); else bad.push('a quotation nobody said'); }
@@ -53,9 +46,9 @@ export function lineFaults(line: string, ids: Iterable<string>, quotes: string[]
   // "Since jan" in the question lets the answer say January.
   const months = [...seen.matchAll(/\b(jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec|mon|tues?|wed|thur?s?|fri|sat|sun)\b/g)].map((m) => m[1].slice(0, 3)), short = (w: string) => months.includes(w.toLowerCase().slice(0, 3));
   const own = (re: RegExp) => (bare.match(re) ?? []).some((w) => !seen.includes(w.toLowerCase()) && !(re === DAYS && short(w))), told = new Set([...worths(seen), ...counted]);
-  const list = COUNTS[lang ?? 'hi'];                                                                      // no language named: English or Hindi
-  if (list && (bare.match(list) ?? []).map((w) => w.toLowerCase().split(' ')[0]).some((w) => !shown.has(w) && !told.has(worth(w, lang ?? 'hi')))) bad.push('a count of its own'); if (own(DAYS)) bad.push('a day of its own');
-  if (lang && weekdays(lang).some((d) => bare.toLowerCase().includes(d.toLowerCase()) && !seen.includes(d.toLowerCase()))) bad.push('a day of its own');
+  if ((bare.match(COUNTS) ?? []).map((w) => w.toLowerCase().split(' ')[0]).some((w) => !shown.has(w) && !told.has(WORTH.get(w) ?? 0))) bad.push('a count of its own'); if (own(DAYS)) bad.push('a day of its own');
+  // A day of the week has to stand in full in what was given: "sat" is not enough for Saturday here.
+  if (WEEKDAYS.some((d) => bare.toLowerCase().includes(d) && !seen.includes(d))) bad.push('a day of its own');
   const o = oversteps(bare); if (o) bad.push(o);
   return bad;
 }

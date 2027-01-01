@@ -5,7 +5,7 @@ import type { COSTS as Lines } from './choice-lines.ts';
 import { say, type Voice } from './lines.ts';
 import { isName, Mask } from './mask.ts';
 
-/** One line for each kind of cost, in English and Hindi. They come in a file of their own with this one: `speak` in turn.ts. */
+/** One line for each kind of cost. They come in a file of their own with this one: `speak` in shared.ts. */
 let COSTS = {} as typeof Lines;
 export const setCosts = (lines: typeof Lines): void => { COSTS = lines; };
 
@@ -22,14 +22,14 @@ const OBJECT = /^(?:the|a|an|my|our|his|her|their|your|this|that|these|those|som
 const CAPITAL = /^(?:(?:sun|mon|tues|wednes|thurs|fri|satur)day|christmas|eid|diwali|holi|easter|january|february|march|april|may|june|july|august|september|october|november|december)(?:['’]s)?$/i;
 /** One word alone may be a name or a brand, so only these get a small letter. */
 const BY_ITSELF = /^(?:gym|swim|swimming|run|running|walk|yoga|pilates|physio|dinner|lunch|breakfast|brunch|groceries|laundry|football|cricket|badminton|tennis|class|classes|school|college|tuition|work|sleep|homework|rent|reading|cooking|cleaning|shopping|gardening|choir|practice)$/, THE = /^(?:dentist|doctor|plumber|electrician|barber|haircut|clinic|dishes|ironing|garden|bank|account|review|report|meeting|temple|church|mosque)$/;
-export function asSpeech(title: string, me: Pick<Me, 'people' | 'places'>, hi = false): string {
+export function asSpeech(title: string, me: Pick<Me, 'people' | 'places'>): string {
   const t = title.trim(), [first, next = ''] = t.split(/\s+/), low = first.toLowerCase(), rest = t.slice(first.length), name = isName(me, first) || CAPITAL.test(first) || !/^(?:\p{Lu}?\p{Ll}+|A)$/u.test(first);
   const doing = DOING.get(low) ?? (OBJECT.test(next) || isName(me, next) ? EITHER.get(low) : undefined);
   // "Guddi: school" is a label. Said aloud it is Guddi's school, and "Review: Q4 plan" is the review.
-  const label = t.match(/^([^:/|]{2,40}): ([^:/|]+)$/); if (label && !doing) return isName(me, label[1]) || me.people.some((p) => p.name === label[1]) ? `${label[1]}${hi ? ' ka ' : "'s "}${label[2]}` : hi || /\s/.test(label[1]) ? asSpeech(label[1], me, hi) : `the ${label[1].toLowerCase()}`;
+  const label = t.match(/^([^:/|]{2,40}): ([^:/|]+)$/); if (label && !doing) return isName(me, label[1]) || me.people.some((p) => p.name === label[1]) ? `${label[1]}'s ${label[2]}` : /\s/.test(label[1]) ? asSpeech(label[1], me) : `the ${label[1].toLowerCase()}`;
   // "Barry Island with Rhys": two capitals in a row are a name, and have no "the".
-  if (!hi && !doing && !CAPITAL.test(first) && !OBJECT.test(first) && !BARE.test(first) && /^\p{Lu}\p{Ll}+ \p{Lu}\p{Ll}+/u.test(t)) return t;
-  if (/[:/|]/.test(t) || (hi && doing)) return `"${t}"`; if (doing) return doing + rest; if (hi) return (name ? t : low + rest).replace(/^the /i, '');
+  if (!doing && !CAPITAL.test(first) && !OBJECT.test(first) && !BARE.test(first) && /^\p{Lu}\p{Ll}+ \p{Lu}\p{Ll}+/u.test(t)) return t;
+  if (/[:/|]/.test(t)) return `"${t}"`; if (doing) return doing + rest;
   if (!next) return THE.test(low) ? `the ${low}` : BY_ITSELF.test(low) ? low : t; const plain = name ? t : low + rest; return name && /^\p{Lu}\p{Ll}/u.test(first) || BARE.test(first) || /(?<!morn|even|wedd)ing$/.test(low) ? plain : `the ${plain}`;
 }
 
@@ -39,23 +39,23 @@ const OWED = /\b(balance|bills?|fees?|loans?|rent|emis?|instalments?|installment
 const payee = (x: string) => x.replace(/(?<=\p{L} ?\p{L}{3,}) (?:balance|payment|dues?)$/iu, '');
 /** Money that is put by has a name of its own: "the Goa fund". Anything else is a thing that money is put by for: "the money for the new phone". */
 const PUT_BY = /\b(fund|money|savings?|account|deposit|budget|pot|kitty|payment|cash|salary|wages|wallet|purse|paisa|paise)\b/i;
-/** Where money comes from, said aloud. `abroad`: they speak another language, so the title stays in quotation marks for whoever can bend it. */
-/** A title in quotation marks, with a small letter in front as in the middle of a sentence. German keeps its capitals. */
 /** What a fact is about, by its name alone, as it can stand in a list. */
-export const asThing = (f: Fact, me: Pick<Me, 'people' | 'places'>, v: Voice): string => { const x = thingOf(f); return v.other || v.reads ? x : asSpeech(x, me, v.lang === 'hi').replace(/^the /, ''); };
-const quoted = (x: string, me: Pick<Me, 'people' | 'places'>, code: string) => { const first = x.split(/[\s,]/)[0]; return `"${code === 'de' || [...me.people.map((p) => p.name), ...me.places].some((n) => n.toLowerCase().startsWith(first.toLowerCase())) || !/^\p{Lu}\p{Ll}+$/u.test(first) ? x : x[0].toLowerCase() + x.slice(1)}"`; };
-export function purse(x: string, me: Pick<Me, 'people' | 'places'>, o: { hi?: boolean; abroad?: string } = {}): string {
-  if (o.abroad) return `the money for ${quoted(x, me, o.abroad)}`; const as = asSpeech(x, me, o.hi); return PUT_BY.test(x) ? (o.hi || /^(?:the|my|our|your|"|\S+['’]s?(?= )|\p{Ll}+ing )/iu.test(as) ? as : `the ${as}`) : o.hi ? `${as} ke paise` : `the money for ${as}`;
+export const asThing = (f: Fact, me: Pick<Me, 'people' | 'places'>): string => asSpeech(thingOf(f), me).replace(/^the /, '');
+/** A title in quotation marks, with a small letter in front as in the middle of a sentence. */
+const quoted = (x: string, me: Pick<Me, 'people' | 'places'>) => { const first = x.split(/[\s,]/)[0]; return `"${[...me.people.map((p) => p.name), ...me.places].some((n) => n.toLowerCase().startsWith(first.toLowerCase())) || !/^\p{Lu}\p{Ll}+$/u.test(first) ? x : x[0].toLowerCase() + x.slice(1)}"`; };
+/** Where money comes from, said aloud. */
+export function purse(x: string, me: Pick<Me, 'people' | 'places'>): string {
+  const as = asSpeech(x, me); return PUT_BY.test(x) ? (/^(?:the|my|our|your|"|\S+['’]s?(?= )|\p{Ll}+ing )/iu.test(as) ? as : `the ${as}`) : `the money for ${as}`;
 }
 /** A fact as the model is told it: the title as people say it, and money for a debt as money to pay it with. Where somebody has died, what the sale of a thing would bring is said as it is, and not as a loss. */
-export function told(f: Fact, me: Pick<Me, 'people' | 'places'>, lost = false, abroad?: string): string {
+export function told(f: Fact, me: Pick<Me, 'people' | 'places'>, lost = false): string {
   // "Ute", "Telescope": one word with a capital may be a person, a brand or a van. In quotation marks the model bends it: "the money for the ute".
-  const x = thingOf(f), as = abroad || (/^\p{Lu}\p{Ll}+$/u.test(x) && !isName(me, x) && !BY_ITSELF.test(x.toLowerCase()) && !THE.test(x.toLowerCase())) ? quoted(x, me, abroad ?? 'en') : asSpeech(x, me); if (f.kind === 'without') return f.text; if (lost && f.kind === 'less' && f.side === 'no') return f.text.replace(/ less for .*$/, () => ` would go to ${as}`);
-  if (f.kind === 'less' && OWED.test(x)) return f.text.replace(/ less for .*$/, () => ` less to pay ${abroad ? as : payee(asSpeech(x, me))} with`);
-  if ((f.kind === 'fund' || (f.kind === 'less' && f.value)) && !abroad && as.startsWith('"')) return f.kind === 'less' ? f.text.replace(/ less for .*$/, () => ` less in the money for ${as}`) : f.text.replace(x, () => `the money for ${as}`);
-  if (f.kind === 'fund') { const [name, ...more] = x.split(', '); return f.text.replace(x, () => [purse(name, me, { abroad }), ...more].join(', ')); }
+  const x = thingOf(f), as = /^\p{Lu}\p{Ll}+$/u.test(x) && !isName(me, x) && !BY_ITSELF.test(x.toLowerCase()) && !THE.test(x.toLowerCase()) ? quoted(x, me) : asSpeech(x, me); if (f.kind === 'without') return f.text; if (lost && f.kind === 'less' && f.side === 'no') return f.text.replace(/ less for .*$/, () => ` would go to ${as}`);
+  if (f.kind === 'less' && OWED.test(x)) return f.text.replace(/ less for .*$/, () => ` less to pay ${payee(asSpeech(x, me))} with`);
+  if ((f.kind === 'fund' || (f.kind === 'less' && f.value)) && as.startsWith('"')) return f.kind === 'less' ? f.text.replace(/ less for .*$/, () => ` less in the money for ${as}`) : f.text.replace(x, () => `the money for ${as}`);
+  if (f.kind === 'fund') { const [name, ...more] = x.split(', '); return f.text.replace(x, () => [purse(name, me), ...more].join(', ')); }
   if (f.kind === 'shorter' && f.value) return `{${f.id}} less for ${as}`;
-  if (!['moved', 'skipped', 'late', 'unplaced', 'shorter', 'clash', 'less'].includes(f.kind) || (!abroad && (/^"/.test(as) || (f.kind === 'shorter' && /^(?:the )?time for/i.test(f.text))))) return f.text;
+  if (!['moved', 'skipped', 'late', 'unplaced', 'shorter', 'clash', 'less'].includes(f.kind) || /^"/.test(as) || (f.kind === 'shorter' && /^(?:the )?time for/i.test(f.text))) return f.text;
   return f.text.replace(x, () => (f.kind === 'less' ? as : as.replace(/^the /, ''))).replace(/, this time$/, ', left out this once');
 }
 const words = (s: string) => (s.toLowerCase().replace(/(?<=\p{L})-(?=\p{L})/gu, '').normalize('NFC').match(/[\p{L}\p{M}]{4,}/gu) ?? []).filter((w) => !/^(?:this|that|with|from|have|time|same|hour|would|could|should|when|what)$/.test(w)).map((w) => w.slice(0, 6));
@@ -76,29 +76,26 @@ export function adds(f: Fact, said: string): boolean {
   if (f.kind !== 'without') return true; const [head, ...rest] = f.text.split(/[.,](?=\s)/), heard = stems(said), has = (s: string) => [...stems(s)].some((w) => heard.has(w)), detail = rest.join(' ');
   return [...stems(detail)].some((w) => !heard.has(w)) || /\b(?:which|who|has|have|had|is|was|when|where|jahan|jab|jo)\b/i.test(head) || (stems(head).size > 0 && !has(head));
 }
-/** "Beach or pool?", "praia ou piscina". Not "yes or no", "or not", and not "take it or leave it". */
-const OR: Record<string, RegExp> = {
-  hu: / vagy /i, ro: / sau /i, cs: / nebo /i, fi: / vai /i, vi: / hay /i, pl: / (?:czy|lub|albo) /i, nl: / of /i, sv: / eller /i, id: / atau /i, sw: / (?:au|ama) /i, fil: / o /i, tr: / (?:ya da|veya|yoksa) /i, ru: / или /i, uk: / (?:або|чи) /i,
-  ta: / (?:illa(?:na)?|allathu|அல்லது|இல்ல(?:ை|னா)?) /i, te: / (?:leka|leda|లేక|లేదా) /i, kn: / (?:athava|illa|ಅಥವಾ|ಇಲ್ಲ) /i, ml: / (?:atho|allenkil|അതോ|അല്ലെങ്കിൽ) /i, bn: /(?:,| (?:na|naki|othoba|নাকি|না|অথবা)) (?=\S+ )/i, mr: / (?:ki|ka|kinva|की|किंवा) /i, gu: / (?:ke|athva|કે|અથવા) /i, pa: / (?:ja|jaan|jan|ਜਾਂ) /i, ur: / یا /, or: / (?:କିମ୍ବା|ନା) /,
-  en: / (?:or|ya|या) /i, es: / (?:o|u) /i, it: / (?:o|oppure) /i, pt: / ou /i, fr: / ou /i, de: / oder /i };
+/** "Beach or pool?". Not "yes or no", "or not", and not "take it or leave it". */
+const OR = / (?:or|ya|या) /i;
 const NOT_TWO = /(?<!\p{L})(?:yes or (?:no|nah)|ja oder nein|sí o no|si o no|sì o no|sim ou não|oui ou non|haan ya (?:na|nahi)|or (?:not|what|nah|no|is|am|later|so|something|too|else|(?:he|she|they|it|we|i|you)(?: will|['’]?ll| would| might|['’]?d))|ya (?:nahi|na|nahin|rehne|chhod\p{L}*|abhi)|oder nicht|ou (?:não|pas|non)|o no|(?:vraagt|vraag|vroeg|weet|wil(?:len)? weten|benieuwd|kijken) (?:je |me |mij |zich )?of|(?:take|let) it or leave it|oder was)(?!\p{L})/iu;
 /** "Anvi wants pizza, Sameer wants dosa": two wishes, and no "or" between them. */
 const TWO_WISHES = /\bwants?\b.+\bwants?\b|\bchahiye\b.+\bchahiye\b/i;
-export const either = (said: string, code = 'en'): boolean => TWO_WISHES.test(said) || (OR[code] ?? OR.en).test(said.replace(/["“][^"”]*["”]/g, '')) && !NOT_TWO.test(said);
+export const either = (said: string): boolean => TWO_WISHES.test(said) || OR.test(said.replace(/["“][^"”]*["”]/g, '')) && !NOT_TWO.test(said);
 /** `mourners`: somebody has died. What the day means and who will be there is known to them, so only a wish that names somebody is said. */
-export function plan(w: Pick<Weighed, 'facts' | 'ways'>, said: string, code?: string, mourners?: Pick<Me, 'people' | 'places'>): Plan {
-  const p = planned(w, said, code, mourners), none = !p.losses.length && !w.facts.some((f) => f.side === 'yes' && f.kind !== 'without'), two = p.form === 'either';
+export function plan(w: Pick<Weighed, 'facts' | 'ways'>, said: string, mourners?: Pick<Me, 'people' | 'places'>): Plan {
+  const p = planned(w, said, mourners), none = !p.losses.length && !w.facts.some((f) => f.side === 'yes' && f.kind !== 'without'), two = p.form === 'either';
   // Somebody who is not ready is not told what a sale would bring. Whoever names the sum and asks is.
   if (mourners && p.form !== 'told' && !p.news.length && (!p.losses.length || (notReady(said) && p.losses.every((f) => f.kind === 'less')))) return { ...p, form: 'lost', losses: [] };
   return !w.facts.length && !w.ways.length && !two ? { ...p, form: 'open' } : two && none ? { ...p, form: stakes(said) ? 'unknown' : 'light' } : p;
 }
-function planned(w: Pick<Weighed, 'facts' | 'ways'>, said: string, code?: string, mourners?: Pick<Me, 'people' | 'places'>): Plan {
+function planned(w: Pick<Weighed, 'facts' | 'ways'>, said: string, mourners?: Pick<Me, 'people' | 'places'>): Plan {
   const yes = w.facts.filter((f) => f.side === 'yes' && f.kind !== 'without'), no = w.facts.filter((f) => f.side === 'no'), news = yes.filter((f) => !theySaid(f, said)), losses = no.filter((f) => adds(f, said) && !(mourners && f.kind === 'without' && !mourners.people.some((p) => f.text.includes(p.name)))), about = no.filter((f) => !losses.includes(f));
   const clash = yes.some((f) => f.kind === 'clash' && theySaid(f, said)) || (!news.length && yes.length > 0 && !losses.some((f) => f.kind !== 'without'));
     // "Camp or the birthday? they are at the same hour": two things, and they told the clash as well. Then it is not told back.
   // A clash beside money: whoever waits for them there comes before the money, and both are said.
-  if (clash && losses.length > 0 && losses.every((f) => f.kind === 'less') && yes.some((f) => f.kind === 'clash') && !either(said, code)) return { form: 'waits', news, losses, about };
-  return { form: either(said, code) && !(yes.some((f) => f.kind === 'clash') && SAME_HOUR.test(said)) ? 'either' : clash ? 'told' : !news.length && !losses.length ? 'free' : (news.length || losses.some((f) => f.kind === 'less')) && losses.length ? 'two' : 'one', news, losses, about };
+  if (clash && losses.length > 0 && losses.every((f) => f.kind === 'less') && yes.some((f) => f.kind === 'clash') && !either(said)) return { form: 'waits', news, losses, about };
+  return { form: either(said) && !(yes.some((f) => f.kind === 'clash') && SAME_HOUR.test(said)) ? 'either' : clash ? 'told' : !news.length && !losses.length ? 'free' : (news.length || losses.some((f) => f.kind === 'less')) && losses.length ? 'two' : 'one', news, losses, about };
 }
 /** "Dads truck ... i cant even open the door of it yet." What a parent left, and somebody who is not ready for it. */
 const NOT_READY = /(?<!\p{L})(?:dad|daddy|father|mum|mummy|mom|mam|mother|papa|amma|nan|nana|gran|granny|grandad|grandpa|grandma|his|her)(?:['’]?s)?\s+\p{L}+.*(?<!\p{L})(?:can(?:['’]?t|not)|could ?n['’]?t|not ready)(?!\p{L}).*(?<!\p{L})yet(?!\p{L})/isu;
@@ -197,14 +194,14 @@ export const whoKnows = (said: string, v: Voice): string => say(({ papers: 'whoP
 /** Every cost that touches a person is named, and so are the three heaviest. In grief only what makes room for the day. */
 export function fixedLine(w: Weighed, h: { me: Pick<Me, 'people' | 'places'> }, v: Voice, val: (f: Fact) => string, o: { said?: string; lost?: boolean; heavier?: boolean; whom?: string } = {}): string {
   const first = weighty(o.said ?? '') ?? (o.heavier ? 'told' : undefined); if (first === 'told') return o.whom ? say('cannotWeighFor', { name: o.whom }, { ...v, address: '' }) : say('cannotWeigh', {}, { ...v, address: '' }); if (first && !o.lost) { const money = w.facts.filter((f) => !chore(f) && (f.value || f.kind === 'late')), rest = money.length ? fixedLine({ ...w, facts: money }, h, v, val, { said: '' }) : ''; return [say(({ easy: 'tooGood', secret: 'tellNobody', today: 'tellNobody', sign: 'beforeSign', body: 'beforeGo' } as const)[first], {}, { ...v, address: '' }), rest].filter(Boolean).join(' '); }
-  const hi = v.lang === 'hi', code = v.other, p = plan(w, o.said ?? '', code ?? v.reads, o.lost ? h.me : undefined), bare = { ...v, address: '' }, seen = new Mask(h.me as Me), person = (f: Fact) => /\b[PN]\d/.test(seen.hide(thingOf(f))), yes = w.facts.filter((f) => f.side === 'yes' && f.kind !== 'without'), no = w.facts.filter((f) => f.side === 'no');
+  const p = plan(w, o.said ?? '', o.lost ? h.me : undefined), bare = { ...v, address: '' }, seen = new Mask(h.me as Me), person = (f: Fact) => /\b[PN]\d/.test(seen.hide(thingOf(f))), yes = w.facts.filter((f) => f.side === 'yes' && f.kind !== 'without'), no = w.facts.filter((f) => f.side === 'no');
   // What was asked about, said aloud. "If you do" says nothing to somebody who named two things.
-  const about = no.find((f) => f.kind === 'without')?.text.split(/[.,](?=\s|$)/)[0].trim(), aloud = (x: string) => (code || v.reads ? quoted(x, h.me, code ?? v.reads!) : asSpeech(x, h.me, hi));
+  const about = no.find((f) => f.kind === 'without')?.text.split(/[.,](?=\s|$)/)[0].trim(), aloud = (x: string) => asSpeech(x, h.me);
   let alone = false;
   if (p.form === 'told' && yes.some((f) => f.kind === 'clash')) { const other = yes.find((f) => f.kind === 'clash'); if (!inPerson(o.said ?? '', w.facts)) return say('someoneElse', {}, bare); if (about && other) { const b = thingOf(other), work = (x: string) => x.replace(WORK_FOR, '') !== x, can = (x: string) => work(x) || !IN_PERSON.test(x), [gives, stays] = can(b) || !can(about) ? [b, about] : [about, b]; return upper(say(work(gives) ? 'oneToAnother' : 'oneMoves', { b: aloud(gives), a: aloud(stays) }, bare)); } alone = true; } if (p.form === 'lost') return say('nothingNow', {}, bare); if (p.form === 'open') return say('yours', {}, bare); if (p.form === 'unknown') return say('notKnown', { who: whoKnows(o.said ?? '', v) }, bare); if (!o.lost && p.form === 'light') return say('nothingBetween', {}, bare);
   const clause = (f: Fact, as?: 'brings'): string => {
-    const x = code || v.reads ? quoted(thingOf(f), h.me, code ?? v.reads!) : f.kind === 'fund' ? purse(thingOf(f), h.me, { hi }) : asSpeech(thingOf(f), h.me, hi), kind = as ?? (p.form === 'waits' && f.kind === 'clash' ? 'without' : undefined) ?? (soldLater(f, o.said ?? '') ? 'later' : forGood(f, o.said ?? '') || (f.kind === 'skipped' && COMES_BACK.test(o.said ?? '')) ? 'ends' : f.kind === 'less' && OWED.test(x) ? 'owed' : f.kind === 'shorter' && !f.value ? 'shorterBare' : o.lost && f.kind === 'moved' ? 'canMove' : f.kind);
-    const c: { en: string } = COSTS[kind as keyof typeof Lines]; const many = !v.reads && !/^\p{Ll}+ing /u.test(x) && /[^s]s$/i.test(x.split(/ (?:for|with|of|at|in|from|before|to) |,/)[0].replace(/['’]s$/, ''));
+    const x = f.kind === 'fund' ? purse(thingOf(f), h.me) : asSpeech(thingOf(f), h.me), kind = as ?? (p.form === 'waits' && f.kind === 'clash' ? 'without' : undefined) ?? (soldLater(f, o.said ?? '') ? 'later' : forGood(f, o.said ?? '') || (f.kind === 'skipped' && COMES_BACK.test(o.said ?? '')) ? 'ends' : f.kind === 'less' && OWED.test(x) ? 'owed' : f.kind === 'shorter' && !f.value ? 'shorterBare' : o.lost && f.kind === 'moved' ? 'canMove' : f.kind);
+    const c: { en: string } = COSTS[kind as keyof typeof Lines]; const many = !/^\p{Ll}+ing /u.test(x) && /[^s]s$/i.test(x.split(/ (?:for|with|of|at|in|from|before|to) |,/)[0].replace(/['’]s$/, ''));
     return (many ? c.en.replace(/\{thing\} (moves|is|has)/, (_, y: string) => `{thing} ${{ moves: 'move', is: 'are', has: 'have' }[y]}`) : c.en).replace('{thing}', () => (kind === 'owed' ? payee(x) : x)).replace('{value}', () => val(f));
   };
   const join = (c: string[]) => (c.length < 2 ? c.join('') : `${c.slice(0, -1).join(', ')}${c.length > 2 ? ', and ' : ' and '}${c.at(-1)}`);
@@ -213,8 +210,8 @@ export function fixedLine(w: Weighed, h: { me: Pick<Me, 'people' | 'places'> }, 
   if (o.lost) { const m = yes.find((f) => f.kind === 'moved') ?? yes.find((f) => ['skipped', 'late', 'unplaced'].includes(f.kind)) ?? yes[0]; const paid = yes.filter((f) => f !== m && f.kind === 'fund'); return m ? `${upper(join([m, ...paid].map((f) => clause(f))))}.` : no.some((f) => f.kind === 'less') ? `${upper(clause(no.find((f) => f.kind === 'less')!, 'brings'))}.` : say('nothingNow', {}, bare); }
   const named = yes.filter((f, i) => i < 3 || person(f)), left = yes.length - named.length;
   // What is missed: only a person, or what a person asked for, and never the thing they have just named.
-  const heard = new Set(words(o.said ?? '')), missed = no.flatMap((f) => { if (f.kind !== 'without') return [clause(f)]; if (!p.losses.includes(f)) return []; const x = f.text.split(/[.,]/)[0].trim(); return person(f) && !words(x).every((y) => heard.has(y)) ? [COSTS.without.en.replace('{thing}', () => asSpeech(x, h.me, hi).replace(/^Being /, 'being '))] : []; }).slice(0, 2);
-  const out = [...(atTheWheel(o.said ?? '') ? [say('tooTired', {}, bare)] : []), ...(named.length ? [upper((p.form === 'either' || either(o.said ?? '', code ?? v.reads)) && about ? say('ifThis', { thing: aloud(about), costs: join(named.map((f) => clause(f))) }, bare) : say('ifYes', { costs: join(named.map((f) => clause(f))) }, bare))] : []), ...(missed.length ? [say('ifNo', { costs: join(missed) }, bare)] : [])];
+  const heard = new Set(words(o.said ?? '')), missed = no.flatMap((f) => { if (f.kind !== 'without') return [clause(f)]; if (!p.losses.includes(f)) return []; const x = f.text.split(/[.,]/)[0].trim(); return person(f) && !words(x).every((y) => heard.has(y)) ? [COSTS.without.en.replace('{thing}', () => asSpeech(x, h.me).replace(/^Being /, 'being '))] : []; }).slice(0, 2);
+  const out = [...(atTheWheel(o.said ?? '') ? [say('tooTired', {}, bare)] : []), ...(named.length ? [upper((p.form === 'either' || either(o.said ?? '')) && about ? say('ifThis', { thing: aloud(about), costs: join(named.map((f) => clause(f))) }, bare) : say('ifYes', { costs: join(named.map((f) => clause(f))) }, bare))] : []), ...(missed.length ? [say('ifNo', { costs: join(missed) }, bare)] : [])];
   if (!out.length) return w.ways.length ? say('fitsFree', {}, v) : say('noPlaceFound', {}, v);
   return `${out.join(' ')}${left ? ` ${say('restBelow', {}, bare)}` : ''}`;
 }
@@ -222,7 +219,7 @@ const upper = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
 
 // ---- A model's line
 
-/** Nothing moves, so nothing is said about it. In English, Hindi, and the languages the first readers met. */
+/** Nothing moves, so nothing is said about it. */
 const STILL = /(?<!\p{L})(?:nothing (?:else |here )?(?:has to |needs to |will |would )?(?:moves?|changes?|be moved)|(?:moves?|changes?|displaces?|shifts?|moving|changing) (?:nothing|no (?:other )?(?:plans?|days?|one|thing)|anything)|no (?:other )?(?:plans?|day|thing) (?:has to |have to |will |would )?(?:moves?|changes?)|(?:kuch|koi|kisi)(?: \p{L}+){0,3} nahi(?:n)? (?:hil|hat|badal|khisak|sarak)\p{L}*|(?:no se mueve|nada se mueve|não muda|nada muda|rien ne (?:bouge|change)|nichts verschiebt|non si sposta|nulla cambia))(?!\p{L})/iu;
 /** A sentence, or the end of one, that only says that nothing moves, or that no means no ("Saying no means going without it"), is taken out, and "a no means", which nobody says, becomes "saying no means". The rest of the line stands. */
 const EMPTY = /^(?:otherwise|or else|if not|without (?:it|them|her|him)|saying no|not (?:going|doing|taking|buying|paying|lending|joining)|leaving (?:it|them)|skipping (?:it|them)|staying (?:in|home)|a no|nahi to|nahin to|warna|varna|si no|sin (?:ello|ella|él|eso)|senão|se não|sem (?:isso|ela|ele)|sinon|sans (?:cela|ça)|sonst|ohne (?:sie|ihn|das|es)|wenn nicht|altrimenti|se no|senza)(?!\p{L})/iu;

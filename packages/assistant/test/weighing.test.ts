@@ -13,7 +13,7 @@ const moved = (text: string): Fact => ({ id: 'F1', side: 'yes', kind: 'moved', t
 const without = (text: string): Fact => ({ id: 'F2', side: 'no', kind: 'without', text }) as Fact, clash = (text: string): Fact => ({ id: 'F1', side: 'yes', kind: 'clash', text: `${text} is at the same hour` }) as Fact;
 const ways = [{ id: 'W1', moves: ['F1'] }];
 /** `writes`: what a model answers. Nothing: none is reached. */
-const ask = async (said: string, facts: Fact[], writes?: string, w: Partial<Weighed> = {}) => { const e = new Engine(writes ? { weigh: { line: writes, quote: '' } } : {}), h = e.hands('turn-1'); return { ...await weigh(said, { facts, ways, ...w }, h, new Mask(h.me), h.send, voiceFor('', said)), asked: e.sent.length }; };
+const ask = async (said: string, facts: Fact[], writes?: string, w: Partial<Weighed> = {}) => { const e = new Engine(writes ? { weigh: { line: writes, quote: '' } } : {}), h = e.hands('turn-1'); return { ...await weigh(said, { facts, ways, ...w }, h, new Mask(h.me), h.send, voiceFor('')), asked: e.sent.length }; };
 
 test('asked "this or that", the line names the one that is meant', async () => {
   for (const [said, facts, name] of [['kirtan tomorrow evening or stay with my painting', [skipped('Evening painting'), without('Kirtan')], /^If it is .*[Kk]irtan/]] as const) {

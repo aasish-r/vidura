@@ -13,6 +13,10 @@ test('a set that this branch turned red stops the push', () => {
   assert.ok(judge('road', red, green).stop); assert.match(judge('road', red, green).line, /^RED: road: green on main\nfired on w100\nWORSE/, 'only what is new is shown');
   assert.ok(judge('new', red, undefined).stop); assert.ok(judge('road', red, old).stop, 'nobody had judged it on main');
 });
+test('with one stale answer the others are judged, and a red of theirs stops the push', () => {
+  const one = { ok: false, stale: 1, out: 'w7 went wrong\n  1 answers are missing or stale, and 167 are judged. Record again.' };
+  assert.ok(judge('spoken', one, green).stop); assert.ok(judge('spoken', one, { ...one, ok: true }).stop); assert.ok(!judge('spoken', one, one).stop);
+});
 test('what was red on main already, and what is only stale, is said and stops nothing', () => {
   assert.deepEqual(judge('road', red, red), { stop: false, line: 'road: red, as on main. Not from this branch.' });
   const more = judge('road', old, green); assert.ok(!more.stop); assert.match(more.line, /453 more than on main.*Ask M1/); assert.match(judge('road', old, old).line, /as on main, so this set judges nothing/);

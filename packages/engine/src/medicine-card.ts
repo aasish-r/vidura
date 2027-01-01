@@ -163,11 +163,11 @@ function deedsOf(c: Ctx, row: CardRow): Deed[] {
   const when = (at: Clock, t?: Thing) => ({ at, ...(due(at) ? { day: c.today } : goesOn(at) ? { day: goesOn(at)! } : now.from > c.today || ((rec || counted(now)) && wall(c.today, at) > c.now) ? { day: now.from > c.today ? now.from : c.today } : !t && counted(now) ? { day: days(ruleOf(now, at), addDays(c.today, 1), addDays(c.today, 800))[0] ?? c.today } : {}), ...(now.until ? { untilDay: now.until } : {}) });
   return [...put.map(([t, at]): Deed => ({ ...base, ...who, when: when(at, t), ...(t ? { replaces: t.id } : {}) })), ...gone.map((t): Deed => ({ do: 'drop', what: name, dose: name, id: t.id, replaces: t.id, when: {} }))];
 }
-/** Read back before anything is written: every hour of every day that stands on the card is there afterwards. Two rows can take each other's days away, and then a tablet would be silent that somebody has just confirmed. */
+/** Read back before anything is written: every hour that stands on the card and is still to come is there afterwards. After midnight the day of the calendar has begun already, and what is over of it rings nowhere. Two rows can take each other's days away, and then a tablet would be silent that somebody has just confirmed. */
 function stood(c: Ctx, r: CardRow, at: (id: Id) => Rec | undefined, all: Iterable<Id>): boolean {
   if ((r.how !== 'set' && r.how !== 'change') || r.now.needed) return true; const called = calledOf(r.now), a = addDays(c.today, 1), b = addDays(c.today, 70);
   const of = [...new Set(all)].flatMap((id) => { const t = at(id); return t && isThing(t) && t.role === 'rhythm' && t.rule?.at && t.state !== 'dropped' && sameDose(t.name, called) ? [t] : []; });
-  return r.now.times.every((x) => { const there = new Set(of.filter((t) => t.rule!.at === x).flatMap((t) => days(t.rule!, a, b))); return days(ruleOf(r.now, x), a, b).every((d) => there.has(d)); });
+  return r.now.times.every((x) => { const there = new Set(of.filter((t) => t.rule!.at === x).flatMap((t) => days(t.rule!, a, b))); return days(ruleOf(r.now, x), a, b).every((d) => there.has(d) || wall(d, x) <= c.now); });
 }
 const oftenIs = (x: Stands): string => canon([[...x.on].sort(), x.every ?? null]), sorted = (x: Clock[]): Clock[] => [...x].sort();
 /** Does the row change what rings, or how it is called? Where something else is set from a later day on already, a new word about it does. */

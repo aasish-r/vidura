@@ -136,8 +136,8 @@ export type What =
   | { source: 'screen'; kind: 'day'; body: { day: string; minutes: number; whole: boolean; apps: { id: string; name: string; /** What Android itself calls it: social, game, video and so on. Absent where it says nothing. */ kind?: string; minutes: number; /** When it was in front. */ at: [from: number, to: number][] }[] } }   // whole: the phone still knew the full day
   /** One whole day of one computer, as the extension of the browser counted it (issue 189). A site that has an app is that app (site-apps.ts). Names of sites and hours, never an address. A day with none of them is not handed over. */
   | { source: 'screen'; kind: 'sites'; body: { computer: string; day: string; apps: { id: string; name: string; kind?: string; minutes: number; at: [from: number, to: number][] }[] } };
-/** One reading of a mailbox. `from`: when it began. What stands in `facts` is the reader's own (packages/money), and nobody here looks into it. */
-export interface MailBody { from: number; facts: unknown[]; seen: string[]; opened: number; others: number; /** Which banks have written at all, by their id on our list. */ wrote?: Record<string, { name: string; n: number }>; end: 'all' | 'later' | 'ended'; /** There is more than one reading takes. */ more?: true; /** What stopped it before the end. */ why?: 'limit' | 'line' | 'time' | 'leave' | 'no' | 'some'; /** Ids that did not come although the others did. */ failed?: string[]; /** How many mails were looked at, and how many there are. */ read?: number; of?: number; /** What Google said instead of an answer: its status, its word and how often. */ said?: Record<string, number> }
+/** One reading of a mailbox. `from`: when it began. `end`: none is no reading at all, because nobody has said yes to mail on this phone; ended is the end of a yes that was given on it. What stands in `facts` is the reader's own (packages/money), and nobody here looks into it. */
+export interface MailBody { from: number; facts: unknown[]; seen: string[]; opened: number; others: number; /** Which banks have written at all, by their id on our list. */ wrote?: Record<string, { name: string; n: number }>; end: 'all' | 'later' | 'ended' | 'none'; /** There is more than one reading takes. */ more?: true; /** What stopped it before the end. */ why?: 'limit' | 'line' | 'time' | 'leave' | 'no' | 'some'; /** Ids that did not come although the others did. */ failed?: string[]; /** How many mails were looked at, and how many there are. */ read?: number; of?: number; /** What Google said instead of an answer: its status, its word and how often. */ said?: Record<string, number> }
 export interface Stretch { from: number; to: number }
 /** day: an event for whole days, and then `to` is its last day. Text in it was written by whoever sent the invitation. */
 export type CalendarEvent = { id: string; title: string; place?: string; calendar: string; /** An invitation that nobody has answered. */ open?: true } & ({ from: number; to: number } | { day: string; last: string });
@@ -234,11 +234,13 @@ export const SOURCES: readonly SourceName[] = ['calendar', 'sleep', 'steps', 'we
 /** What came of reading a source. had: something was read. empty: it may be read, and nothing is there. refused: the leave is given and the phone hands nothing over all the same.
  *  failed: it could not be read just now. The rest is the leave itself. Only `had` may be called connected. */
 export type SourceState = 'had' | 'empty' | 'refused' | 'failed' | Exclude<Leave, 'yes'>;
+/** What became of Google's page for mail. closed: shut, or a no: the phone cannot tell them apart. unticked: gone through without the box for mail. cannot: Google does not know this app. failed: no answer. */
+export type MailAsked = 'yes' | 'closed' | 'unticked' | 'cannot' | 'failed';
 export interface Sources {
   /** `names`: the person wants these now. Mail alone needs it: Google is asked about it only for somebody who wants it read. */
   leave(names?: SourceName[]): Promise<Record<SourceName, Leave>>;
   /** Ask for what the person just spoke of and nothing beside it. For `screen` this opens a page of the settings, and the answer comes with the next `leave`. */
-  ask(names: SourceName[]): Promise<Record<SourceName, Leave>>;
+  ask(names: SourceName[]): Promise<Record<SourceName, Leave> & { mailAsked?: MailAsked }>;
   /** Read now. The facts are to be handed on like those from the inbox. refused: the phone's own service said no to these, which it may also do while `leave` says yes. */
   read(names: SourceName[], days?: number, asked?: boolean): Promise<{ facts: Fact[]; refused: SourceName[]; /** It may be read, and there is nothing new. */ none?: SourceName[] }>;
   /** A stretch of the past year of the mailbox, as the core asked for it: `since` and the answer are JSON, `MailBody`. No body: no line, or no leave. Left out where the page reads mail itself. */

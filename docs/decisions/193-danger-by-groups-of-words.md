@@ -1,5 +1,7 @@
 # 193 · Danger is known by groups of words, and the number follows the phone
 
+Holds in part: the note about #142 below is over: the help page opens for a body in danger again, by the AI, see [235](235-the-help-page-can-be-closed.md).
+
 *Since 27 December 2026 only the AI reads what a person says ([226](226-one-road.md)). What stands here of lists, patterns and the files that held them is over. The promise is not, and the tests below hold it.*
 
 *Replaced the same day by the decision of #142: help for a body in danger is not in `main` any more, and `harm.ts` with it ([what was kept](../kept.md)). The numbers and the country of the phone stay in use for the page that stays.*

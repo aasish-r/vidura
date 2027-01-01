@@ -33,6 +33,11 @@ test('so do an answer about use and what somebody tells us, and only the sums ca
     assert.deepEqual([...got[0].request.headers.keys()].sort(), ['content-length', 'content-type', ...(path === '/v1/sums' ? ['x-count'] : [])]);
   }
 });
+test('a question as long as the relay takes goes through, and a longer one does not', async () => {
+  const fits = await pass('/v1/ask', { method: 'POST', body: 'x'.repeat(64_000) }); assert.equal(fits.answer.status, 200); assert.equal((await fits.got[0].request.text()).length, 64_000);
+  const told = await pass('/v1/ask', { method: 'POST', body: 'x', headers: { 'content-length': '99000000' } }); assert.equal(told.answer.status, 413); assert.equal(told.got.length, 0);
+  let given = 0; const body = new ReadableStream({ pull(c) { given += 10_000; c.enqueue(new Uint8Array(10_000)); } }), endless = await pass('/v1/ask', { method: 'POST', body, duplex: 'half' } as RequestInit); assert.equal(endless.answer.status, 413); assert.equal(endless.got.length, 0); assert.ok(given <= 100_000, String(given));
+});
 test('everything else goes to the vault as it came', async () => {
   for (const path of ['/v1/push', '/v1/live', '/v1/ask/x', '/v1/']) {
     const { got } = await pass(path, { method: 'POST', body: 'b', headers: PRIVATE });

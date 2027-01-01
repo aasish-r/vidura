@@ -1,5 +1,7 @@
 # 070 · Speak first, lock after
 
+Holds in part: signing in comes before the first sentence, not after it, see [240](240-nobody-in-without-signing-in.md).
+
 22 December 2026 · R7 · accepted by the lead on 22 December; R1 and R2 still have to confirm that a vault may live a few days with one device key and no passkey
 
 **The choice.** The first open is Hello, FirstSay, the person's sentence, FirstDone. No system prompt comes before the sentence. The fingerprint is offered with the third thing kept, or straight after the first sentence in a browser. Leave to notify is asked only when something kept has a time. One offer at a time.

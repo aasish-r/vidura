@@ -3,7 +3,6 @@
 import { type Ahead, type Happening, type Id, isDose, isThing, type Stamp, type Thing } from '@vidura/core';
 import type { Look } from './ahead.ts';
 import { saysIn } from './ahead-lines.ts';
-import { holdsOf } from './hours-record.ts';
 import { lookOn } from './look-open.ts';
 import type { Reply } from './reply.ts';
 import type { Ctx } from './views/types.ts';
@@ -50,11 +49,11 @@ export function beside(c: Ctx, own: Id, page: Id, of: Id, r: Reply, write: (id: 
   if (!lookOn(c, page) || r.shows) return undefined; const text = replyAt(c, own)?.h.text ?? '', shown = { ...r, shows: { view: 'ahead' as const, in: { turn: of } } };
   // "Undo", said there of something that was told there: the picture is drawn without it, and stays.
   if (r.state === 'done' && !r.change) { const mine = new Set(lookOn(c, page)?.told), all = [...c.s.history.fresh()], since = c.s.wrote(own, 'act') ?? '~', took = all.find((x) => x.undoes && x.at > since); if (took && mine.has(all.find((x) => x.at === took.undoes)?.from ?? '')) return shown; }
-  const missed = (r.state === 'kept' || r.state === 'asking') && !r.change && !r.medicine && !r.asksDose && r.sealedKind === undefined && !/[?？]\s*$/u.test(text) && !CHAT.test(text.trim()) && !ASIDE.test(text.trim()), work = !!r.change && !!c.s.history.get(r.change)?.ops.some((o) => holdsOf(c).some((t) => t.id === o.id));
+  const missed = (r.state === 'kept' || r.state === 'asking') && !r.change && !r.medicine && !r.asksDose && r.sealedKind === undefined && !/[?？]\s*$/u.test(text) && !CHAT.test(text.trim()) && !ASIDE.test(text.trim()), holds = (id: Id | undefined): boolean => { const t = c.s.find(id); return t?.give === 'hold' && t.state !== 'dropped'; }, work = !!r.change && !!c.s.history.get(r.change)?.ops.some((o) => holds(o.id));
   // "It takes 10 hours", about one that was told here: the picture has changed by it as well.
   const l = lookOn(c, page), long = r.state === 'done' && !!r.change && !!r.deeds?.length && r.deeds.every((d) => d.do === 'correct') && !!l && toldTasks(c, l).some((t) => c.s.history.get(r.change!)?.ops.some((o) => o.id === t.id && o.f === 'minutes'));
   // "No work on Tuesday": a day of their hours of work was taken out, and the picture has changed by it.
-  const off = r.deeds?.length && r.deeds.every((d) => d.do === 'drop' && holdsOf(c).some((t) => t.id === d.id));
+  const off = r.deeds?.length && r.deeds.every((d) => d.do === 'drop' && holds(d.id));
   const told = r.state === 'done' && !!r.change && (long || work || !!off || (!!r.deeds?.length && r.deeds.every((d) => (d.do === 'task' || d.do === 'event') && !d.id && (d.when.at || d.when.day || d.when.untilDay || d.work)))); if (!missed && !told) return undefined;
   const o = replyAt(c, of)?.r; if (o?.look) write(of, { ...o, look: withTold(o.look, own) }); return r.state === 'asking' ? undefined : long ? { ...shown, line: saysIn(c.today)('seen') } : shown;
 }

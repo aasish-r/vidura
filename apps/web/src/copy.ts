@@ -65,7 +65,6 @@ export const COPY = {
       'It is read on this device, when you tap. Our server gets none of it, except locked in your copy. Google learns that you use Vidura, and when you tap.',
       'Google has not checked Vidura yet, so its page will warn you. “Advanced”, and then the line that begins with “Go to”, lead on. Or go back from there, and nothing is read.',
     ],
-    leaves: { title: 'To Google', facts: ['That you use Vidura, and when you read your calendar there.', 'The events come from there to this device.', 'What an event is called goes to no AI.'], when: 'Only when you tap' },
     read: (n: number, cut: boolean) => `${n === 0 ? 'Nothing stands in your calendar for these weeks.' : n === 1 ? 'One event from your calendar.' : `${n} events from your calendar.`}${cut ? ' There were more than I take in, so the later ones are missing.' : ''}`,
     refused: 'Then I read no calendar.', mayTry: 'You can try your Google calendar in this browser now.', failed: (no?: number) => `Google did not hand the calendar over${no ? `, with the number ${no}` : ''}, so nothing was changed.`, late: 'That took too long, so I read nothing. Tap again when you like.', notAsked: 'Somebody sent you here with an answer I did not ask for. I read nothing.',
     otherLeave: 'Google gave me something else than I had asked for, so I read nothing.', nowhere: 'This window keeps nothing, so I could not tell Google’s answer from another. I asked for nothing.',
@@ -85,7 +84,7 @@ export const COPY = {
   /** The page of an invite, approved by the owner on 25 December 2026. `kept`: behind the initial, after "Not now". */
   invite: { have: 'You have an invite.', adults: 'Vidura is for adults, 18 and over.', early: 'This is an early version.', alone: 'Please do not rely on it alone.', copy: 'With the invite, a locked copy of your records is kept on our server, so that your other devices can have them. We can’t open it.', use: 'I am 18 or over. Use my invite', notNow: 'Not now', kept: 'Not used yet' },
   makers: { next: 'What goes next', went: 'What went to the people who make Vidura', all: 'Read the questions', wish: 'It is a wish: something Vidura cannot do', look: 'Show me what goes', thisGoes: 'This is all that goes, with the month, whether it is a wish, and where you use Vidura. Read it: I do not recognise every name. Change it as you like.', send: 'Send it', leave: 'Leave it' },
-  always: 'Always with Vidura', records: 'Your records', privacy: 'Privacy, in plain words',
+  always: 'Always with Vidura', records: 'Your records', privacy: 'Privacy, in plain words', longVersion: 'The long version:',
   /** `where`: where a file lies, under its name (engine, files.ts). */
   file: { save: 'Save', fetching: 'Fetching it.', where: { only: 'On this device only, until you have an account', going: 'On its way to your other devices', waiting: 'Waiting for a connection', full: 'On this device only. There is no room left for it in the cloud', lone: 'On this device only. There is room for more once a second way in opens your records', kept: 'Kept encrypted, on all your devices', elsewhere: 'Still only on the device where you gave it to me' } },
   saved: 'Saved with your downloads.', savedThere: 'Saved where you chose.', noRoom: 'There is no room for it there. Nothing was saved.', notSaved: 'That did not finish, and nothing was saved. Try again.', 

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import type { Done } from '../../assistant/src/acting.ts';
+import { EVENED } from '@vidura/core';
 import { newLinkSecret } from '@vidura/crypto';
 import { Offline, type Seeds } from '@vidura/sync';
 import { MemoryServer } from '@vidura/sync/memory';
@@ -112,6 +113,13 @@ test('put to another hour or taken away by hand after they have met, that is the
     e.change(() => e.store.commit('me', [how === 'gone' ? { id: h.id, gone: true } : { ...h, when: { day: D, start: `${D}T08:40` } }])); await l.meet(); l.both(how === 'gone' ? [] : ['08:40'], how);
   }
 });
+test('the Undo, or the deletion, is taken back on a device that is away, while the other one hears only of the first and settles that later: the dose stands on both', async () => {
+  for (const how of ['undo', 'hand'] as const) for (let i = 0, off = false; !off; i++) {
+    assert.ok(i < 40, 'chance never took it off'); const l = await two('needed'), [e0, e] = l.e, a = await l.say(0, 'at 8:10', took('08:10')); await l.meet(); l.cut(); const [h] = e.store.between(D, D).filter((x) => x.act === 'do' && x.state === 'done');
+    const gone = how === 'undo' ? (await l.undo(0, a)).change! : e0.change(() => e0.store.commit('me', [{ id: h.id, gone: true }])).at, b = await l.say(1, 'at 8:10', took('08:10')); await e.idle(); off = e.store.isOff(h.id); await l.undo(1, b); if (!off) continue;
+    await l.meet([0]); l.cut(); await l.undo(0, gone); l.at(`${D}T09:30`); await l.meet([1]); assert.deepEqual(l.marks(1), [], 'it has heard of the first'); await l.meet(); l.both(['08:10'], how); await l.meet(); l.both(['08:10'], `${how}, and it stays so`);
+  }
+});
 test('put to another hour on a device that had not heard that it was one: what was put there is not lost', async () => {
   // The record that a third device knows is the one that is taken off, in one try of two: the lower id stays. So it is tried until it was.
   for (let i = 0, done = 0; done < 2; i++) {
@@ -125,6 +133,8 @@ test('deleted by hand where it was told, while the other device had told it too,
     assert.ok(i < 40, 'chance never took it off'); const l = await two('needed'), [e0, e] = l.e; await l.say(0, 'at 8:10', took('08:10')); await l.meet(); l.cut(); const [h] = e.store.between(D, D).filter((x) => x.act === 'do' && x.state === 'done');
     const gone = e0.change(() => e0.store.commit('me', [{ id: h.id, gone: true }])), b = await l.say(1, 'at 8:10', took('08:10')); await e.idle(); off = e.store.isOff(h.id); await l.undo(1, b); if (!off) continue;
     if (then === 'back apart') await l.undo(0, gone.at); await l.meet(); l.both(then === 'back apart' ? ['08:10'] : [], then); await l.meet(); l.both(then === 'back apart' ? ['08:10'] : [], `${then}, and it stays so`);
+    // The version before this one would take it for its own doing, put the dose up again, and the two would write for ever. So it is not written as something that was evened out.
+    if (then !== 'back apart') for (const x of l.e) assert.notEqual(x.store.history.get(x.store.wrote(h.id, 'gone')!)?.say, EVENED);
     if (then === 'back') { await l.undo(0, gone.at); await l.meet(); l.both(['08:10'], then); await l.meet(); l.both(['08:10'], `${then}, and it stays so`); }
   }
 });

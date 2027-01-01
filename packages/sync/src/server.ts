@@ -115,6 +115,10 @@ export function mayLeave(ring: Ring, kept: Note[], n: Note): boolean {
 /** Is this a note whose key never came? Whoever left it takes it along with the next, and so does anyone once that holder is out. */
 export const isLeft = (ring: Ring, p: Note, by: string): boolean => !ring.members.has(p.id) && (p.who === by || !ring.members.has(p.who ?? ''));
 
+/** What may lie in each note of a mailbox that waits for a day. The longest that a device of ours leaves is `new2`, the newcomer's own line with its public keys: some 4 KB. */
+const DAY_NOTE: Record<string, number> = { old1: 512, new1: 128, old2: 128, new2: 6_144, old3: 128 };
+export const dayNoteFits = (slot: string, size: number): boolean => size <= (DAY_NOTE[slot] ?? 0);
+
 // ---- what a vault may hold, and what a day gives ----
 
 /** While one device alone opens it, a vault stays small: nobody could open it without that device. */

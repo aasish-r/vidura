@@ -11,6 +11,7 @@
 //                     410: this version of the protocol is no longer spoken, the app must be updated. Others: try later.
 import { CLOSED_PHONE } from './closed-phone.ts';
 export { CLOSED_PHONE };
+import { DAY_LINK } from './day-link.ts';
 import { TO_THE_MINUTE } from './to-the-minute.ts';
 import type { Bytes, Signed } from '@vidura/crypto/server';
 
@@ -30,6 +31,8 @@ export const LIMITS = {
   vault: 100_000_000,             // bytes in one vault, the changes to its rings among them
   lone: 5_000_000,                // the same, while a single device is the only holder: nobody could open it without that device
   boxesADay: 2_000, newHoldersADay: 7, /** of those, kept for whoever is in properly: a key that nobody has confirmed cannot use up the day */ keptForHer: 2, linksADay: 20,
+  /** A link into a group that waits for a day counts as so many of those: ten in a day for one group. What may lie in its notes is small too (`dayNoteFits` in server.ts), so a group can leave some 100 KB in a day and no more. */
+  dayLink: 2,
   writesADay: 3_000,              // everything else that writes a row: parts of a file or a snapshot, reminders, changes to a ring
   /** What several people share is a vault of its own (docs/decisions/212). A person makes eight, and each month one more may be made. It is small, and more devices come into it in a day. */
   shelves: 8, shelf: 10_000_000, shelfHoldersADay: 24,
@@ -43,7 +46,7 @@ export const LIMITS = {
 export const PER_MINUTE = { address: 60, link: 120, session: 600 } as const;
 /** `near`: so long after another device was in use nobody who came in as a guest gets a key by waiting. `again`: a device signs in anew after this, so the server knows by what it keeps
  *  anyway who has come by, give or take these days. */
-export const TIMES = { near: 30 * 86_400_000, again: 5 * 86_400_000, challenge: 2 * 60_000, session: 90 * 86_400_000, mailbox: 10 * 60_000, spentCode: 86_400_000,
+export const TIMES = { near: 30 * 86_400_000, again: 5 * 86_400_000, challenge: 2 * 60_000, session: 90 * 86_400_000, mailbox: 10 * 60_000, /** A link into a group, from the moment it is made, with every step that follows. */ dayLink: 86_400_000, spentCode: 86_400_000,
   /** So long a vault that began without an invite counts as new, and so long one is kept that nobody ever wrote in. */
   fresh: 7 * 86_400_000, unused: 30 * 86_400_000,
   /** A file whose parts stopped coming goes away after this long, counted in whole days. */
@@ -111,7 +114,10 @@ export interface Calls {
    * the change that names it, and takes the place of the last; and only holders of the vault may be let into it. Each change says when it was made, by our clock.
    */
   ringAdd: { in: { vault: Signed[]; sealed: Signed[] }; out: Ok };
-  linkOpen: { in: { name: Bytes }; out: Ok };
+  /** `day`: it waits for a day and not for ten minutes. Only a vault that several people share may ask for that, so a person's own next device never gets one. */
+  linkOpen: { in: { name: Bytes } | { name: Bytes; day: true }; out: Ok };
+  /** Ends a mailbox that waits for a day, with all that lies in it: taken back, answered with no, or somebody is in. One that lives ten minutes is left alone. There is none: that is as good. */
+  linkDrop: { in: { name: Bytes }; out: Ok };
   /** Where `find` looks. `id` is the holder the paper key is, or is about to be: leave the note first, and let the key in after, so that a key in the ring can
    *  always be used. The note goes when the holder leaves the ring, and one whose holder never came goes with the next that the same holder leaves. 'taken': it is
    *  for a key that came with another one, or that somebody else is bringing. */
@@ -153,7 +159,7 @@ export type Out<K extends Call> = Calls[K]['out'];
 
 /** Calls only a holder of kind `device` may make: they write under its number, or cost something. A passkey or a paper key reads,
  *  changes the ring and erases. */
-export const BY_DEVICE = new Set<Call>(['push', 'foldStart', 'foldPart', 'foldEnd', 'linkOpen', 'filePut', 'fileDrop', 'tickets', 'endpoint', 'remind', 'silence', 'leave', 'left', 'opens', 'shelf']);
+export const BY_DEVICE = new Set<Call>(['push', 'foldStart', 'foldPart', 'foldEnd', 'linkOpen', 'linkDrop', 'filePut', 'fileDrop', 'tickets', 'endpoint', 'remind', 'silence', 'leave', 'left', 'opens', 'shelf']);
 /** The word beside an invite, and then beside the vault that it made, which says that several people share it. The owner cannot give it: OPENS does not have it. */
 export const SHELF = 'shelf';
 /** Every word there is for `opens`. The app knows no other, and the server makes none. */
@@ -196,7 +202,7 @@ const SHAPES: Record<Call, Check> = {
   push: obj({ items: list(obj({ n: num, box }), LIMITS.push, 1) }), pull: obj({ after: num, max: num }), part: obj({ snap: num, i: num }),
   foldStart: obj({ upto: num, parts: num }), foldPart: obj({ snap: num, i: num, box }), foldEnd: obj({ snap: num }),
   ring: obj({ which: ringed, after: (v) => v === -1 || num(v) }), ringAdd: obj({ vault: changes, sealed: changes }),
-  linkOpen: obj({ name: id16 }), paperPut: obj({ id: str(40), name: id16, note }),
+  linkOpen: ((ten, day) => (v) => ten(v) || (DAY_LINK && day(v)))(obj({ name: id16 }), obj({ name: id16, day: one(true) })), linkDrop: obj({ name: id16 }), paperPut: obj({ id: str(40), name: id16, note }),
   filePut: obj({ file: id16, i: num, parts: num, box }), fileGet: obj({ file: id16, i: num }), fileDrop: obj({ files: list(id16, 1000, 1) }),
   opens: obj({ code: (v) => typeof v === 'string' && v.length <= 40 }), erase: obj({ sure: one(true) }), silence: obj({ dev: num }), pushKey: obj({}), shelf: obj({}), tickets: obj({ kind: one('read', 'words', 'paper') }),
   leave: ((ask, put) => (v) => ask(v) || put(v))(obj({ dev: num }), obj({ dev: num, mark: bytes(8), body: bytes(1, LIMITS.list), soon: (v) => typeof v === 'boolean' })), left: obj({ after: num, got: (v) => bytes(0)(v) || bytes(16)(v) }),
@@ -204,7 +210,7 @@ const SHAPES: Record<Call, Check> = {
   remind: ((what) => { const own = obj(what), other = obj({ ...what, dev: num }); return (v) => own(v) || other(v); })({ set: list(obj({ id: num, at: num, body: bytes(1, LIMITS.reminder) }), LIMITS.reminders), drop: list(num, LIMITS.reminders) }),
 };
 /** Behind the switch: without it nobody knows them. */
-const HELD: ReadonlySet<string> = new Set(CLOSED_PHONE ? [] : ['leave', 'left']);
+const HELD: ReadonlySet<string> = new Set([...(CLOSED_PHONE ? [] : ['leave', 'left']), ...(DAY_LINK ? [] : ['linkDrop'])]);
 export const isCall = (name: string): name is Call => Object.hasOwn(SHAPES, name) && !HELD.has(name);
 export const CALLS = (Object.keys(SHAPES) as Call[]).filter(isCall);
 /** The server's first step on any body. False means answer { no: 'bad' } and look no further. */

@@ -9,7 +9,7 @@ import { whoCame } from './told.ts';
 import { spokenAt } from './format.ts';
 import { keep, kept, type Life } from './saved.ts';
 import type { In, Out as Answer } from '@vidura/sync/protocol';
-import type { Sql } from './sql.ts';
+import { firmly, type Sql } from './sql.ts';
 import type { Ctx, Place } from './views/types.ts';
 
 /** What the pages say on a device that came in with a key nobody has confirmed, and about it. It comes with the vault, because without one there is no such device. */
@@ -104,7 +104,7 @@ export async function openVault(o: VaultSetup & Around): Promise<Vault> {
   let gather: Statement[] | undefined, sync: Sync | undefined, loop: Loop | undefined, hush = () => {}, shown: Status['sync'] = 'none', merge = mergeOf(o.life().store, o.life());
   const landed = (more: Statement[]) => { const life = o.life(), joining = merge.joining(); if (joining) life.joining = joining; else delete life.joining; o.land(more); };
   let real: Store, over = false; const open = (): void => { if (over) throw new Ended(); };
-  if (o.sql) { const { sql } = o; real = sqlStore((q, args) => sql.all(q, args), (mine) => { if (gather) gather.push(...mine); else { landed(mine); } }); }
+  if (o.sql) { const { sql } = o; real = sqlStore((q, args) => sql.all(q, args), (mine, firm) => { if (gather) gather.push(...mine); else if (firm) firmly(sql, () => { landed(mine); }); else landed(mine); }); }
   else { const memory = new MemoryStore(); real = { slot: (n) => memory.slot(n), pending: (n) => memory.pending(n), boxes: (n) => memory.boxes(n), waiting: () => memory.waiting(), write(w) { memory.write(w); if (!gather) landed([]); } }; }
   const store: Store = { slot(n) { open(); return real.slot(n); }, pending(n) { open(); return real.pending(n); }, boxes(n) { open(); return real.boxes(n); }, waiting() { open(); return real.waiting(); }, write(w) { open(); real.write(w); } };
   const account = await Account.open({ store, seeds: o.seeds, transport: typeof o.transport === 'function' ? await o.transport() : o.transport, host: o.host, now: o.clock, ...(o.first ? { first: o.first } : {}), ...(o.wait ? { wait: o.wait } : {}) }, o.back);

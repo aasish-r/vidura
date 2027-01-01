@@ -484,9 +484,9 @@ export class Store {
     return this.keep({ at: this.stamp(), by, ...(say ? { say } : {}), ops });
   }
 
-  /** One field as it should be when what two devices wrote is put together. `src`: the change whose Undo takes it back from here. It is no act of anybody, so no Undo reaches for it by itself. `undoes`: it is written because this change was taken back. Taken off, it names all that stands in it, or that would hold it up (`commit`). */
-  restate(by: Id, id: Id, f: string, v: unknown, src: Stamp, undoes?: Stamp): Change {
-    const rec = this.asWritten(id)!; this.hold([{ ...rec, [f]: v } as Rec]); const c: Change = { at: this.stamp(), by, ...(undoes ? { undoes } : {}), say: EVENED, ops: [{ id, f, v, was: (rec as unknown as Record<string, unknown>)[f], src, wasSrc: this.regs.get(id)![f].src, ...(f === 'gone' && v ? { over: this.standing(id).map((x) => x.at) } : {}) }] }; this.receive(c); return c;
+  /** One field as it should be when what two devices wrote is put together. `src`: the change whose Undo takes it back from here. It is no act of anybody, so no Undo reaches for it by itself. `undoes`: it is written because this change was taken back. Taken off, it names all that stands in it, or that would hold it up (`commit`). `evened`: false where a person's own word is only written once more, and nobody may take it for something that was put together. */
+  restate(by: Id, id: Id, f: string, v: unknown, src: Stamp, undoes?: Stamp, evened = true): Change {
+    const rec = this.asWritten(id)!; this.hold([{ ...rec, [f]: v } as Rec]); const c: Change = { at: this.stamp(), by, ...(undoes ? { undoes } : {}), ...(evened ? { say: EVENED } : {}), ops: [{ id, f, v, was: (rec as unknown as Record<string, unknown>)[f], src, wasSrc: this.regs.get(id)![f].src, ...(f === 'gone' && v ? { over: this.standing(id).map((x) => x.at) } : {}) }] }; this.receive(c); return c;
   }
 
   /** The same for many fields at once, also of a record that is not there yet. Each value keeps the change it comes from. */

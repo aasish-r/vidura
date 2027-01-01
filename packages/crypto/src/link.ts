@@ -30,6 +30,13 @@ export const commitment = (secret: Bytes, entry: Bytes): Bytes => hash(lp('vidur
 /** The old device checks this before it shows any digits. */
 export const kept = (secret: Bytes, commit: Bytes, entry: Bytes): boolean => equal(commit, commitment(secret, entry))
 
+/**
+ * `old2` of a link that waits for a day (docs/decisions/279). There the two are seldom present together, and any device of the inviter may be the one that answers. `key` is made with the link and lies in the
+ * inviter's own vault: it is not in the link, so whoever holds that cannot know this number before they have bound themselves. Made from the very commitment it answers, it is the same on each of the
+ * inviter's devices and after each restart, and another commitment would get another one. So nobody learns anything by asking twice.
+ */
+export const answerTo = (key: Bytes, old1: Bytes, new1: Bytes): Bytes => derive(key, 'vidura/1/link-answer', old1, new1)
+
 /** Six digits both screens show, worked out from everything that was said. */
 export function digits(secret: Bytes, said: { old1: Bytes; new1: Bytes; old2: Bytes; new2: Bytes }): string {
   const d = derive(secret, 'vidura/1/digits', said.old1, said.new1, said.old2, said.new2)

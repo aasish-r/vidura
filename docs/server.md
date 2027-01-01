@@ -29,7 +29,7 @@ This is the whole list. A new column in [`tables.ts`](../workers/vault/src/table
 - How much of today's share of the AI it has used, one number. It is written over the next day.
 - How many model calls of each kind it took tickets for today, and one number for this month: what those tickets weigh together, each kind with a weight of its own. It is written over when the next month begins.
 
-**Before signing in** (one shared database): invite codes as hashes; a locked note for each paper key, and in the vault which holder left it; mailboxes that live ten minutes while two devices meet. For a day after an invite is used, the server can tell which vault it made. Then that goes. Until midnight UTC, for each network address from which somebody began without an invite, and for the provider's network it lies in: a number made from it with our key and that day's date, and how many began. And one number for the day: what all vaults of the last seven days took of the AI together, if that brake is on.
+**Before signing in** (one shared database): invite codes as hashes; a locked note for each paper key, and in the vault which holder left it; mailboxes that live ten minutes while two devices meet, and a day for an invite into a group once that is switched on ([279](decisions/279-an-invite-waits-for-a-day.md)). For a day after an invite is used, the server can tell which vault it made. Then that goes. Until midnight UTC, for each network address from which somebody began without an invite, and for the provider's network it lies in: a number made from it with our key and that day's date, and how many began. And one number for the day: what all vaults of the last seven days took of the AI together, if that brake is on.
 
 **For the model:** the masked words, while the call lasts. They are not stored or logged. The day's used tickets are kept until midnight UTC, and a ticket names nobody: it carries a way back to its vault that only the vault's Worker can open, and that looks different on every ticket. The relay hands it over with a price and hears yes or no. For each of three jobs the relay keeps when anybody last asked for it, to ten minutes, for the whole service together.
 
@@ -70,7 +70,7 @@ They are in `LIMITS` in [`protocol.ts`](../packages/sync/src/protocol.ts). A day
 | --- | --- |
 | Boxes a day, all devices together | 2,000 |
 | Other rows a day: parts of a file or a snapshot, files dropped, reminders, notes, changes to a ring | 3,000 |
-| New holders a day · mailboxes a day | 7 · 20 |
+| New holders a day · mailboxes a day | 7 · 20. One that waits for a day counts as two, and its notes hold 7 KB in all |
 | The whole vault · while one device alone can open it · in the first week of one without an invite | 100 MB · 5 MB · 20 MB |
 | All changes to both rings, which count towards the vault · one change | 8 MB · 56,500 bytes |
 | Groups that one person makes · in the first week without an invite | 8, and one more with each month · 2 |

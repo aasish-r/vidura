@@ -33,8 +33,10 @@ if [ -n "${AGAIN:-}" ]; then
 fi
 # ONLY=<words>: only the checks of the page with these words in their name.
 if [ -n "${ONLY:-}" ]; then node "$here/device.ts" emulator "$pictures" | tee "$pictures/checks.txt"; exit; fi
-# HALF=1 or 2: half of what follows, for two phones side by side. Without it one phone does all of it.
-[ "${HALF:-}" = 1 ] || {
+# PART=3/8: the third of eight phones side by side, each with its groups of what follows (groups.ts). Without it one phone does all of it.
+here() { [ -z "${PART:-}" ] || node "$here/groups.ts" "$PART" "$1"; }
+! here kotlin || {
+  began=$SECONDS
   # What stands in front is written down meanwhile. On 25 December six tests in a row said that the app was not in front, on one phone of four, and nothing told what was.
   # On 9414895a it did tell: the phone's own start page had stopped answering, and the box about it lay on top. device.ts answers such a box, and these tests cannot. So it is taken away beside them.
   while :; do adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | sed "s/^/$(date +%T) /"; "$here/box.sh"; sleep 2; done > "$pictures/in-front.txt" & front=$!
@@ -42,6 +44,7 @@ if [ -n "${ONLY:-}" ]; then node "$here/device.ts" emulator "$pictures" | tee "$
   kill "$front"; wait "$front" 2>/dev/null
   grep '^note' "$pictures/in-front.txt"
   grep -q '^OK (' "$pictures/tests.txt" || { echo 'fail  The tests against the real keystore, alarms and Health Connect'; bad=1; echo 'note  In front while they ran:'; uniq -f 1 "$pictures/in-front.txt" | tail -40; }
+  echo "time  kotlin: $((SECONDS - began)) s"
 }
 adb logcat -c
 node "$here/device.ts" emulator "$pictures" | tee "$pictures/checks.txt" || bad=1
@@ -50,5 +53,5 @@ timeout -k 5 60 adb shell dumpsys dropbox --print data_app_anr > "$pictures/not-
 said='pass  Vidura never stopped answering'; if grep -q '^Process: day\.vidura\.app' "$pictures/not-answering.txt"; then said='fail  Vidura stopped answering: not-answering.txt'; bad=1; fi
 echo "$said" | tee -a "$pictures/checks.txt"
 timeout -k 5 60 adb logcat -d -v time '*:W' | grep -iE 'vidura|AndroidRuntime|FATAL|capacitor' | tail -300 > "$pictures/log.txt"
-[ "${HALF:-}" = 1 ] || "$here/release.sh" "$apks/app-release.apk" "$pictures" | tee -a "$pictures/checks.txt" || bad=1
+! here release || { began=$SECONDS; "$here/release.sh" "$apks/app-release.apk" "$pictures" | tee -a "$pictures/checks.txt" || bad=1; echo "time  release: $((SECONDS - began)) s"; }
 exit $bad

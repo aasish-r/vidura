@@ -1,5 +1,5 @@
 // Meera's Thursday, from the screens. Every number here is one a screen shows, or is marked ASSUMED.
-import type { Happening, Rec } from './schema.ts';
+import { MEMORY, type Happening, type Rec } from './schema.ts';
 import { Store } from './store.ts';
 import { addDays, instant, wall } from './time.ts';
 import type { World } from './futures.ts';
@@ -53,9 +53,9 @@ export function meera(o: Opts = {}): Store {
     T('rentday', 'rhythm', 'Rent', { serves: 'rent', rule: { freq: 'month', monthDay: 1, from: '2027-01-01' }, does: pay('account', 'rent', 22_000) }),                                       // amount ASSUMED
     T('emi', 'rhythm', 'Car loan', { rule: { freq: 'month', monthDay: 5, from: '2027-01-05' }, does: pay('account', 'loan', EMI) }), T('pay', 'rhythm', 'Salary', { rule: { freq: 'month', monthDay: 31, from: '2026-12-31' }, does: pay('salary', 'account', 85_000) }), T('sip', 'rhythm', 'Mutual fund, monthly', { rule: { freq: 'month', monthDay: 15, from: '2026-12-15' }, does: pay('account', 'mf', 5_000) }),  // salary ASSUMED
     // known lines, the card, a kept card, a note, a question
-    T('address', 'known', 'I call you madam.', { about: 'meera', always: true, text: 'madam' }),
-    ...['You live in Bengaluru, on India time.', 'You work Monday to Friday, 09:30 to 18:00.', 'Arjun is your husband. Amma is your mother. Asha is a close friend.', 'Your goals now: deep work, the 10K, the Goa fund, a home with Arjun.', 'Sleep comes first. I plan nothing past 23:15 unasked.', 'I do not ask about renewals under ₹2,000. I check one in twenty.', 'I ask before any spending that cuts a shared goal.', 'An evening out is usually worth it to you.', 'You write in English and mix in Hindi.'].map((x, i) => T(`k${i + 1}`, 'known', x, { about: 'meera', always: true })),
-    T('garden0', 'known', 'She has a small garden.', { about: 'amma', state: 'dropped' }), T('garden', 'known', 'She gardens in pots on her balcony.', { about: 'amma', replaces: 'garden0', from: [{ id: 'balcony', as: 'note' }] }), T('balcony', 'note', "Amma's balcony", { about: 'amma', text: 'Pots all along the balcony now.' }),
+    T('address', 'note', 'I call you madam.', { tagWords: [MEMORY], about: 'meera', always: true, text: 'madam' }),
+    ...['You live in Bengaluru, on India time.', 'You work Monday to Friday, 09:30 to 18:00.', 'Arjun is your husband. Amma is your mother. Asha is a close friend.', 'Your goals now: deep work, the 10K, the Goa fund, a home with Arjun.', 'Sleep comes first. I plan nothing past 23:15 unasked.', 'I do not ask about renewals under ₹2,000. I check one in twenty.', 'I ask before any spending that cuts a shared goal.', 'An evening out is usually worth it to you.', 'You write in English and mix in Hindi.'].map((x, i) => T(`k${i + 1}`, 'note', x, { tagWords: [MEMORY], about: 'meera', always: true })),
+    T('garden0', 'note', 'She has a small garden.', { tagWords: [MEMORY], about: 'amma', state: 'dropped' }), T('garden', 'note', 'She gardens in pots on her balcony.', { tagWords: [MEMORY], about: 'amma', replaces: 'garden0', from: [{ id: 'balcony', as: 'note' }] }), T('balcony', 'note', "Amma's balcony", { about: 'amma', text: 'Pots all along the balcony now.' }),
     T('places', 'note', 'Goa: places Asha mentioned', { parent: 'goa', text: 'Palolem at sunrise, before the crowds.' }),
     T('hotstar', 'service', 'Hotstar'),
   );

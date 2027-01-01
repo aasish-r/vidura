@@ -40,6 +40,7 @@ import { bothParts, lostParts } from './both-parts.ts';
 import { owners } from './owner.ts';
 import { REPEATS, repeatWaits, toldByBank } from './bank.ts';
 import { answerBoth, BOTH, bothSaid, gaveWay, saidOnBoth } from './both-said.ts';
+import { inLine, keepInLine } from './in-line.ts';
 import type { Sql } from './sql.ts';
 import type * as Reading from './reading.ts';
 import type { Telling } from './telling.ts';
@@ -683,6 +684,7 @@ export function createEngine(given: Options): Host {
     const c = bare(); 
     // What was said on both, last: the parts of each are put together before two are compared. `bare`: this looks after every sentence, and needs nothing that only a page needs.
     if (saidOnBoth(c)) try { change(() => { bothSaid(bare()); }); } catch (e) { mistake(e); }
+    if (inLine(bare()).length) try { change(() => { keepInLine(bare()); }); } catch (e) { mistake(e); }
   };
   /** A focus whose end has come is written down as what it was. Whoever looks first does it, and every device would write the same. */
   const settleFocus = () => { if (!over && !adrift && focusesOf(ctx()).some((r) => r.is === 'ended')) busy(import('./focus-record.ts').then((m) => { if (!over && !adrift) change(() => { const c = ctx(), recs = m.settleRecs(c); if (recs.length) c.s.commit(me, recs); }); }).catch(() => { /* the next look settles it */ })); };

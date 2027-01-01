@@ -10,6 +10,7 @@ import { mustNot } from '../src/must-not.ts';
 import type { Ctx } from '../src/views/types.ts';
 import { lifts, warns } from '../src/warning.ts';
 import { nodeSql } from './node-sql.ts';
+import { memories } from '@vidura/core';
 
 const TEN = '2026-12-17T10:00', tell = (t: Turn): string => `${t.line ?? ''} ${JSON.stringify(t.lists ?? '')} ${JSON.stringify(t.shows ?? '')}`;
 const at = (s: string) => Date.parse(`${s}:00+05:30`), BLANK = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' };
@@ -21,7 +22,7 @@ async function life(o: { model?: boolean | string; clock?: { now: number } } = {
 }
 const meet = (a: Life, b: Life) => { const x = a.e.store.snapshot(), y = b.e.store.snapshot(); a.e.store.join(y); b.e.store.join(x); a.e.tick(); b.e.tick(); assert.equal(a.e.store.face(), b.e.store.face()); };
 const pair = async (first: (a: Life) => Promise<unknown>) => { const a = await life(), b = await life(); await first(a); b.e.store.join(a.e.store.snapshot()); b.go(1); return { a, b }; };
-const known = (l: Life) => l.e.store.things('known').filter((t) => t.state !== 'dropped'), id = (l: Life, name: string) => l.e.store.things('person').find((p) => p.name === name)!.id;
+const known = (l: Life) => memories(l.e.store).filter((t) => t.state !== 'dropped'), id = (l: Life, name: string) => l.e.store.things('person').find((p) => p.name === name)!.id;
 interface Q { paper: string; key: string; text: string; options: { key: string; label: string }[] } const bell = async (l: Life) => ((await l.e.once('bell', {})).questions as { asks?: Q }[]).map((q) => q.asks).filter((q): q is Q => q?.key === 'versions'), labels = async (l: Life) => (await bell(l)).map((q) => q.options.map((o) => o.label).join(' / '));
 const pick = async (l: Life, re: RegExp) => { const [q] = await bell(l), o = q.options.find((x) => re.test(x.label))!; const d = await l.e.run({ do: 'paper', paper: q.paper, key: q.key, option: o.key }); assert.ok(d.ok); l.go(1000); };
 
@@ -67,12 +68,12 @@ test('of Kiran Rao and Kiran Shah only the one who was asked about, and "Kiran" 
   const m = await life(); await m.told('Kiran', 'allergic to soy'); m.e.store.commit('me', [{ id: 'krao', role: 'person', name: 'Kiran Rao', by: 'me', via: 'said' }]); assert.match(await m.ask('What is Kiran Rao allergic to?', { what: 'allergic', who: 'Kiran Rao' }), /soy/);
 });
 test('two facts of one sentence go together, and what was said of another person stays', async () => {
-  const two = (b: string): Act[] => [{ do: 'avoid', what: 'Peanuts', whose: 'Asha' }, { do: 'avoid', what: 'Milk', whose: b }], owners = (l: New) => l.e.store.things('known').filter((t) => t.state !== 'dropped').map((t) => `${t.name}: ${l.e.store.find(t.about)?.name}`);
+  const two = (b: string): Act[] => [{ do: 'avoid', what: 'Peanuts', whose: 'Asha' }, { do: 'avoid', what: 'Milk', whose: b }], owners = (l: New) => memories(l.e.store).filter((t) => t.state !== 'dropped').map((t) => `${t.name}: ${l.e.store.find(t.about)?.name}`);
   const l = await begin(TEN); await l.say('Asha is allergic to peanuts and to milk', two('Asha')); await l.say('No, it was Arjun', [{ do: 'correct', who: 'Arjun' }]); assert.deepEqual(owners(l), ['Must not have Peanuts: Arjun', 'Must not have Milk: Arjun']);
   const m = await begin(TEN); await m.say('Asha is allergic to peanuts and Divya to milk', two('Divya')); await m.say('No, it was Arjun', [{ do: 'correct', who: 'Arjun' }]); assert.deepEqual(owners(m), ['Must not have Peanuts: Arjun', 'Must not have Milk: Divya']);
 });
 test('"No, that is me": it is mine, in my words, and no longer hers, and nobody new is called "Me"', async () => {
-  for (const who of ['me', 'I', 'my']) { const l = await begin(TEN); await l.say('Asha is allergic to peanuts', [{ do: 'avoid', what: 'Peanuts', whose: 'Asha' }]); await l.say('No, that is me', [{ do: 'correct', who }]); const [k] = l.e.store.things('known'); assert.equal(k.about, l.e.ctx().w.me, who); assert.deepEqual(l.e.store.things('person').map((p) => p.name).filter((n) => /^(?:me|i|my)$/i.test(n)), []); assert.match(tell(await l.say('What am I allergic to?', [{ do: 'ask_known', what: 'allergic' }])), /Peanuts/i); assert.doesNotMatch(tell(await l.say('What is Asha allergic to?', [{ do: 'ask_known', what: 'allergic', who: 'Asha' }])), /peanuts/i); }
+  for (const who of ['me', 'I', 'my']) { const l = await begin(TEN); await l.say('Asha is allergic to peanuts', [{ do: 'avoid', what: 'Peanuts', whose: 'Asha' }]); await l.say('No, that is me', [{ do: 'correct', who }]); const [k] = memories(l.e.store); assert.equal(k.about, l.e.ctx().w.me, who); assert.deepEqual(l.e.store.things('person').map((p) => p.name).filter((n) => /^(?:me|i|my)$/i.test(n)), []); assert.match(tell(await l.say('What am I allergic to?', [{ do: 'ask_known', what: 'allergic' }])), /Peanuts/i); assert.doesNotMatch(tell(await l.say('What is Asha allergic to?', [{ do: 'ask_known', what: 'allergic', who: 'Asha' }])), /peanuts/i); }
 });
 test('corrected on one device, and corrected and taken back on the other: both stand, and it is asked', async () => { for (const words of ['not allergic to nuts', 'allergic to nuts and prawns']) {
   const { a, b } = await pair((x) => x.told('Asha', 'allergic to nuts')), fact = known(a)[0].id; await b.e.run({ do: 'edit', id: fact, set: { text: words } }); a.go(1000); const d = await a.e.run({ do: 'edit', id: fact, set: { text: 'likes nuts' } }); a.go(1000); await a.e.run({ do: 'undo', change: d.change! }); meet(a, b); assert.equal((await labels(a)).length, 1); assert.match(await a.ask('What is Asha allergic to?', { what: 'allergic', who: 'Asha' }), words.startsWith('not') ? /Allergic to nuts.*also.*ot allergic to nuts/ : /Allergic to nuts”.*prawns|prawns.*Allergic to nuts”/); }
@@ -108,7 +109,7 @@ test('a sentence that was filed as something else, or waits for an answer, is to
   for (const [words, act] of [['Buy milk, and Kiran is allergic to nuts', { do: 'task', what: 'Buy milk' }], ['Lunch with Kiran on Saturday at 1 pm, he is allergic to nuts', { do: 'event', what: 'Lunch with Kiran', who: 'Kiran', day: '2026-12-19', time: '13:00' }], ['Kiran lives in Pune and is allergic to nuts', { do: 'remember', what: 'Lives in Pune', who: 'Kiran' }]] as [string, Act][]) { const l = await begin(TEN); await l.say(words, [act]); assert.match(tell(await l.say('What is Kiran allergic to?', [{ do: 'ask_known', what: 'allergic', who: 'Kiran' }])), /nuts/, words); }
   // Which Kiran it is waits for a tap: until then it is told of both, and after it of one.
   const l = await begin(TEN); for (const n of ['Kiran Rao', 'Kiran Shah']) await l.say(`Call ${n}`, [{ do: 'task', what: `Call ${n}`, who: n }]); const t = await l.asks('Kiran is allergic to eggs', [], { sure: false, ask: 'Which Kiran?', options: ['Kiran Rao', 'Kiran Shah'] }), ask = async (who: string) => tell(await l.say(`What is ${who} allergic to?`, [{ do: 'ask_known', what: 'allergic', who }])); for (const who of ['Kiran Rao', 'Kiran Shah']) assert.match(await ask(who), /eggs/, who);
-  await l.tap(t, t.question!.options[0].key, [{ do: 'avoid', what: 'Eggs', whose: 'Kiran Rao' }]); assert.match(await ask('Kiran Rao'), /eggs/i); assert.equal(l.e.store.things('known').filter((k) => /eggs/i.test(k.name)).length, 1);
+  await l.tap(t, t.question!.options[0].key, [{ do: 'avoid', what: 'Eggs', whose: 'Kiran Rao' }]); assert.match(await ask('Kiran Rao'), /eggs/i); assert.equal(memories(l.e.store).filter((k) => /eggs/i.test(k.name)).length, 1);
   const m = await begin(TEN); await m.say('Buy milk, and Kiran is allergic to nuts', [{ do: 'task', what: 'Buy milk' }]); await m.e.run({ do: 'forget', id: m.e.store.things('task')[0].id }); assert.match(tell(await m.say('What is Kiran allergic to?', [{ do: 'ask_known', what: 'allergic', who: 'Kiran' }])), /nuts/, 'the milk is forgotten, and not the nuts');
 });
 test('"he" and "my son" are somebody else: never me, and told for everybody it could be', async () => {
@@ -240,7 +241,7 @@ test('a taxi, a bike or a job: nobody speaks of allergies where none was seen, a
   const t = await l.say('When do I take my BP tablet?', { do: 'cannot', what: 'medical' }); assert.doesNotMatch(t.line!, /Kiran/);
 });
 test('the hour it has already: nothing is changed, and it rings as before', async () => {
-  const l = await begin(TEN); await l.say('BP tablet at 9 pm', [{ do: 'med_set', name: 'BP tablet', times: ['21:00'] }]); const was = l.open('2026-12-17', '2026-12-20'); assert.equal(was.length, 4); for (const act of [{ do: 'correct', time: '21:00' }, { do: 'med_set', of: 'BP tablet', times: ['21:00'] }] as Act[]) { await l.say('No, 9 pm', [act]); assert.deepEqual(l.open('2026-12-17', '2026-12-20'), was); }
+  const l = await begin(TEN); await l.say('BP tablet at 9 pm', [{ do: 'task', medicine: 'yes', name: 'BP tablet', times: ['21:00'] }]); const was = l.open('2026-12-17', '2026-12-20'); assert.equal(was.length, 4); for (const act of [{ do: 'correct', time: '21:00' }, { do: 'move', medicine: 'yes', of: 'BP tablet', times: ['21:00'] }] as Act[]) { await l.say('No, 9 pm', [act]); assert.deepEqual(l.open('2026-12-17', '2026-12-20'), was); }
 });
 test('what is told and asks nothing looks through no record: it comes with every sentence, and there may be fifty thousand', async () => {
   const l = await life(); await l.told('Kiran', 'allergic to peanuts'); await l.say('Lunch 300'); let looked = 0;
@@ -255,13 +256,13 @@ const pill = (what: string, o: object = {}) => ({ do: 'task', what, time: '20:00
 async function filing(l: Life, words: string, ...as: object[]): Promise<string[]> { let t = await l.say(words, ...as); const all: string[] = []; for (let i = 0; i < 6; i++) { all.push(`${t.line ?? ''} ${t.question?.text ?? ''}`); const o = t.question?.options ?? []; if (!t.question || (o.length && o.every((x) => x.key === 'once'))) return all; if (o.some((x) => x.key !== 'none')) await l.e.run({ do: 'choose', turn: t.id, key: o[0].key }); else { const x = await l.e.say('8 pm'); await l.e.idle(); t = await l.e.once('turn', { id: x.id }); continue; } await l.e.idle(); t = await l.e.once('turn', { id: t.id }); } return assert.fail(words); }
 const TOLD = /You told me: “/, often = (page: string | undefined) => (page ?? '').split('You told me: “').length - 1, dosing = (l: Life) => l.e.store.things().filter((t) => t.rule?.at && t.state !== 'dropped').length;
 test("a medicine of one's own that one must not have: what was told is said once beside it, in their own words, whichever act filed it (proposal 064)", async () => {
-  for (const [told, fact] of [['I am allergic to X', { do: 'avoid', what: 'X' }], ['I react badly to X', { do: 'remember', what: 'React badly to X' }], ['X allergy', { do: 'remember', what: 'X allergy' }]] as [string, Act][]) for (const m of ['Penicillin', 'Aspirin', 'Metformin', 'Xyzol']) for (const act of [{ do: 'med_set', name: m, times: ['20:00'] }, { do: 'task', what: m, time: '20:00', every: 'day', medicine: 'yes' }] as Act[]) {
+  for (const [told, fact] of [['I am allergic to X', { do: 'avoid', what: 'X' }], ['I react badly to X', { do: 'remember', what: 'React badly to X' }], ['X allergy', { do: 'remember', what: 'X allergy' }]] as [string, Act][]) for (const m of ['Penicillin', 'Aspirin', 'Metformin', 'Xyzol']) for (const act of [{ do: 'task', medicine: 'yes', name: m, times: ['20:00'] }, { do: 'task', what: m, time: '20:00', every: 'day', medicine: 'yes' }] as Act[]) {
     const l = await begin(TEN); await l.say(told.replace('X', m.toLowerCase()), [{ ...fact, what: fact.what!.replace('X', m.toLowerCase()) }]); const t = await l.asks(`Take ${m} every day at 8 pm`, [act]); assert.equal(often(t.line), 1, `${told}, ${m}, ${act.do}: ${t.line}`); assert.match(t.line!, new RegExp(m, 'i')); assert.equal(l.open('2026-12-17').length, 1, 'it is theirs to say, and it rings');
   }
 });
 test('while its hour is asked, too, the warning is there, for oneself and for somebody else', async () => {
   for (const m of ['Penicillin', 'Aspirin']) for (const whose of ['', 'Amma']) for (const more of [{ times: ['20:00'] }, {}, { times: ['20:00'], every: 'week', on: [0] }] as Act[]) {
-    const l = await begin(TEN), own = whose ? { whose } : {}; await l.say(whose ? `Amma is allergic to ${m}` : `I am allergic to ${m}`, [{ do: 'avoid', what: m, ...own }]); const t = await l.asks(`${m} for ${whose || 'me'}`, [{ do: 'med_set', name: m, ...more, ...own }]); assert.equal(often(t.line), 1, `${m} ${whose}: ${t.line}`); 
+    const l = await begin(TEN), own = whose ? { whose } : {}; await l.say(whose ? `Amma is allergic to ${m}` : `I am allergic to ${m}`, [{ do: 'avoid', what: m, ...own }]); const t = await l.asks(`${m} for ${whose || 'me'}`, [{ do: 'task', medicine: 'yes', name: m, ...more, ...own }]); assert.equal(often(t.line), 1, `${m} ${whose}: ${t.line}`); 
   }
 });
 test('no needless warning: another medicine, somebody else\'s warning, one that is over, and everyday things say nothing of it', async () => {
@@ -273,8 +274,8 @@ test('no needless warning: another medicine, somebody else\'s warning, one that 
 });
 test("whose medicine it is, by its own part of the sentence: mine is never said under somebody else's, and theirs never under mine", async () => {
   const l = await begin(TEN); await l.say('I am allergic to aspirin', [{ do: 'avoid', what: 'Aspirin' }]); await l.say('Kiran: ibuprofen', [{ do: 'avoid', what: 'Ibuprofen', whose: 'Kiran' }]); const card = async (...acts: Act[]) => (await l.asks('x', acts)).line ?? '', at = { times: ['20:00'] };
-  assert.doesNotMatch(await card({ do: 'med_set', name: 'Aspirin', whose: 'Papa', ...at }), TOLD); assert.doesNotMatch(await card({ do: 'med_set', name: 'Ibuprofen', ...at }), TOLD); assert.match(await card({ do: 'med_set', name: 'Ibuprofen', whose: 'Kiran', ...at }), /Kiran: Must not have Ibuprofen/); assert.equal(often(await card({ do: 'med_set', name: 'Aspirin', ...at }, { do: 'med_set', name: 'Telma', whose: 'Papa', ...at })), 1);
-  for (const x of ['iron tablets with tea', 'sugar with vitamin D']) await l.say(`I must not have ${x}`, [{ do: 'avoid', what: x }]); for (const [m, said] of [['BP tablet', 0], ['Thyroid tablet', 0], ['Vitamin B12', 0], ['Metformin', 0], ['Iron tablet', 1], ['Vitamin D', 1]] as const) assert.equal(often(await card({ do: 'med_set', name: m, ...at })), said, m);
+  assert.doesNotMatch(await card({ do: 'task', medicine: 'yes', name: 'Aspirin', whose: 'Papa', ...at }), TOLD); assert.doesNotMatch(await card({ do: 'task', medicine: 'yes', name: 'Ibuprofen', ...at }), TOLD); assert.match(await card({ do: 'task', medicine: 'yes', name: 'Ibuprofen', whose: 'Kiran', ...at }), /Kiran: Must not have Ibuprofen/); assert.equal(often(await card({ do: 'task', medicine: 'yes', name: 'Aspirin', ...at }, { do: 'task', medicine: 'yes', name: 'Telma', whose: 'Papa', ...at })), 1);
+  for (const x of ['iron tablets with tea', 'sugar with vitamin D']) await l.say(`I must not have ${x}`, [{ do: 'avoid', what: x }]); for (const [m, said] of [['BP tablet', 0], ['Thyroid tablet', 0], ['Vitamin B12', 0], ['Metformin', 0], ['Iron tablet', 1], ['Vitamin D', 1]] as const) assert.equal(often(await card({ do: 'task', medicine: 'yes', name: m, ...at })), said, m);
 });
 test('a warning that came with a question stays when the question is answered with "No reminder"', async () => {
   const l = await life(); await l.told('Kiran', 'allergic to nuts'); const t = await l.say('Buy nuts for Kiran and remind me to call Asha', { do: 'task', what: 'Buy nuts', who: 'Kiran' }, { do: 'task', what: 'Call Asha' }); const page = (x: Turn) => `${x.line ?? ''} ${x.question?.text ?? ''}`;
@@ -291,5 +292,5 @@ test('nothing is on record of the food that was asked about: the allergy is told
 });
 test("a medicine that is called somebody else's in its own name carries no warning of mine", async () => {
   const l = await begin(TEN); await l.say('I must not have Aspirin', [{ do: 'avoid', what: 'Aspirin' }]);
-  assert.equal(often((await l.say("Amma's Aspirin at 8 pm", [{ do: 'med_set', name: "Amma's Aspirin", times: ['20:00'] }])).line ?? ''), 0); assert.equal(often((await l.say('Aspirin at 9 pm', [{ do: 'med_set', name: 'Aspirin', times: ['21:00'] }])).line ?? ''), 1);
+  assert.equal(often((await l.say("Amma's Aspirin at 8 pm", [{ do: 'task', medicine: 'yes', name: "Amma's Aspirin", times: ['20:00'] }])).line ?? ''), 0); assert.equal(often((await l.say('Aspirin at 9 pm', [{ do: 'task', medicine: 'yes', name: 'Aspirin', times: ['21:00'] }])).line ?? ''), 1);
 });

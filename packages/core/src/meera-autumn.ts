@@ -1,6 +1,6 @@
 // Meera's autumn: what stands above "now" on her lines, and the quieter parts of her life (papers, notes, words, steps).
 // The screens fix the sums: 51 hours asleep and 44 at work last week, ₹4,000 over the usual, 1h 20m of screen a day. The single entries are ASSUMED.
-import type { Effect, Happening, Id, Rec, Thing } from './schema.ts';
+import { MEMORY, type Effect, type Happening, type Id, type Rec, type Thing } from './schema.ts';
 import type { Store } from './store.ts';
 import { addDays, dow, wall } from './time.ts';
 import { at, H, pay, reads, rs, T } from './make.ts';
@@ -70,7 +70,7 @@ export function autumn(s: Store): Rec[] {
 
   // Health that is written down: what is going on, what is taken, what is coming, and papers.
   const body = { about: 'meera', page: 'body' as const };
-  out.push(T('asthma', 'known', 'Asthma, mild', { ...body, text: 'since 2019' }), T('inhaler', 'line', 'Inhaler', { ...body, text: 'when needed', line: { unit: 'dose', shape: 'sum', kind: 'body' } }), T('vitamin', 'line', 'Vitamin D', { ...body, line: { unit: 'dose', shape: 'sum', kind: 'body' } }),
+  out.push(T('asthma', 'note', 'Asthma, mild', { ...body, tagWords: [MEMORY], text: 'since 2019' }), T('inhaler', 'line', 'Inhaler', { ...body, text: 'when needed', line: { unit: 'dose', shape: 'sum', kind: 'body' } }), T('vitamin', 'line', 'Vitamin D', { ...body, line: { unit: 'dose', shape: 'sum', kind: 'body' } }),
     T('vitaminday', 'rhythm', 'Vitamin D', { serves: 'vitamin', give: 'skip', rule: { freq: 'week', on: [0], from: '2026-10-04', at: '09:00' }, does: [reads('vitamin', 1, 'dose')] }),
     T('bloodtest', 'rhythm', 'Blood test', { ...body, rule: { freq: 'month', every: 12, monthDay: 12, from: '2027-08-12' } }),
     T('bloodreport', 'file', 'Blood report', { ...body, made: '2026-08-12T10:00', file: { type: 'application/pdf', size: 184_000 } }), T('prescription', 'file', 'Prescription, Dr Rao', { ...body, made: '2026-08-12T10:05', file: { type: 'image/jpeg', size: 910_000 } }));
@@ -121,7 +121,7 @@ export function autumn(s: Store): Rec[] {
   said('skipped', '2026-12-06', '09:10', 'Skipped the run. Slept in. No regrets.'); said('regret', '2026-12-12', '21:00', 'I never regret an evening with Asha.'); said('easy', '2026-12-13', '08:20', 'The long run felt easy for the first time.');
 
   // What is known, by subject.
-  const known = (id: Id, about: Id, name: string, day: string, more: Partial<Thing> = {}) => out.push(T(id, 'known', name, { about, made: `${day}T19:00`, ...more }));
+  const known = (id: Id, about: Id, name: string, day: string, more: Partial<Thing> = {}) => out.push(T(id, 'note', name, { about, tagWords: [MEMORY], made: `${day}T19:00`, ...more }));
   known('amma1', 'amma', 'Her birthday is 4 January.', '2026-10-12'); known('amma2', 'amma', 'She would rather be called than messaged.', '2026-11-02'); known('amma3', 'amma', 'She is up by five and asleep by ten.', '2026-11-09');
   known('goa1', 'goa', 'The Goa fund is ₹1,00,000.', '2026-05-02', { state: 'dropped', from: [{ id: 'lakh1', as: 'said' }] }); known('goa2', 'goa', 'The Goa fund is ₹1,20,000 by 14 March.', '2026-09-14', { replaces: 'goa1', from: [{ id: 'lakh2', as: 'said' }] });
   known('hotstar1', 'hotstar', 'You opened it twice since October.', '2026-12-17', { via: 'worked' });

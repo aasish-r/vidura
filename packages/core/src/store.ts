@@ -450,7 +450,7 @@ export class Store {
     const next = this.again(wanted).filter((r) => !this.newer(r.id)).map((r) => this.renamed.size && 'reply' in r && r.reply ? { ...r, reply: this.renumbered(r.reply) } : r); this.hold(next); const ops: Op[] = [];
     // A record named twice counts once, as it was named last. Two writes of one field under one stamp would end differently on different devices.
     for (const r of new Map(next.map((x) => [x.id, x])).values()) {
-      const lies = this.asWritten(r.id), old = (lies ?? {}) as Record<string, unknown>, neu = (r.gone ? r : this.upAsWritten(writtenAs(r as Rec, lies), lies)) as unknown as Record<string, unknown>, regs = this.regs.get(r.id);
+      const lies = this.asWritten(r.id), old = (lies ?? {}) as Record<string, unknown>, neu = (r.gone ? 'role' in r ? writtenAs(r as Rec, lies) : r : this.upAsWritten(writtenAs(r as Rec, lies), lies)) as unknown as Record<string, unknown>, regs = this.regs.get(r.id);
       const keys = 'gone' in r && Object.keys(r).length === 2 ? ['gone'] : new Set([...Object.keys(old), ...Object.keys(neu)]);
       // What this sentence had made was replaced (`agree`), and is written again: every field of it anew. Those that are the same would else belong to the change that was replaced, and go with it (#86, row 38). Not after an Undo: the one before it would no longer find its own.
       const anew = !!old.gone && !neu.gone && this.log.get(regs?.gone?.at ?? '')?.say === EVENED;

@@ -41,7 +41,7 @@ async function pair() {
   const s = b.e.store, ids = { dose: s.between(D, D).find((h) => h.slot)!.id, bank: s.things('task').find((t) => /bank/i.test(t.name))!.id, dentist: s.between('2026-12-19', '2026-12-19').find((h) => /dentist/i.test(h.text ?? ''))!.id }; return { a, b, ids };
 }
 
-const SUNDAYS = 'Zorbix on Sundays at ten in the evening', W = 'I take Zorbix every day at ten now, and buy milk', ACTS: Record<string, object[]> = { [SUNDAYS]: [{ do: 'med_set', name: 'Zorbix', every: 'week', on: [0], times: ['22:00'] }], [W]: [{ do: 'med_set', name: 'Zorbix', every: 'day', times: ['22:00'] }, { do: 'task', what: 'Buy milk' }] };
+const SUNDAYS = 'Zorbix on Sundays at ten in the evening', W = 'I take Zorbix every day at ten now, and buy milk', ACTS: Record<string, object[]> = { [SUNDAYS]: [{ do: 'task', medicine: 'yes', name: 'Zorbix', every: 'week', on: [0], times: ['22:00'] }], [W]: [{ do: 'task', medicine: 'yes', name: 'Zorbix', every: 'day', times: ['22:00'] }, { do: 'task', what: 'Buy milk' }] };
 /** Two linked devices of two versions. The question of one sentence, whether a tablet of Sundays is for every day now, is answered on both while they are apart, each in another way. */
 async function answered(first: Version, second: Version) {
   const time = { now: ist('2026-12-17T10:00') }, server = new MemoryServer(() => time.now), m = meeting(), cut = { on: false };

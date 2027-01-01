@@ -1,7 +1,7 @@
 // Facts that cannot all be right. A correction puts a new line in the place of the old one, so two devices that corrected the same fact leave two lines, or none, or one that has
 // two owners; and somebody who says "allergic to nuts" and later "not allergic to nuts" has said both. Which one is right, only the person knows: the bell asks, and until then an
 // answer says all of them (#75, number 10, and what C4 found after it).
-import { fold, type Id, type Rec, type Thing } from '@vidura/core';
+import { fold, type Id, type Rec, type Thing, memories, keptForThem } from '@vidura/core';
 import { called, mine, renamed } from './called.ts';
 import { L } from './lines.ts';
 import { eases, lifts, near, stuff, warns } from './warning.ts';
@@ -13,7 +13,7 @@ export interface Doubt { id: Id; is: 'versions' | 'whose' | 'against'; all: Thin
 export const settledOf = (a: Id, b: Id): Id => `apart:${[a, b].sort().join('+')}`;
 /** Everything that is open, in one order on every device. */
 export function doubts(c: Ctx): Doubt[] {
-  const all = c.s.things('known').filter((t) => !t.sealed && !t.gone), by = new Map(all.map((t) => [t.id, t])), out: Doubt[] = [], order = (ts: Thing[]) => ts.sort((a, b) => (a.id < b.id ? -1 : 1));
+  const all = memories(c.s).filter(keptForThem), by = new Map(all.map((t) => [t.id, t])), out: Doubt[] = [], order = (ts: Thing[]) => ts.sort((a, b) => (a.id < b.id ? -1 : 1));
   const chain = (t: Thing): Thing[] => { const up: Thing[] = [], seen = new Set<Id>([t.id]); for (let at = t.replaces; at && !seen.has(at); at = by.get(at)?.replaces) { seen.add(at); const was = by.get(at); if (!was) break; up.push(was); } return up; }, root = (t: Thing): Id => { const last = chain(t).at(-1) ?? t; return last.replaces ?? last.id; };
   const differ = (ts: Thing[]) => new Set(ts.map((t) => `${t.about} ${fold(t.name)}`)).size > 1, later = new Set(all.map((t) => t.replaces).filter((x) => !!x));
   for (const [id, line] of Map.groupBy(all.filter((t) => t.replaces || later.has(t.id)), root)) {
@@ -41,7 +41,7 @@ export const askApart = (c: Ctx) => doubts(c).map((d) => ({ id: `${VERSIONS}:${d
 export function given(c: Pick<Ctx, 's' | 'w'>, t: Thing, to: Id, name = c.s.find(to)?.name): Thing[] {
   const was = c.s.find(t.about), old = was?.role === 'person' && was.id !== c.w.me ? was.name : undefined, say = (s: string) => (!old ? s : to === c.w.me ? mine(s, old) : name ? renamed(s, old, name) : s);
   const next: Thing = { ...t, about: to, name: say(t.name), ...(t.text === undefined ? {} : { text: say(t.text) }) }, up: Thing[] = [], seen = new Set<Id>([t.id]);
-  for (let at = c.s.find(t.replaces); at && !seen.has(at.id); at = c.s.find(at.replaces)) { seen.add(at.id); if (at.role === 'known' && at.about !== to) up.push({ ...at, about: to }); } return [next, ...up];
+  for (let at = c.s.find(t.replaces); at && !seen.has(at.id); at = c.s.find(at.replaces)) { seen.add(at.id); if (keptForThem(at) && at.about !== to) up.push({ ...at, about: to }); } return [next, ...up];
 }
 /** What to write once it was said. The others stay as history. With "both" each stands by itself, and nobody asks again. */
 export function settled(c: Ctx, id: Id, option: string): Rec[] {

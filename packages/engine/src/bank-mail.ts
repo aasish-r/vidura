@@ -1,6 +1,6 @@
 // What was read in bank mails, on its way to the records. The mails themselves never come here: only what each one says happened, its id, and the one sentence it stands in.
 // Known accounts are filed at once, one reading as one change. An account nobody has confirmed is asked about first, and until then nothing of it counts.
-import { type Happening, type Id, isThing, livedOn, type Rec, wallAt } from '@vidura/core';
+import { type Happening, type Id, isThing, livedOn, type Rec, wallAt, isMemory } from '@vidura/core';
 import type { Answers, MailBox as ReadBox, MailTold as Told, Need } from '@vidura/money';
 import type { Asks, Done } from './api.ts';
 import { spoken } from './format.ts';
@@ -67,7 +67,7 @@ const STILL = 5 * 60_000;
 type Rules = typeof import('./mail-rules.ts');
 /** Which banks do they have? Those in the name of an account or a card, and those in a fact that speaks of a bank. Nobody else's. */
 const theirs = (rules: Rules, c: Ctx): { id: string; name: string }[] => {
-  const all = [...c.s.things()].filter((t) => t.state !== 'dropped' && !t.sealed && !t.with).flatMap((t) => t.role === 'line' && (t.line?.kind === 'account' || t.line?.kind === 'loan') ? rules.banksIn(t.name, true) : t.role === 'known' && (!t.about || t.about === c.w.me) && /\b(?:bank|account|card|salary)\b/i.test(`${t.name} ${t.text ?? ''}`) ? rules.banksIn(`${t.name} ${t.text ?? ''}`) : []);
+  const all = [...c.s.things()].filter((t) => t.state !== 'dropped' && !t.sealed && !t.with).flatMap((t) => t.role === 'line' && (t.line?.kind === 'account' || t.line?.kind === 'loan') ? rules.banksIn(t.name, true) : isMemory(t) && (!t.about || t.about === c.w.me) && /\b(?:bank|account|card|salary)\b/i.test(`${t.name} ${t.text ?? ''}`) ? rules.banksIn(`${t.name} ${t.text ?? ''}`) : []);
   return [...new Map(all.map((x) => [x.id, x])).values()];
 };
 /** What is said of a mailbox in which a bank is missing, and what helps, the first way first. Nothing while they all write. */

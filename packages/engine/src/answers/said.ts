@@ -2,7 +2,7 @@
 import { opens } from '../files.ts';
 import { knowsNothing, lookGone } from '../look-open.ts';
 import { couldBeTask } from '@vidura/assistant/could-be';
-import { addDays, type Change, type Day, dayNo, type Happening, type Id, isThing, type Rec, livedOn, isDose, type Thing } from '@vidura/core';
+import { addDays, type Change, type Day, dayNo, type Happening, type Id, isThing, type Rec, livedOn, isDose, type Thing, keptForThem, kindName } from '@vidura/core';
 import { listed } from '../called.ts';
 import { say, type Voice } from '@vidura/assistant/lines';
 import { reminds, saysLength } from '@vidura/assistant/remind';
@@ -37,11 +37,11 @@ const ruled = (c: Ctx, id: Id): Rec[] => [...new Set(causedBy(c, id).flatMap((x)
 export const onlyWords = (c: Ctx, h: Happening): boolean => !hasAnswer(h) && !made(c, h.id).length && !changedIds(c, h.id).length;
 
 function becameText(c: Ctx, h: Happening): string {
-  const { made } = causes(c, h.id), moved = changedIds(c, h.id).filter((id) => !made.some((r) => r.id === id)), r = made.find((x) => !isThing(x) || x.role !== 'known') ?? made[0];
+  const { made } = causes(c, h.id), moved = changedIds(c, h.id).filter((id) => !made.some((r) => r.id === id)), r = made.find((x) => !keptForThem(x)) ?? made[0];
   if (moved.length) return L.became.moved(moved.length);
   if (made.length > 1 && !made.every((x) => !isThing(x))) return L.became.some(made.length);
   if (r && !isThing(r)) { const s = spent(r); return s ? L.became.entry(c.f.money(s.n, s.unit), c.s.find(s.into)?.name.toLowerCase()) : L.became.planned; }
-  if (r && isThing(r)) return L.became.thing(r.role);
+  if (r && isThing(r)) return L.became.thing(kindName(r));
   return hasAnswer(h) ? L.became.answered : L.became.words;
 }
 /** One thing said is one row: a task and its hour, a goal and its fund, a tablet and the hours it is due are not listed twice. */
@@ -118,14 +118,14 @@ function nowGives(c: Ctx, r: Reply, back: boolean): { gives?: string } {
 }
 /** What was found, by what it is: the person's own words, notes, what is known, and the rest of the records. The oldest first, so that a change of mind reads in its order. */
 function foundIn(c: Ctx, rs: Rec[]): { title: string; rows: Row[] }[] {
-  const kind = (r: Rec) => outsider(c, r) ? 'shared' : !isThing(r) ? r.act === 'said' ? 'said' : 'record' : r.role === 'note' ? 'note' : r.role === 'known' ? 'known' : 'record', of = (k: string) => rs.filter((r) => kind(r) === k), others = rs.some((r) => kind(r) !== 'record');
+  const kind = (r: Rec) => outsider(c, r) ? 'shared' : !isThing(r) ? r.act === 'said' ? 'said' : 'record' : keptForThem(r) ? 'known' : r.role === 'note' ? 'note' : 'record', of = (k: string) => rs.filter((r) => kind(r) === k), others = rs.some((r) => kind(r) !== 'record');
   return ([['said', L.youSaid], ['note', of('note').length === 1 ? L.aNoteGroup : L.notesGroup], ['shared', L.sharedWithYou], ['known', L.iKnow], ['record', others ? L.inRecords : L.whatIFound]] as const).map(([k, title]) => ({ title, rows: of(k).map((r) => foundRow(c, r)) })).filter((g) => g.rows.length);
 }
 /** Two sentences beside each other need a stop between them. */
 export const stopped = (s: string, i: number, all: string[]): string => i < all.length - 1 && !/[.!?…]$/.test(s) ? `${s}.` : s;
 /** A record that was found, in a list of what was found: its words, and its day. */
 export function foundRow(c: Ctx, r: Rec): Row {
-  const go = goTo(c, r); if (isThing(r) && r.role === 'known') { const was = c.s.find(r.replaces), note = [whence(c, r), was ? L.beforeThat(was.name) : ''].filter(Boolean).map(stopped).join(' '); return { id: r.id, name: listed(c, r), ...(note ? { note } : {}), ...(go ? { go } : {}) }; }
+  const go = goTo(c, r); if (keptForThem(r)) { const was = c.s.find(r.replaces), note = [whence(c, r), was ? L.beforeThat(was.name) : ''].filter(Boolean).map(stopped).join(' '); return { id: r.id, name: listed(c, r), ...(note ? { note } : {}), ...(go ? { go } : {}) }; }
   if (!isThing(r) ? r.act === 'said' : r.role === 'note') { const at = isThing(r) ? r.made && livedOn(c.w, r.made) : r.when.day; return { id: r.id, name: isThing(r) ? r.name : L.quote(r.text ?? ''), ...(at ? { lead: at === c.today ? 'today' : shortDate(c, at) } : {}), ...fromWhom(c, r), ...(go ? { go } : {}) }; }
   // Of a task that is open the day that matters is the one on which it is to be done, if there is one, and never the one on which it was told.
   const day = isThing(r) ? (r.role === 'task' && r.state !== 'done' ? nextDay(c, r)?.when.day ?? r.due?.day : r.made && livedOn(c.w, r.made)) : r.when.day, right = day ? { right: c.f.day(day, { from: c.today }) } : {};
@@ -151,7 +151,7 @@ export const saidViews: Pick<Impl<DayViews>, 'words' | 'said' | 'turn' | 'couldS
       switch (go?.to) {
         case 'turn': { const r = replyOf(c.s.get(go.id) as Happening | undefined), of = r?.shows?.view === 'ahead' ? replyOf(c.s.get(r.shows.in.turn) as Happening | undefined) : undefined; return of?.look && !of.look.left && (!of.change || c.s.undone(of.change!)) ? { hint: L.hint[of.look.sure || of.look.way === 'no' ? 'look' : knowsNothing(c, of.look) ? 'promised' : of.look.told?.length ? 'moreTold' : 'look'], could: [] } : on(undefined); }
         case 'note': return { hint: L.hint.addNote, could: notes };
-        case 'notes': return { hint: c.s.things().some((t) => t.role === 'note') ? L.hint.notes : L.hint.note, could: notes };
+        case 'notes': return { hint: c.s.things('note').some((t) => !keptForThem(t)) ? L.hint.notes : L.hint.note, could: notes };
         case 'tasks': case 'task': return { hint: L.hint.any, could: suggest(c, EXAMPLES.tasks) };
         case 'track': return { hint: go.add === 'new' || go.add === 'goal' || (!go.add && !(['line', 'goal'] as const).some((r) => c.s.things(r).some((t) => t.state !== 'dropped'))) ? L.hint.track : L.hint.any, could: suggest(c, EXAMPLES[go.page ?? 'goals']) };
         case 'entries': case 'haveOwe': return { hint: asHere(c, EXAMPLES.money[0]), could: suggest(c, EXAMPLES.money) };

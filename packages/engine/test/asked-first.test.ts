@@ -14,7 +14,7 @@ async function life() {
   const asks = async () => (await agenda(e)).entries.filter((x) => x.about?.startsWith('hour@')), rings = async () => (await agenda(e)).entries.filter((x) => x.about?.startsWith('dose@') && x.id.endsWith('/0') && !x.after).map((x) => ist(x.at)), doses = () => e.store.between('2026-12-20', '2026-12-31').filter((x) => x.act === 'do' && isDose(e.store, x)).map((x) => `${x.when.start!.slice(8)} ${x.state}`);
   return { e, h, asks, rings, doses, to: (day: string, at: string) => { t.now = ms(day, at); }, say: (...acts: Said[]) => h.say(e, 'said', ...acts) };
 }
-const pill = (name: string, time: string | undefined, more: Partial<Said> = {}): Said => ({ do: 'med_set', name, every: 'day', ...(time ? { times: [time as `${number}:${number}`] } : {}), ...more }), FIVE = pill('Azithral', '14:00', { day: '2026-12-22', until: '2026-12-26' }), WEEKS = pill('Methotrexate', '09:00', { every: 'week', each: 2, on: [3], day: '2026-12-23' });
+const pill = (name: string, time: string | undefined, more: Partial<Said> = {}): Said => ({ do: 'task', medicine: 'yes', name, every: 'day', ...(time ? { times: [time as `${number}:${number}`] } : {}), ...more }), FIVE = pill('Azithral', '14:00', { day: '2026-12-22', until: '2026-12-26' }), WEEKS = pill('Methotrexate', '09:00', { every: 'week', each: 2, on: [3], day: '2026-12-23' });
 
 test('a question of the AI about something that they asked to be reminded of is brought up as well, once, and is over with its answer', async () => {
   const l = await life(); l.h.next(); l.h.more({ sure: false, ask: 'This Thursday, or the next?', options: ['This one', 'The next'] }); const t = await l.e.say('Remind me on Thursday at 5 pm to call Kiran'); assert.equal(t.state, 'asking'); const all = await l.asks(); assert.deepEqual(all.map((x) => ist(x.at)), ['22T18:00']); assert.doesNotMatch(all[0].locked, /Kiran/);
@@ -23,5 +23,5 @@ test('a question of the AI about something that they asked to be reminded of is 
   const m = await life(); m.h.next(); m.h.more({ sure: false, ask: 'Who paid?', options: ['I did', 'Kiran'] }); assert.equal((await m.e.say('Dinner with Kiran, 900')).state, 'asking'); assert.deepEqual(await m.asks(), []);
 });
 test('the notice about a card without an hour does not name the medicine, and none of its words, locked or open', async () => {
-  const l = await begin('2026-12-17T10:00'); await l.asks('Zorv in the evening', [{ do: 'med_set', name: 'Zorv', what: 'in the evening' }], { sure: false }); const all = (await l.agenda()).entries.map((x) => `${x.title} ${x.locked}`); assert.ok(all.length); for (const x of all) assert.match(x, /^One thing needs an answer /);
+  const l = await begin('2026-12-17T10:00'); await l.asks('Zorv in the evening', [{ do: 'task', medicine: 'yes', name: 'Zorv', what: 'in the evening' }], { sure: false }); const all = (await l.agenda()).entries.map((x) => `${x.title} ${x.locked}`); assert.ok(all.length); for (const x of all) assert.match(x, /^One thing needs an answer /);
 });

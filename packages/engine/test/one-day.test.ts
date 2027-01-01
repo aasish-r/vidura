@@ -68,12 +68,12 @@ test('a payment from a statement that was deleted stays gone when a second paper
 // ---- Nothing else is shortened
 
 test('five days later a move, a tick and another name can still be undone, and so can a medicine that was deleted', async () => {
-  const l = await life({ id: 'x', role: 'task', name: 'Fix the tap', state: 'open', ...T }, { id: 'y', role: 'task', name: 'Order milk', state: 'open', ...T }, { id: 'z', role: 'note', name: 'Tiles', text: 'Tiles', ...T }); await l.say('Thyronorm at 7 am every day', { do: 'med_set', name: 'Thyronorm', times: ['07:00'], every: 'day', medicine: 'yes' });
+  const l = await life({ id: 'x', role: 'task', name: 'Fix the tap', state: 'open', ...T }, { id: 'y', role: 'task', name: 'Order milk', state: 'open', ...T }, { id: 'z', role: 'note', name: 'Tiles', text: 'Tiles', ...T }); await l.say('Thyronorm at 7 am every day', { do: 'task', name: 'Thyronorm', times: ['07:00'], every: 'day', medicine: 'yes' });
   const pill = l.e.store.things('rhythm')[0].id, was = stands(l.e), all = [await l.e.run({ do: 'move', id: 'x', day: '2026-12-29' }), await l.e.run({ do: 'tick', id: 'y', done: true }), await l.e.run({ do: 'write', id: 'z', text: 'Tiles, grey' }), await l.e.run({ do: 'delete', id: pill })]; assert.ok(all.every((d) => d.ok && d.change)); assert.match(all[3].line!, /^Deleted: Thyronorm/);
   await l.later(5); for (const d of all.reverse()) { const u = await undo(l.e, d.change); assert.ok(u.ok, u.line); } assert.equal(stands(l.e), was); l.e.stop();
 });
 test('a medicine that was deleted by what was said says thirty days', async () => {
-  const l = await life(); await l.say('Thyronorm at 7 am every day', { do: 'med_set', name: 'Thyronorm', times: ['07:00'], every: 'day', medicine: 'yes' }); const t = await l.say('Delete Thyronorm', { do: 'forget', of: 'Thyronorm' }); await l.e.run({ do: 'choose', turn: t.id, key: t.question!.options[1].key }); assert.match((await l.e.once('turn', { id: t.id })).line!, /After thirty days it is gone for good\./); l.e.stop();
+  const l = await life(); await l.say('Thyronorm at 7 am every day', { do: 'task', name: 'Thyronorm', times: ['07:00'], every: 'day', medicine: 'yes' }); const t = await l.say('Delete Thyronorm', { do: 'forget', of: 'Thyronorm' }); await l.e.run({ do: 'choose', turn: t.id, key: t.question!.options[1].key }); assert.match((await l.e.once('turn', { id: t.id })).line!, /After thirty days it is gone for good\./); l.e.stop();
 });
 test('a sentence that deleted something and made something else: after the day it offers no Undo, and none that would bring back only a half', async () => {
   const l = await life({ id: 'n', role: 'note', name: 'Tiles', text: 'Kajaria, grey', ...T }), t = await l.say('Buy milk, and delete the note about the tiles', { do: 'task', what: 'Buy milk' }, { do: 'forget', what: 'Tiles' }); assert.ok(t.change); assert.ok((await l.e.once('turn', { id: t.id })).change); await l.later(1.1);

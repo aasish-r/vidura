@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type Act, life as begin, type Life } from './acted.ts';
 
-const D = '2026-12-22', DAYS = Array.from({ length: 14 }, (_, i) => new Date(Date.UTC(2026, 11, 23 + i)).toISOString().slice(0, 10)), med = (name: string, more: Act = {}): Act => ({ do: 'med_set', name, times: ['20:00'], ...more }), SUN: Act = { every: 'week', on: [0] }, call: Act = { do: 'task', what: 'Call Asha', time: '21:00', ...SUN };
+const D = '2026-12-22', DAYS = Array.from({ length: 14 }, (_, i) => new Date(Date.UTC(2026, 11, 23 + i)).toISOString().slice(0, 10)), med = (name: string, more: Act = {}): Act => ({ do: 'task', medicine: 'yes', name, times: ['20:00'], ...more }), SUN: Act = { every: 'week', on: [0] }, call: Act = { do: 'task', what: 'Call Asha', time: '21:00', ...SUN };
 /** On which days of the week it comes, of the next two weeks, and at which hours: "0 20:00". */
 const of = (l: Life, name: string): string => { const ids = l.e.store.things('rhythm').filter((x) => x.name === name && x.state !== 'dropped').map((x) => x.id), all = DAYS.flatMap((d) => l.e.store.between(d, d).filter((h) => h.act === 'do' && h.state === 'planned' && ids.includes(h.thing!)).map((h) => [new Date(`${d}T00:00:00Z`).getUTCDay(), h.when.start?.slice(11, 16) ?? ''] as const)), on = [...new Set(all.map(([d]) => d))].sort(); return `${on.length === 7 ? 'daily' : on.join()} ${[...new Set(all.map(([, h]) => h))].sort().join('+')}`.trim(); };
 const said = async (...acts: Act[]) => { const l = await begin(`${D}T10:00`); await l.say('x', acts); return l; };

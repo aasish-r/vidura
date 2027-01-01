@@ -1,7 +1,7 @@
 // Notes, what is known, what an answer used, what leaves, and the way out.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canon, type Happening, isThing } from '@vidura/core';
+import { canon, type Happening, isThing, isMemory } from '@vidura/core';
 import { IST, NOW } from '@vidura/core/demo';
 import { demoEngine } from '../src/demo.ts';
 import { createEngine, type Host } from '../src/host.ts';
@@ -94,7 +94,7 @@ test('about a person: what was told, and what the days show, which is counted an
 const film: Relay = async (job, input) => job === 'act' ? { ok: true, out: out([A('choice', { what: 'The film', who: 'P4', kind: 'go', sum: '600', day: '2026-12-17', time: '19:30' })], input) } as never : { ok: true, out: { lead: 'W1', costs_yes: ['F1'], costs_no: ['F5'], quote: 'S1', line: 'It fits.' } }, FILM = 'Should I go to the film with Asha tonight at 7:30? 600';
 test('used: the lines stand by where they come from, and what was left out is named only when none of it went', async () => {
   const e = demoEngine({ relay: film }), t = await e.say(FILM), u = await e.once('used', { answer: t.id }); assert.deepEqual(u.groups.map((g) => g.title), ['From your day and your lines', 'From your words']); assert.doesNotMatch(JSON.stringify(u.groups), /[{]F\d/); assert.match(u.left, /and your card of nine\./); assert.equal(u.always!.note, 'Nine lines that go with every answer');
-  assert.match(u.out!.rows[0].name, /your notes/i); assert.ok(!e.store.things('note').some((x) => u.request!.includes(x.text!.slice(0, 20))), 'no note went');
+  assert.match(u.out!.rows[0].name, /your notes/i); assert.ok(!e.store.things('note').some((x) => !isMemory(x) && u.request!.includes(x.text!.slice(0, 20))), 'no note went');
 });
 test('"right, but not for this": the line is left out when the same is asked again, and only then', async () => {
   const e = demoEngine({ relay: film }), t = await e.say(FILM), words = (await e.once('used', { answer: t.id })).groups.at(-1)!.rows[0], sent = async (id: string) => (await e.once('used', { answer: id })).request!; const quote = words.name.slice(1, 20); assert.ok((await sent(t.id)).includes(quote));

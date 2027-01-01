@@ -67,12 +67,16 @@ export function ticked(c: Ctx, id: Id, done: boolean): Rec[] {
   const h = happening(c, id), t = h ? c.s.find(h.thing) : c.s.find(id), start = c.now;
   // Nothing can be done in the future. What was planned for a later day is done now, and that day stays in `slot`, so that a rhythm does not ask for it again.
   const early = (x: Happening) => x.when.day > c.today ? { slot: x.slot ?? x.when.day, when: { day: c.today, start, ...(x.when.minutes ? { minutes: x.when.minutes } : {}) } } : undefined;
+  // One that was taken when it was needed was never due. Not taken after all, it is no open dose that waits for its mark: it is gone.
+  if (h && !done && !h.thing && !h.slot && isDose(c.s, h)) return [{ id: h.id, gone: true } as unknown as Rec];
   // Something that repeats, or was read from a calendar. Before its hour it happened now; a medicine is taken when it is ticked, whatever the hour.
   const dose = !!h && isDose(c.s, h) && h.when.day === c.today;
   // Yesterday's dose, marked today: nobody knows the minute, so none is written down.
   if (h && done && isDose(c.s, h) && h.when.day < c.today) { const { start: _, ...day } = h.when; return [{ ...h, state: 'done', slot: h.slot ?? h.when.day, when: day }]; }
   if (h && t?.role !== 'task') return [done ? { ...h, state: 'done', ...early(h) ?? (h.when.start && (h.when.start > start || dose) ? { when: { ...h.when, start } } : {}) } : unticked(c, h)];
   if (!t) return [];
+  // One that is taken when it is needed has no hour: a tap on its page writes down that it was taken now. A second tap in the same minute is the same one.
+  if (t.line?.unit === 'dose') return !done || t.state !== 'open' || c.s.touching(t.id).some((x) => x.state === 'done' && x.when.start?.slice(0, 16) === start.slice(0, 16)) ? [] : [{ id: c.id(), act: 'do', by: c.w.me, via: 'said', text: t.name, ...(t.about ? { about: t.about } : {}), state: 'done', effects: [{ thing: t.id, kind: 'reads', n: 1, unit: 'dose' }], when: { day: c.today, start } }];
   if (t.give === 'hold') return [];   // hours of work are nothing to be done
   // "Done" on the page of something that repeats, where its ring leads to, is today's turn. It used to end all of it: nothing rang any more, and nobody was told.
   if (t.role === 'rhythm' && t.state !== 'done') { const turn = turnNow(c, t, done); return turn ? ticked(c, turn.id, done) : []; }

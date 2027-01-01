@@ -91,7 +91,7 @@ test('a medicine from before, and a clear no: it goes on ringing, day after day,
   const d = await tap(e); assert.ok(d.ok); assert.match(d.line!, /^Read\. From Friday 18 December I will not ring/); assert.equal((await tap(e)).ok, false, 'once'); assert.doesNotMatch(await page(e), /I have read it/); assert.equal((await stateOf(e)).bell, 0); assert.match((await e.once('bell', {})).notice!.text, /^Read\. From Friday/);
   const rings = await dosesRing(e); assert.ok(rings.length > 0 && rings.every((x) => /2026-12-17/.test(JSON.stringify(x))), 'this evening still, and none of a later day'); assert.match(await page(e), /Metformin/);
   e.at.now += DAY; e.tick(); const next = await page(e); assert.doesNotMatch(next, /Metformin|Thyronorm|medicine/); assert.match(next, /plants/); assert.deepEqual(await dosesRing(e), []); assert.match(JSON.stringify((await agenda(e)).entries), /plants/i); assert.match((await e.once('bell', {})).notice!.text, /do not ring here any more/);
-  const health = await e.once('health', {}); assert.deepEqual(health.medicines.map((m) => m.name).sort(), ['Metformin', 'Thyronorm']); assert.ok(health.medicines.every((m) => /does not ring here/.test(m.note!)));
+  const pills = await e.once('medicines', {}); assert.deepEqual(pills.now.map((m) => m.name).sort(), ['Metformin', 'Thyronorm']); assert.match(pills.note!, /does not ring here/);
   const line = await e.once('line', { id }); assert.match(line.note!, /does not ring here/); assert.equal(line.doses, undefined); assert.equal(line.hours!.length, 1);
   const task = await e.once('task', { id: rhythm }); assert.deepEqual(task.buttons.filter((b) => b.key === 'done' || b.key === ('early' as string)), []); assert.match(JSON.stringify(task.notes), /does not ring here/);
   for (const cmd of [{ do: 'tick', id: `${rhythm}@2026-12-18`, done: true }, { do: 'move', id: `${rhythm}@2026-12-18`, day: '2026-12-19' }, { do: 'edit', id: rhythm, set: { name: 'x' } }] as Command[]) { const d = await e.run(cmd); assert.equal(d.ok, false); assert.match(d.line!, /not ready for medicines/); }
@@ -168,7 +168,7 @@ test('opened again after the end: it rings, and a later no has to be read anew',
 });
 test('an older record that comes by sync stands there, rings until they have read, and nothing new beside it comes in', async () => {
   const sql = nodeSql(); await had(sql); const from = life(true, { sql }), to = life(false); to.change(() => to.store.join(from.store.snapshot())); assert.ok(doses(to).length >= 4); assert.ok((await dosesRing(to)).length >= 2); await tap(to); to.at.now += DAY; to.tick();
-  assert.deepEqual(await dosesRing(to), []); assert.equal((await to.once('health', {})).medicines.length, 2); from.stop(); to.stop();
+  assert.deepEqual(await dosesRing(to), []); assert.equal((await to.once('medicines', {})).now.length, 2); from.stop(); to.stop();
 });
 test('the first page of a long life, drawn before all is read, says the same of a medicine as the page after it', async () => {
   const sql = nodeSql(); await had(sql); const look = async () => JSON.stringify(await (await firstLook(sql, { clock: () => NOON, random: (n) => rand(n), zone: 'Asia/Kolkata', locale: 'en-IN' })).day('2026-12-17'));

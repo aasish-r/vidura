@@ -210,6 +210,11 @@ function TryOne({ o, press }: { o: NonNullable<Out<'line'>['offer']>; press(id: 
     </section>
   );
 }
+/** One that is taken when it is needed: a tap says that it was taken now, and the way back stands beside it. */
+function TookIt({ id, label }: { id: string; label: string }) {
+  const did = useSignal<string | undefined>(undefined), busy = useSignal(false), refused = useRefused(), press = async () => { if (busy.value) return; busy.value = true; try { const d = refused.told(await run({ do: 'tick', id, done: true })); if (d.change) did.value = d.change; } finally { busy.value = false; } };
+  return <div class="gutter under took-it"><Button disabled={busy.value} onClick={() => void press()}>{label}</Button>{did.value && <Undo key={did.value} change={did.value} look="text" onDone={() => { did.value = undefined; }} />}{refused.line}</div>;
+}
 /** What a medicine repeats by, and the quiet way to end it. What came of it stands here until the page is left, with the way back. */
 function Hours({ hours = [] }: { hours?: Out<'line'>['hours'] }) {
   const did = useSignal<{ change?: string; said?: string }>({}), refused = useRefused(), { line, say } = useSaid();
@@ -235,6 +240,7 @@ export function LineScreen({ at }: { at: Extract<Go, { to: 'line' }> }) {
           <Title note={v.text}>{v.title}</Title>
           {v.note && <p class="gutter second">{v.note}</p>}
           {v.doses && <section class="gutter listed"><h2 class="label">{COPY.thisDay}</h2><ul role="list" class="rows ruled">{v.doses.map((r) => <DayRow key={r.id} row={r} marks />)}</ul><MarkSaid /></section>}
+          {v.needed && <TookIt key={`${at.id} took`} id={at.id} label={v.needed} />}
           <div class="cards">
             {v.drawing && <Chart drawing={v.drawing} />}
             {v.asks?.map((r) => <section key={r.id} class="card row-card waits"><Rows><ListRow row={r} lead={<i class="dot-waits" />} /></Rows></section>)}

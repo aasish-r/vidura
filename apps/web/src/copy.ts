@@ -11,7 +11,7 @@ export const PAGES = { goals: 'Goals', money: 'Money', body: 'Body', time: 'Time
 /** What each place is called beside the back arrow and in the window's title. */
 export const NAMES: Record<PlaceName, string> = {
   today: 'Day', day: 'Day', week: 'Timetable', night: 'Day', words: 'What you said', said: 'What you said', turn: 'Answer', care: 'Day',
-  tasks: 'Tasks', task: 'Task', track: 'Track', goal: 'Goal', line: 'Line', entries: 'Entries', haveOwe: 'Have and owe', health: 'Health',
+  tasks: 'Tasks', task: 'Task', track: 'Track', goal: 'Goal', line: 'Line', entries: 'Entries', haveOwe: 'Have and owe', health: 'Health', medicines: 'Medicines',
   notes: 'Notes', note: 'Note', bell: 'Waiting on you', you: 'You', known: 'What Vidura knows', card: 'Always with Vidura', fact: 'Known',
   used: 'What I used', sealed: 'Sealed', reads: 'What Vidura reads', leaves: 'What leaves', recovery: 'Recovery key', devices: 'Your devices', device: 'Device', link: 'A second device', enter: 'I have used Vidura before',
   groups: 'Your groups', group: 'Group', groupInvite: 'Invite', groupOut: 'Group', join: 'A group',
@@ -42,7 +42,7 @@ export const COPY = {
     cannot: (languages: string) => `This phone cannot hear ${languages || 'a language that is not in the list'}. The microphone on your keyboard may.`, either: 'Typing works in either script.',
   },
   asksYou: 'Vidura asks',
-  cannotRing: { no: 'Notifications are off, so nothing can ring. It waits in your day.', cannot: 'This page cannot ring. It waits in your day.', ask: 'To ring you here, I need this browser’s leave. It rings while this browser is running. Whoever sees this screen reads what it is about, a medicine too. Our server then keeps the hours that are waiting, to the minute, and never the words.', open: 'Open settings' },
+  cannotRing: { no: 'Notifications are off, so nothing can ring. Please keep your usual alarm.', cannot: 'This page cannot ring. Please keep your usual alarm.', ask: 'To ring you here, I need this browser’s leave. It rings while this browser is running. Whoever sees this screen reads what it is about, a medicine too. Our server then keeps the hours that are waiting, to the minute, and never the words.', open: 'Open settings' },
   begin: {
     noGoal: 'No goal yet. Each one gets a column here: how far it is, and its way to the day.', goal: 'Add a goal',
   },
@@ -103,7 +103,7 @@ export const COPY = {
   },
   newer: { app: 'A newer Vidura wrote these records. Update the app on this phone to open them.', load: 'Load the page again', getting: 'Getting the newer one.', away: 'I could not get it just now. Your records are safe where they are. Try again when there is a connection.' },
   lines: 'Lines', toDo: 'To do', given: 'Given to it so far', stepInPlay: 'The one step in play', before: 'Before', since: 'Since', figures: 'The figures', itsHours: 'Repeats', thisDay: 'Today',
-  every: 'Every entry', have: 'Have', owe: 'Owe', healthRecord: 'Health record', ongoing: 'Ongoing', nothingYet: 'Nothing yet', nothingThere: 'Health Connect has nothing for these days.', asleep: 'Asleep', noData: 'no data', whichApps: 'Which apps count', comingUp: 'Coming up', bodyAhead: 'Appointments and checks', noBodyAhead: 'Nothing yet. A check-up or a test that you tell me of stands here.', papers: 'Papers', medicinesToday: 'Medicines today', lastWeeks: 'The last twelve weeks', oneWeek: 'One square is a week. Filled: at least one.', nothingHere: 'There is nothing here any more.',
+  every: 'Every entry', have: 'Have', owe: 'Owe', healthRecord: 'Health record', nowTaken: 'Now', earlierTaken: 'Earlier', mustNotHave: 'Must not have', otherPeople: 'Other people', ongoing: 'Ongoing', nothingYet: 'Nothing yet', nothingThere: 'Health Connect has nothing for these days.', asleep: 'Asleep', noData: 'no data', whichApps: 'Which apps count', comingUp: 'Coming up', bodyAhead: 'Appointments and checks', noBodyAhead: 'Nothing yet. A check-up or a test that you tell me of stands here.', papers: 'Papers', medicinesToday: 'Medicines today', lastWeeks: 'The last twelve weeks', oneWeek: 'One square is a week. Filled: at least one.', nothingHere: 'There is nothing here any more.',
   rowsWait: (n: number) => `${n === 1 ? 'One result waits' : `${n} results wait`} for your look.`, lookOver: 'Look them over',
   putRight: 'put right by you', thisIsRight: 'This is right', leaveOut: 'Leave it out', takeIn: 'Take it in again', whatIRead: 'What I read', labs: 'What labs measured', openNow: 'Opening it.',
   handed: 'Handed over', handOver: 'Hand over a statement, a lab report or a picture', letGo: 'Let go, and I will read it.', readingFile: (name: string) => `Reading ${name}.`,

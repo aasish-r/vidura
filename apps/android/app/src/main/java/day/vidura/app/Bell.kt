@@ -147,7 +147,8 @@ object Bell {
         val locked = base(r.says(toLocked = true), r.buttons(toLocked = true)).build()
         // On a lock screen that hides what is private Android draws one line of the public version, and no button of it. "Taken" has to be there, so a ring that comes then is the short one itself,
         // and its own words take its place once the phone is open (`unlocked`). Where the person lets their lock screen show everything, it says at once what it is about.
-        if (locked(ctx) && !showsAll(ctx)) { look(ctx, 0); return base(r.says(toLocked = true), r.buttons(toLocked = true)).addExtras(Bundle().apply { putBoolean(SHORT, true) }).build() }
+        // It is public, or Android would put the name of the app in its place and no button: there is nothing in it that a locked screen may not show.
+        if (locked(ctx) && !showsAll(ctx)) { look(ctx, 0); return base(r.says(toLocked = true), r.buttons(toLocked = true)).setVisibility(Notification.VISIBILITY_PUBLIC).addExtras(Bundle().apply { putBoolean(SHORT, true) }).build() }
         return base(r.says(toLocked = false), r.buttons(toLocked = false)).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(locked).build()
     }
 

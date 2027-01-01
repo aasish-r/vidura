@@ -1,5 +1,6 @@
 // Google is the one way in (issue 171), played whole: our own servers, and an invented Google. Its two addresses are played here: the page where somebody picks an account, and the hidden folder.
 // The policy of our own page is the real one, so what it refuses never gets this far.
+import { holds } from './held.ts';
 import { mayGo, mayGoAlready, taken } from './may-go.ts';
 import type { BrowserContext } from '@playwright/test';
 import { expect, type Page, test } from '../errors.ts';
@@ -101,6 +102,19 @@ test('a second device whose records come a moment later says so when they are he
   const context = await browser.newContext(window_); await account(context); await first(context).then((x) => say(x, 'Remind me to water the plants')); const { page, said } = await slowly(context);
   let held = true; await context.route(`http://localhost:${TWO}/v1/pull*`, (r) => (held ? r.abort() : r.continue())); await page.goto(at(TWO)); await expect(button(page, 'Continue with Google')).toBeVisible(SLOW); await google(page); await expect(says(page, 'You are in. Your records are still on their way, and need a connection.')).toBeVisible(SLOW);
   held = false; await expect(says(page, 'You are in. Your records are here.')).toBeVisible(SLOW); await expect(page.getByText('on their way')).toHaveCount(0); await hasTask(page, 'Water the plants'); said.length = 0; await goes(page, '#/'); await expect(page.getByRole('heading', { name: /\d+ \w+$/ }).first()).toBeVisible(); await page.waitForTimeout(1500); expect(said.filter((x) => x.includes('on their way'))).toEqual([]); await context.close();
+});
+test('after Google it says that they are in for as long as the records open, and no button and no empty page stands there', async ({ browser }) => {
+  const context = await browser.newContext(window_); await account(context); const page = await context.newPage(); await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await button(page, 'Continue with Google').click(SLOW); await expect(button(page, 'Meera')).toBeVisible(SLOW); const hold = await holds(page); await button(page, 'Meera').click();
+  await expect(says(page, 'You are in. One moment.')).toBeVisible(SLOW); await hold.opening(); await expect(says(page, 'You are in. One moment.')).toBeVisible(); await expect(button(page, 'Continue with Google')).toHaveCount(0);
+  await hold.free(); await expect(says(page, 'You are in. Tell me the first thing.')).toBeVisible(SLOW); await context.close();
+});
+test('whoever looked at something else while their records came meets no day from before them, also while the new one is not there yet', async ({ browser }) => {
+  const context = await browser.newContext(window_); await account(context); await first(context).then((x) => say(x, 'Remind me to water the plants')); const page = await context.newPage(), hold = await holds(page, 'again'), OLD = /on their way/;
+  let held = true; await context.route(`http://localhost:${TWO}/v1/pull*`, (r) => (held ? r.abort() : r.continue())); await page.goto(at(TWO)); await google(page); await expect(page.getByText(OLD).first()).toBeVisible(SLOW);
+  // Whoever has just come in is told so once. At the second look it is the day itself that says it, and this is what a page remembers.
+  const away = async () => { await goes(page, '#/tasks'); await expect(page.getByText(OLD)).toHaveCount(0); }; await away(); await goes(page, '#/'); await expect(page.getByText(OLD)).toBeVisible(SLOW); await away(); held = false; const task = page.getByText('Water the plants', { exact: true }).first(); await expect(task).toBeVisible(SLOW);
+  await hold.again(); await goes(page, '#/'); await expect(task).toHaveCount(0); await expect(page.getByText(OLD)).toHaveCount(0, { timeout: 1 });
+  await hold.free(); await expect(page.getByRole('heading', { name: /\d+ \w+$/ }).first()).toBeVisible(SLOW); await context.close();
 });
 const sayYes = async (page: Page) => { await goes(page, '#/leaves'); await button(page, 'Yes, my words may go').click(); await expect(button(page, 'Stop sending my words')).toBeVisible(); mayGoAlready(page); }, ASKS = 'Can I say yes to forty costumes?', CLOSED = 'I do not help with choices yet';
 test('a link that opens help with choices does so for somebody who is signed in already, at once and without Google', async ({ browser }) => {

@@ -14,7 +14,7 @@ export async function holds(page: Page, from: 'next load' | 'again' = 'next load
         super.addEventListener(kind, (e) => {
           if (!hold.on) { f.call(this, e); return; } hold.waits.push(() => { f.call(this, e); });
           // The state of the records as it is while they open: it is there and not yet whole (`Status.opening`). On a slow page the first word may already be a later one, so it is said here as it was before that.
-          const m = (e as MessageEvent<{ k: string; out?: { sync?: string } }>).data; if (m.k !== 'draw' || m.out?.sync === undefined || (hold.status.first ??= e) !== e) return;
+          const m = (e as MessageEvent<{ k: string; out?: { sync?: string } }>).data; if (m.k !== 'draw' || m.out?.sync === undefined) return; hold.status.first ??= e; if (hold.status.first !== e) return;
           hold.status.says.push(() => { f.call(this, new MessageEvent('message', { data: { ...m, out: { ...m.out, sync: 'none', opening: true } } })); });
         }, how);
       }

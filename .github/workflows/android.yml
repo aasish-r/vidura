@@ -225,8 +225,7 @@ jobs:
 
   # A phone that has a test build gets the app with another key, and nothing is lost: once with records that were never in an account, once with words that were not copied yet. The other key is made here and thrown away.
   move:
-    needs: seen
-    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && inputs.way && inputs.app && inputs.from }}
+    if: ${{ inputs.way && inputs.app && inputs.from }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

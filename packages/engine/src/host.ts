@@ -732,7 +732,7 @@ export function createEngine(given: Options): Host {
       const begin = () => watching((c) => answer(c, view, input), draw as never, failed, view === 'offer' || view === 'different'); const wants = lacks(view); if (!wants) return begin();
       // Its page is fetched first. Whoever has left it by then gets nothing drawn. What does not come is said once and asked for again while somebody looks at it, so a page that was opened without a connection is drawn when there is one.
       let stop: (() => void) | undefined, left = false, told = false; const fetched = (files: Promise<unknown>): void => { files.then(() => { if (!left && !over) stop = begin(); }, (e) => {
-        if (left || over) return; if (!told) { told = true; mistake(e); failed?.(); } setTimeout(() => { if (left || over) return; const still = lacks(view); if (still) fetched(still); else stop = begin(); }, FETCH_AGAIN);
+        if (left || over) return; if (!told) { told = true; mistake(e); failed?.(); } const t = setTimeout(() => { if (left || over) return; const still = lacks(view); if (still) fetched(still); else stop = begin(); }, FETCH_AGAIN); (t as { unref?(): void }).unref?.();
       }); }; fetched(wants); return () => { left = true; stop?.(); };
     },
     // A phone is told what this list knows of: by that it sees which of two is the newer one, its own or one that another device left (248).

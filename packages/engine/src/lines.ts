@@ -186,7 +186,9 @@ export const L = {
   /** Before Android's own question. What leaves, to whom, and what is not kept. No promise about what Google does with it: nobody says. */
   whyPlace: 'To notice this while Vidura is closed, your phone has to allow your location all the time. Google\'s location service on it is given a circle around the place. I keep where the place is, never where you have been.',
   placeKnown: (name: string) => `Noted. I know ${!COMMON_PLACE.test(name) ? name : /^home$/i.test(name) ? 'home' : `${/^(?:room|hostel|flat)$/i.test(name) ? 'your' : 'the'} ${name.toLowerCase()}`} now.`,
-  reminder: (at: string) => `A reminder, ${at}`, oneAnswer: 'One thing needs an answer', oneEnds: 'One thing has its last day today', paid: 'I have paid it',
+  /** Under a notice, and where a thing stands in the app. */
+  snooze: { hour: 'In 1 hour', evening: 'This evening', tomorrow: 'Tomorrow', start: 'When it starts', another: 'Another day' }, snoozed: (name: string, when: string) => `${name.replace(/[.!?]+$/, '')}: snoozed until ${when}.`, snoozedRing: (name: string, when: string) => `${name.replace(/[.!?]+$/, '')}: I remind you again ${/^\d/.test(when) ? `at ${when}` : when}. Its own hour stays.`,
+  aReminder: 'A reminder', reminder: (at: string) => `A reminder, ${at}`, oneAnswer: 'One thing needs an answer', oneEnds: 'One thing has its last day today', paid: 'I have paid it',
   hour: { what: (at?: string) => `You asked me to remind you${at ? ` at ${at}` : ''}. I have a question about it.` },
   ringStopped: 'This browser has stopped ringing. Once it may show notifications again, I ring as before.', ringsLikeThis: 'This is how I ring.', lateTablet: 'This comes late. Look here first whether you have taken it.', openAgain: 'Open Vidura once, so that I can go on reminding you.',
   noDayYet: 'It has no day yet.',

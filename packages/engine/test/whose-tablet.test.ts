@@ -22,8 +22,8 @@ const at8 = async (e: Host) => (await first(e)).map(saying).sort();
 test('mine and Amma\'s at one hour, said in one sentence: two notices, each says whose, and one "Taken" marks one', async () => {
   for (const mine of [true, false]) {
     const l = await begin(`${DAY}T06:00`); await l.say('both at eight', [{ do: 'med_set', name: 'Metformin', times: ['20:00'] }, { do: 'med_set', name: 'BP tablet', whose: 'Amma', times: ['20:00'] }]); const all = await first(l.e);
-    assert.deepEqual(all.map(saying).sort(), [['A tablet for somebody else, 20:00', 'Amma', 'Taken: Amma', 'also locked'], ['Medicine, 20:00', 'Yours', 'Taken', 'also locked']]);
-    const hit = all.find((x) => (x.body === 'Yours') === mine)!; l.to('20:01'); await l.e.take([{ id: 'p', at: ms(`${DAY}T20:01`), source: 'reminder', kind: 'answered', body: { entry: 'x', about: hit.about!, button: 'taken' } }], async () => null); assert.deepEqual(marked(l.e), [mine ? 'Metformin' : "Amma's BP tablet"]);
+    assert.deepEqual(all.map(saying).sort(), [['A tablet for somebody else, 20:00', 'Amma\'s BP tablet', 'Taken: Amma', 'also locked'], ['Medicine, 20:00', 'Yours: Metformin', 'Taken', 'also locked']]);
+    const hit = all.find((x) => (x.body === 'Yours: Metformin') === mine)!; l.to('20:01'); await l.e.take([{ id: 'p', at: ms(`${DAY}T20:01`), source: 'reminder', kind: 'answered', body: { entry: 'x', about: hit.about!, button: 'taken' } }], async () => null); assert.deepEqual(marked(l.e), [mine ? 'Metformin' : "Amma's BP tablet"]);
     const a = await agenda(l.e); assert.ok(a.over.includes(hit.about!)); const left = a.entries.filter((x) => x.about?.startsWith(`dose@${DAY}T20:00`)); assert.deepEqual([...new Set(left.map((x) => x.about))], [all.find((x) => x !== hit)!.about], 'the other one goes on ringing');
   }
 });
@@ -33,11 +33,11 @@ test('a dose that was said is marked for the one it names: mine never for hers, 
 });
 test('two of my own: the medicine is named on the open phone, and a locked phone has no "Taken" for two that look alike', async () => {
   const l = life(...of(undefined, 'BP tablet', '08:00', 'bp'), ...of(undefined, 'Thyroid tablet', '08:00', 'thy')); assert.deepEqual(await at8(l.e), [['Tablet, 08:00', 'BP tablet', 'Taken: BP tablet', 'opened first'], ['Tablet, 08:00', 'Thyroid tablet', 'Taken: Thyroid tablet', 'opened first']]);
-  l.to(`${DAY}T08:01`); await l.press(`dose@${DAY}T08:00#bpday`, `${DAY}T08:01`); assert.deepEqual(marked(l.e), ['BP tablet']); l.to(`${DAY}T07:00`); assert.deepEqual(await at8(l.e), [['Tablet, 08:00', '', 'Taken', 'also locked']], 'the only one left is told apart by itself');
+  l.to(`${DAY}T08:01`); await l.press(`dose@${DAY}T08:00#bpday`, `${DAY}T08:01`); assert.deepEqual(marked(l.e), ['BP tablet']); l.to(`${DAY}T07:00`); assert.deepEqual(await at8(l.e), [['Tablet, 08:00', 'Thyroid tablet', 'Taken', 'also locked']], 'it says which one it is, and its button needs no name any more');
 });
 test('one medicine of two people is two tablets, and Amma\'s alone still says whose it is', async () => {
-  const two = life(person('amma', 'Amma'), ...of(undefined, 'Metformin', '08:00', 'mine'), ...of('amma', 'Metformin', '08:00', 'hers')); assert.deepEqual(await at8(two.e), [['A medicine for somebody else, 08:00', 'Amma', 'Taken: Amma', 'also locked'], ['Medicine, 08:00', 'Yours', 'Taken', 'also locked']]);
-  assert.deepEqual(await at8(life(person('amma', 'Amma'), ...of('amma', 'BP tablet', '08:00', 'hers')).e), [['A tablet for somebody else, 08:00', 'Amma', 'Taken: Amma', 'also locked']]);
+  const two = life(person('amma', 'Amma'), ...of(undefined, 'Metformin', '08:00', 'mine'), ...of('amma', 'Metformin', '08:00', 'hers')); assert.deepEqual(await at8(two.e), [['A medicine for somebody else, 08:00', 'Amma: Metformin', 'Taken: Amma', 'also locked'], ['Medicine, 08:00', 'Yours: Metformin', 'Taken', 'also locked']]);
+  assert.deepEqual(await at8(life(person('amma', 'Amma'), ...of('amma', 'BP tablet', '08:00', 'hers')).e), [['A tablet for somebody else, 08:00', 'Amma: BP tablet', 'Taken: Amma', 'also locked']]);
   assert.deepEqual(await at8(life(person('amma', 'Amma'), ...of('amma', 'BP tablet', '08:00', 'a'), ...of('amma', 'Iron tablet', '08:00', 'b')).e), [['A tablet for somebody else, 08:00', 'Amma: BP tablet', 'Taken: Amma: BP tablet', 'opened first'], ['A tablet for somebody else, 08:00', 'Amma: Iron tablet', 'Taken: Amma: Iron tablet', 'opened first']]);
 });
 test('one medicine that two devices wrote down is one notice, and one press marks it on both', async () => {

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { COPY, SHARED } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
 import { groupsOn } from '../../groups-on.ts';
-import { Delete, type Deleting, Gone, useWent } from '../../parts/delete.tsx';
+import { Delete, type Deleting, Gone, type Later, Until, useWent } from '../../parts/delete.tsx';
 import { BackBar, Page, SubWords, TopBar, wide } from '../../parts/frame.tsx';
 import { To } from '../../parts/link.tsx';
 import { Limits } from '../../parts/limits.tsx';
@@ -58,8 +58,8 @@ function OwnTasks({ at }: { at: Extract<Go, { to: 'tasks' }> }) {
 
 type Task = Out<'task'>;
 /** What can be done with it, and what was just done, with the way back. Another day or hour is a form here; saying it, or dragging its block on a laptop, does the same. */
-function Acts({ id, v, onGone }: { id: string; v: Task; onGone: (d: Done) => void }) {
-  const did = useSignal<{ change?: string; said?: string }>({}), open = useSignal(false), refused = useRefused(), place = useInPlace(), { line, say } = useSaid();
+function Acts({ id, turn, v, onGone }: { id: string; turn?: string; v: Task; onGone: (d: Done) => void }) {
+  const did = useSignal<{ change?: string; said?: string }>({}), open = useSignal(false), until = useSignal(false), refused = useRefused(), place = useInPlace(), clock = useInPlace(), { line, say } = useSaid();
   const press = async (key: Task['buttons'][number]['key'], of = id) => {
     if (key === 'place') { focusSay(); return; }
     if (key === 'focus') { const d = refused.told(await run({ do: 'focus', id, how: 'start' })); if (d.ok) go({ to: 'today' }); return; }
@@ -78,6 +78,11 @@ function Acts({ id, v, onGone }: { id: string; v: Task; onGone: (d: Done) => voi
     const d = refused.told(await run({ do: 'stop', id }));
     if (d.ok) { did.value = { change: d.change, said: d.line }; if (d.line) say(d.line); }
   };
+  const toMove = () => { open.value = true; did.value = {}; refused.clear(); place.opened(); };
+  const snooze = async (to: Later['key']) => {
+    if (to === 'another') { until.value = false; toMove(); return; }
+    const d = refused.told(await run({ do: 'snooze', id, to, ...(turn ? { turn } : {}) })); if (d.ok) { until.value = false; did.value = { change: d.change, said: d.line }; if (d.line) say(d.line); }
+  };
   const move = async (e: SubmitEvent) => {
     e.preventDefault();
     const said = new FormData(e.currentTarget as HTMLFormElement), day = String(said.get('day')), at = String(said.get('time'));
@@ -91,7 +96,9 @@ function Acts({ id, v, onGone }: { id: string; v: Task; onGone: (d: Done) => voi
         <div class="moving">
           {did.value.said && !v.ended && <p class="undone" tabIndex={-1} ref={line}>{did.value.said}</p>}
           {did.value.change && <Undo key={did.value.change} change={did.value.change} look="text" onDone={() => { did.value = { change: did.value.change }; }} />}
-          {!open.value && !v.done && !v.ended && <Button look="text" ref={place.button} onClick={() => { open.value = true; did.value = {}; refused.clear(); place.opened(); }}>{COPY.move}</Button>}
+          {!open.value && !until.value && v.snooze && <Button look="text" ref={clock.button} onClick={() => { until.value = true; did.value = {}; refused.clear(); clock.opened(); }}>{COPY.snooze}</Button>}
+          {!open.value && until.value && v.snooze && <Until ways={v.snooze} refused={refused} box={clock.box} onPick={(k) => void snooze(k)} onKeep={() => { until.value = false; refused.clear(); clock.closed(); }} />}
+          {!open.value && !until.value && !v.done && !v.ended && <Button look="text" ref={place.button} onClick={toMove}>{COPY.move}</Button>}
           {open.value && (
             <form aria-label={COPY.move} tabIndex={-1} ref={place.box as { current: HTMLFormElement | null }} onSubmit={(e) => void move(e)}>
               <Pair><Field label={COPY.day} name="day" type="date" required defaultValue={status.value?.dayAt} /><Field label={COPY.time} name="time" type="time" /></Pair>
@@ -102,7 +109,7 @@ function Acts({ id, v, onGone }: { id: string; v: Task; onGone: (d: Done) => voi
           {!open.value && v.del && <Delete ways={v.del.ways} ask={v.del.ask} onGone={onGone} />}
         </div>
       )}
-      {refused.line}
+      {!until.value && refused.line}
     </div>
   );
 }
@@ -129,7 +136,7 @@ export function TaskScreen({ at }: { at: Extract<Go, { to: 'task' }> }) {
             </section>
           )}
           {/* Hours of work are nothing to be done or moved: they are said anew. */}
-          {!v.limits && <Acts key={at.id} id={at.id} v={v} onGone={(d) => { gone.value = { id: at.id, d }; }} />}
+          {!v.limits && <Acts key={at.id} id={at.id} turn={at.turn} v={v} onGone={(d) => { gone.value = { id: at.id, d }; }} />}
           {v.testing && <StillTested line={v.testing} />}
         </>
       )}

@@ -20,6 +20,21 @@ async function main(only, since) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ["snooze: the turn of the next day is moved instead of this one", "packages/engine/src/snooze.ts", "if (h) { const at = hour(snoozes(c, h, ringsAt(c, h)!, turnAfter(c, h))); return at === undefined ? [] : later(c, h, to(at)); }", "if (h) { const at = hour(snoozes(c, h, ringsAt(c, h)!, turnAfter(c, h))); return at === undefined ? [] : moved(c, h.id, to(at).slice(0, 10) as Day, to(at).slice(11, 16)) as Rec[]; }", "snooze", "something that repeats: only this turn"],
+  ["snooze: it goes past the next turn", "packages/engine/src/snooze.ts", "const last = next && next > when ? { last: ms(next) - MINUTE } : {}", "const last = {}", "snooze", "something that repeats: only this turn"],
+  ["snooze: an appointment is moved with its reminder", "packages/engine/src/snooze.ts", "leadOf(c, h) !== undefined || !c.s.find(h.thing)", "false && !c.s.find(h.thing)", "snooze", "an appointment: only its reminder goes"],
+  ["snooze: a reminder that was put off stays so when the thing is moved", "packages/engine/src/agenda.ts", "h.later?.of === at ? h.later.to : at", "h.later ? h.later.to : at", "snooze", "an appointment: only its reminder goes"],
+  ["snooze: a reminder is put off past the beginning", "packages/engine/src/snooze.ts", "return at <= now || (a.last !== undefined && at > a.last) ? undefined : at;", "return at;", "snooze", "never goes past the next dose"],
+  ["snooze: an old press moves what was put elsewhere since", "packages/engine/src/snooze.ts", "return !!w && (w === was || rang.includes(ms(w)));", "return !!w;", "snooze", "is left alone when an old press is filed"],
+  ["snooze: only the last of two presses counts", "packages/engine/src/snooze.ts", "(w === was || rang.includes(ms(w)))", "w === `${was}!`", "snooze", "snoozed twice with the app closed"],
+  ["snooze: what was done is put off", "packages/engine/src/snooze.ts", "if (t?.state === 'done' || t?.state === 'dropped') return [];", "", "snooze", "was done on another device since"],
+  ["snooze: after midnight tomorrow is the day after", "packages/engine/src/snooze.ts", "addDays(nightOf(wallAt(Math.floor(now / MINUTE), zone)), 1)", "addDays(wallAt(Math.floor(now / MINUTE), zone).slice(0, 10) as Day, 1)", "snooze", "across midnight"],
+  ["snooze: a tablet goes past the next dose", "packages/engine/src/agenda.ts", "at + HOURS + HOURS / 4 <= end ?", "true ?", "snooze", "a tablet never goes past the next dose"],
+  ["snooze: of a tablet its hour is moved", "packages/engine/src/agenda.ts", "{ in: 60, last: end, stays: true }", "{ in: 60, last: end }", "snooze", "a tablet: only the ring goes"],
+  ["snooze: the phone is not told how late a tablet may ring", "packages/engine/src/agenda.ts", "...(Object.keys(late).length ? { last: late } : {})", "", "snooze", "a tablet never goes past the next dose"],
+  ["snooze: a tablet can be put off in the app", "packages/engine/src/snooze.ts", "inCalendar(h) || isDose(c.s, h) ||", "inCalendar(h) ||", "snooze", "in the app: one turn of what repeats"],
+  ["snooze: in the app it goes to an hour before the one it has", "packages/engine/src/snooze.ts", "if (soon > stands) put('hour', soon);", "put('hour', soon);", "snooze", "a task is snoozed where it stands"],
+  ["a tablet does not say which one on an open phone", "packages/engine/src/tablets.ts", "? t.name : `${owner}: ${t.name}`;", "? '' : `${owner}: ${t.name}`;", "snooze", "a tablet says which one"],
   ['a word stands in the diary of the device', 'packages/engine/src/diary.ts', "(WHYS[(m as Mark).is] as readonly string[]).includes((m as Mark).why ?? '')", 'true', 'wrong', 'nothing of a person'],
   ['a word passes for the id of a record in the diary', 'packages/engine/src/diary.ts', '(m.id === undefined || known(thingOf(m.id)))', 'true', 'wrong', 'nothing of a person'],
   ['a diary that cannot be written stops what rings', 'packages/engine/src/diary.ts', 'try { work(); } catch { /* it is only a diary */ }', 'work();', 'wrong', 'damaged, missing or full'],

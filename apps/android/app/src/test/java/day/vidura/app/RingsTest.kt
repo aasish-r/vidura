@@ -4,6 +4,8 @@ import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import kotlin.random.Random
 
 class RingsTest {
@@ -134,5 +136,62 @@ class RingsTest {
                 val next = r.next(now, true); assert(next == null || next > now)
             }
         }
+    }
+
+    // ---- put off ----
+
+    private val india = ZoneId.of("Asia/Kolkata")
+    private fun at(day: Int, clock: String, zone: ZoneId = india, month: Int = 1) = clock.split(":").map { it.toInt() }.let { (h, m) -> ZonedDateTime.of(2027, month, day, h, m, 20, 0, zone).toInstant().toEpochMilli() }
+    private fun minute(ms: Long) = ms / min * min
+    private val hour = Ring.Button("hour", "In 1 hour", true, again = Again(inMinutes = 60, locked = "A reminder", bare = true)); private val tomorrow = Ring.Button("tomorrow", "Tomorrow", true, again = Again(tomorrow = "14:30"))
+    private fun call(at: Long) = Ring("call/2027-01-01T14:30", at, at + 180 * min, true, "call", "Call the bank", "14:30", "A reminder, 14:30", listOf(Ring.Button("done", "Done", false), hour, tomorrow), "x", soft = true)
+    private fun Rings.press(r: Ring, b: Ring.Button, now: Long, zone: ZoneId = india, fact: String? = if (b.again!!.stays) null else "f$now") = putOff(fact, r.later(b.again!!.time(now, zone)!!, b, zone), b.key, now)
+
+    @Test fun `in one hour is the minute an hour from the press, also across midnight, and tomorrow is the day after the one that is lived`() {
+        assertEquals(minute(at(1, "15:31")), hour.again!!.time(at(1, "14:31"), india)); assertEquals(minute(at(2, "00:15")), hour.again!!.time(at(1, "23:15"), india))
+        assertEquals(minute(at(2, "14:30")), tomorrow.again!!.time(at(1, "14:31"), india)); assertEquals(minute(at(2, "14:30")), tomorrow.again!!.time(at(1, "23:59"), india))
+        assertEquals("at half past midnight it is still the evening before", minute(at(2, "14:30")), tomorrow.again!!.time(at(2, "00:30"), india))
+        assertEquals("one that rang at one in the night", minute(at(3, "01:00")), Again(tomorrow = "01:00").time(at(2, "01:05"), india))
+        val berlin = ZoneId.of("Europe/Berlin"); assertEquals("the night in which the clocks go forward", 23 * 60 * min, Again(tomorrow = "14:30").time(at(27, "14:30", berlin, 3), berlin)!! - minute(at(27, "14:30", berlin, 3)))
+        assertNull("no later than the next dose allows", Again(inMinutes = 60, last = at(1, "15:00")).time(at(1, "14:31"), india)); assertNull("what has begun", Again(at = at(1, "14:00")).time(at(1, "14:31"), india))
+    }
+
+    @Test fun `put off, it rings once at the new minute and not before, with the app closed and after a restart`() {
+        val now = at(1, "14:31"); val r = Rings(listOf(call(at(1, "14:30")))).let { it.shown(it.due(now)) }
+        val a = Rings.of(r.press(r.entries[0], hour, now).json()); val to = minute(at(1, "15:31"))
+        assertEquals(to, a.next(now, true)); assertEquals(emptyList<String>(), ids(a.due(to - 1))); assertEquals(listOf("call/2027-01-01T15:31"), ids(a.due(to)))
+        val again = a.due(to).single(); assertEquals(Ring.Words("Call the bank", "A reminder"), again.says(toLocked = false)); assertEquals("the old minute is not said", Ring.Words("A reminder"), again.says(toLocked = true)); assertEquals(false, again.loud)
+        assertEquals("once", emptyList<String>(), ids(Rings.of(a.shown(a.due(to)).json()).due(to + 30 * min)))
+        assertEquals("and done is done", emptyList<String>(), ids(a.pressed("g", "call", false, "done", now + min).due(to)))
+    }
+
+    @Test fun `put off twice, both minutes are told and it rings at the last one`() {
+        val now = at(1, "14:31"); val r = Rings(listOf(call(at(1, "14:30")))).let { it.shown(it.due(now)) }; val one = r.press(r.entries[0], hour, now).let { it.shown(it.due(at(1, "15:31"))) }
+        val two = one.press(one.later.getValue("call"), hour, at(1, "15:40")); assertEquals(listOf(at(1, "14:30"), minute(at(1, "15:31"))), two.later.getValue("call").rang); assertEquals(minute(at(1, "16:40")), two.next(at(1, "15:40"), true))
+    }
+
+    @Test fun `a new list neither loses nor doubles what was put off`() {
+        val now = at(1, "14:31"); val to = minute(at(1, "15:31")); val old = call(at(1, "14:30")); val r = Rings(listOf(old)).let { it.shown(it.due(now)) }.press(old, hour, now); val fact = r.answers.keys.single()
+        val core = old.copy(id = "call/2027-01-01T15:31", at = to, until = to + 180 * min, locked = "A reminder, 15:31")
+        assertEquals("a list that does not know of it yet", listOf("call/2027-01-01T15:31"), ids(r.replaced(listOf(old), now).due(to)))
+        val filed = r.filed(listOf(fact)); assertEquals("filed, and no list since", 1, filed.due(to).size); val knows = filed.replaced(listOf(core), now); assertEquals("the core's own ring, once", listOf("A reminder, 15:31"), knows.due(to).map { it.locked })
+        assertEquals("rung here, and then the list comes", emptyList<String>(), ids(r.shown(r.due(to)).filed(listOf(fact)).replaced(listOf(core), to + min).due(to + min)))
+        assertEquals("rung here in one zone, and the list written in another", emptyList<String>(), ids(r.shown(r.due(to)).filed(listOf(fact)).replaced(listOf(core.copy(id = "call/2027-01-01T18:01")), to + min).due(to + min)))
+        assertEquals("done on another device", emptyList<String>(), ids(r.replaced(emptyList(), now, over = listOf("call")).due(to)))
+        assertEquals("moved on by hand since", emptyList<String>(), ids(filed.replaced(emptyList(), now).due(to)))
+    }
+
+    private fun dose(last: Long) = at(1, "08:00").let { Again(inMinutes = 60, last = last, stays = true) }.let { a -> listOf(0, 1).map { n -> minute(at(1, "08:00")).let { eight -> Ring("dose@8#m/$n", eight + n * 30 * min, eight + if (n == 0) 30 * min else 120 * min, true, "dose@8#m", "Tablet, 08:00", "Metformin", "Tablet, 08:00", listOf(Ring.Button("taken", "Taken", true), Ring.Button("hour", "In 1 hour", true, again = a)), null) } } }
+
+    @Test fun `of a tablet only the ring goes, its second ring has another in its place, and Taken still marks that very tablet`() {
+        val rings = dose(minute(at(1, "19:30"))); val now = at(1, "08:02"); val r = Rings(rings).let { it.shown(it.due(now)) }; val a = Rings.of(r.press(rings[0], rings[0].buttons[1], now).json()); val to = minute(at(1, "09:02"))
+        assertEquals("nothing is filed", emptyMap<String, Answer>(), a.answers); assertEquals("the second ring is replaced", to, a.next(now, true)); assertEquals(emptyList<String>(), ids(a.due(at(1, "08:31"))))
+        val n = a.due(to).single(); assertEquals(listOf("dose@8#m", "Tablet, 08:00"), listOf(n.key, n.locked)); assertEquals(listOf("taken", "hour"), n.buttons.map { it.key })
+        assertEquals("taken, and quiet", emptyList<String>(), ids(a.pressed("t", n.key, false, "taken", now + min).due(to)))
+        // The app is opened meanwhile. The list is written anew, with the second ring in it, and the one that was put off still holds.
+        val open = listOf("dose@8", "dose@8#m"); val last = mapOf("dose@8#m" to minute(at(1, "19:30"))); assertEquals(listOf(n.id), ids(a.replaced(rings.drop(1), now, open = open, last = last).due(to)))
+        assertEquals("taken on another device", emptyList<String>(), ids(a.replaced(emptyList(), now, over = open).due(to)))
+        assertEquals("the next one was put nearer", minute(at(1, "08:45")), a.replaced(rings.drop(1), now, open = open, last = mapOf("dose@8#m" to minute(at(1, "08:45")))).next(now, true))
+        assertEquals("it lies on the screen and stands", emptySet<String>(), a.shown(a.due(to)).let { it.withdrawn(it.later.values.toList(), open, 0) })
     }
 }

@@ -18,6 +18,7 @@ import { asItWas, asLeft, madeAnew, putBack, stillReplaced, together } from './t
 import { asPlanned, untold } from './untold.ts';
 import { sentOf } from './went.ts';
 import { bothSaid, forgottenWith, meant } from './both-said.ts';
+import { snoozed } from './snooze.ts';
 import { stillTold, toldBeside } from './one-dose.ts';
 import type { Ctx } from './views/types.ts';
 
@@ -268,6 +269,7 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open'
     case 'dismiss': return bellKeys(c).includes(cmd.key) ? save(c, [offBell(c, cmd.key)]) : nothing;
     case 'edit': { const next = edited(c, cmd.id, cmd.set), known = t?.role === 'known' ? next?.find((r): r is Thing => 'role' in r && r.replaces === t.id) : undefined; return next ? { ...save(c, next), ...(cmd.set.givesWay && t ? { line: L.nowGives(t.name) } : {}), ...(known ? { go: { to: 'fact' as const, id: known.id } } : {}) } : nothing; }
     case 'forget': { if (!c.s.get(cmd.id)) return nothing; const put = deposited(c, cmd.id).some((r) => r.state !== 'dropped'), too = stillSaid(c, forget(c, [cmd.id, ...goesWith(c, cmd.id)])), line = L.forgotten(!!c.joined, put); return too ? { ok: true, line: `${line} ${too.text}`, too: { label: too.label, ids: too.ids } } : { ok: true, line }; }
+    case 'snooze': return snoozed(c, cmd.id, cmd.to, cmd.turn);
     case 'delete': return deleted(c, cmd.id, cmd.also);
     case 'answer': return answered(c, cmd.id, cmd.key);
     case 'pin': {

@@ -9,6 +9,7 @@ import { happening, moved, ticked, title } from './commands.ts';
 import { inCalendar } from './answers/rows.ts';
 import { L } from './lines.ts';
 import type { Fact } from './phone.ts';
+import { pressedLater, SNOOZES } from './snooze.ts';
 import { different, namesAt, same, tabletOf } from './tablets.ts';
 import type { Ctx } from './views/types.ts';
 
@@ -27,7 +28,7 @@ export function filed(c: Ctx, f: Fact, bytes?: Uint8Array | null): Id | undefine
   const measured = (id: Id, when: Happening['when'], text: string, effects: Effect[]): Happening => ({ id, act: 'do', by: c.w.me, via: 'measured', state: 'done', text, when, effects });
   const off = (source: string) => c.s.find(`reads:${source}`)?.state === 'dropped';
   switch (f.source) {
-    case 'reminder': { const next = answered(c, f.body.about ?? '', f.body.button); if (next.length) c.s.commit(c.w.me, next); return; }
+    case 'reminder': { const next = answered(c, f.body.about ?? '', f.body.button, f); if (next.length) c.s.commit(c.w.me, next); return; }
     case 'share': {
       // A stranger's text. It is kept as a note to be read by the person, and no one takes an order from it.
       const base = { id: `in:${f.id}`, by: c.w.me, via: 'read' as const, made: c.now };
@@ -121,7 +122,8 @@ function replace(c: Ctx, mark: string, from: string, to: string, now: Happening[
 }
 
 /** A button under a reminder, as if it had been pressed in the app at that minute. "Later" changes nothing: the next ring is on the agenda already. */
-function answered(c: Ctx, about: string, button: string): Rec[] {
+function answered(c: Ctx, about: string, button: string, f: Extract<Fact, { source: 'reminder' }>): Rec[] {
+  if (SNOOZES.includes(button)) return pressedLater(c, about, button, f.at, f.body.entry, f.body.then, f.body.rang);
   if (button === 'taken') {
     const m = /^dose@(\d{4}-\d\d-\d\d)T\d\d:\d\d(#.+)?$/.exec(about); if (!m) return []; const minute = about.split('#')[0], waits = ({ h }: { h: Happening }) => h.state === 'planned';
     // Pressed on the notice of an hour that the dose has left since: it was taken all the same, and it may not ring again at its new one.

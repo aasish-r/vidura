@@ -1,7 +1,6 @@
 package day.vidura.app
 
 import android.app.AlarmManager
-import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -10,8 +9,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.time.ZoneId
 
 /**
  * Rings what the core wrote, when it said. Android keeps only two alarms for us, the next exact one and the next of the rest: when one
@@ -43,9 +44,11 @@ object Bell {
 
     private fun put(ctx: Context, was: Rings, entries: List<Ring>, seen: Map<String, String>, agenda: JSONObject) {
         val rang = agenda.optJSONObject("rang")
-        write(ctx, was.replaced(entries, System.currentTimeMillis(), seen))
-        val gone = if (rang == null) emptySet() else was.withdrawn(entries, rang.getJSONArray("open").strings(), rang.getLong("since"))
-        for (key in gone + agenda.getJSONArray("over").strings()) notes(ctx).cancel(key, TAG_ID)
+        val over = agenda.getJSONArray("over").strings(); val open = rang?.getJSONArray("open")?.strings().orEmpty()
+        val next = was.replaced(entries, System.currentTimeMillis(), seen, over, open, rang?.optJSONObject("last")?.longs().orEmpty())
+        write(ctx, next)
+        val gone = if (rang == null) emptySet() else next.withdrawn(entries + next.later.values, open, rang.getLong("since"))
+        for (key in gone + over) notes(ctx).cancel(key, TAG_ID)
         ring(ctx)
     }
 
@@ -91,6 +94,22 @@ object Bell {
         if (about != null) Notes.add(ctx) { with(System.currentTimeMillis(), "answered", about, if (closes) "later" else "done") }
     }
 
+    /** Put off on the notice. The new ring is written in the same moment in which the old one is silent, so neither is lost when the phone stops here. Where it would come too late, nothing changes and the notice stays, without that button. */
+    @Synchronized
+    fun later(ctx: Context, r: Ring, b: Ring.Button) {
+        val now = System.currentTimeMillis(); val zone = ZoneId.systemDefault(); val to = b.again?.time(now, zone)
+        if (to == null) { channels(ctx); notes(ctx).notify(r.key, TAG_ID, notification(ctx, r.copy(buttons = r.buttons - b), now, quiet = true)); return }
+        val next = r.later(to, b, zone); val about = r.about
+        // Only a tablet keeps its hour, and then there is nothing to file.
+        val fact = if (b.again.stays || about == null) null else Inbox.fact("reminder", "answered", JSONObject().put("entry", r.id).put("about", about).put("button", b.key).put("then", to).put("rang", JSONArray(next.rang)), id = "reminder:${r.key}@$now")
+        if (fact != null) Inbox.add(ctx, fact)
+        val rings = read(ctx).putOff(fact?.getString("id"), next, b.key, now)
+        write(ctx, rings)
+        notes(ctx).cancel(r.key, TAG_ID)
+        arm(ctx, rings, now)
+        if (about != null) Notes.add(ctx) { with(now, "answered", about, "later") }
+    }
+
     /** The core has these answers on disk. */
     @Synchronized
     fun filed(ctx: Context, facts: Set<String>) { read(ctx).let { if (it.answers.keys.any(facts::contains)) write(ctx, it.filed(facts)) } }
@@ -116,21 +135,21 @@ object Bell {
         NotificationChannel("rest", ctx.getString(R.string.channel_rest), NotificationManager.IMPORTANCE_DEFAULT),
     ))
 
-    private fun notification(ctx: Context, r: Ring, at: Long = r.at): Notification {
+    private fun notification(ctx: Context, r: Ring, at: Long = r.at, quiet: Boolean = false): Notification {
         fun base(says: Ring.Words, buttons: List<Pair<Ring.Button, String>>) = Notification.Builder(ctx, channel(r)).setSmallIcon(R.drawable.ic_mark).setColor(ctx.getColor(R.color.now))
             .setContentTitle(says.title).setWhen(at).setShowWhen(true)
-            .setCategory(Notification.CATEGORY_REMINDER).setAutoCancel(true).setContentIntent(Opening.reminder(ctx, r))
+            .setCategory(Notification.CATEGORY_REMINDER).setAutoCancel(true).setOnlyAlertOnce(quiet).setContentIntent(Opening.reminder(ctx, r))
             .apply { says.text?.let { setContentText(it).setStyle(Notification.BigTextStyle().bigText(it)) }; for ((b, label) in buttons) addAction(action(ctx, r, b, label)) }
         val locked = base(r.says(toLocked = true), r.buttons(toLocked = true)).build()
-        // Rung on a locked phone, it holds only the words for a locked screen. The rest would have to be hidden, and this way there is nothing to hide.
-        if (ctx.getSystemService(KeyguardManager::class.java).isDeviceLocked) return locked
+        // Rung on a locked phone too, it holds its own words and, as its public version, the ones for a locked screen. So it says what it is about as soon as the phone is open,
+        // and while it is locked Android shows the public one, unless the person lets their lock screen show everything.
         return base(r.says(toLocked = false), r.buttons(toLocked = false)).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(locked).build()
     }
 
     private fun action(ctx: Context, r: Ring, b: Ring.Button, says: String): Notification.Action {
         // The address makes each button its own. Android would otherwise hand all of them the last one's extras.
         val press = Intent(ctx, RingReceiver::class.java).setAction(PRESS).setData(Uri.fromParts("ring", r.id, b.key))
-            .putExtra("entry", r.id).putExtra("key", r.key).putExtra("button", b.key).putExtra("closes", b.closes)
+            .putExtra("entry", r.id).putExtra("key", r.key).putExtra("button", b.key).putExtra("closes", b.closes).apply { if (b.again != null) putExtra("ring", r.json().toString()) }
         return Notification.Action.Builder(null, says, PendingIntent.getBroadcast(ctx, 0, press, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             .setAuthenticationRequired(!b.whileLocked).build()
     }
@@ -143,7 +162,9 @@ object Bell {
 class RingReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val woken = System.currentTimeMillis()
-        if (intent.action == Bell.PRESS) Bell.answer(ctx, intent.getStringExtra("entry") ?: return, intent.getStringExtra("key") ?: return, intent.getStringExtra("button") ?: return, intent.getBooleanExtra("closes", false))
+        val ring = intent.getStringExtra("ring")?.let { Ring.of(JSONObject(it)) }; val again = ring?.buttons?.find { it.key == intent.getStringExtra("button") && it.again != null }
+        if (intent.action == Bell.PRESS && again != null) Bell.later(ctx, ring, again)
+        else if (intent.action == Bell.PRESS) Bell.answer(ctx, intent.getStringExtra("entry") ?: return, intent.getStringExtra("key") ?: return, intent.getStringExtra("button") ?: return, intent.getBooleanExtra("closes", false))
         else Bell.ring(ctx)
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) runCatching { Focus.wake(ctx) }
         if (intent.action == Intent.ACTION_LOCKED_BOOT_COMPLETED || intent.action == Intent.ACTION_BOOT_COMPLETED) Notes.add(ctx) { with(woken, "started") }

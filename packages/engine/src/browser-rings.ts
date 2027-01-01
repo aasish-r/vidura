@@ -8,6 +8,7 @@ import { agendaOf } from './agenda.ts';
 import { createFormat } from './format.ts';
 import { L } from './lines.ts';
 import type { Entry } from './phone.ts';
+import { SNOOZES } from './snooze.ts';
 import type { Vault } from './vault.ts';
 import { RINGS } from './ring-name.ts';
 import type { Ctx } from './views/types.ts';
@@ -29,13 +30,15 @@ export interface Hour { id: number; at: number; text: string }
 const step = TIMES.reminderStep, WEEK = 7;
 /** What a ring says is what a phone shows on a locked screen: a page cannot know whether somebody else is looking. In the form that a browser can show by itself, also when no code of ours runs (declarative web push). */
 /** `late`: what a tablet says that comes long after its hour. A browser that was closed gets it from its maker, who had it before the tablet was marked on another device: nobody can take it back there. */
-export const message = (e: Pick<Entry, 'locked' | 'go' | 'id' | 'about' | 'until'> & { at?: number }, r: Rings): string => JSON.stringify({ web_push: 8030, notification: { title: e.locked, lang: r.locale, navigate: `${r.at}#ring=${encodeURIComponent(e.go ?? '')}`, tag: e.about ?? e.id, data: { until: e.until, ...(e.about?.startsWith('dose@') && e.at !== undefined ? { late: { after: e.at + LATE, words: L.lateTablet } } : {}) } } });
+/** Chrome shows two: done, and later. They stand in `data`, which only our own code reads. "I have paid it" would say what it is about, so here it is "Done" too. Not for a tablet, whose "Taken" a page cannot keep while it is closed, and not for a question. */
+const pressable = (e: Pick<Entry, 'about'> & { buttons?: Entry['buttons'] }): { key: string; label: string }[] => (!e.about || e.about.startsWith('dose@') ? [] : (e.buttons ?? []).filter((b) => b.key === 'done' || SNOOZES.includes(b.key)).slice(0, 2).map((b) => ({ key: b.key, label: b.key === 'done' ? 'Done' : b.label })));
+export const message = (e: Pick<Entry, 'locked' | 'go' | 'id' | 'about' | 'until'> & { at?: number; buttons?: Entry['buttons'] }, r: Rings): string => JSON.stringify({ web_push: 8030, notification: { title: e.locked, lang: r.locale, navigate: `${r.at}#ring=${encodeURIComponent(e.go ?? '')}`, tag: e.about ?? e.id, data: { until: e.until, ...(pressable(e).length ? { entry: e.id, buttons: pressable(e) } : {}), ...(e.about?.startsWith('dose@') && e.at !== undefined ? { late: { after: e.at + LATE, words: L.lateTablet } } : {}) } } });
 const LATE = 10 * 60_000;
 /** All that is to ring in that browser from now on, the nearest first. */
 export async function hoursOf(c: Ctx, r: Rings): Promise<Hour[]> {
   const there = seenThere(c, r), now = c.w.now * 60_000, all = agendaOf(there).entries.filter((e) => !e.after && e.at > now && !e.id.startsWith('open/')), last = addDays(there.today, 21);
   // What repeats goes on after the list has ended, and nobody would know why it is silent.
-  const goesOn = all.filter((e) => e.about?.includes('@') && wallAt(Math.floor(e.at / 60_000), r.zone).slice(0, 10) >= addDays(last, -WEEK)).at(-1), room = LIMITS.reminders - (goesOn ? 1 : 0), some: Pick<Entry, 'locked' | 'go' | 'id' | 'about' | 'until' | 'at'>[] = all.slice(0, room);
+  const goesOn = all.filter((e) => e.about?.includes('@') && wallAt(Math.floor(e.at / 60_000), r.zone).slice(0, 10) >= addDays(last, -WEEK)).at(-1), room = LIMITS.reminders - (goesOn ? 1 : 0), some: (Pick<Entry, 'locked' | 'go' | 'id' | 'about' | 'until' | 'at'> & { buttons?: Entry['buttons'] })[] = all.slice(0, room);
   if (goesOn) { const at = Math.max(...some.map((e) => e.at)) + 3_600_000; some.push({ id: `open/${last}`, at, until: at + 72 * 3_600_000, locked: L.openAgain, go: JSON.stringify({ to: 'day', day: last }) }); }
   const out = new Map<number, Hour>(); for (const e of some) {
     // Five minutes are all that the server may know, unless the switch is on (TO_THE_MINUTE). Rounded down to five, one that is three minutes away is never sent: that was the first try on the live page (28 December), and the open page rings for it by itself (open-rings.ts).

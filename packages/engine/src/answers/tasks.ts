@@ -9,6 +9,7 @@ import { happening } from '../commands.ts';
 import { stillTested } from '../tested.ts';
 import { L, to } from '../lines.ts';
 import { alone, ways } from '../deleting.ts';
+import { snoozeRow, snoozeWays } from '../snooze.ts';
 import { F, focusHere } from '../focus-now.ts';
 import { dueDose, earlyDose, ends, goTo, inSentence, isDone, nameOf, nextDay, nextDose, planned, ruleText, taskRow, turnNow, outsider } from './rows.ts';
 
@@ -44,7 +45,7 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
     const word = filter && !tags.has(filter) ? tagUnder(c, filter) : undefined; if (word && !plansOf(c.s).some((g) => tagKey(g.name) === tagKey(word))) tags.set(filter!, { name: word, n: 0 });
     const at = tags.has(filter ?? '') ? filter! : '', under = (t: Thing) => (at === work ? isWork(t) : !at || (on.get(t.id) ?? tagShelves(c, t)).some((x) => x.key === at)), shown = all.filter(under), mine = shown.filter((t) => own(c, t));
     const [first, ...rest] = [...tags].map(([k, x]) => ({ key: k, name: x.name, count: x.n }));
-    const row = (t: Thing): Row => { const more = on.get(t.id)!.filter((x) => x.key !== at).map((x) => x.name); const del = ways(c, t.id); return { ...taskRow(c, t), ...(del ? { del } : {}), ...(more.length ? { tags: more } : {}) }; };
+    const row = (t: Thing): Row => { const more = on.get(t.id)!.filter((x) => x.key !== at).map((x) => x.name); const del = ways(c, t.id), put = snoozeRow(c, t.id); return { ...taskRow(c, t), ...(del ? { del } : {}), ...(put ? { snooze: put } : {}), ...(more.length ? { tags: more } : {}) }; };
     const groups = new Map<string, Thing[]>();
     for (const t of shown) { const key = planOf(c.s, t)?.id ?? ''; groups.set(key, [...groups.get(key) ?? [], t]); }
     const loose = groups.get(''), rows = rowsOf(c, shown, row); groups.delete('');
@@ -61,7 +62,7 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
   },
 
   task(c, { id, turn }) {
-    const t = c.s.find(id), h0 = t ? undefined : happening(c, id), del = ways(c, id, turn), delOf = del ? { del: { ask: L.whichDel, ways: del } } : {};
+    const t = c.s.find(id), h0 = t ? undefined : happening(c, id), del = ways(c, id, turn), put = snoozeWays(c, id, turn), delOf = { ...(del ? { del: { ask: L.whichDel, ways: del } } : {}), ...(put ? { snooze: put } : {}) };
     // An appointment is one happening and no thing. Its page says when it is, and there it is moved or deleted.
     if (h0 && alone(c, h0)) return { title: nameOf(c.s, h0), done: h0.state === 'done', notes: [], thread: [], buttons: [], ...delOf, ...(source(c, h0.from) ? { source: source(c, h0.from)! } : {}), facts: [{ label: h0.state === 'done' ? 'Done' : 'Planned', value: `${upper(spoken(c.f, h0.when.day, c.today, h0.when.start))}${h0.when.start ? `, ${c.f.clock(h0.when.start)}` : ''}` }, ...(h0.when.minutes ? [{ label: 'Takes', value: planned(c, h0.when.minutes) }] : [])] };
     if (!t) return { title: '', done: false, notes: [], facts: [], thread: [], buttons: [] };   // forgotten, perhaps on another device while the page was open

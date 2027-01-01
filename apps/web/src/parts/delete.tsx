@@ -6,7 +6,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import { COPY } from '../copy.ts';
 import { run } from '../engine.ts';
 import { announce } from './announce.tsx';
-import { BinIcon } from './icons.tsx';
+import { BinIcon, LaterIcon } from './icons.tsx';
 import { Button, Pair, useInPlace, useRefused } from './words.tsx';
 
 type Way = { id: string; label: string };
@@ -24,7 +24,20 @@ function Which({ ask, ways, refused, box, onPick, onKeep }: { ask: string; ways:
   );
 }
 
-/** What was deleted, in the place where it stood: the line, the way back, and what came from it, if that still stands. `page`: nothing else is left on the page, so the line is its heading. */
+export type Later = { key: 'hour' | 'evening' | 'tomorrow' | 'start' | 'another'; label: string };
+const putOff = async (id: string, to: Exclude<Later['key'], 'another'>, refused: Refused, onDone: (d: Done) => void, going?: () => void) => { going?.(); const d = await run({ do: 'snooze', id, to }); if (d.ok) { refused.clear(); onDone(d); } else refused.told(d); };
+/** Snooze: until when, asked where the button was. What it did is said in the same place, with Undo. */
+export function Until({ ways, refused, box, onPick, onKeep }: { ways: Later[]; refused: Refused; box: { current: HTMLElement | null }; onPick: (key: Later['key']) => void; onKeep: () => void }) {
+  return (
+    <fieldset class="forget which until" aria-label={COPY.snoozeTill} tabIndex={-1} ref={box as { current: HTMLFieldSetElement | null }}>
+      <p>{COPY.snoozeTill}</p>
+      <Pair>{ways.map((w) => <Button key={w.key} small onClick={() => { onPick(w.key); }}>{w.label}</Button>)}<Button small look="text" onClick={onKeep}>{COPY.leaveIt}</Button></Pair>
+      {refused.line}
+    </fieldset>
+  );
+}
+
+/** What was deleted or put off, in the place where it stood: the line, the way back, and what came from it, if that still stands. `page`: nothing else is left on the page, so the line is its heading. */
 export function Gone({ d, page, onBack }: { d: Done; page?: boolean; onBack: () => void }) {
   const said = useRef<HTMLElement>(null), too = useSignal<Done | undefined>(undefined), refused = useRefused(), line = too.value?.line ?? d.line, Line = page ? 'h1' as const : 'p' as const;
   // It took the place of the button that was pressed, and is read for that.
@@ -57,18 +70,20 @@ export function useWent(under: string, ask = ''): { by: Deleting; stays: { has(i
   return { stays: going.current, by: { ask, went: went.value, going: (id) => { going.current.add(id); }, put: (id, d) => { const next = new Map(went.value); if (d) next.set(id, d); else { next.delete(id); going.current.delete(id); } went.value = next; } } };
 }
 /** A row of a list that can be deleted where it stands. The same small bin stands at the end of every such row, on a phone and on a laptop, for a finger, a mouse and a keyboard. Whoever listens hears "Delete" and the name. */
-export function DeletableRow({ id, name, ways, class: look, by, children }: { id: string; name: string; ways?: Way[]; class: string; by?: Deleting; children: ComponentChildren }) {
-  const asking = useSignal(false), refused = useRefused(), place = useInPlace(), row = useRef<HTMLLIElement>(null), d = by?.went.get(id), was = useRef(false);
+export function DeletableRow({ id, name, ways, class: look, by, later, another, children }: { id: string; name: string; ways?: Way[]; /** It can be put off from here. */ later?: Later[]; /** To where it is given another day. */ another?: () => void; class: string; by?: Deleting; children: ComponentChildren }) {
+  const asking = useSignal<false | 'delete' | 'snooze'>(false), refused = useRefused(), place = useInPlace(), clock = useInPlace(), row = useRef<HTMLLIElement>(null), d = by?.went.get(id), was = useRef(false);
   // Undone: the focus goes to the row that is there again, and a keyboard does not begin at the top.
   useLayoutEffect(() => { if (was.current && !d) row.current?.querySelector<HTMLElement>('a[href]')?.focus({ preventScroll: true }); was.current = !!d; }, [!!d]);
-  if (!by || (!ways && !d)) return <li class={look}>{children}</li>;
+  if (!by || (!ways && !later && !d)) return <li class={look}>{children}</li>;
   const going = () => { by.going(id); }, gone = (x: Done) => { asking.value = false; by.put(id, x); };
   if (d) return <li class="row gone-row" ref={row}><Gone d={d} onBack={() => { by.put(id); }} /></li>;
-  if (asking.value) return <li class="row gone-row" ref={row}><p class="second" dir="auto">{name}</p><Which ask={by.ask} ways={ways!} refused={refused} box={place.box} onPick={(x) => void send(x, refused, gone, going)} onKeep={() => { asking.value = false; refused.clear(); place.closed(); }} /></li>;
+  if (asking.value === 'snooze' && later) return <li class="row gone-row" ref={row}><p class="second" dir="auto">{name}</p><Until ways={later} refused={refused} box={clock.box} onPick={(key) => { if (key === 'another') another?.(); else void putOff(id, key, refused, gone, going); }} onKeep={() => { asking.value = false; refused.clear(); clock.closed(); }} /></li>;
+  if (asking.value && ways) return <li class="row gone-row" ref={row}><p class="second" dir="auto">{name}</p><Which ask={by.ask} ways={ways} refused={refused} box={place.box} onPick={(x) => void send(x, refused, gone, going)} onKeep={() => { asking.value = false; refused.clear(); place.closed(); }} /></li>;
   return (
     <li class={`${look} can-del`} ref={row}>
       <div class="row-face">{children}</div>
-      <button type="button" class="row-del" ref={place.button} aria-label={`${COPY.del}: ${name}`} title={COPY.del} onClick={() => { if (ways!.length === 1) void send(ways![0].id, refused, gone, going); else { asking.value = true; place.opened(); } }}><BinIcon /></button>
+      {later && <button type="button" class="row-del row-later" ref={clock.button} aria-label={`${COPY.snooze}: ${name}`} title={COPY.snooze} onClick={() => { asking.value = 'snooze'; clock.opened(); }}><LaterIcon /></button>}
+      {ways && <button type="button" class="row-del" ref={place.button} aria-label={`${COPY.del}: ${name}`} title={COPY.del} onClick={() => { if (ways.length === 1) void send(ways[0].id, refused, gone, going); else { asking.value = 'delete'; place.opened(); } }}><BinIcon /></button>}
       {refused.line}
     </li>
   );

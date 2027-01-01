@@ -120,7 +120,7 @@ object Bell {
         if (!closes) Inbox.add(ctx, fact)
         val rings = read(ctx).pressed(fact.getString("id"), key, closes, button, System.currentTimeMillis())
         write(ctx, rings)
-        notes(ctx).cancel(key, TAG_ID); hush(ctx, key)
+        notes(ctx).cancel(key, TAG_ID); hush(ctx, key, rings.shown[entry]?.at)
         arm(ctx, rings, System.currentTimeMillis())
         if (about != null) Notes.add(ctx) { with(System.currentTimeMillis(), "answered", about, if (closes) "later" else "done") }
     }
@@ -128,10 +128,11 @@ object Bell {
     /**
      * Somebody is here: `key` was answered, swiped away or opened, and its sound has gone with it. What rang beside it goes quiet too, and stands there still.
      * Android has no word for "be quiet and stay", so the notice is taken away and put back as one that makes no sound.
+     * `at`: the minute of `key`. Android may pass on a swipe seconds late, and then another reminder may just have begun: one that came after it, and that nobody can have heard yet, goes on (1 January 2027). Without it everything goes quiet, as for a call.
      */
     @Synchronized
-    fun hush(ctx: Context, key: String) {
-        for (n in ringing(ctx)) if (n.tag != key) {
+    fun hush(ctx: Context, key: String, at: Long? = null) {
+        for (n in ringing(ctx)) if (n.tag != key && !Rings.unheard(n.notification.`when`, at, System.currentTimeMillis() - n.postTime)) {
             notes(ctx).cancel(n.tag, TAG_ID); notes(ctx).notify(n.tag, TAG_ID, silent(ctx, n.notification))
         }
     }
@@ -164,20 +165,20 @@ object Bell {
     private fun tone(ctx: Context) = Uri.parse("android.resource://${ctx.packageName}/raw/reminder")
 
     /** The app was opened by a tap on this one. Any app can say so of any name, so one that did not ring here hushes nothing. */
-    fun opened(ctx: Context, entry: String) { read(ctx).shown[entry]?.let { hush(ctx, it.key) } }
+    fun opened(ctx: Context, entry: String) { read(ctx).shown[entry]?.let { hush(ctx, it.key, it.at) } }
 
     /** Put off on the notice. The new ring is written in the same moment in which the old one is silent, so neither is lost when the phone stops here. Where it would come too late, nothing changes and the notice stays, without that button. */
     @Synchronized
     fun later(ctx: Context, r: Ring, b: Ring.Button) {
         val now = System.currentTimeMillis(); val zone = ZoneId.systemDefault(); val to = b.again?.time(now, zone)
-        if (to == null) { channels(ctx); notes(ctx).cancel(r.key, TAG_ID); notes(ctx).notify(r.key, TAG_ID, silent(ctx, notification(ctx, r.copy(buttons = r.buttons - b), now))); hush(ctx, r.key); return }
+        if (to == null) { channels(ctx); notes(ctx).cancel(r.key, TAG_ID); notes(ctx).notify(r.key, TAG_ID, silent(ctx, notification(ctx, r.copy(buttons = r.buttons - b), now))); hush(ctx, r.key, r.at); return }
         val next = r.later(to, b, zone); val about = r.about
         // Only a tablet keeps its hour, and then there is nothing to file.
         val fact = if (b.again.stays || about == null) null else Inbox.fact("reminder", "answered", JSONObject().put("entry", r.id).put("about", about).put("button", b.key).put("then", to).put("rang", JSONArray(next.rang)), id = "reminder:${r.key}@$now")
         if (fact != null) Inbox.add(ctx, fact)
         val rings = read(ctx).putOff(fact?.getString("id"), next, b.key, now)
         write(ctx, rings)
-        notes(ctx).cancel(r.key, TAG_ID); hush(ctx, r.key)
+        notes(ctx).cancel(r.key, TAG_ID); hush(ctx, r.key, r.at)
         arm(ctx, rings, now)
         if (about != null) Notes.add(ctx) { with(now, "answered", about, "later") }
     }
@@ -231,7 +232,7 @@ object Bell {
         return base(r.says(toLocked = false), r.buttons(toLocked = false)).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(locked).build()
     }
 
-    private fun away(ctx: Context, r: Ring) = PendingIntent.getBroadcast(ctx, 0, Intent(ctx, RingReceiver::class.java).setAction(AWAY).setData(Uri.fromParts("ring", r.id, null)).putExtra("key", r.key), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    private fun away(ctx: Context, r: Ring) = PendingIntent.getBroadcast(ctx, 0, Intent(ctx, RingReceiver::class.java).setAction(AWAY).setData(Uri.fromParts("ring", r.id, null)).putExtra("key", r.key).putExtra("at", r.at).addFlags(Intent.FLAG_RECEIVER_FOREGROUND), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)   // in front: it waits behind nobody else's work
     private fun locked(ctx: Context) = ctx.getSystemService(KeyguardManager::class.java).isDeviceLocked
     /** The person's own switch in the phone's settings. Whatever is not surely a yes is a no. */
     private fun showsAll(ctx: Context) = runCatching { Settings.Secure.getInt(ctx.contentResolver, "lock_screen_allow_private_notifications", 0) == 1 }.getOrDefault(false)
@@ -278,7 +279,7 @@ class RingReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val woken = System.currentTimeMillis()
         if (intent.action == Bell.MIND) return Bell.mind(ctx)
-        if (intent.action == Bell.AWAY) return Bell.hush(ctx, intent.getStringExtra("key") ?: return)
+        if (intent.action == Bell.AWAY) return Bell.hush(ctx, intent.getStringExtra("key") ?: return, intent.getLongExtra("at", 0).takeIf { it > 0 })
         if (intent.action == Bell.OPENED) { Bell.unlocked(ctx, intent.getIntExtra("tries", 0)); return }
         val ring = intent.getStringExtra("ring")?.let { Ring.of(JSONObject(it)) }; val again = ring?.buttons?.find { it.key == intent.getStringExtra("button") && it.again != null }
         if (intent.action == Bell.PRESS && again != null) Bell.later(ctx, ring, again)

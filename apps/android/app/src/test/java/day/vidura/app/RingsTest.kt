@@ -103,6 +103,11 @@ class RingsTest {
         assertEquals(listOf("task", "pill", "note"), ids(Rings.loudFirst(listOf(note, task, pill))))
     }
 
+    @Test fun `a swipe that is passed on late silences no reminder that has only just begun`() {
+        assertTrue(Rings.unheard(10 * min, 5 * min, 400)); assertFalse("it was heard", Rings.unheard(10 * min, 5 * min, 4000))
+        assertFalse("beside it at the same minute", Rings.unheard(5 * min, 5 * min, 400)); assertFalse("a call makes everything quiet", Rings.unheard(10 * min, null, 400))
+    }
+
     @Test fun `a tone that another app cut off begins again, and only then`() {
         fun again(heard: Boolean = false, may: Boolean = true, lit: Boolean = false, since: Long = 5000, first: Long = 5000, tries: Int = 0) = Rings.beginsAgain(heard, may, lit, since, first, tries)
         assertTrue(again()); assertTrue("and once more", again(first = 30_000, tries = 3))

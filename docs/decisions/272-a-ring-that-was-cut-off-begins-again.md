@@ -15,6 +15,12 @@ While something rings, the app looks every five seconds anyway, because of phone
 | **Not where the person wants it quiet** | the alarm turned down to nothing, Do not disturb without alarms, or another sound of their own choice |
 | **Not after an answer or a call** | as before: what was answered is gone, and what a call made quiet stays so |
 
+## The second cause: a swipe that is heard late
+
+Whoever swipes a reminder away makes quiet what rings beside it (253). Android passes that on when it has time for it, on a busy phone some seconds later. By then another reminder may have begun, and our own app made it silent after 0.4 seconds. That was the other red one in 40.
+
+Now each such word says which minute it is about. A reminder that came later and has rung for less than three seconds goes on. What rang at the same minute goes quiet as before, and so does everything when somebody calls. Android is also asked to pass it on at once.
+
 ## Weighed
 
 1. **Look whether it is heard, and begin again** *(chosen)*. Nothing new is asked of anybody, and it goes on working when our app is closed.
@@ -27,4 +33,4 @@ While something rings, the app looks every five seconds anyway, because of phone
 
 **What would change our mind.** Somebody who is rung at again after reading it, or a phone that sends so many messages that six are not enough. Then a player of our own is drawn and shown to the owner.
 
-Held by: `OnTheEmulatorTest` (`anotherAppsSoundInTheMiddleOfARingDoesNotEndIt`, `whoeverLooksAtThePhoneIsNotRungAtAnew`), with a real second app on Android 12 and 17, and by `RingsTest` ("a tone that another app cut off begins again, and only then").
+Held by: no test, because those of `npm test` cannot look into Kotlin. On the simulated phone it is held by `OnTheEmulatorTest` (`anotherAppsSoundInTheMiddleOfARingDoesNotEndIt`, `whoeverLooksAtThePhoneIsNotRungAtAnew`, `aSwipeThatIsPassedOnLateDoesNotSilenceTheNextReminder`), with a real second app, and the rules by `RingsTest` ("a tone that another app cut off begins again, and only then", "a swipe that is passed on late silences no reminder that has only just begun"), each with planted faults.

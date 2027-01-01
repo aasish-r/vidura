@@ -10,6 +10,8 @@ const BREAKS = [
   ['a ring that could not be shown is noted each time', 'Notes.kt', 'it.kind == "shut" && it.id == r.about', 'false'],
   ['what the bell did is kept for ever', 'Notes.kt', '.filter { it.at >= at / MINUTE - KEPT }', ''],
   ['a reminder that another app cut off stays silent', 'Rings.kt', '!heard && may && !lit', 'false && may && !lit'],
+  ['a late swipe silences the next reminder', 'Rings.kt', 'mine > theirs + 1000 && age < 3000', 'false'],
+  ['what rings beside it goes on after an answer', 'Rings.kt', 'mine > theirs + 1000 && age < 3000', 'age < 3000'],
   ['it begins again under the eyes of whoever reads it', 'Rings.kt', ' && !lit &&', ' &&'],
   ['it rings for minutes', 'Rings.kt', 'first < 50_000', 'true'],
   ['an answer does not end the second ring', 'Rings.kt', 'it.id !in shown && it.key !in done', 'it.id !in shown'],

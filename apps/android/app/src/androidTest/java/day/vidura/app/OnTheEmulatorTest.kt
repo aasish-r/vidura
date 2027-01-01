@@ -211,6 +211,11 @@ class OnTheEmulatorTest {
         test.waitForMonitorWithTimeout(opens, 8000)?.let { screen -> test.runOnMainSync { screen.finish() }; test.waitForIdleSync() }; test.removeMonitor(opens); shell("input keyevent 3")
     }
 
+    @Test fun aSwipeThatIsPassedOnLateDoesNotSilenceTheNextReminder() {
+        if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS"); val before = System.currentTimeMillis() - 60_000
+        Bell.set(ctx, agenda(due("next", soft = false))); Bell.hush(ctx, "gone", before); sounds("it rings all the same", true); Thread.sleep(1500); assertTrue("and goes on", sounding())
+        Thread.sleep(2000); Bell.hush(ctx, "gone", before); sounds("heard for a while, it goes quiet as before", false, 3000); shows("and stands there", "next"); forget("next")
+    }
     /** Android plays the sound of one notice at a time. On 1 January 2027 a notice of Google's came half a second after a reminder, and the reminder was silent from then on. */
     private fun another(tag: String) { shell("cmd notification post -t Arjun $tag Hello"); sounds("the sound of another app takes its place", false, 4000) }
     @Test fun anotherAppsSoundInTheMiddleOfARingDoesNotEndIt() {

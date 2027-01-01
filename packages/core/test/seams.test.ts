@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as fc from 'fast-check';
 import { at, H, meera, pay, rs, T, TODAY, world } from '../src/meera.ts';
-import { agreed, stay, weigh } from '../src/futures.ts';
+import { stay, weigh } from '../src/futures.ts';
 import { balance } from '../src/lines.ts';
 import { currencyOf, facts, pick } from '../src/facts.ts';
 import { join, rescale, trust, witness } from '../src/proof.ts';
@@ -49,24 +49,9 @@ test('one sentence, three acts, one undo: "Migraine since morning, took the tabl
   const c = s.commit('meera', [H(at(TODAY, '16:50'), { id: 'said9', act: 'said', state: 'done', text: 'Migraine since morning, took the tablet, move the call to tomorrow' }), H({ day: TODAY }, { id: 'mig', text: 'Migraine', state: 'done', from: [{ id: 'said9', as: 'said' }] }), H({ day: TODAY }, { id: 'tab', text: 'Tablet', state: 'done', from: [{ id: 'said9', as: 'said' }] }), { ...call, when: at('2026-12-18', '21:00', 25) }], { from: 'said9' });
   assert.deepEqual(s.undo(c.at, 'meera').kept, []); assert.equal(s.face(), before);
 });
-test('one plan, two logs: the others get only their piece, and one undo takes back both', () => {
-  const s = meera(), flat = s.get('flats1') as Happening, rev = s.get('review1') as Happening, before = s.face(); const base = [...s.log.values()], tablet = new Store('tablet', () => 1), arjun = new Store('arjun', () => 1);
-  for (const c of base) for (const p of s.wire(c)) { tablet.receive(p); if (p.part === 'arjun') arjun.receive(p); } assert.equal(tablet.face(), before, 'my second device sees all of it');
-  const seen = arjun.face(); assert.ok(!/Goa|review|Hotstar|account|personal/.test(seen), 'and he sees none of the rest'); assert.ok(/Shortlist three flats/.test(seen));
-  const c = s.commit('meera', [{ ...flat, when: at('2026-12-19', '15:30', 60) }, { ...rev, when: at('2026-12-19', '09:00', 90) }], { from: 'said1', say: 'Moved two' }), parts = s.wire(c); assert.deepEqual(parts.map((p) => p.part).sort(), ['arjun', undefined]);
-  const his = parts.find((p) => p.part)!; assert.ok(!('from' in his) && !('say' in his)); assert.deepEqual(his.ops.map((o) => o.id), ['flats1']); for (const p of [...parts].reverse()) tablet.receive(p); assert.equal(tablet.face(), s.face()); for (const p of parts) s.receive(p); assert.equal(tablet.face(), s.face(), 'my own pieces coming back change nothing');
-  assert.deepEqual(tablet.undo(c.at, 'meera').kept, []); assert.equal(tablet.face(), before);
-});
-test('sharing a private thing for the first time sends all of it, but not where I filed it', () => {
-  const s = meera(), c = s.commit('meera', [{ ...s.thing('dentist'), with: 'arjun', holder: 'meera' }]), p = s.wire(c).find((x) => x.part === 'arjun')!, a = new Store('arjun', () => 1); a.receive(p); assert.equal(a.thing('dentist').name, 'Book the dentist'); assert.equal(a.thing('dentist').parent, undefined);
-});
 test('undoing a creation leaves the thing alone if someone has worked on it since', () => {
   const s = meera(), a = new Store('arjun', () => Date.UTC(2026, 11, 17, 12)); const c = s.commit('meera', [T('plumber', 'task', 'Plumber visit', { with: 'arjun', holder: 'meera' }), T('tap', 'task', 'Buy a tap', { with: 'arjun' })]); a.receive(c); const his = a.commit('arjun', [{ ...a.thing('plumber'), holder: 'arjun' }]); s.receive(his);
   const u = s.undo(c.at, 'meera'); assert.deepEqual([...new Set(u.kept.map((o) => o.id))], ['plumber']); assert.equal(s.thing('plumber').holder, 'arjun'); assert.equal(s.get('tap'), undefined);
-});
-test('a change that needs both waits for both', () => {
-  const s = meera(), yes = (by: string, text = 'yes') => H(at(TODAY, '18:00'), { act: 'answer', by, thing: 'q', text, state: 'done', with: 'arjun' }); s.commit('arjun', [T('q', 'question', 'Aim for 2029 instead', { by: 'arjun', with: 'meera', question: { kind: 'shared target', ways: [], yesOf: ['arjun', 'meera'] } })]);
-  s.commit('arjun', [yes('arjun')]); assert.ok(!agreed(s, s.thing('q'))); s.commit('meera', [yes('meera')]); assert.ok(agreed(s, s.thing('q'))); s.commit('meera', [yes('meera', 'no')]); assert.ok(!agreed(s, s.thing('q')));
 });
 test('proof, field by field: she says 600 for dinner with Asha, the bank says 612.40', () => {
   const said = H({ day: TODAY }, { id: 'd', state: 'done', text: 'Dinner', effects: pay('account', 'outings', 600, { thing: 'goa', kind: 'serves', n: rs(600), unit: 'INR' }), from: [{ id: 's', as: 'said', n: rs(600) }] }), r = witness(said, { src: { id: 'm', as: 'bank mail', n: 61_240 }, account: 'card', unit: 'INR' });

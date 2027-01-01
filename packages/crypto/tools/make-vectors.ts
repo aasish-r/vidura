@@ -10,7 +10,7 @@ import * as R from '../src/ring.ts'
 import type { Signed } from '../src/rules.ts'
 import { makeVaultId } from '../src/server.ts'
 import { signInMsg } from '../src/session.ts'
-import { claim, inviteEntry, inviteHolder, sealShared } from '../src/shared.ts'
+import { claim, inviteEntry, inviteHolder } from '../test/makers.ts'
 import { paperName } from '../src/signin.ts'
 
 const seq = (n: number, from = 0) => Uint8Array.from({ length: n }, (_, i) => (from + i) & 255)
@@ -26,9 +26,7 @@ const g = await R.create(meera, 'person'); let s = g.state; const ops = [g.op]
 const step = (o: Signed) => { s = R.apply(s, o); ops.push(o) }
 const inv = inviteEntry(s.ring, await inviteHolder(secret), 'member')
 step(await R.add(s, meera, g.me, g.key, inv))
-const record = seq(16, 7), one = sealShared(new R.Lock(s, g.key), meera, g.me, record, 1, 'Ask about the water supply.')
 const c = await claim(s, secret, inv.id, arjun); step(c.op)
-const two = sealShared(new R.Lock(s, c.key), arjun, c.me, record, 2, 'Broker confirmed five o’clock.')
 const out = await R.remove(s, meera, g.me, c.key, [c.me]); step(out.op)
 
 const link = seq(32), said = { old1: utf8('a'), new1: commitment(link, utf8('d')), old2: utf8('c'), new2: utf8('d') }
@@ -52,6 +50,5 @@ console.log(JSON.stringify({
   ring: {
     seeds: { meera: hex(seq(32, 10)), arjun: hex(seq(32, 60)), linkSecret: hex(secret) }, ids: { meera: g.me, invite: inv.id, arjun: c.me },
     ops: ops.map((o) => ({ body: b64(o.body), sig: b64(o.sig) })), ring: s.ring, head: b64(s.head), epochKeys: { 1: hex(g.key), 2: hex(c.key), 3: hex(out.key) }, joined: Object.fromEntries(s.joined),
-    records: [{ record: hex(record), rev: 1, by: g.me, body: 'Ask about the water supply.', box: b64(one) }, { record: hex(record), rev: 2, by: c.me, body: 'Broker confirmed five o’clock.', box: b64(two) }],
   },
 }, null, 1))

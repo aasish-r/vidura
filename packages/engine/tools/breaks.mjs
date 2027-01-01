@@ -1126,7 +1126,7 @@ const BREAKS = [
   ['today is drawn a second time from the first look', 'packages/engine/src/wire.ts', 'if (sent?.day === day) { h.last = sent.key; return; }', '', 'wire', 'today goes along'],
   ['whoever asked before today came gets nothing', 'packages/engine/src/wire.ts', 'if (asks(ask, m.day)) draw(m.out as never);', ';', 'wire', 'today goes along'],
   ['a sentence said while the records are read is lost', 'packages/engine/src/wire.ts', 'if (closed || shut(shown)) refuse(m); else waiting.push(m);', 'if (closed || shut(shown)) refuse(m);', 'look-first', 'while the records are read'],
-  ['what was worked out before a change is kept after it', 'packages/core/src/store.ts', "this.note(key, c); this.stale(false);", "this.note(key, c);", '../core/kept', 'worked out again after it'],
+  ['what was worked out before a change is kept after it', 'packages/core/src/store.ts', "this.note(c.at, c); this.stale(false);", "this.note(c.at, c);", '../core/kept', 'worked out again after it'],
   ['a part of the records says it is all of them', 'packages/engine/src/look-first.ts', 'return { status: { moment,', 'return { status: { ready: true, moment,', 'look-first', 'fifty thousand records'],
   ['a part of the records hands over the rings', 'packages/engine/src/wire.ts', "if (h.ask.k !== 'watch' ||", "if (h.ask.k === 'agenda') { tell({ k: 'draw', n: h.ask.n, out: { rings: [] } }); return; } if (h.ask.k !== 'watch' ||", 'look-first', 'fifty thousand records'],
   ['old values leave the history all at once', 'packages/engine/src/host.ts', 'const TIDY = 250;', 'const TIDY = 1e9;', 'look-first', 'after a long absence'],

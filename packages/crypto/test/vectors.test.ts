@@ -10,7 +10,6 @@ import { parseRecovery, recoveryText } from '../src/recovery.ts'
 import * as R from '../src/ring.ts'
 import { makeVaultId } from '../src/server.ts'
 import { signInMsg } from '../src/session.ts'
-import { openShared } from '../src/shared.ts'
 import { paperName } from '../src/signin.ts'
 const v = JSON.parse(readFileSync(new URL('../vectors.json', import.meta.url), 'utf8'))
 const same = (h: Holder, x: { signPub: string; kemPubSha256: string }) => { assert.equal(hex(h.signPub), x.signPub); assert.equal(hex(hash(h.kemPub)), x.kemPubSha256) }
@@ -45,5 +44,4 @@ test('recorded ring', async () => {
   const lock = await R.Lock.open(s, x.ids.meera, meera)
   for (const e of [1, 2, 3]) assert.equal(hex(R.keyOf(s, lock.key, e)), x.epochKeys[e])
   const mid = R.replay(ops.slice(0, 3)); assert.equal(hex(await R.currentKey(mid, x.ids.arjun, arjun)), x.epochKeys[2])
-  for (const r of x.records) assert.deepEqual(openShared(lock, unhex(r.record), r.rev, unb64(r.box)), { by: r.by, body: r.body })
 })

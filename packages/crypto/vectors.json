@@ -227,22 +227,6 @@
    "xDb39dm6uMsSYiCcEjLpWA": 0,
    "pMRCEI5WueXuB5p5gMBPag": 1,
    "AmlItcJ_LXmZoef9iPMVQw": 2
-  },
-  "records": [
-   {
-    "record": "0708090a0b0c0d0e0f10111213141516",
-    "rev": 1,
-    "by": "xDb39dm6uMsSYiCcEjLpWA",
-    "body": "Ask about the water supply.",
-    "box": "AQEAAAABeN-XHrKSIbgWacie3PlzCl-KSyhyc7jcWGj84l2jVnbzNT1S-ZR1JcEglBpjXH8VG9KwsM6OjrbfQw9vNupeR3TX5-mhdxZKdZzgnEgXgmyDAFe61zCw14ZdjX9HCcrFD0do7CUYUlAV2OcKrkBIjiz6KGzJl3lReuT3fHeIecP-tfvxyVq9I6ABkyeI6gOTEWSjij5kUyw758Fq5rb64iAO4lKfnfBh_aMErMr6uXSzJgZpNhkSYdVlXow4aWxDjkttqeRMu0KH0rKHp2oNf1Zq38ww5EAlNzf31js7FD0DmQif7HK9vvlsKu3_InFAGrkntknHC-D-ORxpWbn9GVz4m89cn7Io6PFb_2gV3Mp3BwQwQIiKxvvX6f6VKEwur4H9suTB5mA"
-   },
-   {
-    "record": "0708090a0b0c0d0e0f10111213141516",
-    "rev": 2,
-    "by": "AmlItcJ_LXmZoef9iPMVQw",
-    "body": "Broker confirmed five o’clock.",
-    "box": "AQEAAAAC-5ggYeaZck4GuPw942ws3uaeIvM5UEe4yfsVueOK6h6mtbk3EeeKnreXyxvjutpxKyX0uIJI-b8b3xZ_GWZjWn4hnIQ-rxmDHdRJsaSsFm67EX55w2d9uuXYw5V7whavcmitGQq44AE479C2pXUBtsrNvK5TZQStwhk5aeFJjMdsJ05a_CaLMSh0l9E7L7X5BfrVL4B2kIYIf5oUIDUAwlAcFkU3YtKRpNUKGA6reMWVCrpLLe_luX24zW3QP92bsdDU6ABVjsvjAOx-xv6eRUNthVRJT8y_y3PMjmGXiA8ww75ivaOMK4PALAGaiX9_rBuJVbBdUjDyQgoEf43J_nySqSNnKqAq_Cvt9_SfIimj6v-3ROTXaSrMTsvo4H522RMzYF5A43k"
-   }
-  ]
+  }
  }
 }

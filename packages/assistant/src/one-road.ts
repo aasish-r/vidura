@@ -231,7 +231,7 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
   // An act about something that is nowhere, or a deposit without a sum, still says what goes to the group, and nothing of their own hangs on it.
   const name = (x: string): string => on.is.get(x)?.name ?? x, [lone] = !got.acts.length && bad.length === 1 && /^(?:id|sum)$/.test(bad[0].field) && bad[0].act.shared ? bad : [], stray = lone && (({ id: _, ...y }: Done): Done => y)(lone.act), mine = stray ? [stray] : got.acts;
   const S = mine.some((x) => x.shared) ? await import('./shelf-said.ts') : undefined, tasks = (acts: Done[]): Done[] => S?.asTasks(acts, h.me.last?.name) ?? acts;
-  const others = h.shelves ? await (S ?? await import('./shelf-said.ts')).toGroups({ ...got, acts: mine }, said, input.said ?? '', name, () => made({ ...got, acts: tasks(mine) }, on, said, h, v).deeds, h, v, b) : undefined; if (others && 'answer' in others) return others.answer;
+  const others = h.shelves ? await (S ?? await import('./shelf-said.ts')).toGroups({ ...got, acts: mine }, said, input.said ?? '', name, () => made({ ...got, acts: tasks(mine) }, on, said, h, v).deeds, h, v, b) : undefined; if (others && 'answer' in others) return { ...others.answer, ofGroup: true };
   if (stray && !others) { const [t] = tasks(mine); if (t.do === 'task') { got.acts = [t]; unread.length = 0; } } else if (!others) got.acts = tasks(got.acts);
   const none = h.noGroup ? S?.noGroup(got.acts, (x) => S.standsIn(x, said, input.said ?? ''), quiet) : undefined;
   if (others) got.acts = others.acts; /* a medicine that is deleted by its name alone is that one */ got.acts = got.acts.map((x) => { const sign = x.do === 'forget' && !x.id && x.what && [...on.is].find(([k, y]) => k[0] === 'M' && fold(y.name) === fold(x.what!))?.[0]; return sign ? { ...x, id: sign } : x; }); const m = made(got, on, said, h, v); if (others) m.lines.push(others.aside); if (none) m.lines.push(none.line);
@@ -334,8 +334,8 @@ export async function tapped(o: Option, said: string, h: Hands, before?: string)
   if (o.undo) return { ...base, ...await takenBack(h, v, o.undo) };
   // Which fund gives way was chosen: it is marked, and the choice that waited for it is weighed.
   if (o.gives) { const { id, choice, line } = o.gives, change = await h.givesWay(id), a = await (await import('./answered.ts')).answerIt(choice, said, h, new Mask(h.me), v, base, false, line); return { ...a, ...(change ? { change } : {}) }; }
-  if (o.shares) return (await import('./shelf-said.ts')).shared(o.shares, h, v, base);
-  if (o.leads) return (await import('./shelf-said.ts')).toldNotIn(o.leads, h, v, base);
+  if (o.shares) return { ...await (await import('./shelf-said.ts')).shared(o.shares, h, v, base), ofGroup: true };
+  if (o.leads) return { ...(await import('./shelf-said.ts')).toldNotIn(o.leads, h, v, base), ofGroup: true };
   if (o.deeds?.length) {
     if (o.deeds.every((d) => d.do === 'delete')) return (await import('./off-the-list.ts')).tappedOff(o, h, quiet, base);
     // What a button puts in the place of a payment may be stopped, paid or of another sum by now.

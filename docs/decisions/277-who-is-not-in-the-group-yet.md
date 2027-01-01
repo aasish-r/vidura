@@ -18,7 +18,7 @@ Whoever then comes in by **that** link, after the six digits, is asked for the m
 
 ## The four questions
 
-- **What new can be read, by whom.** Whoever comes in by the link sees that they are asked. Nothing of the name or the thing stands in the link. Nothing more goes to the AI: that somebody is missing in a group, or that there is no group, stays out of the next request.
+- **What new can be read, by whom.** Whoever comes in by the link sees that they are asked. Nothing of the name or the thing stands in the link. Nothing more goes to the AI: that somebody is missing in a group, or that there is no group, stays out of the next request. Every answer about a group is marked as one, and that mark decides, not its words.
 - **Who could misuse it.** Somebody else who answers the link. The six digits and the lock before the page stand as they were.
 - **What stops the rest.** A medicine, a sum of money or a secret still goes to no group, also when it is for one person.
 - **When it fails.** The thing stands in the group, asked of nobody, and everybody there sees it.

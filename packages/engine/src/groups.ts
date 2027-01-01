@@ -23,7 +23,7 @@ const face = (g: Shelf): GroupFace => ({ id: g.id, name: g.name, ...(g.called ? 
 /** Written within the last minutes, by this phone's clock. An hour that has not come is only its day. */
 const when = (c: Ctx, made: string): string => { const day = made.slice(0, 10); if (!day) return ''; const at = (w: string) => Date.parse(`${w}:00Z`), ago = (at(c.now) - at(made)) / 60_000; return ago >= 0 && ago < 5 ? 'just now' : spoken(c.f, day, c.today); };
 function row(c: Ctx, g: Shelf, t: ShelfItem): GroupRow {
-  const task = t.role === 'task', open = task && !t.done, right = task ? [t.done ? '' : t.holder ? nameOf(t.holder) : t.asked ? G.asked(t.asked.me ? '' : nameOf(t.asked)) : G.nobody, t.day ? spoken(c.f, t.day, c.today) : ''].filter(Boolean).join(' · ') : '', mine = !!t.holder?.me;
+  const task = t.role === 'task', open = task && !t.done, right = task ? [t.done ? '' : t.holder ? G.has(t.holder.me ? '' : nameOf(t.holder)) : t.asked ? G.asked(t.asked.me ? '' : nameOf(t.asked)) : G.nobody, t.day ? spoken(c.f, t.day, c.today) : ''].filter(Boolean).join(' · ') : '', mine = !!t.holder?.me;
   return { id: t.id, group: g.id, name: t.name, ...(t.text ? { text: t.text } : {}), note: [t.by ? nameOf(t.by) : G.someone, when(c, t.made)].filter(Boolean).join(', '), ...(right ? { right } : {}), ...(task ? { tick: t.done ? 'done' as const : 'open' as const } : {}),
     ...(open && !g.over && (mine || !t.holder) ? { take: mine ? { how: 'give' as const, label: G.give } : { how: 'take' as const, label: G.take } } : {}), ...(t.also ? { also: t.also } : {}) };
 }

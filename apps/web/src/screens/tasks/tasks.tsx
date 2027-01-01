@@ -12,7 +12,7 @@ import { aboutDose, Facts, GroupHead, ListRow, Rows, TaskRow, useMarks } from '.
 import { Tags } from '../../parts/tags.tsx';
 import { Button, Field, Pair, StillTested, Title, Undo, useInPlace, useRefused, useSaid, Voice } from '../../parts/words.tsx';
 import { back, go } from '../../router.ts';
-import { focusSay } from '../../say/say-bar.tsx';
+import { offer } from '../../say/say-bar.tsx';
 import { withTicked } from './ticked.ts';
 
 type Group = Out<'tasks'>['groups'][number];
@@ -61,13 +61,13 @@ type Task = Out<'task'>;
 function Acts({ id, turn, v, onGone }: { id: string; turn?: string; v: Task; onGone: (d: Done) => void }) {
   const did = useSignal<{ change?: string; said?: string }>({}), open = useSignal(false), until = useSignal(false), refused = useRefused(), place = useInPlace(), clock = useInPlace(), { line, say } = useSaid();
   const press = async (key: Task['buttons'][number]['key'], of = id) => {
-    if (key === 'place') { focusSay(); return; }
+    if (key === 'place') { void offer(COPY.moveTo(v.title)); return; }   // the day is theirs to say: an hour that nobody chose is not put in
     if (key === 'focus') { const d = refused.told(await run({ do: 'focus', id, how: 'start' })); if (d.ok) go({ to: 'today' }); return; }
     did.value = {};
     if (key === 'not-today') {
       const d = await run({ do: 'move', id, day: null });
       // No line and nothing changed: it had no day to be taken from, as something that is due today and was put off before.
-      if (!d.ok && d.line) refused.told(d); else { refused.clear(); const said = [COPY.offToday, d.line].filter(Boolean).join(' '); did.value = { change: d.change, said }; say(said); }
+      if (!d.ok && d.line) refused.told(d); else { refused.clear(); const said = [COPY.offToday, v.facts.some((f) => f.field === 'due' && (f.raw as { day?: string } | undefined)?.day === status.value?.dayAt) ? COPY.wasLast : '', d.line].filter(Boolean).join(' '); did.value = { change: d.change, said }; say(said); }
       return;
     }
     if (key === 'early') { const d = refused.told(await run({ do: 'tick', id: of, done: true })); if (d.ok) { did.value = { change: d.change, said: d.line }; if (d.line) say(d.line); } return; }
@@ -78,6 +78,7 @@ function Acts({ id, turn, v, onGone }: { id: string; turn?: string; v: Task; onG
     const d = refused.told(await run({ do: 'stop', id }));
     if (d.ok) { did.value = { change: d.change, said: d.line }; if (d.line) say(d.line); }
   };
+  const notMove = () => { open.value = false; refused.clear(); place.closed(); };
   const toMove = () => { open.value = true; did.value = {}; refused.clear(); place.opened(); };
   const snooze = async (to: Later['key']) => {
     if (to === 'another') { until.value = false; toMove(); return; }
@@ -100,9 +101,9 @@ function Acts({ id, turn, v, onGone }: { id: string; turn?: string; v: Task; onG
           {!open.value && until.value && v.snooze && <Until ways={v.snooze} refused={refused} box={clock.box} onPick={(k) => void snooze(k)} onKeep={() => { until.value = false; refused.clear(); clock.closed(); }} />}
           {!open.value && !until.value && !v.done && !v.ended && <Button look="text" ref={place.button} onClick={toMove}>{COPY.move}</Button>}
           {open.value && (
-            <form aria-label={COPY.move} tabIndex={-1} ref={place.box as { current: HTMLFormElement | null }} onSubmit={(e) => void move(e)}>
+            <form aria-label={COPY.move} tabIndex={-1} ref={place.box as { current: HTMLFormElement | null }} onSubmit={(e) => void move(e)} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); notMove(); } }}>
               <Pair><Field label={COPY.day} name="day" type="date" required defaultValue={status.value?.dayAt} /><Field label={COPY.time} name="time" type="time" /></Pair>
-              <Button type="submit" small>{COPY.moveIt}</Button>
+              <Pair><Button type="submit" small>{COPY.moveIt}</Button><Button small onClick={notMove}>{COPY.leaveIt}</Button></Pair>
             </form>
           )}
           {!open.value && !until.value && v.stop && <div class="ending"><Button look="text" onClick={() => void stop()}>{v.stop}</Button></div>}

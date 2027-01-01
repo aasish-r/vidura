@@ -25,9 +25,9 @@ async function phone(page: Page, more: Partial<Played> = {}) {
     };
   }, more);
   await page.goto('/'); await expect(page.getByRole('button', { name: 'By my name' })).toBeVisible({ timeout: 15_000 });
-  await page.evaluate(() => { location.hash = '#/reads'; }); await expect(row(page, 'Health hub')).toBeVisible();
+  await page.evaluate(() => { location.hash = '#/reads'; }); await expect(row(page, 'Health Connect')).toBeVisible();
 }
-const row = (page: Page, name: string) => page.getByRole('listitem').filter({ hasText: name }), connect = (page: Page) => row(page, 'Health hub').getByRole('button', { name: 'Connect', exact: true }), health = (page: Page) => row(page, 'Health hub');
+const row = (page: Page, name: string) => page.getByRole('listitem').filter({ hasText: name }), connect = (page: Page) => row(page, 'Health Connect').getByRole('button', { name: 'Connect', exact: true }), health = (page: Page) => row(page, 'Health Connect');
 const now = (page: Page, more: Partial<Played>) => page.evaluate((more) => { Object.assign((globalThis as unknown as { played: Played }).played, more); }, more), played = (page: Page) => page.evaluate(() => (globalThis as unknown as { played: Played }).played);
 const come = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 
@@ -43,7 +43,7 @@ test('the phone allows it and hands nothing over: the row says so, never "On", a
 test('allowed, and nothing lies there: it says that nothing has come', async ({ page }) => {
   await phone(page); await connect(page).click(); await expect(health(page)).toContainText('Allowed. Nothing has come from it yet.'); await expect(health(page)).toContainText('Not yet');
   await page.evaluate(() => { location.hash = '#/you'; }); await expect(page.getByText('None on')).toBeVisible();
-  await page.evaluate(() => { location.hash = '#/reads'; }); await health(page).getByRole('button', { name: 'Nothing has come from Health hub yet. Turn it off' }).click(); await expect(connect(page)).toBeVisible();
+  await page.evaluate(() => { location.hash = '#/reads'; }); await health(page).getByRole('button', { name: 'Nothing has come from Health Connect yet. Turn it off' }).click(); await expect(connect(page)).toBeVisible();
 });
 
 test('after a no on the phone the row offers Connect again, which leads to the phone’s own page, and who comes back from the settings sees what is true', async ({ page }) => {

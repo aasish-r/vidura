@@ -57,6 +57,8 @@ export function LookAhead({ turn, own, answers }: { turn: string; own: boolean; 
     <div class="look-ahead" lang={v.lang}>
       <p class="look-head"><strong>{v.title}</strong><span>{v.status}</span></p>
       <Voice heading={own}>{v.line}</Voice>
+      {/* Right under the question that they answer. Below "Keep this plan" nobody took them for its answers. */}
+      {!v.kept && v.chips.length > 0 && <div class="look-chips">{v.chips.map((x) => <button key={x.key} type="button" aria-pressed={x.on} onClick={() => void send(x.key)}>{x.label}</button>)}</div>}
       {/* Beside what moves, and with the same weight: the way in which nothing does. A fact, and no push. */}
       {v.longer && !v.kept && (v.longer.key
         ? <button type="button" class="look-longer" aria-pressed={!!v.longer.on} onClick={() => void send(v.longer!.key!)}>{v.longer.text}</button>
@@ -87,7 +89,6 @@ export function LookAhead({ turn, own, answers }: { turn: string; own: boolean; 
         ? <div class="look-kept" tabIndex={-1} ref={box}><span>{v.kept.text}</span>{v.kept.change ? <Undo key={v.kept.change} change={v.kept.change} look="text" /> : <Button look="text" small onClick={() => void send('open')}>{COPY.undo}</Button>}</div>
         : <div class="look-do" tabIndex={-1} ref={box}>
             {v.keep && <Button look="main" onClick={() => void send(v.keep!.key)}>{v.keep.label}</Button>}
-            {v.chips.length > 0 && <div class="look-chips">{v.chips.map((x) => <button key={x.key} type="button" aria-pressed={x.on} onClick={() => void send(x.key)}>{x.label}</button>)}</div>}
           </div>}
       {refused.line}
     </div>

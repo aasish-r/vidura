@@ -96,7 +96,7 @@ export function Lane({ name, value, drawing: d, said = d.said, go, empty, named 
 }
 
 /** No goal yet: the whole frame, with the way to the first one. Beside goals there is a button below them and no empty lane (the owner, 31 December). */
-export const AddLane = ({ go, now }: { go: Place; /** Now runs through it. */ now: number }) => <div class="lane-yours alone"><To place={go} class="lane-add"><span class="lane-plus"><PlusIcon /></span><span>{COPY.begin.goal}</span><i class="lane-now" aria-hidden="true" style={{ top: `${pin(now)}%` }} /></To></div>;
+export const AddLane = ({ go, now }: { go: Place; /** Now runs through the lane, and what can be tapped stands below it: the line ran through its words (1 January 2027). */ now: number }) => <div class="lane-yours alone"><To place={go} class="lane-add"><span class="lane-plus" style={{ marginTop: `calc(var(--lane-tall) * ${pin(now) / 100} + 24px)` }}><PlusIcon /></span><span>{COPY.begin.goal}</span><i class="lane-now" aria-hidden="true" style={{ top: `${pin(now)}%` }} /></To></div>;
 
 /** The months beside a drawing. One that would lie on "Now", on its line or on the month after it steps aside; "Now" never does. */
 function Months({ d, name, now }: { d: Drawing; name?: string; now?: ComponentChildren }) {
@@ -204,5 +204,6 @@ export const Weeks = ({ weeks, months = [] }: { weeks: NonNullable<Card['weeks']
   <div class="weeks" role="img" aria-label={`${COPY.lastWeeks}. ${weeks.map((w) => w.text).join('. ')}.`}>
     <div>{weeks.map((w) => <i key={w.text} class={w.is} />)}</div>
     <p aria-hidden="true">{months.map((m) => <span key={m}>{m}</span>)}</p>
+    <small aria-hidden="true">{COPY.oneWeek}</small>
   </div>
 );

@@ -46,7 +46,7 @@ export const P = {
   // what a source brought, in its row under "What Vidura reads"
   brought: {
     off: 'Not read now. What it brought is still here', out: { health: 'Take out what Health Connect brought', mail: 'Take out what my bank’s mail brought', statement: 'Take out what my statements brought' },
-    where: { health: 'What Health Connect brought goes out with one tap under “What Vidura reads”, in the row of the health hub.', mail: 'What your bank’s mail brought goes out with one tap under “What Vidura reads”, in the row of mail.', statement: 'What your statements brought goes out with one tap under “What Vidura reads”, in the row of statements.' },
+    where: { health: 'What Health Connect brought goes out with one tap under “What Vidura reads”, in its row.', mail: 'What your bank’s mail brought goes out with one tap under “What Vidura reads”, in the row of mail.', statement: 'What your statements brought goes out with one tap under “What Vidura reads”, in the row of statements.' },
   },
   noneYet: 'Nothing here yet.', yet: 'nothing yet', bodyFirst: 'Tell me what you would like to follow, and I draw it here.', itsLine: 'Its line', yetThere: 'Nothing yet', firstPoint: 'Nothing on it yet. The first figure you tell me is its first point.', noLineOf: 'No line yet. Say what you want to see move, and it is drawn here.', noTodo: 'What is left to do for it stands here.', noGiven: 'The money and the time that went into it stand here.', weight: 'Weight', sleep: 'Sleep', steps: 'Steps', nothingOnIt: 'nothing noted yet', notSaid: 'Not said yet', howMuchThere: 'How much is there now?', unknown: 'not known', noReading: 'no reading', dayOne: 'day one', lately: (v: string) => `${v} on average, over the last four weeks.`,
   marked: (v: string) => `Marked: ${v}.`, noneMarked: 'Nothing is marked yet.', taken: 'taken',
@@ -83,7 +83,7 @@ export const P = {
   things: (n: number) => `${inWords(n)} ${n === 1 ? 'thing' : 'things'}`,
   shelves: { people: 'People', goals: 'Goals', money: 'Money', body: 'Body and sleep', work: 'Work', you: 'You', other: 'Other things' },
   knownNote: (n: string) => `${n}. Each is about something, and says where it came from.`, knowNothing: 'Nothing yet. What you tell me to remember is kept here, where you can read it and take it back.',
-  notInUse: 'Not in use', replaced: 'Replaced by something newer, or taken back', withSubject: 'These come along when a plan, a task or a note is about them, and at no other time.',
+  notInUse: 'Not in use', replaced: 'Replaced by something newer, or taken back', withSubject: 'These come along when a plan, a task or a note is about them, and at no other time.', withYou: 'These come along when a plan, a task or a note is about the same, and at no other time.',
   cardFoot: (most: number, n: number) => `The card holds ${most === 20 ? 'twenty' : inWords(most)} lines at most, so a new line has to earn its place.${n ? ' Tap a line to change it or take it off.' : ''}`,
   comesWith: (name: string) => `These come along when a plan, a task or a note is about ${name}, and at no other time.`,
   cardLine: (n: number, called: boolean) => n ? `${upper(inWords(n))} ${n === 1 ? 'line goes' : 'lines go'} with every answer.${called ? ' How I address you stays on this device.' : ''} Everything else comes only when its subject does.` : 'No line goes with every answer yet.', yourNote: (name: string) => `Your note “${name}”`, neverUsed: 'Kept as history, never used.',

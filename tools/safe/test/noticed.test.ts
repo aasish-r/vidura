@@ -12,7 +12,7 @@ test('a page on which something is wrong is noticed, also when something was wai
   assert.equal(noticed(false, page('\x1b[31mError: expect(received).toBe(expected)\x1b[39m'), /\d+ failed/).is, 'noticed', 'in colours');
 });
 test('a test that ran out of time, a crash and a browser that no longer answers are no notice', () => {
-  for (const why of [['Test timeout of 60000ms exceeded.', 'Error: locator.click: Test timeout of 60000ms exceeded.'], ['Test timeout of 60000ms exceeded while running "afterEach" hook.'], ['Error: page.evaluate: Target crashed'], ['Error: page.click: Target page, context or browser has been closed'], ['Error: page.screenshot: Protocol error (Page.captureScreenshot): Unable to capture screenshot'], ['Error: worker process exited unexpectedly (code=null, signal=SIGKILL)'], []]) assert.equal(of(...why).is, 'fell', why.join());
+  for (const why of [['Test timeout of 60000ms exceeded.', 'Error: locator.click: Test timeout of 60000ms exceeded.'], ['Test timeout of 60000ms exceeded while running "afterEach" hook.'], ['Error: page.evaluate: Target crashed'], ['Error: page.click: Target page, context or browser has been closed'], ['Error: page.screenshot: Protocol error (Page.captureScreenshot): Unable to capture screenshot'], ['Error: TypeError: fetch failed'], ['Error: worker process exited unexpectedly (code=null, signal=SIGKILL)'], []]) assert.equal(of(...why).is, 'fell', why.join());
 });
 test('no failed test is no notice, and what an app says to the console is no reason', () => {
   assert.equal(noticed(true, '1 passed', /\d+ failed/).is, 'passed'); assert.equal(noticed(false, 'Error: No tests found', /\d+ failed/).is, 'passed');

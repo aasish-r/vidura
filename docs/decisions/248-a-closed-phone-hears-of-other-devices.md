@@ -1,6 +1,6 @@
 # 248: A phone whose app is closed hears of what was changed elsewhere
 
-**31 December 2026, changed on 1 January 2027.** The list and the phone's own look are **switched on** (`CLOSED_PHONE`): about every quarter of an hour, and at each ring. That, and Google's wake-up, which is built anew and **switched off**, stand in [257](257-a-ring-looks-before-it-goes-on.md). **Where this record speaks of Google, 257 takes its place.**
+**31 December 2026, changed on 1 January 2027.** The list and the phone's own look are **switched on** (`CLOSED_PHONE`): about every quarter of an hour, and at each ring. That, and Google's wake-up, which is built anew and **switched off**, stand in [258](258-a-ring-looks-before-it-goes-on.md). **Where this record speaks of Google, 258 takes its place.**
 
 Held by: `packages/engine/test/phone-rings.test.ts` "is left for the phone, just as its own page would have it", "wakes the phone only then", "a phone that knows more by itself", "only when the phone has shown that it opened the list", "gets no list, until it may again"; `packages/sync/test/google-off.test.ts` "a closed phone looks by itself, and Google wakes nobody"; `workers/vault/test/rules.workerd.test.ts` "a phone is woken with nothing of anybody in the message"; `apps/web/test/privacy.test.ts` "what our server learns of a phone that looks"
 
@@ -40,7 +40,7 @@ Until 1 January 2027 our server had no table for lists and did not know the two 
 ## Weighed
 
 - *Only the phone's own look every half hour, without Google.* Nothing goes to Google. But a tablet that was marked ten minutes before its hour rings all the same, and a sleeping phone may look only once in some hours. It is the smaller step if the owner does not want Google in it.
-- *Google's library for messages.* A new package, a project and an identifier of the app at Google. The phone's service can be asked without all that, and that way was taken first. It did not work, and Google describes it nowhere, so 257 takes the library.
+- *Google's library for messages.* A new package, a project and an identifier of the app at Google. The phone's service can be asked without all that, and that way was taken first. It did not work, and Google describes it nowhere, so 258 takes the library.
 - *The words in the message to Google, locked.* One step less on the phone. Google would then keep locked words, and learn how long they are.
 
 ## What was tried, and what does not work yet

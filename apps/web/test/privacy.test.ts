@@ -27,7 +27,7 @@ test('and what our server and a browser’s maker learn of a ring: the hour to i
   for (const words of [/only that browser opens them/, /It sees when something rings, and not what/, /can hint at a habit/]) assert.match(page.replace(/\s+/g, ' '), words);
   for (const words of [page.replace(/\s+/g, ' ').split('if you let a browser ring:')[1].slice(0, 120), COPY.cannotRing.ask, String(LINES.askNotifyPage.en)]) { assert.match(words, /the hours that are waiting/); assert.equal(words.includes('to five minutes'), !TO_THE_MINUTE, words); }
 });
-test('what our server learns of a phone that looks while its app is closed stands on the page: every part of it, that it asks at each ring, and nothing of Google, which wakes nobody yet (248, 257)', () => {
+test('what our server learns of a phone that looks while its app is closed stands on the page: every part of it, that it asks at each ring, and nothing of Google, which wakes nobody yet (248, 258)', () => {
   const all = page.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
   for (const words of [/one locked list of what is to ring on the phone and roughly how long it is/, /the same as an earlier one/, /by which of your devices/, /whether the change is about the next eight hours/, /when your phone asked for it, from which network address/, /about every quarter of an hour, also at night/, /it asks each time something begins to ring/, /see at which minute something rang, and not what/, /Without a connection it rings by what it last knew/]) if (CLOSED_PHONE) assert.match(all, words); else assert.doesNotMatch(all, words);
   assert.doesNotMatch(all, /Google to wake|wakes? (?:the|your) phone/, 'switched off. Whoever switches it on writes here what Google learns');

@@ -750,7 +750,11 @@ async function withComputer(at: { step: string }) {
     serve(s.port); internet(true); await until('the phone has a connection', 90, () => /VALIDATED/.test(trySh('dumpsys connectivity')));
     fine(await told({ k: 'keys', s: { step: 'enter', paper: made.paper } }, 120));
     at.step = 'our server knows the phone'; await until('the phone has looked for the first time', 90, async () => { await s.other.wake(); return asks() > 0; });
-  } catch (e) { await picture(`computer-${at.step.replaceAll(' ', '-')}`); await end(); throw new Error(`${at.step}: ${(e as Error).message}`); }
+  } catch (e) {
+    await picture(`computer-${at.step.replaceAll(' ', '-')}`); line(`note  our server was asked: ${[...new Set(s.told.map((l) => { const x = JSON.parse(l) as { route: string; code: number }; return `${x.route} ${x.code}`; }))].join(', ')}`);
+    line(`note  the app reaches this computer: ${trySh(`run-as ${APP} sh -c 'cat files/server; ls no_backup; echo | nc -w 3 10.0.2.2 ${s.port} 2>&1; echo code $?'`).replace(/\s+/g, ' ')}`); line(`note  its leave: ${JSON.stringify(await kotlin('Reminders', 'leave').catch(String))}`);
+    for (const l of trySh(`dumpsys jobscheduler ${APP} | grep -E 'JOB #|Required|Satisfied|Unsatisfied|run time' | head -24`).split('\n')) line(`note  ${l.trim().slice(0, 200)}`);
+    for (const l of trySh("logcat -d -v time | grep -iE 'WM-|vidura' | grep -v ' V/' | tail -30").split('\n')) line(`note  ${l.slice(0, 260)}`); await end(); throw new Error(`${at.step}: ${(e as Error).message}`); }
   return { s, host, fine, asks, serve, end, has: (name: string) => s.other.store.things('task').find((t) => t.name === name), at: (n: number) => { const d = new Date(Math.ceil(now() / 60_000) * 60_000 + n * 60_000 + 330 * 60_000).toISOString(); return { day: d.slice(0, 10), time: d.slice(11, 16) }; } };
 }
 const msOf = (x: { day: string; time: string }) => Date.parse(`${x.day}T${x.time}:00+05:30`);
@@ -765,7 +769,7 @@ if (!byHand) await check('A closed phone: what another device sets, moves, marks
     step = 'closed'; await end(); await lock(); await wait(3000); must(!pid(), 'the app runs by itself'); const before = asks(), soon = at(2), minute = msOf(soon);
     await s.say('Remind me to open the window', { do: 'task', what: 'Open the window', ...soon }); const id = Object.fromEntries(['Open the window', 'Call the bank', 'Buy stamps', 'Post the parcel'].map((n) => [n, has(n)!.id]));
     fine(await s.other.run({ do: 'move', id: id['Call the bank'], day: soon.day as never, at: soon.time as never })); fine(await s.other.run({ do: 'tick', id: id['Buy stamps'], done: true })); fine(await s.other.run({ do: 'move', id: id['Post the parcel'], day: null })); await s.other.wake();
-    // Whether Google wakes the phone is tried on a real one (docs/decisions/257). Here it is woken by the cable, and all that follows is the same.
+    // Whether Google wakes the phone is tried on a real one (docs/decisions/258). Here it is woken by the cable, and all that follows is the same.
     await wait(4000); sh(`am broadcast --include-stopped-packages -n ${APP}/day.vidura.app.LookNow`); await until('the phone has opened the list and said so', 60, () => asks() >= before + 2); must(now() < old - 5000, 'the hour from before was there too soon, so this would prove nothing');
     const lies = () => { const all = ringing(); return Object.entries(id).filter(([, i]) => all.some((x) => x.key === i)).map(([n]) => n).sort().join(', ') || 'nothing'; };
     await wait(Math.max(0, minute - now()) + 30_000); const closed = lies(); await picture('09-closed-phone'); // What was ticked and what lost its hour stay silent at the hour they had.

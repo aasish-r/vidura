@@ -1,4 +1,4 @@
-// A phone whose app is closed hears of what other devices change (docs/decisions/248, 257): our server is told that it looks, and the phone with what it looks. Nobody is asked: whoever lets the phone ring means what was said elsewhere too. The phone's app alone fetches this.
+// A phone whose app is closed hears of what other devices change (docs/decisions/248, 258): our server is told that it looks, and the phone with what it looks. Nobody is asked: whoever lets the phone ring means what was said elsewhere too. The phone's app alone fetches this.
 import type { Engine } from '@vidura/engine';
 import { CLOSED_PHONE } from '@vidura/engine/closed-phone';
 import type { Phone } from '@vidura/phone';

@@ -86,3 +86,4 @@
 {"id":"fit11","text":"Do my taxes on Saturday at 11, two hours","want":"task","kind":"work"}
 {"id":"fit12","text":"No, make that call the printer","want":"correct|task","notKind":"work","before":["They said: Write the deck tomorrow at 10. Vidura did it"],"open":[{"name":"Write the deck","note":"2026-12-29 10:00"}]}
 {"id":"fit13","text":"Actually make it write the budget report","want":"correct|task","kind":"work","before":["They said: Call the printer tomorrow at 10. Vidura did it"],"open":[{"name":"Call the printer","note":"2026-12-29 10:00"}]}
+{"id":"s19","text":"Add milk to family group for my sister","shared":"put|ask","things":"milk"}

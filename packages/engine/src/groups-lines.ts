@@ -21,7 +21,7 @@ export const G = {
   // Somebody comes in
   things: (n: number) => (n ? `${inWords(n)} ${n === 1 ? 'thing' : 'things'} so far` : 'nothing so far'), inviteTo: (g: string) => `Invite to ${g}`, inviteHow: 'Let them point their camera at this, or send the link yourself.', send: 'Send the link',
   /** They named somebody who is not in yet. No "she": the word they used stands there. */
-  then: (who: string, things: string[]) => `This link is for “${who}”.${things.length ? ` Whoever comes in by it is asked for what waits: ${things.length > 1 ? `${things.slice(0, -1).join(', ')} and ${things.at(-1)}` : things[0]}.` : ''} Only you see that name.`,
+  isFor: (who: string, things: string[]) => `This link is for “${who}”.${things.length ? ` Whoever comes in by it is asked for what waits: ${things.length > 1 ? `${things.slice(0, -1).join(', ')} and ${things.at(-1)}` : things[0]}.` : ''} Only you see that name.`,
   inviteFoot: 'Vidura sends nothing for you and has no directory, so nobody can look you up. The code works for ten minutes, for one person, and only while this page is open.', theySee: 'They will see', all: (g: string) => `Everything in ${g}`, nothingElse: 'Nothing else of yours', notYour: 'Not your day, notes, money or health',
   wants: (who: string, g: string) => `${who} wants to share ${g} with you`, before: 'Nothing happens before you say yes.', ifJoin: 'If you join', youSee: 'You see what is in it', seeAdds: 'They see what you add there', withName: 'With your name and the day', theyNothing: 'They see nothing else of yours',
   model: 'What you write there goes to no AI when the others ask about it.', join: 'Join', noThanks: 'No thanks', noTold: 'If you say no, nobody is told why.', nameFor: 'Your name, if you like',

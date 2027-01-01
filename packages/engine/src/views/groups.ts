@@ -24,8 +24,8 @@ export interface GroupViews {
   /** One group. `mark`: the change that was just made, so that its row can stand out. `gone`: there is no such group here. */
   group: { in: { id: string }; out: Off | { off?: undefined; gone: Line } | { off?: undefined; gone?: undefined; face: GroupFace; rows: GroupRow[]; done: GroupRow[]; foot: Text; stuck?: { line: Line; goOn?: Text; again: Text }; waits?: Text; invite?: Text; leave?: Text; letGo?: Text } };   // waits: "2 things go out when there is a connection". invite, leave, letGo: the label of a button that may stand there
   /** Before somebody is invited: what they will see. */
-  /** `turn`: it is opened from an answer about somebody who is not in the group yet. Then `then` says what whoever comes in is asked for. */
-  groupInvite: { in: { id: string; turn?: string }; out: Off | { off?: undefined; gone: Line } | { off?: undefined; gone?: undefined; title: Text; lead: Text; then?: Text; send: Text; foot: Text; points: { title: Text; rows: GroupPoint[] } } };
+  /** `turn`: it is opened from an answer about somebody who is not in the group yet. Then `isFor` says what whoever comes in is asked for. */
+  groupInvite: { in: { id: string; turn?: string }; out: Off | { off?: undefined; gone: Line } | { off?: undefined; gone?: undefined; title: Text; lead: Text; isFor?: Text; send: Text; foot: Text; points: { title: Text; rows: GroupPoint[] } } };
   /** Before somebody is taken out, or before one leaves (`who` is oneself). */
   groupOut: { in: { id: string; who: string }; out: Off | { off?: undefined; gone: Line } | { off?: undefined; gone?: undefined; title: Text; lead: Text; points: { title: Text; rows: GroupPoint[] }; foot: Text; yes: Text; no: Text; me?: true } };
   /** Tasks, Shared: what is still open, group by group, in the order of the list of groups. */

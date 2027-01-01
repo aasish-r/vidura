@@ -45,7 +45,11 @@ class MailAskedTest : Screens() {
     /** From an empty app to the end of the first reading, by the buttons of the page. */
     @Test fun theWayFromMoneyToTheFirstReading() = screen { s ->
         fun page(script: String): String { var got: String? = null; test.runOnMainSync { s.bridge.webView.evaluateJavascript(script) { got = it } }; until("the page answers") { got != null }; return got!! }
-        fun card() = page("document.querySelector('.mail-card')?.innerText ?? ''"); fun says(what: String) { try { until(what, 60) { what in card() } } catch (e: AssertionError) { throw AssertionError("$what. The card: ${card()}. The page: ${page("location.href + ' ' + document.body.innerText.slice(0, 400)")}", e) } }
+        fun card() = page("document.querySelector('.mail-card')?.innerText ?? ''")
+        fun says(what: String) {
+            val end = System.currentTimeMillis() + 60_000
+            while (what !in card()) { if (System.currentTimeMillis() > end) { val all = page("location.href + ' ' + document.body.innerText.slice(0, 400)"); throw AssertionError("$what. The card: ${card()}. The page: $all") }; Thread.sleep(100) }
+        }
         fun press(name: String) = until("the button $name", 30) { page("(() => { const b = [...document.querySelectorAll('.mail-card button')].find((x) => x.innerText.trim() === ${JSONObject.quote(name)} && !x.disabled); b?.click(); return !!b; })()") == "true" }
         fun afresh() { page("globalThis.before = 1; localStorage.setItem('ways-before', 'yes'); location.hash = '#/track/money'; setTimeout(() => location.reload(), 50); 1"); until("the page is a new one", 60) { page("document.readyState === 'complete' && !globalThis.before && !!document.querySelector('.mail-card')") == "true" } }
         var answer = "closed"; val g = google("ask") { if (answer == "yes") leave = "yes"; answer }

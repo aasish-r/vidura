@@ -57,6 +57,7 @@ const BREAKS = [
   ['mail is offered at an address that Google does not come back to', 'src/google-on.ts', '!inApp && mailAt && hereToo ? mailId', '!inApp && mailAt ? mailId', 'at another address of ours'],
   ['a mailbox without a word from a bank is shown without help', 'src/screens/you/mail-row.tsx', '{r.missing && ', '{false && ', 'without a word from a bank'],
   ['the kept files answer at /m, and no mail can ever be read', 'src/sw.ts', "const SAME = ['./i', './link', './with'];", "const SAME = ['./i', './link', './with', './m'];", 'leaves the address of the mail alone'],
+  ['somebody new begins at an address of ours that no other device will ever see', 'src/signed-in.ts', 'if (livesAt) return', 'if (false) return', 'at another address of ours nobody new begins'],
   ['the old address does not say where mail can be read', 'src/screens/you/you.tsx', '{v && elsewhere && ', '{v && false && ', 'at another address of ours'],
   ['a tick waits for the engine', 'src/parts/rows.tsx', "ask(to); const back", 'const back', 'before the engine has answered'],
   ['a tick the engine refused stays', 'src/parts/rows.tsx', '.then(back, back)', '.then(() => {}, back)', 'before the engine has answered'],

@@ -450,9 +450,12 @@ export class Store {
   }
 
   /** Settle two versions of a person's words: this text stands, and every other version is knowingly replaced. A new set of tags does so by itself (`commit`): whoever takes one off has seen them all. */
-  settle(by: Id, id: Id, f: string, v: unknown, say?: string): Change {
-    const reg = this.regs.get(id)![f], was = (this.recs.get(id) as unknown as Record<string, unknown>)[f];
-    const c: Change = { at: this.stamp(), by, ...(say ? { say } : {}), ops: [{ id, f, v, was, wasSrc: reg.src, over: [reg.at, ...(reg.more ?? []).map((m) => m.at)] }] }; return this.keep(c);
+  settle(by: Id, id: Id, f: string, v: unknown, say?: string): Change { return this.settleAll(by, id, { [f]: v }, say); }
+  /** Several fields of one record, as one change with one Undo. */
+  settleAll(by: Id, id: Id, set: Record<string, unknown>, say?: string): Change {
+    const regs = this.regs.get(id)!, rec = this.recs.get(id) as unknown as Record<string, unknown>;
+    const ops = Object.entries(set).map(([f, v]): Op => { const reg = regs[f]; return { id, f, v, was: rec[f], ...(reg ? { wasSrc: reg.src, over: [reg.at, ...(reg.more ?? []).map((m) => m.at)] } : {}) }; });
+    return this.keep({ at: this.stamp(), by, ...(say ? { say } : {}), ops });
   }
 
   /** One field as it should be when what two devices wrote is put together. `src`: the change whose Undo takes it back from here. It is no act of anybody, so no Undo reaches for it by itself. `undoes`: it is written because this change was taken back. */

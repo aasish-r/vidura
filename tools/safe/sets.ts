@@ -18,11 +18,13 @@ export function listed(yml: string): { sets: string[][]; left: string[] } {
   return { sets: [...plain.filter((l) => SLOW.test(l)), ...plain.filter((l) => !SLOW.test(l))].map((l) => l.split(/\s+/).slice(1)), left: all.filter((l) => !plain.includes(l)).map((l) => /evals\/[\w/]+\.mjs/.exec(l)?.[0] ?? l) };
 }
 export type Played = { ok: boolean; stale: number; out: string };
+/** So many answers are stale that nothing was judged. With a few of them the set says how many it judged all the same, and its red is a red. */
+const dark = (x: Played): boolean => x.stale > 0 && !/and \d+ are judged/.test(x.out);
 /** What is said of one set that is red here, and whether it stops the push. `before` is the same set on main, or undefined when it is new. */
 export function judge(name: string, mine: Played, before: Played | undefined): { stop: boolean; line: string } {
-  if (mine.stale) { const more = mine.stale - (before?.stale ?? 0); return { stop: false, line: more > 0 ? `STALE ANSWERS: ${name}: ${more} more than on main, so this set judges nothing. It will be red on main. Ask M1 on the board before you push; do not start a paid run yourself.` : `${name}: ${mine.stale} answers are stale, as on main, so this set judges nothing.` }; }
-  if (before && !before.ok && !before.stale) return { stop: false, line: `${name}: red, as on main. Not from this branch.` };
-  return { stop: true, line: `RED: ${name}: ${before?.stale ? 'on main its answers were stale, so nobody had judged it' : before ? 'green on main' : 'new here'}\n${news(mine.out, before?.out ?? '')}` };
+  if (dark(mine)) { const more = mine.stale - (before?.stale ?? 0); return { stop: false, line: more > 0 ? `STALE ANSWERS: ${name}: ${more} more than on main, so this set judges nothing. It will be red on main. Ask M1 on the board before you push; do not start a paid run yourself.` : `${name}: ${mine.stale} answers are stale, as on main, so this set judges nothing.` }; }
+  if (before && !before.ok && !dark(before)) return { stop: false, line: `${name}: red, as on main. Not from this branch.` };
+  return { stop: true, line: `RED: ${name}: ${before && dark(before) ? 'on main its answers were stale, so nobody had judged it' : before ? 'green on main' : 'new here'}\n${news(mine.out, before?.out ?? '')}` };
 }
 /** What a set says here and did not say on main: with `--show` that is each sentence that went wrong. The last lines, when it says nothing new. */
 const news = (mine: string, before: string): string => { const lines = mine.split('\n').filter((l) => l.trim()), old = new Set(before.split('\n')), more = lines.filter((l) => !old.has(l)); return (more.length ? more.slice(0, 25) : lines.slice(-12)).join('\n'); };

@@ -5,6 +5,7 @@
 //   node evals/personas/stage.mjs close kabir           forgets everything through the app, sees that it is gone, takes all down, and writes the page of results
 // `open` stays until it is closed. It prints the folder in which the agent has to sit: see README.md.
 import { spawn } from 'node:child_process';
+import { createDecipheriv, createECDH, hkdfSync, randomBytes } from 'node:crypto';
 import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
@@ -89,16 +90,25 @@ async function account(context, d, { folder, called }) {
     await route.fulfill({ headers, json: { files: [...folder.keys()].reverse().map((id) => ({ id })) } });
   });
 }
+// The browser's maker is the one part of a notification that is not here (the walks in a real Chrome are in apps/web/e2e/chrome). The browser's question, the place that it gives, the hours in the vault and their locked words are the real ones.
+// The vault's own alarm cannot be moved to another day, so the stage takes what waits there at its hour, opens it with this browser's key, and tells the person what stands on their screen.
+const CURVE = 'prime256v1';
+function unlock(d, body) {
+  const b = Buffer.from(body, 'base64'), salt = b.subarray(0, 16), own = b.subarray(21, 21 + b[20]), locked = b.subarray(21 + b[20]), z = (s) => Buffer.from(`${s}\0`), key = (s, l, info, n) => Buffer.from(hkdfSync('sha256', s, l, info, n));
+  const first = key(d.ear.computeSecret(own), d.auth, Buffer.concat([z('WebPush: info'), d.ear.getPublicKey(), own]), 32), open = createDecipheriv('aes-128-gcm', key(first, salt, z('Content-Encoding: aes128gcm'), 16), key(first, salt, z('Content-Encoding: nonce'), 12)); open.setAuthTag(locked.subarray(-16));
+  try { const all = Buffer.concat([open.update(locked.subarray(0, -16)), open.final()]); return JSON.parse(all.subarray(0, all.lastIndexOf(2)).toString()).notification; } catch { return undefined; }              // it is for another browser
+}
 /** One thing with a screen. `door`: where it reaches the service. A browser keeps the records of each address apart, so another door is another device. */
 async function device(as, door, whose = { folder, called }) {
   const context = await browser.newContext({ viewport: as.size, locale: as.locale, timezoneId: as.zone, colorScheme: as.dark ? 'dark' : 'light', reducedMotion: process.env.FILM ? 'no-preference' : 'reduce', serviceWorkers: 'block', acceptDownloads: true, ...(process.env.FILM ? { recordVideo: { dir: path.join(out, 'film'), size: as.size }, deviceScaleFactor: 2 } : {}), ...(as.agent ? { userAgent: as.agent } : {}), ...(as.device === 'phone' ? { hasTouch: true, isMobile: true } : {}) });
-  const page = await context.newPage(), cdp = await context.newCDPSession(page), d = { as, context, page, cdp, site: door, told: [], happened: [], heard: new Set(), last: '', off: false, finger: undefined, touches: 0 };
+  const page = await context.newPage(), cdp = await context.newCDPSession(page), d = { as, context, page, cdp, site: door, told: [], happened: [], heard: new Set(), last: '', off: false, finger: undefined, touches: 0, ear: createECDH(CURVE), auth: randomBytes(16), leave: undefined, notices: [] }; d.ear.generateKeys();
   await page.exposeBinding('vidura_told', (_, t) => { d.told.push(t); });
   await page.exposeBinding('vidura_copied', (_, t, sheet) => { copied = t; if (sheet) d.happened.push('Your phone asks whom to send it to. You can say so now.'); });
   await page.exposeBinding('vidura_finger', () => {
     if (as.keeper === 'none') { d.happened.push('The computer says: there is no passkey for this here.'); return false; }
     return new Promise((yes) => { d.finger = yes; d.happened.push('Your phone asks for your finger, for Vidura. You can answer with `finger yes` or `finger no`.'); });
   });
+  await page.exposeBinding('vidura_leave', () => new Promise((yes) => { d.leave = yes; d.happened.push('Your browser asks: "Vidura wants to show notifications. Allow, or block?" You can answer with `allow yes` or `allow no`.'); }));
   page.on('download', (f) => { void (async () => { const at = path.join(room, `saved-${f.suggestedFilename()}`); await f.saveAs(at); d.happened.push(`A file was saved: ${path.basename(at)}`); })(); });
   page.on('dialog', (q) => { d.happened.push(`A question of the browser: ${q.message()}`); void q.dismiss(); });
   page.on('filechooser', () => { d.happened.push('It opens your files, and you have none here.'); });
@@ -106,6 +116,12 @@ async function device(as, door, whose = { folder, called }) {
   if (as.keeper !== 'none') { await cdp.send('WebAuthn.enable'); d.keeper = (await cdp.send('WebAuthn.addVirtualAuthenticator', { options: PASSKEYS })).authenticatorId; for (const e of ['Asserted', 'Added']) cdp.on(`WebAuthn.credential${e}`, () => { d.touches++; }); }
   if (as.slow) await cdp.send('Emulation.setCPUThrottlingRate', { rate: as.slow });
   if (as.net) { await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, downloadThroughput: as.net[0] * 128, uploadThroughput: as.net[0] * 64, latency: as.net[1] }); }
+  if (!away && !/iPhone/.test(as.agent ?? '')) await context.addInitScript(({ name, key, auth }) => {
+    if (!navigator.serviceWorker || !globalThis.Notification) return; const raw = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0)).buffer, may = () => localStorage.getItem('stage-may') ?? 'default', sub = { endpoint: `https://fcm.googleapis.com/fcm/send/${name}`, options: {}, getKey: (k) => raw(k === 'auth' ? auth : key), unsubscribe: async () => true };
+    Object.defineProperty(Notification, 'permission', { get: may }); Notification.requestPermission = async () => { if (may() === 'default') localStorage.setItem('stage-may', await globalThis.vidura_leave() ? 'granted' : 'denied'); return may(); };
+    const it = { pushManager: { getSubscription: async () => (localStorage.getItem('stage-sub') ? sub : null), subscribe: async () => { localStorage.setItem('stage-sub', '1'); return sub; } }, getNotifications: async () => [], showNotification: async () => {} };
+    navigator.serviceWorker.getRegistration = async () => it; Object.defineProperty(navigator.serviceWorker, 'ready', { get: async () => it });
+  }, { name: `${name}-${new URL(door).port}`, key: d.ear.getPublicKey('base64'), auth: d.auth.toString('base64') });
   await context.addInitScript(({ text }) => {
     // The machine's side asks the engine itself what would ring, beside the page and with numbers that the page never uses. The page passes over answers that are not its own.
     const Real = globalThis.Worker; globalThis.Worker = class extends Real { constructor(...a) { super(...a); if (/\/worker-/.test(String(a[0]))) globalThis.vidura_engine = this; } };
@@ -162,6 +178,7 @@ const reader = async () => (await page.locator('body').ariaSnapshot().catch(() =
 /** The key on paper that the page showed them, for forgetting everything afterwards. It is kept in this process and written nowhere. */
 let shownKey = '';
 async function see(does, more) {
+  await delivers(now());
   for (let i = 0; i < 20 && await page.locator('[aria-busy=true]').count().catch(() => 0); i++) await wait(150);
   const key = page.locator('[data-paper]'); if (await key.count().catch(() => 0)) shownKey = await key.textContent().catch(() => null) ?? shownKey;
   // An empty page is waited out, as a person would, and its seconds are theirs. They are measured on this machine and not on a real phone.
@@ -217,8 +234,21 @@ async function passes(to) {
   const all = some.filter((e, i) => some.findIndex((x) => x.id === e.id) === i).map((e) => ({ id: e.id, at: e.at, local: local(e.at), title: e.title })).sort((x, y) => x.at - y.at);
   rang.push(...all.filter((e) => e.at > since && e.at <= to && !rang.some((r) => r.id === e.id))); since = Math.max(since, to); return all.filter((e) => e.at > to);
 }
+/** What came up on their screens, for the machine's side: `{ at, came, title }`. */
+const notified = [], given = new Set();
+/** Hands over what waits in the vault up to this moment. One that is about the same thing takes the place of the one before it, as on a phone. */
+async function delivers(to) {
+  if (away) return; const came = new Map(); for (const r of await control('waits').catch(() => [])) {
+    const id = `${r.id}/${r.at}`; if (r.at * 1000 > to || given.has(id)) continue; const d = devices.find((x) => (r.n = unlock(x, r.body))); if (!d) continue; given.add(id);
+    const at = Math.max(r.at * 1000, since0), row = { at, came: local(at), title: r.n.title, ...(r.n.body ? { body: r.n.body } : {}), on: d === first ? 'the first device' : 'the second device' }; notified.push(row); d.notices = [...d.notices.filter((x) => x.tag !== r.n.tag), { ...r.n, at }];
+    came.set(d, [...(came.get(d) ?? []), `At ${local(at).slice(11)}${local(at).slice(0, 10) === local(to).slice(0, 10) ? '' : ` on ${shows(at, who.zone).split(' ').slice(0, 3).join(' ')}`} a notification came up on ${d.as.device === 'phone' ? 'your phone' : 'your computer'}, from Vidura: "${r.n.title}"${r.n.body ? `, and under it: "${r.n.body}"` : ''}. `.trim()]);
+  }
+  // After weeks away nobody reads every line of the shade.
+  for (const [d, all] of came) d.happened.push(...(all.length > 6 ? [`${all.length - 5} notifications came up from Vidura before these.`] : []), ...all.slice(-5), 'You can open the last one with `open`.');
+}
+const since0 = now();
 /** Everybody's clock at once: the pages, the engines and the server. */
-async function moves(to) { const all = [...devices, ...(other ? [other.d] : [])]; for (const d of all) await d.page.goto('about:blank'); ahead += to - now(); await control('ahead', Math.round(ahead)); for (const d of all) { await d.context.addInitScript(clockAt(ahead)); await d.page.goto(`${d.site}/`); d.heard = new Set(); } }
+async function moves(to) { await delivers(to); const all = [...devices, ...(other ? [other.d] : [])]; for (const d of all) await d.page.goto('about:blank'); ahead += to - now(); await control('ahead', Math.round(ahead)); for (const d of all) { await d.context.addInitScript(clockAt(ahead)); await d.page.goto(`${d.site}/`); d.heard = new Set(); } }
 /** What is said after midnight stands on the evening before, so that day is looked at as well. */
 const nights = (days) => [...new Set(days.flatMap((d) => [new Date(Date.parse(`${d}T00:00Z`) - 864e5).toISOString().slice(0, 10), d]))].sort();
 /** Goes to a page of the app by its address and hears it whole. Whoever plays never does this, and hears nothing of it. */
@@ -254,7 +284,7 @@ let other;
 const theirs = (p, name) => p.getByRole('button', { name, exact: true });
 async function tells(words) {
   const p = other.d.page, bar = p.getByRole('textbox', { name: 'Tell Vidura, or ask' }); await p.evaluate(() => { location.hash = '#/'; }); await bar.fill(words, { timeout: 20_000 }); await p.keyboard.press('Enter'); await wait(1500);
-  const may = theirs(p, 'Yes, you may'); if (await may.isVisible()) await may.click(); await p.locator('.turn .voice, .gutter-card .voice').first().waitFor({ timeout: 40_000 }).catch(() => {}); await wait(1500);
+  const may = theirs(p, 'Yes, you may'); if (await may.isVisible()) await may.click(); await p.locator('.turn .voice, .gutter-card .voice').first().waitFor({ timeout: 40_000 }).catch(() => {}); await wait(1500); console.log(`The other one said "${words}": ${(await p.locator('main').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 300)}`);
 }
 async function otherComes(link) {
   const w = WITH[name]; if (!other) {
@@ -262,12 +292,12 @@ async function otherComes(link) {
     d.finger = undefined; await d.page.goto(`${door}/i#${await control('invite')}`); await theirs(d.page, 'Continue with Google').click({ timeout: 30_000 }); await theirs(d.page, w.name).click({ timeout: 30_000 }); await d.page.getByRole('textbox', { name: /./ }).first().waitFor({ timeout: 40_000 }); const sir = theirs(d.page, 'Sir'); if (await sir.isVisible()) await sir.click(); await wait(800); await tells('Remind me to pay the rent');
   }
   const p = other.d.page, u = new URL(link); await p.goto('about:blank'); await p.goto(`${other.d.site}${u.pathname}${u.hash}`); await p.getByLabel('What the others call you').fill(w.name, { timeout: 30_000 }); await theirs(p, 'Join').click();
-  const digits = (await p.locator('[data-digits] .hidden').textContent({ timeout: 60_000 })).replace(/\s/g, ''); void theirs(p, 'Yes, the same').click().then(() => p.getByRole('textbox', { name: 'Tell Vidura, or ask' }).waitFor({ timeout: 90_000 })).then(async () => { other.in = true; for (const t of w.first) await tells(t); }, (e) => { console.log(`The other one did not get in: ${e.message.split('\n')[0]}`); });
+  const digits = (await p.locator('[data-digits] .hidden').textContent({ timeout: 60_000 })).replace(/\s/g, ''); void theirs(p, 'Yes, the same').click().then(() => p.locator('[data-digits]').waitFor({ state: 'detached', timeout: 180_000 })).then(async () => { await wait(1500); other.in = true; for (const t of w.first) await tells(t); }, (e) => { console.log(`The other one did not get in: ${e.message.split('\n')[0]}`); });
   return `${w.name} opens it on his phone and reads out six digits: ${digits.slice(0, 3)} ${digits.slice(3)}. He has tapped that they are the same.`;
 }
 /** What he does by himself on a later day. */
 async function otherDoes() { if (!other?.in) return; const p = other.d.page; await p.goto(`${other.d.site}/`).catch(() => {}); await wait(2500); for (const t of other.did++ ? [] : other.w.later) await tells(t).catch((e) => console.log(`The other one could not say it: ${e.message.split('\n')[0]}`));
-  await p.evaluate(() => { location.hash = '#/tasks/shared'; }); await wait(1500); const box = p.getByRole('checkbox', { name: /^Done: / }).first(); if (await box.isVisible()) await box.click(); await wait(1500); await p.screenshot({ path: path.join(out, 'evenings', `other-${other.did}-simulated.png`) }).catch(() => {}); }
+  await p.evaluate(() => { location.hash = '#/tasks/shared'; }); await wait(1500); const box = p.getByRole('checkbox', { name: /^Done: / }).first(); if (await box.isVisible()) await box.click(); await wait(1500); console.log(`The other one, day ${other.did}, ends at: ${(await p.locator('main').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 400)}`); await p.screenshot({ path: path.join(out, 'evenings', `other-${other.did}-simulated.png`) }).catch(() => {}); }
 
 // ---- the second device ----
 
@@ -303,7 +333,7 @@ const does = {
   'now!': async () => `${Math.round(now())}`,
   'minute!': async () => minute(),
   /** For the machine's side and not for the person: play.mjs asks for it in the evening, and it leaves no line in the diary. `days`: whose sentences are looked at; `more`: other days whose page is; `keep`: how the pictures begin. */
-  async 'evening!'(wants = '{}') { const { days = [...new Set(sent.map((s) => s.day))], more: days_ = [], keep = '' } = JSON.parse(wants), agenda = await passes(now()); return JSON.stringify({ now: now(), day: local(now()).slice(0, 10), sent, rang, agenda, ...await pagesOf(days, days_, keep) }); },
+  async 'evening!'(wants = '{}') { const { days = [...new Set(sent.map((s) => s.day))], more: days_ = [], keep = '' } = JSON.parse(wants), agenda = await passes(now()); return JSON.stringify({ now: now(), day: local(now()).slice(0, 10), sent, rang, notified, agenda, ...await pagesOf(days, days_, keep) }); },
   /** Said in passing, on a day that nobody plays. The stage writes it into the bar and waits for the answer. A card that wants a tap stays as it is, as with somebody who puts the phone away. */
   async 'says!'(...a) {
     const words = a.join(' '), bar = page.getByRole('textbox', { name: 'Tell Vidura, or ask' }); if (!await bar.isVisible().catch(() => false)) { write(`in passing: ${words}`, { also: ['there was nowhere to say it'] }); return 'There was nowhere to say it.'; }
@@ -336,6 +366,9 @@ const does = {
   },
   async data(way) { if (!/^(on|off)$/.test(way ?? '')) wrong('On or off.'); hand.off = way === 'off'; await hand.context.setOffline(hand.off); if (base) await control(hand.off ? 'cut' : 'mend', new URL(hand.site).port); await wait(1000); return see(`data ${way}`); },
   async finger(way) { if (!hand.finger) wrong('Nothing asks for your finger.'); if (!/^(yes|no)$/.test(way ?? '')) wrong('Yes or no.'); const f = hand.finger; hand.finger = undefined; f(way === 'yes'); await wait(1200); return see(`finger ${way}`); },
+  async allow(way) { if (!hand.leave) wrong('Your browser asks for nothing.'); if (!/^(yes|no)$/.test(way ?? '')) wrong('Yes or no.'); const f = hand.leave; hand.leave = undefined; f(way === 'yes'); await wait(1800); return see(`allow ${way}`); },
+  /** A tap on the notification that came last. It leads where it says, and nowhere else. */
+  async open() { const n = hand.notices.pop() ?? wrong('There is no notification to open.'), to = new URL(n.navigate); await page.goto('about:blank'); await page.goto(`${hand.site}/${to.hash}`); hand.heard = new Set(); spent += 2; await wait(1200); return see(`open the notification "${n.title}"`); },
   /** Puts one down and takes the other up. The one that lies there stays as it is. */
   async other() { if (devices.length < 2) wrong('You have only this one.'); take(devices.find((d) => d !== hand)); spent += 2; return see('take the other one'); },
   /** The camera of what they hold, pointed at the screen of the other. It reads what is really drawn there. */
@@ -382,7 +415,8 @@ async function forget() {
     await yes.click({ timeout: 5000 });
     // It is asked once more, in a box of its own, and then for the lock where the person made one. Their finger says yes, or the key on paper that they were shown.
     await page.getByRole('button', { name: 'Yes, forget it all' }).click({ timeout: 15_000 }); const typed = page.getByLabel(/our key on paper$/);
-    for (let i = 0; i < 60 && !await gone.isVisible(); i++) { const asks = devices.find((d) => d.finger); if (asks) { const f = asks.finger; asks.finger = undefined; f(true); } else if (/^https:\/\/accounts\./.test(page.url())) await pick.click(); else if (shownKey && await typed.isVisible() && !await typed.inputValue()) { await typed.fill(shownKey); await page.keyboard.press('Enter'); } await wait(1000); }
+    // Back from Google the page stands there as before, and both buttons have to be pressed once more.
+    for (let i = 0; i < 60 && !await gone.isVisible(); i++) { const asks = devices.find((d) => d.finger); if (asks) { const f = asks.finger; asks.finger = undefined; f(true); } else if (/^https:\/\/accounts\./.test(page.url())) await pick.click(); else if (google && await page.locator('main').getByRole('button', { name: 'Continue with Google' }).isVisible()) await page.locator('main').getByRole('button', { name: 'Continue with Google' }).click(); else if (i > 3 && await yes.isVisible() && !await page.getByRole('button', { name: 'Yes, forget it all' }).isVisible()) { await yes.click(); await page.getByRole('button', { name: 'Yes, forget it all' }).click({ timeout: 15_000 }); } else if (shownKey && await typed.isVisible() && !await typed.inputValue()) { await typed.fill(shownKey); await page.keyboard.press('Enter'); } await wait(1000); }
     await gone.waitFor({ timeout: 1000 }); const line = await gone.innerText(); await page.screenshot({ path: path.join(out, 'gone-simulated.png') }); return line;
   } catch (e) { await page.screenshot({ path: path.join(out, 'not-gone-simulated.png') }).catch(() => {}); console.log(`What stood there when it was not gone:\n${(await reader()).slice(0, 2500)}`); return e; }
 }
@@ -390,7 +424,7 @@ async function forget() {
 const looked = () => diary.filter((d) => d.picture && statSync(path.join(room, 'pictures', d.picture), { throwIfNoEntry: false })?.atimeMs > 0).length;
 const SIMULATED = '> **Simulated.** An AI agent played this invented person. Nobody lived this. What stands here is a hint where to look, and never a proof that people like it or understand it. Two things a played person cannot tell at all: **whether somebody comes back after a month, and what it is worth to them.** Such a player is good at dead ends and confusing words, and bad at delight, boredom and trust.';
 function page_of_results(gone) {
-  const notes = path.join(room, 'notes.md'), t = [`# ${name[0].toUpperCase()}${name.slice(1)}, simulated`, '', SIMULATED, '', `On ${who.device === 'phone' ? 'a phone' : 'a laptop'}${way ? `, and later on ${way.kind} as well` : ''}, ${who.size.width} by ${who.size.height}${who.text ? `, text at ${who.text * 100}%` : ''}${who.slow ? `, ${who.slow} times slower than this machine` : ''}. ${away ? 'At the real address.' : `In a world of its own on one machine, with ${more.includes('--pretended') ? 'nobody behind it: person and model were both pretended, to try the stage' : flag('model') ? 'the real model behind our own relay' : 'a stand-in for the model, so what it understood says nothing about Vidura'}.`} ${way ? 'The fingerprint is a made-up one of the test browser, and it always works. The iPhone and the computer are the same browser with another name and size, and no Safari. ' : ''}Their time is worked out from how fast they read, type and tap: ${minute()}. **Of ${diary.filter((d) => d.picture).length} pictures ${looked()} were opened**, and what was not opened was only heard.`, '',
+  const notes = path.join(room, 'notes.md'), t = [`# ${name[0].toUpperCase()}${name.slice(1)}, simulated`, '', SIMULATED, '', `On ${who.device === 'phone' ? 'a phone' : 'a laptop'}${way ? `, and later on ${way.kind} as well` : ''}, ${who.size.width} by ${who.size.height}${who.text ? `, text at ${who.text * 100}%` : ''}${who.slow ? `, ${who.slow} times slower than this machine` : ''}. ${away ? 'At the real address.' : `In a world of its own on one machine, with ${more.includes('--pretended') ? 'nobody behind it: person and model were both pretended, to try the stage' : flag('model') ? 'the real model behind our own relay' : 'a stand-in for the model, so what it understood says nothing about Vidura'}.`} ${way ? 'The fingerprint is a made-up one of the test browser, and it always works. The iPhone and the computer are the same browser with another name and size, and no Safari. ' : ''}The browser's maker is played: a notification is what waited in the vault at its hour, opened with that browser's key. Their time is worked out from how fast they read, type and tap: ${minute()}. **Of ${diary.filter((d) => d.picture).length} pictures ${looked()} were opened**, and what was not opened was only heard.`, '',
     existsSync(path.join(room, 'days.md')) ? ['days.md', 'interview.md', 'machine.md'].filter((f) => existsSync(path.join(room, f))).map((f) => readFileSync(path.join(room, f), 'utf8').trim()).join('\n\n') : ended ? readFileSync(notes, 'utf8').replace(/^# /gm, '## ').trim() : '## No notes\n\nThe agent stopped before it wrote any.', '', '## Minute by minute (simulated)', '', '| Minute | Their clock | They | |', '| --- | --- | --- | --- |',
     ...diary.map((d) => `| ${d.minute} | ${d.clock} | ${(d.note ? `*${d.note}*` : d.does).replaceAll('|', '/').replaceAll('\n', ' ')} | ${[d.picture && `[picture](pictures/${d.picture})`, ...(d.also ?? []), ...(d.aloud ?? []).map((a) => `“${a}”`)].filter(Boolean).join('; ').replaceAll('|', '/').replaceAll('\n', ' ')} |`), '', `Wiped afterwards: ${gone instanceof Error ? '**not seen to be gone**' : `"${gone}"`}`, ''];
   writeFileSync(path.join(out, 'README.md'), t.join('\n')); cpSync(path.join(room, 'pictures'), path.join(out, 'pictures'), { recursive: true });
@@ -426,4 +460,5 @@ const server = http.createServer((q, r) => { let t = ''; q.on('data', (d) => { t
 }); });
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { void close().then((c) => { console.log(c.text ?? c); process.exit(1); }); });
 await page.goto(`${site}/i#${invite}`).catch((e) => { console.log(`The page did not open: ${e.message.split('\n')[0].replaceAll(invite, '…')}`); process.exit(1); }); await wait(1000);
+if (who.helped && google) { const by = (n) => page.getByRole('button', { name: n, exact: true }); await by('Continue with Google').click({ timeout: 30_000 }); await by(called).click({ timeout: 30_000 }); await by(who.called ?? 'Madam').click({ timeout: 40_000 }); await wait(1500); hand.told.length = 0; }
 server.listen(address, () => { console.log(`${name} is on the stage, ${shows(now(), who.zone)} on their clock. The room of the agent:\n${room}`); });

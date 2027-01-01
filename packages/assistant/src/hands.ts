@@ -68,7 +68,7 @@ export interface Looked { /** They asked for the day of something by its name, a
 export interface DoseSeen { doses: { name: string; day: Day; at?: Wall; state: 'planned' | 'done' | 'skipped'; took?: Wall; loose?: true }[]; open: Unread[]; last?: true }
 /** A sentence that nobody read since the day that is asked about, or that waits for an answer. It may say more about a tablet than its mark does. `asked`: Vidura asked something about it, and the question is `open` or was `left`. */
 export interface Unread { at: Clock; day?: Day; text: string; asked?: 'open' | 'left'; /** It was read, and stands as words or as a note. */ words?: true }
-export interface Weighed { facts: Fact[]; ways: { id: string; moves: string[] }[]; earlier?: { id: Id; text: string }; tender?: boolean; of?: Record<string, Id[]>;
+export interface Weighed { facts: Fact[]; ways: { id: string; moves: string[] }[]; earlier?: { id: Id; text: string }; tender?: boolean; /** Whether the AI heard something painful in the sentence. False: "Dad's car, I can't book a cab yet" is no death, whatever its words look like. */ hard?: boolean; of?: Record<string, Id[]>;
   /** Several funds could give way and none is marked. The person is asked which, once. */
   among?: { id: Id; name: string }[] }
 

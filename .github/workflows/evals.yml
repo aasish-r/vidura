@@ -33,6 +33,9 @@ jobs:
         run: node evals/assistant/spoken.mjs recorded --show --min 0.89
       - if: ${{ !cancelled() }}
         run: node evals/assistant/small.mjs recorded
+      # 143 real answers of 31 December, played through the app as it is now, whatever the instructions say today.
+      - if: ${{ !cancelled() }}
+        run: node evals/road/run.mjs recorded --part tries
       - if: ${{ !cancelled() }}
         run: node --test evals/assistant/test/stale.test.mjs   # a set that judges nothing is never green
       - if: ${{ !cancelled() }}

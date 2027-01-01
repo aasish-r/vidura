@@ -8,7 +8,7 @@ import { Page } from '../../parts/frame.tsx';
 import { Button, FootNote, Forget, Voice } from '../../parts/words.tsx';
 import { useSignal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
-import { onlyGoogle } from '../../google-on.ts';
+import { livesAt, onlyGoogle } from '../../google-on.ts';
 import { begun } from '../../invited.ts';
 import { enoughToday } from '../../google-way.ts';
 import { useLock } from '../keys/gate.tsx';
@@ -99,6 +99,10 @@ function Anew() {
 /** Google is the one way in (issue 171): who this is, one button, and the small print. Nothing can be told to it before, because nothing would keep it.
  *  Whoever has records here already reads that they are here and what becomes of them, and whoever was in reads why they are not any more (decision 240). */
 export function SignIn({ why }: { why: Outside }) {
+  if (livesAt) return <Page ready><div class="first hello one-way"><h1 class="the-line" tabIndex={-1}>{STORY.line.map((x) => <span key={x}>{x} </span>)}</h1><p class="second">{STORY.knows}</p><p>{G.livesAt}<a class="used" href={livesAt}>{new URL(livesAt).host}</a>.</p></div></Page>;
+  return <SignInHere why={why} />;
+}
+function SignInHere({ why }: { why: Outside }) {
   const v = useView('hello', {}), s = status.value, enough = enoughToday(), here = why === 'none' && !s?.start;
   return (
     <Page ready={!!v}>

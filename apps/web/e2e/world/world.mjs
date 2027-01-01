@@ -145,6 +145,8 @@ const controls = {
   pushed: () => pushed,
   /** `4181=new`: that door serves the page of this version from now on. `server`: the vault, the relay and the front of it, on the same disk. */
   serve: (x) => { const [door, v] = x.split('='); serves[door] = known(v); }, server: async (v) => { known(v); await mf.dispose(); server = v; mf = new Miniflare(options()); await mf.ready; },
+  /** What still waits in the vault to be handed to a browser's maker: when, in seconds, and the locked words. The clock of the vault's own alarm cannot be moved, so whoever plays another day hands these over at their hour (evals/personas). */
+  waits: () => Object.values(eachVault(kept, (db) => db.prepare('SELECT id, at, body FROM remind ORDER BY at, id').all().map((r) => ({ id: r.id, at: r.at, body: Buffer.from(r.body).toString('base64') })))).flat(),
   google: (id) => { way = id; },
   changes: () => changesOf(kept),
   files: () => filesOf(kept),

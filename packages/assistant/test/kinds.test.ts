@@ -33,6 +33,10 @@ test('beside grief stands no price', async () => {
   assert.doesNotMatch(a.sent, /Kitchen/); assert.equal(a.line, LINES.nothingNow.en); assert.ok(a.bare); assert.equal((await ask(s, facts)).line, LINES.nothingNow.en);
   assert.match((await ask('sell the old sewing machine, 9000?', facts, { line: 'Keeping it leaves {F1} less for the kitchen.' })).line, /9,000/);
 });
+test('"Dad" and "can\'t yet" in one sentence are no death when the AI heard nothing painful', async () => {
+  const facts = [f('F1', 'yes', 'less', '{F1} less for Kitchen', 90000)], s = "Should I borrow Dad's car on Saturday? I can't book a cab yet";
+  for (const hard of [false, true]) { const a = await ask(s, facts, { kind: 'cost', line: 'It leaves {F1} less for the kitchen.' }, { hard }); assert.equal(/"mood":"grief"/.test(a.sent), hard); if (!hard) assert.equal(a.line, 'It leaves ₹900 less for the kitchen.'); }
+});
 test('what is sold later is not lost, what ends for good is not left out this once, and long awake at a wheel is a danger', async () => {
   const less = f('F1', 'no', 'less', '{F1} less for Tractor', 500000), skip = f('F1', 'yes', 'skipped', 'Football practice, this time');
   for (const s of ['sell the onions now or keep them in cold storage', 'pyaaz abhi bechun ya baad mein']) { assert.ok(soldLater(less, s), s); const a = await ask(s, [less], { line: 'X' }); assert.match(a.sent, /later and not now/); assert.doesNotMatch(a.sent, /less for/); assert.doesNotMatch((await ask(s, [less])).line, /less/); }

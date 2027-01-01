@@ -22,7 +22,7 @@ async function notYet(q: Query, h: Hands, a: Answer, v: Voice, first: string): P
   const { said: _, do: __, last: ___, mine: ____, took: _____, ...it } = q, deed: Deed = { ...it, do: 'task' }, due = await h.due?.(q.when.untilDay!) ?? [], day = (d: Day) => h.f.day(d, { from: h.me.today });
   return { ...a, state: 'asking', question: { text: [first, yet('cannotWeighYet', v), due.length ? yet('dueToo', v, { things: due.slice(0, 3).map((x) => `${x.name}, ${day(x.day)}`).join('; ') }) : '', yet('shallAdd', v, { thing: confirm([deed], h, v) })].filter(Boolean).join(' '), options: [{ key: 'add', label: say('addIt', {}, v), deeds: [deed] }, { key: 'leave', label: say('leaveIt', {}, v) }] } };
 }
-export async function answerIt(choice: Query, said: string, h: Hands, mask: Mask, v: Voice, a: Answer, heard: boolean, refusal?: string): Promise<Answer> {
+export async function answerIt(choice: Query, said: string, h: Hands, mask: Mask, v: Voice, a: Answer, heard: boolean, refusal?: string, hard?: boolean): Promise<Answer> {
   const quiet = plainVoice(v), send: Send = heard ? async () => ({ ok: false, why: 'offline' }) : forWords(h, a.sent);
   /** Why there is no worded answer, said once, when it is not simply slow. */
   const reason = (why: string | undefined): string | undefined => (why === 'limit' ? say('wordsUsed', { time: fresh(h) }, v) : why === 'resting' ? say('restingWords', {}, quiet) : undefined);
@@ -48,7 +48,7 @@ export async function answerIt(choice: Query, said: string, h: Hands, mask: Mask
   // What an investment would cost is shown, and nobody words it as a choice of ours: the line says that Vidura picks none.
   if (refusal && !w) return { ...a, state: 'done', line: refusal };
   const words = await speak();
-  const o = await words.choose(said, w ?? { facts: [], ways: [] }, h, mask, refusal ? async () => ({ ok: false, why: 'offline' }) : send, v, w ? {} : { sortOnly: true }); if (!w && !o.careful) return choice.last ? notYet(choice, h, a, quiet, first) : { ...a, state: 'done', line: say('nothingToWeigh', {}, quiet) };
+  const o = await words.choose(said, { ...(w ?? { facts: [], ways: [] }), ...(hard === undefined ? {} : { hard }) }, h, mask, refusal ? async () => ({ ok: false, why: 'offline' }) : send, v, w ? {} : { sortOnly: true }); if (!w && !o.careful) return choice.last ? notYet(choice, h, a, quiet, first) : { ...a, state: 'done', line: say('nothingToWeigh', {}, quiet) };
   if (o.what && !refusal) return { ...a, state: 'asking', question: { text: say(askBack(said), {}, quiet), options: [], pending: { need: 'what', said } } };
   const line = [first, refusal ?? reason(o.why) ?? o.line].filter(Boolean).join(' ');
   if (o.bare || !w) return { ...a, state: 'done', line };

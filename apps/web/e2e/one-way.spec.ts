@@ -36,6 +36,11 @@ test('no address opens an example life where Google is the way in: it looks like
   await oneWay(context); for (const at of ['/?demo', '/?demo=new', '/?demo=2026-12-18T07:10#/tasks', '/?demo&demo=yes']) { await page.goto('/privacy'); await page.goto(at); await expect(google(page), at).toBeVisible(); expect((await ways(page)).length, at).toBe(3); }
   await page.evaluate(() => { localStorage.setItem('demo', 'yes'); }); await page.goto('/privacy'); await page.goto('/?demo'); await expect(page.locator('.day .row').first()).toBeVisible();
 });
-test('where Google comes back to another address nothing of it is shown, and the ways from before stand there', async ({ page }) => {
+test('without a client id nothing of it is shown, and the ways from before stand there', async ({ page }) => {
   await page.goto('/'); await expect(page.getByRole('heading', { level: 1 })).toHaveText('You rule your day. Vidura counsels.'); await expect(page.getByRole('button', { name: 'I have used Vidura before' })).toBeVisible(); await expect(google(page)).toHaveCount(0);
+});
+test('at another address of ours nobody new begins: one line leads to the one where Vidura is, and there is nothing to write in', async ({ page, context }) => {
+  await context.route((u) => u.origin === SITE && u.pathname === '/', async (r) => { const got = await r.fetch(); await r.fulfill({ response: got, body: (await got.text()).replace('name="google-way" content=""', `name="google-way" content="${CLIENT}" data-at="https://vidura.day"`) }); });
+  for (const at of ['/', '/#/tasks', '/#/enter']) { await page.goto('/privacy'); await page.goto(at); await expect(page.getByRole('link', { name: 'vidura.day' }), at).toHaveAttribute('href', 'https://vidura.day'); expect((await ways(page)).map((x) => x.trim()), at).toEqual(['vidura.day']); }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0); await page.screenshot({ path: `pictures/${test.info().project.name}-lives-at.png` });
 });

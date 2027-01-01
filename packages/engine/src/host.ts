@@ -282,7 +282,7 @@ export function createEngine(given: Options): Host {
   const ringPhones = (): void => { if (over || !vault) return; if (lists) lists.look(); else if (life.store.things('service').some((t) => t.id.startsWith('wakes:') && t.id !== `wakes:${mine()}`)) void wakes().then((x) => { lists ??= x.listing({ vault: () => (over ? undefined : vault), ctx, ready: () => !over && !adrift && vault?.heard() === true, me: mine, rings: x.held(() => (over || adrift ? undefined : life.store), change, me, () => bare().today) }); lists.look(); }).catch(() => { /* with the next change */ }); };
   const ringHere = async (cmd: Extract<Command, { do: 'ringHere' }>): Promise<Done> => {
     if (!o.joins || !(vault || hasPlace())) return { ok: false }; const v = vault ?? await joined(), mine = v.account.vault ? v.account.holders.find((h) => h.me)?.id : undefined; if (!mine) return { ok: false };
-    if (o.place?.().kind === 'phone') return (await wakes()).wakeHere(cmd.at, { v, mine, store: () => life.store, change, me, now: ctx().now, zone: o.zone, locale: o.locale });
+    if (o.place?.().kind === 'phone') return (await wakes()).wakeHere(cmd.at ?? null, { v, mine, store: () => life.store, change, me, now: ctx().now, zone: o.zone, locale: o.locale });
     const { ringsId, newRings } = await import('./browser-rings.ts'), id = ringsId(mine), old = life.store.find(id) as (Thing & { rings?: Rings }) | undefined, before = BEFORE.map((x) => `${x}${mine}`).filter((x) => life.store.find(x)).map((x) => ({ id: x, gone: true as const }));
     if (cmd.at === undefined) { const key = await v.pushKey(); return key ? { ok: true, key } : { ok: false }; }
     const said = (yes: boolean): Statement[] => { stopped = yes; return [keep('ringStopped', yes)]; };

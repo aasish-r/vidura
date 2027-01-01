@@ -1,8 +1,6 @@
 package day.vidura.app
 
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -17,7 +15,6 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.TimeUnit
-import kotlin.concurrent.thread
 
 /**
  * What was set, moved, marked or stopped on another device, while the app is closed (docs/decisions/248). The other device leaves the whole list of what is to ring at our server, locked to this phone,
@@ -25,7 +22,8 @@ import kotlin.concurrent.thread
  */
 object Elsewhere {
     private const val WORK = "elsewhere"
-    private const val EVERY = 30L
+    /** The most often that Android repeats anything. Asleep it comes more seldom. */
+    private const val EVERY = 15L
     /** A receiver has ten seconds, and what is not done by then is done by a piece of work. */
     private const val WAKE = 8_000
 
@@ -46,7 +44,7 @@ object Elsewhere {
     @Synchronized
     fun look(ctx: Context, token: String?) {
         val work = WorkManager.getInstance(ctx)
-        if (token == null) { work.cancelUniqueWork(WORK); work.cancelUniqueWork(ONCE); file(ctx).delete(); Locks.remove(Locks.Name.LISTS); return }
+        if (token == null) { work.cancelUniqueWork(WORK); work.cancelUniqueWork(ONCE); file(ctx).delete(); Locks.remove(Locks.Name.LISTS); Woken.end(ctx); return }
         pair(ctx); write(ctx, read(ctx)!!.put("token", token))
         val often = PeriodicWorkRequestBuilder<ElsewhereWorker>(EVERY, TimeUnit.MINUTES).setConstraints(online).build()
         work.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP, often)
@@ -73,18 +71,10 @@ object Elsewhere {
     @Synchronized
     private fun keep(ctx: Context, token: String, n: Long, got: String?) { val now = read(ctx) ?: return; if (now.text("token") == token) write(ctx, now.put("after", n).put("got", got)) }
 
-    /** Google's service woke this phone. */
+    /** Google woke this phone. Nobody else can call this. */
     fun woken(ctx: Context) { if (runCatching { now(ctx, WAKE) }.getOrDefault(false)) return; soon(ctx) }
 }
 
 class ElsewhereWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) {
     override suspend fun doWork(): Result = if (withContext(Dispatchers.IO) { runCatching { Elsewhere.now(applicationContext) }.getOrDefault(false) } || runAttemptCount >= 5) Result.success() else Result.retry()
-}
-
-/** "Wake up and look", from Google's service on the phone, which alone may send this. It carries nothing, and whatever stood in it would not be read. */
-class WakeReceiver : BroadcastReceiver() {
-    override fun onReceive(ctx: Context, intent: Intent) {
-        if (intent.action != "com.google.android.c2dm.intent.RECEIVE" || intent.getStringExtra("subtype") != Woken.NAME) return
-        val app = ctx.applicationContext; val over = goAsync(); thread { try { Woken.heard(app, intent); Elsewhere.woken(app) } finally { over.finish() } }
-    }
 }

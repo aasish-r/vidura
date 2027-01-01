@@ -6,6 +6,9 @@ val host = Regex("\"APP_HOST\"\\s*:\\s*\"([^\"]+)\"").find(file("../../../worker
 val way = Regex("\"way\"\\s*:\\s*\"([^\"]*)\"").find(file("../../front/google.json").readText())!!.groupValues[1]
 // The number of the project for mail, with which each of its clients begins. A leave of any other project is neither used nor given back.
 val mailProject = Regex("\"mail\"\\s*:\\s*\"(\\d*)-?[^\"]*\"").find(file("../../front/google.json").readText())!!.groupValues[1]
+// The names of our project for messages at Google, by which it wakes the app (decision 257). They are public, like every name in an app. Empty: nobody is woken, and Google is asked nothing.
+val wake = file("../wake.json").readText().let { text -> listOf("project", "app", "key", "sender").associateWith { Regex("\"$it\"\\s*:\\s*\"([^\"]*)\"").find(text)!!.groupValues[1] } }
+
 // The number of the CI run, so that every build can be installed over the one before.
 val build = providers.environmentVariable("BUILD_NUMBER").orElse("1").get().toInt()
 
@@ -29,6 +32,7 @@ android {
         debug {
             // A name of its own: it can be read over USB, so it must never be able to replace the app that holds someone's records.
             applicationIdSuffix = ".debug"
+            for ((name, value) in wake) buildConfigField("String", "WAKE_${name.uppercase()}", "\"$value\"")
         }
         release {
             isMinifyEnabled = true
@@ -53,6 +57,7 @@ dependencies {
     implementation("com.google.android.gms:play-services-location:21.4.0")   // tells of a circle while the app is closed (decision 171)
     implementation("androidx.javascriptengine:javascriptengine:1.1.1")
     implementation("androidx.concurrent:concurrent-futures:1.3.0")   // the kind of promise the line above answers with
+    debugImplementation("com.google.firebase:firebase-messaging:26.0.3")   // Google wakes the closed app (decision 257). Switched off for people: in the debug app alone
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20261213")
     androidTestImplementation("androidx.test:runner:1.7.0")

@@ -1,4 +1,4 @@
-/** THE SWITCH for a phone that hears of other devices while its app is closed (docs/decisions/248). Off until the owner has said yes, because more leaves the devices with it: our server keeps one locked list for such a phone and learns when it changes,
- *  and Google learns of an address for the app on that phone and wakes it. Off means that nothing of it is there: the server has no table for it and does not know the two calls, the app that people install does not ask for the right to be woken, and no phone says where it is reached.
- *  Tests turn it on for themselves. Whoever turns it on for people: the server first; in Android the lines from the debug app's manifest go into the main one; and the page about privacy says it. */
-export const CLOSED_PHONE: boolean = (globalThis as { CLOSED_PHONE?: true }).CLOSED_PHONE === true;
+/** A phone hears of other devices while its app is closed (docs/decisions/248, 257): it looks by itself, at each ring and about every quarter of an hour. On since 1 January 2027, by the owner's word. The server goes online first, then the page, then the Android app.
+ *  Turned to false, no phone says that it looks and the server refuses the two calls; its table stays, because a step that ran is never changed.
+ *  That Google wakes the phone is a switch of its own, and off: the app that people install has neither the library nor the right for it, and our server has no key. */
+export const CLOSED_PHONE: boolean = true;

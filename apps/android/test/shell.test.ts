@@ -68,7 +68,9 @@ test('which app is in front is looked at only during a focus somebody started, t
 });
 
 test('no part of the build watches the person who uses it', () => {
-  assert.doesNotMatch(read('app/build.gradle.kts') + read('build.gradle.kts'), /firebase|crashlytics|sentry|analytics|bugsnag/i);
+  // Since 1 January 2027 one line of Google's Firebase is let through, by its whole text: the library for messages, and in the debug app alone (docs/decisions/257). What it brings along is no longer seen here: for the app that people install shipped.txt holds that none of it is there.
+  const all = read('app/build.gradle.kts') + read('build.gradle.kts'), one = /^ {4}debugImplementation\("com\.google\.firebase:firebase-messaging:[\d.]+"\).*$/gm; assert.equal(all.match(one)?.length, 1);
+  assert.doesNotMatch(all.replace(one, ''), /firebase|crashlytics|sentry|analytics|bugsnag/i); assert.doesNotMatch(read('shipped.txt'), /firebase|datatransport|crashlytics|measurement|analytics/i);
 });
 
 test('the way in with Google is switched on by the same one setting as on the web, and brings no address of Google into the app’s rules (#171)', () => {

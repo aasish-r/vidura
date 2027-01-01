@@ -21,6 +21,7 @@ test('from an empty app: "This week I work until 7" is on the page of this week,
   const l = await life(), was = usual(l), t = await l.say('This week I work until 7', [WEEK]); assert.equal(t.line, 'This week until 19:00. From Monday as before.');
   assert.deepEqual(await drawn(l, '2026-12-28'), Array(5).fill('09:00 – 19:00')); assert.deepEqual(await drawn(l, '2027-01-04'), Array(5).fill('09:00 – 17:00')); assert.deepEqual(usual(l), was, 'the usual hours are not touched');
   const page = await l.e.once('task', { id: l.e.store.things('rhythm').find((x) => x.forDays)!.id }); assert.deepEqual(page.facts.slice(0, 2).map((f) => f.value), ['Mon, Tue, Wed, Thu, Fri, 09:00 to 19:00', 'today to Fri 1 Jan']);
+  assert.match(JSON.stringify(t), /"Work"[^}]*for some days/, 'and the card under the answer does not say that it repeats');
   await l.undo(t); assert.deepEqual(await drawn(l, '2026-12-28'), Array(5).fill('09:00 – 17:00')); l.e.stop();
 });
 test('each stretch holds on its own days, and the answer says which', async () => {

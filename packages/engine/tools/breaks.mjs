@@ -306,7 +306,7 @@ const BREAKS = [
   ["nobody hears that the hours were taken and not told", "packages/engine/src/ahead.ts", "if (a.assumed && !no) {", "if (a.assumed && no) {", "look-new", "never more than eight hours a day"],
   ["hours that were taken are written down as told", "packages/engine/src/ahead.ts", "const ch = o.change((y) => keepAhead(", "if (a.assumed) o.change((y) => y.s.commit(y.w.me, workRecs(y, a.assumed as never))); const ch = o.change((y) => keepAhead(", "look-new", "never more than eight hours a day"],
   ["hours of work ring every morning", "packages/engine/src/agenda.ts", "t?.give === 'hold' || ", "", "look-new", "hours of work ring nowhere"],
-  ["a day off is nothing for somebody who has told no hours", "packages/engine/src/ahead.ts", "if (!own.size) {", "if (own.size < 0) {", "look-new", "is answered for somebody who has just begun"],
+  ["a day off is nothing for somebody who has told no hours", "packages/engine/src/ahead.ts", "if (!holdsOf(c).length && !c.s.hoursOnly(d, d).size) {", "if (holdsOf(c).length < 0) {", "look-new", "is answered for somebody who has just begun"],
   ["to see how a task fits makes a second one", "packages/engine/src/ahead.ts", "due: t.due!.day, mine: true,", "due: t.due!.day,", "look-new", "writes no second one"],
   ["a tick on one piece ends all of the work", "packages/engine/src/commands.ts", "...(open.length ? [] : ends)]", "...ends]", "look", "work in pieces"],
   ["the hours of a piece are lost with its tick", "packages/engine/src/commands.ts", "when: { day: c.today, ...(h.when.minutes ? { minutes: h.when.minutes } : {}) } } : { ...h, state: 'done' });", "when: { day: c.today } } : { ...h, state: 'done' });", "look", "work in pieces"],

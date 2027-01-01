@@ -117,7 +117,7 @@ export const L = {
   guessNote: (right: number, of: number) => `Right ${right} of the last ${of}.`,
   stopAsking: (a: string) => `Should I stop asking about these${a}? I would still check one in twenty.`,
   stopped: (kind: string) => `I do not ask about ${kind}. I check one in twenty.`,
-  once: 'once', kinds: { task: 'task', rhythm: 'repeats', line: 'line', goal: 'goal', project: 'project', note: 'note', known: 'something I know', question: 'question', card: 'card', file: 'file' } as Record<string, string>, leftForNow: 'It has no day for now. The plan for the week after takes it up again.',
+  once: 'once', someDays: 'for some days', kinds: { task: 'task', rhythm: 'repeats', line: 'line', goal: 'goal', project: 'project', note: 'note', known: 'something I know', question: 'question', card: 'card', file: 'file' } as Record<string, string>, leftForNow: 'It has no day for now. The plan for the week after takes it up again.',
   nothingAhead: 'Nothing else is fixed today.',
   // what a sentence became
   became: {

@@ -6,6 +6,7 @@ import { createFormat, spoken, spokenAt } from '../src/format.ts';
 import { createOwn as createEngine } from './ai.ts';
 import { ALL } from './every-view.ts';
 import { mind, type Says } from './hears.ts';
+import { memories } from '@vidura/core';
 
 const ZONE = 'Asia/Kolkata', at = (w: string): number => Date.parse(`${w}:00+05:30`);
 /** The night from Thursday 17 to Friday 18 December. `was`: how a thing is called that was done two minutes before; `day`: the day as lived. */
@@ -22,7 +23,7 @@ for (const { now, was, day } of CLOCKS) {
   test(`at ${now.slice(11)}, what was done two minutes ago was done ${was}, on every page`, async () => {
     const l = life(now), { e } = l; await e.run({ do: 'connect', source: 'model', on: true }); l.back(2);
     await l.say('Remind me to water the plants', act('task', { what: 'Water the plants' })); await l.say('Remember that Asha likes mangoes', act('remember', { what: 'Asha likes mangoes' })); await l.say('Paid 600 for dinner', act('spend', { what: 'Dinner', sum: '600' }));
-    await e.run({ do: 'write', text: 'The blue tiles\n\nNot the green ones' }); const task = e.store.things('task')[0], note = e.store.things('note')[0], fact = e.store.things('known').find((t) => /mangoes/.test(t.name))!; assert.ok(task && note && fact);
+    await e.run({ do: 'write', text: 'The blue tiles\n\nNot the green ones' }); const task = e.store.things('task')[0], note = e.store.things('note')[0], fact = memories(e.store).find((t) => /mangoes/.test(t.name))!; assert.ok(task && note && fact);
     await e.run({ do: 'tick', id: task.id, done: true }); l.set(now); assert.equal(e.ctx().today, day);
     const t = (await e.once('task', { id: task.id }))!; assert.equal(t.facts?.find((f) => f.label === 'Done')?.value, upper(was)); assert.match(JSON.stringify(t.source), new RegExp(`You said it ${was}`));
     const date = was === 'yesterday' || day === '2026-12-17' ? 17 : 18; assert.match((await e.once('note', { id: note.id }))!.when, was === 'today' ? /^today$/ : /^17 December$/); assert.match((await e.once('fact', { id: fact.id }))!.since, new RegExp(`^${date} December 2026`));

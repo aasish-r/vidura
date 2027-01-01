@@ -107,7 +107,8 @@ const inUse = (c: Ctx): Thing | undefined => { const a = c.s.find('account'); re
 /** What stays in the account they use after everything already decided, at its lowest point in the next weeks. Nothing is forecast, so it is "before everyday spending". */
 export function notPromised(c: Ctx, days = 45): { n: number; unit: string; day: Day; since: boolean } | undefined {
   const a = inUse(c), at = a && fresh(c.s, a, c.today); if (!a || !at) return undefined;    // an old balance says nothing about today, however new the entries on it are
-  let v = at.v, low = v; const all = committed(c.s, a.id, c.today, addDays(c.today, days)).sort((x, y) => (x.day < y.day ? -1 : x.day > y.day ? 1 : x.n - y.n));                                             // on one day, what leaves goes first
+  // What was due since the balance was read and is still open has left nothing yet, so it is not free. What was to come in by now and did not is not there either.
+  let v = at.v, low = v; const all = committed(c.s, a.id, at.read, addDays(c.today, days)).filter((x) => x.n < 0 || x.day >= c.today).sort((x, y) => (x.day < y.day ? -1 : x.day > y.day ? 1 : x.n - y.n));                                             // on one day, what leaves goes first
   for (const x of all) { v += x.n; low = Math.min(low, v); }
   return low > 0 ? { n: low, unit: a.line!.unit, day: at.read, since: at.day > at.read } : undefined;
 }

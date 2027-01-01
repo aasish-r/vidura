@@ -57,7 +57,7 @@ object Opening {
         when {
             intent.getStringExtra(BY) == "listen" -> if (intent.getStringExtra(PROOF) == proof(activity)) { Ear.fromTile(activity); tell(by("listen"), reopened) }
             intent.getStringExtra(BY) == "care" -> if (intent.getStringExtra(PROOF) == proof(activity)) left()?.let { tell(by("care").put("words", it), reopened) }
-            intent.getStringExtra(BY) == "reminder" -> tell(by("reminder").put("entry", intent.getStringExtra("entry") ?: return).put("go", intent.getStringExtra("go")), reopened)
+            intent.getStringExtra(BY) == "reminder" -> { intent.getStringExtra("entry")?.let { entry -> activity.applicationContext.let { thread { runCatching { Bell.opened(it, entry) } } } }; tell(by("reminder").put("entry", intent.getStringExtra("entry") ?: return).put("go", intent.getStringExtra("go")), reopened) }
             intent.action == Intent.ACTION_VIEW -> if (Guard.ours(intent.dataString)) tell(by("link").put("url", intent.dataString), reopened)
             intent.action == Intent.ACTION_SEND -> share(activity, intent, reopened)
         }

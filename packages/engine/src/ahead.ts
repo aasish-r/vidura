@@ -52,10 +52,10 @@ function listed(t: Thing, minutes = t.minutes): Look {
   return { wants: [{ id: t.id, name: t.name, ...(minutes ? { minutes } : {}), due: t.due!.day, mine: true, ...(t.about ? { about: t.about } : {}), ...(HOME.test(t.name) ? { home: true as const } : {}) }], said: {}, way: 'asked', task: true };
 }
 /** A film in the evening is a choice like any other. Only what stands in the hours of work, or takes whole days, can push work aside. */
-const hoursOn = (c: Ctx, d: Day): { a: number; b: number }[] => { const own = new Set(holdsOf(c).map((t) => t.id)); if (!own.size) { const a = instant(`${d}T${ASSUMED.at}` as Wall, c.w.zone); return ASSUMED.on.includes(dow(d)) ? [{ a, b: a + ASSUMED.minutes }] : []; } return c.s.between(d, d).flatMap((h) => (h.act === 'do' && h.state === 'planned' && h.when.start && own.has(h.thing ?? '') ? [{ a: instant(h.when.start, c.w.zone), b: instant(h.when.start, c.w.zone) + (h.when.minutes ?? 0) }] : [])).sort((x, y) => x.a - y.a); };
+const hoursOn = (c: Ctx, d: Day): { a: number; b: number }[] => { if (!holdsOf(c).length && !c.s.hoursOnly(d, d).size) { const a = instant(`${d}T${ASSUMED.at}` as Wall, c.w.zone); return ASSUMED.on.includes(dow(d)) ? [{ a, b: a + ASSUMED.minutes }] : []; } return c.s.between(d, d).flatMap((h) => (h.act === 'do' && h.state === 'planned' && h.when.start && c.s.find(h.thing)?.give === 'hold' ? [{ a: instant(h.when.start, c.w.zone), b: instant(h.when.start, c.w.zone) + (h.when.minutes ?? 0) }] : [])).sort((x, y) => x.a - y.a); };
 function inWork(c: Ctx, at: { start: Wall; minutes: number }[]): boolean {
   if (at.length > 1) return true; const a = instant(at[0].start, c.w.zone), b = a + at[0].minutes;
-  return holdsOf(c).length > 0 && hoursOn(c, at[0].start.slice(0, 10) as Day).some((x) => x.a < b && x.b > a);
+  const d = at[0].start.slice(0, 10) as Day; return (holdsOf(c).length > 0 || c.s.hoursOnly(d, d).size > 0) && hoursOn(c, d).some((x) => x.a < b && x.b > a);
 }
 
 const over = (l: Look, r: Pick<Reply, 'change'>, c: Ctx): boolean => { const at = l.change ?? r.change; return !!l.kept && !!at && !c.s.undone(at as Stamp); };

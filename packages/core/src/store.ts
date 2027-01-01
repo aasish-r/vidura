@@ -381,10 +381,25 @@ export class Store {
    */
   between(a: Day, b: Day): Happening[] {
     const key = `${a}${b}`, known = this.asked.get(key); if (known) return [...known]; const out = this.stored(a, b);
+    const only = this.hoursOnly(a, b), behind = (t: Thing | undefined, d: Day): boolean => t?.give === 'hold' && !!only.get(d) && !only.get(d)!.has(t.id);
+    if (only.size) for (let i = out.length; i--;) if (out[i].state === 'planned' && behind(this.find(out[i].thing), out[i].when.day)) out.splice(i, 1);
     for (const t of this.things('rhythm')) if (t.state !== 'dropped' && t.rule)
-      for (const d of days(t.rule, a, b)) { const r = this.recs.get(this.next(occ(t.id, d))); if (!r || r.gone) out.push(occurrence(t, d)); }
+      for (const d of days(t.rule, a, b)) { if (behind(t, d)) continue; const r = this.recs.get(this.next(occ(t.id, d))); if (!r || r.gone) out.push(occurrence(t, d)); }
     const at = (h: Happening) => h.when.start ?? h.when.day; out.sort((x, y) => (at(x) < at(y) ? -1 : at(x) > at(y) ? 1 : x.id < y.id ? -1 : 1));
     if (this.asked.size > 500) this.asked.clear(); this.asked.set(key, out); return [...out];
+  }
+
+  /** The days of a..b that have hours of work of their own (`forDays`), each with the things that hold there. What was said last holds, and all of one sentence together. Every page and every plan asks `between`, so this is the only place that decides it. */
+  hoursOnly(a: Day, b: Day): Map<Day, Set<Id>> {
+    const out = new Map<Day, Set<Id>>(), by = new Map<Day, Id>(), key = (t: Thing) => `${t.made ?? ''} ${t.id}`;
+    for (const t of this.things('rhythm').filter((x) => x.forDays && x.give === 'hold' && x.state !== 'dropped' && x.rule).sort((x, y) => (key(x) < key(y) ? -1 : 1))) for (const d of days(t.rule!, a, b)) if (by.get(d) === t.forDays) out.get(d)!.add(t.id); else { by.set(d, t.forDays!); out.set(d, new Set([t.id])); }
+    return out;
+  }
+  /** All hours of work of that day that are still to come, also the usual ones that wait behind hours for this day only. Whoever takes the day off takes off both, or Undo of the one would bring work back onto it. */
+  hoursOf(d: Day): Happening[] {
+    const all = new Map(this.stored(d, d).filter((h) => this.find(h.thing)?.give === 'hold').map((h) => [h.id, h]));
+    for (const t of this.things('rhythm')) if (t.give === 'hold' && t.state !== 'dropped' && t.rule && days(t.rule, d, d).length) { const id = this.next(occ(t.id, d)), r = this.recs.get(id); if (!r || r.gone) all.set(id, occurrence(t, d)); }
+    return [...all.values()].filter((h) => h.state === 'planned');
   }
 
   /** Other versions of a person's words that two devices wrote without seeing each other, newest first. */

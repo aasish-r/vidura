@@ -21,7 +21,8 @@ async function so(what, look) { judged++; try { const more = await look(); tell(
 const shown = [], desk = spawn('/usr/bin/python3', [path.join(HERE, 'desktop.py')], { stdio: ['pipe', 'pipe', 'inherit'] });
 createInterface({ input: desk.stdout }).on('line', (l) => { const x = JSON.parse(l); shown.push(x); tell('desk', l); });
 await until('the desktop', () => shown.some((x) => x.is_ === 'ready'), 15_000);
-const rings = (title, from = 0) => shown.filter((x) => x.is_ === 'shown' && x.when >= from && x.title === title);
+/** `title`: what it is about, in whatever case. `body`: its hour, or which medicine it is. */
+const rings = (title, from = 0, body = '') => shown.filter((x) => x.is_ === 'shown' && x.when >= from && x.title.toLowerCase() === title.toLowerCase() && String(x.body ?? '').includes(body));
 
 // ---- the server ----
 const which = process.argv[2] ?? 'tasks';
@@ -79,7 +80,7 @@ async function allowed(chrome, page, opens = 'choices,medicines') {
 }
 /** The nearest hour that leaves so much time for what has to be done before it, and the ones after it. */
 const hours = (n, leave) => { const t = Math.ceil((Date.now() + leave) / STEP) * STEP; return Array.from({ length: n }, (_, i) => t + i * STEP); };
-const came = (title, t, more = 90_000) => until('it', () => rings(title, t - STEP)[0], Math.max(0, t - Date.now()) + more).then((x) => `${Math.round((x.when - t) / 1000)} s after the hour`);
+const came = (title, t, body = '', more = 90_000) => until('it', () => rings(title, t - STEP, body)[0], Math.max(0, t - Date.now()) + more).then((x) => `${Math.round((x.when - t) / 1000)} s after the hour`);
 const never = async (title, end) => { await wait(Math.max(0, end - Date.now())); const all = rings(title); if (all.length) throw new Error(JSON.stringify(all)); };
 const blankOnly = async (chrome) => { const blank = await chrome.page(); for (const p of chrome.at.pages()) if (p !== blank) await p.close(); return blank; };
 
@@ -90,12 +91,12 @@ const WALKS = {
     const first = await new Chrome('one', 9333).open(); open.push(first); tell('Chrome', first.on.version()); let page = await first.page(); await allowed(first, page);
     const [t1, t2, t3] = hours(3, 2 * MIN), at1 = clock(t1), at2 = clock(t2), at3 = clock(t3), dentist = t2 + 60 * MIN;
     tell(await say(page, `Remind me to call the bank on ${day(t1)} at ${at1}`)); await say(page, `Remind me an hour before dentist on ${day(dentist)} at ${clock(dentist)}`); await say(page, `Remind me to post the letter on ${day(t3)} at ${at3}`); await copied(page);
-    await so(`a task: with the page open it rings at ${at1}`, () => came(`A reminder, ${at1}`, t1)); await blankOnly(first);
-    await so(`an appointment, an hour before: with the page closed it rings at ${at2}`, () => came(`A reminder, ${at2}`, t2));
-    await so('a tap opens Vidura at what rang', async () => { const x = rings(`A reminder, ${at2}`)[0]; if (!x) throw new Error('nothing to tap'); const news = first.at.waitForEvent('page', { timeout: 30_000 }); desk.stdin.write(`tap ${x.id}\n`); page = await news; await page.getByText('Dentist').first().waitFor({ timeout: 30_000 }); return new URL(page.url()).hash.split('/').slice(0, 2).join('/'); });
+    await so(`a task: with the page open it rings at ${at1}`, () => came('Call the bank', t1, at1)); await blankOnly(first);
+    await so(`an appointment, an hour before: with the page closed it rings at ${at2}`, () => came('Dentist', t2));
+    await so('a tap opens Vidura at what rang', async () => { const x = rings('Dentist')[0]; if (!x) throw new Error('nothing to tap'); const news = first.at.waitForEvent('page', { timeout: 30_000 }); desk.stdin.write(`tap ${x.id}\n`); page = await news; await page.getByText('Dentist').first().waitFor({ timeout: 30_000 }); return new URL(page.url()).hash.split('/').slice(0, 2).join('/'); });
     // Chrome is closed altogether.
-    await first.quit(); await wait(Math.max(0, t3 - Date.now() + 40_000)); const again = Date.now(); if (rings(`A reminder, ${at3}`).length) tell('it rang while Chrome was closed');
-    await first.open(); await so(`with Chrome itself closed at ${at3} it comes when Chrome is opened again, with no page of ours`, async () => { const x = await until('it', () => rings(`A reminder, ${at3}`, again)[0], 120_000); return `${Math.round((x.when - again) / 1000)} s after the opening`; });
+    await first.quit(); await wait(Math.max(0, t3 - Date.now() + 40_000)); const again = Date.now(); if (rings('Post the letter').length) tell('it rang while Chrome was closed');
+    await first.open(); await so(`with Chrome itself closed at ${at3} it comes when Chrome is opened again, with no page of ours`, async () => { const x = await until('it', () => rings('Post the letter', again)[0], 120_000); return `${Math.round((x.when - again) / 1000)} s after the opening`; });
   },
   /** Medicines, with a second Chrome that is another device of the same person. The first one is closed but for an empty page while the second one marks, stops and moves. */
   async medicines() {
@@ -107,9 +108,9 @@ const WALKS = {
     await pill('Pantocid', t2); await pill('Ecosprin', t3); await pill('Metformin', t3); await pill('Thyronorm', t3); await copied(page); await blankOnly(first); tell('the first Chrome shows an empty page now');
     const does = async (words) => { const got = (await say(other, words)).replace(/\s+/g, ' ').slice(0, 400); tell(words, '->', got); if (/No day yet|not ready for medicines/.test(got)) throw new Error('It was written down as something to do, so nothing after this would mean anything.'); };
     await does('Took Ecosprin'); await does(`Move Metformin to ${clock(t4)} today`); await does('Stop Thyronorm'); await copied(other);
-    await so(`a medicine rings at ${clock(t1)}`, () => came(`Medicine, ${clock(t1)}`, t1)); await does('Took Telma'); await copied(other);
-    await so(`marked by nobody: it rings at ${clock(t2)}`, () => came(`Medicine, ${clock(t2)}`, t2));
-    await so(`one taken before its hour on the other device, one moved there and one stopped there: nothing at ${clock(t3)}`, () => never(`Medicine, ${clock(t3)}`, t3 + 90_000)); await so(`moved on the other device: it rings at its new hour, ${clock(t4)}`, () => came(`Medicine, ${clock(t4)}`, t4));
+    await so(`a medicine rings at ${clock(t1)}`, () => came(`Medicine, ${clock(t1)}`, t1, 'Telma')); await does('Took Telma'); await copied(other);
+    await so(`marked by nobody: it rings at ${clock(t2)}`, () => came(`Medicine, ${clock(t2)}`, t2, 'Pantocid'));
+    await so(`one taken before its hour on the other device, one moved there and one stopped there: nothing at ${clock(t3)}`, () => never(`Medicine, ${clock(t3)}`, t3 + 90_000)); await so(`moved on the other device: it rings at its new hour, ${clock(t4)}`, () => came(`Medicine, ${clock(t4)}`, t4, 'Metformin'));
     await so('marked on the other device after its first ring: no second one half an hour later', async () => { await wait(Math.max(0, t1 + 30 * MIN + 90_000 - Date.now())); const n = rings(`Medicine, ${clock(t1)}`).length; if (n !== 1) throw new Error(`it rang ${n} times`); });
     await so(`marked by nobody: the second one comes half an hour after ${clock(t2)}`, async () => { const x = await until('it', () => rings(`Medicine, ${clock(t2)}`)[1], Math.max(0, t2 + 30 * MIN - Date.now()) + 90_000); return `${Math.round((x.when - t2 - 30 * MIN) / 1000)} s after its time, ${x.replaces ? 'in the place of the first' : 'as a new one'}`; });
   },
@@ -117,7 +118,7 @@ const WALKS = {
   async open() {
     const first = await new Chrome('one', 9333).open(); open.push(first); const page = await first.page(); await allowed(first, page);
     // Its five minutes have begun when it is said, as in the owner's try of 28 December.
-    await until('a minute with room behind it', () => Math.floor(Date.now() / MIN) % 5 < 3, 3 * MIN); const t = Math.floor(Date.now() / MIN + 2) * MIN, title = `A reminder, ${clock(t)}`; await say(page, `Remind me to call the bank on ${day(t)} at ${clock(t)}`); tell(`said for ${clock(t)}, ${Math.round((t - Date.now()) / 1000)} s ahead`);
+    await until('a minute with room behind it', () => Math.floor(Date.now() / MIN) % 5 < 3, 3 * MIN); const t = Math.floor(Date.now() / MIN + 2) * MIN, title = 'Call the bank'; await say(page, `Remind me to call the bank on ${day(t)} at ${clock(t)}`); tell(`said for ${clock(t)}, ${Math.round((t - Date.now()) / 1000)} s ahead`);
     await so(`Google brings nothing, and the open page rings on its minute: ${clock(t)}, once`, async () => { const x = await until('it', () => rings(title)[0], Math.max(0, t - Date.now()) + 60_000); await wait(45_000); const n = rings(title).length, late = Math.round((x.when - t) / 1000); if (n !== 1) throw new Error(`${n} times`); if (late < 15 || late >= 60) throw new Error(`${late} s after its minute, and the page waits twenty for Google`); return `${late} s after its minute`; });
   },
   /** One, two, four and seven minutes ahead, at whatever minute it is. The server sends by itself here, as it does online. And what the open page does when Google brings nothing. */
@@ -125,14 +126,14 @@ const WALKS = {
     const first = await new Chrome('one', 9333).open(); open.push(first); const page = await first.page(); await allowed(first, page);
     const soon = async (n, what) => { let t = Math.floor(Date.now() / MIN + n) * MIN; if (t % STEP === 0) t += MIN; await say(page, `Remind me to ${what} on ${day(t)} at ${clock(t)}`); tell(`said for ${clock(t)}, ${Math.round((t - Date.now()) / 1000)} s ahead`); return t; };
     /** On its minute and not before it, and from Google: the page itself waits for twenty seconds. */
-    const rang = async (t) => { const title = `A reminder, ${clock(t)}`, x = await until('it', () => rings(title)[0], Math.max(0, t - Date.now()) + 60_000), late = (x.when - t) / 1000; if (late < 0 || late > 15) throw new Error(`${late} s after its minute`); return `${late.toFixed(1)} s after its minute`; };
-    const a = await soon(1, 'call the bank'); await so(`a minute ahead, with the page open: ${clock(a)}`, () => rang(a));
+    const rang = async (t, what) => { const x = await until('it', () => rings(what, 0, clock(t))[0], Math.max(0, t - Date.now()) + 60_000), late = (x.when - t) / 1000; if (late < 0 || late > 15) throw new Error(`${late} s after its minute`); return `${late.toFixed(1)} s after its minute`; };
+    const a = await soon(1, 'call the bank'); await so(`a minute ahead, with the page open: ${clock(a)}`, () => rang(a, 'call the bank'));
     const b = await soon(2, 'water the lemon tree'), c = await soon(4, 'post the letter'), d = await soon(7, 'buy a ladder'); await copied(page); await blankOnly(first);
-    for (const [t, n] of [[b, 'two'], [c, 'four'], [d, 'seven']]) await so(`${n} minutes ahead, with the page closed: ${clock(t)}`, () => rang(t));
+    for (const [t, n, what] of [[b, 'two', 'water the lemon tree'], [c, 'four', 'post the letter'], [d, 'seven', 'buy a ladder']]) await so(`${n} minutes ahead, with the page closed: ${clock(t)}`, () => rang(t, what));
     // The place at Google is given up behind the back of the page, so whatever the server sends goes nowhere.
     const again = await first.page(); await again.goto(at(ONE)); await copied(again); await wait(5000); await again.evaluate(async () => (await (await navigator.serviceWorker.ready).pushManager.getSubscription())?.unsubscribe());
     const e = Math.floor(Date.now() / MIN + 2) * MIN; await say(again, `Remind me to feed the birds on ${day(e)} at ${clock(e)}`);
-    await so(`nothing comes from Google: the open page rings by itself for ${clock(e)}, once`, async () => { const x = await until('it', () => rings(`A reminder, ${clock(e)}`)[0], e - Date.now() + 60_000); await wait(40_000); const n = rings(`A reminder, ${clock(e)}`).length; if (n !== 1) throw new Error(`${n} times`); return `${Math.round((x.when - e) / 1000)} s after its minute`; });
+    await so(`nothing comes from Google: the open page rings by itself for ${clock(e)}, once`, async () => { const x = await until('it', () => rings('Feed the birds')[0], e - Date.now() + 60_000); await wait(40_000); const n = rings('Feed the birds').length; if (n !== 1) throw new Error(`${n} times`); return `${Math.round((x.when - e) / 1000)} s after its minute`; });
   },
   /** Asked by name in a group, while Vidura is open in a tab that nobody looks at. */
   async groups() {

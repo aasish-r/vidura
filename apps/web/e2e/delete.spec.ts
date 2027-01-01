@@ -68,6 +68,8 @@ test('on the day: the same bin at the end of the row, the line where it stood, U
   for (const name of ['Run', 'Dinner', 'Wind down']) await expect(day.getByRole('button', { name: `Delete: ${name}`, exact: true })).toHaveCount(0);
   const call = day.getByRole('button', { name: 'Delete: Call Amma', exact: true }); if (await call.count()) { await call.click(); await expect(day.locator('.gone').or(day.getByRole('group', { name: 'It repeats. Which shall go?' })).first()).toBeVisible(); }
 });
-test('a medicine and what stands in the calendar offer no Delete', async ({ page, look }) => {
-  test.skip(look !== 'light' && look !== 'laptop', 'the same words in every look'); await page.goto('/?demo#/tasks'); await expect(main(page).locator('.task-row').first()).toBeVisible(); await expect(main(page).locator('.about-dose .row-del')).toHaveCount(0);
+test('the bin beside a medicine asks whether it only stops or was a mistake, says that the history goes, and stopping it has its Undo', async ({ page, look }) => {
+  test.skip(look !== 'light' && look !== 'laptop', 'the same words in every look'); await page.goto('/?demo#/tasks'); const bin = main(page).locator('.about-dose .row-del').first(); await expect(bin).toBeVisible(); const name = (await bin.getAttribute('aria-label'))!.replace('Delete: ', ''); await bin.click();
+  const ask = page.getByRole('group', { name: 'Stop it, or was it written down by mistake?' }); await expect(ask.getByRole('button')).toHaveText(['Stop it and keep its history', 'Delete it and its history', 'Keep it']); await ask.getByRole('button', { name: 'Stop it and keep its history' }).click();
+  await expect(main(page).locator('.gone .undone')).toHaveText(`${name} is off. It does not ring any more.`); await main(page).getByRole('button', { name: 'Undo', exact: true }).click(); await expect(main(page).getByRole('button', { name: `Delete: ${name}`, exact: true })).toHaveCount(1);
 });

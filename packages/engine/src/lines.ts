@@ -30,7 +30,7 @@ export const L = {
   },
   forgotten: (joined: boolean, deposits = false) => `Forgotten${deposits ? ', and what was to be put in each time with it' : ''}.${joined ? ' It leaves your other devices when they next open.' : ''}`,
   // Deleted by a tap (docs/decisions/243). The name first, so that whoever slipped sees what went.
-  del: 'Delete', allOfThem: 'All of them', onlyOne: (day: string) => (/^(?:today|tomorrow|yesterday|tonight)$/.test(day) ? `Only ${day}’s` : `Only the one on ${day}`), whichDel: 'It repeats. Which shall go?', delToo: (n: number) => (n === 1 ? 'Delete that too' : 'Delete those too'),
+  del: 'Delete', pillDel: 'Stop it, or was it written down by mistake?', stopKeep: 'Stop it and keep its history', delHistory: 'Delete it and its history', historyToo: 'Its history went too.', allOfThem: 'All of them', onlyOne: (day: string) => (/^(?:today|tomorrow|yesterday|tonight)$/.test(day) ? `Only ${day}’s` : `Only the one on ${day}`), whichDel: 'It repeats. Which shall go?', delToo: (n: number) => (n === 1 ? 'Delete that too' : 'Delete those too'),
   deleted: (name: string) => (name.trim() ? `Deleted: ${name.trim().replace(/[.…]+$/, '')}.` : 'Deleted.'), deletedToo: (n: number) => (n === 1 ? 'That is deleted too.' : 'Those are deleted too.'),
   deletedOne: (name: string, day: string) => `Deleted: ${name}, ${/^(?:today|tomorrow|yesterday|tonight)$/.test(day) ? `only ${day}’s` : `only the one on ${day}`}. The others stay.`,
   deletedAll: (name: string, times: number) => `Deleted: ${name}, all of them${times ? `, also the ${times === 1 ? 'one' : inWords(times)} that ${times === 1 ? 'was' : 'were'} done` : ''}.`,
@@ -117,7 +117,7 @@ export const L = {
   guessNote: (right: number, of: number) => `Right ${right} of the last ${of}.`,
   stopAsking: (a: string) => `Should I stop asking about these${a}? I would still check one in twenty.`,
   stopped: (kind: string) => `I do not ask about ${kind}. I check one in twenty.`,
-  once: 'once', kinds: { task: 'task', rhythm: 'repeats', line: 'line', goal: 'goal', project: 'project', note: 'note', known: 'something I know', question: 'question', card: 'card', file: 'file' } as Record<string, string>, leftForNow: 'It has no day for now. The plan for the week after takes it up again.',
+  once: 'once', someDays: 'for some days', kinds: { task: 'task', rhythm: 'repeats', line: 'line', goal: 'goal', project: 'project', note: 'note', known: 'something I know', question: 'question', card: 'card', file: 'file' } as Record<string, string>, leftForNow: 'It has no day for now. The plan for the week after takes it up again.',
   nothingAhead: 'Nothing else is fixed today.',
   // what a sentence became
   became: {
@@ -134,11 +134,12 @@ export const L = {
   alreadyChosen: 'You have chosen already. Ask again to see both ways.',
   partNow: (to: string, n: number, from: string, stays: (readonly [string, number])[]) => { const h = (x: number) => (x === 60 ? 'one hour' : x < 60 ? `${x} minutes` : `${Math.round(x / 15) / 4} hours`); return `${upper(to)} now holds the ${h(n)} of ${from}. ${upper(stays.map(([d, x], i) => `${h(x)} ${i ? '' : x === 60 ? 'stays ' : 'stay '}on ${d}`).join(', '))}.`; },
   dayHas24: 'A day has 24 hours. Nothing was changed.', usualIsLonger: (n: number) => `Your usual day is ${Math.round(n / 15) / 4} hours long, so a longest day cannot be shorter. Say your hours anew if they are shorter now, like “I work Monday to Friday, 10 to 4”.`,
-  limits: { hoursOf: 'Hours', button: 'Change the limits', day: 'At most a day', extra: 'At most extra', set: 'Use these limits', hours: (n: number) => (n === 60 ? 'one hour' : `${Math.round(n / 15) / 4} hours`) },
+  limits: { hoursOf: 'Hours', onlyOn: 'Only', fromTo: (a: string, b: string) => (a === b ? a : `${a} to ${b}`), button: 'Change the limits', day: 'At most a day', extra: 'At most extra', set: 'Use these limits', hours: (n: number) => (n === 60 ? 'one hour' : `${Math.round(n / 15) / 4} hours`) },
   nothingChanges: 'Nothing changes.', untold: (who: string) => `${who || 'Nobody'} has${who ? ' not' : ''} been told; that part is yours.`,
   hourPassed: 'That hour has passed. Ask me again, and I will look at what is left.',
   changedSince: 'Your day has changed since. Here it is as it stands now.',
   /** What rings of a medicine after something was said about it. */
+  onceOnly: 'once', whenNeeded: 'when needed', notedPast: (n: string, dates: string) => `Noted for your history: ${n}, ${dates}. It does not ring.`, sinceOn: (day: string) => `on record since ${day}`, takenOn: (dates: string) => `earlier, ${dates}`, datesUnknown: 'dates unknown', untilOnly: (d: string) => `until ${d}, since when is unknown`, fromOnly: (d: string) => `from ${d}, until when is unknown`,
   rings: { off: (n: string) => `${n} is off. It does not ring any more.`, needed: (n: string) => `${n}, only when it is needed. It does not ring.`, next: (day: string, at: string) => `Next: ${day} at ${at}.`, out: (n: string, days: string, at?: string) => `${n}${at ? ` at ${at}` : ''} is left out ${days}.`, last: (n: string, day: string) => `${n} rings until ${day}.`, none: 'After that nothing more is due.', once: 'This once.', until: (day: string) => `until ${day}`, after: (often: string) => `Afterwards ${often}, as before.`, later: (day: string, at: string) => `From ${day} on at ${at}.` },
   nothingChanged: 'I changed nothing. What rang before rings on.', standsAlready: 'That is how it stands already, so I changed nothing.',
   lastLikeThis: 'After the last one like this, you said',

@@ -156,7 +156,8 @@ export interface Entry {
   id: string;                    // the same id is the same ring, however often the agenda is written
   at: number; until: number;     // after `until` it is not shown any more, for example when the phone was off. Milliseconds
   exact: boolean;                // to the minute: every hour that the person gave. Only what Vidura thought of by itself may be up to an hour late, and saves the battery
-  soft?: true;                   // as quiet as what is not exact. How loud a ring is does not hang on how exact it is: a medicine is loud, a thing on the list is not
+  soft?: true;                   // a thing on the list, and no medicine. Both ring like a gentle alarm (docs/decisions/253); the phone has a setting of its own for each
+  quiet?: true;                  // to the minute, and only with the phone's short sound: a question that waits, at an hour that nobody gave. What is not exact is never more than that either
   about?: string;                // what it is about. One answer to a ring ends every other ring about the same thing, at once and without opening the records
   title: string; body?: string;  // shown on an open phone. If the person lets the phone show everything while locked, it shows this there too: put nothing in it that must never be seen
   locked: string;                // all that a locked screen may show: "Tablet, 08:00". Never an illness, an amount or a form of address
@@ -242,7 +243,8 @@ export interface Sources {
   /** Ask for what the person just spoke of and nothing beside it. For `screen` this opens a page of the settings, and the answer comes with the next `leave`. */
   ask(names: SourceName[]): Promise<Record<SourceName, Leave> & { mailAsked?: MailAsked }>;
   /** Read now. The facts are to be handed on like those from the inbox. refused: the phone's own service said no to these, which it may also do while `leave` says yes. */
-  read(names: SourceName[], days?: number, asked?: boolean): Promise<{ facts: Fact[]; refused: SourceName[]; /** It may be read, and there is nothing new. */ none?: SourceName[] }>;
+  /** `anew`: the records know of no mail that was read, so what the phone remembers of the mailbox is from before a stop. */
+  read(names: SourceName[], days?: number, asked?: boolean, anew?: boolean): Promise<{ facts: Fact[]; refused: SourceName[]; /** It may be read, and there is nothing new. */ none?: SourceName[] }>;
   /** A stretch of the past year of the mailbox, as the core asked for it: `since` and the answer are JSON, `MailBody`. No body: no line, or no leave. Left out where the page reads mail itself. */
   past?(since: string): Promise<{ body?: string }>;
   /** What the phone may read by itself while the app is closed. The whole list each time; empty is none. */

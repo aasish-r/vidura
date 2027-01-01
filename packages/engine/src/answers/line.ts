@@ -18,6 +18,7 @@ import { waiting } from './bell.ts';
 import { uncoveredText } from './covered.ts';
 import { clearsIn, type Dated, daysRead, draw, frame, held, long, ofDay, oldBalance, shortDate, sixMonths, type Stretch } from './drawing.ts';
 import { labPages } from './lab-here.ts';
+import { datesOf, type Course, takenBefore } from '../medicine-past.ts';
 import { isLabLine } from './lab-records.ts';
 import { earlyDose, goTo, medicineRow, nameOf, nextDay, ruleText, spent, suggest, taskRow } from './rows.ts';
 import { entryPage, paidFor, paidOn } from './paid.ts';
@@ -221,12 +222,14 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
   health(c) {
     const kept = c.s.things().filter((t) => t.page === 'body' && !t.with && t.state !== 'dropped'), rules = (t: Thing) => c.s.things('rhythm').filter((r) => r.serves === t.id && r.state !== 'dropped' && r.rule).map((r) => r.rule!).sort((a, b) => ((a.at ?? '') < (b.at ?? '') ? -1 : 1));
     // Every hour of it, and a course that is over says so: "every day" would be read as what is taken now.
-    const said = (t: Thing) => { const all = rules(t), live = all.filter((r) => !r.until || r.until >= c.today), hours = (r: Rule) => `${ruleText(c, r)}${r.at ? `, ${c.f.clock(`${c.today}T${r.at}`)}` : ''}`; return live.length ? live.map(hours).join('; ') : all.length ? P.courseOver(c.f.day(all.map((r) => r.until!).sort().at(-1)!)) : undefined; };
+    const said = (t: Thing) => { const all = rules(t), live = all.filter((r) => !r.until || r.until >= c.today), hours = (r: Rule) => `${ruleText(c, r)}${r.at ? `, ${c.f.clock(`${c.today}T${r.at}`)}` : ''}`; return live.length ? live.map(hours).join('; ') : undefined; };
+    // What is taken now comes first, and what was taken earlier below it, with its dates.
+    const past = new Map<Id, Course>(); for (const x of takenBefore(c)) if (!x.still && !past.has(x.line)) past.set(x.line, x);
     const kind = (t: Thing) => t.file!.type === 'application/pdf' ? 'PDF' : t.file!.type.startsWith('image/') ? P.photo : P.file;
     const name = c.s.find(c.w.me)?.name;
     return {
       ...(name ? { name } : {}), about: kept.filter((t) => t.role === 'known').map((t) => ({ id: t.id, name: t.name, ...(t.text ? { note: t.text } : {}), go: { to: 'fact', id: t.id } })),
-      medicines: kept.filter((t) => t.line?.unit === 'dose').map((t) => { const when = said(t) ?? t.text, n = c.medicines === 'still' && when ? `${when}. ${L.medicines.noRing}` : when; return { id: t.id, name: t.name, dose: true as const, ...(n ? { note: n } : {}), go: { to: 'line', id: t.id } }; }),
+      medicines: kept.filter((t) => t.line?.unit === 'dose').sort((a, b) => Number(past.has(a.id)) - Number(past.has(b.id))).map((t) => { const over = past.get(t.id), when = over ? L.takenOn(datesOf(c, over)) : said(t) ?? t.text, n = c.medicines === 'still' && when ? `${when}. ${L.medicines.noRing}` : when; return { id: t.id, name: t.name, dose: true as const, ...(n ? { note: n } : {}), go: { to: 'line', id: t.id } }; }),
       papers: kept.filter((t) => t.role === 'file').sort((a, b) => ((a.made ?? '') < (b.made ?? '') ? 1 : -1)).map((t) => ({ id: t.id, name: t.name, note: [labPages(c)?.paperNote(c, t) ?? (t.made && long(c, livedOn(c.w, t.made))), kind(t)].filter(Boolean).join(', '), ...(labPages(c)?.paperNote(c, t) ? { go: { to: 'line' as const, id: t.id } } : {}) })),
       coming: comingBody(c), ...(kept.some((t) => t.role === 'known' || t.role === 'file' || t.line?.unit === 'dose') ? {} : { line: P.noHealth, ...couldSay(c, EXAMPLES.body) }),
     };

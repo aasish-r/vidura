@@ -2,8 +2,10 @@
 <resources>
     <string name="app_name">Vidura</string>
     <string name="tile">Say it</string>
-    <string name="channel_exact">At the exact time</string>
-    <string name="channel_rest">Other reminders</string>
+    <string name="channel_tablets">Medicines, like a gentle alarm</string>
+    <string name="channel_tasks">Tasks and appointments, like a gentle alarm</string>
+    <string name="channel_rings">Rings for up to a minute, as loud as your alarms, until you answer.</string>
+    <string name="channel_rest">Other notes, with a short sound</string>
     <string name="channel_groups">When somebody in a group asks you</string>
     <string name="channel_focus">While you focus</string>
     <string name="channel_pulled">“What pulled you here?”</string>

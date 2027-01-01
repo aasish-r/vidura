@@ -1,17 +1,45 @@
 // When somebody works, as they said it: a stretch of their days that holds, and nothing to be done. There is one of it, whichever way it was told (#148).
-import { addDays, type Clock, type Id, LIMIT_IDS, type Rec, type Thing } from '@vidura/core';
+import { addDays, type Clock, type Day, dayNo, days, dow, type Happening, type Id, LIMIT_IDS, occurrence, type Rec, type Rule, type Thing } from '@vidura/core';
+import type { HoursTold } from '@vidura/assistant';
 import type { Ctx } from './views/types.ts';
 
 /** `more`: a second stretch of the same days, after a long break. */
 export interface Works { on: number[]; at: Clock; minutes: number; more?: { at: Clock; minutes: number } }
-/** The stretches that hold now. What held before stays on the days that are over. */
-export const holdsOf = (c: Ctx): Thing[] => [...c.s.things('rhythm')].filter((t) => t.give === 'hold' && t.state !== 'dropped' && !t.gone && (t.rule?.until ?? '9') >= c.today).sort((a, b) => ((a.rule?.at ?? '') < (b.rule?.at ?? '') ? -1 : 1));
+/** The usual hours that hold now. What held before stays on the days that are over, and hours for some days only are none of them. */
+export const holdsOf = (c: Ctx): Thing[] => [...c.s.things('rhythm')].filter((t) => t.give === 'hold' && !t.forDays && t.state !== 'dropped' && !t.gone && (t.rule?.until ?? '9') >= c.today).sort((a, b) => ((a.rule?.at ?? '') < (b.rule?.at ?? '') ? -1 : 1));
 export function workRecs(c: Ctx, w: Works): Rec[] {
   const now = holdsOf(c), mine = { by: c.w.me, via: 'said' as const, made: c.now }, want = [w, ...(w.more ? [{ on: w.on, ...w.more }] : [])], taken = new Set<Id>();
   // One that began today is put right. An older one ends yesterday, and the days that are over keep it.
   const next = want.map((x, i): Rec => { const had = now.find((t) => t.rule?.from === c.today && !taken.has(t.id)), n = i ? `-${i + 1}` : '', id = had?.id ?? (c.s.recs.has(`hours${n}`) && !c.s.find(`hours${n}`)?.gone && now.length ? `hours${n}-${c.today}` : `hours${n}`); taken.add(id); return { ...(had ?? { ...mine, id, role: 'rhythm' as const, name: 'Work', give: 'hold' as const, state: 'open' as const }), rule: { freq: 'week', on: x.on, from: c.today, at: x.at, minutes: x.minutes } } as Rec; });
   return [...next, ...now.filter((t) => !taken.has(t.id)).map((t) => (t.rule!.from >= c.today ? { ...t, state: 'dropped' as const, closed: c.now } : { ...t, rule: { ...t.rule!, until: addDays(c.today, -1) } }))];
 }
+/** Hours that were named for some days only. No `on`: the days of these that they usually work. */
+export interface Stretch { from: Day; until: Day; on?: number[]; at: Clock; minutes: number }
+/** Further ahead than this nobody names hours for some days only. */
+const FAR = 740;
+const monday = (d: Day): Day => addDays(d, -((dow(d) + 6) % 7));
+/** Hours for some days only (docs/decisions/257): a record beside the usual ones, which stay as they are. `from`: the sentence. `usual`: new usual hours of the same sentence. Undefined: no day of it is still to come, or it is no such thing. */
+export function stretchRecs(c: Ctx, all: Stretch[], from: Id, usual?: Works): { recs: Rec[]; told: HoursTold[] } | undefined {
+  const rules: Rule[] = usual ? [usual, ...(usual.more ? [usual.more] : [])].map((x) => ({ freq: 'week', on: usual.on, from: c.today, at: x.at, minutes: x.minutes })) : holdsOf(c).map((t) => t.rule!), on = new Set(rules.flatMap((r) => r.on ?? [])), works = on.size ? on : new Set([1, 2, 3, 4, 5]);
+  // Counted on, so that of two sentences of one minute the later one holds.
+  const n = String(c.s.things('rhythm').filter((t) => t.forDays).length + 1).padStart(3, '0'), recs: Rec[] = [], told: HoursTold[] = [];
+  for (const [i, x] of all.entries()) {
+    const first = x.from > c.today ? x.from : c.today; if (x.until < first || dayNo(x.until) - dayNo(c.today) > FAR || !good(x)) return undefined;
+    const ruleFor = (d: number[]): Rule => ({ freq: 'week', on: d, from: first, until: x.until, at: x.at, minutes: x.minutes }), named = (d: number[]): Day[] => (d.length ? days(ruleFor(d), first, x.until) : []);
+    // "Saturday until one", by somebody who works Monday to Friday: the days that were named are meant, whatever is usual.
+    const own = [x.on ?? [...works], [0, 1, 2, 3, 4, 5, 6]].find((d) => named(d).length)!, list = named(own), t: Thing = { id: `hours:${n}:${from}${i ? `-${i + 1}` : ''}`, role: 'rhythm', name: 'Work', by: c.w.me, via: 'said', made: c.now, format: 3, give: 'hold', state: 'open', forDays: from, rule: ruleFor(own) };
+    // A day off that was taken before stays one, unless this very day is named alone.
+    const off = list.length > 1 ? list.filter((d) => c.s.between(d, d).every((h) => c.s.find(h.thing)?.give !== 'hold' || h.state === 'skipped') && c.s.stored(d, d).some((h) => c.s.find(h.thing)?.give === 'hold' && h.state === 'skipped')) : [];
+    recs.push(t, ...off.map((d): Happening => ({ ...occurrence(t, d), state: 'skipped' })));
+    const left = list.filter((d) => !off.includes(d)), week = monday(first), whole = list.length > 1 && x.until <= addDays(week, 6) && [0, 1, 2, 3, 4, 5, 6].map((k) => addDays(week, k)).every((d) => d < c.today || !works.has(dow(d)) || list.includes(d)) ? week === monday(c.today) ? 'this' as const : week === addDays(monday(c.today), 7) ? 'next' as const : undefined : undefined;
+    told.push({ days: left, at: x.at, minutes: x.minutes, ...(whole ? { whole } : {}), ...(off.length ? { off } : {}), ...(left.every((d) => { const r = rules.filter((y) => y.on?.includes(dow(d))); return r.length === 1 && r[0].at === x.at; }) ? { starts: true as const } : {}) });
+  }
+  return { recs, told };
+}
+/** The first day of work after this one: from there on it is as it was before the sentence. */
+export const backOn = (c: Ctx, after: Day): Day | undefined => c.s.between(addDays(after, 1), addDays(after, 14)).find((h) => h.state === 'planned' && c.s.find(h.thing)?.give === 'hold')?.when.day;
+/** The last day that has hours of its own, from today on. */
+export const lastOnly = (c: Ctx): Day | undefined => [...c.s.hoursOnly(c.today, addDays(c.today, FAR)).keys()].sort().at(-1);
 const good = (x: { at: string; minutes: number }): boolean => /^([01]\d|2[0-3]):[0-5]\d$/.test(x.at) && x.minutes >= 60 && x.minutes <= 960;
 /** A rule that a tap or an address could have broken is none. */
 export const goodWorks = (w: Works): boolean => w.on.length > 0 && new Set(w.on).size === w.on.length && w.on.every((d) => Number.isInteger(d) && d >= 0 && d <= 6) && good(w) && (!w.more || good(w.more));

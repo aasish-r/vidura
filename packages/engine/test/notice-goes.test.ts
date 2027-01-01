@@ -54,8 +54,8 @@ for (const [what, end] of ENDS) test(`said and ${what} on another device, it goe
   const p = phone(), far = phone(), r = await reminder(far); p.e.change(() => p.e.store.join(far.e.store.snapshot())); await p.open(); p.to(`${D}T16:01`); far.to(`${D}T16:03`); await end(far.e, r); assert.deepEqual(await p.open(), ['Stretch'], 'not heard yet');
   p.to(`${D}T16:10`); p.e.change(() => p.e.store.join(far.e.store.snapshot())); assert.deepEqual(await p.open(), []);
 });
-test('an hour that the person gave rings at that very minute, as softly as before; one that Vidura thought of may drift', async () => {
+test('an hour that the person gave rings at that very minute, like an alarm; one that Vidura thought of may drift', async () => {
   const of = async (words: string) => { const p = phone(); await p.e.run({ do: 'connect', source: 'model', on: false }); await p.e.say(words); return (await agenda(p.e)).entries.filter((x) => !x.after && !x.id.startsWith('open/')); };
-  for (const said of ['Remind me to call Asha at 6 pm', 'Remind me to water the plants every day at 7 am']) { const all = await of(said); assert.ok(all.length > 0 && all.every((x) => x.exact && x.soft && x.at % 60_000 === 0), said); }
-  const own = await of('Pay the electricity bill by Friday'); assert.ok(own.length > 0 && own.every((x) => !x.exact), 'nobody gave it an hour'); assert.ok((await of('Metformin every day at 8 am')).every((x) => x.exact && !x.soft), 'a tablet is loud');
+  for (const said of ['Remind me to call Asha at 6 pm', 'Remind me to water the plants every day at 7 am']) { const all = await of(said); assert.ok(all.length > 0 && all.every((x) => x.exact && x.soft && !x.quiet && x.at % 60_000 === 0), said); }
+  const own = await of('Pay the electricity bill by Friday'); assert.ok(own.length > 0 && own.every((x) => !x.exact), 'nobody gave it an hour'); assert.ok((await of('Metformin every day at 8 am')).every((x) => x.exact && !x.soft && !x.quiet), 'a tablet rings');
 });

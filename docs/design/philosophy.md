@@ -20,7 +20,7 @@ The design rests on five ideas.
 4. **Keep everything, show little.** Vidura tracks whatever you track. A screen shows only what you can act on or learn from.
 5. **Ask only when the answer matters.** Vidura interrupts when the stakes are high and it cannot tell what you would choose. Otherwise it acts, tells you, and lets you undo.
 
-Two commitments sit underneath. Your records are locked with keys that live on your own devices. And the product grows by making a few parts do more, never by adding screens, modes or settings.
+Two commitments sit underneath. Your records are locked with a key that lies on your own devices and in your own Google account. And the product grows by making a few parts do more, never by adding screens, modes or settings.
 
 The next five sections take the ideas in turn: what each means, why it was chosen and what was rejected. Later sections cover where records come from, what Vidura remembers, coaching, other people, helpers, privacy and what Vidura refuses to be. They follow one invented person, Meera, mostly through one Thursday, 17 December 2026.
 
@@ -346,7 +346,7 @@ On health there is one more limit. Vidura counts and reminds. It never says what
 
 A shared thing is the same thing with more than one person on it. Each person sees it in their own Vidura, and nothing new is invented to hold it.
 
-This section describes a design, not the first release. Sharing waits on one unfinished piece of the privacy design, explained under Privacy below.
+Groups that share tasks are built, for up to eight people who know each other. The shared goal and the record kept for someone are still a design.
 
 Meera’s husband, Arjun, has his own Vidura, which calls him sir. Three situations show the rule.
 
@@ -432,17 +432,17 @@ A helper is connected once, under her own page: she copies Vidura’s address in
 
 ## Privacy underneath
 
-Your records are locked with keys that only your own devices hold. Vidura’s server stores them and cannot read them.
+Your records are locked with a key that only your own devices and your own Google account hold. Vidura’s server stores them and cannot read them.
 
 Privacy comes first for a practical reason. Vidura is useful only if it can see mail, money and health. People will not connect those to a service that can read them, and they are right not to.
 
 ### A short background: keys
 
-Encryption turns readable text into a scramble that only the matching key can turn back. If the key stays on your phone, the scramble can be stored anywhere and it is still only yours. A passkey is such a key: your phone keeps it and unlocks it with your fingerprint or face, so there is no password to steal.
+Encryption turns readable text into a scramble that only the matching key can turn back. If the key stays with you, the scramble can be stored anywhere and it is still only yours. Vidura’s key is made on your first device and kept in a hidden folder of your own Google Drive, so there is no new password to remember or to steal.
 
 ### How Vidura is built on that
 
-- **Keys live on your devices.** You sign in with a passkey, and hold a recovery key in case the phone is lost. The key is offered on the fourth day, once there is something worth keeping, and not on the first screen.
+- **The key lies with you.** You sign in with Google, and each device on which you do so keeps the key too. If the phone is lost, signing in on the next one brings everything back. Whoever gets into that Google account gets into Vidura, and without it nothing opens.
 - **The server is a vault.** Each person has one. It holds locked records and hands them back to your devices. It never holds the key.
 - **Reading happens on the phone.** Mail, statements and calendars are read on the device. The mailbox is never copied to a server. Search runs on the phone too, because the server cannot read what it stores.
 - **Thinking needs a model, and that part leaves the phone.** To understand a sentence or a receipt, Vidura sends a request to a large language model in the cloud. Before it leaves, names, account numbers, emails, phone numbers and addresses are swapped for placeholders wherever Vidura can recognise them.
@@ -456,7 +456,7 @@ Two things leave the phone as she uses it. Locked records go to the vault, and m
 
 A few facts open a person’s statements: a date of birth, a PAN (India’s tax number), the last digits of a card, a bank customer number. Many banks lock a statement with a password built from facts like these. Vidura needs them, and no model does.
 
-So they are sealed. They are locked on the phone, shown only to her fingerprint, and typed straight into the lock, never into the say bar. The phone works out each bank’s password from them and opens the statement itself. Whatever is sealed is also blanked out of anything a model reads.
+So they are sealed. They are locked, and typed straight into the lock, never into the say bar. The phone shows them only to her fingerprint. A browser in which she is signed in shows them to whoever sits at it. The phone works out each bank’s password from them and opens the statement itself. Whatever is sealed is also blanked out of anything a model reads.
 
 Vidura keeps no full card number, CVV, PIN, one-time code or net-banking password. Those are for paying, and Vidura does not pay. A number shaped like a PAN, a card or an Aadhaar (India’s identity number) that is typed into the say bar by mistake is caught on the phone before anything leaves it.
 
@@ -466,7 +466,7 @@ Vidura never says “your data never leaves your device”, because the masked r
 
 What Vidura offers instead is a plain page, reachable by asking: “What leaves this phone, and when.” It lists every kind of request and what is in it. Any one answer can also show the exact lines it sent.
 
-Privacy also shapes what cannot be built yet. Sharing between two people means two phones must hold a key to the same record while the server still sees nothing. That has to be designed before any shared screen ships.
+Privacy also shapes sharing. Two phones must hold a key to the same record while the server still cannot read it. So what a group shares lies in a locked copy of its own, beside each person’s own records, and only the people in that group hold its key.
 
 ## What Vidura refuses to be
 
@@ -475,7 +475,7 @@ Vidura gets more powerful by making a few parts do more, never by adding screens
 | Vidura is not | Because |
 | --- | --- |
 | A dashboard | A wall of numbers is learned and then ignored. A screen shows what can be acted on today. |
-| A product with setup | There is no checklist of areas and no journey to pick. The first screen asks how to address you. The second asks what to keep an eye on and shows a few things people say. One sentence in your own words is the whole setup. |
+| A product with setup | There is no checklist of areas and no journey to pick. You sign in with Google, and the first screen after that asks how to address you. The second shows a few things people say. One sentence in your own words is the whole setup. |
 | A forecaster | In a test on real records, forecasts could not be trusted for spending or tasks. Only commitments and a plan’s own path are drawn ahead. |
 | A scorekeeper | Streaks, points and badges reward opening the app, not living better. |
 | A balance checker | A figure for “available” changes nothing. The useful answer is when, and what would have to move. |
@@ -503,16 +503,14 @@ The design also assumes that models will keep getting better, and separates what
 
 ## What is still open
 
-Twelve questions are not settled. None changes the design. Two must be closed before the first testers start: the web address, and which facts open which bank’s statement.
+Ten questions are not settled. None changes the design. The web address is settled: vidura.day.
 
 | Question | Where it stands |
 | --- | --- |
 | Do lines work without forecasts? | The plan’s path replaces odds. No real person has used it yet. |
-| How do two phones share a key? | Not designed. Every shared screen waits for it, so sharing comes after the first release. |
 | A record for an adult who cannot answer | For a child or someone in your care, the record stays on the keeper’s phone. The legal footing for another adult who cannot answer is unclear. |
 | How is a person addressed? | Drawn as sir, madam or by name, asked once. Not yet confirmed for a counsellor’s voice. |
 | Is the name free? | No personal assistant or planner called Vidura was found. A tax-law assistant called [Vidur](https://vidur.in/), one letter away, exists. No trademark search has been run. |
-| Which web address? | vidura.day looked unregistered on 22 December 2026, in a registry lookup and not a registrar’s check. A passkey is tied to the address, so it must be settled before testers enrol. |
 | Does search by word work for Hindi in Latin letters? | Designed to match parts of words. To be tested on fifty real questions before search by meaning is considered. |
 | What if a helper has not started in time? | Not designed. |
 | Which facts open which bank’s statement? | The password formats came from secondary sources and must be checked bank by bank. |

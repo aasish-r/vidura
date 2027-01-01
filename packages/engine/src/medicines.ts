@@ -4,6 +4,7 @@ import type { Deed } from '@vidura/assistant';
 import { ruleText } from './answers/rows.ts';
 import { spoken, tonight, upper } from './format.ts';
 import { L } from './lines.ts';
+import { datesOf } from './medicine-past.ts';
 import type { Ctx } from './views/types.ts';
 
 const sorted = (x: Clock[]): Clock[] => [...x].sort();
@@ -38,6 +39,7 @@ export function onRecord(c: Ctx): OnRecord[] {
 }
 /** What rings after a deed about a medicine, read back from the records and not from what was asked for, so that an answer never promises what does not ring. */
 export function ringsNow(c: Ctx, d: Deed): string | undefined {
+  if (d.past) return L.notedPast(upper(d.dose!), datesOf(c, { ...(d.when.day ? { from: d.when.day } : {}), ...(d.when.untilDay ? { to: d.when.untilDay } : {}) }));
   if (!d.dose || !['task', 'move', 'drop'].includes(d.do)) return undefined; const called = d.now?.name ?? d.dose, name = upper(called), m = onRecord(c).find((x) => sameDose(x.called, called)), R = L.rings, day = (x: Day): string => spoken(c.f, x, c.today), on = (h: Happening): string => (tonight(h.when.start, c.today) ? 'tonight' : day(h.when.day)), clock = (h: Happening): string => c.f.clock(h.when.start!), hours = (hs: Happening[]): string => [...new Set(hs.map(clock))].join(' and ');
   if (!m) return R.off(name); if (m.is.needed) return R.needed(name); const ids = new Set(m.of.map((t) => t.id)), of = c.s.between(c.today, addDays(c.today, 120)).filter((h) => h.act === 'do' && !!h.slot && !!h.when.start && ids.has(h.thing!)), ahead = of.filter((h) => h.state === 'planned' && h.when.start! > c.now).sort((a, b) => (a.when.start! < b.when.start! ? -1 : 1)), [next] = ahead;
   const [a, b] = [d.when.day ?? c.today, d.when.untilDay ?? d.when.day ?? c.today], rule = [...m.of].sort((x, y) => ((x.rule!.until ?? '9') > (y.rule!.until ?? '9') ? -1 : 1))[0].rule!, often = `${ruleText(c, rule)} at ${m.is.times.map((t) => c.f.clock(t)).join(' and ')}`, first = (x: Happening | undefined): string => (x && (x.when.day !== c.today || !m.is.times.includes(x.when.start!.slice(11, 16) as Clock)) ? R.next(on(x), clock(x)) : '');
@@ -48,5 +50,6 @@ export function ringsNow(c: Ctx, d: Deed): string | undefined {
   if (rule.until === rule.from && next) return `${name}, ${on(next)} at ${clock(next)}. ${R.once}`;
   if (m.is.next && canon(m.is.next.times) !== canon(m.is.times)) return `${name}, ${often} ${R.until(day(addDays(m.is.next.from, -1)))}. ${R.later(day(m.is.next.from), m.is.next.times.map((t) => c.f.clock(t)).join(' and '))}`;
   // An hour that is over today rings the next time, and nobody waits for it tonight.
-  return [`${name}, ${often}${m.is.until ? ` ${R.until(day(m.is.until))}` : ''}.`, next ? first(next) : R.none].filter(Boolean).join(' ');
+  const before = d.now && d.from && d.from > c.today ? R.last(upper(d.dose!), day(addDays(d.from, -1))) : '';
+  return [before, `${name}, ${often}${m.is.until ? ` ${R.until(day(m.is.until))}` : ''}.`, next ? first(next) : R.none].filter(Boolean).join(' ');
 }

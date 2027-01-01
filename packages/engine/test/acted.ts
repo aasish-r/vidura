@@ -11,14 +11,14 @@ import { createEngine } from '../src/host.ts';
 export const ms = (at: string): number => Date.parse(`${at}:00+05:30`), clockOf = (x: number): string => new Date(x + 19_800_000).toISOString().slice(0, 16);
 export interface More { sure?: boolean; ask?: string; options?: string[]; hard?: true }
 export type Act = Partial<Done> & { of?: string };
-export async function life(from: string, o: Partial<Options> & { /** Nobody has said yes to the AI. */ model?: false } = {}) {
+export async function life(from: string, o: Partial<Options> & { /** Nobody has said yes to the AI. */ model?: false } = {}, /** The engine of another version (version.ts). */ engine = createEngine) {
   const { model, ...own } = o, t = { now: ms(from) }; let next: { acts: Act[]; more: More } | undefined, why: string | undefined; const sent: { job: string; input: Record<string, string> }[] = [];
   const relay = async (job: string, input: unknown) => {
     sent.push({ job, input: input as Record<string, string> }); if (job !== 'act' || !next || why) return { ok: false, why: why ?? 'offline' }; const i = input as Record<string, string | undefined>, rows = [i.open, i.goals].flatMap((x) => (x ?? '').split('\n'));
     const sign = (name: string): string | undefined => (/^[MTGP]\d+$/.test(name) ? name : onRecord(e.ctx()).find((m) => m.called === name)?.sign ?? rows.find((r) => r.replace(/^[TG]\d+ /, '').startsWith(name))?.split(' ')[0]);
     return { ok: true, out: { acts: next.acts.map(({ of, ...a }) => { if (!of) return a; const id = sign(of); if (!id) throw new Error(`${of} stands on no list`); return { ...a, id }; }), sure: true, ...next.more } };
   };
-  const e = createEngine({ clock: () => (t.now += 7), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), ...own, relay: relay as never });
+  const e = engine({ clock: () => (t.now += 7), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), ...own, relay: relay as never });
   await e.run({ do: 'ringing', ring: 'yes' }); if (model !== false) await e.run({ do: 'connect', source: 'model', on: true });
   const agenda = async (): Promise<Agenda> => { await e.idle(); let a: Agenda | undefined; const stop = e.agenda((x) => { a = x; }); await new Promise((r) => setTimeout(r, 2)); stop(); return a!; };
   const doses = (a: string, b = a) => e.store.between(a as Day, b as Day).filter((h) => h.act === 'do' && !!h.slot && h.effects.concat(e.store.find(h.thing)?.does ?? []).some((f) => f.unit === 'dose'));

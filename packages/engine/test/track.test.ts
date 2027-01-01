@@ -127,7 +127,7 @@ test('"Medicines today" stands on Track for somebody who has one due, and for no
 test('a medicine that is not due today is not lost: Track leads to all of them, with their hours, also one that is over (#142)', async () => {
   const e = empty(); put(e, dose('weekly', 'Vitamin D'), daily('weekly', { freq: 'week', days: [7] }), dose('old', 'Azithral'), daily('old', { until: '2026-12-10' }));
   const t = await e.once('track', {}); assert.deepEqual(t.medicines, [], 'nothing is due'); assert.deepEqual(t.rows, [{ id: 'health', name: 'Health record', note: 'Medicines', go: { to: 'health' } }]);
-  const all = await e.once('health', {}); assert.deepEqual(all.medicines.map((r) => r.name), ['Vitamin D', 'Azithral']); assert.match(all.medicines[0].note!, /08:00/); assert.match(all.medicines[1].note!, /over/);
+  const all = await e.once('health', {}); assert.deepEqual(all.medicines.map((r) => r.name), ['Vitamin D', 'Azithral']); assert.match(all.medicines[0].note!, /08:00/); assert.match(all.medicines[1].note!, /^earlier, 1 Dec to 10 Dec 2026$/);
 });
 test('one reading of a line under a goal is one dot, and has its day', async () => {
   const e = empty(); put(e, { id: 'g', role: 'goal', name: 'Swim a mile', by: 'me', via: 'said' }, line('swim', 'Swimming', 'min', 'mean', { parent: 'g' }), read('swim', '2026-12-14', 30, 'min'));

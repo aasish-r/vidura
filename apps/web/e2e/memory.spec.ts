@@ -19,7 +19,7 @@ test('"Don’t bring up" takes it off the list, and it is found under its own li
   await page.evaluate(() => { location.hash = '#/notes/tag:memory'; }); await expect(first).toHaveCount(0); await link(page, '1 you asked me not to bring up').click(); await expect(first).toBeVisible(); await first.click(); await button(page, 'You may bring it up again').click(); await expect(button(page, 'Don’t bring up')).toBeVisible();
 });
 test('deleted on its page, it goes at once, and Undo brings it back where it was', async ({ page }) => {
-  await page.goto('/?demo#/note/amma2'); await button(page, /^Delete/).first().click(); await expect(main(page).getByText(/^Deleted: She would rather be called/)).toBeVisible(); await button(page, 'Undo').click(); await expect(main(page).getByText('She would rather be called than messaged.').first()).toBeVisible();
+  await page.goto('/?demo#/note/amma2'); await button(page, /^Delete/).first().click(); await expect(main(page).getByText(/^Deleted: Amma: She would rather be called/)).toBeVisible(); await button(page, 'Undo').click(); await expect(main(page).getByText('She would rather be called than messaged.').first()).toBeVisible();
 });
 test('what Vidura concluded shows what it stands on, with Right and Wrong', async ({ page }, info) => {
   const from = ['“Not on a Thursday, let’s say Friday.”', '“Told Divya another day. Thursdays are full.”', '“No dinner out tonight.”'].map((name, i) => ({ id: `f${i}`, name, note: ['25 March', '8 April', '22 April'][i], go: { to: 'said', id: `f${i}` } }));

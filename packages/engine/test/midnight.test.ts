@@ -26,7 +26,7 @@ for (const { now, was, day } of CLOCKS) {
     await e.run({ do: 'write', text: 'The blue tiles\n\nNot the green ones' }); const task = e.store.things('task')[0], note = e.store.things('note').find((t) => !isMemory(t))!, fact = memories(e.store).find((t) => /mangoes/.test(t.name))!; assert.ok(task && note && fact);
     await e.run({ do: 'tick', id: task.id, done: true }); l.set(now); assert.equal(e.ctx().today, day);
     const t = (await e.once('task', { id: task.id }))!; assert.equal(t.facts?.find((f) => f.label === 'Done')?.value, upper(was)); assert.match(JSON.stringify(t.source), new RegExp(`You said it ${was}`));
-    const date = was === 'yesterday' || day === '2026-12-17' ? 17 : 18; assert.match((await e.once('note', { id: note.id }))!.when, was === 'today' ? /^today$/ : /^17 December$/); assert.match((await e.once('note', { id: fact.id }))!.when, was === 'today' ? /^today$/ : new RegExp(`^${date} December`));
+    assert.match((await e.once('note', { id: note.id }))!.when, was === 'today' ? /^today$/ : /^17 December$/); assert.match((await e.once('note', { id: fact.id }))!.when, new RegExp(`^${was}$`));
     assert.match(JSON.stringify(await e.once('notes', { filter: 'tag:memory' })), new RegExp(`You said, ${was}`));
     const found = JSON.stringify(await e.once('find', { words: 'tiles' })); assert.match(found, was === 'today' ? /"lead":"today"/ : /"lead":"17 Dec"/);
     // And nowhere at all is it of a day that has not come.

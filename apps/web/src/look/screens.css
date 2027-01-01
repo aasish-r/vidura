@@ -223,7 +223,11 @@ main > .card { margin-top: 16px; }
 .look-head span { color: var(--ink-2); }
 .look-ahead > .voice { padding: 0 4px; min-height: 3lh; }
 .look-longer { background: var(--surface); border: 1px solid var(--edge-button); border-radius: var(--radius-card); padding: 11px 14px; min-height: 48px; width: 100%; text-align: start; color: var(--ink); font: var(--type-voice); }
+/* An offer is something to tap: letters of a button, a firm edge and a ring to fill. Only a sentence of Vidura's own stands in italics. */
+button.look-longer { display: flex; align-items: center; justify-content: space-between; gap: 14px; border: 1.5px solid var(--ink); font: var(--type-body-strong); }
+button.look-longer .pick { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid var(--ink); border-radius: 50%; }
 button.look-longer[aria-pressed='true'] { border: 2px solid var(--plan); padding: 10px 13px; }
+button.look-longer[aria-pressed='true'] .pick { border-color: var(--plan); color: var(--plan); }
 .limits-ways { display: flex; flex-wrap: wrap; gap: 0 16px; }
 .limits form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-block: 4px 8px; font: var(--type-body); }
 .limits form .button { grid-column: 1 / -1; }

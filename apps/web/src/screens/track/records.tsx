@@ -6,7 +6,8 @@ import { BackBar, Page } from '../../parts/frame.tsx';
 import { To } from '../../parts/link.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
 import { Button, FootNote, Title, useRefused, Voice } from '../../parts/words.tsx';
-import { Examples, RowCard } from './index.tsx';
+import { Examples } from '../../parts/examples.tsx';
+import { RowCard } from './index.tsx';
 
 type Entry = Out<'entries'>['groups'][number]['rows'][number];
 

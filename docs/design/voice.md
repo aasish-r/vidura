@@ -277,6 +277,8 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 
 ## The wording of "What leaves this phone"
 
+Since 1 January 2027 the page begins with what goes at this moment, each part begins with how it stands now, and then says all of it in short lines. What is shown says "our server", "the AI" and "the field below" where we say vault, model and say bar among ourselves ([258](../decisions/258-what-the-designer-saw.md)). The words stand in `further-lines.ts`.
+
 The middle block, following the lead's rulings of 22 December:
 
 > **To the model.** What you say or ask, and the few records the answer needs. Names, addresses, and account, card and phone numbers are swapped for stand-ins on this phone first, wherever I recognise them. So are very large amounts. Everyday amounts and dates are not. It goes through a relay, and the provider is not told whose request it is. The provider deletes requests within 30 days, unless its safety systems flag one. Then it may keep it for up to two years.

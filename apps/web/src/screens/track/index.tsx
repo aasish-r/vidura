@@ -9,6 +9,7 @@ import { back } from '../../router.ts';
 import { Delete, Gone } from '../../parts/delete.tsx';
 import { AddLane, Bars, Chart, Lane, Lanes, LineSpark, Weeks } from '../../parts/drawing.tsx';
 import { BackBar, Page, SubWords, TopBar } from '../../parts/frame.tsx';
+import { Examples } from '../../parts/examples.tsx';
 import { Chevron, PlusIcon } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
 import { Past } from '../../parts/past.tsx';
@@ -23,9 +24,6 @@ import { handOver, offer } from '../../say/say-bar.tsx';
 type Track = Out<'track'>;
 type CardOf = Track['groups'][number]['cards'][number];
 type PageName = NonNullable<Track['page']>;
-
-/** Three things to say where there is nothing yet. They are in quotation marks and under words of their own, and never look like a row: a row is a record (#182). A tap puts the words in the say bar and sends nothing. */
-export const Examples = ({ of }: { of: string[] }) => (of.length ? <div class="examples"><h2 id="examples" class="label">{COPY.youCouldSay}</h2><ul role="list" aria-labelledby="examples">{of.slice(0, 3).map((x) => <li key={x}><button type="button" onClick={() => void offer(x)}><q>{x}</q></button></li>)}</ul></div> : null);
 
 /** What lies in an account and never moved is a row: its name, and what there is. */
 const cardRow = (k: CardOf): Row => ({ id: k.id, name: k.name, go: k.go, right: k.value, ...(k.note ? { note: k.note } : {}) });

@@ -7,7 +7,7 @@ import type { Tag } from './notes.ts';
 
 export interface TaskViews {
   /** `filter`: a tag, as `tag:work`; without it, everything. `at`: the filter that is shown. */
-  tasks: { in: { filter?: string }; out: { filters: { key: string; name: Text; count: number }[]; at: string; line?: Line; groups: { id: string; name: Text; kind?: Text; go?: Go; rows: Row[] }[]; ask: Text } };   // ask: over the ways of a row that repeats
+  tasks: { in: { filter?: string }; out: { /** Nothing is here yet: one sentence to tap. */ example?: Text; filters: { key: string; name: Text; count: number }[]; at: string; line?: Line; groups: { id: string; name: Text; kind?: Text; go?: Go; rows: Row[] }[]; ask: Text } };   // ask: over the ways of a row that repeats
   task: { in: { id: string; turn?: string }; out: {
     title: Text; tags?: Tag[]; dose?: true; testing?: Line; done: boolean; notes: { text: Text; tone?: 'attention' }[]; line?: Line;
     limits?: LimitsForm;                                                          // on the page of the hours of work: how long a day may become. Send `limits`

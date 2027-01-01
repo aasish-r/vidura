@@ -7,11 +7,11 @@ import { canTag, tagShelves, tagsOf, tagUnder } from './tags.ts';
 import { spoken, upper, weekday } from '../format.ts';
 import { happening } from '../commands.ts';
 import { stillTested } from '../tested.ts';
-import { L, to } from '../lines.ts';
+import { EXAMPLES, L, to } from '../lines.ts';
 import { alone, ways } from '../deleting.ts';
 import { snoozeRow, snoozeWays } from '../snooze.ts';
 import { F, focusHere } from '../focus-now.ts';
-import { once, dueDose, earlyDose, ends, goTo, heldBy, inSentence, isDone, isOften, nameOf, oftenRow, nextDay, nextDose, planned, ruleText, taskRow, turnNow, outsider } from './rows.ts';
+import { once, dueDose, earlyDose, ends, goTo, heldBy, inSentence, isDone, isOften, nameOf, oftenRow, nextDay, nextDose, planned, ruleText, suggest, taskRow, turnNow, outsider } from './rows.ts';
 
 const own = (c: Ctx, t: Thing) => t.holder === undefined || t.holder === c.w.me;
 /** How many of these were open at the end of that day. Unknown if any of them never said when it was made. */
@@ -58,8 +58,8 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
     const today = mine.filter((t) => t.due?.day === c.today || nextDay(c, t)?.when.day === c.today).map((t) => inSentence(t.name, 'the')).concat(at ? again.filter((r) => r.of).map((r) => String(r.name)) : []);
     return {
       filters: [{ key: '', name: L.all, count: listed.filter((t) => own(c, t)).length }, first, ...rest.sort((x, y) => y.count - x.count || (x.name < y.name ? -1 : 1))],
-      at,
-      line: !shown.length && !again.length ? L.noneHere : !shown.length && !at ? L.onlyAgain(again.length, a) : at === work ? L.atWork(mine.length + again.length, today, a) : at ? L.underTag(mine.length + again.length, tags.get(at)!.name, today, a) : L.pile(mine.length, pileOn(c, under, addDays(c.today, -30)), a),
+      at, ...(!listed.length ? { example: suggest(c, EXAMPLES.tasks)[0] } : {}),
+      line: !shown.length && !again.length ? L.noneHere : !shown.length && !at ? L.onlyAgain(again.length, a) : at === work ? L.atWork(mine.length + again.length, today, a) : at ? L.underTag(mine.length + again.length, tags.get(at)!.name, today, a) : today.length ? L.pileToday(mine.length, today, a) : L.pile(mine.length, pileOn(c, under, addDays(c.today, -30)), a),
       groups: [
         ...[...groups].sort(([x], [y]) => (age(c, x) < age(c, y) ? -1 : 1)).map(([id, ts]) => { const p = c.s.find(id)!; return { id, name: p.name, kind: p.role, go: goTo(c, p)!, rows: rows(ts) }; }),
         ...(loose ? [{ id: 'on-their-own', name: 'On their own', kind: c.f.count(loose.length, 'task', 'tasks'), rows: rows(loose) }] : []),

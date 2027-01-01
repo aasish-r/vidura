@@ -5,6 +5,7 @@ import { COPY, SHARED } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
 import { groupsOn } from '../../groups-on.ts';
 import { Delete, type Deleting, Gone, type Later, Until, useWent } from '../../parts/delete.tsx';
+import { Examples } from '../../parts/examples.tsx';
 import { BackBar, Page, SubWords, TopBar, wide } from '../../parts/frame.tsx';
 import { To } from '../../parts/link.tsx';
 import { Limits } from '../../parts/limits.tsx';
@@ -51,6 +52,7 @@ function OwnTasks({ at }: { at: Extract<Go, { to: 'tasks' }> }) {
       <div class={wide.value ? 'columns' : 'gutter groups'}>
         {groups.map((g) => <section key={g.id} class={wide.value ? 'card' : ''}><GroupHead name={g.name} kind={g.kind} go={g.go} /><Tasks g={g} by={by} onTick={(id) => kept.current.ticked.add(id)} /></section>)}
       </div>
+      {v?.example && !groups.length && <div class="gutter"><Examples of={[v.example]} /></div>}
     </Page>
   );
 }

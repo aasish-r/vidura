@@ -58,7 +58,7 @@ test('the bar on Notes says what it is for', async () => {
 test('what was found is grouped by what it is, the oldest first, with the day in front, and says what of it went to the model', async () => {
   const e = demoEngine({ relay: hears(A('ask_words', { what: 'Goa lakh' })) }), t = await e.say('What did I say about the Goa budget?');
   assert.deepEqual(t.lists!.map((l) => l.title).slice(0, 1), ['You said']); const said = t.lists![0].rows; assert.ok(said.every((r) => r.lead && r.name.startsWith('“'))); assert.equal(said[0].name, '“Goa should not cost more than a lakh.”'); assert.match(t.foot!, /^Searched on this device, by word and by date\./);
-  const went = (e.store.get(t.id) as Happening).effects.filter((x) => x.kind === 'uses').length; if (went) assert.match(t.foot!, /went to the model to word this\.$/);
+  const went = (e.store.get(t.id) as Happening).effects.filter((x) => x.kind === 'uses').length; if (went) assert.match(t.foot!, /went to the AI to word this\.$/);
 });
 
 // ---- the three sentences
@@ -111,14 +111,14 @@ test('what cannot be done here is not offered: mail waits for its switch, and a 
   assert.equal(p.line, 'Four things, madam. Each is read on this phone, and none is required.'); const e = demoEngine(); await e.run({ do: 'connect', source: 'mail', on: true }); assert.ok((await e.once('reads', {})).rows.some((r) => r.source === 'mail'));
 });
 test('what leaves: a locked copy is spoken of only when there is one', async () => {
-  const text = (await demoEngine().once('leaves', {})).promises.find((p) => p.id === 'vault')!; assert.match(text.text, /^Nothing yet\./); assert.equal(text.when, undefined);
+  const text = (await demoEngine().once('leaves', {})).promises.find((p) => p.id === 'vault')!; assert.equal(text.when, 'Nothing yet'); assert.match(text.facts[0], /and nowhere else\.$/); assert.equal((await demoEngine().once('leaves', {})).now, 'Right now nothing you say or keep goes from this device.');
   for (const v of ['leaves', 'fact', 'you'] as const) assert.ok(!/your other devices|locked copy both/i.test(canon(await demoEngine().once(v, { id: 'garden' } as never))), v);
 });
 test('what leaves: the yes to a model is shown as it stands, and is taken back and given again there', async () => {
   const at = async (e: Host) => { const p = (await e.once('leaves', {})).promises.find((x) => x.id === 'model')!; return [p.when, p.change?.on]; }, e = demoEngine({ relay: film });
   assert.deepEqual(await at(e), ['Each time you say or ask something', false]); await e.run({ do: 'connect', source: 'model', on: false }); assert.deepEqual(await at(e), ['Nothing goes. You said no.', true]);
   await e.run({ do: 'connect', source: 'model', on: true }); assert.deepEqual(await at(e), ['Each time you say or ask something', false]);
-  assert.deepEqual(await at(demoEngine()), ['Nothing goes now. There is no model to ask from here.', undefined]);
+  assert.deepEqual(await at(demoEngine()), ['Nothing goes now. There is no AI to ask from here.', undefined]);
   assert.deepEqual(await at(createEngine({ clock: () => NOW * 60_000, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', relay: film })), ['Nothing goes before you say yes', true]);
 });
 

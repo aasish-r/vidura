@@ -17,6 +17,10 @@ test('another hour, other days or another amount: what stood before stays with i
     const due = l.open('2026-10-26'); assert.equal(due.length, 1, due.join()); if (!act.every) assert.equal((await l.rung()).length, rings); await l.undo(t); assert.deepEqual(past(l), []); assert.deepEqual(l.meds(), ['Zorvex, 20 mg 08:00']); l.e.stop();
   }
 });
+test('another amount from a later day on: until then it is the old one, each day has one dose, and afterwards both stretches are known', async () => {
+  const l = await life('2026-10-01T07:00'); await l.say('zorvex', [set('Zorvex', { dose: '20 mg' })]); l.to('2026-10-20T07:00'); const t = await l.say('40 from the 22nd', [{ do: 'move', id: 'M1', dose: '40 mg', from: '2026-10-22' }]); assert.deepEqual(l.open('2026-10-20', '2026-10-23'), ['20 08:00 Zorvex, 20 mg', '21 08:00 Zorvex, 20 mg', '22 08:00 Zorvex, 40 mg', '23 08:00 Zorvex, 40 mg']); assert.equal(t.line, 'Zorvex, 20 mg rings until tomorrow. Zorvex, 40 mg, every day at 08:00. Next: Thursday at 08:00.');
+  l.to('2026-10-25T07:00'); assert.deepEqual(past(l), ['Zorvex, 20 mg | every day at 08:00 | 2026-10-01 2026-10-21']); assert.deepEqual(l.meds(), ['Zorvex, 40 mg 08:00']); l.e.stop();
+});
 test('a change that is made and changed again on its first day, another end or the spelling of the name leave nothing behind', async () => {
   const l = await life('2026-10-01T07:00'); await l.say('zorvex', [set('Zorvx')]); await l.say('at nine', [{ do: 'move', id: 'M1', time: '09:00' }]); assert.deepEqual(past(l), []); l.to('2026-10-10T07:00'); await l.say('its name', [{ do: 'move', id: 'M1', name: 'Zorvex' }]); await l.say('until the 20th', [{ do: 'move', id: 'M1', until: '2026-10-20' }]); assert.deepEqual(past(l), []); l.to('2026-10-25T07:00'); assert.deepEqual(past(l), ['Zorvex | every day at 09:00 | 2026-10-01 2026-10-20']); l.e.stop();
 });

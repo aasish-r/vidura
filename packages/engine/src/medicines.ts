@@ -50,5 +50,6 @@ export function ringsNow(c: Ctx, d: Deed): string | undefined {
   if (rule.until === rule.from && next) return `${name}, ${on(next)} at ${clock(next)}. ${R.once}`;
   if (m.is.next && canon(m.is.next.times) !== canon(m.is.times)) return `${name}, ${often} ${R.until(day(addDays(m.is.next.from, -1)))}. ${R.later(day(m.is.next.from), m.is.next.times.map((t) => c.f.clock(t)).join(' and '))}`;
   // An hour that is over today rings the next time, and nobody waits for it tonight.
-  return [`${name}, ${often}${m.is.until ? ` ${R.until(day(m.is.until))}` : ''}.`, next ? first(next) : R.none].filter(Boolean).join(' ');
+  const before = d.now && d.from && d.from > c.today ? R.last(upper(d.dose!), day(addDays(d.from, -1))) : '';
+  return [before, `${name}, ${often}${m.is.until ? ` ${R.until(day(m.is.until))}` : ''}.`, next ? first(next) : R.none].filter(Boolean).join(' ');
 }

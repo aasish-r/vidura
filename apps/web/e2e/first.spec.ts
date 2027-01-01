@@ -25,7 +25,7 @@ test('from nothing to a first thing in its place', async ({ page, browserName })
   await expect(page.getByRole('navigation')).toHaveCount(0);                      // nothing to look round in yet
   await button(page, 'Madam').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Madam, then. What should I keep an eye on? One thing is enough, or everything at once.');
-  await expect(page.locator('main')).not.toContainText('tablet');       // medicines are open only for whom the server says
+  await expect(page.locator('main')).toContainText('Remind me to take my tablet every morning at eight');       // no switch stands before a medicine (decision 265)
   await button(page, 'Count my headaches').click();
   await expect(bar(page)).toHaveValue('Count my headaches');    // an example is put in the bar, and files nothing
   await expect(page.locator('.turn')).toHaveCount(0);

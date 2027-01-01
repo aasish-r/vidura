@@ -17,7 +17,7 @@ import { forgetHere } from '../keys/forget-here.ts';
 import type { Outside } from '../../signed-in.ts';
 import { comingIn } from '../../lock.ts';
 import { go } from '../../router.ts';
-import { firstPage, STORY } from '../../first-page.ts';
+import { ON as FIRST_PAGE, STORY } from '../../first-page.ts';
 import { EARLY, PRIVACY } from '../../privacy.ts';
 import { askingName } from '../../say/first.ts';
 import { focusSay, offer } from '../../say/say-bar.tsx';
@@ -49,7 +49,7 @@ function Ruled({ v }: { v: Out<'hello'> }) {
 }
 function Hello() {
   const v = useView('hello', {});
-  if (firstPage() && !onlyGoogle) return <Page ready={!!v}>{v && <Ruled v={v} />}</Page>;
+  if (FIRST_PAGE && !onlyGoogle) return <Page ready={!!v}>{v && <Ruled v={v} />}</Page>;
   return (
     <Page ready={!!v}>
       {v && (

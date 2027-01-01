@@ -4,7 +4,7 @@ import { effect, signal } from '@preact/signals';
 import { status } from './engine.ts';
 import { arrived } from './arrival.ts';
 import { keep, read } from './keep.ts';
-import { firstPage } from './first-page.ts';
+import { ON as FIRST_PAGE } from './first-page.ts';
 import { onlyGoogle } from './google-on.ts';
 import { place } from './router.ts';
 import { address } from './routes.ts';
@@ -22,7 +22,7 @@ export function startInvite(use: (code: string) => Promise<{ ok: boolean; used?:
     let busy = false; effect(() => { const c = invited.value; if (!c || busy || (status.value?.sync ?? 'none') === 'none') return; busy = true; void begun().then(async (x) => { if (!x && (await use(c)).ok) inviteDone(); }).catch(() => { /* it stays, for the next opening */ }).finally(() => { busy = false; }); });
   }
   if (onlyGoogle) { if (code) { delete arrived.invite; invited.value = code; void keep('invite', code); } else void inviteCode(); return; }
-  if (!firstPage()) { if (code) void use(code); return; }
+  if (!FIRST_PAGE) { if (code) void use(code); return; }
   if (code) { delete arrived.invite; invited.value = code; askingInvite.value = true; void keep('invite', code); }
   else void read<string>('invite').then((was) => { invited.value ??= was; });
   let at = address(place.value); effect(() => { const now = address(place.value); if (now !== at) { at = now; askingInvite.value = false; } });

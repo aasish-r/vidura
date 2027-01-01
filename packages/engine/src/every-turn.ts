@@ -1,6 +1,6 @@
 // A change of something that repeats: another hour, other days, an end, for good, from a later day on, or for some days only. One way for a task and for a medicine.
 // A medicine with two hours is two records, so a change is put onto all of them at once. A record keeps its id, and with it every mark and everything that was left out.
-import { addDays, type Clock, type Day, days, type Happening, type Id, mins, occ, type Rule, type Thing, wall } from '@vidura/core';
+import { addDays, type Clock, type Day, days, EVENED, type Happening, type Id, isDose, mins, occ, type Rule, type Thing, wall } from '@vidura/core';
 import { moved } from './commands.ts';
 import type { Ctx } from './views/types.ts';
 
@@ -22,6 +22,8 @@ function pieces(all: Thing[]): Thing[][] {
 }
 /** A task that repeats, with what goes before and after it under the same name: changed from a later day on, it stands in two pieces and is one thing. */
 export const oneThing = (c: Ctx, t: Thing): Thing[] => (!t.rule ? [t] : c.s.things('rhythm').filter((x) => x.id === t.id || (!!x.rule && x.state !== 'dropped' && x.name === t.name && x.about === t.about && x.give === t.give && x.forDays === t.forDays && x.with === t.with && (x.rule.from > (t.rule!.until ?? '9') || (x.rule.until ?? '9') < t.rule!.from))));
+/** One more hour beside it: it takes over from nothing. */
+const apart = (t: Thing): Thing => { const { replaces: _, ...rest } = t; return rest; };
 /** The hour a turn is due at, also when it was done at another one. */
 const due = (of: Thing[], h: Happening): Clock => ((h.state === 'done' && !h.moves?.length ? undefined : h.when.start?.slice(11, 16)) ?? of.find((t) => t.id === h.thing)!.rule!.at ?? '00:00') as Clock;
 const turns = (c: Ctx, of: Thing[], d: Day): Happening[] => c.s.between(d, d).filter((h) => h.act === 'do' && !!h.slot && of.some((t) => t.id === h.thing));
@@ -37,23 +39,23 @@ export function changed(c: Ctx, of: Thing[], x: Change, id: () => Id): Next[] | 
       for (const h of hs.filter((h) => h.state !== 'done')) { const was = due(of, h), at = p.to.get(was); if (!at) continue; /* fewer hours are named than it has: the others stay, for leaving one out is said as such */ if (at !== was || h.state === 'skipped') { if (late(d, at)) missed = true; else out.push(...moved(c, h.id, d, at).map((r) => ('gone' in r ? r : { ...r, state: 'planned' }) as Next)); } }
       for (const at of p.more) if (late(d, at)) missed = true; else more.add(at);
     }
-    for (const at of more) { const n = at < '04:00' && wall(a, at) <= now ? 1 : 0; out.push({ ...of[0], id: id(), made: now, rule: { freq: 'day', from: addDays(a, n), until: addDays(b, n), at, ...(of[0].rule!.minutes ? { minutes: of[0].rule!.minutes } : {}) } }); } return missed ? undefined : out;
+    for (const at of more) { const n = at < '04:00' && wall(a, at) <= now ? 1 : 0; out.push({ ...apart(of[0]), id: id(), made: now, rule: { freq: 'day', from: addDays(a, n), until: addDays(b, n), at, ...(of[0].rule!.minutes ? { minutes: of[0].rule!.minutes } : {}) } }); } return missed ? undefined : out;
   }
   const from = x.from && x.from > today ? x.from : undefined, live = of.filter((t) => (t.rule!.until ?? '9') >= (from ?? today));
   // "From the 15th at six" left two pieces, one after the other. Each gets its own hours, or the later one would fall silent.
   const parts = pieces(live).map((all) => ({ all, p: pairs(all.flatMap((t) => t.rule!.at ?? []), x) })); if (!parts.length) parts.push({ all: [], p: pairs([], x) });
-  const as = (t: Thing, at: Clock | undefined, first: Day): Rule => { const { at: _, from: __, ...r } = x.rule ?? t.rule!, minutes = r.minutes ?? t.rule!.minutes, until = x.until ?? r.until; return { ...r, ...(at ? { at } : {}), ...(minutes ? { minutes } : {}), from: first, ...(until ? { until } : {}) }; };
+  const last = parts.at(-1)!.all, as = (t: Thing, at: Clock | undefined, first: Day): Rule => { const { at: _, from: __, ...r } = x.rule ?? t.rule!, minutes = r.minutes ?? t.rule!.minutes, end = x.until ?? r.until, until = last.includes(t) || !last.length ? end : [end, t.rule!.until].filter((d): d is Day => !!d).sort()[0] /* a piece ends where the next one begins, whatever is said about the end of it all */; return { ...r, ...(at ? { at } : {}), ...(minutes ? { minutes } : {}), from: first, ...(until ? { until } : {}) }; };
   for (const { all, p } of parts) for (const t of all) {
     const was = t.rule!, at = was.at ? p.to.get(was.at) : p.more[0], gone = !!was.at && !at, own = c.s.touching(t.id).filter((h) => h.thing === t.id && h.act === 'do' && !!h.slot && h.slot >= (from ?? addDays(today, 1)) && h.state !== 'done');
     if (from) {
-      out.push(was.from < from ? { ...t, rule: { ...was, until: addDays(from, -1) } } : { ...t, state: 'dropped', closed: now }); const first = gone ? undefined : x.rule ? from : days(was, from, addDays(from, 800))[0], next = first && { ...t, id: id(), made: now, rule: as(t, at, first) };
+      out.push(was.from < from ? { ...t, rule: { ...was, until: addDays(from, -1) } } : { ...t, state: 'dropped', closed: now }); const first = gone ? undefined : x.rule ? from : days(was, from, addDays(from, 800))[0], before = was.from < from ? t.id : t.replaces, next = first && { ...t, id: id(), made: now, ...(before ? { replaces: before } : {}), rule: as(t, at, first) };
       // What was left out on a day after that stays so, on the record that goes on.
       if (next) out.push(next); for (const h of own) out.push({ id: h.id, gone: true }, ...(next && h.state === 'skipped' ? [{ ...h, id: occ(next.id, h.slot!), thing: next.id }] : [])); continue;
     }
-    if (gone) { out.push({ ...t, state: 'dropped', closed: now }); continue; }
+    if (gone || (x.until && x.until < was.from)) { out.push({ ...t, state: 'dropped', closed: now }); continue; }
     // The morning one begins tomorrow, because it was said at noon. Of two hours that become one it takes the place of the evening one from today on, or tonight would be silent.
     const lent = at && at >= '04:00' && !late(today, at) && !days(was, today, today).length ? all.find((g) => p.gone.includes(g.rule!.at!) && turns(c, [g], today).some((h) => h.state === 'planned' && (h.when.start ?? '') > now))?.rule?.from : undefined;
-    const here = days(was, today, today).length > 0, rule = as(t, at, lent ? lent : x.rule ? (here || !at || !late(today, at) ? (x.rule.from > today ? x.rule.from : today) : addDays(today, 1)) : was.from); out.push(...atHour(c, t, rule, id));
+    const here = days(was, today, today).length > 0, rule = as(t, at, lent ? lent : x.rule ? was.from > today ? days({ ...x.rule, from: was.from }, was.from, addDays(was.from, 800))[0] ?? was.from : (here || !at || !late(today, at) ? (x.rule.from > today ? x.rule.from : today) : addDays(today, 1)) : was.from); out.push(...atHour(c, t, rule, id));
     // Fewer hours than before, and the one that stays had been left out for some days: on a day on which the other one would have rung it rings, or nothing would.
     if (x.times && p.gone.length) for (const h of c.s.touching(t.id).filter((h) => h.thing === t.id && h.state === 'skipped' && !!h.slot && h.slot >= today && wall(h.slot, at ?? '00:00') > now)) if (turns(c, all, h.slot!).some((o) => o.state === 'planned' && p.gone.includes(all.find((r) => r.id === o.thing)!.rule!.at!))) out.push({ id: h.id, gone: true });
     // A single day that had been put elsewhere follows the new word about all of them.
@@ -61,13 +63,13 @@ export function changed(c: Ctx, of: Thing[], x: Change, id: () => Id): Next[] | 
   }
   for (const { all, p } of parts) if (!all.length || all.some((t) => t.rule!.at)) for (const at of p.more) {
     // Every second day is counted from the days that it has.
-    const passed = wall(today, at) <= now, like = all[0] ?? of[0], begins = all.length ? all.map((t) => t.rule!.from).sort()[0] : today, first = from ?? (begins > today ? begins : passed ? addDays(today, 1) : today); out.push({ ...like, id: id(), made: now, rule: as(like, at, x.rule ? first : days(like.rule!, first, addDays(first, 800))[0] ?? first) });
+    const passed = wall(today, at) <= now, like = all[0] ?? of[0], begins = all.length ? all.map((t) => t.rule!.from).sort()[0] : today, first = from ?? (begins > today ? begins : passed ? addDays(today, 1) : today); out.push({ ...apart(like), id: id(), made: now, rule: as(like, at, x.rule ? first : days(like.rule!, first, addDays(first, 800))[0] ?? first) });
   }
   return out;
 }
 /** Another hour from now on. Is that hour over for today, and today's turn still to come? Then today's stays where it is: it would neither ring at the old hour nor at the new one. An hour before four in the morning is this night's, and rings, where it has a turn tomorrow: a weekly one would lose its week. */
 function atHour(c: Ctx, r: Thing, rule: Rule, id: () => Id): Next[] {
-  const own = (d: Day) => c.s.between(d, d).find((h) => h.act === 'do' && h.thing === r.id && !!h.slot && !!h.when.start), now = own(c.today), open = now?.state === 'planned' ? now : undefined, next = addDays(c.today, 1), over = !!rule.at && (rule.at >= '04:00' || (!!open && open.when.start! > c.now && !days(rule, next, next).length)) && wall(c.today, rule.at) <= c.now;
+  const mine = (d: Day) => c.s.between(d, d).filter((h) => h.act === 'do' && h.thing === r.id && !!h.slot && !!h.when.start), now = mine(c.today)[0] ?? mine(addDays(c.today, -1)).find((h) => h.slot === c.today) /* marked before four it is counted for the evening before */, open = now?.state === 'planned' ? now : undefined, next = addDays(c.today, 1), over = !!rule.at && (rule.at >= '04:00' || (!!open && open.when.start! > c.now && !days(rule, next, next).length)) && wall(c.today, rule.at) <= c.now;
   // One that has rung already and is not marked: it is written down where it goes, with the hour it leaves, so that the notice on the screen can go and "Taken" on it still finds it.
   const kept = !open || open.moves?.length || rule.at === r.rule?.at ? [] : over ? [{ ...open }] : open.when.start! <= c.now && rule.at ? moved(c, open.id, c.today, rule.at) : c.s.get(open.id) ? [{ id: open.id, gone: true as const }] : [];   // one that had only stayed where it was follows the rule again
   // From the evening to one at night it is the same night, and by the calendar the day after. So it begins tomorrow.
@@ -75,5 +77,16 @@ function atHour(c: Ctx, r: Thing, rule: Rule, id: () => Id): Next[] {
   // And from one at night to the evening: the one of last night was the night's before, so this evening has one of its own.
   const back = !!rule.at && rule.at >= '04:00' && !!was && was < '04:00' && !now && rule.from === next && wall(c.today, rule.at) > c.now;      // put to one at night and back again before that hour
   const evening = !!rule.at && rule.at >= '04:00' && !!was && was < '04:00' && !!now && now.when.start! <= c.now && !over && days(rule, c.today, c.today).length > 0;
-  return [...(night && !over && open && !open.moves?.length ? c.s.get(open.id) ? [{ id: open.id, gone: true as const }] : [] : evening && !kept.length ? [] : kept) as Next[], { ...r, rule: night ? { ...rule, from: days(rule, next, addDays(next, 800))[0] ?? next } : back ? { ...rule, from: c.today } : rule }, ...(evening && now.state !== 'planned' ? [{ ...r, id: id(), made: c.now, rule: { freq: 'day' as const, from: c.today, until: c.today, at: rule.at!, ...(rule.minutes ? { minutes: rule.minutes } : {}) } }] : [])];
+  return [...(night && !over && open && !open.moves?.length ? c.s.get(open.id) ? [{ id: open.id, gone: true as const }] : [] : evening && !kept.length ? [] : kept) as Next[], { ...r, rule: night ? { ...rule, from: days(rule, next, addDays(next, 800))[0] ?? next } : back ? { ...rule, from: c.today } : rule }, ...(evening && now.state !== 'planned' ? [{ ...apart(r), id: id(), made: c.now, rule: { freq: 'day' as const, from: c.today, until: c.today, at: rule.at!, ...(rule.minutes ? { minutes: rule.minutes } : {}) } }] : [])];
 }
+/** Every piece takes over from the one it names (`replaces`), on the day on which it begins. An Undo of an older change, or a word said on another device meanwhile, can break that line, and a medicine would ring at both hours, or again after it was stopped. So each piece ends where the next one begins; of two that take over from the same one the later word stands; and what was stopped after that takes what was to follow along. */
+export function inLine(c: Ctx): Thing[] {
+  const out = new Map<Id, Thing>(), at = (id: Id | undefined) => out.get(id ?? '') ?? c.s.find(id), on = (t: Thing | undefined): t is Thing => !!t?.rule && t.state !== 'dropped' && !t.gone, off = (t: Thing) => { out.set(t.id, { ...t, state: 'dropped', closed: c.now }); }, all = [...c.s.things('rhythm')].filter((t) => t.replaces && t.rule && isDose(c.s, t)).sort((a, b) => (`${a.made ?? ''} ${a.id}` > `${b.made ?? ''} ${b.id}` ? -1 : 1));
+  const taken = new Set<Id>(); for (const { id } of all) {
+    const t = at(id), was = at(t?.replaces); if (!on(t) || !was?.rule || (was.state === 'dropped' && was.made === t.made && (was.rule.until ?? '9') <= (was.closed ?? '').slice(0, 10))) continue;   // what it was before a change for good (medicine-past.ts) was made with it, and is no piece of it
+    if (taken.has(was.id) || (was.state === 'dropped' && !!was.closed && was.closed > (t.made ?? ''))) { off(t); continue; } taken.add(was.id);
+    const last = addDays(t.rule!.from, -1); if (on(was) && (was.rule.until ?? '9') > last) { if (was.rule.from > last) off(was); else out.set(was.id, { ...was, rule: { ...was.rule, until: last } }); }
+  }
+  return [...out.values()];
+}
+export function keepInLine(c: Ctx): void { const put = inLine(c); if (put.length) c.s.commit('vidura', put, { say: EVENED }); }

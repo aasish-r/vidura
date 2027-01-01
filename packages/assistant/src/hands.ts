@@ -21,6 +21,7 @@ export interface Me extends Known {
   medicines?: Medicine[];        // what the records say is a medicine. Never leaves the phone, and is never offered to a model to choose from
   noMedicines?: true;             // medicines are not open for this person: none is taken in, and none is marked (not-ready.ts)
   last?: Named & { /** The last sentence set up this one medicine, and no other. */ fresh?: true; /** It is a medicine itself, and not one dose of it. */ medicine?: true; text: string; rings?: 'hour' | 'day'; once?: Id; in?: string; plan?: true };   // what the last sentence changed, and how it was confirmed. `in`: the currency of a payment, which a correction without one keeps. `plan`: it hangs on one. `once`: today's dose alone, where the medicine itself is as it was. `rings`: it has an hour before which one can be reminded, or only a day
+  waits?: Done[];                // what was told of the medicines whose hour was just asked for: their days, for whom and how much
   inCare?: true;                 // the care page is showing
   noting?: true;                 // said on Notes or on an open note: it is a note as it stands, and no model reads it
   unweighed?: true;              // help with choices is not open to this person: no model is asked about one, and nothing is held against anything
@@ -157,7 +158,7 @@ export interface OnRoad { on: OnRecord; /** The sentences before, and what was m
 /** `gives`: this fund gives way from now on, and then the choice that waited for it is answered. `line`: what is said about it whatever it costs. */
 export interface Option { key: string; label: string; /** What a tap on it says: the one reader reads it as the answer to its own question (#192). */ says?: string; /** What goes to the group `on` once they have chosen it. Nothing does before. */ shares?: Shares; undo?: string; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; stands?: true; instead?: true }
 /** `aside`: words that were said and not understood, such as "not on Sunday". The text names them, so nobody may answer where the text cannot be read. */
-export interface Asks { text: string; options: Option[]; pending?: Pending; rings?: string[]; next?: Asks[]; aside?: string; /** Only for one that waits behind another: what had been filed when it was asked. By then an earlier answer stands in the reply, and "No" would not find what it is about. */ had?: Deed[] }
+export interface Asks { text: string; options: Option[]; pending?: Pending; rings?: string[]; /** The medicine that waits for its hour, as it was told. */ waits?: Done; next?: Asks[]; aside?: string; /** Only for one that waits behind another: what had been filed when it was asked. By then an earlier answer stands in the reply, and "No" would not find what it is about. */ had?: Deed[] }
 /** Things only the app can open or start. The engine turns each into a page or a command. */
 export type Opens = 'could' | 'leaves' | 'reads' | 'known' | 'export' | 'forgetEverything' | 'person';
 /** The whole list of what may be passed on (the lead's, 22 December 2026). What docs/guardrails.md declines is not on it, and neither is anything in doubt. */

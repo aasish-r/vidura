@@ -6,6 +6,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import { COPY } from '../copy.ts';
 import { run } from '../engine.ts';
 import { announce } from './announce.tsx';
+import { BinIcon } from './icons.tsx';
 import { Button, Pair, useInPlace, useRefused } from './words.tsx';
 
 type Way = { id: string; label: string };
@@ -44,7 +45,7 @@ export function Gone({ d, page, onBack }: { d: Done; page?: boolean; onBack: () 
 export function Delete({ ways, ask, onGone }: { ways: Way[]; ask: string; onGone: (d: Done) => void }) {
   const asking = useSignal(false), refused = useRefused(), place = useInPlace();
   if (asking.value) return <Which ask={ask} ways={ways} refused={refused} box={place.box} onPick={(id) => void send(id, refused, onGone)} onKeep={() => { asking.value = false; refused.clear(); place.closed(); }} />;
-  return <><Button look="text" ref={place.button} onClick={() => { if (ways.length === 1) void send(ways[0].id, refused, onGone); else { asking.value = true; place.opened(); } }}>{COPY.del}</Button>{refused.line}</>;
+  return <><Button look="text" class="del" ref={place.button} onClick={() => { if (ways.length === 1) void send(ways[0].id, refused, onGone); else { asking.value = true; place.opened(); } }}><BinIcon />{COPY.del}</Button>{refused.line}</>;
 }
 
 /** What was deleted on a list since the page was opened, by the id of its row. */
@@ -55,7 +56,7 @@ export function useWent(under: string, ask = ''): { by: Deleting; stays: { has(i
   const went = useSignal<Went>(new Map()), going = useRef(new Set<string>()), at = useRef(under); if (at.current !== under) { at.current = under; going.current = new Set(); went.value = new Map(); }
   return { stays: going.current, by: { ask, went: went.value, going: (id) => { going.current.add(id); }, put: (id, d) => { const next = new Map(went.value); if (d) next.set(id, d); else { next.delete(id); going.current.delete(id); } went.value = next; } } };
 }
-/** A row of a list that can be deleted where it stands. With a mouse or a keyboard the word stands at its end when the row is meant; a finger draws the row aside, and the word lies under it. Whoever listens always hears it. */
+/** A row of a list that can be deleted where it stands. The same small bin stands at the end of every such row, on a phone and on a laptop, for a finger, a mouse and a keyboard. Whoever listens hears "Delete" and the name. */
 export function DeletableRow({ id, name, ways, class: look, by, children }: { id: string; name: string; ways?: Way[]; class: string; by?: Deleting; children: ComponentChildren }) {
   const asking = useSignal(false), refused = useRefused(), place = useInPlace(), row = useRef<HTMLLIElement>(null), d = by?.went.get(id), was = useRef(false);
   // Undone: the focus goes to the row that is there again, and a keyboard does not begin at the top.
@@ -67,7 +68,7 @@ export function DeletableRow({ id, name, ways, class: look, by, children }: { id
   return (
     <li class={`${look} can-del`} ref={row}>
       <div class="row-face">{children}</div>
-      <button type="button" class="row-del" ref={place.button} aria-label={`${COPY.del}: ${name}`} onClick={() => { if (ways!.length === 1) void send(ways![0].id, refused, gone, going); else { asking.value = true; place.opened(); } }}>{COPY.del}</button>
+      <button type="button" class="row-del" ref={place.button} aria-label={`${COPY.del}: ${name}`} title={COPY.del} onClick={() => { if (ways!.length === 1) void send(ways![0].id, refused, gone, going); else { asking.value = true; place.opened(); } }}><BinIcon /></button>
       {refused.line}
     </li>
   );

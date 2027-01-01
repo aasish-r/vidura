@@ -19,12 +19,12 @@ const row = (page: Page) => main(page).locator('.task-row').filter({ hasText: NA
 
 test('on the page of tasks: deleted where it stands, undone in the same place, deleted again, and gone when the app is opened anew', async ({ page, look }) => {
   await begun(page, look); await to(page, '#/tasks'); await expect(row(page)).toHaveCount(1); await good(page); const del = main(page).getByRole('button', { name: /^Delete: .*landlord/i });
-  // A finger draws the row aside; a mouse means the row, and the word comes.
-  await row(page).hover(); await del.scrollIntoViewIfNeeded(); await expect(del).toBeInViewport(); await expect(del).toHaveCSS('opacity', '1'); expect((await del.boundingBox())!.height).toBeGreaterThanOrEqual(look === 'laptop' ? 24 : 44); await picture(page, 'TaskRowDelete'); await del.click();
+  // It is there to be seen, with nothing pointed at, drawn aside or pressed before, and as large as a finger.
+  await expect(del).toBeInViewport({ ratio: 1 }); await expect(del).toHaveCSS('opacity', '1'); const box = (await del.boundingBox())!; expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44); await picture(page, 'TaskRowDelete'); await del.click();
   const line = main(page).locator('.gone .undone'); await expect(line).toHaveText(/^Deleted: .*landlord about the heating\.$/i); await expect(line).toBeFocused(); await expect(row(page)).toHaveCount(0); await good(page); await picture(page, 'TaskRowDeleted');
   await button(page, 'Undo').click(); await expect(row(page)).toHaveCount(1); await expect(row(page).getByRole('link')).toBeFocused();
   // By keyboard alone.
-  await page.keyboard.press('Tab'); await expect(del).toBeFocused(); await expect(del).toHaveCSS('opacity', '1'); await page.keyboard.press('Enter'); await expect(line).toBeVisible(); await expect(row(page)).toHaveCount(0);
+  await page.keyboard.press('Tab'); await expect(del).toBeFocused(); await page.keyboard.press('Enter'); await expect(line).toBeVisible(); await expect(row(page)).toHaveCount(0);
   await to(page, '#/notes'); await expect(page.locator('main .gone')).toHaveCount(0); await to(page, '#/tasks'); await expect(main(page)).toBeVisible(); await expect(row(page)).toHaveCount(0);
 });
 
@@ -36,7 +36,7 @@ test('on its own page, reached from the day: the line stands where the task stoo
 
 test('a note: from the list and from its page, with nothing asked before it', async ({ page, look }) => {
   await begun(page, look); await to(page, '#/notes'); await tell(page, 'The gate code changed'); await expect(page.locator('.turn .voice')).toHaveText('Noted.'); await to(page, '#/notes');
-  const note = main(page).locator('.note-row').filter({ hasText: 'gate code' }), del = main(page).getByRole('button', { name: /^Delete: .*gate code/i }); await expect(note).toHaveCount(1); await note.hover(); await del.scrollIntoViewIfNeeded(); await picture(page, 'NoteRowDelete'); await del.click(); await expect(note).toHaveCount(0); await expect(main(page).locator('.gone')).toContainText('Deleted: The gate code changed.'); await good(page);
+  const note = main(page).locator('.note-row').filter({ hasText: 'gate code' }), del = main(page).getByRole('button', { name: /^Delete: .*gate code/i }); await expect(note).toHaveCount(1); await expect(del).toBeInViewport({ ratio: 1 }); await good(page); await picture(page, 'NoteRowDelete'); await del.click(); await expect(note).toHaveCount(0); await expect(main(page).locator('.gone')).toContainText('Deleted: The gate code changed.'); await good(page);
   await button(page, 'Undo').click(); await expect(note).toHaveCount(1); await note.getByRole('link').click(); await expect(button(page, 'Delete')).toBeVisible(); await expect(button(page, 'Forget it')).toHaveCount(0); await button(page, 'Delete').click();
   await expect(page.getByRole('heading', { name: 'Deleted: The gate code changed.' })).toBeFocused(); await to(page, '#/notes'); await expect(note).toHaveCount(0);
 });
@@ -51,6 +51,16 @@ test('something that repeats asks once which, in the place itself, from the day 
 test('under another tag, and in another place, nothing is said of it any more: what repeats stands there as ever', async ({ page, look }) => {
   test.skip(look !== 'light' && look !== 'laptop', 'the same in every look'); await page.goto('/?demo#/tasks'); const del = main(page).getByRole('button', { name: 'Delete: Groceries', exact: true }), row = main(page).locator('.task-row').filter({ hasText: 'Groceries' }); await expect(row).toHaveCount(1); await del.focus(); await page.keyboard.press('Enter');
   await main(page).getByRole('button', { name: /^Only / }).click(); await expect(main(page).locator('.gone')).toContainText('The others stay.'); await to(page, '#/tasks/tag:work'); await expect(main(page).locator('.gone')).toHaveCount(0); await to(page, '#/tasks'); await expect(row).toHaveCount(1); await expect(main(page).locator('.gone')).toHaveCount(0);
+});
+test('on the day: the same bin at the end of the row, the line where it stood, Undo, and one question for what repeats', async ({ page, look }) => {
+  if (look === 'large' || look === 'zoomed') await grow(page, look); await page.goto('/?demo'); const day = page.locator('.day').first(), del = day.getByRole('button', { name: 'Delete: Pay the electricity bill', exact: true }), bill = day.locator('.day-row').filter({ hasText: 'Pay the electricity bill' });
+  await expect(del).toBeVisible(); await del.scrollIntoViewIfNeeded(); await expect(del).toBeInViewport({ ratio: 1 }); const box = (await del.boundingBox())!; expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); await picture(page, 'DayRowDelete');
+  // The ring beside it is a target of its own.
+  const ring = (await bill.locator('.ring input').boundingBox())!; expect(ring.x + ring.width).toBeLessThanOrEqual(box.x + 1);
+  await del.click(); const line = day.locator('.gone .undone'); await expect(line).toHaveText('Deleted: Pay the electricity bill.'); await expect(line).toBeFocused(); await expect(bill).toHaveCount(0); await day.getByRole('button', { name: 'Undo', exact: true }).click(); await expect(bill).toHaveCount(1);
+  // What is over, and the frame of the day, have none.
+  for (const name of ['Run', 'Dinner', 'Wind down']) await expect(day.getByRole('button', { name: `Delete: ${name}`, exact: true })).toHaveCount(0);
+  const call = day.getByRole('button', { name: 'Delete: Call Amma', exact: true }); if (await call.count()) { await call.click(); await expect(day.locator('.gone').or(day.getByRole('group', { name: 'It repeats. Which shall go?' })).first()).toBeVisible(); }
 });
 test('a medicine and what stands in the calendar offer no Delete', async ({ page, look }) => {
   test.skip(look !== 'light' && look !== 'laptop', 'the same words in every look'); await page.goto('/?demo#/tasks'); await expect(main(page).locator('.task-row').first()).toBeVisible(); await expect(main(page).locator('.about-dose .row-del')).toHaveCount(0);

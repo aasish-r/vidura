@@ -65,8 +65,8 @@ function Mark({ row }: { row: Row }) {
 }
 
 /** A row of the day. `when` stands in the time's place for a thing with a day and no hour. */
-export const DayRow = ({ row, when, marks }: { row: Row; when?: string; marks?: boolean }) => (
-  <li class={`row day-row tone-${row.tone ?? 'plain'}${row.time ? '' : ' no-hour'}${marks && marking(row) ? ' marks' : ''}${aboutDose(row)}`}>
+export const DayRow = ({ row, when, marks, by }: { row: Row; when?: string; marks?: boolean; by?: Deleting }) => (
+  <DeletableRow id={row.id} name={row.name} ways={row.del} by={by} class={`row day-row tone-${row.tone ?? 'plain'}${row.time ? '' : ' no-hour'}${marks && marking(row) ? ' marks' : ''}${aboutDose(row)}`}>
     {inside(row, <>
       <span class="time">{row.time ? row.time.from : when}</span>
       {row.under ? <Invitation row={row} /> : <Name row={row} />}
@@ -75,7 +75,7 @@ export const DayRow = ({ row, when, marks }: { row: Row; when?: string; marks?: 
       {row.tone === 'done' && !(marks && marking(row)) && <span class="tick"><Tick /><Hidden>{COPY.done}</Hidden></span>}
     </>)}
     {marks && marking(row) && <Mark row={row} />}
-  </li>
+  </DeletableRow>
 );
 
 /** Where the person is in the day. A heading, so a screen reader reaches it in one step. */

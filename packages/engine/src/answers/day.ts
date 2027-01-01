@@ -10,6 +10,7 @@ import { atText, folded, saidOn } from './said.ts';
 import { inWords, tonight, upper, weekday } from '../format.ts';
 import { focusCard, focusOffer } from '../focus-now.ts';
 import { L, to } from '../lines.ts';
+import { ways } from '../deleting.ts';
 import { READ } from '../opens.ts';
 import { calendarLine, reads } from './reads.ts';
 import { dayRow, ends, goTo, inCalendar, inSentence, nameOf, standsAt, strip } from './rows.ts';
@@ -101,7 +102,7 @@ export const dayViews: Pick<Impl<DayViews>, 'day'> = {
   day(c, { day: d }) {
     const all = dayOf(c.w, d), isToday = d === c.today, on = isToday ? focusCard(c) : undefined, hid = new Set(c.s.between(addDays(d, -1), addDays(d, 1)).flatMap((h) => (h.focus && h.state !== 'skipped' ? [...(h.focus.block ? [h.focus.block] : []), ...(h.id === on?.card.id ? [h.id] : [])] : []))), rid = (hs: Happening[]) => (hid.size ? hs.filter((h) => !hid.has(h.id)) : hs), parts = { ...all, above: rid(all.above), notMarked: rid(all.notMarked), below: rid(all.below) }, night = nightBefore(c, d);
     const above = [...parts.above.filter((h) => !isSleep(h) && !inPassing(c, h)), ...parts.notMarked].sort((x, y) => (standsAt(c, x) ?? '') < (standsAt(c, y) ?? '') ? -1 : 1);
-    const below = parts.below.filter((h) => !isNight(c.s, h) && (giveOf(c.s, h) !== 'hold' || d > c.today)), rows = (hs: Happening[]): Row[] => hs.map((h) => dayRow(c, h));
+    const below = parts.below.filter((h) => !isNight(c.s, h) && (giveOf(c.s, h) !== 'hold' || d > c.today)), frame = (h: Happening) => { const t = c.s.find(h.thing); return !!t && (giveOf(c.s, h) === 'squeeze' || !!t.sameDay || !!t.serves); }, can = (h: Happening) => (h.state === 'planned' && !frame(h) ? ways(c, h.thing ?? h.id, h.id) : undefined), rows = (hs: Happening[]): Row[] => hs.map((h) => { const del = can(h); return { ...dayRow(c, h), ...(del ? { del } : {}) }; });   // what is done is deleted on its own page: the past of a day is there to be read, and dinner is its frame
     // One thing at most stands out: the longest task still ahead of her today.
     const chief = isToday ? below.filter((h) => c.s.find(h.thing)?.role === 'task' && (h.when.minutes ?? 0) >= 45).sort((x, y) => y.when.minutes! - x.when.minutes!)[0] : undefined;
     // While the hour of a medicine is open, nobody is told that nothing is fixed.
@@ -112,7 +113,7 @@ export const dayViews: Pick<Impl<DayViews>, 'day'> = {
     const hit = isToday ? runsInto(c) : undefined, begins = hit && hit.mine.when.start! > c.now ? goTo(c, hit.mine) : undefined;
     const first = isToday ? firstPage(c, bare) ?? back(c) : undefined, said = on?.line ?? first ?? (isToday ? hit?.line ?? line(c, parts, night) : undefined), slept = sleptBefore(c, d), rest = isToday ? restOfWeek(c) : undefined;
     return {
-      title: c.f.day(d, { long: true }), isToday, ...(isToday ? {} : { away: L.away(dayNo(d) - dayNo(c.today)) }), ...(d > c.today ? { could: L.forDay(dayNo(d) - dayNo(c.today) < 7 ? weekday(d) : c.f.day(d, { long: true }).replace(/^\S+ /, '')) } : d < c.today && saidOn(c, d).length ? { words: { to: 'words' as const, day: d } } : {}), ...(on ? { focus: on.card } : {}), ...((o) => (o ? { begin: { id: o.id, text: o.text, yes: o.yes, no: o.no } } : {}))(isToday && !on ? focusOffer(c) : undefined), ...(said && (!bare || first || on) ? { line: said } : {}), ...(hit && begins && !first && !on ? { offer: { label: L.moveIt(inSentence(nameOf(c.s, hit.mine))), go: begins } } : {}),
+      title: c.f.day(d, { long: true }), isToday, whichDel: L.whichDel, ...(isToday ? {} : { away: L.away(dayNo(d) - dayNo(c.today)) }), ...(d > c.today ? { could: L.forDay(dayNo(d) - dayNo(c.today) < 7 ? weekday(d) : c.f.day(d, { long: true }).replace(/^\S+ /, '')) } : d < c.today && saidOn(c, d).length ? { words: { to: 'words' as const, day: d } } : {}), ...(on ? { focus: on.card } : {}), ...((o) => (o ? { begin: { id: o.id, text: o.text, yes: o.yes, no: o.no } } : {}))(isToday && !on ? focusOffer(c) : undefined), ...(said && (!bare || first || on) ? { line: said } : {}), ...(hit && begins && !first && !on ? { offer: { label: L.moveIt(inSentence(nameOf(c.s, hit.mine))), go: begins } } : {}),
       ...(isToday ? { now: c.f.clock(wallAt(c.w.now, c.w.zone)), nowLabel: 'now', ...calendarLine(c) } : {}),
       ...(asks.length ? { asks } : {}),
       // They said yes when less went to the AI. It is asked once more, here at the next opening, and until then nothing goes (#192).

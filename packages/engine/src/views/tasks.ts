@@ -19,7 +19,7 @@ export interface TaskViews {
     stop?: Text; ended?: true;       // stop: it repeats, and may end here. ended: it was stopped, and nothing can be done with it any more but Undo
   } };
   /** Waiting on you: what needs an answer, and nothing else. */
-  bell: { in: Record<string, never>; out: { notice?: { text: Text; go?: Go; /** Told until it has been read: the tap that says so, with `choose`. */ tap?: { turn: string; key: string; label: Text } }; line: Line; /** `off`: it can be taken off the bell, with `dismiss`. */ tasks: (Row & { off?: string })[];
+  bell: { in: Record<string, never>; out: { notice?: { text: Text; go?: Go }; line: Line; /** `off`: it can be taken off the bell, with `dismiss`. */ tasks: (Row & { off?: string })[];
     /** Who can open the records changed: one row for each who came or went, for two weeks. Devices that came in on one day are one row, with the list behind it. */
     told?: { rows: (Row & { rows?: Row[] })[]; foot: Text };
     /** `decided` replaces the futures once it is answered: what was chosen, the opened guess, and perhaps an offer to stop asking (answered with `answer`). */

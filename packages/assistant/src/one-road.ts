@@ -87,7 +87,7 @@ function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
       case 'remember': out.deeds.push({ do: 'remember', what: what || said, ...whose, when: {} }); break;
       case 'avoid': {
         // What somebody must not have can be a tablet that rings for that very person. It goes on until they say so, and that is told (159).
-        const theirs = w && !w.self ? w.name : undefined, still = h.me.noMedicines || (got.ask && !got.sure) /* then it asks that itself */ ? [] : on.on.medicines.filter((m) => m.times.length && m.whose === theirs && fold(m.name.split(',')[0]) === fold(what));
+        const theirs = w && !w.self ? w.name : undefined, still = (got.ask && !got.sure) /* then it asks that itself */ ? [] : on.on.medicines.filter((m) => m.times.length && m.whose === theirs && fold(m.name.split(',')[0]) === fold(what));
         for (const m of still) out.lines.push(say('stillRings', { name: `${m.whose ? `${m.whose}'s ` : ''}${m.name}`, at: m.times.map((t) => h.f.clock(t)).join(' and ') }, quiet));
         out.deeds.push({ do: 'remember', what: `Must not have ${what}`, ...whose, when: {} }); break; }
       case 'note': case 'words': out.deeds.push({ do: a.do, what: `${titled(what || said, w)}${'money' in money ? `, ${h.f.money(money.money!.minor, money.money!.currency)}` : ''}`, when: {} }); break;
@@ -224,8 +224,6 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
     return { ...x, whole: true, line: [x.line, ...(waits ? [say('restWaits', {}, quiet)] : [things && say('notDone', { things }, quiet), left.some((y) => y.do === 'undo') && say('notBack', {}, quiet)])].filter(Boolean).join(' ') };
   };
   if (m.doubt) m.deeds.push({ do: 'words', what: keep, when: {} });
-  // Medicines are not open for this person: nothing of one is taken in or marked, the words are a note, and they are told to keep the alarm they have.
-  const shut = !!h.me.noMedicines && (m.hours.length + m.asks.length > 0 || m.doubt || m.deeds.some((d) => d.dose !== undefined)); if (shut) { m.hours = []; m.asks = []; m.pills = []; m.doubt = false; m.deeds = [...m.deeds.filter((d) => d.dose === undefined), { do: 'note', what: keep, when: {} }]; m.lines.push((await import('./not-ready.ts')).notReadyLine(true)); }
   const twice = m.deeds.some((d) => d.repeat && d.money) ? await againPaid(m, h, v) : undefined; if (twice?.kept) m.lines.push(twice.kept); if (twice?.question) asks.unshift(twice.question);
   // It rings as any question does that waits, so that a medicine without an hour is not silence.
   asks.unshift(...m.hours.map((thing): Asks => ({ text: say('whatHour', { thing }, quiet), options: [{ key: 'leave', label: say('leaveIt', {}, quiet), stands: true }], rings: [] })), ...m.asks);
@@ -320,8 +318,6 @@ export async function tapped(o: Option, said: string, h: Hands, before?: string)
   if (o.gives) { const { id, choice, line } = o.gives, change = await h.givesWay(id), a = await (await import('./answered.ts')).answerIt(choice, said, h, new Mask(h.me), v, base, false, line); return { ...a, ...(change ? { change } : {}) }; }
   if (o.shares) return (await import('./shelf-said.ts')).shared(o.shares, h, v, base);
   if (o.deeds?.length) {
-    // Where medicines are not open to somebody, a button of an earlier day sets none either.
-    if (h.me.noMedicines && o.deeds.some((d) => d.dose !== undefined)) return { ...base, state: 'done', line: (await import('./not-ready.ts')).notReadyLine(true) };
     if (o.deeds.every((d) => d.do === 'delete')) return (await import('./off-the-list.ts')).tappedOff(o, h, quiet, base);
     // What a button puts in the place of a payment may be stopped, paid or of another sum by now.
     const now = { deeds: o.deeds }, x = o.deeds.some((d) => d.repeat && d.money) ? await againPaid(now, h, v) : {}; if (x.question) return { ...base, state: 'asking', question: x.question }; if (x.kept) return { ...base, state: 'done', line: x.kept };

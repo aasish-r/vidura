@@ -3,7 +3,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { type Member, type Ring, type Signed, b64, epochOf, equal, hasSpare, inviteCodeHash, newInviteCode, packRing, requestOk, sessionOf, signInOk, unb64, unpackRing } from '@vidura/crypto/server';
 import { encode } from '@vidura/sync/cbor';
-import { BY_DEVICE, CLOSED_PHONE, type Call, type In, LIMITS, LIVE, OPEN, SHELF, type Out, READS, type Ringed, TIMES, type TicketKind, isCall } from '@vidura/sync/protocol';
+import { BY_DEVICE, CLOSED_PHONE, type Call, FOR_OLDER, type In, LIMITS, LIVE, OPEN, SHELF, type Out, READS, type Ringed, TIMES, type TicketKind, isCall } from '@vidura/sync/protocol';
 import { dollars, log, makeTicket, monthOf, stepOf, stepsFrom, today, where } from '@vidura/server';
 import { Refused, Status, answer, body, parse, told } from './answer.ts';
 import { type Allowance, type Spent, boxSum, goodEndpoint, hourOf, isFresh, isRepeat, type Made, makesShelf, over, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings, usedLately, type Note, isLeft, mayErase, mayLeave } from '@vidura/sync/server';
@@ -250,7 +250,7 @@ export class Vault extends DurableObject<Env> {
       return l.n === after ? { n: l.n } : { n: l.n, body: new Uint8Array(this.rows<{ body: ArrayBuffer }>('SELECT body FROM list WHERE dev = ?', dev)[0].body) };
     },
     opens: async ({ code }) => {
-      const kept = this.ctx.storage.kv.get<string[]>('opens'), had = kept ?? [], open = (own: string[]): string[] => [...new Set([...own, ...forAll(this.env)])]; if (!code) return { opens: open(had), decided: !!kept };
+      const kept = this.ctx.storage.kv.get<string[]>('opens'), had = kept ?? [], open = (own: string[]): string[] => [...new Set([...own, ...forAll(this.env), ...FOR_OLDER])]; if (!code) return { opens: open(had), decided: !!kept };
       this.spend('writes', 1); const more = await doorOf(this.env).openFor(inviteCodeHash(code), unb64(this.ring(0)!.ring)); if (!more) throw new Refused('code');
       const all = [...new Set([...had, ...more])]; if (this.made) this.ctx.storage.kv.put('opens', all); return { opens: open(all), decided: true };
     },

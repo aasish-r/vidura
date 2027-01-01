@@ -18,7 +18,6 @@ export const R = {
   calendar: 'It stands in your calendar. I show those and do not ring for them, because the calendar does that itself.',
   appointment: 'An appointment rings only when I am asked for it, such as “remind me an hour before”. That was not on record for this one.',
   mine: 'I found that hour for it myself. Only an hour that you gave rings.', openIt: 'Open it',
-  notReady: 'I do not ring for medicines yet. Please keep the alarm you have for them.',
   elsewhere: 'The app on your phone rings for this, and this browser does not, so that one tablet never rings in two places.', elsewhereMore: 'What rang there, that phone knows. Ask there, in this same place.',
   shut: (due: string) => `Notifications were off for Vidura ${due}, so nothing could be shown.`, off: (due: string) => `${upper(due)} I had no leave to ring here, and I have none now.`, offNow: 'Notifications are off for Vidura now, so nothing can ring here.', offSince: 'Since when, I do not know.',
   wasShut: (due: string) => `${upper(due)} I had no leave to ring here. I have it now, so the next one can come.`, onNow: 'They are allowed now, so the next one can come.', browserSwitch: 'The switch is in the settings of your browser, beside the address of this page.',

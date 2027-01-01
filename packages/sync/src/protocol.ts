@@ -136,7 +136,7 @@ export interface Calls {
   leave: { in: { dev: number } | { dev: number; mark: Bytes; body: Bytes; soon: boolean }; out: { mark: Bytes; got: Bytes } };
   /** The phone's own half: is there a newer piece than the one with this number? `got`: the sign from inside the last one it opened. It changes nothing but that sign, and one that is made up is seen for what it is by every device, so a token is enough. */
   left: { in: { after: number; got: Bytes }; out: { n: number; body?: Bytes } };
-  /** What the owner of the service has opened for this vault, such as medicines in an early version. `decided`: false for a vault that is older than this call and has had no code since. That is no "no". `code`: one that was given for it, used up here by a vault that exists already; empty: only asked.
+  /** What the owner of the service has opened for this vault, such as help with choices. `decided`: false for a vault that is older than this call and has had no code since. That is no "no". `code`: one that was given for it, used up here by a vault that exists already; empty: only asked.
    *  'code': it opens nothing, or somebody else has used it. An invite that opens nothing is not used up by this. */
   opens: { in: { code: string }; out: { opens: string[]; decided: boolean } };
   /** An invite for a vault that several people share, good for a day. 'full': this person has made as many as there may be for now. 'bad': asked by such a vault itself. It gets no tickets either: `tickets` answers 'full'. */
@@ -157,7 +157,9 @@ export const BY_DEVICE = new Set<Call>(['push', 'foldStart', 'foldPart', 'foldEn
 /** The word beside an invite, and then beside the vault that it made, which says that several people share it. The owner cannot give it: OPENS does not have it. */
 export const SHELF = 'shelf';
 /** Every word there is for `opens`. The app knows no other, and the server makes none. */
-export const OPENS = ['medicines', 'choices'] as const;
+export const OPENS = ['choices'] as const;
+/** Said to everybody beside them, and no switch: nobody can give it or take it away, and this version does not read it. An app from before 1 January 2027 takes in no medicine without it, and ends the ones it has. It goes when no such app is in touch any more (docs/decisions/259). */
+export const FOR_OLDER = ['medicines'] as const;
 /** What a token alone may do: read what is locked. */
 export const READS = new Set<Call>(['pull', 'part', 'ring', 'fileGet', ...(CLOSED_PHONE ? ['left' as const] : [])]);
 /** Calls that work without a session. Everything else needs one. */

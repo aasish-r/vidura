@@ -64,7 +64,6 @@ const PARTS: Part[] = [
   { what: 'what the one reader is given', when: 'with that', is: /^on-road-/, about: 4_350 },
   { what: 'a question on the one road', when: 'when one is asked there', is: /^road-answers-/, about: 4_000 },
   { what: "what stands on one's own days", when: 'when somebody asks about them', is: /^own-days-/, about: 9_000, without: [PAPER] },
-  { what: 'what is said of a medicine to somebody for whom they are not open', when: 'when they speak of one', is: /^not-ready-/, about: 500, without: [PAPER] },
   { what: 'how long something takes, and its last day', when: 'when a sentence names either', is: /^work-said-/, about: 6_000 },
   { what: 'a look ahead', when: 'when one is opened', is: /^ahead-/, about: 52_000 },
   { what: 'what people share', when: 'after the first day, for somebody who is in a group (docs/decisions/212)', is: /^groups-/, about: 34_500 },

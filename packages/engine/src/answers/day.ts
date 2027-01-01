@@ -12,7 +12,6 @@ import { focusCard, focusOffer } from '../focus-now.ts';
 import { L, to } from '../lines.ts';
 import { ways } from '../deleting.ts';
 import { snoozeRow } from '../snooze.ts';
-import { READ } from '../opens.ts';
 import { calendarLine, reads } from './reads.ts';
 import { dayRow, ends, goTo, inCalendar, inSentence, nameOf, standsAt, strip } from './rows.ts';
 
@@ -114,9 +113,7 @@ export const dayViews: Pick<Impl<DayViews>, 'day'> = {
     // One thing at most stands out: the longest task still ahead of her today.
     const chief = isToday ? below.filter((h) => c.s.find(h.thing)?.role === 'task' && (h.when.minutes ?? 0) >= 45).sort((x, y) => y.when.minutes! - x.when.minutes!)[0] : undefined;
     // While the hour of a medicine is open, nobody is told that nothing is fixed.
-    // What the server has decided about medicines waits here until they have read it: before that nothing ends (opens.ts).
-    const ending = isToday && c.ends && !c.ends.read ? [{ id: READ, said: c.ends.names.join(', '), text: L.medicines.ends(c.f.day(c.ends.day, { long: true })), options: [{ key: 'read', label: L.medicines.read }], notice: true as const }] : [];
-    const asks = isToday ? [...ending, ...c.coach?.tonight(c) ?? [], ...openHours(c).open.reverse().map(({ h, r }) => ({ id: h.id, said: h.text ?? '', text: r.question!.text, options: r.question!.options.map(({ key, label }) => ({ key, label })), mayRing: true as const }))] : [];
+    const asks = isToday ? [...c.coach?.tonight(c) ?? [], ...openHours(c).open.reverse().map(({ h, r }) => ({ id: h.id, said: h.text ?? '', text: r.question!.text, options: r.question!.options.map(({ key, label }) => ({ key, label })), mayRing: true as const }))] : [];
     const put = isToday ? putOff(c) : [], loose = isToday ? noDay(c.s, c.w.me, c.today).filter((t) => !put.includes(t)) : [], bare = !above.length && !parts.noHour.length && !below.length, young = isToday && !firstDay(c);
     const hit = isToday ? runsInto(c) : undefined, begins = hit && hit.mine.when.start! > c.now ? goTo(c, hit.mine) : undefined;
     const first = isToday ? firstPage(c, bare) ?? back(c) : undefined, said = on?.line ?? first ?? (isToday ? hit?.line ?? line(c, parts, night) : undefined), slept = sleptBefore(c, d), rest = isToday ? restOfWeek(c) : undefined;

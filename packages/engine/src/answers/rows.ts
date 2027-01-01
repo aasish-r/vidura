@@ -170,5 +170,5 @@ export const asHere = (c: Ctx, x: string): string => (inTens(c.country) ? x.repl
 /** Vidura suggests only what it can do. After a no to the AI, and where there is no way to one, that is what our own buttons say as well. */
 export function suggest(c: Ctx, given: string[]): string[] {
   const reads = c.model === 'yes' || c.model === 'ask', name = c.s.find(c.w.me)?.name ?? '';
-  return given.filter((x) => (reads || !!ofAButton(x)) && !(c.medicines && x === EXAMPLES.dose) && (name || x !== EXAMPLES.you[1])).map((x) => asHere(c, x));
+  return given.filter((x) => (reads || !!ofAButton(x)) && (name || x !== EXAMPLES.you[1])).map((x) => asHere(c, x));
 }

@@ -1,10 +1,10 @@
 # 190: What is open for a person is said by the vault, once for everything
 
-Holds in part: since 1 January 2027 ([255](255-a-medicine-is-a-repeating-task.md)). The switch and its table hold as they are; of what stands in front of a medicine the card is gone.
+Holds in part: for help with choices. Since 1 January 2027 no word of the server stands before a medicine, and everything here about medicines is history: see [259](259-no-switch-before-a-medicine.md).
 
 **C4, 25 December 2026.** For issue 138, point 2: an early version goes to a few invited people, and it is not ready for medicines. (It is open for them since 31 December, below.) Help with choices ([161](161-careful-choices.md)) is switched off for everybody but the owner too. The lead settled: one switch and not two; the server's word decides and not a setting of the device; no answer, or an old one, means closed.
 
-Held by: `packages/engine/test/opens.test.ts` "no answer, or an old one, means closed", "the last door", "danger comes before the line", "where it is only in doubt", "a medicine from before, and a clear no", "the evening tablet still rings", "the server says for whom", "an older record that comes by sync"; `workers/vault/test/people.workerd.test.ts` "an invite opens only what there is to open"
+Held by: `packages/engine/test/opens.test.ts` "no answer, or an old one, means closed", "help with choices opens by the word of the server", "is kept over a restart"; `workers/vault/test/people.workerd.test.ts` "an invite opens only what there is to open"
 
 **The choice.** One switch, `packages/engine/src/opens.ts`. The server keeps a short list of words for each vault, today `medicines` and `choices`, and a device asks for it with one signed call, `opens`. `isOpen(word)` is the only question anybody in the app asks. A word is a yes for 30 days after the server last said it; every contact renews it. The owner of the service gives the words with a code (`workers/invite.ts`, last argument). A new vault gets it with its invite; a vault that exists gets it by opening such a link once on one of its devices.
 

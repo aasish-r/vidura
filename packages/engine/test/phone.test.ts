@@ -82,10 +82,6 @@ test('far ahead, a dose that was left out or moved by hand is none or rings wher
   put(e, { ...next('2027-01-16'), state: 'skipped' }); assert.deepEqual(await at(), ['2027-02-16T09:00']); put(e, { ...next('2027-02-16'), when: { day: '2027-02-18', start: '2027-02-18T10:00' } }); assert.deepEqual(await at(), ['2027-02-18T10:00']);
   put(e, { ...e.store.thing('b12'), state: 'dropped', closed: '2026-12-17T16:42' }); assert.deepEqual(await at(), []);
 });
-test('where medicines have ended here, none of them rings far ahead either', async () => {
-  const e = life(); put(e, ...tablet('b12', '09:00', { rule: { freq: 'month', from: '2026-12-16', at: '09:00' } })); const c = e.ctx(), moved = c.s.between('2027-01-16', '2027-01-16').find((h) => h.thing === 'b12')!; put(e, { ...moved, when: { day: '2027-01-17', start: '2027-01-17T10:00' } });
-  assert.ok(agendaOf(listed(e.ctx())).entries.length > 0); assert.deepEqual(agendaOf(listed({ ...e.ctx(), medicines: 'still' as never })).entries, []);
-});
 test('a locked phone shows no name, and one "Taken" answers one tablet, also where two are due at one minute', async () => {
   const e = life({ at: () => ist('2026-12-17', '07:00') }); put(e, ...tablet(), ...tablet('bp'), ...tablet('evening', '20:00')); const a = await agenda(e), at8 = a.entries.filter((x) => x.about?.startsWith('dose@2026-12-17T08:00#')); assert.deepEqual(at8.map((x) => x.locked), Array(4).fill('Tablet, 08:00')); assert.equal(new Set(at8.map((x) => x.about)).size, 2);
   assert.ok(!/thyroid/i.test(canon(a.entries.map((x) => [x.locked, x.title, x.go, x.buttons.map((b) => b.label)])))); const press = fact({ source: 'reminder', kind: 'answered', body: { entry: at8[0].id, about: at8[0].about!, button: 'taken' } }, ist('2026-12-17', '07:00')); await e.take([press], none);

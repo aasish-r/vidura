@@ -2,6 +2,7 @@
 // the real Worker in its own runtime (workers/vault/test/suite.workerd.test.ts). If the one in memory were kinder, every test that uses it would
 // prove less than it says.
 import { CLOSED_PHONE } from '../src/closed-phone.ts';
+import { DAY_LINK } from '../src/day-link.ts';
 import {
   type Bytes, type Holder, type Kind, type Member, type Ring, type Signed, Lock, WAIT, add, apply, askPaper, b64, confirm, create, holder, memberEntry, nameSealed, paperName, paperNote, prove, rand, remove, signIn, stopPaper,
 } from '@vidura/crypto';
@@ -61,13 +62,15 @@ class Life {
 const turn = (r: Ring, by: { h: Holder; me: string }): Signed => signed({ ...follows(r, by.me), kind: 'rotate', epoch: r.epoch + 1, commit: b64(rand(32)), prevKey: b64(rand(72)),
   wraps: Object.fromEntries([...r.members.keys()].map((id) => [id, { enc: b64(rand(1120)), ct: b64(rand(48)) }])) }, by.h);
 const begun = (w: World) => new Life(w).begin();
+/** What several people share: a vault of its own, made with an invite from a person's. */
+const shelfOf = async (w: World, l: Life): Promise<Life> => { const g = new Life(w), invite = w.invite; w.invite = async () => (await l.call('shelf', {})).code!; try { await g.begin(); } finally { w.invite = invite; } await g.letIn('passkey'); return g; };
 const inBrowser = (w: World) => new Life(w).begin(`~${b64(rand(16))}`);
 const push = 'https://fcm.googleapis.com/fcm/send/x';
 
 /** One good body for each call that needs a session. */
 const bodies = (l: Life): { [K in Call]?: In<K> } => { const name = rand(16), box = l.box(l.phone, 50, 1).box; return {
   push: { items: [{ n: 1, box }] }, pull: { after: 0, max: 0 }, part: { snap: 1, i: 0 }, foldStart: { upto: 1, parts: 1 }, foldPart: { snap: 1, i: 0, box }, foldEnd: { snap: 1 }, ring: { which: 'vault', after: -1 },
-  ringAdd: { vault: [], sealed: [] }, linkOpen: { name }, paperPut: { id: l.phone.me, name, note: rand(72) }, filePut: { file: name, i: 0, parts: 1, box }, fileGet: { file: name, i: 0 }, fileDrop: { files: [name] },
+  ringAdd: { vault: [], sealed: [] }, linkOpen: { name }, ...(DAY_LINK ? { linkDrop: { name } } : {}), paperPut: { id: l.phone.me, name, note: rand(72) }, filePut: { file: name, i: 0, parts: 1, box }, fileGet: { file: name, i: 0 }, fileDrop: { files: [name] },
   tickets: { kind: 'read' }, endpoint: { url: null }, remind: { set: [], drop: [] }, silence: { dev: 0 }, ...(CLOSED_PHONE ? { leave: { dev: 0 }, left: { after: 0, got: new Uint8Array(0) as Bytes } } : {}), opens: { code: '' }, erase: { sure: true },
 }; };
 
@@ -132,11 +135,11 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
       await by('for another session', (c, b) => again.prove(c, b)); await by('with rubbish', () => 'x');
     }
     w.is([(await l.call('pull', { after: 0, max: 0 }, token)).rows?.length, (await l.call('fileGet', { file, i: 0 }, token)).parts, (await l.call('ring', { which: 'vault', after: -1 }, token)).changes?.length], [1, 1, 2]);
-    w.is([...READS].sort(), ['fileGet', ...(CLOSED_PHONE ? ['left'] : []), 'part', 'pull', 'ring'], 'and nothing is ever added to what goes without a signature. `left` is what a locked phone asks, whose key to sign with sleeps: all that it writes is a sign that means nothing unless it stood inside the list (248)'); w.is(all.length + OPEN.size, CLOSED_PHONE ? 28 : 26, 'every call was asked');
+    w.is([...READS].sort(), ['fileGet', ...(CLOSED_PHONE ? ['left'] : []), 'part', 'pull', 'ring'], 'and nothing is ever added to what goes without a signature. `left` is what a locked phone asks, whose key to sign with sleeps: all that it writes is a sign that means nothing unless it stood inside the list (248)'); w.is(all.length + OPEN.size, (CLOSED_PHONE ? 28 : 26) + (DAY_LINK ? 1 : 0), 'every call was asked');
   }],
   ['a passkey and a paper key read, change the ring and forget, and do not write or spend', async (w) => {
     const l = await begun(w), key = await l.letIn('passkey');
-    for (const name of ['push', 'foldStart', 'foldPart', 'foldEnd', 'linkOpen', 'filePut', 'fileDrop', 'tickets', 'endpoint', 'remind', 'silence', ...(CLOSED_PHONE ? ['leave', 'left'] as const : []), 'opens'] as const) w.is(await l.call(name, bodies(l)[name] as never, key.as), { no: 'bad' }, name);
+    for (const name of ['push', 'foldStart', 'foldPart', 'foldEnd', 'linkOpen', ...(DAY_LINK ? ['linkDrop'] as const : []), 'filePut', 'fileDrop', 'tickets', 'endpoint', 'remind', 'silence', ...(CLOSED_PHONE ? ['leave', 'left'] as const : []), 'opens'] as const) w.is(await l.call(name, bodies(l)[name] as never, key.as), { no: 'bad' }, name);
     w.is((await l.call('pull', { after: 0, max: 0 }, key.as)).ring, 1); const op = await add(l.ring, key.h, key.me, l.key, memberEntry(l.ring.ring, await holder(), 'device')); w.is(await l.add([op], [], key.as), {});
     w.is(await l.call('erase', { sure: true }, key.as), {});
   }],
@@ -403,6 +406,18 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
     w.is(await w.call('linkGet', { name, slot: 'new1' }), { no: 'wait' }); for (let i = 0; i < 2; i++) w.is(await w.call('linkPut', { name, slot: 'new1', body: note }), {}); w.is(await w.call('linkPut', { name, slot: 'new1', body: rand(500) }), { no: 'taken' }); w.is(await w.call('linkGet', { name, slot: 'new1' }), { body: note });
     w.later(TIMES.mailbox + 1); w.is(await w.call('linkGet', { name, slot: 'new1' }), { no: 'unknown' });
   }],
+  ...(DAY_LINK ? [] : [['the switch for a link of a day is off: the server knows neither the longer wait nor the call that ends it', async (w) => {
+    const l = await begun(w), name = rand(16); await l.letIn('passkey'); const g = await shelfOf(w, l); w.is(isCall('linkDrop'), false); w.is(await g.call('linkOpen', { name, day: true }), { no: 'bad' }); w.is(await w.call('linkGet', { name, slot: 'old1' }), { no: 'unknown' });
+  }] as [string, (w: World) => Promise<void>]]),
+  ...(!DAY_LINK ? [] : [['a mailbox for a day: only for what several people share, small, ten in a day, and gone after it or when it is ended', async (w) => {
+    const l = await begun(w), name = rand(16), other = rand(16), ten = rand(16), note = rand(100); await l.letIn('passkey'); w.is(await l.call('linkOpen', { name, day: true }), { no: 'bad' }, 'a person\u2019s own next device never gets a day'); w.is(await l.call('linkDrop', { name }), { no: 'bad' });
+    const g = await shelfOf(w, l); w.is(await w.call('linkOpen', { name, day: true }), { status: 401 }); w.is(await g.call('linkOpen', { name, day: 1 } as never), { no: 'bad' }); w.is(await g.call('linkOpen', { name, day: true }), {}); w.is(await g.call('linkOpen', { name: ten }), {}, 'the ten minutes are still there');
+    w.is(await w.call('linkPut', { name, slot: 'old1', body: rand(513) }), { no: 'bad' }); w.is(await w.call('linkPut', { name, slot: 'new2', body: rand(6145) }), { no: 'bad' }); w.is(await w.call('linkPut', { name: ten, slot: 'old1', body: rand(6145) }), {}); for (const slot of ['new1', 'old2', 'old3']) w.is(await w.call('linkPut', { name, slot, body: rand(129) }), { no: 'bad' });
+    w.is(await w.call('linkPut', { name, slot: 'new1', body: note }), {}); w.is(await w.call('linkPut', { name, slot: 'new1', body: rand(100) }), { no: 'taken' }); w.later(TIMES.mailbox + 1); w.is(await w.call('linkGet', { name, slot: 'new1' }), { body: note }); w.is(await w.call('linkGet', { name: ten, slot: 'old1' }), { no: 'unknown' });
+    w.is(await g.call('linkOpen', { name, day: true }), {}, 'asked again it is no longer than it was'); w.later(TIMES.dayLink - TIMES.mailbox - 2_000); w.is(await w.call('linkGet', { name, slot: 'new1' }), { body: note }); w.later(2_001); w.is(await w.call('linkGet', { name, slot: 'new1' }), { no: 'unknown' }); w.is(await w.call('linkPut', { name, slot: 'new2', body: note }), { no: 'unknown' });
+    w.is(await g.call('linkOpen', { name: other, day: true }), {}); w.is(await g.call('linkOpen', { name: ten }), {}); w.is(await w.call('linkPut', { name: other, slot: 'old1', body: note }), {}); w.is(await g.call('linkDrop', { name: other }, g.phone.as), {}); w.is(await w.call('linkGet', { name: other, slot: 'old1' }), { no: 'unknown' }); w.is(await g.call('linkDrop', { name: other }), {}, 'twice is as good');
+    w.is(await g.call('linkDrop', { name: ten }), {}); w.is(await w.call('linkGet', { name: ten, slot: 'old1' }), { no: 'wait' }, 'one of ten minutes is left alone'); w.later(86_400_000); for (let i = 0; i < LIMITS.linksADay / LIMITS.dayLink; i++) w.is(await g.call('linkOpen', { name: rand(16), day: true }), {}); w.is(await g.call('linkOpen', { name: rand(16), day: true }), { no: 'full' });
+  }] as [string, (w: World) => Promise<void>]]),
   ['a paper key finds its vault while it is in the ring, or on its way there', async (w) => {
     const l = await begun(w), m = await begun(w), [a, b, c] = [rand(16), rand(16), rand(16)], note = rand(72), paper = await l.letIn('paper', true, a, note), key = await l.letIn('passkey'), put = (id: string, name: Bytes, body = note, as = l) => as.call('paperPut', { id, name, note: body }), finds = async (name: Bytes) => (await w.call('find', { name })).no ?? 'found';
     for (let i = 0; i < 2; i++) w.is(await put(paper.me, a), {}); w.is(await put(paper.me, a, rand(72), m), { no: 'taken' }); w.is(await put(paper.me, a, rand(72)), {}, 'its own it may write again');

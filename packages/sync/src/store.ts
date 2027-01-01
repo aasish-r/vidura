@@ -13,6 +13,8 @@ export interface Write {
   took?: number; pend?: Bytes[];
   /** Drop boxes up to and with this number, then add these. */
   done?: number; boxes?: Sent[];
+  /** It has to outlast a power cut before anything else happens. Without this the last step may be undone by one, which costs nothing elsewhere: what was written is sent or asked for again. */
+  firm?: true;
 }
 
 export interface Store {
@@ -60,7 +62,7 @@ const statements = (w: Write): Statement[] => [
   ...(w.boxes ?? []).map((b) => ({ sql: 'INSERT INTO sync_box VALUES (?, ?)', args: [b.n, b.box] })),
 ];
 /** `save` runs these statements in one transaction, with those for everything the merge took in since the last time. */
-export function sqlStore(all: <T>(sql: string, args?: unknown[]) => T[], save: (mine: Statement[]) => void): Store {
+export function sqlStore(all: <T>(sql: string, args?: unknown[]) => T[], save: (mine: Statement[], firm?: boolean) => void): Store {
   save(SYNC_TABLES.map((sql) => ({ sql })));
   const bytes = (b: unknown) => new Uint8Array(b as Uint8Array);
   return {
@@ -68,6 +70,6 @@ export function sqlStore(all: <T>(sql: string, args?: unknown[]) => T[], save: (
     pending: (limit = -1) => all<{ body: unknown }>('SELECT body FROM sync_pending ORDER BY i LIMIT ?', [limit]).map((r) => bytes(r.body)),
     boxes: (limit = -1) => all<{ n: number; box: unknown }>('SELECT n, box FROM sync_box ORDER BY n LIMIT ?', [limit]).map((r) => ({ n: r.n, box: bytes(r.box) })),
     waiting: () => all<{ n: number }>('SELECT (SELECT count(*) FROM sync_pending) + (SELECT count(*) FROM sync_box) AS n')[0].n,
-    write: (w) => save(statements(w)),
+    write: (w) => save(statements(w), w.firm),
   };
 }

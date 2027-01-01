@@ -6,7 +6,7 @@ import {
 } from '@vidura/crypto/server';
 import { decode, encode } from './cbor.ts';
 import { BY_DEVICE, type Call, FOR_OLDER, type In, LIMITS, SHELF, type Live, type No, OPEN, type PER_MINUTE, READS, Resting, type Ringed, type Row, SignedOut, TIMES, type Transport, fits, isCall, papersFor } from './protocol.ts';
-import { type Allowance, type Changes, type Note, type Seat, type Spent, boxSum, goodEndpoint, hourOf, isFresh, isLeft, isRepeat, type Made, makesShelf, mayErase, mayLeave, over, ringsFit, roomFor, sizeOf, spendOf, takeFold, takePush, takeRings, usedLately } from './server.ts';
+import { type Allowance, type Changes, type Note, type Seat, type Spent, boxSum, dayNoteFits, goodEndpoint, hourOf, isFresh, isLeft, isRepeat, type Made, makesShelf, mayErase, mayLeave, over, ringsFit, roomFor, sizeOf, spendOf, takeFold, takePush, takeRings, usedLately } from './server.ts';
 
 interface Snapshot { id: number; upto: number; parts: number; boxes: Map<number, Bytes>; live: boolean }
 /** One person's vault, as the server sees it. */
@@ -40,7 +40,7 @@ export class MemoryServer {
   readonly host = 'app.example';
   readonly secret: Bytes = newChallenge();
   spaces = new Map<string, Space>(); codes = new Map<string, { until: number; ring: string | null; opens?: string[] }>();       // hash of the code -> the ring that used it, for a day
-  boxes = new Map<string, { until: number; notes: Map<string, Bytes> }>(); papers = new Map<string, Bytes>();
+  boxes = new Map<string, { until: number; notes: Map<string, Bytes>; day?: boolean }>(); papers = new Map<string, Bytes>();
   now: () => number;
   tickets?: () => string[];
   /** Requests in a minute, as the real server counts them (PER_MINUTE). Off unless a test sets it, because in most tests no time passes at all. */
@@ -146,6 +146,7 @@ export class MemoryServer {
       case 'linkPut': {
         const { name, slot, body: note } = body as In<'linkPut'>, box = this.#mailbox(name);
         if (!box) return { no: 'unknown' };
+        if (box.day && !dayNoteFits(slot, note.length)) return { no: 'bad' };
         const old = box.notes.get(slot);
         if (old && !equal(old, note)) return { no: 'taken' };
         box.notes.set(slot, note); return {};
@@ -239,9 +240,14 @@ export class MemoryServer {
       case 'ringAdd': await this.#ringAdd(s, body as In<'ringAdd'>, member.id); return {};
       case 'linkOpen': {
         if (!hasSpare(ring())) return { no: 'lone' };
-        this.#spend(s, 'links', 1); const { name } = body as In<'linkOpen'>;
-        if (!this.#mailbox(name)) this.boxes.set(b64(name), { until: now + TIMES.mailbox, notes: new Map() });
+        const { name } = body as In<'linkOpen'>, day = 'day' in (body as object); if (day && !s.opens?.includes(SHELF)) return { no: 'bad' };
+        this.#spend(s, 'links', day ? LIMITS.dayLink : 1);
+        if (!this.#mailbox(name)) this.boxes.set(b64(name), { until: now + (day ? TIMES.dayLink : TIMES.mailbox), notes: new Map(), ...(day ? { day } : {}) });
         return {};
+      }
+      case 'linkDrop': {
+        const { name } = body as In<'linkDrop'>; if (!s.opens?.includes(SHELF)) return { no: 'bad' };
+        this.#spend(s, 'writes', 1); if (this.#mailbox(name)?.day) this.boxes.delete(b64(name)); return {};
       }
       case 'paperPut': {
         const { id: holder, name, note } = body as In<'paperPut'>, k = b64(name), there = this.papers.get(k);

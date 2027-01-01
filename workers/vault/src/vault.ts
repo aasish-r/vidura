@@ -165,7 +165,9 @@ export class Vault extends DurableObject<Env> {
     ring: (m) => ({ changes: this.rows<{ body: ArrayBuffer; sig: ArrayBuffer }>('SELECT body, sig FROM ring WHERE id > ? AND id < ? ORDER BY id', which(m.which) * RING + m.after, (which(m.which) + 1) * RING)
       .map((c) => ({ body: new Uint8Array(c.body), sig: new Uint8Array(c.sig) })) }),
     ringAdd: (m, who) => this.ringAdd(m, who),
-    linkOpen: async ({ name }) => { if (!hasSpare(this.ring(0)!)) throw new Refused('lone'); this.spend('links', 1); await doorOf(this.env).open(name); return {}; },
+    linkOpen: async ({ name, ...more }) => { if (!hasSpare(this.ring(0)!)) throw new Refused('lone'); const day = 'day' in more; if (day && !this.opened().includes(SHELF)) throw new Refused('bad'); this.spend('links', day ? LIMITS.dayLink : 1); await doorOf(this.env).open(name, day); return {}; },
+    // Whoever is in the group may end its link. The server does not keep whose link it is, and whoever knows the name of a mailbox holds the link, and could have used it up as well.
+    linkDrop: async ({ name }) => { if (!this.opened().includes(SHELF)) throw new Refused('bad'); this.spend('writes', 1); await doorOf(this.env).close(name); return {}; },
     paperPut: async ({ id, name, note }, who) => {
       const door = doorOf(this.env), me = who.member.id, was = this.papers(), mine = was.some((p) => equal(p.name, name));
       if (!mayLeave(this.ring(0)!, was, { id, name, who: me })) throw new Refused('taken');

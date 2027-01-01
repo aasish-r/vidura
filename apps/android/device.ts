@@ -75,6 +75,14 @@ async function unlock() {
     try { await until('the phone unlocks', 8, () => !locked()); if (n > 1) line(`note  the phone unlocked at the ${n}. try`); return; } catch (e) { if (n === 3) throw e; }
   }
 }
+const lockAsks = () => /Biometric|ConfirmDevice|ConfirmLock/i.test(sh('dumpsys window').split('\n').filter((l) => /mCurrentFocus|mFocusedApp|mFocusedWindow/.test(l)).join());
+/** The code of the phone's own lock, given to its prompt. A slow phone loses the first keys here too (`unlock`), and then the prompt waits with half a code. Three times at most, and it says so. */
+async function giveCode() {
+  for (let n = 1; ; n++) {
+    await wait(1000 * n); sh(`input text ${PIN}`); sh('input keyevent 66');
+    try { await until('the prompt goes after the code', 8, () => !lockAsks()); if (n > 1) line(`note  the prompt took the code at the ${n}. try`); return; } catch (e) { if (n === 3) throw e; }
+  }
+}
 /** Finds a word on the screen, whichever app drew it, and presses it. */
 async function press(words: string, seconds = 12) {
   const at = await until(`"${words}" on the screen`, seconds, () => {
@@ -242,8 +250,7 @@ if (!byHand) await check('The way in: the browser opens, comes back over the lin
       await tapWords('Go on').catch(() => tapWords('Not now')); await until('the first page', 30, () => page<boolean>(byGoogle)); await onceMore(++n);
     }
     yes(); await until('the app is back', 30, () => inFrontNow(APP)); line(`note  the browser asked our own address for: ${g.ours.join('; ') || 'nothing'}`); // A new key may open the records only after the phone's own lock has said yes. That was so before, and here is somebody who knows the code.
-    const lockAsks = () => /Biometric|ConfirmDevice|ConfirmLock/i.test(sh('dumpsys window').split('\n').filter((l) => /mCurrentFocus|mFocusedApp|mFocusedWindow/.test(l)).join());
-    await until('the phone’s own lock', 60, lockAsks); await wait(1000); sh(`input text ${PIN}`); sh('input keyevent 66');
+    await until('the phone’s own lock', 60, lockAsks); await giveCode();
     await until('she is in', 90, () => page<boolean>("document.querySelector('.say textarea') !== null")).catch(async (e: Error) => { const sees = async () => page<string>("JSON.stringify([location.href, document.readyState, document.visibilityState, document.body.innerHTML.slice(0, 1500), { ...sessionStorage }, Object.keys(localStorage)])", 10).catch((x: Error) => x.message); writeFileSync(join(folder, 'not-in.txt'), `${await sees()}\n${await connect().then(sees, (x: Error) => x.message)}\n${trySh('logcat -d -v time | grep -iE "vidura|chromium|AndroidRuntime" | tail -200')}`); throw e; }); await picture('01-in');
     must((await page<string>("localStorage.getItem('invented-folder') ?? ''")).includes('vault'), 'no key lies in the folder'); const [w] = [await page<string>('JSON.stringify([location.href, history.state, { ...localStorage }, { ...sessionStorage }])')]; must(!w.includes(LEAVE), 'the page holds the leave');
     // Looked at before the script itself hands the old answer in: a link that nobody waits for opens the door by itself, and Android 17 writes that one down.
@@ -328,13 +335,13 @@ if (byHand) await check('Keys: the sealed seed opens with a fingerprint', async 
 });
 else await check('Keys: without a fingerprint on the phone, sealing says what is missing', async () => { const { leave } = await kotlin<{ leave: string }>('Keys', 'canSeal'); must(leave === 'ask' || leave === 'cannot', leave); return leave; });
 await check('Keys: the phone’s own lock says yes to its code, and no when the prompt is closed', async () => {
-  const ask = () => kotlin<{ lock: string }>('Keys', 'prove', {}, 60), there = () => /Biometric|ConfirmDevice|ConfirmLock/i.test(sh('dumpsys window').split('\n').filter((l) => /mCurrentFocus|mFocusedApp|mFocusedWindow/.test(l)).join());
+  const ask = () => kotlin<{ lock: string }>('Keys', 'prove', {}, 60), there = lockAsks;
   if (byHand) { line('  >>  Close the prompt, and then open it.'); must((await ask()).lock === 'no', 'closed, and not a no'); must((await ask()).lock === 'yes', 'opened, and not a yes'); return undefined; }
   const closed = ask(); closed.catch(() => {}); await until('the prompt', 20, there); await wait(1000);
   // A phone that has just started takes no press while the prompt is still coming up: on 1 January 2027 two went by in the first second, and nobody closed it.
   let presses = 0; await until('the prompt goes after Back', 30, async () => { if (!there()) return true; sh('input keyevent 4'); presses++; await wait(1500); return !there(); }); if (presses > 1) line(`note  the prompt was gone after ${presses} presses on Back`);
   must((await closed).lock === 'no', 'closed, and not a no');
-  const open = ask(); open.catch(() => {}); await until('the prompt', 20, there); await wait(1000); sh(`input text ${PIN}`); sh('input keyevent 66'); must((await open).lock === 'yes', 'the code was right, and it was no yes'); return undefined;
+  const open = ask(); open.catch(() => {}); await until('the prompt', 20, there); await giveCode(); must((await open).lock === 'yes', 'the code was right, and it was no yes'); return undefined;
 });
 
 await check('Leave: nothing was asked for by itself', async () => {
@@ -993,7 +1000,7 @@ if (!byHand) await check('Whoever is new comes in with the one button and no inv
     await start(); await until('the one button', 45, () => page<boolean>(byGoogle)); await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: GOOGLE }); workers = []; await send('Page.reload'); await wait(1500); await through(host); await until('the one button again', 45, () => page<boolean>(byGoogle)); await picture('09-new');
     must(!/invite/i.test(await page<string>('document.body.innerText')), 'something is said of an invite'); await page("[...document.querySelectorAll('.one-way button')].find((b) => /Continue with Google/.test(b.innerText)).click(); 1");
     // Whoever lays a new key beside their records shows once that the phone is theirs: Android's own prompt asks for its code.
-    await until('the phone asks for its own code', 60, () => /Biometric|ConfirmDevice|ConfirmLock/i.test(sh('dumpsys window').split('\n').filter((l) => /mCurrentFocus|mFocusedApp|mFocusedWindow/.test(l)).join())); await wait(1000); await picture('09-code'); sh(`input text ${PIN}`); sh('input keyevent 66');
+    await until('the phone asks for its own code', 60, lockAsks); await picture('09-code'); await giveCode();
     const shows = () => page<string>("document.body.innerText.slice(0, 300) + ' | ' + location.href + ' | ' + Object.keys(localStorage)", 5).catch((e: Error) => e.message);
     try { await until('they are in', 90, () => page<boolean>("/You are in\\./.test(document.querySelector('main')?.innerText ?? '') && !!document.querySelector('.say textarea')", 5)); } catch (e) { await picture('09-stuck'); throw new Error(`${(e as Error).message}. The page shows: ${await shows()}. Our server was asked: ${went.join(', ') || 'nothing'}`); } await picture('09-in'); must(await page<number>("Object.keys(JSON.parse(localStorage.getItem('invented-google'))).length") === 1, 'not one key in the folder');
     workers = []; await told({ k: 'run', c: { do: 'connect', source: 'model', on: true } }); await say('Water the plants on Sunday', { do: 'task', medicine: 'no', what: 'Water the plants' }); must((await records('tasks')).includes('Water the plants'), 'the first task is not there');
@@ -1042,7 +1049,7 @@ if (!byHand && THEIRS && SAME && FINAL) for (const never of [true, false]) await
   const holds = async (who: string) => { let lost: string[] = []; await until(who, 60, async () => { lost = await lacks((v) => records(v, v === 'tasks' ? { side: 'personal' } : {})); return !lost.length; }).catch(() => { throw new Error(`${who}, not there: ${lost.join(', ')}`); }); };
   /** What the person is told to look at: You, Your devices. */
   const copied = async () => { await page("location.hash = '#/devices'"); await until('"Last locked copy", and nothing that waits', 120, async () => { const t = await all(); return /Last locked copy/.test(t) && !/Waiting to be copied/.test(t); }).catch(async (e: Error) => { throw new Error(`${e.message}: ${(await all()).replace(/\s+/g, ' ').slice(0, 400)}`); }); };
-  const lockAsks = () => /Biometric|ConfirmDevice|ConfirmLock/i.test(sh('dumpsys window').split('\n').filter((l) => /mCurrentFocus|mFocusedApp|mFocusedWindow/.test(l)).join()), pin = async () => { await wait(1500); sh(`input text ${PIN}`); sh('input keyevent 66'); };
+  const pin = async () => { await wait(1500); sh(`input text ${PIN}`); sh('input keyevent 66'); };
   /** Continue with Google, in the browser and back. */
   const through_ = async () => {
     const n = g.asked.length + 1; await until('Google in the browser', 60, () => g.asked.length === n); await wait(2500); const [w, h] = sh('wm size').match(/(\d+)x(\d+)/)!.slice(1).map(Number); sh(`input tap ${w / 2} ${h / 2}`); await until('the app is back', 40, () => inFrontNow(APP));

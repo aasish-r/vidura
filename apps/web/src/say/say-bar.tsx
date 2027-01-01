@@ -75,8 +75,10 @@ export function SayBar() {
     let wideAt = 0;
     const seen = new ResizeObserver(([e]) => { if (e.contentRect.width !== wideAt) { wideAt = e.contentRect.width; requestAnimationFrame(() => { if (area.current) fit(); }); } });
     seen.observe(area.current!);
+    // Letters that grow while the page stands change no width of the bar. The line of text that the page measures does grow.
+    const text = new ResizeObserver(() => { if (area.current) fit(); }), probe = document.querySelector('.probe'); if (probe) text.observe(probe);
     void document.fonts.ready.then(() => { if (area.current) fit(); });
-    return () => seen.disconnect();
+    return () => { seen.disconnect(); text.disconnect(); };
   }, []);
   // The page keeps as much room at its end as the bar takes. The open sheet lies over the page, so it does not count.
   useEffect(() => {

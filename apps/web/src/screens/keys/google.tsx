@@ -14,8 +14,8 @@ export const GoogleButton = ({ how = { how: 'go' }, small, look = 'main', childr
 /** In place of every other page, from the way back until what came of it is said. */
 export const GooglePage = ({ n }: { n: Now }) => (
   <main class="cannot at-google" aria-busy={n.is === 'busy'}>
-    {n.is === 'busy' ? <h1 class="voice">{G.busy}</h1> : <><h1 class="voice" tabIndex={-1} ref={(h) => h?.focus()}>{n.line}</h1>{n.other
-      ? <div class="ways">{n.first && <Button look="main" onClick={n.first[1]}>{n.first[0]}</Button>}<GoogleButton how={n.other} look={n.first ? 'plain' : 'main'}>{n.first?.[2] ?? G.another}</GoogleButton><Button onClick={() => { now.value = undefined; }}>{G.notNow}</Button>{n.other.how === 'go' && !n.first && <InviteHere />}</div>
+    {n.is === 'busy' ? <h1 class="voice">{G.busy}</h1> : <><p class="wordmark">Vidura</p><h1 class="voice" data-lead tabIndex={-1} ref={(h) => h?.focus()}>{n.line}</h1>{n.other
+      ? <div class="ways">{n.first && <Button look="main" onClick={n.first[1]}>{n.first[0]}</Button>}<GoogleButton how={n.other} look={n.first ? 'plain' : 'main'}>{n.first?.[2] ?? (n.line === G.no ? COPY.again : G.another)}</GoogleButton><Button onClick={() => { now.value = undefined; }}>{G.notNow}</Button>{n.other.how === 'go' && !n.first && <InviteHere />}</div>
       : <Button look="main" onClick={() => { now.value = undefined; }}>{G.goOn}</Button>}</>}
   </main>
 );

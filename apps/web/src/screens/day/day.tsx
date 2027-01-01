@@ -95,7 +95,7 @@ export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: b
           {all.above.map((r) => <DayRow key={r.id} row={r} marks by={by} />)}
           {v.now && <NowRow at={v.now} />}
           {v.waiting?.map((w) => <li key={w.id} class="unread"><Said>{w.text}</Said><p class="label">{w.note}</p>{w.held && <MakeTask turn={w.id} />}</li>)}
-          {all.today.map((r) => <DayRow key={r.id} row={r} when={COPY.today} marks by={by} />)}
+          {all.today.map((r) => <DayRow key={r.id} row={r} when={v.isToday ? COPY.today : COPY.anyTime} marks by={by} />)}
           {all.below.map((r) => <DayRow key={r.id} row={r} marks by={by} />)}
         </ol>
         {!head && v.empty && <Voice>{v.empty}</Voice>}

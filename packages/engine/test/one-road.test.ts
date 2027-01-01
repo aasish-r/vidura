@@ -175,7 +175,7 @@ test('a yes from before more went is asked once more: until then nothing goes, t
   await l.e.run({ do: 'connect', source: 'model', on: false }); assert.equal((await day()).agree, undefined, 'a no is not asked again'); const n = l.asked.length; await l.e.say('buy tea'); assert.equal(l.asked.length, n);
 });
 test('what waited for a connection is read on the same road, on the day it was said, and a medicine in it is set, and not for an hour that is over', async () => {
-  const l = await life({ why: 'offline' }), a = await l.say('buy milk tomorrow', []), b = await l.say('telma at nine tonight', []); assert.match(a.line ?? '', /read them when I can ask the AI/); assert.equal(l.asked.length, 2);
+  const l = await life({ why: 'offline' }), a = await l.say('buy milk tomorrow', []), b = await l.say('telma at nine tonight', []); assert.match(a.line ?? '', /read it when there is a connection/); assert.equal(l.asked.length, 2);
   l.reach(); l.wait(24 * 60); l.answers({ acts: [{ do: 'med_set', name: 'Telma', times: ['21:00'] }], sure: true }); await l.e.run({ do: 'readOlder' }); for (let i = 0; i < 40; i++) { await l.e.idle(); await new Promise((r) => setImmediate(r)); }
   const late = l.asked.slice(2); assert.ok(late.length >= 2 && late.every((x) => x.job === 'act'), late.map((x) => x.job).join()); assert.match(late[0].input.now, /2026-12-27/); assert.match(String((await l.e.once('turn', { id: b.id })).line), /^Telma, every day at 21:00/); assert.ok(l.things().includes('Telma'));
 });

@@ -27,6 +27,7 @@ fieldset.forget { padding: 0; }
 .link-card b { font: var(--type-body-strong); }
 .link-card .icon { color: var(--ink-2); }
 .tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 14px 20px 0; }
+.tags + .gutter-card { margin-top: 16px; }
 .chip { min-height: 44px; min-width: 44px; padding: 6px 14px; border-radius: 22px; border: 1px solid var(--edge-button); background: transparent; font: var(--type-second); }
 .chip[aria-pressed='true'] { background: var(--surface); border-color: var(--field); }
 .new-tag { display: grid; gap: 12px; flex: 1 0 100%; }

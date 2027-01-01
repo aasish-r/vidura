@@ -31,6 +31,9 @@ const pick = (w: Way) => {
   focusSay();
 };
 
+/** The one that asks for a name stays chosen while the bar below waits for it: nothing else beside the finger had changed. */
+const WayButton = ({ w }: { w: Way }) => { const waits = w.as === undefined && askingName.value; return <Button look={waits ? 'main' : 'plain'} {...(w.as === undefined ? { 'aria-pressed': waits } : {})} onClick={() => pick(w)}>{w.label}</Button>; };
+
 /** As the owner said yes to it (issue 145). A window that keeps nothing has nothing that is locked, and says that instead. */
 function Ruled({ v }: { v: Out<'hello'> }) {
   return (
@@ -40,7 +43,7 @@ function Ruled({ v }: { v: Out<'hello'> }) {
       <p class="knows">{STORY.knows}</p>
       <section class="ways" aria-labelledby="ways">
         <h2 id="ways">{v.ask}</h2>
-        {v.ways.map((w) => <Button key={w.label} onClick={() => pick(w)}>{w.label}</Button>)}
+        {v.ways.map((w) => <WayButton key={w.label} w={w} />)}
       </section>
       <p class="promise">{status.value?.forgets ? COPY.forgets : COPY.story.locked} {COPY.story.asks} <a href={PRIVACY}>{COPY.privacy}</a></p>
       {!onlyGoogle && <button type="button" class="used back-again" onClick={() => { comingIn.value = true; go({ to: 'enter' }); }}>{COPY.first.before}</button>}
@@ -61,7 +64,7 @@ function Hello() {
           {!onlyGoogle && <p class="notice">{v.about} <a href={PRIVACY}>{COPY.privacy}</a></p>}
           <section class="ways" aria-labelledby="ways">
             <h2 id="ways">{v.ask}</h2>
-            {v.ways.map((w) => <Button key={w.label} onClick={() => pick(w)}>{w.label}</Button>)}
+            {v.ways.map((w) => <WayButton key={w.label} w={w} />)}
           </section>
           {onlyGoogle && <p class="notice">{COPY.keys.google.key} <a href={PRIVACY}>{COPY.privacy}</a></p>}
           {onlyGoogle && <p class="notice">{COPY.keys.google.before}</p>}

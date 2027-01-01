@@ -218,7 +218,7 @@ export const LINES = table({
   showIt: { en: 'Show it' },
 
   // ---- No model, for whatever reason. Each is said once, on the turn where it matters
-  offline: { en: 'I keep your words and read them when I can ask the AI.' },
+  offline: { en: 'Kept on this device. I will read it when there is a connection.' },
   slow: { en: 'Kept. That took too long, so I will read it again shortly.' },
   unasked: { en: 'I wrote that down under Notes. I do not understand it without help.' },
   /** Nobody else reads it: they said no, or there is no way to a model. Where it is, and that nothing else came of it. Never "kept" and "read": two people did not know what had been kept, or where. */

@@ -2,7 +2,7 @@
 import { useSignal } from '@preact/signals';
 import type { Asks, Go, Out } from '@vidura/engine';
 import { useEffect } from 'preact/hooks';
-import { COPY } from '../../copy.ts';
+import { COPY, NAMES } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
 import { byPhone, client, elsewhere, mailClient, onlyGoogle } from '../../google-on.ts';
 import { groupsOn } from '../../groups-on.ts';
@@ -119,7 +119,8 @@ export function ReadsScreen() {
   return (
     <Page ready={!!v}>
       <BackBar />
-      {v && <div class="line"><Voice heading>{v.line}</Voice></div>}
+      {v && <Title>{NAMES.reads}</Title>}
+      {v && <div class="line"><Voice>{v.line}</Voice></div>}
       {v && <div class="gutter-card stack"><div class="card"><ul role="list" class="rows ruled in-card">{rows.map((r) => (client && r.source === 'calendar' && !r.can && (r.google || !r.came) ? <Fetched key={r.source} r={r} row={theirs.calendar} /> : r.source === 'mail' && (mailClient || byPhone) ? <Fetched key={r.source} r={r} row={theirs.mail} /> : <Reading key={r.source} r={r} />))}</ul></div>
         <To place={v.leaves.go!} class="card link-card"><span>{v.leaves.name}</span><Chevron /></To></div>}
       {v && elsewhere && <p class="gutter mail-elsewhere">{COPY.mailElsewhere}<a class="used" href={`${elsewhere}/#/reads`}>{new URL(elsewhere).host}</a>.</p>}

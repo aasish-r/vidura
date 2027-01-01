@@ -38,7 +38,7 @@ test('a sentence nobody will read can be made a task with one tap: their own wor
 });
 test('a kept sentence says why it waits now, and after thirty days it promises nothing', async () => {
   let now = NOW * 60_000, why: 'offline' | 'limit' = 'offline'; const e = made({ clock: () => now, relay: async () => ({ ok: false, why }) }).e, t = await e.say(HARD), line = async () => (await turn(e, t.id)).line!;
-  assert.equal(await line(), 'I wrote that down under Notes. I do not understand it without help.'); await model(e, true); await e.idle(); assert.equal(await line(), 'I keep your words and read them when I can ask the AI.');
+  assert.equal(await line(), 'I wrote that down under Notes. I do not understand it without help.'); await model(e, true); await e.idle(); assert.equal(await line(), 'Kept on this device. I will read it when there is a connection.');
   why = 'limit'; now += 2 * 3_600_000; e.tick(); await e.idle(); assert.match(await line(), /^Kept\. I will read it after \d/); const day = (await e.once('day', { day: '2026-12-17' })).waiting?.map((w) => w.note); assert.deepEqual(day, ['Kept. I will read it later.']);
   now += 31 * 864e5; e.tick(); await e.idle(); assert.equal(await line(), 'Kept as you said it, and not read.'); assert.deepEqual((await e.once('day', { day: '2026-12-17' })).waiting?.map((w) => w.note), ['kept, and not read']);
 });

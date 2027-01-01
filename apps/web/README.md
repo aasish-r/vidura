@@ -6,7 +6,7 @@ Vite and Preact with signals. `npm run dev -w apps/web`, then open `/?demo` for 
 
 1. **Its place** is in the contract (`Go` in `packages/engine/src/api.ts`). `src/routes.ts` gives it an address, and will not compile until it does. Everything sits after the `#`, so no server ever sees which record was open.
 2. **Its file** goes in the folder of its area: `src/screens/track`, `notes`, `you` or `first`. It gets `at`, the place.
-   Then take its name out of `src/screens/left.ts`. Until then nobody can reach the page: no link, no word in the bar, and its address opens the day. After that `src/app.tsx` does not compile until the page is in `SCREENS`. If the first screen's script grows too large, fetch the area with `import()` when it is first opened.
+   `src/app.tsx` does not compile until the page is in `SCREENS`. If the first screen's script grows too large, fetch the area with `import()` when it is first opened.
 3. **Its words and figures** come from a view. A screen never works out a total, a date or a sentence. If one is missing, the view gives it.
 
 ```tsx

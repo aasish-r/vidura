@@ -105,6 +105,7 @@ export class Mask {
   private back = new Map<string, string>();
   private made = new Map<string, { text: string; id?: Id; is?: string }>();
   private count: Record<string, number> = {};
+  private hiddenNames = new Set<string>();         // without accents, to know one again; two that differ by an accent are two names all the same
   private worded = new Map<string, string>();      // "17/12 of 2026" back to "17/12/2026"
   private joined = new Set<string>();              // "xACCOUNT1": stand-ins that follow a letter, so that "STEP1" in an answer is left alone
   private known: Known;
@@ -114,7 +115,8 @@ export class Mask {
    *  It comes back as their own record spells it. A name nobody has on record comes back with its capital, once it has been seen with one. Everything else comes back exactly. */
   private token(kind: string, text: string, known?: Person | string): string {
     const p = typeof known === 'object' ? known : undefined, name = kind === 'P' || kind === 'N';
-    const key = p ? `known|${p.id}` : known ? `place|${bare(text)}` : name && bare(text).length > 2 ? `name|${bare(text)}` : `${kind}|${text}`, had = this.back.get(key);
+    const key = p ? `known|${p.id}` : known ? `place|${bare(text)}` : name && bare(text).length > 2 ? `name|${text.normalize('NFC').toLowerCase()}` : `${kind}|${text}`, had = this.back.get(key);
+    if (name && !p) this.hiddenNames.add(bare(text));
     // Typed by the first name alone, it comes back as the first name: "buy a rose" is not "buy a Rose Thomas". The full name wins once it is there.
     const short = p && /\s/.test(p.name) && ![p.name, ...(p.also ?? [])].some((n) => bare(n) === bare(text)), own = short ? (ALSO_WORDS.has(bare(text)) ? text : p.name.split(/\s+/)[0]) : p?.name;
     if (had) { const m = this.made.get(had)!; if (short ? /^\p{Ll}/u.test(m.text) && /^\p{Lu}/u.test(own!) : p ? true : name && /^\p{Ll}/u.test(m.text) && /^\p{Lu}/u.test(text)) m.text = own ?? text; return had; }
@@ -223,7 +225,7 @@ export class Mask {
       let kind = '', doubt = false;
       if (p) kind = 'P'; else if (gave && !sure) kind = '';
       else if (begins(this.known, word).length) kind = 'N';                                                                          // two people are called Kiran: hidden, and tied to neither
-      else if (!both && !keep && low.length > 2 && !STOP.has(low) && this.back.has(`name|${low}`)) { kind = 'N'; doubt = !sure; }    // hidden once in this request, hidden everywhere in it
+      else if (!both && !keep && low.length > 2 && !STOP.has(low) && this.hiddenNames.has(low)) { kind = 'N'; doubt = !sure; }    // hidden once in this request, hidden everywhere in it
       else if (TITLE.test(word) && joins && next) kind = '';                                                                         // "Dr" is not the name, what follows is
       else if (cue) kind = 'P';
       else if (!PLURAL_TOO.has(low) && this.close(low)) kind = 'N';                                                                  // Karan is not a misspelt Kiran: hidden, and never tied to him

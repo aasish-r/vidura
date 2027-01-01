@@ -2,6 +2,7 @@
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { neverNight } from './clock.ts';
 import { type BrowserContext, expect, type Fixtures, type Page, type PlaywrightTestArgs, type PlaywrightTestOptions, type PlaywrightWorkerArgs, type PlaywrightWorkerOptions, test as base } from '@playwright/test';
 
 export { expect, type Locator, type Page } from '@playwright/test';
@@ -31,8 +32,10 @@ export type Ear = 'yes' | 'asks' | 'nobody';
 export const withEar = (context: BrowserContext, ear: Ear): Promise<unknown> => (ear === 'nobody' ? Promise.resolve() : context.addInitScript((how) => {
   const W = globalThis.Worker; globalThis.Worker = class extends W { constructor(at: string | URL, o?: WorkerOptions) { super(at, o?.name === 'engine' ? { ...o, name: how === 'asks' ? 'engine ear?' : 'engine ear' } : o); } };
 }, ear));
-export const test = base.extend<{ uncaught: undefined; heard: undefined; ear: Ear }>({
+export const test = base.extend<{ uncaught: undefined; heard: undefined; day: undefined; ear: Ear }>({
   ear: ['yes', { option: true }],
+  // Not where the app keeps its own files: whoever may answer for the net keeps none of them.
+  day: [async ({ context, serviceWorkers, timezoneId }, use) => { if (serviceWorkers === 'block' && timezoneId === 'Asia/Kolkata') await neverNight(context); await use(undefined); }, { auto: true }],
   heard: [async ({ context, ear }, use) => { await withEar(context, ear); await use(undefined); }, { auto: true }],
   uncaught: [async ({ context, browserName }, use) => { const wrong = listen(context); if (browserName === 'webkit') opensAgain(context); await use(undefined); expect(wrong, 'no error that nobody caught').toEqual([]); }, { auto: true }],
 });

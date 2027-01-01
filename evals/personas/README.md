@@ -111,15 +111,15 @@ From then on they can put one down and take up the other, point a phone's camera
 
 **What is made up here:** the fingerprint is the test browser's own, and it always works. "The same account" is the same made-up keeper at another address. The iPhone is this browser with another name and size, and no Safari. The computer has no passkey and offers none from a phone nearby, as a real one might.
 
-With Google the same account brings everything back in two taps, and nobody needs the first device. The ways in this table and what the machine counts were made for the ways from before.
+With Google the same account brings everything back in two taps, and nobody needs the first device. The ways in this table and what the machine counts were made for the ways from before. Those ways are switched off in the app, and since 28 December nobody rehearses them (`rehearse-second.mjs before` stops where the lock used to be offered).
 
-`node evals/personas/rehearse-second.mjs` goes through both by a script (`google` or `before` for one half), and is part of `npm run tested -- world`.
+`node evals/personas/rehearse-second.mjs` goes through both by a script (`google` or `before` for one half), and is played by `personas.yml` when somebody starts it.
 
 **The AI service.** Since only the AI reads what is said, whoever says no to it has a notebook and little else, and that is a result too. Nobody is told what to answer. In the files of Grace, Rosa and Thiago (`WILLING`) stands that they use such a thing already and have nothing against it, so that somebody meets the real one. They are not told to say yes. The machine's side shows what went to the model, already masked by the device, what came back, and how long it took. A pretended run goes red when no question reaches the model.
 
 ## What this stage cannot show
 
-- **Nothing rings.** A web page that is closed has no alarm here. The machine's side says what an Android phone would have been told to ring, and not that it rang. Reminders, the lock screen and the tile need the Android app.
+- **A notification is played, up to the last step.** Vidura's own question under the answer, the place it asks of the browser, the hours that wait in the vault and their locked words are the real ones. The browser's question is told to the person, who answers it (`allow yes`, `allow no`). The vault's alarm cannot be moved to another day, so the stage takes what waits there at its hour, opens it with that browser's key and says what came up. `open` taps the last one. Google's service is not in it, and no phone that is asleep: for that there are the walks in a real Chrome (`only=chrome` in `web.yml`). An iPhone gets none. The lock screen and the tile need the Android app.
 - **The keyboard is told and not drawn.** Without that a tap into a field looked as if nothing had happened, and the first simulated Kabir gave up over it. That was a fault of the stage and not of Vidura.
 - No keyboard covers half the screen, and no real microphone hears a wrong word. `type` stands for both.
 - The fingerprint always works, once they say yes. Shanta's works one time in three.

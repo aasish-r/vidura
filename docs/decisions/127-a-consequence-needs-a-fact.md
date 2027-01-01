@@ -1,5 +1,7 @@
 # 127: A consequence needs a fact it comes from
 
+Holds in part: answers are in English only, see [214](214-english-only-for-now.md).
+
 **M1, 22 December 2026.** Round seven: two readers turned down seven of 48 answers, and named six causes. Decision 126 stands. This is what came to it.
 
 ## The choice

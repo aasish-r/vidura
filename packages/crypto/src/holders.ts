@@ -1,6 +1,6 @@
 // Where the seeds come from. Every holder is one 32-byte seed, and each source keeps it differently:
 //   a phone     locked by an Android Keystore key (Kotlin does that; it hands us the seed)
-//   a browser   locked by a WebCrypto key that cannot be exported (below)
+//   a browser   locked by a WebCrypto key that cannot be exported (the engine's browser.ts)
 //   a passkey   not kept at all: the authenticator gives the same secret each time (PRF)
 //   paper       not kept at all: typed in
 import { type Bytes, b64, derive, rand, utf8 } from './bytes.ts'
@@ -12,8 +12,6 @@ export type Which = 'vault' | 'sealed'
 export const newDeviceSeed = (): Bytes => rand(32)
 /** What a device is called in the ring. Worked out from its seed, so that a device stopped halfway through coming in is the same one when it goes on. */
 export const deviceId = (seed: Bytes): string => b64(derive(seed, 'vidura/1/device-id').slice(0, 16))
-/** The key for the encrypted database on this device. Lost with the seed, on purpose: the records come back from the vault. */
-export const databaseKey = (seed: Bytes): Bytes => derive(seed, 'vidura/1/local-db')
 export const paperHolder = (secret: Bytes, which: Which): Promise<Holder> => holder(derive(secret, `vidura/1/paper-${which}`))
 
 // --- passkeys ---
@@ -34,14 +32,3 @@ export interface Passkeys {
   get(input: typeof PRF_INPUT): Promise<PasskeyAnswer | null>
 }
 export const passkeyHolder = (prf: { vault: Bytes; sealed: Bytes }, which: Which): Promise<Holder> => holder(derive(prf[which], 'vidura/1/passkey'))
-
-// --- a browser's own seed ---
-
-/** Safe to put in IndexedDB: `key` cannot be exported, and `box` opens only with it. */
-export interface LockedSeed { key: CryptoKey; iv: Uint8Array<ArrayBuffer>; box: ArrayBuffer }
-export async function lockSeed(seed: Bytes): Promise<LockedSeed> {
-  const key = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']) as CryptoKey
-  const iv = crypto.getRandomValues(new Uint8Array(12))
-  return { key, iv, box: await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new Uint8Array(seed)) }
-}
-export const openSeed = async (l: LockedSeed): Promise<Bytes> => new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: l.iv }, l.key, l.box))

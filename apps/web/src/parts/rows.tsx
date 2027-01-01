@@ -5,7 +5,6 @@ import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { COPY } from '../copy.ts';
 import { run } from '../engine.ts';
-import { opens } from '../screens/left.ts';
 import { Chevron, Tick } from './icons.tsx';
 import { FileChip } from './file.tsx';
 import { wide } from './frame.tsx';
@@ -116,7 +115,7 @@ export const ListRow = ({ row, lead, end }: { row: Row; lead?: ComponentChildren
       {(lead ?? row.lead ?? row.time?.from) && <span class="lead">{lead ?? row.lead ?? row.time?.from}</span>}
       <Name row={row} />
       {row.right && <span class="right">{row.right}</span>}
-      {opens(row.go) && <Chevron />}
+      {row.go && <Chevron />}
     </>)}
     {end}
   </li>

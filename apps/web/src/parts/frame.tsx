@@ -7,7 +7,6 @@ import { status } from '../engine.ts';
 import { back, cameFrom, go, place, settle } from '../router.ts';
 import { type Place, parentOf, type Word, wordOf } from '../routes.ts';
 import { beginning } from '../say/first.ts';
-import { opens } from '../screens/left.ts';
 import { BellIcon, Chevron, PersonIcon } from './icons.tsx';
 import { To } from './link.tsx';
 
@@ -67,9 +66,9 @@ export function Words() {
   const s = status.value, now = wordOf(place.value), words: Word[] = ['day', 'tasks', 'track', 'notes'];
   return (
     <nav class="words" aria-label="Places">
-      <span class="four">{words.filter((w) => opens(HOME[w])).map((w) => <To key={w} place={HOME[w]} aria-current={w === now ? 'page' : undefined}>{wide.value && w === 'day' ? 'Week' : WORDS[w]}</To>)}</span>
+      <span class="four">{words.map((w) => <To key={w} place={HOME[w]} aria-current={w === now ? 'page' : undefined}>{wide.value && w === 'day' ? 'Week' : WORDS[w]}</To>)}</span>
       <Waiting count={s?.bell ?? 0} />
-      {opens(YOU) && <To place={YOU} class="initial" aria-label="You and Vidura"><span>{s?.initial || <PersonIcon />}</span></To>}
+      <To place={YOU} class="initial" aria-label="You and Vidura"><span>{s?.initial || <PersonIcon />}</span></To>
     </nav>
   );
 }

@@ -21,7 +21,7 @@ export const RULES: Rule[] = [
 const one = ([cmd, ...args]: string[], cwd: string) => new Promise<{ code: number; out: string }>((done) => { const p = spawn(cmd, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] }), out: Buffer[] = []; for (const s of [p.stdout, p.stderr]) s.on('data', (d: Buffer) => out.push(d)); p.on('error', (e) => done({ code: 1, out: String(e) })); p.on('close', (code) => done({ code: code ?? 1, out: Buffer.concat(out).toString() })); });
 /** Runs all of `rules`, whatever becomes of the others, and answers with the red ones. */
 export async function all(rules: Rule[], lanes = Math.max(1, availableParallelism()), cwd = root, say: (line: string) => void = () => {}): Promise<Red[]> {
-  const red: Red[] = []; let next = 0; const beside = rules.filter((r) => !r.alone), take = async (r: Rule) => { const t = Date.now(), { code, out } = await one(r.run, cwd); say(`${code ? 'RED ' : 'ok  '} ${r.name}, ${((Date.now() - t) / 1000).toFixed(1)} s`); if (code) red.push({ name: r.name, out }); };
+  const red: Red[] = []; let next = 0; const beside = rules.filter((r) => !r.alone), take = async (r: Rule) => { const t = Date.now(), { code, out } = await one(r.run, cwd); say(`${code ? 'RED ' : 'ok  '} ${r.name}, ${((Date.now() - t) / 1000).toFixed(1)} s`); if (code) red.push({ name: r.name, out }); else for (const l of out.split('\n')) if (l.startsWith('GROWN')) say(`     ${l}`); };
   await Promise.all(Array.from({ length: Math.min(lanes, beside.length) }, async () => { while (next < beside.length) await take(beside[next++]); }));
   for (const r of rules.filter((x) => x.alone)) await take(r);
   return red;

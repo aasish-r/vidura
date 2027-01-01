@@ -1,5 +1,7 @@
 # 085 · One gate for who can open the records
 
+Holds in part: the key from Google lies on the device, so the gate asks the person nothing, and the ways by passkey and paper key are switched off, see [211](211-google-is-the-way-in.md).
+
 22 December 2026 · team K1 · changes [081](081-sign-in-with-the-ring.md), and point 3 of [083](083-a-token-reads-a-key-writes.md) · the code is in `packages/sync/src/account.ts` (`#gate`), `packages/crypto/src/rules.ts` and `packages/engine/src/told.ts`
 
 **Choice.**

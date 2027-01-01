@@ -6,7 +6,6 @@ import { COPY } from '../copy.ts';
 import { keep, leftBehind, readAll } from '../keep.ts';
 import { go, place } from '../router.ts';
 import type { Place } from '../routes.ts';
-import { opens } from '../screens/left.ts';
 import { allBack, DRAFT, draft, type Half, hearing, heardOut, putBack, sent, settle, write } from './draft.ts';
 import { beginning, greeted } from './first.ts';
 
@@ -52,7 +51,7 @@ async function deliver(s: Sent, made = act()) {
   const t = await e.say(s.text, s.here, live, s.id, s.typed), at = place.value;
   live(t);
   // "What do you know about me?" is answered by a page. Nobody is taken there who has gone on to something else.
-  if (opens(t.go) && at.to === 'turn' && at.id === t.id) go(t.go, { replace: true, stay: bar.held() });
+  if (t.go && at.to === 'turn' && at.id === t.id) go(t.go, { replace: true, stay: bar.held() });
   void keep(waitingAs(s), undefined);
 }
 

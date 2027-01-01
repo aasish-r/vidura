@@ -1,5 +1,7 @@
 # 082 · A browser does not keep the key to sealed facts
 
+Holds in part: only for records from before Google; with the key from Google a browser asks nothing before something sealed is shown, see [211](211-google-is-the-way-in.md).
+
 22 December 2026 · team C3 · the code is in `packages/sync/src/account.ts` ("a bare device") and `packages/engine/src/vault.ts`
 
 **Choice.** A phone keeps its key to the sealed ring behind the fingerprint, in hardware. A browser has no such place. So a browser is in the ring for the records and out of the ring for sealed facts. To seal, to show one, or to open a locked statement, the person uses a passkey or types the paper key. That opens the lock for one step, a minute at most.

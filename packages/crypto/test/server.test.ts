@@ -6,7 +6,7 @@ import { holder, sign } from '../src/identity.ts'
 import * as R from '../src/ring.ts'
 import { opMsg } from '../src/rules.ts'
 import * as S from '../src/server.ts'
-import { inviteEntry, inviteHolder } from '../src/shared.ts'
+import { inviteEntry, inviteHolder } from './makers.ts'
 import { prove, signIn } from '../src/signin.ts'
 
 test('the server checks only the newest change, and names who came and who went', async () => {

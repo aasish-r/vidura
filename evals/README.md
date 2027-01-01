@@ -56,11 +56,11 @@ node evals/assistant/spoken.mjs live --yes-spend --samples --max-dollars 0.40
 
 In a live run only, `--model` and `--effort` put another model in the place of the one that ships. Nothing it writes counts as an answer of ours: `spoken.mjs` saves none of it, and `road/run.mjs` saves it in a file of its own. What ships is still `jobs.ts`. The table is `TRIALS` in `live.mjs`.
 
-For the jobs that write a line, `ask.mjs` puts the same questions to several settings in the same minutes and saves each answer with its tokens and its wait. `exam.mjs` runs the phone's own code over what is saved, needs no key, and says whether the bar of [decision 120](../docs/decisions/120-the-exam-for-a-cheaper-answer.md) is met. The settings are in `ways.mjs`, other makers in `makers.mjs`. The answers of December are in `assistant/trials/`.
+For the jobs that write a line, `ask.mjs` puts the same questions to several settings in the same minutes and saves each answer with its tokens and its wait. `exam.mjs` runs the phone's own code over what is saved, needs no key, and says whether the bar of [decision 120](../docs/decisions/120-the-exam-for-a-cheaper-answer.md) is met. The settings are in `ways.mjs`, other makers in `makers.mjs`. What `ask.mjs` and `second.mjs` get is saved in `assistant/recorded/ways-<name>.jsonl`. The answers of December are in git (`git show 14143a192:evals/assistant/trials`), and what they showed in decision 120.
 
 ```
 node evals/assistant/exam.mjs --job recall --than saved --ways sonnet-low      # against the saved answers, which flatter today a little
-node evals/assistant/choices.mjs --file set12 --set used12                     # what a person reads above each choice, from saved answers
+node evals/assistant/choices.mjs --file first --set used12                     # what a person reads above each choice, from saved answers
 node evals/assistant/warmth.mjs                                                # how often a day's questions find the instructions in the cache
 ```
 

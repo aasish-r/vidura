@@ -1,5 +1,7 @@
 # 121: The fixed instructions stay in the maker's cache, for everybody at once
 
+Holds in part: the jobs are not these three any more: every job of Sonnet or Opus is kept warm, `act` among them, see [226](226-one-road.md) and [150](150-understood-first-and-looked-at-twice.md).
+
 **M1, 22 December 2026.** Accepted by the lead. V3 took over the part in `workers/relay`, with the three changes under "When it goes wrong".
 
 **Choice.** The instructions of the three jobs that Sonnet does (`understand`, `weigh`, `recall`) are kept in the maker's cache for an hour instead of five minutes. The relay looks every ten minutes whether they were read in the last 45. When they were not, it sends one small call that reads them, and the hour begins anew. When nobody has asked for thirty hours, it stops, and the next question starts it again.

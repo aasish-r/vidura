@@ -56,10 +56,10 @@ test('an answer that nobody here asked for reads nothing: no question, another s
   p.back = () => ({ state: 'another' }); await connect(page); await expect(row(page)).toContainText('did not ask for', WAIT); expect(went.read).toEqual([]); await expect(row(page).getByRole('button', { name: 'Connect' })).toBeVisible();
 });
 test('a question is good for one answer, for ten minutes, and in its own window', async ({ page, context }) => {
-  const { went } = await google(context); await open(page);
+  const { went } = await google(context); await open(page); const now = await page.evaluate(() => Date.now());      // the page's own clock, which is another one at night (clock.ts)
   const ask = (at: number) => page.evaluate((t) => sessionStorage.setItem('google-asked', JSON.stringify({ how: 'read', state: 'the-right-one', at: t })), at), answer = `/calendar#access_token=${TOKEN}&token_type=Bearer&scope=${encodeURIComponent(SCOPE)}&state=the-right-one`;
-  for (const at of [Date.now() - 601_000, Date.now() + 60_000]) { await ask(at); await page.goto('/privacy'); await page.goto(answer); await expect(row(page)).toContainText('did not ask for', WAIT); } expect(went.read).toEqual([]);
-  await ask(Date.now()); const other = await context.newPage(); await other.goto(answer); await expect(other.locator('body')).not.toContainText('events from your calendar'); await other.waitForTimeout(1500); expect(went.read, 'another window has no question').toEqual([]); await other.close();
+  for (const at of [now - 601_000, now + 60_000]) { await ask(at); await page.goto('/privacy'); await page.goto(answer); await expect(row(page)).toContainText('did not ask for', WAIT); } expect(went.read).toEqual([]);
+  await ask(now); const other = await context.newPage(); await other.goto(answer); await expect(other.locator('body')).not.toContainText('events from your calendar'); await other.waitForTimeout(1500); expect(went.read, 'another window has no question').toEqual([]); await other.close();
   await page.goto('/privacy'); await page.goto(answer); await expect(row(page)).toContainText('One event from your calendar.', WAIT); const n = went.read.length; await page.goto('/privacy'); await page.goto(answer); await expect(row(page)).toContainText('did not ask for', WAIT); expect(went.read).toHaveLength(n);
 });
 test('another leave than the one asked for reads nothing: more, less, or none; and a no at Google is a no', async ({ page, context }) => {

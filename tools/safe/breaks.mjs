@@ -5,6 +5,7 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } 
 import { availableParallelism, tmpdir } from 'node:os';
 import path from 'node:path';
 import { pick } from './changed.ts';
+import { noticed } from './noticed.ts';
 
 const root = path.resolve(import.meta.dirname, '../..');
 /** What is broken, in which file, what is replaced by what, the test file that must notice, and where that file takes long a part of the test's name. */
@@ -30,11 +31,13 @@ const BREAKS = [
   ['a red run is gone on from', 'tools/team/faults.ts', 'lines.filter((l) => l.green && l.list', 'lines.filter((l) => l.list', 'tools/team/test/faults.test.ts', 'a red run is nothing to go on from'],
   ['what came since a green run is counted and not played', 'tools/team/faults.ts', "'--since', since ?? base,", "'--since', base,", 'tools/team/test/faults.test.ts', 'only what has come near since is played'],
   ['every planted fault holds a push again', 'tools/team/faults.ts', "...(all ? [] : ['--careful']), '--count')", "'--count')", 'tools/team/test/faults.test.ts', 'about something else holds no push'],
-  ['main stays untested without a word where the last commit skips the runs', 'tools/team/push.ts', ".test(said)) for (const w of", ".test('')) for (const w of", 'tools/team/test/faults.test.ts', 'what GitHub passes over'],
   ['a branch that is never to be deleted is tidied away', '.github/workflows/tidy.yml', 'in kept/*|main|', 'in main|', 'tools/safe/test/workflows.test.ts'],
   ['the whole of Android runs at every join again', '.github/workflows/android.yml', '\non:\n', '\non:\n  push: { branches: [main] }\n', 'tools/safe/test/workflows.test.ts'],
-  ['a commit that was green on its branch is played again on main', '.github/workflows/web.yml', "!cancelled() && needs.seen.outputs.green != 'yes' && (!inputs.only || inputs.only == 'all' || inputs.only == 'speed')", "!inputs.only || inputs.only == 'all' || inputs.only == 'speed'", 'tools/safe/test/workflows.test.ts', 'first looks whether'],
   ["Safari's engine runs though nobody asked", '.github/workflows/engine.yml', String.raw`|| '[\"chromium\"]')`, String.raw`|| '[\"chromium\",\"webkit\"]')`, 'tools/safe/test/workflows.test.ts', 'only when somebody asks'],
+  ['a join goes in with a red lint', 'tools/team/join', 'wait $lint || red=1', 'wait $lint', 'tools/team/test/faults.test.ts', 'one command takes main in'],
+  ['tests that are named to a join are passed over without a word', 'tools/team/join', '[ $# = 0 ] ||', 'true ||', 'tools/team/test/faults.test.ts', 'one command takes main in'],
+  ['a test that ran out of time has noticed its fault', 'tools/safe/noticed.ts', "all.find((l) => l.startsWith('AssertionError') || !FELL.test(l))", 'all[0]', 'tools/safe/test/noticed.test.ts', 'are no notice'],
+  ['what a server says is taken for the reason of a red test', 'tools/safe/noticed.ts', 'text.slice(Math.max(0, from))', 'text', 'tools/safe/test/noticed.test.ts', 'says to the console'],
   ['a list that ended early counts as played', 'tools/team/faults.ts', 'code === 0 && played >= n', 'code === 0', 'tools/team/test/faults.test.ts', 'a list that ends early'],
   ['a list that cannot count has no faults', 'tools/team/faults.ts', "throw new Error(`${list.script} does not say", "return { list, n: 0 }; if (!list) throw new Error(`${list.script} does not say", 'tools/team/test/faults.test.ts', 'one that cannot count stops the push'],
   ['a check of another branch lets a version go online', 'tools/safe/green.ts', " && (r.head_branch === 'main' || r.head_branch === `six/${sha.slice(0, 10)}`)", '', 'tools/safe/test/green.test.ts', 'it does not count'],
@@ -56,6 +59,7 @@ const BREAKS = [
   ['an unknown main counts as nothing changed', 'tools/safe/changed.ts', 'catch { return undefined; }', "catch { return { base: '', files: [] }; }", 'tools/safe/test/changed.test.ts', 'what a branch has changed'],
   ['the app no longer calls something that is built, and nobody hears of it', 'packages/engine/src/keys.ts', /await account\.stopPaper\([^)]*\);/g, '', 'tools/safe/test/called.test.ts', 'in the app itself'],
   ['two decisions get one number', 'tools/safe/held.ts', 'twice(files).concat(', '([] as string[]).concat(', 'tools/safe/test/held.test.ts', 'one number, one decision'],
+  ['a decision overturns another and that one stays unmarked', 'tools/safe/held.ts', 'concat(unmarked(f, text, read))', 'concat([])', 'tools/safe/test/held.test.ts', 'that one has no mark'],
   ['a rule in a workflow names a branch that will be gone', '.github/workflows/web.yml', "github.ref != 'refs/heads/main'", "github.ref_name == 'build/first'", 'tools/safe/test/workflows.test.ts'],
   ['a run on main is cut off by the next push', '.github/workflows/codeql.yml', "cancel-in-progress: \"${{ github.ref != 'refs/heads/main' }}\"", 'cancel-in-progress: true', 'tools/safe/test/workflows.test.ts'],
   ['the methods of a class are not asked about', 'tools/safe/called.ts', "if (d.type === 'ClassDeclaration') methods(v, name); }", '}', 'tools/safe/test/called.test.ts', 'a method that only a test calls'],
@@ -125,12 +129,10 @@ const BREAKS = [
   ['the script goes on when a part does not answer rightly', 'workers/online.ts', 'right = why ? 0 : right + 1;', 'right++;', 'workers/shared/test/online.unit.test.ts', 'it stops at the first part'],
   ['a part that answers is not asked which version it is', 'workers/online.ts', 'return v === p.version ? undefined :', 'return v ? undefined :', 'workers/shared/test/online.unit.test.ts', 'the questions after each part'],
   ['a missing secret stops nothing', 'workers/online.ts', 'if (missing.length) throw', 'if (missing.length > 9) throw', 'workers/shared/test/online.unit.test.ts', 'before anything is changed'],
-  ['people\'s vaults are started anew', 'workers/online.ts', 'p.anew !== undefined && (goOn || opened || !was)', 'p.anew !== undefined && !was', 'workers/shared/test/online.unit.test.ts', 'starting anew'],
-  ['going back to the old version opens the way to starting anew', 'workers/online.ts', 'const opened = named ||', 'const opened = named; void', 'workers/shared/test/online.unit.test.ts', 'starting anew'],
-  ['nobody asks for the chains of the version that is online', 'workers/online.ts', 'if (!existsSync(path.join(h.root, file))) throw', 'if (!file) throw', 'workers/shared/test/online.unit.test.ts', 'starting anew'],
+  ['nobody asks for the chains of the version that is online', 'workers/online.ts', 'if (!existsSync(path.join(h.root, file))) throw', 'if (!file) throw', 'workers/shared/test/online.unit.test.ts', 'the next deployment'],
+  ['a version goes online that cannot read the vaults of people', 'workers/online.ts', 'const n = await filled(h); if (!n) return', 'const n = await filled(h); if (n >= 0) return', 'workers/shared/test/online.unit.test.ts', 'before anything is changed'],
   ['a token that ends soon is told of on the last day', 'workers/online.ts', 'strict ? SOON : 0', 'strict ? 0 : 0', 'workers/shared/test/online.unit.test.ts', 'once a day'],
   ['a Worker that was ended leaves the phone app without a word', 'apps/front/functions/v1/[[path]].ts', '} catch { out = new Response(null, { status: 502 }); }', '} finally { void 0; }', 'apps/front/test/front.test.ts'],
-  ['another number than the one that was counted will do', 'workers/online.ts', 'if (n !== p.anew) throw', 'if (n < p.anew) throw', 'workers/shared/test/online.unit.test.ts', 'before anything'],
   ['vaults that nobody could count are none', 'workers/online.ts', 'if (!r.success || !Array.isArray(r.result)) throw no();', 'if (!Array.isArray(r.result)) return { result: [] };', 'workers/shared/test/online.unit.test.ts', 'before anything is changed'],
   ['a step of the tables is changed after it ran', 'workers/online.ts', 'then.every((s, i) => s === now[i])', 'true', 'workers/shared/test/online.unit.test.ts', 'a comment in the tables'],
   ['older code cannot write into a table that has a column more', 'workers/vault/src/vault.ts', 'INTO log(seq, dev, n, box) VALUES', 'INTO log VALUES', 'workers/shared/test/going-online.unit.test.ts', 'back to this version'],
@@ -172,6 +174,6 @@ if (red) process.exit(1);
 let missed = 0; await share(mine, async (dir, [what, file, from, to, test, name]) => {
   const at = path.join(dir, file), whole = readFileSync(at, 'utf8'), broken = whole.replace(from, typeof to === 'string' ? () => to : to);
   if (broken === whole) { missed++; say(`STALE    ${what}: ${file} no longer holds what it breaks`); return; }
-  writeFileSync(at, broken); const r = await runIn(dir, test, name); writeFileSync(at, whole); if (r.ok) missed++; say(`${r.ok ? 'MISSED  ' : 'noticed '} ${what}`);
+  writeFileSync(at, broken); const r = await runIn(dir, test, name); writeFileSync(at, whole); const { is, why } = noticed(r.ok, r.out, /^ℹ (?:fail|cancelled) [1-9]/m); if (is !== 'noticed') missed++; say(`${{ noticed: 'noticed ', fell: 'CRASHED ', passed: 'MISSED  ' }[is]} ${what}${why && `: ${why}`}`);
 });
 say(missed ? `${missed} of ${mine.length} went unnoticed` : `All ${mine.length} were noticed`); process.exit(missed ? 1 : 0);

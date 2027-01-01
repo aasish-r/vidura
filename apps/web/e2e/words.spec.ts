@@ -65,7 +65,7 @@ test('typing while it listens is not written over by what is heard later', async
 });
 
 /** Presses the bar in the same moment in which `when` has happened, sooner than the new page is painted, and types. */
-const pressAfter = async (page: Page, when: 'popstate' | 'hashchange' | 'at once', how: string) => {
+const pressAfter = async (page: Page, when: 'popstate' | 'at once', how: string) => {
   await page.evaluate(([when, how]) => new Promise<void>((yes) => {
     const press = () => { document.querySelector<HTMLTextAreaElement>('.say textarea')!.focus(); requestAnimationFrame(() => setTimeout(yes, 100)); };
     if (when !== 'at once') addEventListener(when!, press, { once: true });
@@ -74,9 +74,10 @@ const pressAfter = async (page: Page, when: 'popstate' | 'hashchange' | 'at once
   }), [when, how]);
   await page.keyboard.type('milk');
 };
+// In the very event in which the page changes. In the one after it a slow machine had painted already, and nobody saw that the bar was let go of too late.
 test('the bar that is pressed as the page changes keeps what is typed', async ({ page }) => {
   await page.goto('/?demo#/tasks'); await bar(page).click(); await expect(page.locator('.say.open')).toBeVisible();
-  await pressAfter(page, 'hashchange', '#/notes');
+  await pressAfter(page, 'popstate', '#/notes');
   await expect(bar(page)).toHaveValue('milk'); await expect(bar(page)).toBeFocused(); await expect(page).toHaveURL(/notes$/);
 });
 

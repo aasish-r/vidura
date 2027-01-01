@@ -1,5 +1,7 @@
 # 149: What somebody must not have is never chosen, never cut and never told alone
 
+Holds in part: the warnings are still found on the device; the sentence itself is read by the AI, and without it nothing on record is shown for words that wait, see [226](226-one-road.md).
+
 **O1, 23 December 2026.** The rule is the lead's, after C4 had found eight, then five, then four more ways to lose an allergy.
 
 **The choice.** A question about an allergy, an intolerance or "must not eat", and a choice about giving or eating, is answered by code, from the records, and by no model. There are three answers:

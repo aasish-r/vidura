@@ -2,7 +2,7 @@
 // Nothing here is a lock: the records are locked by their keys. It keeps somebody from writing where no other device will ever see it.
 import { computed, effect } from '@preact/signals';
 import { emptied, status } from './engine.ts';
-import { CAME, onlyGoogle } from './google-on.ts';
+import { CAME, livesAt, onlyGoogle } from './google-on.ts';
 
 /** Why nobody is in. none: this device belongs to no account. removed: another device shut it out. forgotten: everything was forgotten from another one. key: its own key has gone. */
 export type Outside = 'none' | 'removed' | 'forgotten' | 'key';
@@ -13,7 +13,10 @@ const NAME = 'signed-in';
 const last = ((): string | null => { try { const was = localStorage.getItem(NAME); return was === 'yes' && sessionStorage.getItem(CAME) ? 'first' : was; } catch { return null; } })();
 /** `opening`: nobody can say yet. A server that is silent, no connection and a slow start are no reason to send anybody away: who belongs here lies on the device. */
 export const who = computed((): 'in' | 'opening' | Outside => {
-  const s = status.value; if (!onlyGoogle) return 'in';
+  const s = status.value;
+  // At another address of ours whoever has records goes on with them, and nobody new begins.
+  if (livesAt) return !s?.ready || s.opening ? 'opening' : s.start && s.sync === 'none' ? 'none' : 'in';
+  if (!onlyGoogle) return 'in';
   if (s?.stopped === 'removed' || s?.stopped === 'forgotten') return s.stopped;
   // Whoever was shut out when the page was open last does not see their day again for the moment until the keys are there.
   if (s && (s.sync !== 'none' || s.opening)) return s.opening && last === 'no' ? 'opening' : 'in';

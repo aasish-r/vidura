@@ -1,5 +1,7 @@
 # 156. A choice, an answer and the words of later pages are fetched when they are needed
 
+Holds in part: `which-days.ts`, and the rules for danger and the rows for five languages in each opening, are gone, see [226](226-one-road.md) and [214](214-english-only-for-now.md).
+
 Held by: `apps/web/e2e/track.spec.ts` "on demand does not come"; `apps/web/e2e/track.spec.ts` "waits for no file"; `apps/web/e2e/offline.spec.ts` "nothing for a later day"
 
 **Choice.** More of what decision 155 began. What looks for danger, and every line of the care page, stays in each opening.

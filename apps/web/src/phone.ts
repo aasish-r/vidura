@@ -5,6 +5,7 @@ import type { Device, Engine, Out, Status } from '@vidura/engine';
 import type { Agenda, Fact, Leave, Opened, Phone, Reached, SourceName, SourceState } from '@vidura/phone';
 import type { Computer } from '@vidura/phone/computer';
 import { phoneHere } from '@vidura/phone/here';
+import { maySpeak, type Stands } from '@vidura/phone/may-speak';
 import { join, type Reader, reader } from '@vidura/phone/join';
 import { demoAt, keep, readAll } from './keep.ts';
 import { doorIn, placeIn } from './opened.ts';
@@ -16,10 +17,10 @@ import { address, placeAt } from './routes.ts';
 import { send } from './say/say.ts';
 
 declare const __HOSTS__: string[];
-/** How it stands with the records, for a page that rings by itself. One that another tab has taken over from says nothing any more, and a tablet may be marked elsewhere while this one is out of touch. */
-let now: Pick<Status, 'sync' | 'trouble'> | undefined;
+/** How it stands with the records, for a page that rings by itself. */
+let now: Stands;
 /** Passkeys belong to Vidura's address. In the shell the page's own is `localhost`, so there it is the one the app was built for. */
-const device: Promise<Phone> = phoneHere('Capacitor' in globalThis ? __HOSTS__[0] : location.hostname, typeof __HOSTS__ === 'undefined' ? [] : __HOSTS__, (medicine) => !!now && !now.trouble && (!medicine || now.sync === 'synced'), (id) => { const at = Math.floor(Date.now() / 60_000); void keep(`rang:${String(at).padStart(9, '0')}:${crypto.randomUUID()}`, { at, is: 'rang', id }); });      // no build made this page: a test on Node
+const device: Promise<Phone> = phoneHere('Capacitor' in globalThis ? __HOSTS__[0] : location.hostname, typeof __HOSTS__ === 'undefined' ? [] : __HOSTS__, (medicine) => maySpeak(now, medicine), (id) => { const at = Math.floor(Date.now() / 60_000); void keep(`rang:${String(at).padStart(9, '0')}:${crypto.randomUUID()}`, { at, is: 'rang', id }); });      // no build made this page: a test on Node
 /** The extension that counts time on websites (issue 189). A page has a way to it only where the browser has one that lets our address speak to it, and nothing of it is fetched anywhere else. */
 const counter: Promise<Computer | undefined> = demoAt === null && !shell && typeof (globalThis as { chrome?: { runtime?: { sendMessage?: unknown } } }).chrome?.runtime?.sendMessage === 'function'
   ? Promise.all([device, import('@vidura/phone/computer'), import('./whose.ts')]).then(([p, c, w]) => c.withComputer(p, w.whose), () => undefined) : Promise.resolve(undefined);

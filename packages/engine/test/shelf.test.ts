@@ -10,6 +10,14 @@ import { load } from '../src/saved.ts';
 import { BASE, DAY, type Dev, family, Town } from './shelf-homes.ts';
 import { nodeSql } from './node-sql.ts';
 
+test('who puts right a line that two wrote apart has one Undo for it, and it brings back both', async () => {
+  const { t, meera, arjun, all, sid } = await family(); meera.shelves.add(sid, [{ role: 'task', name: 'Milk', text: 'Blue' }]); await t.round(...all); const id = meera.item('Milk').id;
+  meera.shelves.edit(sid, id, { name: 'Milk 1 l', text: 'Blue one' }); arjun.shelves.edit(sid, arjun.item('Milk').id, { name: 'Milk 2 l', text: 'Blue two' }); await t.round(...all);
+  const row = () => meera.shelf().items.find((x) => x.id === id)!, was = { name: row().name, text: row().text, also: row().also }; assert.ok(was.also?.length, 'both stand there');
+  const change = meera.shelves.edit(sid, id, { name: 'Oat milk', text: 'Any' }); assert.equal(row().name, 'Oat milk'); assert.equal(row().text, 'Any'); assert.ok(!row().also?.length, 'settled');
+  assert.ok(meera.shelves.undo(change)); assert.deepEqual({ name: row().name, text: row().text }, { name: was.name, text: was.text });
+  await t.round(...all); for (const d of all) assert.equal(d.shelf().items.find((x) => x.id === id)!.name, was.name, 'for everybody');
+});
 test('three people share a list: each sees all of it, from whom it is, and who has taken it', async () => {
   const { t, meera, arjun, kiran, all, sid } = await family(); for (const d of all) { assert.equal(d.shelf().name, 'The family'); assert.deepEqual(d.shelf().people.map((p) => p.name).sort(), ['Arjun', 'Kiran', 'Meera']); assert.equal(d.shelf().people.filter((p) => p.me).length, 1); }
   meera.shelves.add(sid, [{ role: 'task', name: 'Milk' }]); arjun.shelves.add(sid, [{ role: 'known', name: 'Car papers', text: 'In the blue folder' }]); await t.round(...all);

@@ -1,5 +1,6 @@
 // tools/team/six <commit>     starts all six kinds on GitHub for one commit of `main`: check, web, engine, Android, syncing, evaluation sets.
-// `--long` behind it: the long run too, every planted fault and the many lives. For the version that is to go online: everything is played once on it (docs/testing.md). It is asked for last, so the six kinds get the machines first.
+// `--long` behind it: only the long run, every planted fault and the many lives, once the six are through. Started together on 1 January 2027 its 24 jobs stood before the phones, and the Android run took 27 minutes and not 13.
+// Before a major release both are played once on the version (docs/testing.md).
 // They do not run at every join (the owner, 27 December): the large runs play once, on a commit that the lead names, or on the version online. This asks for the whole of it.
 // The commit gets a branch of its own, `six/<commit>`: GitHub starts a run on a branch and not on a commit. Its hourly tidying takes the branch away again.
 import { spawnSync } from 'node:child_process';
@@ -10,7 +11,7 @@ const stop = (code: number, line: string): never => { process.stdout.write(`${li
 const run = (cmd: string, ...args: string[]) => { const r = spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 1 << 28 }); return { ok: r.status === 0, out: (r.stdout ?? '').trim(), err: (r.stderr ?? r.error?.message ?? '').trim() }; };
 
 if (import.meta.main) {
-  const long = process.argv.includes('--long'), [named, ...more] = process.argv.slice(2).filter((a) => a !== '--long'), kinds = long ? [...KINDS, LONG] : KINDS; if (!named || more.length || !/^[0-9a-f]{7,40}$/.test(named)) stop(2, 'tools/team/six <commit>: the one that the lead has named, in at least seven letters');
+  const long = process.argv.includes('--long'), [named, ...more] = process.argv.slice(2).filter((a) => a !== '--long'), kinds = long ? [LONG] : KINDS; if (!named || more.length || !/^[0-9a-f]{7,40}$/.test(named)) stop(2, 'tools/team/six <commit>: the one that the lead has named, in at least seven letters');
   const repo = repoOf('.') ?? stop(2, 'Which repository? There is no remote "origin".');
   if (!run('git', 'fetch', '--quiet', 'origin', 'main').ok) stop(2, 'main could not be fetched. Nothing was started.');
   const sha = run('git', 'rev-parse', '--verify', '--quiet', `${named}^{commit}`).out; if (!sha || !run('git', 'merge-base', '--is-ancestor', sha, 'FETCH_HEAD').ok) stop(3, `${named} is not on main. Nothing was started.`);

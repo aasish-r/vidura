@@ -7,7 +7,7 @@ import { type Holder, holder, sign, wrapTo } from '../src/identity.ts'
 import * as R from '../src/ring.ts'
 import { type Member, type Op, type Ring, type Signed, MAX_MEMBERS, QUARTER, RingError, TooNew, WAIT, acceptMsg, opMsg } from '../src/rules.ts'
 import { nextRing } from '../src/server.ts'
-import { claim, inviteEntry, inviteHolder, leave, rotate } from '../src/shared.ts'
+import { claim, inviteEntry, inviteHolder, leave, rotate } from './makers.ts'
 import { LIMITS } from '../../sync/src/protocol.ts'
 
 const opOf = (s: Signed): Op => JSON.parse(new TextDecoder().decode(s.body))

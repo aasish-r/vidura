@@ -6,7 +6,7 @@ import { medicineAct } from '../../assistant/src/medicine-act.ts';
 import { addDays, type Day, dow } from '@vidura/core';
 import { moved } from '../src/commands.ts';
 import { createEngine } from './ai.ts';
-import { calledOf, fileCard, forNow, onRecord, rowsFor } from '../src/medicine-card.ts';
+import { calledOf, fileCard, forNow, later, onRecord, rowsFor } from '../src/medicine-card.ts';
 
 const D = '2026-12-28' as Day, LAST = 40, HOURS = ['06:30', '08:00', '09:00', '13:00', '14:30', '20:00', '21:00', '22:30'], SEED = +(process.env.SEED ?? 192), LIVES = +(process.env.LIVES ?? 150);
 const dice = (seed: number) => { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -40,6 +40,20 @@ test('after any changes in any order each day rings as the card said, no dose tw
     e.stop();
   }
   assert.ok(written > LIVES * 3, `only ${written} were written`); assert.ok(refused < written / 20, `${refused} of ${written + refused} were refused`);
+});
+
+test('between midnight and four every card that can be filed is filed, a new one and a change, and each of its hours that is still to come rings', () => {
+  // By the calendar it is the 18th already, and the day as lived is still the 17th. What is said for the 17th alone is over, and stays out.
+  let filed = 0; for (const now of ['00:00', '00:10', '01:00', '03:55']) for (const was of [undefined, ['21:00'], ['00:30'], ['08:00', '20:00'], ['00:30', '03:30']]) for (const times of [['00:00'], ['00:30'], ['00:30', '12:00'], ['03:30'], ['21:00'], ['04:00']]) for (const more of [{}, { until: '2026-12-20' }, { from: '2026-12-18' }, { from: '2026-12-19' }, { on: [5] }] as Partial<MedicineAct>[]) {
+    let at = '2026-12-15T12:00', n = 0; const e = createEngine({ clock: () => Date.parse(`${at}:00+05:30`), random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN' }), c = () => e.ctx();
+    const act = (a: Partial<MedicineAct>) => { const rows = rowsFor(c(), [medicineAct({ do: 'medicine', how: 'set', ...a })!]).map((r) => ({ ...r, unsure: [] })), recs = fileCard(c(), rows, `said${++n}`, 'INR'), what = JSON.stringify([now, was, a]); assert.ok(recs, what); e.change(() => e.store.commit(c().w.me, recs)); return { rows, what }; };
+    if (was) act({ name: 'Telma', times: was as never }); at = `2026-12-18T${now}`; const { rows: [row], what } = act({ ...(was ? { ref: 'M1', how: 'change' } : { name: 'Telma' }), times: times as never, ...more }); filed++;
+    const end = (was && more.until) || '2026-12-24' as Day, want = Array.from({ length: 7 }, (_, i) => addDays('2026-12-18' as Day, i)).filter((d) => d >= (more.from ?? '') && d <= (more.until ?? '9') && (!more.on || more.on.includes(dow(d)))).flatMap((d) => row.now.times.map((t) => `${d}T${t}`)).filter((x) => x > at);
+    const is = c().s.between('2026-12-17' as Day, end).filter((h) => h.act === 'do' && h.state === 'planned' && !!h.slot && h.when.start! > at).map((h) => h.when.start!), late = later(c(), [row]);
+    // This night and the day after it may keep a dose of before, and where the first hour of the card gives way to it, the answer says so. From then on it is the card alone.
+    assert.deepEqual(is.filter((x) => x > '2026-12-19T04'), want.filter((x) => x > '2026-12-19T04'), what); if (!was) assert.deepEqual(is, want, what); else if (!late.length && want.length) assert.ok(is.includes(want[0]), what); e.stop();
+  }
+  assert.equal(filed, 4 * 5 * 6 * 5);
 });
 
 /** One medicine on an empty app, and what rings of it. */

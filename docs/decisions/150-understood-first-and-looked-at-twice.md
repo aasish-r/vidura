@@ -1,5 +1,7 @@
 # 150: Understood first, and looked at twice
 
+Holds in part: Opus writes the line and it is looked at twice; the lists of names in many languages and in the letters of India are gone, see [226](226-one-road.md) and [214](214-english-only-for-now.md).
+
 **M1, 23 December 2026.** Set ten, thirty choices nobody had practised: 15 and 17 "yes", six turned down by both readers. Mending cause after cause did not get us there. The lead asked for something of another kind.
 
 ## The choice

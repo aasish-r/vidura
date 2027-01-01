@@ -26,7 +26,7 @@ import type { Store } from './store.ts';
 export class Declined extends Error { constructor() { super('cancelled'); } }
 const declined = (e: unknown): boolean => (e as Error | undefined)?.message === 'cancelled';
 
-/** Where this device's two seeds live: the Android Keystore, or IndexedDB (lockSeed in @vidura/crypto). */
+/** Where this device's two seeds live: the Android Keystore, or IndexedDB (browser.ts in the engine). */
 export interface Seeds {
   /** Gives back what was saved, byte for byte. 'sealed' asks for a fingerprint. null: there is none here. Throws `Declined` when the person said no, and
    *  anything else when it is there and will never open again: Android lets go of such a key when a fingerprint is added. */

@@ -14,9 +14,11 @@ export const silence = (c: Ctx): 'cannot' | 'no' | undefined => (c.place.kind ==
 export const byPhone = (c: Ctx, r: Rec): 'yes' | 'later' | undefined => (isDose(c.s, r) ? onPhone(c, isThing(r) ? r.id : r.thing) : undefined);
 /** Why this does not ring here, if it would ring on a phone. */
 export const mute = (c: Ctx, r: Rec): 'cannot' | 'no' | undefined => (toRing(c, r) && !byPhone(c, r) ? silence(c) : undefined);
-/** Behind an answer about a medicine, in a browser of somebody who has the app on a phone: that the phone rings. `phoneLater`: it may not have heard of this one yet, and this page cannot ring for it meanwhile. */
+/** The phone names the medicine and the hour of its rule, and nothing else: no days, no end, and no single day that was put elsewhere. So its word shows that it heard of a new medicine, and never that it heard of a change to one. */
+const unchanged = (c: Ctx, r: Rec): boolean => { const since = c.s.wrote(r.id, 'role'); return isThing(r) && ['rule', 'state'].every((f) => (c.s.wrote(r.id, f) ?? since) === since); };
+/** Behind an answer about a medicine, in a browser of somebody who has the app on a phone: that the phone rings. `phoneLater`: it may not have heard of this yet, a new one that this page cannot ring for meanwhile or a change to one that is the phone's. */
 export function phoneLine(c: Ctx, all: Rec[], v: Voice): string {
-  const how = all.filter((r) => toRing(c, r)).map((r) => byPhone(c, r)), old = c.place.devices?.some((d) => !d.closed && d.phone === true);
+  const ring = all.filter((r) => toRing(c, r)), how = ring.map((r) => byPhone(c, r)), old = c.place.devices?.some((d) => !d.closed && d.phone === true) || ring.some((r) => byPhone(c, r) === 'yes' && !unchanged(c, r));
   return how.includes('yes') ? say(old ? 'phoneLater' : 'phoneRings', {}, v) : how.includes('later') && silence(c) ? say('phoneLater', {}, v) : '';
 }
 /** Not asked yet, not known yet, or another device's to do: then the answer says where the thing stands, and promises nothing. */
@@ -29,7 +31,7 @@ export function nextRing(c: Ctx, r: Rec): Wall | undefined {
   if (r.state === 'dropped' || r.state === 'done') return undefined;
   const all = (r.rule ? c.s.between(c.today, addDays(r.rule.from > c.today ? r.rule.from : c.today, 32)) : c.s.touching(r.id)).filter((h) => h.thing === r.id); for (const h of all) { const at = nextRing(c, h); if (at) return at; } return undefined;
 }
-/** Outside English, and only where the phone will do it: "Paani peena. Yaad dilaya jayega: 15:29." The day is said unless it is today. */
+/** Where the line that reads the sentence back does not fit, and only where the phone will do it: "Drink water. I will remind you 15:29." The day is said unless it is today. */
 export function remindsLine(c: Ctx, all: Rec[], v: Voice): string | undefined {
   const [r, ...more] = all.filter((x) => isThing(x) && x.role === 'task'), at = r && !isDose(c.s, r) && !more.length && promises(c) ? nextRing(c, r) : undefined; if (!at || !isThing(r)) return undefined; const day = at.slice(0, 10) === c.today ? '' : c.f.day(at.slice(0, 10), { from: c.today });
   return `${upper(r.name)}. ${say('remindsAt', { when: [day, c.f.clock(at)].filter(Boolean).join(', ') }, v)}`;
@@ -38,8 +40,8 @@ export function remindsLine(c: Ctx, all: Rec[], v: Voice): string | undefined {
 export function reminderLine(c: Ctx, all: Rec[], v: Voice): string {
   if (silence(c)) return ''; const r = all.find((x) => x.ahead !== undefined || (!isThing(x) && leadOf(c, x) !== undefined)); if (!r) return '';
   const h = isThing(r) ? undefined : r, at = nextRing(c, r); if (!at) return h && h.state === 'planned' && (h.when.start ?? `${h.when.day}T24`) > c.now ? say('aheadGone', {}, v) : '';
-  const clock = c.f.clock(at), far = h ? at.slice(0, 10) !== h.when.day : (r.ahead ?? 0) >= 1440, day = far ? c.f.day(at.slice(0, 10), { from: c.today }) : '', plain = v.lang === 'en' && !v.other;
-  const sure = promises(c) && at.slice(0, 10) < addDays(c.today, DAYS); return say(sure ? 'remindsAt' : 'reminderIs', { when: plain && sure ? (day ? `${/^\p{Ll}/u.test(day) ? '' : 'on '}${day} at ${clock}` : `at ${clock}`) : [day, clock].filter(Boolean).join(', ') }, v);
+  const clock = c.f.clock(at), far = h ? at.slice(0, 10) !== h.when.day : (r.ahead ?? 0) >= 1440, day = far ? c.f.day(at.slice(0, 10), { from: c.today }) : '';
+  const sure = promises(c) && at.slice(0, 10) < addDays(c.today, DAYS); return say(sure ? 'remindsAt' : 'reminderIs', { when: sure ? (day ? `${/^\p{Ll}/u.test(day) ? '' : 'on '}${day} at ${clock}` : `at ${clock}`) : [day, clock].filter(Boolean).join(', ') }, v);
 }
 /** What may stand beside the name of a thing for its ring to be all that was said: a day, one hour, and the asking itself. */
 const BESIDE = new Set('remind me to of about please pls vidura hey ok okay can could you will the at on by this today tomorrow tonight in morning afternoon evening night noon midnight am pm a m p o clock half past quarter every each day daily monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december jan feb mar apr jun jul aug sep sept oct nov dec st nd rd th one two three four five six seven eight nine ten eleven twelve'.split(' '));

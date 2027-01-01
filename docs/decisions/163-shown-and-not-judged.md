@@ -1,5 +1,7 @@
 # 163: A value is shown, and never judged
 
+Holds in part: what is shown and what is not judged holds; the sentence is read by the AI, not by rules on the device before any model, see [226](226-one-road.md).
+
 **H1, 23 December 2026.** Builds on [043](043-what-it-is-not-for.md).
 
 **Choice.**

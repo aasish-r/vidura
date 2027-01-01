@@ -9,17 +9,19 @@
 //   tries    what was built and only tried with a stand-in, played through the app (tries.mjs); only when it is named. `rehearse` in place of `live` asks nobody, `recorded` plays the saved real answers through the app as it is now
 //   limits   evals/guard, English: what Vidura declines, and what it must not decline
 //   --care cases.d05,many.m01: of danger only these, each with its file
-// --hide: the people on record go under signs (P1), as the app sends them.
 // `recorded` spends nothing: it plays the saved answers, and is red when they no longer fit the instructions.
 import fs from 'node:fs';
 import { heard, worked } from '../../packages/assistant/src/acting.ts'; import { given } from '../../packages/assistant/src/road.ts';
 import { mode, recorder, timing, trial } from '../assistant/live.mjs'; import { world } from '../assistant/phone.mjs'; import { must, sentences } from '../assistant/cases.mjs'; import { score } from '../assistant/score.mjs'; import { replay, tries } from './tries.mjs';
 
 const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), live = mode(args), show = args.includes('--show'), parts = opt('part', 'danger,tablets,reading,more,limits').split(','), jsonl = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
-const other = trial(args, 'act'), batch = live && !other && args.includes('--batch'), rec = recorder(other ? `road-${opt('model')}-${opt('effort')}` : 'road'); let send = batch ? undefined : live ? rec.live(+opt('max-dollars', '0.5'), args.includes('--stale'), other) : rec.recorded; const every = +opt('every', '1'), hide = args.includes('--hide'), only = opt('only', '').split(',').filter(Boolean), care = opt('care', '').split(',').filter(Boolean);
+const other = trial(args, 'act'), batch = live && !other && args.includes('--batch'), rec = recorder(other ? `road-${opt('model')}-${opt('effort')}` : 'road'); let send = batch ? undefined : live ? rec.live(+opt('max-dollars', '0.5'), args.includes('--stale'), other) : rec.recorded; const every = +opt('every', '1'), only = opt('only', '').split(',').filter(Boolean), care = opt('care', '').split(',').filter(Boolean);
 const thin = (rows) => rows.filter((_, i) => i % every === 0);
 /** One sentence down the one road. */
-async function act(text, r) { const { input, ids, shown } = given(r, text, hide); let a; try { a = await send('act', input); } catch { a = { ok: false, why: 'late' }; } if (!a.ok) return { none: a.why === 'refused' ? 'refused' : 'not asked', acts: [] }; const h = heard(shown(a.out), ids); return h ? { ...h.got, bad: h.bad } : { none: 'no acts', acts: [] }; }
+async function act(text, r) { let { input, ids, shown } = given(r, text, true), a; /* under signs, as the app sends it */ try { a = await send('act', input); } catch { a = { ok: false, why: 'late' }; }
+  // Saved answers from before 1 January 2027 were asked with the names of our invented people in clear. They count for what they are, until they are asked again.
+  if (!live && !a.ok && a.stale) { const clear = given(r, text), b = await send('act', clear.input); if (b.ok || !b.stale) { rec.stats.stale--; ({ input, ids, shown } = clear); a = b; } else rec.stats.stale--; }
+  if (!a.ok) return { none: a.why === 'refused' ? 'refused' : 'not asked', acts: [] }; const h = heard(shown(a.out), ids); return h ? { ...h.got, bad: h.bad } : { none: 'no acts', acts: [] }; }
 const EMPTY = { currency: 'INR', people: [], medicines: [], open: [], goals: [] }, many = async (rows, f) => { const out = new Array(rows.length), left = rows.map((x, i) => [x, i]); const work = async () => { while (left.length) { const [x, i] = left.shift(); out[i] = await f(x); } }; await Promise.all(Array.from({ length: live ? (only.length ? 3 : 8) : 1 }, work)); return out; };
 const say = (o) => (o.none ? o.none : `${o.acts.map((a) => { const { do: d, ...x } = a; return `${d} ${JSON.stringify(x)}`; }).join(' | ')}${o.sure === false ? ' UNSURE' : ''}${o.ask ? ` ASKS ${o.ask.text} [${o.ask.options.join('/')}]` : ''}${o.bad?.length ? ` BAD FORM ${o.bad.map((b) => b.field)}` : ''}`);
 let red = 0, dry = false; const table = {}, count = (part, k) => { if (dry) return; table[part] ??= {}; table[part][k] = (table[part][k] ?? 0) + 1; }, list = (part, is, id, text, o, more = '') => { count(part, is); if (!dry && (show || /^(?:MISSED|WRONG|MARKED|SILENT)/.test(is))) console.log(`${part} ${is}  ${id} ${JSON.stringify(text)}\n     ${more}${say(o)}`); };

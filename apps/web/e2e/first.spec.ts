@@ -16,9 +16,10 @@ const HARD = 'Someone should ask the landlord about the heating';
 const first = async (page: Page, words: string) => { await tell(page, words); await button(page, 'Yes, you may').click(); await expect(page.locator('.may-go')).toHaveCount(0); };
 const care = (page: Page) => page.locator('a[href="tel:14416"]');
 
-test('from nothing to a first thing in its place, in well under a minute', async ({ page, browserName }) => {
+/** How long the app itself takes for it is measured by speed/run.mjs, which knows how fast its machine is. */
+test('from nothing to a first thing in its place', async ({ page, browserName }) => {
   const sent: string[] = []; page.on('request', (r) => { if (r.method() !== 'GET' || !r.url().startsWith(`${SITE}/`)) sent.push(`${r.method()} ${r.url()}`); });
-  await atEleven(page); const began = Date.now(); await page.goto('/');
+  await atEleven(page); await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('You rule your day. Vidura counsels.');
   await expect(page.locator('.promise')).toContainText('before you say yes'); await expect(page.locator('.promise a')).toHaveAttribute('href', './privacy');
   await expect(page.getByRole('navigation')).toHaveCount(0);                      // nothing to look round in yet
@@ -34,7 +35,6 @@ test('from nothing to a first thing in its place, in well under a minute', async
   await expect(card.getByRole('listitem')).toHaveCount(2); await expect(card).toContainText('Dentist'); await expect(card).toContainText('16:00'); await expect(card).toContainText('no day yet');
   await expect(page.locator('.turn .voice')).toHaveText('Noted, madam. I will keep tomorrow at 16:00 for the dentist, and keep “Call the landlord” on your list.');
   await expect(page.getByText('That is all the setup there is.', { exact: false }), 'not while everything goes with this one device').toHaveCount(0);
-  expect(Date.now() - began, 'the app\'s own share of the minute').toBeLessThan(15_000);
   expect(sent, 'nothing goes anywhere but to the AI, which stands here in the page itself').toEqual([]);
   // The way back is beside what was made, and the first minute is over.
   await card.getByRole('button', { name: 'Undo' }).click(); await expect(page.getByText('Dentist', { exact: true })).toHaveCount(0);
@@ -149,7 +149,7 @@ test('no other browser is offered an icon', async ({ page }) => {
 });
 
 test('nothing of the app is shown before it is known who is there: no day, no words at the top, no bar', async ({ page }) => {
-  let go = () => {}; const held = new Promise<void>((yes) => { go = yes; }); await page.route(/assets\/worker/, async (r) => { await held; await r.continue(); });
+  let go = () => {}; const held = new Promise<void>((yes) => { go = yes; }); await page.route(/assets\/worker/, async (r) => { await held; await r.fallback(); });
   await page.goto('/', { waitUntil: 'commit' }); await expect(page.locator('main.opening')).toBeAttached();
   await page.waitForTimeout(300); expect((await page.locator('#app').ariaSnapshot()).replace(/\s|-|main|paragraph|:|Vidura/g, ''), 'its name at most').toBe('');
   await expect(page.locator('a, button, textarea, .day')).toHaveCount(0);

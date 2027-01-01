@@ -63,7 +63,7 @@ One more vault, and that several people share it: how many devices are in it, wh
 
 - **In a store of its own for each shelf.** The pages show both together. In one common store a change from Arjun could write over a record of Meera's own. I tried that, and it does.
 - **An older version** never opens the shelf. In a person's own vault it finds one record more, `shelf:…`, of the kind that already stands there for devices and browsers that ring. No page shows those, and what it does not know in them it keeps. (The first draft marked it with a higher `format`. That would have made every phone build its search anew, for nothing.)
-- **Sharing something that is mine already makes a copy** with these fields and no other: `role`, `name`, `text`, `state`, `due`, `minutes`, `holder`. Never the sentence, where it came from, earlier wordings, or what goal it serves. `Store.wire()`, written for this long ago, hands over all of that, so it is not used.
+- **Sharing something that is mine already makes a copy** with these fields and no other: `role`, `name`, `text`, `state`, `due`, `minutes`, `holder`. Never the sentence, where it came from, earlier wordings, or what goal it serves. `Store.wire()`, written for this long ago, handed over all of that, so it was not used, and left on 1 January 2027.
 - **Where I file it,** Work or Personal, will stand in my own vault, on that record. It comes with the pages.
 - **A field of one's own record of a group is named after a device or a person, and is written under a name that other devices take** (`wellNamed` in `shelf.ts`, 31 December 2026). Until then a group made in a browser never came to its maker's other devices: the id of a browser begins with `~`, no field may be named so, and with the change that nobody took went the key of the group. A group from before gets a new key once. `packages/engine/test/shelf-browser.test.ts` holds it, with whole engines on both sides.
 - **From whom a line comes** is known from the device it came from. Each person says on the shelf which devices are theirs, and the name they want, with a key of their own: [238](238-each-person-has-a-key-in-a-group.md).
@@ -137,7 +137,7 @@ So the first page waits for nothing. Behind it each group is some 11 ms more, mo
 | | For | Against |
 | --- | --- | --- |
 | **A second vault** *(chosen)* | Built and tested. The server stays as it is | Whoever is in has the same rights as all others. Every device is in the list, not every person |
-| Keys for each person, every line signed (`packages/crypto/src/shared.ts`) | Holds also among people who do not trust each other | A new kind of store on the server, a new way in, and five gaps to close first. **It stays where it is, unused.** Its signed list is the one a vault has too, so that part we use |
+| Keys for each person, every line signed (`packages/crypto/src/shared.ts`) | Holds also among people who do not trust each other | A new kind of store on the server, a new way in, and five gaps to close first. **It was never used and left on 1 January 2027; its entries of a ring live on in the tests (`packages/crypto/test/makers.ts`), because the rules for them stand on the server.** Its signed list is the one a vault has too, so that part we use |
 | One person lets the other into their own vault | Nothing to build | Everything would be open |
 
 ## For later, written down and not solved

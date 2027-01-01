@@ -1,6 +1,6 @@
 name: Long run
 # What is slow and seldom finds anything: every planted fault of every list, and lives with medicines thrown for twenty minutes. Started by hand on the version that is to go online, and for one list on a branch.
-#   tools/team/six <commit> --long                           all of it, behind the six kinds
+#   tools/team/six <commit> --long                           all of it, once the six kinds are through
 #   gh workflow run long.yml --ref <branch> -f only=engine     one list. Its name in `only` is the one that tools/team/faults says
 # None of it is waited for at a join. What decides about danger, medicines, keys, the loss of records or what leaves the device is played before a join all the same, where it was touched (tools/team/faults).
 run-name: "Long run${{ github.event_name == 'schedule' && ', only syncing + servers + lives' || inputs.only && inputs.only != 'all' && format(', only {0}', inputs.only) || '' }}"

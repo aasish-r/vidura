@@ -36,6 +36,7 @@ const BREAKS = [
   ['new vaults together have no limit', 'workers/vault/src/people.ts', 'if (await doorOf(this.env).newTake(', 'if (true || await doorOf(this.env).newTake(', 'many new vaults together'],
   ['the relay does not ask whose share it is', 'workers/relay/src/index.ts', "if (mine !== 'yes') return { no: 'resting' };", '', 'whose share is used up', 'relay'],
   ['a vault that does not answer counts as a yes', 'workers/relay/src/index.ts', "ms: 0, version: 1 }); return { no: 'busy' }; }\n  if (mine", "ms: 0, version: 1 }); mine = 'yes'; }\n  if (mine", 'when the vault does not answer', 'relay'],
+  ['an app from before takes in no medicine any more', VAULT, ', ...FOR_OLDER', '', 'an app from before 1 January 2027'],
   ['what is open for everybody is not told', VAULT, '...forAll(this.env)', '', 'nobody has decided on'],
   ['a code opens a part of the app for as many vaults as try it', DOOR, 'return what.length && !what.includes(SHELF) && await this.redeem(code, ring) ? what : null;', 'return what.length ? what : null;', 'what the owner opens'],
   ['an ordinary invite is used up by a vault that exists', DOOR, 'return what.length && !what.includes(SHELF) && await this.redeem(code, ring) ? what', 'return await this.redeem(code, ring) && what.length ? what', 'what the owner opens'],

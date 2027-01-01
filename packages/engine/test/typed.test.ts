@@ -5,9 +5,9 @@ import type { Typed } from '../src/api.ts';
 import { createEngine } from '../src/host.ts';
 
 const START = Date.parse('2026-12-17T10:00:00+05:30');
-function person(model: boolean | undefined, medicines = false) {
+function person(model: boolean | undefined) {
   const asked: string[] = []; let now = START;
-  const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', medicines, relay: async (job) => { asked.push(job); return { ok: false, why: 'resting' }; } });
+  const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async (job) => { asked.push(job); return { ok: false, why: 'resting' }; } });
   return { e, asked, ready: model === undefined ? Promise.resolve() : e.run({ do: 'connect', source: 'model', on: model }), later: () => { now += 60_000; } };
 }
 const say = (e: ReturnType<typeof person>['e'], text: string, typed: Typed) => e.say(text, { to: 'track', add: typed.is === 'count' ? 'headaches' : typed.is }, undefined, undefined, typed);

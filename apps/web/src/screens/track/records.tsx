@@ -94,7 +94,7 @@ export function MedicinesScreen({ at }: { at: Extract<Go, { to: 'medicines' }> }
   return (
     <Page ready={!!v} look={aboutDose({ dose: true })}>
       <BackBar right={v?.name} />
-      {v && <Title {...(v.note ? { note: v.note } : {})}>{v.title}</Title>}
+      {v && <Title>{v.title}</Title>}
       {v?.line && <div class="line under-title"><Voice>{v.line}</Voice></div>}
       {!!v?.warn.length && <section class="titled"><h2 class="label">{COPY.mustNotHave}</h2><RowCard rows={v.warn} /></section>}
       {lists.map(([title, all]) => <section key={title} class="titled"><h2 class="label">{title}</h2><ul role="list" class="card row-card meds">{all.map((m) => <MedRow key={m.id} m={m} />)}</ul></section>)}

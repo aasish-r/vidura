@@ -5,7 +5,7 @@ import {
   type Bytes, type Member, type Ring, type Signed, b64, epochOf, equal, hasSpare, inviteCodeHash, isVaultId, makeVaultId, newChallenge, newInviteCode, newSession, requestOk, sessionOf, signInOk,
 } from '@vidura/crypto/server';
 import { decode, encode } from './cbor.ts';
-import { BY_DEVICE, type Call, type In, LIMITS, SHELF, type Live, type No, OPEN, type PER_MINUTE, READS, Resting, type Ringed, type Row, SignedOut, TIMES, type Transport, fits, isCall, papersFor } from './protocol.ts';
+import { BY_DEVICE, type Call, FOR_OLDER, type In, LIMITS, SHELF, type Live, type No, OPEN, type PER_MINUTE, READS, Resting, type Ringed, type Row, SignedOut, TIMES, type Transport, fits, isCall, papersFor } from './protocol.ts';
 import { type Allowance, type Changes, type Note, type Seat, type Spent, boxSum, goodEndpoint, hourOf, isFresh, isLeft, isRepeat, type Made, makesShelf, mayErase, mayLeave, over, ringsFit, roomFor, sizeOf, spendOf, takeFold, takePush, takeRings, usedLately } from './server.ts';
 
 interface Snapshot { id: number; upto: number; parts: number; boxes: Map<number, Bytes>; live: boolean }
@@ -288,7 +288,7 @@ export class MemoryServer {
       }
       case 'shelf': { const next = makesShelf(s.shelves, s.opens ?? [], now, isFresh(s.born, now)); if (!next) return refuse(s.opens?.includes(SHELF) ? 'bad' : 'full'); this.#spend(s, 'writes', 1); s.shelves = next; return { code: this.invite(1, [SHELF]) }; }
       case 'opens': {
-        const { code } = body as In<'opens'>, key = code && b64(inviteCodeHash(code)), used = key ? this.codes.get(key) : undefined, name = s.rings.vault.ring!.ring; const withAll = (own: string[]) => [...new Set([...own, ...this.forAll])]; if (!code) return { opens: withAll(s.opens ?? []), decided: !!s.opens };
+        const { code } = body as In<'opens'>, key = code && b64(inviteCodeHash(code)), used = key ? this.codes.get(key) : undefined, name = s.rings.vault.ring!.ring; const withAll = (own: string[]) => [...new Set([...own, ...this.forAll, ...FOR_OLDER])]; if (!code) return { opens: withAll(s.opens ?? []), decided: !!s.opens };
         this.#spend(s, 'writes', 1); if (!used?.opens?.length || used.opens.includes(SHELF) || used.until <= now || (used.ring !== null && used.ring !== name)) return { no: 'code' };
         this.codes.set(key, { ...used, until: used.ring ? used.until : now + TIMES.spentCode, ring: name }); s.opens = [...new Set([...s.opens ?? [], ...used.opens])]; return { opens: withAll(s.opens), decided: true };
       }

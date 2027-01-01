@@ -24,7 +24,7 @@ This is the whole list. A new column in [`tables.ts`](../workers/vault/src/table
 - For a browser that may ring: the address of its push service, and for each hour that waits a number that says nothing, its minute, and a locked text, equally long for all. Any device of the person leaves them and takes them away. One that was sent is deleted.
 - For a phone that may ring beside another device ([248](decisions/248-a-closed-phone-hears-of-other-devices.md), [262](decisions/262-a-ring-looks-before-it-goes-on.md)): one locked list of what is to ring there, whose length grows in steps of 8 KB, how often it was left, a number that tells the same list from another, whether it is about the next eight hours (used at once and not kept), and a sign that the phone has opened it. The phone asks for it about every quarter of an hour and each time something rings there, so whoever watches the server could see the minutes of its rings. No table keeps them, and a line in the log names nobody. Its address at Google only once `WAKE_KEY` is set, and today it is not.
 - Whether several people share it ([212](decisions/212-sharing-between-people.md)), and for a person's own vault how many such groups they have made lately. Not which ones, and not who is in them. It could conclude it, because one phone asks for all of them at the same moment.
-- Which parts of an early version were opened for it by an invite, medicines and help with choices ([190](decisions/190-one-switch-in-the-vault.md)). Not whether it uses them. For everybody both are open since 31 December 2026.
+- Which parts of an early version were opened for it by an invite, today help with choices ([190](decisions/190-one-switch-in-the-vault.md)). Not whether it uses them. For everybody it is open since 27 December 2026. A vault from before 1 January 2027 may still have the word `medicines`, which means nothing any more ([265](decisions/265-no-switch-before-a-medicine.md)).
 - For one that began without an invite: in which hour, for a week, and until when it goes if nothing is ever written in it ([244](decisions/244-the-door-is-open.md)).
 - How much of today's share of the AI it has used, one number. It is written over the next day.
 - How many model calls of each kind it took tickets for today, and one number for this month: what those tickets weigh together, each kind with a weight of its own. It is written over when the next month begins.
@@ -95,7 +95,7 @@ A paper key counts as a way in once the person has said that it is written down.
 | | `NEW_A_DAY`, `NEW_FROM_ONE`, `NEW_FROM_NET` | 300, 20, 60 | How many may begin without an invite in a day (UTC): in all, from one address, and from one network of the first 48 bits of IPv6. `none`: as many as like. Whatever is no number is 0 |
 | | `PERSON_DOLLARS` | 2 | What one person may take of the AI in a day |
 | | `FIRST_DOLLARS`, `NEW_DOLLARS` | 2, `none` | Two brakes for a flood, both off: the share of a vault without an invite in its first 24 hours, and what all of the last seven days may take together |
-| | `OPEN_FOR_ALL` | `choices medicines` | Parts of the app that are open for everybody who is in, whatever their invite says ([190](decisions/190-one-switch-in-the-vault.md)). A word taken out closes that part again for whoever has no code for it. No medicine that rings goes silent by that |
+| | `OPEN_FOR_ALL` | `choices` | Parts of the app that are open for everybody who is in, whatever their invite says ([190](decisions/190-one-switch-in-the-vault.md)). A word taken out closes that part again for whoever has no code for it. Medicines do not hang on it ([265](decisions/265-no-switch-before-a-medicine.md)) |
 | | `LIMIT_READ`, `LIMIT_WORDS`, `LIMIT_PAPER` | 1000, 200, 200 | Tickets for model calls that one person gets in a day. Only against a loop: `PERSON_DOLLARS` is what holds the cost. A page takes ten or five at a time and loses those it did not use when it is closed |
 | | `ratelimits` | 60, 120 and 600 a minute | `BY_ADDRESS`: from one address before signing in, and refused tokens. `BY_LINK`: from one address, looking into a mailbox. `BY_SESSION`: one signed-in device. On IPv6 the first 64 bits are the address. The same numbers stand in `PER_MINUTE` in `protocol.ts`, and [a test](../packages/sync/test/suite.ts) counts them |
 | `workers/relay/wrangler.jsonc` | `DAY_DOLLARS` | `none` | What the whole service may spend on models in a day (UTC). `none` since each person has a share; a number stops everybody at once again when it is used up |
@@ -173,13 +173,13 @@ OWNER_KEY=... node workers/invite.ts https://vidura.day 5 14     # five codes, g
 OWNER_KEY=... node workers/invite.ts https://vidura.day 50 14 forum     # the same with a word for the batch, to see later how many of them came
 ```
 
-Nobody needs an invite while `JOIN` is `open`. When medicines or help with choices are taken out of `OPEN_FOR_ALL`, an invite opens them for one person ([190](decisions/190-one-switch-in-the-vault.md)):
+Nobody needs an invite while `JOIN` is `open`. When help with choices is taken out of `OPEN_FOR_ALL`, an invite opens it for one person ([190](decisions/190-one-switch-in-the-vault.md)):
 
 ```sh
-OWNER_KEY=... node workers/invite.ts https://vidura.day 1 14 "" medicines,choices     # for the owner alone
+OWNER_KEY=... node workers/invite.ts https://vidura.day 1 14 "" choices     # for one person
 ```
 
-Open that link once on a device that is in the vault already, or make a new vault with it. Until then nothing new is taken in there; a medicine that is on record goes on ringing.
+Open that link once on a device that is in the vault already, or make a new vault with it.
 
 Do not give a batch of one a word: it would name somebody. The word `check` is for our own checks, which are counted nowhere.
 

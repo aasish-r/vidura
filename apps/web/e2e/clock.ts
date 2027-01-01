@@ -10,8 +10,10 @@ const until = (at: string) => Date.parse(`${at}${at.length > 16 ? '' : ':00'}+05
 /** Every script of ours reads a clock that is `by()` milliseconds ahead, in this page or in all pages of a window. */
 async function reads(where: Page | BrowserContext, by: () => number) {
   await where.route(/\/assets\/[^/]+\.js$/, async (route) => {
-    const r = await route.fetch(), its = await r.text().catch((e: Error) => { if (/disposed/.test(e.message)) return undefined; throw e; }); if (its === undefined) return; /* the page that asked for it has been left meanwhile */ const set = `{ const R = globalThis.__real ??= Date; if (globalThis.__by === undefined) { globalThis.__by = ${by()}; (globalThis.__hears = new BroadcastChannel('clock')).onmessage = (e) => { if (typeof e.data !== 'number') return; globalThis.__by = e.data; if (!globalThis.document) globalThis.__hears.postMessage('heard'); }; const now = () => R.now() + globalThis.__by; globalThis.Date = new Proxy(R, { construct: (t, a, n) => Reflect.construct(t, a.length ? a : [now()], n), apply: () => new R(now()).toString(), get: (t, k) => (k === 'now' ? now : Reflect.get(t, k)) }); } }`;
-    await route.fulfill({ response: r, body: `${set}\n${its}` });
+    // A page that is left, or a site that a test has closed at its end, asks for nothing any more. What does not come is missing for the page, as it would be without this.
+    const r = await route.fetch().catch(() => undefined), its = await r?.text().catch((e: Error) => { if (/disposed/.test(e.message)) return undefined; throw e; }); if (!r || its === undefined) { await route.abort().catch(() => {}); return; }
+    const set = `{ const R = globalThis.__real ??= Date; if (globalThis.__by === undefined) { globalThis.__by = ${by()}; (globalThis.__hears = new BroadcastChannel('clock')).onmessage = (e) => { if (typeof e.data !== 'number') return; globalThis.__by = e.data; if (!globalThis.document) globalThis.__hears.postMessage('heard'); }; const now = () => R.now() + globalThis.__by; globalThis.Date = new Proxy(R, { construct: (t, a, n) => Reflect.construct(t, a.length ? a : [now()], n), apply: () => new R(now()).toString(), get: (t, k) => (k === 'now' ? now : Reflect.get(t, k)) }); } }`;
+    await route.fulfill({ response: r, body: `${set}\n${its}` }).catch((e: Error) => { if (!/already handled|has been closed/.test(e.message)) throw e; });
   });
 }
 /** The person's date as it is, so what a test dates with today fits. */

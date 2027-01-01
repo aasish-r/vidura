@@ -37,7 +37,7 @@ const BREAKS = [
   ['old packages are taken for the copy in which the faults are played', 'tools/team/faults.ts', 'has[k].version === want[k].version && has[k].integrity === want[k].integrity', 'true', 'tools/team/test/faults.test.ts', 'the ones that the lock names'],
   ['a join goes in with a red lint', 'tools/team/join', 'wait $lint || red=1', 'wait $lint', 'tools/team/test/faults.test.ts', 'one command takes main in'],
   ['tests that are named to a join are passed over without a word', 'tools/team/join', '[ $# = 0 ] ||', 'true ||', 'tools/team/test/faults.test.ts', 'one command takes main in'],
-  ['a test that ran out of time has noticed its fault', 'tools/safe/noticed.ts', 'all.find((l) => !FELL.test(l))', 'all[0]', 'tools/safe/test/noticed.test.ts', 'are no notice'],
+  ['a test that ran out of time has noticed its fault', 'tools/safe/noticed.ts', "all.find((l) => l.startsWith('AssertionError') || !FELL.test(l))", 'all[0]', 'tools/safe/test/noticed.test.ts', 'are no notice'],
   ['what a server says is taken for the reason of a red test', 'tools/safe/noticed.ts', 'text.slice(Math.max(0, from))', 'text', 'tools/safe/test/noticed.test.ts', 'says to the console'],
   ['a list that ended early counts as played', 'tools/team/faults.ts', 'code === 0 && played >= n', 'code === 0', 'tools/team/test/faults.test.ts', 'a list that ends early'],
   ['a list that cannot count has no faults', 'tools/team/faults.ts', "throw new Error(`${list.script} does not say", "return { list, n: 0 }; if (!list) throw new Error(`${list.script} does not say", 'tools/team/test/faults.test.ts', 'one that cannot count stops the push'],

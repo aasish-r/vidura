@@ -15,6 +15,6 @@ export interface Said { is: 'noticed' | 'fell' | 'passed'; /** The first reason 
 export function noticed(ok: boolean, out: string, failed: RegExp): Said {
   const text = out.replace(COLOURS, ''); if (ok || !failed.test(text)) return { is: 'passed', why: '' };
   // What the app or a server says while the tests run may hold errors too. The reasons stand behind the first failed test.
-  const from = text.search(/^ +1\) |Failed Tests|^✖ failing tests/m), all = [...text.slice(Math.max(0, from)).matchAll(ERROR)].map((m) => m[1].trim()), why = all.find((l) => !FELL.test(l));
+  const from = text.search(/^ +1\) |Failed Tests|^✖ failing tests/m), all = [...text.slice(Math.max(0, from)).matchAll(ERROR)].map((m) => m[1].trim()), why = all.find((l) => l.startsWith('AssertionError') || !FELL.test(l));
   return why === undefined ? { is: 'fell', why: (all[0] ?? 'no reason is given').slice(0, 200) } : { is: 'noticed', why: why.slice(0, 200) };
 }

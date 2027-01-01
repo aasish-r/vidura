@@ -21,6 +21,10 @@ A question that waits, at an hour that is Vidura's own, popped up at the top of 
 
 **The channels.** Android never changes the sound of a channel that is there. So there are two new ones, "Medicines, like a gentle alarm" and "Tasks and appointments, like a gentle alarm", and the old "At the exact time" goes, once no notice stands in it any more. Whoever had turned an old one down or off finds the new one turned down as far. Another sound is chosen on Android's own page for the channel; it plays once, for as long as it lasts.
 
+**A phone call.** Android keeps a reminder out of a call that is going on. One that has begun to ring when somebody calls would go on. So while it rings the app looks every five seconds, the least that Android allows, whether the phone is busy, and then makes it quiet. The notice stays. That a call is on needs no right; who calls would, and is not asked.
+
+**One sound in a second.** Android lets an app make one sound in a second. So what rings goes before a note of the same minute, and waits out the second of a note that came just before it: otherwise a tablet could be silent.
+
 **The tone** is arithmetic (`packages/phone/src/tone.ts`), so there is no recording and no licence. An open page makes it out of the same lines, and the phone has it as a file (`node apps/android/tone.ts`). Three were made, and the owner chooses. Another one is another file under the same name, and no new channel.
 
 **In a browser.** An open page plays the tone beside the notice, if somebody has touched that page since it was loaded: no browser lets a page make a sound before that. The notice stands until it is answered, where the browser can do that. A page that is closed has the browser's own short sound, and no page can change that.

@@ -10,6 +10,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.net.Uri
 import android.os.SystemClock
 import org.json.JSONObject
@@ -72,7 +73,7 @@ object Bell {
      */
     private fun show(ctx: Context, due: List<Ring>, notice: (Ring) -> Notification) {
         val inOrder = Rings.loudFirst(due); if (inOrder.first().channel != Channel.REST) Thread.sleep((heard + SECOND - SystemClock.elapsedRealtime()).coerceIn(0, SECOND))
-        for (r in inOrder) notes(ctx).notify(r.key, TAG_ID, notice(r)); heard()
+        for (r in inOrder) notes(ctx).notify(r.key, TAG_ID, notice(r)); heard(); if (inOrder.first().channel != Channel.REST) mind(ctx)
     }
     @Volatile private var heard = -SECOND
     /** Something of ours has just made a sound, here or for a group. */
@@ -111,12 +112,24 @@ object Bell {
      */
     @Synchronized
     fun hush(ctx: Context, key: String) {
-        val now = System.currentTimeMillis(); val loud = setOf(Channel.TABLETS.id, Channel.TASKS.id)
-        for (n in notes(ctx).activeNotifications) if (n.id == TAG_ID && n.tag != key && n.notification.channelId in loud && n.notification.group != HUSHED && now - n.postTime < LASTS) {
+        for (n in ringing(ctx)) if (n.tag != key) {
             val quiet = Notification.Builder.recoverBuilder(ctx, n.notification).setGroup(HUSHED).setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY).build()
             notes(ctx).cancel(n.tag, TAG_ID); notes(ctx).notify(n.tag, TAG_ID, quiet)
         }
     }
+    /** The notices whose minute is not over, and that nobody has made quiet. */
+    private fun ringing(ctx: Context) = System.currentTimeMillis().let { now -> notes(ctx).activeNotifications.filter { it.id == TAG_ID && it.notification.channelId in LOUD && it.notification.group != HUSHED && now - it.postTime < LASTS } }
+    /**
+     * Android itself keeps a reminder out of a call that is going on, but goes on with one that had begun before. So for as long as it rings we look every five seconds, the least that Android allows, whether somebody calls or speaks, and then it is quiet and stands there.
+     * Whether a call is on is no secret that needs a leave; who calls is, and nobody asks.
+     */
+    fun mind(ctx: Context) {
+        if (ringing(ctx).isEmpty() && SystemClock.elapsedRealtime() - heard > SECOND) return
+        if (ctx.getSystemService(AudioManager::class.java).mode != AudioManager.MODE_NORMAL) return hush(ctx, "")
+        val alarms = ctx.getSystemService(AlarmManager::class.java); val look = PendingIntent.getBroadcast(ctx, 5, Intent(ctx, RingReceiver::class.java).setAction(MIND), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        if (alarms.canScheduleExactAlarms()) alarms.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + 5000, look)
+    }
+
     /** The app was opened by a tap on this one. Any app can say so of any name, so one that did not ring here hushes nothing. */
     fun opened(ctx: Context, entry: String) { read(ctx).shown[entry]?.let { hush(ctx, it.key) } }
 
@@ -180,7 +193,9 @@ object Bell {
     const val RING = "day.vidura.app.RING"
     const val PRESS = "day.vidura.app.PRESS"
     const val AWAY = "day.vidura.app.AWAY"
+    const val MIND = "day.vidura.app.MIND"
     private const val HUSHED = "hushed"
+    private val LOUD = setOf(Channel.TABLETS.id, Channel.TASKS.id)
     private const val LASTS = 70_000L
     private const val SECOND = 1_200L
 }
@@ -189,6 +204,7 @@ object Bell {
 class RingReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val woken = System.currentTimeMillis()
+        if (intent.action == Bell.MIND) return Bell.mind(ctx)
         if (intent.action == Bell.AWAY) return Bell.hush(ctx, intent.getStringExtra("key") ?: return)
         if (intent.action == Bell.PRESS) Bell.answer(ctx, intent.getStringExtra("entry") ?: return, intent.getStringExtra("key") ?: return, intent.getStringExtra("button") ?: return, intent.getBooleanExtra("closes", false))
         else Bell.ring(ctx)

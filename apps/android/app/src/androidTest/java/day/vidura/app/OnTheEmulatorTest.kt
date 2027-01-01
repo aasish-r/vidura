@@ -182,7 +182,10 @@ class OnTheEmulatorTest {
     // ---- how it sounds (docs/decisions/253). Nobody hears an emulator: what Android says that it plays is read ----
 
     private fun sounding() = shell("dumpsys audio").lines().any { "AudioPlaybackConfiguration" in it && "USAGE_ALARM" in it && "state:started" in it }
-    private fun sounds(what: String, yes: Boolean, within: Long = 6000) { val end = System.currentTimeMillis() + within; while (sounding() != yes && System.currentTimeMillis() < end) Thread.sleep(200); assertEquals(what, yes, sounding()) }
+    private fun sounds(what: String, yes: Boolean, within: Long = 6000) { val end = System.currentTimeMillis() + within; while (sounding() != yes && System.currentTimeMillis() < end) Thread.sleep(200); if (sounding() != yes) throw AssertionError("$what: it ${if (yes) "is silent" else "still sounds"}. ${saysOfSound()}") }
+    /** What Android itself says about it, or nobody knows whether it is silent or only tells it otherwise. */
+    private fun saysOfSound() = (shell("dumpsys audio").lines().filter { "AudioPlaybackConfiguration" in it || "STREAM_ALARM" in it } + shell("dumpsys notification").lines().filter { Regex("mSoundNotificationKey|mZenMode=|DisableNotificationEffects|CallState|ring-t").containsMatchIn(it) }.take(8) +
+        shell("logcat -d -v time -t 3000").lines().filter { Regex("NotificationPlayer|RingtonePlayer|MediaPlayer|NotificationService|MediaHTTP|StagefrightPlayer|NuPlayer").containsMatchIn(it) }.takeLast(15)).joinToString("\n  ") { it.trim().take(260) }
     private fun due(id: String, soft: Boolean = true) = entry(id, System.currentTimeMillis() - 1000, id).put("soft", soft)
     private fun rings(vararg e: JSONObject) { Bell.set(ctx, agenda(*e)); sounds("it rings", true) }
     private fun forget(vararg tags: String) { Bell.set(ctx, agenda(over = tags.toList())); sounds("and is over", false) }

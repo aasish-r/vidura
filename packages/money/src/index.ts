@@ -1,6 +1,6 @@
 // Money and papers. Two halves: reading a stranger's file or mail into facts, and turning facts into records for one change.
 // Nothing here writes, waits for a screen or speaks: the engine commits the records and the assistant finds the words.
-export { convert, digitsOf, estimate, isCurrency, parseMinor, split, type Money, type Rates } from './money.ts';
+export { digitsOf, estimate, isCurrency, parseMinor, type Money, type Rates } from './money.ts';
 export { LINES, type Kind, type LineId, type Pack, type SaidPack, type Secret } from './pack.ts';
 export * as packs from './packs/index.ts';
 export * as saidPacks from './packs/said.ts';

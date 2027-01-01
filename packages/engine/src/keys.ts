@@ -110,7 +110,7 @@ export function keysOf(o: KeysOf) {
       o.changed('joined'); void v.go(); return { ok: true };
     }
     // Whoever has a vault already may have been given a code that opens something for it. Any other code does nothing here, and is not used up.
-    const v = await o.vault(); if (v.account.vault) { const r = await v.account.call('opens', { code }).catch(() => undefined); if (r && 'no' in r) { o.invite.set(undefined); return { ok: true }; } const more = r ? o.opens(r.opens) : []; o.invite.set(r ? undefined : code); const line = [more.includes('medicines') ? L.medicines.open : '', more.includes('choices') ? K.choices : ''].filter(Boolean).join(' '); return { ok: true, ...(line ? { line } : {}) }; }
+    const v = await o.vault(); if (v.account.vault) { const r = await v.account.call('opens', { code }).catch(() => undefined); if (r && 'no' in r) { o.invite.set(undefined); return { ok: true }; } const more = r ? o.opens(r.opens) : []; o.invite.set(r ? undefined : code); const line = more.includes('choices') ? K.choices : ''; return { ok: true, ...(line ? { line } : {}) }; }
     o.invite.set(code);
     try { await v.account.begin(code); } catch (e) {
       if (e instanceof Offline || e instanceof Resting) return { ok: true, line: K.inviteWaits };

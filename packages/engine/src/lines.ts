@@ -10,12 +10,6 @@ const things = (n: number) => (n === 1 ? '1 thing' : `${n} things`);
 const forToday = (today: string[]): string => { const [a, b] = today, more = today.length - 2; return !a ? 'None is for today.' : !b ? `Only ${a} is for today.` : more > 0 ? `${upper(a)}, ${b} and ${inWords(more)} more are for today.` : `${upper(a)} and ${b} are for today.`; };
 export const L = {
   notWritten: 'I could not write that down. Nothing was changed.',
-  /** An early version is not ready for medicines (opens.ts). `silent`: for whoever has one on record. */
-  medicines: { still: 'I am not ready for medicines yet, so nothing was changed. Please keep the alarm you have for them.', silent: 'Your medicines do not ring here any more: I am not ready for them yet. Please use another reminder. What you told me about them is all still there.',
-    /** Said before anything ends, and until it has been read. `day`: from when. */
-    ends: (day: string) => `I am not ready for medicines yet, so from ${day} I will not ring for yours. Please set another reminder for them first. I go on ringing until you tap here.`, read: 'I have read it',
-    ended: (day: string) => `Read. From ${day} I will not ring for your medicines. Please have another reminder by then.`,
-    here: 'It does not ring here. Please keep the alarm you have for it.', noRing: 'It does not ring here.', open: 'Medicines are open for you now.' },
   tooLong: 'That is more than I can take in at once, so nothing was changed. A statement for half the time will do.',
   inCalendar: 'That stands in your calendar, and I change nothing there. Change it there, and I follow.',
   tooOld: 'I can no longer undo that. What was there before is kept for thirty days, and what was deleted for one.',
@@ -315,5 +309,5 @@ export const EXAMPLES = {
   // On Track they stand where records will stand, so none carries a figure that could be this person's own: two of six people took "Weight 64.1" for theirs (#182).
   goals: ['I want to save for a trip by March', 'Count my headaches', 'Track my weight'], money: ['Paid 600 for dinner', 'Rent is 22,000 on the 1st'], body: ['Count my headaches', 'Track my weight', 'Track my sleep'], time: ['Two hours of deep work this morning'],
   note: 'Note: the blue tiles, not the green',
-  /** Not shown to somebody for whom medicines are not open. */ dose: 'Remind me to take my tablet every morning at eight',
+  dose: 'Remind me to take my tablet every morning at eight',
 };

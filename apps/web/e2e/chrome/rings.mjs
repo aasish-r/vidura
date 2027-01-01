@@ -63,7 +63,7 @@ async function say(page, words) {
 const copied = async (page) => { await goes(page, '#/devices'); await until('the locked copy', async () => /^Last locked copy: /.test(await page.locator('.title p').textContent().catch(() => '') ?? ''), 60_000); };
 
 /** A new person in a Chrome of their own, who has allowed it to ring by Chrome's own question. */
-async function allowed(chrome, page, opens = 'choices,medicines') {
+async function allowed(chrome, page, opens = 'choices') {
   await page.goto(at(ONE, `i#${await world('invite', opens)}`)); await button(page, 'I am 18 or over. Use my invite').click();
   // What is said before the invite is taken waits under Notes, and nobody asks whether the AI may read it. A person is slower than this script.
   // And the page loads itself afresh once the invite is taken: what is typed before that goes with the old one (31 December).
@@ -104,9 +104,9 @@ const WALKS = {
     await copied(page); const held = await account(first.at); await page.goto('about:blank'); await page.goto(at(ONE, '#/you')); await google(page); await until('the key at Google', () => held.files.size === 1); await page.goto('about:blank'); await page.goto(at(ONE)); await copied(page);
     const second = await new Chrome('two', 9334).open(); open.push(second); const other = await second.page(); const theirs = await account(second.at); theirs.files = held.files; await other.goto(at(TWO)); await inside(other);
     const [t1, t2, t3, t4] = hours(4, 4 * MIN), pill = (name, t) => say(page, `Remind me to take ${name} at ${clock(t)} every day`);
-    const told = await pill('Telma', t1); tell(told.replace(/\s+/g, ' ').slice(0, 400)); await so('the answer about a medicine does not say that this page cannot ring', async () => { if (/cannot ring|phone app|not ready for medicines/.test(told)) throw new Error(told); });
+    const told = await pill('Telma', t1); tell(told.replace(/\s+/g, ' ').slice(0, 400)); await so('the answer about a medicine does not say that this page cannot ring', async () => { if (/cannot ring|phone app/.test(told)) throw new Error(told); });
     await pill('Pantocid', t2); await pill('Ecosprin', t3); await pill('Metformin', t3); await pill('Thyronorm', t3); await copied(page); await blankOnly(first); tell('the first Chrome shows an empty page now');
-    const does = async (words) => { const got = (await say(other, words)).replace(/\s+/g, ' ').slice(0, 400); tell(words, '->', got); if (/No day yet|not ready for medicines/.test(got)) throw new Error('It was written down as something to do, so nothing after this would mean anything.'); };
+    const does = async (words) => { const got = (await say(other, words)).replace(/\s+/g, ' ').slice(0, 400); tell(words, '->', got); if (/No day yet/.test(got)) throw new Error('It was written down as something to do, so nothing after this would mean anything.'); };
     await does('Took Ecosprin'); await does(`Move Metformin to ${clock(t4)} today`); await does('Stop Thyronorm'); await copied(other);
     await so(`a medicine rings at ${clock(t1)}`, () => came(`Medicine, ${clock(t1)}`, t1, 'Telma')); await does('Took Telma'); await copied(other);
     await so(`marked by nobody: it rings at ${clock(t2)}`, () => came(`Medicine, ${clock(t2)}`, t2, 'Pantocid'));

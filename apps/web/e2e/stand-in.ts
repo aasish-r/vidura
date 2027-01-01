@@ -8,7 +8,7 @@ export const standIn = (): Plugin => ({
     // The name of the thread says what its page wants: ` ear`, with the yes given long ago, or ` ear?`, and then the yes is still to be asked for. Without a line to the network nobody answers.
     if (id.endsWith('/packages/engine/src/worker.ts')) {
       const relay = "const EAR = /ear(\\??)$/.exec(self.name), heardBy = !EAR ? {} : { relay: async (job, input) => (navigator.onLine && job === 'act' ? said(input, true) : undefined) ?? { ok: false, why: navigator.onLine ? 'resting' : 'offline' } };\nconst yes = (h) => { if (EAR && !EAR[1] && !h.store.find('reads:model')) void h.run({ do: 'connect', source: 'model', on: true }); return h; };\n";
-      return put(put(put(code, /\nconst LOCK = /, `\nimport { said } from '${said}';\n${relay}const LOCK = `), /host = createEngine\(\{ \.\.\.life, \.\.\.\(joins/, 'host = createEngine({ ...life, ...heardBy, ...(joins'), 'host = createEngine({ ...life, shown: day,', 'host = createEngine({ ...life, ...heardBy, shown: day,').replaceAll('page.attach(host);', 'page.attach(yes(host));');
+      return put(put(put(code, /\nconst LOCK = /, `\nimport { said } from '${said}';\n${relay}const LOCK = `), 'host = createEngine({ ...life, place:', 'host = createEngine({ ...life, ...heardBy, place:'), 'host = createEngine({ ...life, shown: day,', 'host = createEngine({ ...life, ...heardBy, shown: day,').replaceAll('page.attach(host);', 'page.attach(yes(host));');
     }
     if (id.endsWith('/apps/web/src/demo/life.ts')) return put(code, "return answerOf(HERS_SAID, input) ?? {", "return answerOf(HERS_SAID, input) ?? said(input) ?? {").replace(/\nconst HERS_SAID/, `\nimport { said } from '${said}';\nconst HERS_SAID`);
     return undefined;

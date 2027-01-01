@@ -86,7 +86,7 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
     w.is(await w.call('begin', { code: 'ABCDEFGHJK', ring: [other.op], sealed: [] }), { no: 'code' }, 'a made-up invite is still none');
     w.join('invite'); w.is(await free(other.op), { no: 'code' }); w.is(await free(g.op), got, 'closed, and the same ring again');
     const { challenge } = await w.call('challenge', { vault: got.vault! }), s = await w.call('session', { vault: got.vault!, key: h.signPub, challenge: challenge!, sig: signIn(h, w.host, got.vault!, challenge!) }); w.is(typeof s.token, 'string', 'who is in signs in with the door closed');
-    w.is(await w.call('opens', { code: '' }, { token: s.token!, prove: (c, b) => prove(h, s.token!, c, b) }), { opens: ['choices'], decided: true }, 'no part that is not open for everybody');
+    w.is(await w.call('opens', { code: '' }, { token: s.token!, prove: (c, b) => prove(h, s.token!, c, b) }), { opens: ['medicines'], decided: true }, 'no part that is not open for everybody');
     const code = await w.invite(); w.is((await w.call('begin', { code, ring: [other.op], sealed: [] })).vault?.length, 32, 'an invite opens it as before');
   }],
   ['without an invite so many come in a day, in all and from one address, also when all ask at once, and an invite is not counted', async (w) => {
@@ -421,11 +421,13 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
     const left = rand(16); w.is(await put(web, 'y', left), {}); w.is((await w.call('find', { name: left })).no, undefined); w.is(await l.takeOut([web.me]), {}); w.is(await w.call('find', { name: left }), { no: 'unknown' }); await stands('one was taken out');
   }],
   ['what the owner opens: a new vault by its invite, one that exists by a code of its own, once and for one vault; an ordinary invite opens nothing and is not used up', async (w) => {
-    const l = await begun(w), plain = await w.invite(), code = await w.invite(30, ['medicines']), open = async (x: Life, code = '') => x.call('opens', { code }); w.is(await open(l), { opens: ['choices'], decided: true });
-    for (const c of [plain, 'NOTACODE00']) w.is(await open(l, c), { no: 'code' }); w.is(await open(l), { opens: ['choices'], decided: true }); const g = await create(await holder()); w.is((await w.call('begin', { code: plain, ring: [g.op], sealed: [] })).vault?.length, 32, 'the ordinary one is as good as before');
-    w.is(await open(l, code), { opens: ['medicines', 'choices'], decided: true }); w.is(await open(l, code), { opens: ['medicines', 'choices'], decided: true }, 'a lost answer costs nothing'); w.is(await open(l), { opens: ['medicines', 'choices'], decided: true });
-    const other = await begun(w); w.is(await open(other, code), { no: 'code' }); w.is(await open(other), { opens: ['choices'], decided: true }); w.later(2 * 86_400_000); w.is(await open(other, code), { no: 'code' });
-    const old = await w.invite(1, ['medicines']); w.later(86_400_000); w.is(await open(other, old), { no: 'code' }); const fresh = await w.invite(30, ['medicines']), h = await holder(), made = await create(h), born = await w.call('begin', { code: fresh, ring: [made.op], sealed: [] }); w.is(born.vault?.length, 32); w.is(await open(other, fresh), { no: 'code' });
+    // `medicines` is said to every vault, for an app from before 1 January 2027 (FOR_OLDER).
+    const NO = ['medicines'], YES = ['choices', 'medicines'];
+    const l = await begun(w), plain = await w.invite(), code = await w.invite(30, ['choices']), open = async (x: Life, code = '') => x.call('opens', { code }); w.is(await open(l), { opens: NO, decided: true });
+    for (const c of [plain, 'NOTACODE00']) w.is(await open(l, c), { no: 'code' }); w.is(await open(l), { opens: NO, decided: true }); const g = await create(await holder()); w.is((await w.call('begin', { code: plain, ring: [g.op], sealed: [] })).vault?.length, 32, 'the ordinary one is as good as before');
+    w.is(await open(l, code), { opens: YES, decided: true }); w.is(await open(l, code), { opens: YES, decided: true }, 'a lost answer costs nothing'); w.is(await open(l), { opens: YES, decided: true });
+    const other = await begun(w); w.is(await open(other, code), { no: 'code' }); w.is(await open(other), { opens: NO, decided: true }); w.later(2 * 86_400_000); w.is(await open(other, code), { no: 'code' });
+    const old = await w.invite(1, ['choices']); w.later(86_400_000); w.is(await open(other, old), { no: 'code' }); const fresh = await w.invite(30, ['choices']), h = await holder(), made = await create(h), born = await w.call('begin', { code: fresh, ring: [made.op], sealed: [] }); w.is(born.vault?.length, 32); w.is(await open(other, fresh), { no: 'code' });
   }],
   ['a person makes eight vaults to share, one more with each month, and what is shared makes none, asks no model and counts as nobody else\'s', async (w) => {
     const l = await begun(w), more = async (x: Life) => x.call('shelf', {}), first = await more(l); w.is(first.code?.length, 10); for (let i = 1; i < 8; i++) w.is((await more(l)).no, undefined); w.is(await more(l), { no: 'full' }); w.later(32 * 86_400_000); l.phone.as = (await l.signIn(l.phone.h)).as; w.is((await more(l)).no, undefined); w.is(await more(l), { no: 'full' });

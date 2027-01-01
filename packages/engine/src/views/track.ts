@@ -79,6 +79,6 @@ export interface TrackViews {
   entries: { in: { line?: string; month?: string }; out: { title: Text; month?: Text; line?: Line; groups: { title: Text; rows: (Row & { /** The sentence of the bank's mail that it was read from. */ why?: Text; asks?: { text: Text; options: { key: string; label: Text }[] } })[] }[]; months: { key: string; label: Text }[]; before?: Row; after?: Row; uncovered?: Text; foot?: Text; examples?: Text[] } };
   haveOwe: { in: Record<string, never>; out: { day?: Text; have: Row[]; owe: Row[]; free?: { text: Text; note: Text }; foot?: Text; examples?: Text[] } };
   /** Every medicine of one person, now and earlier. `warn`: what they must not have, in the words it was told in. `others`: each other person, behind a tap. */
-  medicines: { in: { about?: string }; out: { title: Text; name?: Text; now: Med[]; earlier: Med[]; warn: Row[]; others: Row[]; note?: Text; line?: Line; foot?: Text } };
+  medicines: { in: { about?: string }; out: { title: Text; name?: Text; now: Med[]; earlier: Med[]; warn: Row[]; others: Row[]; line?: Line; foot?: Text } };
   health: { in: Record<string, never>; out: { name?: Text; about: Row[]; medicines: Row[]; papers: Row[]; coming: Row[]; line?: Line; examples?: Text[] } };
 }

@@ -20,6 +20,7 @@ import { Button, Field, Forget, Pair, StillTested, Title, Undo, useRefused, useS
 import { FileChip } from '../../parts/file.tsx';
 import { AppsLater, AskLater, TimeLater, WeekLater } from './begin.tsx';
 import { EntryRow } from './entry.tsx';
+import { Mailed } from './mailed.tsx';
 import { send } from '../../say/say.ts';
 import { handOver, offer } from '../../say/say-bar.tsx';
 
@@ -262,6 +263,7 @@ export function LineScreen({ at }: { at: Extract<Go, { to: 'line' }> }) {
           <Hours key={`${at.id} hours`} hours={v.hours} />
           {v.testing && <StillTested line={v.testing} />}
           {v.links && <div class="gutter quiet-links"><Rows>{v.links.map((r) => <ListRow key={r.id} row={r} />)}</Rows></div>}
+          <Mailed key={`${at.id} mailed`} of={v.mailed} />
           {v.del && <div class="gutter under note-under"><Delete key={at.id} ask="" ways={v.del} onGone={(d) => { gone.value = { id: at.id, d }; }} /></div>}
           {v.forget && <div class="gutter under note-under"><Forget key={at.id} look="text" ask={v.forget.ask} onYes={async () => { const d = await run({ do: 'forget', id: v.forget!.id }); if (d.ok) back(); return d; }} /></div>}
         </>

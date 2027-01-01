@@ -8,8 +8,9 @@ import { byPhone, elsewhere, mailSite } from '../../google-on.ts';
 import { M } from '../../mail-copy.ts';
 import { came } from '../../mail-said.ts';
 import { To } from '../../parts/link.tsx';
-import { MailAsks, MailMissing, type MailNow, MailSaid, useMail } from '../../parts/mail.tsx';
-import { Button, Pair, useRefused, Voice } from '../../parts/words.tsx';
+import { MailAsks, MailMade, MailMissing, type MailNow, MailSaid, useMail } from '../../parts/mail.tsx';
+import { AskedAbout } from '../../parts/asked-about.tsx';
+import { Button, useRefused, Voice } from '../../parts/words.tsx';
 import { cannotMail } from '../../phone.ts';
 
 const T = M.money;
@@ -42,6 +43,7 @@ function Now({ r, hand }: { r: MailNow; hand: () => void }) {
         <h2>{T.name}</h2><p class="second">{r.note}</p>
         <MailSaid />{why && <div class="mail-said"><Voice>{why}</Voice></div>}
         {r.waits && <Waits r={r} />}
+        <MailMade of={r.made} />
         {r.news && !said.includes(r.news) && <div class="mail-said"><Voice>{r.news}</Voice></div>}
         {r.nothing && <p class="second">{r.nothing}</p>}
         {r.missing && <MailMissing of={r.missing} />}
@@ -51,9 +53,9 @@ function Now({ r, hand }: { r: MailNow; hand: () => void }) {
   };
   return <section class="card mail-card" tabIndex={-1} ref={box} aria-label={T.name}>{inside()}{m.refused.line}</section>;
 }
-/** An account that nobody has confirmed holds its payments back. So the question stands here, where they are missed, as it does under the bell. */
+/** Payments wait for a word about their account. So the question stands here, where they are missed, as it does under the bell. */
 function Waits({ r }: { r: MailNow }) {
   const refused = useRefused(), asks = r.asks; if (!asks) return <div><p class="second">{r.waits}</p><To place={{ to: 'bell' }} class="used">{T.bell}</To></div>;
   const answer = async (option: string) => { const d = refused.told(await run({ do: 'paper', paper: asks.paper, key: asks.key, option })); if (d.ok) came.value = undefined; };
-  return <div class="mail-asks"><p class="second">{r.waits}</p><p>{asks.text}</p><Pair>{asks.options.map((o) => <Button key={o.key} look="firm" onClick={() => void answer(o.key)}>{o.label}</Button>)}</Pair>{refused.line}</div>;
+  return <div class="mail-asks"><h3>{r.waits}</h3><p>{asks.text}</p><AskedAbout asks={asks} /><div class="stack">{asks.options.map((o) => <Button key={o.key} look="firm" onClick={() => void answer(o.key)}>{o.label}</Button>)}</div>{asks.note && <p>{asks.note}</p>}{refused.line}</div>;
 }

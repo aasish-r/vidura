@@ -11,7 +11,7 @@ export const M = {
   itsEntries: 'Every entry on it',
   moneySpent: 'Money spent', putRight: 'Something wrong? Say it here: “it was 480”, “it was yesterday” or “it was travel”.',
   everyEntry: 'Every entry', lastEntries: 'Last entries', wentLately: 'Where the last 30 days went',
-  payment: 'Payment',
+  payment: 'Payment', leftFrom: (name: string) => `Left ${name}`, cameTo: (name: string) => `Came to ${name}`, noBalance: 'balance not known',
   saved: 'Saved',
   owed: 'Owed',
   lent: 'Lent',

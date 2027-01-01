@@ -117,7 +117,9 @@ summary { display: flex; align-items: center; min-height: 48px; font: var(--type
 /* Bank mail: what is said before Google's page opens, and what came of a reading. */
 .mail-asks { display: grid; gap: 10px; padding-bottom: 14px; }
 .mail-asks h2 { font: var(--type-body); font-weight: 600; }
+.mail-asks h3 { font: var(--type-body); font-weight: 600; }
 .mail-asks p { font: var(--type-meta); color: var(--ink-2); }
+.mailed-row { display: grid; justify-items: start; gap: 4px; padding: 10px 0; }
 /* A bank that does not write: what helps, the first way first. */
 .mail-missing { display: grid; gap: 6px; padding-bottom: 12px; }
 .mail-missing p:not(.voice) { font: var(--type-meta); color: var(--ink-2); }

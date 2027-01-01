@@ -58,6 +58,8 @@ export function fit(d: Draft, h: Happening, l: Line, account: Id, unit: string, 
   const hers = h.via === 'said' && h.state === 'done' && (h.from ?? []).some((s) => s.words && s.at !== undefined);
   // Asked last: most payments have another figure, and comparing names is what takes the time.
   let knows: boolean | undefined; const same = () => knows ??= (!hers && alike(nameOf(d, h), l.payee, noise(d))) || (h.from ?? []).some((s) => s.words && (s.words === l.words || alike(s.words, l.payee, noise(d))));
+  // Money between two of their own places, told so far by the one it left: the mail of the other, about its coming in, is the second half of it.
+  if (told.length === 1 && l.n > 0 && here === l.n && days <= 3 && h.effects.some((e) => e.kind === 'moves' && e.unit === unit && e.n! < 0 && e.thing !== account && d.isHeld(e.thing))) return 'yes';
   if (told.length && !(told.length === 1 && h.effects.filter((e) => e.kind === 'moves' && d.isHeld(e.thing)).length > 1)) return l.at && told.some((s) => s.at === atOf(l)) && same() && (here === l.n || foreign(h, l, unit)) ? 'yes' : 'no';
   if (h.state === 'planned') return planned(d, h, l, account, unit, same);
   // The bank writes on the day and books on that day or later. A line that was booked before the payment was made is another payment.

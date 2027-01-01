@@ -21,4 +21,5 @@ export { commitTo, repeats, type Repeat } from './ahead.ts';
 export { banksIn, sendersOf } from './posts.ts';
 export { fromGmail, readMail, type Mail, type MailFact } from './mail.ts';
 export { type Asked, GMAIL, gmailReader, LEAVE, type Pace, pace, readBox, type ReadBox as MailBox, type Told as MailTold } from './gmail.ts';
-export { proposeMail, type MailFiling } from './mail-file.ts';
+export { proposeMail, type MailFiling, type MailWith } from './mail-file.ts';
+export { called, type Loose } from './whose.ts';

@@ -991,11 +991,11 @@ if (!byHand && OVER) {
   await noAi();
 }
 
-/** OLD=<the test build on somebody's phone>, SAME=<ours with the same key>, FINAL=<ours with the final key>: the whole move, as docs/phone-app.md tells it. Android lets no other key over an app, and taking the old one away takes its records along.
+/** THEIRS=<the test build on somebody's phone>, SAME=<ours with the same key>, FINAL=<ours with the final key>: the whole move, as docs/phone-app.md tells it. Android lets no other key over an app, and taking the old one away takes its records along.
  *  So first all of it has to lie in the account. `android.yml` with `way`, `app` and `from`. Google, its folder and the page where an account is picked are invented; the three apps, the browser, the link back and our server are real. */
-const { OLD, SAME, FINAL } = process.env;
-if (!byHand && OLD && SAME && FINAL) for (const never of [true, false]) await check(`From the old test build to the app with the final key, ${never ? 'with records that were never in an account' : 'signed in, with words that were not copied yet'}: nothing is lost`, async () => {
-  const host = ourHost(), g = await inventedGoogle(host), s = await ourServer(host, never ? 4600 : 4700), code = () => Number(sh(`dumpsys package ${APP}`).match(/versionCode=(\d+)/)?.[1]); let line_ = true, step = 'the old app';
+const { THEIRS, SAME, FINAL } = process.env;
+if (!byHand && THEIRS && SAME && FINAL) for (const never of [true, false]) await check(`From the old test build to the app with the final key, ${never ? 'with records that were never in an account' : 'signed in, with words that were not copied yet'}: nothing is lost`, async () => {
+  const host = ourHost(), s = await ourServer(host, never ? 4600 : 4700), g = await inventedGoogle(host), code = () => Number(sh(`dumpsys package ${APP}`).match(/versionCode=(\d+)/)?.[1]); let line_ = true, step = 'the old app';
   const serve = (h: Held) => (line_ ? s.answer(h) : Promise.reject(new Error('no connection'))), leave = () => trySh(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`), links = (on: boolean) => { sh(`pm set-app-links-allowed --user cur --package ${APP} true`); sh(`pm set-app-links-user-selection --user cur --package ${APP} ${on} ${host}`); };
   const inBar = () => page<boolean>("document.querySelector('.say textarea') !== null"), all = () => page<string>('document.body.innerText'), run = async (c: object) => { const d = await told<{ ok: boolean; line?: string; id?: string }>({ k: 'run', c }); must(d.ok, `${JSON.stringify(c)}: ${d.line}`); return d; };
   const WORDS: [view: string, words: RegExp][] = [['notes', /spare key is with Kiran/], ['notes', /Ask Divya about the cake/], ['tasks', /Close the window/], ['haveOwe', /48,200/]], lacks = async (ask: (view: string) => Promise<string>) => { const out: string[] = []; for (const [view, w] of WORDS) if (!w.test(await ask(view))) out.push(`${view} ${w}`); return out; };
@@ -1020,7 +1020,7 @@ if (!byHand && OLD && SAME && FINAL) for (const never of [true, false]) await ch
   const second = async () => { await run({ do: 'write', text: 'Ask Divya about the cake' }); share('vidura-try-statement.pdf', accountPdf(month().account)); await until('the paper in the inbox or in the records', 30, async () => (await inbox()).some((x) => x.kind === 'file') || (await records('haveOwe')).includes('48,200')); await toRecords('vidura-try-statement.pdf'); };
   try {
     sh(`echo '${chromeLine(host)}' > /data/local/tmp/chrome-command-line`); sh('chmod 644 /data/local/tmp/chrome-command-line'); sh(`am set-debug-app --persistent ${CHROME}`); trySh(`am force-stop ${CHROME}`); trySh(`pm grant ${CHROME} android.permission.POST_NOTIFICATIONS`); adb('reverse', `tcp:${PORT}`, `tcp:${PORT}`);
-    await s.ask(`limits/${encodeURIComponent('{"JOIN":"open"}')}`); answers = serve; stop(); trySh(`pm uninstall ${APP}`); adb('install', '--user', '0', OLD); const was = code(); internet(false); leave();
+    await s.ask(`limits/${encodeURIComponent('{"JOIN":"open"}')}`); answers = serve; stop(); trySh(`pm uninstall ${APP}`); adb('install', '--user', '0', THEIRS); const was = code(); internet(false); leave();
     if (never) {
       // Somebody who began before Google was the way in: the old app lets them go on without an account, and that is the fault of 31 December.
       await start(); await drawn(); await write(); await second(); await page("localStorage.removeItem('ways-before'); setTimeout(() => { location.href = '/'; }, 50); 1"); await wait(1500); await connect(); await until('the old app lets them in without an account', 30, inBar);

@@ -113,6 +113,14 @@ test('a key at Google, and then another browser that is opened with it: both hol
   assert.deepEqual(await notes(a), ['Alone before', 'Said before the invite']); assert.deepEqual(await notes(b), await notes(a)); assert.equal(a.e.store.face(), b.e.store.face());
   const seen = await a.e.once('devices', {}); assert.deepEqual(seen.devices.map((d) => [d.name, d.note, !!d.go]), [['Chrome on Linux', 'This one', true], ['Safari on iPhone', 'Since today', true]]); assert.equal(seen.google, true); assert.deepEqual(seen.ways, [], 'and nothing else opens them');
 });
+test('an account from before Google goes on, on each device that is in: its key on paper opens what is sealed, a wrong one says what kind of wrong it is, and nothing of it is changed by that', async () => {
+  const { t, a } = await begun(), paper = await paperKey(a), foreign = await paperKey((await begun()).a), before = rings(t); assert.match(paper, /^(\w{4}-){7}\w{4}$/); assert.equal((await status(a)).lock, 'paper');
+  assert.match((await step(a, { step: 'finger', paper: paper.replace(/.$/, (c) => (c === '0' ? '2' : '0')) })).line!, /A letter or two/); assert.match((await step(a, { step: 'finger', paper: foreign })).line!, /does not open these/); assert.equal(rings(t), before);
+  await ok(a, { step: 'finger', paper: paper.toLowerCase().replaceAll('-', ' ') }); assert.ok((await a.e.run({ do: 'seal', kind: 'pan', value: 'ABCPE1234F' })).ok); await touchPaper(a, paper); assert.equal((await ok(a, { step: 'show', kind: 'pan' })).value, 'ABCPE1234F');
+  const kept = JSON.stringify([whole(a.e.store), a.sql.all('SELECT * FROM kept')]); assert.ok(!kept.includes(paper)); assert.ok(!t.sent.some((x) => x.includes(paper) || x.includes(paper.replaceAll('-', ''))));
+  // With that lock opened once, Google's key goes in beside it. From then on a new device needs nothing else, and what was sealed opens there too.
+  const f = new Finger(); assert.equal((await step(a, { step: 'passkey', made: f.touch((await ok(a, { step: 'ask' })).ask!) })).need, 'finger'); await touchPaper(a, paper); await lockIt(a, f); const b = t.device('Firefox'); await ok(b, { step: 'enter', with: f.touch((await ok(b, { step: 'ask' })).ask!) }); await round(b); assert.deepEqual(await notes(b), ['Said before the invite']); await touch(b, f); assert.equal((await ok(b, { step: 'show', kind: 'pan' })).value, 'ABCPE1234F');
+});
 test('a password manager that gives no secret is said, and nothing is added', async () => {
   const { a, f } = await begun(), { prf: _, ...bare } = f.touch((await ok(a, { step: 'ask' })).ask!); assert.match((await step(a, { step: 'passkey', made: bare })).line!, /cannot open your records/); assert.equal((await status(a)).alone, true);
 });
@@ -566,6 +574,14 @@ test('closing Vidura here says first that a sentence still waits for an answer o
   const gone: string[] = [], { a, f } = await begun({ wipe: async (line) => { gone.push(line); return true; } }); await older.lock(a, f); await touch(a, f); await paperKey(a); assert.ok((await a.e.say('Take Amma to the bank on Tuesday, her password is plumbers arriving')).doubt); await round(a);
   const no = await a.e.run({ do: 'leaveHere' }); assert.equal(no.ok, false); assert.match(no.line!, /^One sentence still waits here for your answer\./); assert.deepEqual(gone, []);
   const yes = await a.e.run({ do: 'leaveHere', without: true }); assert.match(yes.line!, /^Closed here/); assert.equal(gone.length, 1);
+});
+test('while one lost device would take everything that is said under You, never "all the setup"', async () => {
+  for (const stays of [false, true]) {
+    const { a, f } = await begun(), foot = async (id: string) => (await a.e.once('turn', { id }))!.first?.foot, row = async () => (await a.e.once('you', {})).groups.flatMap((g) => g.rows).find((r) => r.id === 'devices')!.note!;
+    const first = (await a.e.say('Buy milk')).id; assert.doesNotMatch(await foot(first) ?? '', /all the setup/); assert.match(await row(), /^Only this device opens your records\./);
+    // A fingerprint that never leaves the device goes with it.
+    if (stays) { await older.lock(a, f, true); assert.match(await row(), /^Only this device opens your records\./); } else { await lockIt(a, f); assert.doesNotMatch(await row(), /Only this device/); }
+  }
 });
 test('a page that is newer than the server: what it does not take is waiting and nothing is called broken, and it goes by itself once the server has caught up', async () => {
   const { t, a, f } = await begun(); await lockIt(a, f); await round(a); const { transport } = a.joins, real = transport.call; transport.call = (async (call: string, body: unknown, as: unknown) => (call === 'push' ? { no: 'bad' } : real(call as never, body as never, as as never))) as never;

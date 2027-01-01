@@ -130,11 +130,11 @@ test.describe('from this version to the next', () => {
     } finally { await s.close(); }
   });
 
-  test('whoever comes back to a window with nothing open gets it quietly; with a form open, or a key on the page, nothing is shut', async ({ page }) => {
+  test('whoever comes back to a window with nothing open gets it quietly; with a form open, or where a number may stand, nothing is shut', async ({ page }) => {
     const s = await site(dist); try {
       await begun(page, s.at); await ladder(page).click(); await page.getByRole('button', { name: 'Move' }).click(); await expect(page.locator('main form')).toBeVisible();
       await away(page); s.put(next); await looks(page); await inCharge(page, next); const n = loads(page); await back(page); await page.waitForTimeout(2500); expect(n.n, 'a form is open').toBe(0); await expect(page.locator('main form')).toBeVisible(); await expect(line(page)).toBeVisible();
-      await page.goto(`${s.at}/#/recovery`); await away(page); await back(page); await page.waitForTimeout(2500); expect(n.n, 'a key may stand here').toBe(0); await expect(line(page)).toHaveCount(0);
+      await page.goto(`${s.at}/#/sealed`); await away(page); await back(page); await page.waitForTimeout(2500); expect(n.n, 'a sealed number may stand here').toBe(0); await expect(line(page)).toHaveCount(0);
       await page.goto(`${s.at}/#/tasks`); await expect(ladder(page)).toBeVisible(); await away(page); await back(page); await expect.poll(() => n.n, { timeout: 20_000 }).toBe(1); await expect(ladder(page)).toBeVisible(); expect(await is(page, dist, next)).toBe('new');
     } finally { await s.close(); }
   });

@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { chromium } from '@playwright/test';
+import { account, google, inside } from '../world/google-played.ts';
 
 const HERE = import.meta.dirname, WEB = path.resolve(HERE, '../..'), BASE = 4170, ONE = BASE + 11, TWO = BASE + 12, ZONE = 'Asia/Kolkata', MIN = 60_000, STEP = 5 * MIN;
 const world = async (name, more = '') => { const r = await fetch(`http://localhost:${BASE + 10}/${name}/${encodeURIComponent(more)}`); if (!r.ok) throw new Error(await r.text()); return r.json(); };
@@ -99,8 +100,8 @@ const WALKS = {
   /** Medicines, with a second Chrome that is another device of the same person. The first one is closed but for an empty page while the second one marks, stops and moves. */
   async medicines() {
     const first = await new Chrome('one', 9333).open(); open.push(first); const page = await first.page(); await allowed(first, page);
-    await goes(page, '#/recovery'); await button(page, 'Show my key').click(); const paper = await page.locator('[data-paper]').textContent({ timeout: 30_000 }); await button(page, 'I have written it down').click(); await copied(page);
-    const second = await new Chrome('two', 9334).open(); open.push(second); const other = await second.page(); await other.goto(at(TWO, '#/enter')); const field = other.getByLabel(/our key on paper$/), way = button(other, 'Use my key on paper'); await field.or(way).first().waitFor({ timeout: 30_000 }); if (await way.isVisible()) await way.click(); await field.fill(paper); await button(other, 'Open').click(); await other.locator('main').getByText(/^Back\. Everything is here/).first().waitFor({ timeout: 60_000 });
+    await copied(page); const held = await account(first.at); await page.goto('about:blank'); await page.goto(at(ONE, '#/you')); await google(page); await until('the key at Google', () => held.files.size === 1); await page.goto('about:blank'); await page.goto(at(ONE)); await copied(page);
+    const second = await new Chrome('two', 9334).open(); open.push(second); const other = await second.page(); const theirs = await account(second.at); theirs.files = held.files; await other.goto(at(TWO)); await inside(other);
     const [t1, t2, t3, t4] = hours(4, 4 * MIN), pill = (name, t) => say(page, `Remind me to take ${name} at ${clock(t)} every day`);
     const told = await pill('Telma', t1); tell(told.replace(/\s+/g, ' ').slice(0, 400)); await so('the answer about a medicine does not say that this page cannot ring', async () => { if (/cannot ring|phone app|not ready for medicines/.test(told)) throw new Error(told); });
     await pill('Pantocid', t2); await pill('Ecosprin', t3); await pill('Metformin', t3); await pill('Thyronorm', t3); await copied(page); await blankOnly(first); tell('the first Chrome shows an empty page now');

@@ -100,7 +100,7 @@ const BREAKS = [
   ['what is added to a file on the way is not noticed', 'workers/live.ts', 'if (!here.equals(there)) throw', 'if (!there.length) throw', 'workers/shared/test/online.unit.test.ts', 'the script puts the vault'],
   ['a Worker may run without an end', 'workers/online.ts', 'if (!ms) throw', 'if (ms === 0) throw', 'workers/shared/test/online.unit.test.ts', 'before anything is changed'],
   ['the new address is not looked at afterwards', 'workers/online.ts', 'for (const at of [BASE, ...others(h).map((x) => `https://${x}`)])', 'for (const at of [BASE])', 'workers/shared/test/online.unit.test.ts', 'the page is asked for at both'],
-  ['somebody who comes in at the new address is not asked for the old passkey', 'packages/phone/src/passkeys.ts', 'coming ? [...all.slice(first), ...all.slice(0, first)] : ', '', 'packages/phone/test/phone.test.ts', 'a passkey made at another address'],
+  ['a passkey made at the older address is never asked for', 'packages/phone/src/passkeys.ts', 'tried ? all : [host]', '[host]', 'packages/phone/test/phone.test.ts', 'a passkey made at another address'],
   ['a passkey is asked for wherever the page is served from', 'packages/phone/src/here.ts', 'return ours(host, hosts) ? web :', 'return host ? web :', 'packages/phone/test/phone.test.ts', 'a passkey is asked for at our own'],
   ['the small window says that nothing was counted, and something was', 'apps/extension/src/today.ts', '!all ? ', 'all ? ', 'apps/extension/test/count.test.ts', 'the small window'],
   ['time in an empty chair counts', 'apps/extension/src/count.ts', 'o.sound ? now : o.sure, now - AWAY)', 'now)', 'apps/extension/test/count.test.ts', 'two minutes without a touch'],

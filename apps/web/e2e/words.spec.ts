@@ -371,38 +371,11 @@ test('a question or a form that takes the place of its button gets the focus, an
 
 // ---- the keys ----
 
-const PAPER = 'AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGGG-HHHH';
-test('a copy that did not happen is said, on the page and aloud', async ({ page }) => {
-  await page.addInitScript(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => { throw new DOMException('no', 'NotAllowedError'); } } }); });
-  await wire(page, { views: { recovery: { can: true, state: 'none' } }, keys: { paper: { ok: true, paper: PAPER }, code: { ok: true, secret: 's', link: 'http://localhost:4173/link#s' }, link: 'never', no: { ok: true } } });
-  await page.goto('/?demo#/recovery'); await button(page, 'Show my key').click(); await button(page, 'Copy it').click();
-  await expect(page.getByRole('main').getByText('I could not copy it. Write it down.')).toBeVisible(); await expect(told(page)).toContainText('I could not copy it. Write it down.'); await expect(button(page, 'Copy it')).toBeVisible(); await picture(page, 'KeyNotCopied');
-  await page.goto('/?demo#/link'); await button(page, 'Copy the link').click(); await expect(page.getByRole('main').getByText('I could not copy it. Use the code above.')).toBeVisible();
-});
-
-test('the six digits are said one by one', async ({ page }) => {
-  await wire(page, { keys: { code: { ok: true, secret: 's', link: 'http://localhost:4173/link#s' }, link: { ok: true, side: 'old', digits: '482 913' }, no: { ok: true } } });
-  await page.goto('/?demo#/link'); await expect(page.locator('[data-digits]')).toHaveText('482 913');
-  await expect(told(page)).toContainText('Is your new device here, showing this number? 4 8 2 9 1 3');
-});
-
-test('a key that is refused is told at its field, until it is mended', async ({ page }) => {
-  await wire(page, { keys: { enter: { ok: false, line: 'A letter or two are not right in that key.' } } });
-  await page.goto('/?demo#/enter'); await button(page, 'Use my key on paper').click(); const field = page.getByLabel(/key on paper/); await expect(field).toBeFocused(); await field.fill('AAAA'); await button(page, 'Open').click();
+test('an account from before Google: its key on paper is typed where the lock is asked for, and one that is refused is told at its field, until it is mended', async ({ page }) => {
+  await wire(page, { views: { sealed: { rows: [{ kind: 'pan', name: 'PAN', use: '', set: true }] } }, keys: { ask: { ok: true, ask: { user: new Uint8Array(32), input: {}, first: true } }, hear: { ok: true }, show: { ok: false, need: 'finger' }, finger: { ok: false, line: 'A letter or two are not right in that key.' } } });
+  await page.goto('/?demo#/sealed'); await button(page, 'Show PAN').click(); const field = page.getByLabel(/key on paper/), way = button(page, 'Use my key on paper'); await expect(field.or(way).first()).toBeVisible(); if (await way.isVisible()) { await way.click(); await expect(field).toBeFocused(); } await field.fill('AAAA'); await button(page, 'Open').click();
   await expect(field).toBeFocused(); await expect(field).toHaveAttribute('aria-invalid', 'true'); await expect(field).toHaveAccessibleDescription('A letter or two are not right in that key.'); await picture(page, 'KeyRefused');
   await field.press('B'); await expect(field).not.toHaveAttribute('aria-invalid', 'true'); await expect(page.getByText('A letter or two are not right in that key.')).toHaveCount(0);
-});
-
-test('nothing on the page for coming in can be pressed before everything is in its place', async ({ page }) => {
-  await wire(page, { keys: { ask: 'never' } }); await page.goto('/?demo#/enter');
-  await expect(page.getByRole('heading', { name: 'I have used Vidura before' })).toBeVisible(); await page.waitForTimeout(300);
-  await expect(page.locator('[aria-busy=true]')).toHaveCount(1); await expect(page.locator('.card').getByRole('button')).toHaveCount(0);
-});
-
-test('a key on paper that was never confirmed: its last eight letters are asked for where it is made, a wrong answer stands at the field, and a no is as near as a yes', async ({ page }) => {
-  await wire(page, { views: { recovery: { can: true, state: 'none', eight: 'Type its last eight letters.' } }, keys: { have: { ok: false, line: 'Those are not its last eight letters.' }, haveNot: { ok: true, line: 'Then make a new one.' } } });
-  await page.goto('/?demo#/recovery'); const field = page.getByLabel('The last eight letters'), yes = button(page, 'I have it'); await expect(page.getByText('Type its last eight letters.')).toBeVisible(); await expect(yes).toBeDisabled(); await field.fill('ABCD-EFGH'); await expect(yes).toBeEnabled();
-  await picture(page, 'LastEight'); await yes.click(); await expect(page.getByText('Those are not its last eight letters.').first()).toBeVisible(); await expect(field).toBeFocused(); await button(page, 'I do not have it').click(); await expect(page.getByText('Then make a new one.').first()).toBeVisible();
 });
 
 test('closing Vidura on this device: the page names the device that is relied on, and closes nothing before that is answered', async ({ page }) => {

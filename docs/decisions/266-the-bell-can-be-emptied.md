@@ -10,6 +10,8 @@
 4. **Only what the page had drawn is named in the press.** A device that came in a moment ago stays. Each coming and going has a mark of its own, so a later one of the same day has its line.
 5. **Who came and who went stands under Your devices as well,** for the same two weeks, whether or not it was cleared.
 
+6. **With a finger a line can also be swiped to either side.** It presses the line's own button, so it has the same effect and the same Undo. It is fetched with the page, stays out of the way of scrolling and of Android's way back at the edge, and is never the only way.
+
 **Weighed.** *One mark for everything, in the records:* simple, and any device that is in could hide itself on the others. *No button for devices and keys:* safe, and the owner sees again a line that cannot be removed. *A button that answers the question with "no":* then clearing a list decides things.
 
 **Security.** Nothing new can be read by anybody, and nothing more leaves the device. Who could misuse it: a device that is in and should not be. What stops it: 3 and 4. When the mark is lost, the line comes back.

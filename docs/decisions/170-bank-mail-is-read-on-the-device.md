@@ -121,7 +121,8 @@ On a phone every "Read on" ended after two seconds with "Google did not hand ove
 - **Where no search at all is answered,** the reading ends with a reason of its own, and nothing moves on.
 - **"What went wrong" says Google's number** and its own word, from the log on the device. No bank, address or subject stands in it.
 - **A look a moment after the last reading asks nothing,** and now says so. Before, the phone handed it over as a reading that had come to its end, and the page took it for one.
-- **When mails were looked at and nothing was entered, the page says why:** taken out before, here already, not read for certain, told by an app alone, or written to another address. What was taken out stays out.
+- **When mails were looked at and nothing was entered, the page says why:** taken out before, here already, not read for certain, told by an app alone, or written to another address. What was taken out stays out. The numbers add up to all mails looked at. Before, the phone kept them and showed none of them.
+- **Stopped and connected again:** if the app is closed before the phone hears of the stop, the phone still remembers mails whose payments the records have let go, and would never read them again. So the page tells it when the records know of no mail, and it begins anew, unless something still lies in its inbox.
 
 **Weighed.** *Shorter searches from the start:* more questions each time, for a limit nobody has seen. *Stop asking for what was refused:* then a fault at Google that passes would leave a bank out for good.
 
@@ -132,6 +133,7 @@ Held by: `packages/money/test/mail-pace.test.ts` "what was left out is asked for
 Held by: `packages/engine/test/bank-mail.test.ts` "a search that Google refuses"
 Held by: `packages/engine/test/bank-mail.test.ts` "nothing was entered"
 Held by: `packages/engine/test/wrong.test.ts` "a search for mail that Google refused"
+Held by: `packages/engine/test/bank-mail.test.ts` "read, stop, connect again, read on", "the numbers say what became of every mail"
 
 ## Counted
 

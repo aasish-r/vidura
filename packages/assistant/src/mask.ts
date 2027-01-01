@@ -158,10 +158,10 @@ export class Mask {
     theirs(false);
     // "Blue#moon42 on the box": it looks like a password, and nothing says so.
     out = out.replace(/(?<![^\s"“(])[^\s"“”()\uE000\uE001{}]*[!#$%^*=+_][^\s"“”()\uE000\uE001{}.,;:?]*/gu, (m, at: number) => (typed(m) ? this.number(m, `typed|${text}|${at}`, hold) : m));
-    const rest = () => { out = this.names(out, held, hold).replace(UNKNOWN, (m, at: number) => this.number(m, `${text}|${at}`, hold)); };
-    rest();
+    const rest = (walk: string) => { out = this.names(out, held, hold).replace(UNKNOWN, (m, at: number) => this.number(m, `${text}|${walk}${at}`, hold)); };   // a place of the second walk is none of the first: two figures would have one mark
+    rest('');
     // Only now, and on what can still be read: whatever was hidden by then stays hidden, and no word is judged otherwise because another one was parted.
-    const first = out; out = this.apart(out, hold); theirs(true); if (out !== first) rest();
+    const first = out; out = this.apart(out, hold); theirs(true); if (out !== first) rest('again ');
     // A stand-in and a digit would run together ("P15000"), so a dot goes between them and is taken out again by `show`.
     const sent = out.replace(/\uE000(\d+)\uE001/gu, (m, i) => (held[+i] ? m : '')).replace(/\uE000(\d+)\uE001(?=(\p{M}*\p{Nd})?(?:\uE000(\d+)\uE001)?)/gu, (_, i, digit, then) => { const t = held[+i]; if (!(digit || /^\p{Nd}/u.test(held[+(then ?? -1)] ?? ''))) return t; this.worded.set(`${t}·`, this.made.get(t)?.text ?? t); return `${t}·`; });
     for (const m of sent.matchAll(TOKEN)) { const before = sent[m.index - 1] ?? ''; if (/[A-Za-z_]/.test(before)) this.joined.add(before + m[0]); }

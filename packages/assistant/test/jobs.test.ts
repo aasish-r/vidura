@@ -110,6 +110,11 @@ test('a figure behind a stand-in does not run into it when the words come back',
   // "Asha600" and a Gurmukhi zero came back as "P1600" and the zero.
   for (const s of ['Asha600੦', 'Kiran5000੦੦', 'Asha5000੦ and Kiran', 'Asha12/12/2026', 'x@y.comי\u05b46005000Ⰰ' /* a mark between the two is seen by nobody */]) { const m = new Mask(me), t = m.hide(s); assert.doesNotMatch(t, /asha|kiran/i); assert.deepEqual(m.show(t), { text: s, bad: [] }, t); assert.deepEqual(leaks(t, me), [], t); }
 });
+test('each figure comes back as itself, also where a word was parted', () => {
+  // Seed 1655689231: 600 came back as 5000, because both had one mark.
+  for (const s of ["AshaAsha's600\n5000", "AshaKiran's600 and 5000, then 700"]) { const m = new Mask(me), t = m.hide(s); assert.doesNotMatch(t, /asha|kiran|\d{3}/i); assert.equal(flat(m.show(t).text), flat(s), t); }
+  assert.equal(flat('ꓐ⁴🔟'), 'ꓐ410'); assert.equal(flat(flat('ꓐ⁴🔟')), flat('ꓐ⁴🔟'));
+});
 test('stand-ins that look like a password together with what stands beside them go under one mark', () => {
   for (const s of ['MenonP1x@y.com$1', 'MenonP1x@y.com$1 and Asha']) { const m = new Mask(me), t = m.hide(s); assert.match(t, /^NUMBER1(?: and P2)?$/); assert.deepEqual(leaks(t, me), []); assert.deepEqual(m.show(t), { text: s, bad: [] }); }
 });

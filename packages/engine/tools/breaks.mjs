@@ -632,7 +632,7 @@ const BREAKS = [
   ["secrets: figures said one by one with no name go out", "packages/assistant/src/secrets.ts", "all: Hit[] = [...line.matchAll(ONE_BY_ONE)]", "all: Hit[] = [...''.matchAll(ONE_BY_ONE)]", "../assistant/secrets", "plain words that may be one"],
   ["secrets: a mobile number with 91 in front is an Aadhaar number", "packages/assistant/src/secrets.ts", "!/^91[6-9]/.test(n) &&", "", "../assistant/secrets", "the check digit of Aadhaar"],
   ["secrets: the code of a locker has no place of its own", "packages/assistant/src/secrets.ts", "kind: lock && !bank ? 'lock' as const", "kind: !lock && !bank ? 'lock' as const", "../assistant/secrets", "the code of a door or a locker"],
-  ["a number nobody can name goes to a model", "packages/assistant/src/mask.ts", "(m, at: number) => this.number(m, `${text}|${at}`, hold))", "(m) => m)", "../assistant/jobs", "a number that says nothing of itself"],
+  ["a number nobody can name goes to a model", "packages/assistant/src/mask.ts", "(m, at: number) => this.number(m, `${text}|${walk}${at}`, hold))", "(m) => m)", "../assistant/jobs", "a number that says nothing of itself"],
   ['a row of words in an old note goes out', 'packages/assistant/src/mask.ts', "blank(words, this.known.cleared, ['code', 'lock', 'password'])", 'words', 'doubt', 'an old note with such a row'],
   // The owner's look of 31 December (230, 231, 232).
   ['a question about a medicine can be put away', 'packages/engine/src/answers/bell.ts', 'return !(of && isDose(c.s, of)); };', 'return true; };', 'bell-off', 'one about a medicine cannot'],
@@ -834,6 +834,8 @@ const BREAKS = [
   ['a name with an s before a figure goes out', 'packages/assistant/src/mask.ts', '|| lostApostrophe(this.known, m).length)) ||', ')) ||', '../assistant/jobs', 'with the next word run into it'],
   ['a figure that comes back runs into the stand-in before it', 'packages/assistant/src/mask.ts', "const typed = this.worded.get(t); if (typed !== undefined) return typed;", "const typed = this.worded.get(t); if (typed !== undefined) return `${t.slice(0, -1)}${typed}`;", '../assistant/jobs', 'does not run into it'],
   ['only a word with a stand-in in it is looked at once more', 'packages/assistant/src/mask.ts', "if (h.kind === 'password' && h.doubt) {", "if (h.kind === 'password' && h.doubt && /\\d/.test(h.text)) {", '../assistant/jobs', 'once two lines are one'],
+  ['two figures get one mark, and one comes back as the other', 'packages/assistant/src/mask.ts', "rest('again ')", "rest('')", '../assistant/jobs', 'comes back as itself'],
+  ['a raised figure before a drawn ten is no figure', 'packages/assistant/src/plain.ts', '&& !ROUND.has(nextSeen(i))', '', '../assistant/jobs', 'comes back as itself'],
   ['stand-ins that look like a password stop the request', 'packages/assistant/src/mask.ts', 'this.shaped(this.hidden(plain.text))', 'this.hidden(plain.text)', '../assistant/jobs', 'go under one mark'],
   ["what belongs to somebody loses its ending in capitals", 'packages/assistant/src/mask.ts', "poss = s.match(/['’]s$/i)", "poss = s.match(/['’]s$/)", '../assistant/jobs', 'keeps its ending'],
   ['a page that has to be fetched is never drawn, and nobody is told', 'packages/engine/src/host.ts', 'mistake(e); failed?.(); }); return () => { left = true;', 'mistake(e); }); return () => { left = true;', 'further', 'when it does not come'],

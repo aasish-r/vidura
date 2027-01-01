@@ -31,7 +31,7 @@ export function plainForm(text: string, lines = false): Plain {
     else {
       const round = ROUND.get(c);
       // "25 m²", "10³": a small figure behind a unit or a number is a power, unless there is a whole row of them.
-      if (RAISED.test(c) && !RAISED.test(last) && /(?:\p{L}|(?<!\p{N})\p{N}{1,4})$/u.test(tail) && !/\p{N}/u.test(nextSeen(i))) put(c, n);
+      if (RAISED.test(c) && !RAISED.test(last) && /(?:\p{L}|(?<!\p{N})\p{N}{1,4})$/u.test(tail) && !/\p{N}/u.test(nextSeen(i)) && !ROUND.has(nextSeen(i))) put(c, n);
       else if (round) put(round, n);
       else if (c > '~' && (RAISED.test(c) || !/[\u00a1-\u024f\u0370-\u1fff]/u.test(c))) {
         // "⑴" and "⒈" are a one with something round it. A dash of any kind is a dash; the two that people type are known everywhere.

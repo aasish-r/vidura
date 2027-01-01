@@ -48,8 +48,9 @@ Whole mails with footers and advertising, written from memory by agents who had 
 | Half of that again, after mending | 46 | 0 | 33 | 17 | 2 | 2 |
 | A second writer, with harder footers | 150 | 1 | 63 | 19 | 2 | 0 |
 | Half of that again, after rule 3 was written | 78 | 1 | 55 | 12 | 0 | 3 |
+| A third writer, an ordinary mailbox | 104 | 1 | 87 | 55 | 0 | 0 |
 
-(Two of the four in the second line were a reminder read as a bill, which names a true sum and day and is no longer counted as wrong.) After mending, the five sets have 314 of 322 payments in, none wrong. That is practice and no clean figure. The eight older sets, made to mislead, have none wrong among the certain ones.
+(Two of the four in the second line were a reminder read as a bill, which names a true sum and day and is no longer counted as wrong.) The last line is the clean figure: 84 of 100, and nothing wrong. After mending, the six sets have nearly all of their 426 payments in and none wrong; that is practice and no clean figure. The eight older sets, made to mislead, have none wrong among the certain ones.
 
 Count again: `node evals/mail/tally.mjs real5 missed`. Which words are not known: `node evals/mail/strange.mjs real5`.
 

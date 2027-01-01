@@ -31,3 +31,16 @@ test('the bar grows with letters that grow while the page stands', async ({ page
   await expect.poll(() => bar.evaluate((a) => a.scrollHeight - a.clientHeight)).toBeLessThanOrEqual(1);
 });
 test('"What Vidura reads" has its name on it, as every page under You', async ({ page }) => { await page.goto('/?demo#/reads'); await expect(main(page).getByRole('heading', { level: 1 })).toHaveText('What Vidura reads'); await expect(main(page).getByText('Health Connect').first()).toBeVisible(); });
+test('"Find it a place" puts the task in the bar, and its day is left to the person', async ({ page }) => {
+  await page.goto('/?demo#/task/passport'); await page.getByRole('button', { name: 'Find it a place' }).click(); const bar = page.getByRole('textbox', { name: 'Tell Vidura, or ask' }); await expect(bar).toHaveValue('Move Passport form to '); await expect(bar).toBeFocused();
+});
+test('the form to move a task can be left: by its button, and by Escape, which does not leave the page', async ({ page }) => {
+  await page.goto('/?demo#/task/review'); const move = page.getByRole('button', { name: 'Move', exact: true }), form = page.getByRole('form', { name: 'Move' });
+  await move.click(); await form.getByRole('button', { name: 'Leave it' }).click(); await expect(form).toHaveCount(0); await expect(move).toBeFocused();
+  await move.click(); await page.keyboard.press('Escape'); await expect(form).toHaveCount(0); await expect(page).toHaveURL(/task\/review$/); await expect(move).toBeFocused();
+  await move.click(); await form.locator('input[name=day]').focus(); await page.keyboard.press('Escape'); await expect(form).toHaveCount(0); await expect(page).toHaveURL(/task\/review$/);
+});
+test('what is put off on its last day says that it was the last day, and what is not says nothing of it', async ({ page }) => {
+  await page.goto('/?demo#/task/electricity'); await page.getByRole('button', { name: 'Not today' }).click(); await expect(main(page)).toContainText('It is off today. Today was its last day.');
+  await page.goto('/?demo#/task/review'); await page.getByRole('button', { name: 'Not today' }).click(); await expect(main(page)).toContainText('It is off today.'); await expect(main(page)).not.toContainText('last day');
+});

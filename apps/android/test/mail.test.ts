@@ -30,5 +30,5 @@ test('Kotlin does what the rules cannot: it tells the time, waits as long as the
   for (const x of [/mailStart\(.*elapsedRealtime\(\)/, /mailNext\(.*elapsedRealtime\(\)/, /delay\(wait\)/, /errorStream/, /CancellationException\) \{ runCatching \{ piece\(JSONObject\(js\.run\("mailStop\(\)"\)\)\) \}; throw e \}/]) assert.match(kotlin, x);
 });
 test('the phone and the page agree which reader this is, so that both look once more at what an older one looked at', () => {
-  assert.equal(Number(/const val EYES = (\d+)/.exec(kotlin)![1]), EYES); assert.match(kotlin, /getInt\(SEEN_BY, 1\) < EYES\).*remove\(AFTER\)\.remove\(HAVE\)/);
+  assert.equal(Number(/const val EYES = (\d+)/.exec(kotlin)![1]), EYES); assert.match(kotlin, /getInt\(SEEN_BY, 1\) < EYES\).*remove\(AFTER\)\.remove\(HAVE\)\.remove\(HARD\)\.remove\(READ\)\.remove\(OWED\)/);
 });

@@ -1,7 +1,7 @@
 // The pages under Track: a goal, a line, every entry, what is had and owed, and the health record. A figure that Track shows too comes from the same function.
 import { mailWords } from './tasks.ts';
 import { whereIs } from '../files.ts';
-import { addDays, canGive, committed, type Day, doseName, fresh, givesWay, goal, type Happening, haveOwe, history, type Id, isDose, isMoney, isThing, judge, nextBucket, path, type Rule, sameDose, spending, standing, startOf, type StepDay, type Thing, goesBy, livedOn, isMemory, keptForThem } from '@vidura/core';
+import { addDays, canGive, committed, type Day, doseName, fresh, givesWay, goal, type Happening, haveOwe, history, type Id, isDose, isMoney, isThing, judge, nextBucket, path, type Rule, sameDose, spending, standing, startOf, type StepDay, type Thing, goesBy, livedOn, isMemory, keptForThem, toCheck } from '@vidura/core';
 import type { Line, Row } from '../api.ts';
 import { inWords, spoken, upper, weekday } from '../format.ts';
 import { P } from '../further-lines.ts';
@@ -10,7 +10,7 @@ import { EXAMPLES, L, to } from '../lines.ts';
 import { goneIn, tookAsk } from '../took.ts';
 import { stillTested } from '../tested.ts';
 import { UNSORTED } from '@vidura/money';
-import type { Card, Drawing, TrackViews } from '../views/track.ts';
+import type { Card, Drawing, EntryRow, TrackViews } from '../views/track.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { weekOf } from './day.ts';
 import { standingText } from './standing.ts';
@@ -148,6 +148,12 @@ function filePage(c: Ctx, t: Thing): TrackViews['line']['out'] {
   return { title: t.name, text: [t.made ? P.keptOn(c.f.day(livedOn(c.w, t.made), { long: true, from: c.today })) : '', ...words.map((w) => P.youSaidWith(w))].filter(Boolean).join(' '), list: [], ...(note && goTo(c, note) ? { parent: { name: note.name, go: goTo(c, note)! } } : {}), open: { id: t.id, name: P.openFile, called: t.name, type: t.file?.type ?? '', ...whereIs(c, t) }, forget: { id: t.id, ask: P.forgetFile } };
 }
 
+const isRight = () => ({ text: M.isRight, options: [{ key: 'right', label: M.right }, { key: 'wrong', label: M.wrong }], check: true as const });
+/** The newest payments, for the page of money. Each leads to its own page, and a likely one asks here as well. */
+export const lastEntries = (c: Ctx, n: number): EntryRow[] => c.s.between(addDays(c.today, -35), c.today).filter((h) => isEntry(c, h, undefined)).reverse().slice(0, n).map((h) => {
+  const k = kindOf(c, h), day = spoken(c.f, h.when.day, c.today), check = toCheck(h);
+  return { id: h.id, name: nameOf(c.s, h) || k?.kind || M.payment, ...(k ? { right: c.f.money(k.n, k.unit) } : {}), note: check ? M.check : day, go: { to: 'line' as const, id: h.id }, ...(check ? { tone: 'attention' as const, asks: isRight() } : {}) };
+});
 export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'haveOwe' | 'health' | 'medicines'> = {
   goal(c, { id }) {
     const g = c.s.find(id); if (g?.role !== 'goal' && g?.role !== 'project') return { title: '', cards: [], todo: [], given: [], notes: [] }; const kind = g.role === 'goal' ? P.goalKind : P.projectKind;
@@ -187,7 +193,7 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
     const serves = (h: Happening) => h.state === 'done' && h.effects.some((e) => e.thing === goalId && e.kind === 'serves' && isMoney(e.unit)), hs = goalId ? c.s.touching(goalId).filter(serves).sort((a, b) => (a.when.day < b.when.day ? 1 : -1)) : c.s.between(first, last).filter((h) => isEntry(c, h, line)).reverse(), days = [...new Set(hs.map((h) => h.when.day))];
     const asked = new Set(c.s.things('question').filter((q) => q.state === 'open').map((q) => q.question!.of)), own = held({ ...(t ?? {}) } as Thing), loose = (h: Happening) => !!sortedInto(c, h);
     // One question at a time, about the newest. Forty payments that nobody has sorted are not forty things to do.
-    const ask = hs.find((h) => !asked.has(h.id) && loose(h))?.id, options = usualKinds(c);
+    const ask = hs.find((h) => !asked.has(h.id) && !toCheck(h) && loose(h))?.id, options = usualKinds(c);
     const unsure = { note: M.notSure, tone: 'attention' as const }, q = ask && options[0] ? { id: ask, asks: { text: M.whatWasIt, options } } : goalId ? undefined : c.bank?.unsure(c);
     /** On the page of an account, what left it in another currency stands in that one. */
     const inOwn = (h: Happening): string => { const legs = h.effects.filter((e) => e.thing === line && e.kind === 'moves').map((e) => e.unit!); return legs.includes(t!.line!.unit) ? t!.line!.unit : legs[0] ?? t!.line!.unit; };
@@ -197,6 +203,7 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
       if (asked.has(h.id)) return { ...base, ...unsure, go: { to: 'bell' as const } };
       if (h.id === q?.id) return { ...base, ...unsure, asks: q.asks };
       const why = mailWords(c, h);
+      if (toCheck(h)) return { ...base, ...(why ? { why } : {}), note: M.check, tone: 'attention' as const, ...(into ? { go: into } : {}), asks: isRight() };
       return { ...base, ...(why ? { why } : {}), ...(k?.kind ? { note: k.kind } : {}), ...(k?.saved ? { tone: 'plan' as const } : {}), ...(into ? { go: into } : {}) };
     };
     const s = spending(c.s, first, last), given = goalId ? goal(c.s, goalId).money : undefined, one = given ? (given.times ? given.n : null) : t?.line?.kind === 'spend' && !goesBy(t.id, 'spending') ? s.by.find((x) => x.t.id === t.id)?.v : line === undefined || own ? undefined : s.total, n = hs.length;

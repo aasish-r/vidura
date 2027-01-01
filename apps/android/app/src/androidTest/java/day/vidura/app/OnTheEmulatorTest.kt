@@ -217,7 +217,11 @@ class OnTheEmulatorTest {
         Thread.sleep(2000); Bell.hush(ctx, "gone", before); sounds("heard for a while, it goes quiet as before", false, 3000); shows("and stands there", "next"); forget("next")
     }
     /** Android plays the sound of one notice at a time. On 1 January 2027 a notice of Google's came half a second after a reminder, and the reminder was silent from then on. */
-    private fun another(tag: String) { shell("cmd notification post -t Arjun $tag Hello"); sounds("the sound of another app takes its place", false, 4000) }
+    private fun another(tag: String) {
+        // Android 17 lets it through four times of five, and then the tone just goes on. Here it has to come through, or nothing is tried.
+        for (n in 1..4) { shell("cmd notification post -t Arjun $tag$n Hello"); val end = System.currentTimeMillis() + 2500; while (System.currentTimeMillis() < end) { if (!sounding()) return; Thread.sleep(100) } }
+        sounds("the sound of another app takes its place", false, 100)
+    }
     @Test fun anotherAppsSoundInTheMiddleOfARingDoesNotEndIt() {
         if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS"); shell("input keyevent 223"); Thread.sleep(1500)
         try {

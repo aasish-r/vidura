@@ -105,8 +105,8 @@ function Acts({ id, turn, v, onGone }: { id: string; turn?: string; v: Task; onG
               <Button type="submit" small>{COPY.moveIt}</Button>
             </form>
           )}
-          {!open.value && v.stop && <div class="ending"><Button look="text" onClick={() => void stop()}>{v.stop}</Button></div>}
-          {!open.value && v.del && <Delete ways={v.del.ways} ask={v.del.ask} onGone={onGone} />}
+          {!open.value && !until.value && v.stop && <div class="ending"><Button look="text" onClick={() => void stop()}>{v.stop}</Button></div>}
+          {!open.value && !until.value && v.del && <Delete ways={v.del.ways} ask={v.del.ask} onGone={onGone} />}
         </div>
       )}
       {!until.value && refused.line}

@@ -40,7 +40,7 @@ test('one for when it is needed asks for no hour, and says that it never rings; 
 });
 test('a change for some days says what comes afterwards, and one of two hours says which', async ({ page }, info) => {
   const old = now({ name: 'Telma', times: ['09:00', '21:00'] }); await open(page, [row('m1', 'change', { of: 'telma', now: now({ ...old, times: ['09:00', '22:30'], from: '2026-12-30', until: '2026-12-30' }), before: old }), row('m2', 'change', { of: 'x', now: now({ name: 'Metformin', dose: '2 tablets', times: ['08:00'], until: '2027-01-02' }), before: now({ name: 'Metformin', dose: '1 tablet', times: ['08:00'] }) }), row('m3', 'pause', { of: 'y', now: old, before: old, pause: { first: '2026-12-29', last: '2026-12-30', at: ['21:00'] } })]);
-  await expect(line(page, 0)).toContainText(/Telma · 09:00, 22:30, every day, only on .*30.*Until now 09:00, 21:00, and again after .*30/); await expect(line(page, 1)).toContainText(/Until now Metformin, 1 tablet, and again after/); await expect(line(page, 2)).toContainText('Only the one at 21:00.'); await shoot(page, info.project.name, 'MedicineCardSomeDays', false);
+  await expect(line(page, 0)).toContainText(/Telma · 09:00, 22:30, only on .*30.*Until now 09:00, 21:00, and again after .*30/); await expect(line(page, 1)).toContainText(/Until now Metformin, 1 tablet, and again after/); await expect(line(page, 2)).toContainText('Only the one at 21:00.'); await shoot(page, info.project.name, 'MedicineCardSomeDays', false);
 });
 test('it is heard as well as seen, shut and open', async ({ page }) => {
   await open(page, ROWS); const all = async () => (await new AxeBuilder({ page }).include('.medicines').analyze()).violations.map((v) => `${v.id}: ${v.nodes[0].html}`); expect(await all()).toEqual([]);

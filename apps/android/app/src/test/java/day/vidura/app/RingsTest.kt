@@ -165,6 +165,11 @@ class RingsTest {
         assertEquals("and done is done", emptyList<String>(), ids(a.pressed("g", "call", false, "done", now + min).due(to)))
     }
 
+    @Test fun `what lies on the screen is the last ring of its place, also one that was put off`() {
+        val now = at(1, "14:31"); val r = Rings(listOf(call(at(1, "14:30")))).let { it.shown(it.due(now)) }; assertEquals("call/2027-01-01T14:30", r.up("call")?.id); assertNull(r.up("other"))
+        val a = r.press(r.entries[0], hour, now).let { it.shown(it.due(at(1, "15:31"))) }; assertEquals("call/2027-01-01T15:31", a.up("call")?.id)
+    }
+
     @Test fun `put off twice, both minutes are told and it rings at the last one`() {
         val now = at(1, "14:31"); val r = Rings(listOf(call(at(1, "14:30")))).let { it.shown(it.due(now)) }; val one = r.press(r.entries[0], hour, now).let { it.shown(it.due(at(1, "15:31"))) }
         val two = one.press(one.later.getValue("call"), hour, at(1, "15:40")); assertEquals(listOf(at(1, "14:30"), minute(at(1, "15:31"))), two.later.getValue("call").rang); assertEquals(minute(at(1, "16:40")), two.next(at(1, "15:40"), true))

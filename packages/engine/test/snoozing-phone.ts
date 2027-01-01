@@ -1,4 +1,4 @@
-// A made-up phone for what is put off (docs/decisions/253). It does what Rings.kt does and no more, and RingsTest.kt plays the same cases in Kotlin. It has an inbox: what is pressed while the app is closed waits there.
+// A made-up phone for what is put off (docs/decisions/254). It does what Rings.kt does and no more, and RingsTest.kt plays the same cases in Kotlin. It has an inbox: what is pressed while the app is closed waits there.
 import { type Agenda, type Entry, type Fact } from '../src/phone.ts';
 import { againAt } from '../src/snooze.ts';
 import { wallAt } from '@vidura/core';

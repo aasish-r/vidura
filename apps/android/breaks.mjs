@@ -18,6 +18,7 @@ const BREAKS = [
   ['the rings of an answer that nobody gave come', 'Rings.kt', ' && awake(it) &&', ' &&'],
   ['an answer on a locked phone wakes no ring', 'Rings.kt', 'r.after == "${it.key}/${it.button}"', 'r.after == ""'],
   ['put off, the second ring of a tablet comes all the same', 'Rings.kt', ' && it.key !in later }', ' }'],
+  ['opened, the notice says the words of an older ring', 'Rings.kt', '.maxByOrNull { it.value.at }?.let { s ->', '.minByOrNull { it.value.at }?.let { s ->'],
   ['what was put off never rings', 'Rings.kt', ' + later.values.filter { it.id !in shown }', ''],
   ['put off, it rings again and again', 'Rings.kt', 'later.values.filter { it.id !in shown }', 'later.values'],
   ['what was put off is lost when the phone restarts', 'Rings.kt', 'o.optJSONObject("later")?.map(Ring::of).orEmpty()', 'emptyMap()'],

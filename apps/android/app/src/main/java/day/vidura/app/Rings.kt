@@ -88,6 +88,8 @@ data class Rings(val entries: List<Ring> = emptyList(), val shown: Map<String, S
     private fun waiting() = settled.let { done -> entries.filter { it.id !in shown && it.key !in done && awake(it) && it.key !in later } + later.values.filter { it.id !in shown } }
     /** What still waits to be shown, whether its hour has come or not. */
     fun open(now: Long) = waiting().filter { now < it.until }
+    /** The ring that lies on the screen in this place. */
+    fun up(key: String): Ring? = shown.entries.filter { it.value.key == key }.maxByOrNull { it.value.at }?.let { s -> (entries + later.values).find { it.id == s.key } }
     fun isSettled(r: Ring) = r.key in settled && r.key !in later
     private fun awake(r: Ring) = r.after == null || answers.values.any { it.button != null && r.after == "${it.key}/${it.button}" && r.at > it.at }
 

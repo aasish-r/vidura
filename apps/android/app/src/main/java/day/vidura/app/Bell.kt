@@ -1,6 +1,7 @@
 package day.vidura.app
 
 import android.app.AlarmManager
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -9,6 +10,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
+import android.os.SystemClock
+import android.provider.Settings
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -141,9 +145,29 @@ object Bell {
             .setCategory(Notification.CATEGORY_REMINDER).setAutoCancel(true).setOnlyAlertOnce(quiet).setContentIntent(Opening.reminder(ctx, r))
             .apply { says.text?.let { setContentText(it).setStyle(Notification.BigTextStyle().bigText(it)) }; for ((b, label) in buttons) addAction(action(ctx, r, b, label)) }
         val locked = base(r.says(toLocked = true), r.buttons(toLocked = true)).build()
-        // Rung on a locked phone too, it holds its own words and, as its public version, the ones for a locked screen. So it says what it is about as soon as the phone is open,
-        // and while it is locked Android shows the public one, unless the person lets their lock screen show everything.
+        // On a lock screen that hides what is private Android draws one line of the public version, and no button of it. "Taken" has to be there, so a ring that comes then is the short one itself,
+        // and its own words take its place once the phone is open (`opened`). Where the person lets their lock screen show everything, it says at once what it is about.
+        if (locked(ctx) && !showsAll(ctx)) { look(ctx, 0); return base(r.says(toLocked = true), r.buttons(toLocked = true)).addExtras(Bundle().apply { putBoolean(SHORT, true) }).build() }
         return base(r.says(toLocked = false), r.buttons(toLocked = false)).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(locked).build()
+    }
+
+    private fun locked(ctx: Context) = ctx.getSystemService(KeyguardManager::class.java).isDeviceLocked
+    /** The person's own switch in the phone's settings. Whatever is not surely a yes is a no. */
+    private fun showsAll(ctx: Context) = runCatching { Settings.Secure.getInt(ctx.contentResolver, "lock_screen_allow_private_notifications", 0) == 1 }.getOrDefault(false)
+
+    /** Looks in a moment whether the phone was opened. This alarm wakes no phone: one that sleeps is not being opened. Android tells an app that is closed nothing of it. After ten minutes of a phone that is awake and locked it is given up. */
+    private fun look(ctx: Context, tries: Int) {
+        val alarms = ctx.getSystemService(AlarmManager::class.java); if (tries > 200) return
+        val then = PendingIntent.getBroadcast(ctx, 3, Intent(ctx, RingReceiver::class.java).setAction(OPENED).putExtra("tries", tries + 1), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val at = SystemClock.elapsedRealtime() + 3000; if (alarms.canScheduleExactAlarms()) alarms.setExact(AlarmManager.ELAPSED_REALTIME, at, then) else alarms.set(AlarmManager.ELAPSED_REALTIME, at, then)
+    }
+    /** The phone is open: what rang while it was locked says what it is about, without a sound. */
+    @Synchronized
+    fun opened(ctx: Context, tries: Int = 0) {
+        val short = notes(ctx).activeNotifications.filter { it.id == TAG_ID && it.notification.extras.getBoolean(SHORT) }; if (short.isEmpty()) return
+        if (locked(ctx)) { look(ctx, tries); return }
+        val rings = read(ctx)
+        for (s in short) rings.up(s.tag)?.let { notes(ctx).notify(s.tag, TAG_ID, notification(ctx, it, s.notification.`when`, quiet = true)) }
     }
 
     private fun action(ctx: Context, r: Ring, b: Ring.Button, says: String): Notification.Action {
@@ -156,12 +180,15 @@ object Bell {
 
     const val RING = "day.vidura.app.RING"
     const val PRESS = "day.vidura.app.PRESS"
+    const val OPENED = "day.vidura.app.OPENED"
+    private const val SHORT = "day.vidura.short"
 }
 
 /** An alarm went off, a button was pressed, the phone started or the app was updated. Alarms do not live through the last two. */
 class RingReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val woken = System.currentTimeMillis()
+        if (intent.action == Bell.OPENED) { Bell.opened(ctx, intent.getIntExtra("tries", 0)); return }
         val ring = intent.getStringExtra("ring")?.let { Ring.of(JSONObject(it)) }; val again = ring?.buttons?.find { it.key == intent.getStringExtra("button") && it.again != null }
         if (intent.action == Bell.PRESS && again != null) Bell.later(ctx, ring, again)
         else if (intent.action == Bell.PRESS) Bell.answer(ctx, intent.getStringExtra("entry") ?: return, intent.getStringExtra("key") ?: return, intent.getStringExtra("button") ?: return, intent.getBooleanExtra("closes", false))

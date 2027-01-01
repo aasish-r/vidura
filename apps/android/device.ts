@@ -68,7 +68,7 @@ const trySh = (c: string) => { try { return sh(c); } catch { return ''; } };
 async function picture(name: string) { if (byHand) return; try { writeFileSync(join(folder, `${name}.png`), execFileSync('adb', ['exec-out', 'screencap', '-p'], { timeout: 30_000, killSignal: 'SIGKILL', maxBuffer: 1 << 28 })); } catch { /* a picture is never worth a failed run */ } }
 const now = () => Number(sh('date +%s%3N'));
 const locked = () => /deviceLocked=1/.test(sh('dumpsys trust'));
-const lock = async () => { sh('input keyevent 223'); await until('the phone locks', 15, locked); };
+const lock = async () => { hides(); sh('input keyevent 223'); await until('the phone locks', 15, locked); };
 async function unlock() {
   if (byHand) { if (locked()) await please('Unlock the phone.'); return; }
   // A slow phone that was asleep loses the first keys, and then waits with half a code. Three times at most: after five wrong ones Android makes everybody wait.
@@ -357,11 +357,10 @@ await check('Leave: nothing was asked for by itself', async () => {
 if (byHand) { line('  >>  Allow the notifications.'); await kotlin('Reminders', 'ask', {}, 60).catch(() => {}); }
 begins('ringing', onExample);
 await check('A medicine rings on time with the screen off and the phone asleep, and says only what a locked screen may show', async () => {
-  hides(); const at = now() + 25_000; await setAgenda([ring('one', at, 'tablet'), ring('two', at + 60_000, 'tablet')]); await lock(); sh('dumpsys battery unplug'); trySh('dumpsys deviceidle force-idle');
+  const at = now() + 25_000; await setAgenda([ring('one', at, 'tablet'), ring('two', at + 60_000, 'tablet')]); await lock(); sh('dumpsys battery unplug'); trySh('dumpsys deviceidle force-idle');
   try {
     const r = await until('the ring', 60, () => ringing().find((x) => x.key === 'tablet')), late = now() - at;
-    // The notice itself holds the whole of it, for the phone once it is open. What stands on the locked screen is looked at there.
-    must(r.text === 'Vitamin D, one tablet', `it says "${r.title}" and "${r.text}"`); sh('input keyevent 224'); await wait(1500); const seen = screenSays(); must(locked(), 'the phone was opened'); must(seen.includes('Tablet, 08:00') && !seen.includes('Vitamin'), `the locked screen says: ${seen.slice(0, 300)}`); must(late < 5000, `${(late / 1000).toFixed(1)} s late`); return `${(late / 1000).toFixed(1)} s after the minute`;
+    must(r.title === 'Tablet, 08:00' && !r.text, `it says "${r.title}" and "${r.text}"`); must(!r.whole.includes('Vitamin'), 'the name of the medicine is in it'); sh('input keyevent 224'); await wait(1500); const seen = screenSays(); must(locked(), 'the phone was opened'); must(seen.includes('Tablet, 08:00') && !seen.includes('Vitamin'), `the locked screen says: ${seen.slice(0, 300)}`); must(late < 5000, `${(late / 1000).toFixed(1)} s late`); return `${(late / 1000).toFixed(1)} s after the minute`;
   } finally { trySh('dumpsys deviceidle unforce'); sh('dumpsys battery reset'); }
 });
 await check('"Taken" works on the locked phone, without opening it, and ends the second ring', async () => {
@@ -371,12 +370,17 @@ await check('"Taken" works on the locked phone, without opening it, and ends the
   await unlock(); await connect(); const f = (await inbox()).filter((x) => x.source === 'reminder'); must(f.length === 1 && f[0].body.entry === 'one' && f[0].body.button === 'taken', `in the inbox: ${f.length}`); await kotlin('Inbox', 'done', { ids: f.map((x) => x.id) }); return undefined;
 });
 await check('Snoozed on the locked phone with the app ended: it rings again at the new minute and not before, and says what it is about once the phone is open', async () => {
-  if (locked()) await unlock(); await start(); await connect(); hides(); const at = now() + 20_000, later = (key: string, label: string, again: object) => ({ key, label, whileLocked: true, again: { locked: 'A reminder', bare: true, ...again } });
+  if (locked()) await unlock(); await start(); await connect(); const at = now() + 20_000, later = (key: string, label: string, again: object) => ({ key, label, whileLocked: true, again: { locked: 'A reminder', bare: true, ...again } });
   await setAgenda([{ ...ring('bank/x', at, 'bank'), soft: true, title: 'Call the bank', body: '14:30', locked: 'A reminder, 14:30', buttons: [{ key: 'done', label: 'Done' }, later('hour', 'In 1 hour', { in: 2 }), later('tomorrow', 'Tomorrow', { tomorrow: '14:30' })] }]); await end(); await lock();
   await until('the ring', 60, () => ringing().some((x) => x.key === 'bank')); sh('input keyevent 224'); await wait(1500); await press('Expand'); await wait(800); await picture('04-snooze-locked'); const seen = screenSays(); must(seen.includes('In 1 hour') && seen.includes('Tomorrow') && !seen.includes('Call the bank'), `the locked screen says: ${seen.slice(0, 300)}`);
   const pressed = now(); await press('In 1 hour'); await until('the notice goes', 10, () => !ringing().some((x) => x.key === 'bank')); must(locked(), 'the phone was opened'); const due = (Math.floor(pressed / 60_000) + 2) * 60_000; await wait(due - 5000 - now()); must(!ringing().some((x) => x.key === 'bank'), 'it rang too soon');
-  const r = await until('the second ring', 60, () => ringing().find((x) => x.key === 'bank')), late = now() - due; must(late < 8000, `${(late / 1000).toFixed(1)} s late`); must(r.title === 'Call the bank', r.title); await unlock(); sh('cmd statusbar expand-notifications'); await wait(1500); const open = screenSays(); await picture('04-snooze-open'); must(open.includes('Call the bank'), `the open phone says: ${open.slice(0, 300)}`); sh('cmd statusbar collapse');
+  const r = await until('the second ring', 60, () => ringing().find((x) => x.key === 'bank')), late = now() - due; must(late < 8000, `${(late / 1000).toFixed(1)} s late`); must(r.title === 'A reminder' && !r.text, `a locked phone says "${r.title}" and "${r.text}"`); await unlock(); await until('its own words once the phone is open', 20, () => ringing().some((x) => x.key === 'bank' && x.title === 'Call the bank')); sh('cmd statusbar expand-notifications'); await wait(1500); const open = screenSays(); await picture('04-snooze-open'); must(open.includes('Call the bank'), `the open phone says: ${open.slice(0, 300)}`); sh('cmd statusbar collapse');
   await start(); await connect(); const f = (await inbox()).filter((x) => x.source === 'reminder'); must(f.length === 1 && f[0].body.button === 'hour' && (f[0].body as { then?: number }).then === due, `in the inbox: ${JSON.stringify(f)}`); await kotlin('Inbox', 'done', { ids: f.map((x) => x.id) }); await setAgenda([], ['bank']); return `${(late / 1000).toFixed(1)} s after the new minute`;
+});
+await check('A lock screen that the person lets show everything says at once what a reminder is about, with the same buttons', async () => {
+  if (locked()) await unlock(); await start(); await connect(); const at = now() + 15_000; await setAgenda([{ ...ring('all/x', at, 'all'), soft: true, title: 'Drink water', body: '12:46', locked: 'A reminder, 12:46' }]); await end(); await lock(); sh('settings put secure lock_screen_allow_private_notifications 1');
+  try { await until('the ring', 60, () => ringing().some((x) => x.key === 'all')); sh('input keyevent 224'); await wait(1500); await picture('04-shows-all'); must(locked(), 'the phone was opened'); must(screenSays().includes('Drink water'), 'it does not say what it is about'); } finally { hides(); await unlock(); }
+  await start(); await connect(); await setAgenda([], ['all']); return undefined;
 });
 /** What the bell noted of itself, for whoever asks why a reminder did not come (docs/decisions/242). */
 const noted = async (): Promise<{ at: number; is: string; id?: string; why?: string }[]> => JSON.parse((await kotlin<{ notes: string }>('Reminders', 'notes')).notes);
@@ -583,7 +587,7 @@ await check('After a restart it rings before the phone is opened once', async ()
   // Android writes down about ten seconds later that an app is no longer stopped, and wakes no stopped one after a restart. This one was emptied a moment ago (1 January 2027, one phone of five).
   await start(); await example(); await wait(15_000); await setAgenda([ring('boot', now() + 100_000, 'boot')]); if (byHand) await please('The phone will restart. Do NOT unlock it until this asks you to.');
   sh('sync'); trySh('reboot'); await wait(15_000); adb('wait-for-device'); await until('the phone is up', 240, () => sh('getprop sys.boot_completed') === '1');
-  const r = await until('the ring', 200, () => ringing().find((x) => x.key === 'boot')).catch((e: Error) => { throw new Error(`${e.message}. Android says of the app: ${trySh(`dumpsys package ${APP}`).match(/User 0:.*/)?.[0].slice(0, 200) ?? 'nothing'}`); }); must(r.text === 'Vitamin D, one tablet', `it says "${r.title}" and "${r.text}"`); must(locked() || /RUNNING_LOCKED/.test(sh('dumpsys user')), 'the phone was opened already');
+  const r = await until('the ring', 200, () => ringing().find((x) => x.key === 'boot')).catch((e: Error) => { throw new Error(`${e.message}. Android says of the app: ${trySh(`dumpsys package ${APP}`).match(/User 0:.*/)?.[0].slice(0, 200) ?? 'nothing'}`); }); must(r.title === 'Tablet, 08:00' && !r.text, `it says "${r.title}" and "${r.text}"`); must(locked() || /RUNNING_LOCKED/.test(sh('dumpsys user')), 'the phone was opened already');
   sh('input keyevent 224'); await wait(1500); await picture('05-restarted');
   if (byHand) await please('Press "Taken", still without unlocking.'); else { await press('Expand', 90); await wait(800); await press('Taken', 90); }      // a phone that has just started needs seconds for each look at its screen: on 25 December "Taken" stood there, and 12 were over; on 31 December 45
   await until('the ring goes away', 10, () => !ringing().some((x) => x.key === 'boot')); await unlock(); await wait(3000); await start(); await example();
@@ -626,7 +630,7 @@ if (!byHand) {
   if (process.env.ONLY) await check('Places: after a restart the circle stands again, and coming back rings with the app closed', async () => {
     receives(); for (const p of GIVES) sh(`pm grant ${APP} ${p}`); stand(FAR); await start(); await example(); await why(stands('come', 'come')); await looked(); sh('sync'); trySh('reboot'); await wait(15_000); adb('wait-for-device'); await until('the phone is up', 240, () => sh('getprop sys.boot_completed') === '1');
     stand(FAR); await unlock(); await wait(60_000); must(!ringing().some((x) => x.key === 'come'), 'it rang far from the place'); stand(HOME); const t = Date.now(); await lock();
-    const r = await why(until('the ring by the place', 900, () => ringing().find((x) => x.key === 'come'))), s = Math.round((Date.now() - t) / 1000); must(r.title === 'Call Asha', `it says "${r.title}" and "${r.text}"`); must(s >= 110, `only ${s} s inside: passing by would ring`); await unlock(); return `${s} s after coming back, two minutes of them on purpose`;
+    const r = await why(until('the ring by the place', 900, () => ringing().find((x) => x.key === 'come'))), s = Math.round((Date.now() - t) / 1000); must(r.title === 'A reminder' && !r.text, `a locked phone says "${r.title}" and "${r.text}"`); must(s >= 110, `only ${s} s inside: passing by would ring`); await unlock(); return `${s} s after coming back, two minutes of them on purpose`;
   });
   await check('Places: when the leave is taken away the hour still rings, and once', async () => {
     receives(); for (const p of GIVES) sh(`pm grant ${APP} ${p}`); stand(FAR); await start(); await example(); const at = now() + 45_000; await nearby('hour', at, 'come'); must(knows(), 'no circle stood'); sh(`pm revoke ${APP} ${GIVES[2]}`); stand(HOME);
@@ -1023,7 +1027,7 @@ if (!byHand) await check('Whoever is new comes in with the one button and no inv
     workers = []; await told({ k: 'run', c: { do: 'connect', source: 'model', on: true } }); await say('Water the plants on Sunday', { do: 'task', medicine: 'no', what: 'Water the plants' }); must((await records('tasks')).includes('Water the plants'), 'the first task is not there');
     await say('Take my BP tablet every day in a few minutes', await tablet('BP tablet', 3)); const { entries } = await told<{ entries: Planned[] }>({ k: 'agenda' }), dose = entries.filter((x) => x.about?.startsWith('dose@')).sort((a, b) => a.at - b.at)[0]; must(dose, `nothing is to ring for the tablet, but ${JSON.stringify(entries).slice(0, 300)}. Open here: ${JSON.stringify(await told({ k: 'keys', s: { step: 'ask' } })).slice(0, 80)}. The day: ${(await records('day')).slice(0, 400)}`); await until('the alarm is set', 10, () => toRing(sh('dumpsys alarm'), APP) > 0);
     await kotlin('Shell', 'share', { words: 'Vidura keeps your days.', url: `https://${host}` }); await until('the sheet for sharing', 15, () => /(?:Chooser|Resolver)Activity|intentresolver/i.test(sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0] ?? '')); await wait(800); await picture('09-share'); sh('input keyevent 4');
-    await until('the app is in front again', 15, () => inFront(sh('dumpsys activity activities'), APP)); await end(); const r = await until('the ring', 300, () => ringing().find((x) => x.key === dose.about)), late = (now() - dose.at) / 1000; must(late < 5, `${late.toFixed(1)} s late`); if (locked()) { hides(); sh('input keyevent 224'); await wait(1500); must(!screenSays().includes('BP tablet'), 'the locked screen names it'); } return `${late.toFixed(1)} s after its minute`;
+    await until('the app is in front again', 15, () => inFront(sh('dumpsys activity activities'), APP)); await end(); const r = await until('the ring', 300, () => ringing().find((x) => x.key === dose.about)), late = (now() - dose.at) / 1000; must(late < 5, `${late.toFixed(1)} s late`); must(!r.whole.includes('BP tablet') || !locked(), 'the locked screen names it'); return `${late.toFixed(1)} s after its minute`;
   } finally { await noAi(); }
 });
 begins('forget');

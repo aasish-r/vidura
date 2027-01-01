@@ -11,7 +11,7 @@ import type { NoteViews } from '../views/notes.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { asideWords } from './bell.ts';
 import { shortDate } from './drawing.ts';
-import { fromWhom, goTo, outsider } from './rows.ts';
+import { fromWhom, goTo, kindOf, outsider } from './rows.ts';
 import { onlyWords, stopped } from './said.ts';
 import { canTag, tagShelves, tagsOf } from './tags.ts';
 import { factText, whence } from './known.ts';
@@ -46,7 +46,7 @@ export const noteViews: Impl<NoteViews> = {
     const n = c.s.find(id); if (n?.role !== 'note') return { title: '', text: '', when: '', files: [] };
     const p = planOf(c.s, n) ?? c.s.find(n.parent), go = goTo(c, p), other = c.s.versions(id, 'text')[0], from = c.s.witnessedBy(id).filter((r): r is Thing => isThing(r) && r.role === 'known' && r.state !== 'dropped' && !r.sealed);
     return {
-      title: n.name, text: rest(n), words: asTitle(title(n.text ?? ''), n.name) ? n.text! : [n.name, n.text].filter(Boolean).join('\n\n'), when: n.made ? c.f.day(livedOn(c.w, n.made), { long: true, from: c.today }).replace(/^\S+ /, '') : '', ...(p && go ? { goal: { name: p.name, go, kind: L.hangsOn(L.kinds[p.role] ?? p.role) } } : {}), ...(from.length ? { links: { title: L.fromThisNote, rows: from.map((t) => ({ id: t.id, name: factText(c, t), go: { to: 'fact' as const, id: t.id } })) } } : {}), ...(canTag(n) ? { tags: tagsOf(c, n) } : {}), del: true as const, files: files(c, id).map((x) => ({ id: x.id, name: x.name, type: x.file!.type, ...whereIs(c, x) })),
+      title: n.name, text: rest(n), words: asTitle(title(n.text ?? ''), n.name) ? n.text! : [n.name, n.text].filter(Boolean).join('\n\n'), when: n.made ? c.f.day(livedOn(c.w, n.made), { long: true, from: c.today }).replace(/^\S+ /, '') : '', ...(p && go ? { goal: { name: p.name, go, kind: L.hangsOn(kindOf(p)) } } : {}), ...(from.length ? { links: { title: L.fromThisNote, rows: from.map((t) => ({ id: t.id, name: factText(c, t), go: { to: 'fact' as const, id: t.id } })) } } : {}), ...(canTag(n) ? { tags: tagsOf(c, n) } : {}), del: true as const, files: files(c, id).map((x) => ({ id: x.id, name: x.name, type: x.file!.type, ...whereIs(c, x) })),
       ...(typeof other?.v === 'string' ? { other: { text: other.v, from: L.otherVersion, buttons: [{ key: 'this', label: L.useThis }, { key: 'both', label: L.keepBoth }] } } : {}),
     };
   },

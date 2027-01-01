@@ -32,7 +32,7 @@ test('behind the words there is a second door: nothing that names a dose is weig
   const t = await l.say('Can I skip thyro tonight?', [{ do: 'choice', what: 'Skip thyro', kind: 'skip', day: TODAY, medicine: 'no' }]); assert.ok(!t.futures?.some((f) => /thyronorm/i.test(JSON.stringify(f)))); assert.deepEqual(l.open(TODAY), ['17 20:00 Thyronorm']);
 });
 test('a medicine said by its brand alone rings twice, shows no name on a locked phone, and outlives a cleared day', async () => {
-  const l = await life([{ ...ONE, name: 'Korvanil' }]); assert.deepEqual((await rings(l.e)).slice(0, 2).map((x) => new Date(x.at + 19_800_000).toISOString().slice(11, 16)), ['20:00', '20:30']); for (const x of (await l.agenda()).entries) assert.ok(!/korvanil/i.test(`${x.title} ${x.body ?? ''} ${x.locked}`), 'no name rings');
+  const l = await life([{ ...ONE, name: 'Korvanil' }]); assert.deepEqual((await rings(l.e)).slice(0, 2).map((x) => new Date(x.at + 19_800_000).toISOString().slice(11, 16)), ['20:00', '20:30']); for (const x of (await l.agenda()).entries) { assert.ok(!/korvanil/i.test([x.title, x.locked, ...x.buttons.map((b) => b.label)].join()), 'no name on a locked phone'); if (x.about?.startsWith('dose@')) assert.equal(x.body, 'Korvanil', 'and on an open one which it is'); }
   const was = await rings(l.e); await l.e.run({ do: 'clear', day: TODAY }); assert.deepEqual(await rings(l.e), was);
 });
 test('a reading, a test or an illness marks no medicine as taken', async () => {
@@ -63,7 +63,7 @@ test('two sentences for one medicine: undoing the first, or forgetting its line 
   const lost = await life([medicine('Thyronorm', '20:00')[1]]); assert.equal((await rings(lost.e)).filter((x) => minuteOf(x) === `dose@${TODAY}T20:00`).length, 2, 'a medicine without its line still rings'); for (const [v, i] of [['day', { day: TODAY }], ['track', { page: 'body' }], ['health', {}]] as const) await lost.e.once(v, i as never);
 });
 test('a medicine renamed is one medicine under its new name, and one that is forgotten rings no more', async () => {
-  const l = await life(HOUR()), was = await rings(l.e); await l.e.run({ do: 'edit', id: 'thyronorm', set: { name: 'Eltroxin' } }); assert.deepEqual([l.e.store.thing('thyronorm').name, l.e.store.thing('thyronormday').name], ['Eltroxin', 'Eltroxin']); assert.deepEqual(await rings(l.e), was); await l.say('at nine', [{ do: 'med_set', of: 'Eltroxin', times: ['21:00'] }]); assert.deepEqual(l.open(NEXT), ['18 21:00 Eltroxin']);
+  const l = await life(HOUR()), was = await rings(l.e); await l.e.run({ do: 'edit', id: 'thyronorm', set: { name: 'Eltroxin' } }); assert.deepEqual([l.e.store.thing('thyronorm').name, l.e.store.thing('thyronormday').name], ['Eltroxin', 'Eltroxin']); assert.deepEqual(await rings(l.e), was.map((x) => ({ ...x, body: 'Eltroxin' })), 'the same rings under the new name'); await l.say('at nine', [{ do: 'med_set', of: 'Eltroxin', times: ['21:00'] }]); assert.deepEqual(l.open(NEXT), ['18 21:00 Eltroxin']);
   await l.e.run({ do: 'forget', id: 'thyronorm' }); assert.deepEqual(await rings(l.e), []);
 });
 test('"no, Eltroxin" puts the medicine right, every day of it, and it is one', async () => {

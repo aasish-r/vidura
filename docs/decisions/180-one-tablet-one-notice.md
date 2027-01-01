@@ -2,6 +2,8 @@
 
 **The choice.** Every tablet has a notice of its own, and its "Taken" marks that tablet and nothing beside it. Until now everything due at one minute was one notice, "Two medicines, 20:00", and one press marked all of it, also when one of them was Amma's (#84, a).
 
+*Since 1 January 2027 an open phone always says which tablet, and a lock screen that its owner lets show everything does too ([254](254-a-ring-can-be-put-off.md)).*
+
 **What was weighed**
 1. **One notice for each tablet.** Any number works, each can be answered later than the other, and the phone's part stays as it is.
 2. **One notice with a button for each tablet.** Android shows three buttons and we need one for "Later", so it ends at the third tablet. After one press the notice would have to be drawn again with the rest.

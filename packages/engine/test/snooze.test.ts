@@ -1,4 +1,4 @@
-// Put off (docs/decisions/253): from an empty app to the second ring. It rings at the new minute and not at the old one, once; what repeats keeps its rule, an appointment its hour, and a tablet everything but its ring.
+// Put off (docs/decisions/254): from an empty app to the second ring. It rings at the new minute and not at the old one, once; what repeats keeps its rule, an appointment its hour, and a tablet everything but its ring.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isThing, type Happening, type Rec } from '@vidura/core';

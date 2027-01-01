@@ -24,10 +24,8 @@ function pileOn(c: Ctx, under: (t: Thing) => boolean, day: Day): number | undefi
 }
 /** The hour so many minutes later, on whichever day that is. */
 const endClock = (at: string, n: number): string => { const m = (+at.slice(0, 2) * 60 + +at.slice(3, 5) + n) % 1440; return `2026-12-27T${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
-/** The day a row names: the one it lies on, with its hour, or else its last day. */
-const soonest = (c: Ctx, t: Thing): string => { const h = nextDay(c, t)?.when; return h ? h.start ?? h.day : t.due?.day ?? '9'; };
-/** Soonest first, then the order it was written down. The same on every device. */
-export const inOrder = (c: Ctx, ts: Thing[]): Thing[] => { const key = (t: Thing) => `${t.rule ? '9' : '1'}|${soonest(c, t)}|${t.due?.day ?? '9'}|${t.made ?? '9'}|${t.id}`; return [...ts].sort((a, b) => (key(a) < key(b) ? -1 : 1)); };
+/** Soonest first, by the day that the row names: the one it lies on, or else its last day. Of one day first what ends on it, then by the hour, then the order it was written down. The same on every device. */
+export const inOrder = (c: Ctx, ts: Thing[]): Thing[] => { const key = (t: Thing) => { const h = nextDay(c, t)?.when; return `${t.rule ? '9' : '1'}|${h?.day ?? t.due?.day ?? '9'}|${t.due?.day ?? '9'}|${h?.start ?? ''}|${t.made ?? '9'}|${t.id}`; }; return [...ts].sort((a, b) => (key(a) < key(b) ? -1 : 1)); };
 
 /** Rows for the page. Two of one name that would read the same get their hour, so that nobody ticks the wrong one (docs/decisions/229). */
 function rowsOf(c: Ctx, shown: Thing[], row: (t: Thing) => Row): (ts: Thing[]) => Row[] {

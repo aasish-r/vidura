@@ -147,7 +147,7 @@ const BREAKS = [
   ['goals have no word on the page of tasks', 'packages/engine/src/answers/tasks.ts', "if (!tags.has(key)) tags.set(", "if (!tags.has(key) && !key.startsWith('tag:')) continue; if (!tags.has(key)) tags.set(", 'goal-words', 'a goal is said, two tasks'],
   ['two goals of one name read the same', 'packages/engine/src/answers/tasks.ts', 'k !== work && all.length > 1', 'k !== work && all.length > 9', 'goal-words', 'two goals of one name'],
   ['what is said under the word of a goal does not belong to it', 'packages/engine/src/deeds.ts', "if (x.role === 'goal' || x.role === 'project') return { parent: x.id };", '', 'goal-words', 'a goal is said, two tasks'],
-  ['a task with a last day stands below what has a later day', 'packages/engine/src/answers/tasks.ts', ": t.due?.day ?? '9'; };", ": '9'; };", 'goal-words', 'the rest soonest first'],
+  ['a task with a last day stands below what has a later day', 'packages/engine/src/answers/tasks.ts', "h?.day ?? t.due?.day ?? '9'", "h?.day ?? '9'", 'goal-words', 'the rest soonest first'],
   ['the last task under a tag is ticked, and the page leaves the tag', 'packages/engine/src/answers/tasks.ts', 'tags.set(asked!, { name: still, n: 0 })', 'void still', 'tags', 'the last task under a tag'],
   ['a goal called Work takes the tag Work along', 'packages/engine/src/answers/tags.ts', "|| !!ours(tagKey(w)))", ")", 'tags', 'a goal called Work'],
   ['a medicine takes a tag', 'packages/engine/src/answers/tags.ts', "(t?.role === 'rhythm' && !t.serves && ", "(t?.role === 'rhythm' && ", 'tags', 'a routine takes tags too'],

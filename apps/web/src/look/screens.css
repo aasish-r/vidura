@@ -155,6 +155,8 @@
 .bell-list { display: grid; gap: 10px; }
 .list-row.with-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 4px; }
 .list-row.with-end > .row-in { flex: 1 1 11rem; min-width: 0; }
+/* Up and down is the browser's, to the side is ours (swipe.ts). */
+.with-end:has(> .off), .question:has(> .off), .gutter:has(> .notice ~ .off) { touch-action: pan-y pinch-zoom; }
 .question > .off { margin: 6px 0 -10px; }
 p.gutter + .bell-list { margin-top: 14px; }
 .clear-all { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding-bottom: 12px; }

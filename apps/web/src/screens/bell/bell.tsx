@@ -1,6 +1,7 @@
 // Waiting on you: what needs an answer, and nothing else.
 import { signal } from '@preact/signals';
 import type { Asks, Line, Out } from '@vidura/engine';
+import { useEffect } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
 import { announce } from '../../parts/announce.tsx';
@@ -29,19 +30,19 @@ const Guess = ({ g }: { g: NonNullable<NonNullable<Question['decided']>['guess']
 type Filed = { change: string; title: string; line?: Line };
 const filed = signal<Filed[]>([]);
 /** Taken off the bell while the app is open: what it was, with one Undo for all that went in one press. What it was about stays as it was. `cards`: answered papers, which stand on this page alone. */
-type Gone = { id: string; title: string; change?: string; cards: Filed[] };
+type Gone = { said: string; change?: string; cards: Filed[] };
 const gone = signal<Gone[]>([]);
 /** The same button at everything that stands here, and "Clear all" on top. Only what this page has drawn is named, so nothing goes that came in a moment ago and that nobody has seen. */
-function Off({ keys, cards = [], title, label = COPY.dismiss, all }: { keys: string[]; cards?: Filed[]; title: string; label?: string; all?: true }) {
-  const refused = useRefused(), off = async () => {
+function Off({ keys, cards = [], title, all }: { keys: string[]; cards?: Filed[]; title: string; all?: true }) {
+  const refused = useRefused(), label = all ? COPY.clearAll : COPY.dismiss, off = async () => {
     const d = keys.length ? refused.told(await run({ do: 'dismiss', keys })) : { ok: true, change: undefined }; if (!d.ok) return;
-    filed.value = filed.value.filter((x) => !cards.includes(x)); gone.value = [{ id: d.change ?? cards[0].change, title, ...(d.change ? { change: d.change } : {}), cards }, ...gone.value]; announce(`${COPY.dismissed}: ${title}`); document.querySelector<HTMLElement>('main [data-lead]')?.focus({ preventScroll: true });
+    filed.value = filed.value.filter((x) => !cards.includes(x)); const said = `${COPY.dismissed}: ${title}`; gone.value = [{ said, change: d.change, cards }, ...gone.value]; announce(said); document.querySelector<HTMLElement>('main [data-lead]')?.focus({ preventScroll: true });
   };
-  return <><Button small look={all ? 'plain' : 'text'} {...(all ? {} : { 'aria-label': `${label}: ${title}` })} class="off" onClick={() => void off()}>{label}</Button>{refused.line}</>;
+  return <><Button small look={all ? 'plain' : 'text'} aria-label={`${label}: ${title}`} class="off" onClick={() => void off()}>{label}</Button>{refused.line}</>;
 }
 const GoneLine = ({ g }: { g: Gone }) => {
   const back = () => { gone.value = gone.value.filter((x) => x !== g); filed.value = [...g.cards, ...filed.value]; };
-  return <div class="gutter dismissed"><p class="second">{COPY.dismissed}: {g.title}</p>{g.change ? <Undo change={g.change} look="text" onDone={back} /> : <Button small look="text" onClick={() => { back(); announce(COPY.undone); }}>{COPY.undo}</Button>}</div>;
+  return <div class="gutter dismissed"><p class="second">{g.said}</p>{g.change ? <Undo change={g.change} look="text" onDone={back} /> : <Button small look="text" onClick={() => { back(); announce(COPY.undone); }}>{COPY.undo}</Button>}</div>;
 };
 const Asked = ({ q }: { q: Question }) => {
   const refused = useRefused();
@@ -79,15 +80,18 @@ const Decided = ({ q, d }: { q: Question; d: NonNullable<Question['decided']> })
 
 /** One line about this device. One that has to be read has its button here too, because on a wide screen the day is not where they look. */
 const Notice = ({ notice: { text, go, off } }: { notice: NonNullable<Out<'bell'>['notice']> }) => <div class="gutter"><p class="second notice">{go ? <To place={go}>{text}</To> : text}</p><Off keys={off} title={text} /></div>;
+/** A finger to the side does what the button does. Fetched once, and the button is there without it. */
+const swipes = () => { import('./swipe.ts').catch(() => {}); };
 const Card = ({ q }: { q: Question }) => (q.decided ? <Decided q={q} d={q.decided} /> : q.asks ? <Paper title={q.title} asks={q.asks} onAnswer={(option, key) => settle(q.title, q.asks!, option, key)} end={q.off && <Off keys={q.off} title={q.title} />} /> : <Asked q={q} />);
 
 export function BellScreen() {
-  const v = useView('bell', {}), cards = filed.value, each = [v?.notice?.off, ...v?.told?.rows.map((r) => r.off) ?? [], ...v?.questions.map((q) => q.off) ?? [], ...v?.tasks.map((r) => r.off) ?? []].filter((x) => !!x), n = each.length + cards.length;
+  useEffect(swipes, []);
+  const v = useView('bell', {}), cards = filed.value, each = (v ? [v.notice, ...v.told?.rows ?? [], ...v.questions, ...v.tasks] : []).flatMap((x) => (x?.off ? [x.off] : [])), n = each.length + cards.length;
   return (
     <Page ready={!!v}>
       <BackBar right={status.value?.moment} />
       {v && <Title note={v.line}>Waiting on you</Title>}
-      {n > 1 && <div class="gutter clear-all"><Off all keys={each.flat()} cards={cards} title={`${n} things`} label={COPY.clearAll} /></div>}
+      {n > 1 && <div class="gutter clear-all"><Off all keys={each.flat()} cards={cards} title={`${n} things`} /></div>}
       {v?.notice && <Notice notice={v.notice} />}
       {v?.told && <><Told rows={v.told.rows} end={(r) => r.off && <Off keys={r.off} title={r.name} />} /><p class="gutter second">{v.told.foot}</p></>}
       <div class="bell-list">
@@ -100,7 +104,7 @@ export function BellScreen() {
           </section>
         ))}
         {v && v.tasks.length > 0 && <ul role="list" class="rows apart">{v.tasks.map((r) => <ListRow key={r.id} row={r} end={r.off && <Off keys={r.off} title={r.name} />} />)}</ul>}
-        {gone.value.map((g) => <GoneLine key={g.id} g={g} />)}
+        {gone.value.map((g) => <GoneLine key={g.change ?? g.cards[0].change} g={g} />)}
       </div>
       {n > 0 && <p class="foot">{COPY.offOnly}</p>}
       {v?.away && <details class="gutter put-away"><summary>{COPY.stillOpen}{v.away.length}</summary><div class="bell-list">{v.away.map((q) => <Card key={q.id} q={q} />)}</div></details>}

@@ -13,6 +13,7 @@ import { Chevron } from '../../parts/icons.tsx';
 import { Older } from '../../parts/leave.tsx';
 import { To } from '../../parts/link.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
+import { forgetGone, type Source, TakeOut, useBrought } from '../../parts/take-out.tsx';
 import { Button, FootNote, Pair, Title, Undo, useRefused, Voice } from '../../parts/words.tsx';
 import { askPhone, counts, lookAgain, rowState } from '../../phone.ts';
 import { ON as FIRST_PAGE } from '../../first-page.ts';
@@ -85,7 +86,6 @@ export function UsedScreen({ at }: { at: Extract<Go, { to: 'used' }> }) {
   );
 }
 
-type Source = Out<'reads'>['rows'][number];
 const list = new Intl.ListFormat('en', { type: 'conjunction' }), upper = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 /** What the phone found wins over what the records know, because it is about now. "On" is said only of what was really read. */
 type Row = typeof import('./google-row.tsx')['GoogleRow'];
@@ -102,25 +102,25 @@ function Reading({ r }: { r: Source }) {
   const on = how ? how.is === 'on' || (how.is === 'empty' && r.came) : r.came;
   const turn = r.source as 'mail', again = how?.is === 'refused' || how?.is === 'failed';
   return (
-  <li class={again ? 'row list-row used-row' : 'row list-row'}><div class="row-in">
+  <li class="row list-row used-row"><div class="row-in">
     <span class="name">{r.name}<span class="note">{note}</span>{refused.line}</span>
     {r.source === 'files' || (!r.can && r.on) ? r.right && <span class={on ? 'right plan strong' : 'right'}>{r.right}</span>
       : r.can && (shut ? <Button small onClick={() => void askPhone(r.source)}>{COPY.connect}</Button>
         : r.on ? <button type="button" class={on ? 'right plan strong is-on' : 'right is-on'} aria-label={on ? COPY.turnOff(r.name) : S.turnOff(r.name)} onClick={() => void connect(turn, false)}>{on ? S.on : S.notYet}</button>
         : <Button small onClick={() => void connect(turn, true)}>{COPY.connect}</Button>)}
-  </div>{again && <div class="ways"><button type="button" class="used" onClick={() => void lookAgain()}>{S.again}</button></div>}</li>
+  </div>{again && <div class="ways"><button type="button" class="used" onClick={() => void lookAgain()}>{S.again}</button></div>}<TakeOut of={r.source} /></li>
   );
 }
 
 export function ReadsScreen() {
-  const v = useView('reads', counts.value ? { sites: true } : {});
+  const v = useView('reads', counts.value ? { sites: true } : {}), rows = useBrought(v?.rows); useEffect(() => forgetGone, []);
   // The phone's settings are another app. Whoever comes back from there finds what is true now.
   useEffect(() => { const seen = () => { if (document.visibilityState === 'visible') lookAgain(); }; seen(); document.addEventListener('visibilitychange', seen); return () => document.removeEventListener('visibilitychange', seen); }, []);
   return (
     <Page ready={!!v}>
       <BackBar />
       {v && <div class="line"><Voice heading>{v.line}</Voice></div>}
-      {v && <div class="gutter-card stack"><div class="card"><ul role="list" class="rows ruled in-card">{v.rows.map((r) => (client && r.source === 'calendar' && !r.can && (r.google || !r.came) ? <Fetched key={r.source} r={r} row={theirs.calendar} /> : r.source === 'mail' && (mailClient || byPhone) ? <Fetched key={r.source} r={r} row={theirs.mail} /> : <Reading key={r.source} r={r} />))}</ul></div>
+      {v && <div class="gutter-card stack"><div class="card"><ul role="list" class="rows ruled in-card">{rows.map((r) => (client && r.source === 'calendar' && !r.can && (r.google || !r.came) ? <Fetched key={r.source} r={r} row={theirs.calendar} /> : r.source === 'mail' && (mailClient || byPhone) ? <Fetched key={r.source} r={r} row={theirs.mail} /> : <Reading key={r.source} r={r} />))}</ul></div>
         <To place={v.leaves.go!} class="card link-card"><span>{v.leaves.name}</span><Chevron /></To></div>}
       {v && elsewhere && <p class="gutter mail-elsewhere">{COPY.mailElsewhere}<a class="used" href={`${elsewhere}/#/reads`}>{new URL(elsewhere).host}</a>.</p>}
       {v && <FootNote>{v.foot}</FootNote>}

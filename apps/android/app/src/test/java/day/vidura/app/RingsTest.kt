@@ -2,7 +2,9 @@ package day.vidura.app
 
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -99,6 +101,18 @@ class RingsTest {
     @Test fun `what rings comes before a note of the same minute, because Android keeps the second sound of a second silent`() {
         val note = ring("note", 1, exact = false); val task = ring("task", 2).copy(soft = true); val pill = ring("pill", 3)
         assertEquals(listOf("task", "pill", "note"), ids(Rings.loudFirst(listOf(note, task, pill))))
+    }
+
+    @Test fun `a swipe that is passed on late silences no reminder that has only just begun`() {
+        assertTrue(Rings.unheard(10 * min, 5 * min, 400)); assertFalse("it was heard", Rings.unheard(10 * min, 5 * min, 4000))
+        assertFalse("beside it at the same minute", Rings.unheard(5 * min, 5 * min, 400)); assertFalse("a call makes everything quiet", Rings.unheard(10 * min, null, 400))
+    }
+
+    @Test fun `a tone that another app cut off begins again, and only then`() {
+        fun again(heard: Boolean = false, may: Boolean = true, lit: Boolean = false, since: Long = 5000, first: Long = 5000, tries: Int = 0) = Rings.beginsAgain(heard, may, lit, since, first, tries)
+        assertTrue(again()); assertTrue("and once more", again(first = 30_000, tries = 3))
+        assertFalse("it is heard", again(heard = true)); assertFalse("the alarm is turned down, or nothing may ring", again(may = false)); assertFalse("somebody may be looking at it", again(lit = true))
+        assertFalse("Android is only about to play it", again(since = 1000)); assertFalse("its minute is as good as over", again(since = 56_000, first = 56_000)); assertFalse("not on and on", again(first = 30_000, tries = 6))
     }
 
     @Test fun `whoever had turned the old sound down is not rung at, and whoever had not hears the new one`() {

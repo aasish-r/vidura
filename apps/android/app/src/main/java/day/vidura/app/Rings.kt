@@ -168,6 +168,13 @@ data class Rings(val entries: List<Ring> = emptyList(), val shown: Map<String, S
         /** What rings like an alarm before what only has the short sound, and otherwise as they were. */
         fun loudFirst(due: List<Ring>) = due.sortedBy { it.channel == Channel.REST }
         private const val KEEP = 3 * 86_400_000L
+        /** Is this one (`mine`, its minute) still to be heard, when somebody answers or swipes away the one of `theirs`? It came later than that one, and has rung for less than three seconds. What rang beside it at the same minute goes quiet. */
+        fun unheard(mine: Long, theirs: Long?, age: Long) = theirs != null && mine > theirs + 1000 && age < 3000
+        /**
+         * Its tone was cut off before its minute was over, by the sound of another app, and it begins anew. Not while the screen is lit: somebody may be reading it, and Android makes a notice quiet by itself for whoever opens the list. Once the screen is dark again it rings.
+         * `since`: it was shown last, and Android needs a moment to begin. `first`: it was shown first. After fifty seconds the tone is as good as over, so nothing rings for two minutes. Six times at most: where Android plays nothing, for a reason that we do not know, nobody is shaken on and on.
+         */
+        fun beginsAgain(heard: Boolean, may: Boolean, lit: Boolean, since: Long, first: Long, tries: Int) = !heard && may && !lit && since >= 3000 && first < 50_000 && tries < 6
 
         fun of(text: String): Rings = JSONObject(text).let { o ->
             Rings(

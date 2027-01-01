@@ -10,7 +10,9 @@ const root = path.resolve(import.meta.dirname, '../../..'), made: string[] = [];
 export const online = (): string => { const m = /^\*\*Online now:\*\* `([0-9a-f]{40})`/m.exec(readFileSync(path.join(root, 'docs/going-online.md'), 'utf8')); if (!m) throw new Error('docs/going-online.md does not say in one line which commit is online'); return m[1]; };
 function fetched(commit: string): void {
   const git = (...a: string[]) => execFileSync('git', a, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
-  try { git('cat-file', '-e', `${commit}^{commit}`); } catch { git('fetch', '--quiet', '--no-tags', '--depth', '1', 'origin', commit); }      // a runner has only the newest commit
+  const there = () => { try { git('cat-file', '-e', `${commit}^{commit}`); return true; } catch { return false; } };
+  // A runner has only the newest commit. Several tests run side by side and ask for it at once: git lets one of them in, and the others wait for what it brings (four planted faults were said to be stale on 1 January 2027).
+  for (let n = 1; !there(); n++) try { git('fetch', '--quiet', '--no-tags', '--depth', '1', 'origin', commit); } catch (e) { if (n === 20 || !/\.lock/.test(String((e as { stderr?: unknown }).stderr ?? e))) throw e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500 * (1 + n % 3)); }
 }
 export interface Version { engine: typeof import('../src/host.ts'); core: typeof import('@vidura/core'); at: string }
 /** `from`: a commit, or `here` for the files as they lie here. `change`: lines that are otherwise in it, each of which must be there once. */

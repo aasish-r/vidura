@@ -211,6 +211,29 @@ class OnTheEmulatorTest {
         test.waitForMonitorWithTimeout(opens, 8000)?.let { screen -> test.runOnMainSync { screen.finish() }; test.waitForIdleSync() }; test.removeMonitor(opens); shell("input keyevent 3")
     }
 
+    @Test fun aSwipeThatIsPassedOnLateDoesNotSilenceTheNextReminder() {
+        if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS"); val before = System.currentTimeMillis() - 60_000
+        Bell.set(ctx, agenda(due("next", soft = false))); Bell.hush(ctx, "gone", before); sounds("it rings all the same", true); Thread.sleep(1500); assertTrue("and goes on", sounding())
+        Thread.sleep(2000); Bell.hush(ctx, "gone", before); sounds("heard for a while, it goes quiet as before", false, 3000); shows("and stands there", "next"); forget("next")
+    }
+    /** Android plays the sound of one notice at a time. On 1 January 2027 a notice of Google's came half a second after a reminder, and the reminder was silent from then on. */
+    private fun another(tag: String) {
+        // Since Android 15 several messages in a row are made quiet by Android itself, and then the tone just goes on. Here each has to come through, or nothing is tried.
+        shell("settings put system notification_cooldown_enabled 0"); for (n in 1..4) { shell("cmd notification post -t Arjun $tag$n Hello"); val end = System.currentTimeMillis() + 2500; while (System.currentTimeMillis() < end) { if (!sounding()) return; Thread.sleep(100) } }
+        sounds("the sound of another app takes its place", false, 100)
+    }
+    @Test fun anotherAppsSoundInTheMiddleOfARingDoesNotEndIt() {
+        if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS"); shell("input keyevent 223"); Thread.sleep(1500)
+        try {
+            rings(due("pill", soft = false)); Thread.sleep(1500); another("one"); sounds("it begins again, at the second look at the latest", true, 14_000); shows("and stands there once", "pill")
+            another("two"); sounds("and once more", true, 14_000); Bell.answer(ctx, "pill", "pill", "taken", closes = false); sounds("answered", false, 2000); Thread.sleep(7000); assertFalse("answered is answered", sounding()); shows("and gone")
+        } finally { shell("settings delete system notification_cooldown_enabled"); shell("input keyevent 224"); shell("wm dismiss-keyguard") }
+    }
+    @Test fun whoeverLooksAtThePhoneIsNotRungAtAnew() {
+        if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS"); shell("input keyevent 224"); shell("wm dismiss-keyguard"); Thread.sleep(1500)
+        rings(due("seen")); Thread.sleep(1500); another("three"); Thread.sleep(8000); assertFalse("it stays quiet", sounding()); shows("and stands there", "seen"); forget("seen"); shell("settings delete system notification_cooldown_enabled")
+    }
+
     @Test fun twoAtOneMinuteAreOneSoundStandAsTwoAndOneAnswerMakesBothQuiet() {
         if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS")
         for (first in listOf("a", "b")) {

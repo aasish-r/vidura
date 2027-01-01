@@ -10,7 +10,8 @@ export interface Folder { files: Map<string, string>; asked: URLSearchParams[]; 
 /** One Google account. Everybody whose window has it sees the same folder. */
 export async function account(context: BrowserContext): Promise<Folder> {
   const f: Folder = { files: new Map(), asked: [], tokens: [], how: 'yes', down: false, else: [] }; let n = 0; await world('google', APP);
-  await context.route((u) => !['localhost', 'accounts.google.com', 'www.googleapis.com'].includes(u.hostname), (r) => { f.else.push(r.request().url()); return r.abort(); });
+  // What a page made itself (`blob:`) has no host and goes nowhere. In Safari's engine this asks about it too, and a page whose own pictures and streams were stopped here looked like a fault of Safari's.
+  await context.route((u) => u.protocol !== 'blob:' && !['localhost', 'accounts.google.com', 'www.googleapis.com'].includes(u.hostname), (r) => { f.else.push(r.request().url()); return r.abort(); });
   await context.route('https://accounts.google.com/**', async (route) => {
     const q = new URL(route.request().url()).searchParams, token = `leave-${++n}-${crypto.randomUUID()}`; f.asked.push(q); f.tokens.push(token);
     const back: Record<string, string> = f.how === 'no' ? { error: 'access_denied', state: q.get('state')! } : { state: f.how === 'forged' ? 'another' : q.get('state')!, access_token: token, token_type: 'Bearer', expires_in: '3599', scope: f.how === 'unticked' ? 'openid' : q.get('scope')! };

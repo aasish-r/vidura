@@ -1,12 +1,11 @@
 // The memories that go along with a sentence (docs/decisions/263). Which ones is decided by code in the engine (go-along.ts). Here: how they are written down for the AI, what its answer says it used, and that no figure, hour, day or medicine is taken from one.
 import type { Id } from '@vidura/core';
 import { type Done, worked } from './acting.ts';
+import { MOST } from './jobs.ts';
 import { saysMedicine } from './medicine-words.ts';
 
 /** `card`: it goes with every answer, whatever the sentence is about. `parts`: the same text with the people in it cut out, by whom they are and not by how they are written: no id, and it is somebody whom nobody can tell. */
 export interface Memory { id: Id; text: string; parts?: (string | { who?: Id })[]; card?: true }
-/** At most so many lines, each and all together at most so long. */
-export const MOST = { rows: 12, row: 200, all: 1500 } as const;
 /** One line that can be no other field and no mark of one. */
 const flat = (s: string): string => s.replace(/[<>]/g, ' ').replace(/\s+/gu, ' ');
 /** Each with its sign. `hide`: names and numbers go under signs there. `sign`: what stands for a person. */

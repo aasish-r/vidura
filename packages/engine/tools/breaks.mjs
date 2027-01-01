@@ -37,7 +37,7 @@ const BREAKS = [
   ["memories go along: a sum is taken from one", "packages/assistant/src/memories.ts", "if (all.some((n) => counted(n, near, text)))", "if (!is && all.some((n) => counted(n, near, text)))", "go-along", "writes a sum, an hour or a day"],
   ["memories go along: a figure of one stands in the line of a choice", "packages/assistant/src/speak.ts", "x.of.text.replace(/\\S*\\d\\S*/g, ' ')", "x.of.text", "go-along", "no figure of one"],
   ["memories go along: the answer says it used what never went", "packages/assistant/src/memories.ts", "return m && all[+m[1] - 1] ? [all[+m[1] - 1].id] : [];", "return m ? [all[+m[1] - 1]?.id ?? 'x'] : [];", "go-along", "holds only what the answer rests on"],
-  ["memories go along: called wrong, what rested on it stays", "packages/engine/src/answers/said.ts", "rest.off ? { line: L.restedOn } : ", "", "go-along", "takes the line with it until Undo"],
+  ["memories go along: called wrong, what rested on it stays", "packages/engine/src/answers/said.ts", "rest.off && !r.lost ? { line: L.restedOn } : ", "", "go-along", "takes the line with it until Undo"],
   ["memories go along: deleted, what rested on it stays", "packages/engine/src/answers/known.ts", "if (!c.s.get(id)) return true;", "if (!c.s.get(id)) return false;", "go-along", "deleted, no memory any more"],
   ["memories go along: what went is not in the log beside its record", "packages/assistant/src/one-road.ts", ", ...along.map((m, row) => ({ field: 'memories', row, of: [m.id] }))];", "];", "go-along", "stands in the log beside its record"],
   ["memories: what is not to be brought up is found", "packages/engine/src/look.ts", "(r.state === 'dropped' || isQuiet(c, r))", "r.state === 'dropped'", "memory-pages", "on no list but its own"],

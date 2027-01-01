@@ -50,6 +50,8 @@ export type Input<J extends JobName = JobName> = { [K in keyof (typeof jobs)[J][
 
 /** THE SWITCH for memories that go along with a sentence (docs/decisions/263), off until a run with the real AI was agreed with the owner and was good. It turns on all of it, here and at the relay: the field that goes, the instructions, and the list of what was used. */
 const MEMORIES_GO: boolean = false;
+/** At most so many lines, each and all together at most so long. */
+export const MOST = { rows: 12, row: 200, all: 1500 } as const;
 /** Do they go? */
 export const along = { on: false };
 /** Turns it on or off while the program runs, which only a rehearsal with stand-in answers does. What both sides must agree on changes with it, and so does the version. */

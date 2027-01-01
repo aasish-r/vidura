@@ -1,6 +1,5 @@
 // What only the pages say that are fetched after the first day (further.ts): week, Track, a line and You. Whatever another page or an answer says too stands in lines.ts, and comes with every opening.
-import { along } from '@vidura/assistant/jobs';
-import { MOST } from '@vidura/assistant/memories';
+import { along, MOST } from '@vidura/assistant/jobs';
 import { inWords, upper } from './format.ts';
 
 export const P = {

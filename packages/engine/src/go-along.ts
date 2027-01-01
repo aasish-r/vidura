@@ -1,7 +1,8 @@
 // Which memories go along with a sentence (docs/decisions/263): those of the people, goals and words it names, and the card that always goes. Chosen here, by names and by nothing else, with a fixed most.
 // Never one that is not to be brought up, one that may hold a secret, a sealed thing, a note without the tag, or anything that a mail, a calendar, a statement or somebody else wrote.
 import { carries, type Id, isThing, type Rec, plansOf, tagKey, type Thing, WORK } from '@vidura/core';
-import { type Memory, MOST } from '@vidura/assistant/memories';
+import { MOST } from '@vidura/assistant/jobs';
+import type { Memory } from '@vidura/assistant/memories';
 import { cardSent, live, facts } from './answers/known.ts';
 import { outsider } from './answers/rows.ts';
 import { called, says } from './called.ts';

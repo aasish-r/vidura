@@ -2,14 +2,18 @@
 // The act does not say whether the word was "delete" or "forget", so the engine's line says when it is gone for good.
 import type { Day, Id } from '@vidura/core';
 import type { Deed } from './acts.ts';
-import type { Answer, Hands, Named, Option } from './hands.ts';
+import type { Answer, Asks, Hands, Named, Option } from './hands.ts';
 import { say, type Voice } from './lines.ts';
 
 const LEAVE: Option = { key: 'leave', label: 'Leave it', stands: true }, off = (id: Id, day?: Day): Deed => ({ do: 'delete', id, what: '', when: day ? { day } : {} });
 /** `one`: what could be meant. Of several it is asked which. What cannot go this way does not come back, so it is asked first, and then it is forgotten for good. */
 export async function offTheList(one: Named[], day: Day | undefined, called: (x: Named) => string, h: Hands, v: Voice, a: Answer): Promise<Answer> {
-  const all = await Promise.all(one.slice(0, 4).map(async (x) => ({ x, ways: await h.bin?.(x.id, day) }))), [{ ways }] = all, alone = one.length === 1; if (alone && ways) return byWays(ways, one[0].name, h, v, a);
-  return { ...a, state: 'asking', question: { text: alone ? `Shall I forget “${called(one[0])}”?` : say('whichMeant', {}, v), options: [...all.map((y, i): Option => ({ key: `f${i + 1}`, label: alone ? 'Forget it' : called(y.x), deeds: [y.ways ? off(y.x.id, day) : { do: 'forget', id: y.x.id, what: '', when: {} }] })), LEAVE] } };
+  const ways = one.length === 1 ? await h.bin?.(one[0].id, day) : undefined; return ways ? byWays(ways, one[0].name, h, v, a) : { ...a, state: 'asking', question: await askOff(one, day, called, h, v) };
+}
+/** The question alone: of several which one, and of one whether. Nothing goes before the tap. */
+export async function askOff(one: Named[], day: Day | undefined, called: (x: Named) => string, h: Hands, v: Voice): Promise<Asks> {
+  const all = await Promise.all(one.slice(0, 4).map(async (x) => ({ x, ways: await h.bin?.(x.id, day) }))), alone = one.length === 1;
+  return { text: alone ? `Shall I forget “${called(one[0])}”?` : say('whichMeant', {}, v), options: [...all.map((y, i): Option => ({ key: `f${i + 1}`, label: alone ? 'Forget it' : called(y.x), deeds: [y.ways ? off(y.x.id, day) : { do: 'forget', id: y.x.id, what: '', when: {} }] })), LEAVE] };
 }
 /** A tap on one of those. What repeats is asked about once more: which turn of it. What is no longer there, or may not go by now, stays as it is. */
 export async function tappedOff(o: Option, h: Hands, v: Voice, a: Answer): Promise<Answer> {

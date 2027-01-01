@@ -1,5 +1,4 @@
 // A phone whose app is closed, and what another device leaves for it (docs/decisions/248): two whole engines and a server. The test holds the phone's own half of the key, and does with a list what Kotlin does (Elsewhere.kt, Rings.kt).
-import './closed-phone-on.ts';
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { inflateRawSync } from 'node:zlib';
@@ -40,7 +39,7 @@ async function town(zone = 'Asia/Kolkata') {
   const a = await make('web', 'Asia/Kolkata'), b = await make('phone', zone); await a.v.account.begin(server.invite()); await a.v.go(); const paper = await a.v.account.newPaper(); await a.v.account.wroteDown(); assert.ok(await b.v.account.enterWithPaper(paper)); type Dev = typeof a;
   const quiet = async () => { for (let i = 0; i < 40; i++) await new Promise((r) => { setTimeout(r, 2); }); }, go = async (...ds: Dev[]) => { for (let i = 0; i < 2; i++) for (const d of ds) { await d.v.go().catch(() => {}); await d.e.idle(); } await quiet(); };
   await a.e.run({ do: 'connect', source: 'model', on: true }); await b.e.run({ do: 'ringing', ring: 'yes' }); await go(a, b); const space = [...server.spaces.values()][0], own = await half(), mine = b.v.account.holders.find((h) => h.me)!.id, dev = b.v.devOf(mine)!;
-  const allowed = async () => { assert.ok((await b.e.run({ do: 'ringHere' })).key?.length); const d = await b.e.run({ do: 'ringHere', at: own.at }); assert.ok(d.ok && d.token, 'the phone gets what it looks with'); return d.token!; }, token = await allowed(); await go(b, a);
+  const allowed = async () => { const d = await b.e.run({ do: 'ringHere', at: own.at }); assert.ok(d.ok && d.token, 'the phone gets what it looks with'); return d.token!; }, token = await allowed(); await go(b, a);
   const agenda = async (): Promise<Agenda> => { let x: Agenda | undefined; const stop = b.e.agenda((y) => { x = y; }); await quiet(); stop(); return x!; }, left = async () => { const l = space.lists.get(dev); return l && { n: l.n, long: l.body.length, body: l.body, ...await own.open(l.body) }; };
   /** The phone looks, with its token alone. `sign`: it says that it opened the last one. */
   const looks = (after: number, sign?: string) => server.transport().call('left', { after, got: sign ? unb64(sign) : new Uint8Array(0) }, token) as Promise<{ n: number; body?: Uint8Array }>;

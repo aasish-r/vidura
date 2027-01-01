@@ -1,8 +1,7 @@
 package day.vidura.app
 
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
+import android.os.PowerManager
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -25,7 +24,8 @@ import kotlin.concurrent.thread
  */
 object Elsewhere {
     private const val WORK = "elsewhere"
-    private const val EVERY = 30L
+    /** The most often that Android repeats anything. Asleep it comes more seldom. */
+    private const val EVERY = 15L
     /** A receiver has ten seconds, and what is not done by then is done by a piece of work. */
     private const val WAKE = 8_000
 
@@ -46,7 +46,7 @@ object Elsewhere {
     @Synchronized
     fun look(ctx: Context, token: String?) {
         val work = WorkManager.getInstance(ctx)
-        if (token == null) { work.cancelUniqueWork(WORK); work.cancelUniqueWork(ONCE); file(ctx).delete(); Locks.remove(Locks.Name.LISTS); return }
+        if (token == null) { work.cancelUniqueWork(WORK); work.cancelUniqueWork(ONCE); file(ctx).delete(); Locks.remove(Locks.Name.LISTS); Woken.end(ctx); return }
         pair(ctx); write(ctx, read(ctx)!!.put("token", token))
         val often = PeriodicWorkRequestBuilder<ElsewhereWorker>(EVERY, TimeUnit.MINUTES).setConstraints(online).build()
         work.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP, often)
@@ -55,6 +55,18 @@ object Elsewhere {
     private val online get() = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
     /** As soon as there is a connection. */
     fun soon(ctx: Context) { WorkManager.getInstance(ctx).enqueueUniqueWork(ONCE, ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<ElsewhereWorker>().setConstraints(online).build()) }
+
+    /**
+     * Something has begun to ring this moment, on time. Was it settled on another device meanwhile? Then it goes quiet again, and the tone has hardly begun: it grows from nothing. Without a connection, without an answer, or in doubt it goes on ringing.
+     * Android lets an app whose exact alarm has just gone off reach the network for ten seconds, also in its deepest sleep. The look has a thread of its own and no receiver waits for it, because the next ring would wait behind that receiver.
+     * So the phone is held awake for as long as the look may take, and no longer.
+     */
+    fun atRing(ctx: Context) {
+        if (!file(ctx).exists()) return
+        val app = ctx.applicationContext; val awake = app.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "vidura:look").apply { setReferenceCounted(false); acquire(AT_RING * 2L + 2_000) }
+        thread { try { runCatching { now(app, AT_RING) } } finally { awake.release() } }
+    }
+    private const val AT_RING = 4_000
 
     /** One look. False: nobody answered, and it is worth asking again. */
     fun now(ctx: Context, wait: Int = 20_000): Boolean = synchronized(looking) {
@@ -73,18 +85,10 @@ object Elsewhere {
     @Synchronized
     private fun keep(ctx: Context, token: String, n: Long, got: String?) { val now = read(ctx) ?: return; if (now.text("token") == token) write(ctx, now.put("after", n).put("got", got)) }
 
-    /** Google's service woke this phone. */
+    /** Google woke this phone. Nobody else can call this. */
     fun woken(ctx: Context) { if (runCatching { now(ctx, WAKE) }.getOrDefault(false)) return; soon(ctx) }
 }
 
 class ElsewhereWorker(ctx: Context, p: WorkerParameters) : CoroutineWorker(ctx, p) {
     override suspend fun doWork(): Result = if (withContext(Dispatchers.IO) { runCatching { Elsewhere.now(applicationContext) }.getOrDefault(false) } || runAttemptCount >= 5) Result.success() else Result.retry()
-}
-
-/** "Wake up and look", from Google's service on the phone, which alone may send this. It carries nothing, and whatever stood in it would not be read. */
-class WakeReceiver : BroadcastReceiver() {
-    override fun onReceive(ctx: Context, intent: Intent) {
-        if (intent.action != "com.google.android.c2dm.intent.RECEIVE" || intent.getStringExtra("subtype") != Woken.NAME) return
-        val app = ctx.applicationContext; val over = goAsync(); thread { try { Woken.heard(app, intent); Elsewhere.woken(app) } finally { over.finish() } }
-    }
 }

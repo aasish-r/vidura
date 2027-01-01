@@ -30,6 +30,7 @@ export interface Env {
   USE_STEPS?: string;           // secret: the owner's figures for the steps of use, as JSON. Without it: took a ticket this month, or not
   COUNT_KEY?: string;           // secret, shared with the relay: reads sums, and opens nothing else. Without it nobody can
   VAPID: string;                // secret: the Web Push key, a P-256 JWK
+  WAKE_KEY?: string;            // secret: the key of a service account at Google that may send messages to our app and nothing else, as Google's own JSON. Without it no phone is woken (docs/decisions/262)
 }
 export const hosts = (env: Env): string[] => [env.APP_HOST, ...env.ALSO_HOSTS.split(' ').filter(Boolean)];
 /** THE SWITCH for whoever comes without an invite (docs/decisions/244), and the only place that reads it. It is asked once, when a vault is begun: whoever is in never meets it. */

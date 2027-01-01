@@ -179,6 +179,63 @@ class OnTheEmulatorTest {
         Bell.set(ctx, agenda(over = listOf("plain", "dose")))
     }
 
+    // ---- how it sounds (docs/decisions/253). Nobody hears an emulator: what Android says that it plays is read ----
+
+    private fun sounding() = shell("dumpsys audio").lines().any { "AudioPlaybackConfiguration" in it && "USAGE_ALARM" in it && "state:started" in it }
+    private fun sounds(what: String, yes: Boolean, within: Long = 6000) { val end = System.currentTimeMillis() + within; while (sounding() != yes && System.currentTimeMillis() < end) Thread.sleep(200); assertEquals(what, yes, sounding()) }
+    private fun due(id: String, soft: Boolean = true) = entry(id, System.currentTimeMillis() - 1000, id).put("soft", soft)
+    private fun rings(vararg e: JSONObject) { Bell.set(ctx, agenda(*e)); sounds("it rings", true) }
+    private fun forget(vararg tags: String) { Bell.set(ctx, agenda(over = tags.toList())); sounds("and is over", false) }
+
+    @Test fun anyAnswerStopsTheSoundAtOnce() {
+        if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS")
+        rings(due("button")); Bell.answer(ctx, "button", "button", "done", closes = false); sounds("a button", false, 2000); shows("and it is gone")
+        rings(due("later", soft = false)); Bell.answer(ctx, "later", "later", "later", closes = true); sounds("a button that only closes it", false, 2000)
+        rings(due("far")); Bell.set(ctx, agenda(over = listOf("far"))); sounds("answered on another device", false, 2000); shows("and it is gone there too")
+        rings(due("tap")); notes.activeNotifications.single { it.tag == "tap" }.notification.contentIntent.send(); notes.cancel("tap", 1); sounds("opened", false, 3000)
+        shell("input keyevent 3")
+    }
+
+    @Test fun twoAtOneMinuteAreOneSoundStandAsTwoAndOneAnswerMakesBothQuiet() {
+        if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS")
+        for (first in listOf("a", "b")) {
+            rings(due("a"), due("b", soft = false)); shows("they stand as two", "a", "b"); Thread.sleep(1500)
+            assertEquals("one sound", 1, shell("dumpsys audio").lines().count { "AudioPlaybackConfiguration" in it && "USAGE_ALARM" in it && "state:started" in it })
+            Bell.answer(ctx, first, first, "done", closes = false); val other = if (first == "a") "b" else "a"; sounds("whoever pressed $first is there", false, 3000); shows("the other still waits", other)
+            val left = notes.activeNotifications.single { it.tag == other }.notification; assertEquals("with its button", 1, left.actions.size); assertNotNull("and its words for a locked phone", left.publicVersion)
+            Thread.sleep(1500); assertFalse("and does not begin again", sounding()); forget("a", "b"); empty()
+        }
+        rings(due("x"), due("y")); notes.activeNotifications.single { it.tag == "x" }.notification.deleteIntent.send(); notes.cancel("x", 1); sounds("one swiped away", false, 3000); shows("the other stays", "y"); forget("y")
+    }
+
+    @Test fun aSecondRingOfTheSameTabletIsHeardAgain() {
+        if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS"); val now = System.currentTimeMillis()
+        val a = agenda(entry("n0", now - 1000, "n"), entry("n1", now + 12_000, "n")); Bell.set(ctx, a); sounds("the first", true); Bell.hush(ctx, "nobody"); sounds("somebody is there", false, 3000); shows("it stands", "n")
+        Thread.sleep(maxOf(0, now + 12_500 - System.currentTimeMillis())); Bell.ring(ctx); sounds("half an hour later", true); forget("n")
+    }
+
+    @Test fun whatIsNoReminderDoesNotRing() {
+        if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS"); val now = System.currentTimeMillis()
+        Bell.set(ctx, agenda(entry("last-day", now - 1000, "last-day").put("exact", false), entry("question", now - 1000, "question").put("quiet", true))); shows("both are shown", "last-day", "question"); Thread.sleep(1500); assertFalse(sounding())
+        assertEquals(setOf("rest"), notes.activeNotifications.filter { it.id == 1 }.mapTo(HashSet()) { it.notification.channelId }); forget("last-day", "question")
+    }
+
+    /** As the version before left them. Android brings a channel that was deleted back as it was, so this also shows that the new ones have names of their own. */
+    private fun before(exact: Int, rest: Int) {
+        for (c in Channel.entries) notes.deleteNotificationChannel(c.id); notes.deleteNotificationChannel(Channel.OLD)
+        for ((id, how) in listOf(Channel.OLD to exact, "rest" to rest)) { notes.createNotificationChannel(android.app.NotificationChannel(id, id, how)) }
+    }
+    @Test fun theOldChannelGoesAndANoticeThatStandsInItIsNotLost() {
+        if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS"); before(4, 3)
+        notes.notify("old", 1, android.app.Notification.Builder(ctx, Channel.OLD).setSmallIcon(R.drawable.ic_mark).setContentTitle("Tablet, 08:00").build()); shows("from before the update", "old")
+        Bell.ring(ctx); shows("it still stands", "old"); notes.cancel("old", 1); shows("answered"); Bell.ring(ctx)
+        assertEquals("the old one is gone", null, notes.getNotificationChannel(Channel.OLD)); val c = notes.getNotificationChannel(Channel.TABLETS.id)
+        assertEquals(android.media.AudioAttributes.USAGE_ALARM, c.audioAttributes.usage); assertEquals("android.resource://${ctx.packageName}/raw/reminder", c.sound.toString()); assertTrue(c.shouldVibrate()); assertEquals(4, c.importance)
+        ctx.contentResolver.openAssetFileDescriptor(c.sound, "r")!!.use { assertTrue("the sound is there, and Android may play it", it.length > 50_000) }
+    }
+
+    @Test fun theChannelsAreThoseThreeAndNoOlderOne() { Bell.ring(ctx); assertEquals(setOf(Channel.TABLETS.id, Channel.TASKS.id, Channel.REST.id), notes.notificationChannels.mapTo(HashSet()) { it.id }.intersect(setOf(Channel.OLD, "rest", "ring-tablets", "ring-tasks"))) }
+
     // ---- what the phone knows ----
 
     private fun read(vararg names: String): Map<String, JSONObject> {

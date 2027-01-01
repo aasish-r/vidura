@@ -29,14 +29,15 @@ export interface Hour { id: number; at: number; text: string }
 const step = TIMES.reminderStep, WEEK = 7;
 /** What a ring says is what a phone shows on a locked screen: a page cannot know whether somebody else is looking. In the form that a browser can show by itself, also when no code of ours runs (declarative web push). */
 /** `late`: what a tablet says that comes long after its hour. A browser that was closed gets it from its maker, who had it before the tablet was marked on another device: nobody can take it back there. */
-export const message = (e: Pick<Entry, 'locked' | 'go' | 'id' | 'about' | 'until'> & { at?: number }, r: Rings): string => JSON.stringify({ web_push: 8030, notification: { title: e.locked, lang: r.locale, navigate: `${r.at}#ring=${encodeURIComponent(e.go ?? '')}`, tag: e.about ?? e.id, data: { until: e.until, ...(e.about?.startsWith('dose@') && e.at !== undefined ? { late: { after: e.at + LATE, words: L.lateTablet } } : {}) } } });
+/** `quiet`: a note and no reminder, so the browser lets it go by itself and an open page plays no tone (docs/decisions/253). */
+export const message = (e: Pick<Entry, 'locked' | 'go' | 'id' | 'about' | 'until'> & { at?: number; exact?: boolean; quiet?: true }, r: Rings): string => JSON.stringify({ web_push: 8030, notification: { title: e.locked, lang: r.locale, navigate: `${r.at}#ring=${encodeURIComponent(e.go ?? '')}`, tag: e.about ?? e.id, data: { until: e.until, ...(e.exact === false || e.quiet ? { quiet: true } : {}), ...(e.about?.startsWith('dose@') && e.at !== undefined ? { late: { after: e.at + LATE, words: L.lateTablet } } : {}) } } });
 const LATE = 10 * 60_000;
 /** All that is to ring in that browser from now on, the nearest first. */
 export async function hoursOf(c: Ctx, r: Rings): Promise<Hour[]> {
   const there = seenThere(c, r), now = c.w.now * 60_000, all = agendaOf(there).entries.filter((e) => !e.after && e.at > now && !e.id.startsWith('open/')), last = addDays(there.today, 21);
   // What repeats goes on after the list has ended, and nobody would know why it is silent.
-  const goesOn = all.filter((e) => e.about?.includes('@') && wallAt(Math.floor(e.at / 60_000), r.zone).slice(0, 10) >= addDays(last, -WEEK)).at(-1), room = LIMITS.reminders - (goesOn ? 1 : 0), some: Pick<Entry, 'locked' | 'go' | 'id' | 'about' | 'until' | 'at'>[] = all.slice(0, room);
-  if (goesOn) { const at = Math.max(...some.map((e) => e.at)) + 3_600_000; some.push({ id: `open/${last}`, at, until: at + 72 * 3_600_000, locked: L.openAgain, go: JSON.stringify({ to: 'day', day: last }) }); }
+  const goesOn = all.filter((e) => e.about?.includes('@') && wallAt(Math.floor(e.at / 60_000), r.zone).slice(0, 10) >= addDays(last, -WEEK)).at(-1), room = LIMITS.reminders - (goesOn ? 1 : 0), some: Pick<Entry, 'locked' | 'go' | 'id' | 'about' | 'until' | 'at' | 'exact' | 'quiet'>[] = all.slice(0, room);
+  if (goesOn) { const at = Math.max(...some.map((e) => e.at)) + 3_600_000; some.push({ id: `open/${last}`, at, until: at + 72 * 3_600_000, exact: false, locked: L.openAgain, go: JSON.stringify({ to: 'day', day: last }) }); }
   const out = new Map<number, Hour>(); for (const e of some) {
     // Five minutes are all that the server may know, unless the switch is on (TO_THE_MINUTE). Rounded down to five, one that is three minutes away is never sent: that was the first try on the live page (28 December), and the open page rings for it by itself (open-rings.ts).
     const at = Math.floor(e.at / 1000 / step) * step, words = message(e, r); if (at * 1000 <= c.w.now * 60_000 || new TextEncoder().encode(words).length > PUSH_TEXT) continue;

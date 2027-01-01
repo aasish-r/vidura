@@ -6,7 +6,7 @@ import org.json.JSONObject
 /** One entry of the agenda, exactly as the core wrote it. See `Entry` in packages/phone/src/index.ts. */
 data class Ring(
     val id: String, val at: Long, val until: Long, val exact: Boolean, val about: String?,
-    val title: String, val body: String?, val locked: String, val buttons: List<Button>, val go: String?, val after: String? = null, val soft: Boolean = false, val own: Boolean = false,
+    val title: String, val body: String?, val locked: String, val buttons: List<Button>, val go: String?, val after: String? = null, val soft: Boolean = false, val own: Boolean = false, val quiet: Boolean = false,
 ) {
     /** `open`: what it says on an open phone, where it may name whose tablet it is. `label` is for everybody to see. */
     data class Button(val key: String, val label: String, val whileLocked: Boolean, val closes: Boolean = false, val open: String? = null)
@@ -21,17 +21,33 @@ data class Ring(
     fun says(toLocked: Boolean) = if (toLocked) Words(locked) else Words(title, body ?: locked.takeIf { it != title })
     data class Words(val title: String, val text: String? = null)
 
-    /** How loud it is, and nothing about when. A thing on the list rings at its minute and stays quiet; what may drift was never loud. */
-    val loud get() = exact && !soft
+    /** Where Android keeps how it sounds. Every hour that the person gave rings like an alarm (docs/decisions/253), a medicine and a thing on the list each with a setting of its own. What may drift, and a question that only waits, has the phone's short sound. */
+    val channel get() = if (!exact || quiet) Channel.REST else if (soft) Channel.TASKS else Channel.TABLETS
 
     fun json(): JSONObject = JSONObject().put("id", id).put("at", at).put("until", until).put("exact", exact).put("about", about).put("title", title).put("body", body)
-        .put("locked", locked).put("buttons", JSONArray(buttons.map { JSONObject().put("key", it.key).put("label", it.label).put("whileLocked", it.whileLocked).put("closes", it.closes).put("open", it.open) })).put("go", go).put("after", after).put("soft", soft).put("own", own)
+        .put("locked", locked).put("buttons", JSONArray(buttons.map { JSONObject().put("key", it.key).put("label", it.label).put("whileLocked", it.whileLocked).put("closes", it.closes).put("open", it.open) })).put("go", go).put("after", after).put("soft", soft).put("own", own).put("quiet", quiet)
 
     companion object {
         fun of(o: JSONObject) = Ring(
             o.getString("id"), o.getLong("at"), o.getLong("until"), o.getBoolean("exact"), o.text("about"), o.getString("title"), o.text("body"), o.getString("locked"),
-            o.getJSONArray("buttons").objects().map { Button(it.getString("key"), it.getString("label"), it.optBoolean("whileLocked"), it.optBoolean("closes"), it.text("open")) }, o.text("go"), o.text("after"), o.optBoolean("soft"), o.optBoolean("own"),
+            o.getJSONArray("buttons").objects().map { Button(it.getString("key"), it.getString("label"), it.optBoolean("whileLocked"), it.optBoolean("closes"), it.text("open")) }, o.text("go"), o.text("after"), o.optBoolean("soft"), o.optBoolean("own"), o.optBoolean("quiet"),
         )
+    }
+}
+
+/** Android never changes how a channel sounds once it is there, so the two that ring have new names, and `from` is the one whose place each takes. REST is what it always was. */
+enum class Channel(val id: String, val from: String? = null, /** How loud `from` was before anybody touched it. */ private val was: Int = 0) {
+    TABLETS("ring-tablets", "exact", 4), TASKS("ring-tasks", "rest", 3), REST("rest");
+
+    /** Android's own numbers: 0 is off, 4 is loud and on top. Whoever had turned the old one down has said how much they want to hear, and that holds for the new one. */
+    fun importance(old: Int?) = if (old == null || old >= was) LOUD else old
+
+    companion object {
+        const val LOUD = 4
+        /** The channel of before that nothing uses any more. */
+        const val OLD = "exact"
+        /** A short touch every two seconds, a little longer each time, as long as the tone lasts. */
+        val TOUCH = LongArray(58) { n -> val long = minOf(120L + 15 * (n / 2), 450L); if (n % 2 == 1) long else if (n == 0) 0 else 2000 - minOf(120L + 15 * (n / 2 - 1), 450L) }
     }
 }
 

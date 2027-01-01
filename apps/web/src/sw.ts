@@ -35,7 +35,8 @@ here.addEventListener('message', (e) => {
 });
 here.addEventListener('activate', (e) => { e.waitUntil(tidy(0).then(() => here.clients.claim())); });
 // An hour of theirs. The text came locked, and the browser has opened it: here it is only shown. Something is shown whatever came, or the browser takes its leave back.
-interface Ring { notification?: { title?: string; lang?: string; tag?: string; navigate?: string; data?: { until?: unknown; late?: { after?: number; words?: string } } } }
+interface Ring { notification?: { title?: string; lang?: string; tag?: string; navigate?: string; data?: { until?: unknown; quiet?: unknown; late?: { after?: number; words?: string } } } }
+const tell = async (what: object) => { for (const w of await here.clients.matchAll({ includeUncontrolled: true, type: 'window' })) w.postMessage(what); };
 here.addEventListener('push', (e) => {
   let n: NonNullable<Ring['notification']> = {}; try { n = (e.data?.json() as Ring | undefined)?.notification ?? {}; } catch { /* it is shown without words */ }
   // A tablet rings twice, half an hour apart, and the second takes the place of the first. Without `renotify` it would do so without a sound. One that comes long after its hour says so: it may be marked on another device by now.
@@ -43,16 +44,19 @@ here.addEventListener('push', (e) => {
   e.waitUntil((async () => {
     // An open page rings by itself when this is long in coming (open-rings.ts). Then it stands there already, and is not heard twice.
     const until = n.data?.until, stands = !!n.tag && until !== undefined && (await here.registration.getNotifications({ tag: n.tag }).catch(() => [])).some((x) => (x.data as { until?: unknown } | null)?.until === until);
-    for (const w of await here.clients.matchAll({ includeUncontrolled: true, type: 'window' })) w.postMessage({ rang: [n.tag, until] });
-    await here.registration.showNotification(n.title || 'Vidura', { ...(n.lang ? { lang: n.lang } : {}), ...(n.tag ? { tag: n.tag, renotify: !stands } : {}), ...late, icon: './apple-touch-icon.png', data: { navigate: n.navigate, until } });
+    // A reminder stands until somebody answers it, where the browser can do that, and an open page plays the tone beside it (docs/decisions/253). A note does neither.
+    const loud = !!n.tag && n.data?.quiet !== true; await tell({ rang: [n.tag, until, loud && !stands] });
+    await here.registration.showNotification(n.title || 'Vidura', { ...(n.lang ? { lang: n.lang } : {}), ...(n.tag ? { tag: n.tag, renotify: !stands } : {}), ...(loud ? { requireInteraction: true } : {}), ...late, icon: './apple-touch-icon.png', data: { navigate: n.navigate, until } });
     if (n.tag) await noteRang(n.tag);
   })());
 });
+// Taken away by hand, so somebody has heard it: the tone stops.
+here.addEventListener('notificationclose', (e) => { e.waitUntil(tell({ gone: e.notification.tag })); });
 // A tap leads to what rang: in the window that is open, or in a new one. Nowhere but into the app.
 here.addEventListener('notificationclick', (e) => {
   e.notification.close(); const home = new URL('./', here.location.href), to = (e.notification.data as { navigate?: unknown } | null)?.navigate, url = typeof to === 'string' && URL.canParse(to) && to.startsWith(home.href) ? to : home.href;
   e.waitUntil((async () => {
-    const [w] = await here.clients.matchAll({ type: 'window' }); if (!w) { await here.clients.openWindow(url); return; }
+    await tell({ gone: e.notification.tag }); const [w] = await here.clients.matchAll({ type: 'window' }); if (!w) { await here.clients.openWindow(url); return; }
     const go = /#ring=(.*)$/.exec(url)?.[1]; if (go) w.postMessage({ ring: decodeURIComponent(go) }); await w.focus().catch(() => {});
   })());
 });

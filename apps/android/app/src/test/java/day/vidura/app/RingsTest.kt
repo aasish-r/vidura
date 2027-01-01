@@ -85,12 +85,23 @@ class RingsTest {
         assertEquals("what rang before the core remembers is left alone", emptySet<String>(), r.withdrawn(emptyList(), emptyList(), 602 * min))
     }
 
-    @Test fun `how loud a ring is does not hang on how exact it is`() {
-        val r = ring("x", 1)
-        assertEquals(listOf(true, false, false, false), listOf(r, r.copy(soft = true), r.copy(exact = false), r.copy(exact = false, soft = true)).map { it.loud })
-        val soft = Rings(listOf(ring("s", 480 * min).copy(soft = true)))
-        assertEquals("quiet, and on the minute", 480 * min, Rings.of(soft.json()).next(0, true)); assertEquals(false, Rings.of(soft.json()).entries.single().loud)
-        assertEquals("an agenda from before has no word for it", true, Ring.of(r.json().apply { remove("soft") }).loud)
+    @Test fun `every hour that the person gave rings like an alarm, and what is no reminder has the short sound`() {
+        val r = ring("x", 1); val kinds = listOf(r, r.copy(soft = true), r.copy(exact = false), r.copy(exact = false, soft = true), r.copy(quiet = true), r.copy(soft = true, quiet = true))
+        assertEquals(listOf(Channel.TABLETS, Channel.TASKS, Channel.REST, Channel.REST, Channel.REST, Channel.REST), kinds.map { it.channel })
+        assertEquals("written down and read again", kinds, kinds.map { Ring.of(it.json()) })
+        assertEquals("quiet, and on the minute", 480 * min, Rings(listOf(ring("s", 480 * min).copy(quiet = true))).next(0, true))
+        assertEquals("a list of the version before, with a thing on it: the new way", Channel.TASKS, Ring.of(r.copy(soft = true).json().apply { remove("quiet") }).channel)
+        assertEquals("and one of long before", Channel.TABLETS, Ring.of(r.json().apply { remove("soft"); remove("quiet") }).channel)
+    }
+
+    @Test fun `whoever had turned the old sound down is not rung at, and whoever had not hears the new one`() {
+        for (c in listOf(Channel.TABLETS, Channel.TASKS)) { assertEquals("nothing was there before", 4, c.importance(null)); assertEquals("switched off stays off", 0, c.importance(0)); assertEquals("silent stays silent", 2, c.importance(2)); assertEquals("turned up is no reason for less", 4, c.importance(5)) }
+        assertEquals("untouched: a tablet was loud", 4, Channel.TABLETS.importance(4)); assertEquals("a tablet that was made smaller", 3, Channel.TABLETS.importance(3)); assertEquals("untouched: a thing on the list had the middle one", 4, Channel.TASKS.importance(3))
+        assertEquals("no name of before is used again, or Android would bring its old sound back", emptyList<String>(), listOf(Channel.TABLETS, Channel.TASKS).map { it.id }.filter { it == Channel.OLD || it == Channel.REST.id })
+    }
+
+    @Test fun `it vibrates as long as the tone lasts, and not without end`() {
+        assertEquals(58_000L, Channel.TOUCH.sum() + 2000 - Channel.TOUCH.last()); assert(Channel.TOUCH.all { it in 0..2000 }); assertEquals(0L, Channel.TOUCH.first()); assert(Channel.TOUCH[1] < Channel.TOUCH.last())
     }
 
     @Test fun `a button names somebody only on an open phone, and what may not be pressed on a locked one is not there`() {

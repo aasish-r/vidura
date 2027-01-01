@@ -35,3 +35,24 @@ test('the second ring of a tablet is heard although it takes the place of the fi
   // The same ring once more: the open page has rung by itself meanwhile. It stands there, and makes no second sound.
   await wake(ring(Date.now() + 60_000, 2)); await expect.poll(async () => (await shown(thread))[2]).toEqual({ title: 'Tablet, 08:00', tag: 'dose' });
 });
+/** What the page plays, counted where it hands a sound to the browser: nobody hears a browser without a screen. */
+const hears = (page: Page) => page.addInitScript(() => {
+  const w = window as unknown as { on: Set<object>; begun: number }, n = AudioBufferSourceNode.prototype, start = n.start, close = AudioContext.prototype.close, of = new Map<object, object>(); w.on = new Set(); w.begun = 0;
+  n.start = function (this: AudioBufferSourceNode, ...a) { w.begun++; w.on.add(this); of.set(this.context, this); this.addEventListener('ended', () => w.on.delete(this)); return start.apply(this, a as []); }; AudioContext.prototype.close = function (this: AudioContext) { const s = of.get(this); if (s) w.on.delete(s); return close.call(this); };
+});
+const tone = (page: Page) => page.evaluate(() => { const w = window as unknown as { on: Set<object>; begun: number }; return [w.on.size, w.begun]; });
+const noted = (until: number, tag: string, more: object = {}) => JSON.stringify({ web_push: 8030, notification: { title: 'A reminder, 18:00', lang: 'en-IN', tag, data: { until, ...more } } });
+/** The last step is played, as above, and what is asked of the browser about staying is written down. */
+const stays = (w: Worker) => w.evaluate(() => { const me = self as unknown as ServiceWorkerGlobalScope & { stay: Record<string, boolean> }; me.stay = {}; const was = me.registration.showNotification; me.registration.showNotification = async (t, o) => { me.stay[o?.tag ?? ''] = o?.requireInteraction === true; await was.call(me.registration, t, o); }; });
+const gone = (w: Worker, tag: string, how: 'notificationclose' | 'notificationclick') => w.evaluate(([t, h]) => { const me = self as unknown as ServiceWorkerGlobalScope; me.clients.openWindow = async () => null; me.dispatchEvent(Object.assign(new ExtendableEvent(h), { notification: { tag: t, data: {}, close() {} } })); }, [tag, how] as const);
+test('an open page plays the gentle tone beside the notice, two are one sound, and it is quiet once one is swiped away or pressed', async ({ page }) => {
+  await hears(page); const { thread, wake } = await woken(page); await drawn(thread); await stays(thread);
+  for (const how of ['notificationclose', 'notificationclick'] as const) { const was = (await tone(page))[1]; await wake(noted(1, `a-${how}`)); await wake(noted(1, `b-${how}`)); await expect.poll(() => tone(page)).toEqual([1, was + 1]); await expect.poll(async () => (await shown(thread)).filter((n) => n.tag.endsWith(how)).length).toBe(2); expect((await tone(page))[0]).toBe(1); await gone(thread, `a-${how}`, how); await expect.poll(() => tone(page)).toEqual([0, was + 1]); }
+  // What is no reminder: no tone, and the browser may let it go by itself.
+  const begun = (await tone(page))[1]; await wake(noted(1, 'last', { quiet: true })); await expect.poll(async () => (await shown(thread)).at(-1)?.tag).toBe('last'); await page.waitForTimeout(700); expect(await tone(page)).toEqual([0, begun]);
+  expect(await thread.evaluate(() => (self as unknown as { stay: object }).stay)).toMatchObject({ 'a-notificationclose': true, last: false });
+});
+test('a page that nobody has touched plays nothing, now or later, and the notice stands there', async ({ page }) => {
+  const { thread, wake } = await woken(page); await drawn(thread); await hears(page); await page.reload(); await page.evaluate(() => navigator.serviceWorker.ready); await page.evaluate(() => { Object.defineProperty(AudioContext.prototype, 'state', { get: () => 'suspended' }); AudioContext.prototype.resume = () => new Promise(() => {}); });
+  await wake(noted(1, 'early')); await expect.poll(async () => (await shown(thread)).map((n) => n.tag)).toEqual(['early']); await page.waitForTimeout(1200); expect(await tone(page)).toEqual([0, 0]);
+});

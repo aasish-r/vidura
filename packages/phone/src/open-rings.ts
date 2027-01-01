@@ -6,16 +6,18 @@ export interface OpenRings { /** The whole list each time. */ set(entries: Entry
 export const signOf = (tag: string | undefined, until: unknown): string => `${tag} ${String(until)}`;
 /** The maker comes first, and this long he has for it. Then somebody who has just taken his notice away is not rung again. After `LATE` the page leaves it. */
 const GRACE = 20_000, LATE = 600_000, AGAIN = 30_000;
+/** What is no reminder at an hour of theirs: the browser's own short sound, and it may go by itself (docs/decisions/253). */
+const quiet = (e: Entry): boolean => !e.exact || !!e.quiet;
 const is = (e: Entry): boolean => !e.after && !e.id.startsWith('open/');
 
 /** `sure`: may this page speak for the records? One that another tab has taken over from may not, and about a medicine only one that is in touch: it may be marked elsewhere. */
-export function openRings(o: { files(): Promise<Pick<ServiceWorkerRegistration, 'showNotification' | 'getNotifications'> | undefined>; may(): boolean; sure(medicine: boolean): boolean; /** This one was shown. */ rang?(id: string): void; lang: string; home: string }): OpenRings {
+export function openRings(o: { files(): Promise<Pick<ServiceWorkerRegistration, 'showNotification' | 'getNotifications'> | undefined>; may(): boolean; sure(medicine: boolean): boolean; /** This one was shown. `quiet`: with no tone beside it. */ rang?(id: string, quiet: boolean): void; lang: string; home: string }): OpenRings {
   const since = Date.now(), over = new Set<string>(); let all: Entry[] = [], clock: ReturnType<typeof setTimeout> | undefined;
   const sign = (e: Entry) => signOf(e.about ?? e.id, e.until);
   const show = async (e: Entry) => {
     const it = await o.files(); if (!it) return; const tag = e.about ?? e.id;
     if ((await it.getNotifications()).some((n) => signOf(n.tag, (n.data as { until?: unknown } | null)?.until) === sign(e))) return;
-    await it.showNotification(e.locked, { tag, renotify: true, lang: o.lang, icon: './apple-touch-icon.png', data: { until: e.until, navigate: `${o.home}#ring=${encodeURIComponent(e.go ?? '')}` } } as NotificationOptions); o.rang?.(tag);
+    await it.showNotification(e.locked, { tag, renotify: true, requireInteraction: !quiet(e), lang: o.lang, icon: './apple-touch-icon.png', data: { until: e.until, navigate: `${o.home}#ring=${encodeURIComponent(e.go ?? '')}` } } as NotificationOptions); o.rang?.(tag, quiet(e));
   };
   // Two tabs of one browser, one after the other: the second sees what the first has shown.
   const alone = (work: () => Promise<void>) => (globalThis.navigator?.locks ? navigator.locks.request('rings', work) : work());

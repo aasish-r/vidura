@@ -9,7 +9,7 @@ import { announce } from './announce.tsx';
 import { BinIcon, LaterIcon } from './icons.tsx';
 import { Button, Pair, useInPlace, useRefused } from './words.tsx';
 
-type Way = { id: string; label: string };
+type Way = { id: string; label: string; ask?: string };
 type Refused = ReturnType<typeof useRefused>;
 const send = async (id: string, refused: Refused, onGone: (d: Done) => void, going?: () => void) => { going?.(); const d = await run({ do: 'delete', id }); if (d.ok) { refused.clear(); onGone(d); } else refused.told(d); };
 
@@ -78,7 +78,7 @@ export function DeletableRow({ id, name, ways, class: look, by, later, another, 
   const going = () => { by.going(id); }, gone = (x: Done) => { asking.value = false; by.put(id, x); };
   if (d) return <li class="row gone-row" ref={row}><Gone d={d} onBack={() => { by.put(id); }} /></li>;
   if (asking.value === 'snooze' && later) return <li class="row gone-row" ref={row}><p class="second" dir="auto">{name}</p><Until ways={later} refused={refused} box={clock.box} onPick={(key) => { if (key === 'another') another?.(); else void putOff(id, key, refused, gone, going); }} onKeep={() => { asking.value = false; refused.clear(); clock.closed(); }} /></li>;
-  if (asking.value && ways) return <li class="row gone-row" ref={row}><p class="second" dir="auto">{name}</p><Which ask={by.ask} ways={ways} refused={refused} box={place.box} onPick={(x) => void send(x, refused, gone, going)} onKeep={() => { asking.value = false; refused.clear(); place.closed(); }} /></li>;
+  if (asking.value && ways) return <li class="row gone-row" ref={row}><p class="second" dir="auto">{name}</p><Which ask={ways[0].ask ?? by.ask} ways={ways} refused={refused} box={place.box} onPick={(x) => void send(x, refused, gone, going)} onKeep={() => { asking.value = false; refused.clear(); place.closed(); }} /></li>;
   return (
     <li class={`${look} can-del`} ref={row}>
       <div class="row-face">{children}</div>

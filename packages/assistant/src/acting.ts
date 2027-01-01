@@ -4,8 +4,8 @@ import { addDays, type Clock, type Day } from '@vidura/core';
 export const DOES = ['spend', 'receive', 'lend', 'borrow', 'task', 'event', 'move', 'done', 'drop', 'log', 'track', 'goal', 'put_in', 'take_out', 'remember', 'avoid', 'forget', 'correct', 'undo', 'note', 'words',
   'med_set', 'med_stop', 'med_skip', 'med_taken', 'med_missed', 'med_doubt', 'choice', 'ask_records', 'ask_words', 'ask_known', 'plan_now', 'plan_day', 'plan_week', 'week_was', 'work_hours', 'app', 'focus', 'focus_end', 'focus_more', 'worked', 'help', 'cannot', 'foreign', 'care'] as const;
 export const KINDS = ['pay', 'book', 'message', 'medical', 'invest', 'law', 'forecast', 'watch', 'harm', 'secret', 'other', 'takes', 'useful', 'none', 'cycle', 'work', 'spent', 'owed', 'dose', 'day', 'free', 'due', 'when', 'last', 'figure', 'open', 'medicines', 'stock', 'came', 'eat', 'skip', 'move', 'buy', 'go', 'share', 'apart', 'back'] as const, EVERY = ['day', 'week', 'month', 'year'] as const;
-/** Of a dose, beside `done` and `drop`: it was missed, or it may have been taken, or only in part. They are not in the form that the AI fills yet (docs/decisions/255). */
-export const OF_DOSE = ['missed', 'doubt'] as const;
+/** Of a dose, beside `done` and `drop`: it was missed, or it may have been taken, or only in part. Beside `task`: it is one of earlier days. They are not in the form that the AI fills yet (docs/decisions/255). */
+export const OF_DOSE = ['missed', 'doubt', 'past'] as const;
 /** What is to happen with others, beside the act: onto a list that is shared, told to them, one of them asked by name, taken on, given back, done, a copy of what is there, what is on the list, and what this person calls them. */
 export const HOWS = ['put', 'tell', 'ask', 'take', 'give', 'done', 'copy', 'list', 'call'] as const;
 /** `with`: whom, in the words of the sentence. `asks`: the one person who is asked. The model does not hear whether there is a group: which one it is, if any, the device finds (shelf-said.ts). */
@@ -67,7 +67,6 @@ export function plainly(a: Done): Done {
     case 'med_doubt': return { ...a, ...yes, do: 'done', kind: 'doubt' };
     case 'log': case 'remember': case 'put_in': case 'take_out': return pill ? { ...a, ...yes, do: 'done', kind: 'doubt' } : a;
     case 'task': case 'event': case 'correct': return a.id?.[0] === 'M' ? { ...a, ...yes, do: 'move' } : a.do === 'event' && a.medicine && a.medicine !== 'no' ? { ...a, do: 'task' } : a;
-    case 'forget': return pill ? { ...a, ...yes, do: 'drop' } : a;   // one that is no longer taken is stopped, and stays in the history
     default: return pill ? { ...a, ...yes } : a;
   }
 }

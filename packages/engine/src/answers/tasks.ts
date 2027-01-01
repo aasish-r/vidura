@@ -70,7 +70,7 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
   },
 
   task(c, { id, turn }) {
-    const t = c.s.find(id), h0 = t ? undefined : happening(c, id), del = ways(c, id, turn), put = snoozeWays(c, id, turn), delOf = { ...(del ? { del: { ask: L.whichDel, ways: del } } : {}), ...(put ? { snooze: put } : {}) };
+    const t = c.s.find(id), h0 = t ? undefined : happening(c, id), del = ways(c, id, turn), put = snoozeWays(c, id, turn), delOf = { ...(del ? { del: { ask: del[0]?.ask ?? L.whichDel, ways: del.map(({ id, label }) => ({ id, label })) } } : {}), ...(put ? { snooze: put } : {}) };
     // An appointment is one happening and no thing. Its page says when it is, and there it is moved or deleted.
     if (h0 && alone(c, h0)) return { title: nameOf(c.s, h0), done: h0.state === 'done', notes: [], thread: [], buttons: [], ...delOf, ...(source(c, h0.from) ? { source: source(c, h0.from)! } : {}), facts: [{ label: h0.state === 'done' ? 'Done' : 'Planned', value: `${upper(spoken(c.f, h0.when.day, c.today, h0.when.start))}${h0.when.start ? `, ${c.f.clock(h0.when.start)}` : ''}` }, ...(h0.when.minutes ? [{ label: 'Takes', value: planned(c, h0.when.minutes) }] : [])] };
     if (!t) return { title: '', done: false, notes: [], facts: [], thread: [], buttons: [] };   // forgotten, perhaps on another device while the page was open

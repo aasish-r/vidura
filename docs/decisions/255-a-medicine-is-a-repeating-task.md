@@ -31,7 +31,7 @@ The owner: "We would be able to see these new medicine tasks on the tasks page t
 | "Every day", said of one that has days of its own, is asked once. Stopped and named again with an hour alone, it comes back on its own days | once a week becomes seven times a week, and an Undo may come too late |
 | One night gets no dose more than it had: what a change brings within eight hours of another dose is left out that night, unless both hours were said or both stand for good | taken at eight, moved to one, and it rings again |
 | While the AI itself asks a question back, nothing of a medicine is set or stopped before the answer | a guess about a tablet |
-| "Delete" stops a medicine and keeps it, and a loose word offers neither it nor the mark of a dose | the history is lost (the owner: "we might need to store all medicines user ever took for their medical history") |
+| "Delete" asks whether it is to be stopped, or was written down by mistake, and says that the history goes. A loose word offers neither a medicine nor the mark of a dose | the history is lost |
 
 **On record nothing changes.** A medicine was something that repeats before this too, so nothing is converted. A card that an older version left open asks to be told once more: nothing of it was on record.
 
@@ -39,7 +39,19 @@ The owner: "We would be able to see these new medicine tasks on the tasks page t
 
 **What is no longer tested, because it is gone on purpose:** everything about the card (what it shows, what is open on it, leaving out a row, "Right" that comes late, two cards at once, buttons for the hours on a locked phone); that a change waits for a yes; that a stop is asked about. **Not promised any more:** an hour that was asked and is answered differently on two devices that had not met gives two hours, as two sentences did before. **What goes the way of a task and has no test of its own beside it:** each way of saying other days, an end or a pause; random lives against a plain calendar hold them together.
 
-Held by: `packages/engine/test/from-empty-medicine.test.ts` "every step has its Undo", "marks one dose of one of them", "leaves the other as it is"; `packages/engine/test/every-turn.test.ts` "after any changes"; `packages/engine/test/held.test.ts` "the night has one dose", "one day's becomes every day's", "comes back on its own days", "dice: after any changes"; `packages/engine/test/open-hour.test.ts` "without an hour the question rings once"; `packages/engine/test/must-not.test.ts` "whichever act filed it"; `packages/engine/test/delete-said.test.ts` "stays on record", "a loose word stops no medicine"; `packages/engine/test/twins.test.ts` "is tapped on two devices"; `packages/engine/test/beside-online.test.ts` "come to rest"
+Held by: `packages/engine/test/from-empty-medicine.test.ts` "every step has its Undo", "marks one dose of one of them", "leaves the other as it is"; `packages/engine/test/every-turn.test.ts` "after any changes"; `packages/engine/test/held.test.ts` "the night has one dose", "one day's becomes every day's", "comes back on its own days", "dice: after any changes"; `packages/engine/test/open-hour.test.ts` "without an hour the question rings once"; `packages/engine/test/must-not.test.ts` "whichever act filed it"; `packages/engine/test/delete-said.test.ts` "stopped or goes with its history", "a loose word stops no medicine"; `packages/engine/test/twins.test.ts` "is tapped on two devices"; `packages/engine/test/beside-online.test.ts` "come to rest"
+
+## Whatever was taken stays
+
+The owner, the same day: "we might need to store all medicines user ever took for their medical history".
+
+- **One that ends stays on record as ended,** with its days, its marks, and their own words where they said why.
+- **When its hour, its days or its amount change for good, what stood before stays beside it as an ended one,** and the changed one names it (`replaces`), so each has its own days. Another end, the spelling of the name, or a change on its first day leaves nothing behind.
+- **One of earlier days can be told:** "I took Zorvex from March to May" is written down with these months and never rings. What nobody said is unknown, and is not guessed.
+- **The list for the AI does not grow by any of it.** A question about earlier days is answered on the device.
+- **Deleting is for a mistake.** It takes the history along, says so, and has its Undo for thirty days.
+
+No new kind of record and no new field. In the health record the earlier ones stand below the present ones, with their dates. Held by: `packages/engine/test/medicine-past.test.ts` "what stood before stays with its dates", "one that is stopped is kept", "unknown and not guessed", "what was taken in certain days", "deleting is for a mistake", "what stood before is there once"
 
 **Weighed**
 

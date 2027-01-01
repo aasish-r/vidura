@@ -67,7 +67,7 @@ The December way is gone from the code. Analytics is not in it, nothing of it be
 
 ## What a simulated night costs
 
-MEASURED
+A simulated phone lies still for three hours while this is joined. What comes of it is written here next.
 
 ## Not covered
 

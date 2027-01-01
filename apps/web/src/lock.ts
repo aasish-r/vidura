@@ -35,8 +35,11 @@ export const older = signal(false);
 let ask: KeyBack['ask'];
 export async function getReady() {
   const [{ ask: got }, can] = await Promise.all([step({ step: 'ask' }), shell || canPrf()]);
-  ask = got; older.value = !!got?.user && !got.google && (!!got.first || !onlyGoogle); passkeys.value = onlyGoogle && !older.value ? !!(await held()) : can && !!got;
+  ask = got; older.value = !!got?.user && !got.has && (!!got.first || !onlyGoogle); passkeys.value = onlyGoogle && !older.value ? !!(await held()) : can && !!got;
 }
+
+/** The same for whoever has to know it now, and not only for what is drawn. */
+export const isOlder = async (): Promise<boolean> => { if (!ask) await getReady(); return older.value; };
 
 type Answer = NonNullable<Extract<KeyStep, { step: 'finger' }>['with']>;
 /** Hands the passkey's answer to one step. Its secrets are emptied here as soon as the worker has them. */

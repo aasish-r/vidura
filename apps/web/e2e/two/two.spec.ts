@@ -149,7 +149,8 @@ for (const where of ['where Google is the way in', 'at an address without Google
     await expect(button(page, 'Continue with Google')).toBeVisible(); await google(page); await expect(page.getByText(/These records have a lock of their own, from before Google/).first()).toBeVisible(SLOW); expect(f.files.size).toBe(0); await button(page, 'Go on').click(); await has(page, ['Paint the fence', 'Post the letter', 'Oil the gate']);
   }
   // A lost device is shut out with the old lock, and an old way in can be closed.
-  await goes(page, '#/devices'); await DEVICES(page).filter({ hasNotText: 'This one' }).locator('a').click(); await button(page, 'Shut it out').click(); if (!f) { await expect(use.or(words(page, /^Shut out/)).first()).toBeVisible(SLOW); if (await use.isVisible()) await use.click(); await expect(words(page, /^Shut out/)).toBeVisible(SLOW); }
+  await goes(page, '#/devices'); await DEVICES(page).filter({ hasNotText: 'This one' }).locator('a').click(); await button(page, 'Shut it out').click(); await expect(use.or(words(page, /^Shut out/)).first()).toBeVisible(SLOW); if (await use.isVisible()) await use.click(); await expect(words(page, /^Shut out/)).toBeVisible(SLOW);
+  await say(page, 'Water the fern'); await expect(words(other, /This device was shut out/).first()).toBeVisible({ timeout: 110_000 }); await expect(other.getByText('Water the fern')).toHaveCount(0);
   expect(Object.keys(await world<object>('changes')), 'no vault has gone, and none has come').toHaveLength(vaults); await c.close();
 });
 test('an older version asks for a new key on paper without a lock: the new one says so on every page, and one tap there ends it', async ({ browser }) => {

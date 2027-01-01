@@ -23,7 +23,7 @@ export type KeyStep =
   | { step: 'enter'; with: Touched }                              // a device that is new comes in with the key at Google
   | { step: 'back'; with: Touched }                               // this device was in and is not any more (`ask.out`): in again with a lock of the same records. What is here stays, and goes with it
   | { step: 'whose'; with: Touched }                              // does this lock open any records? Nobody comes in with it. `nothing`: none any more
-  | { step: 'out'; id: string; was: Touched; made: Touched }      // a device goes that knows the key at Google: a new key for the old one, and both go at once
+  | { step: 'out'; id: string; was: Touched; made: Touched; key?: 'goes' | 'stays' }      // a device goes that knows the key at Google: a new key for the old one, and both go at once. `key`: as in `remove`
   | { step: 'remove'; id: string; key?: 'goes' | 'stays' }         // a lost device, or a way in that is not to be used again. `key`: the answer where the view `device` asks about the key on paper that it knows
   | { step: 'hear' }                                              // ask the server now, because somebody looks at what may have changed. The pages draw what came
   | { step: 'keep'; kind: string; key: string }                   // of two that were sealed apart, this one is right. The other goes
@@ -46,7 +46,7 @@ export interface KeyBack {
   /** This Vidura is too old for the server, or for what another device wrote. Only a newer one can go on. */
   outdated?: true;
   /** `first`: open the lock with `finger` before a passkey is made, or it would be made for nothing. */
-  ask?: { user?: Bytes; input: { vault: Bytes; sealed: Bytes }; first?: true; /** There is, or was, a key at Google for these records. */ google?: true; /** This device is not in any more. key: its own key has gone. */ out?: 'removed' | 'forgotten' | 'key' };
+  ask?: { user?: Bytes; input: { vault: Bytes; sealed: Bytes }; first?: true; /** There is, or was, a key at Google for these records. */ google?: true; /** And it is there now. Without it the lock is one from before Google, if there is any. */ has?: true; /** This device is not in any more. key: its own key has gone. */ out?: 'removed' | 'forgotten' | 'key' };
   value?: string;
   /** Two or more were sealed apart. `value` is missing where nothing opens one any more. */
   values?: { key: string; value?: string }[];
@@ -130,7 +130,7 @@ export function keysOf(o: KeysOf) {
     }
     const v = opened, { account } = v;
     switch (s.step) {
-      case 'ask': return { ok: true, ask: { ...(account.vault ? { user: account.vault } : {}), input: PRF_INPUT, ...(account.guarded ? { first: true as const } : {}), ...(account.vault && account.hadGoogle ? { google: true as const } : {}), ...((x) => (x ? { out: x } : {}))(v.out()) } };
+      case 'ask': return { ok: true, ask: { ...(account.vault ? { user: account.vault } : {}), input: PRF_INPUT, ...(account.guarded ? { first: true as const } : {}), ...(account.vault && account.hadGoogle ? { google: true as const } : {}), ...(account.vault && account.hasGoogle ? { has: true as const } : {}), ...((x) => (x ? { out: x } : {}))(v.out()) } };
       case 'finger': {
         const by = s.with ?? s.paper; if (!by) return { ok: false };
         if (s.paper !== undefined && !parseRecovery(s.paper)) return { ok: false, line: K.mistyped };
@@ -160,11 +160,13 @@ export function keysOf(o: KeysOf) {
       }
       case 'whose': { const there = await account.opensAny({ create: async () => s.with, get: async () => s.with }); return there ? { ok: true } : { ok: false, nothing: true, line: K.notOurs }; }
       case 'out': {
+        // The page asks about the key on paper that this device knows. Without an answer nothing begins, or the key would stay and nobody would say so.
+        const paper = account.keyBehind(s.id); if (paper && !s.key) return { ok: false, line: L.keys.keyToo };
         // The new key first, with the old one behind it. Then the new one stands behind the change that takes the device and the old key out together.
         if (!await account.unlock(s.was)) return { ok: false, line: K.notOurs }; const made = await account.addPasskey({ create: async () => s.made, get: async () => null }, true); shut(v); if (!made) return { ok: false, line: K.noSecret };
         const old = account.holders.filter((h) => h.id !== made.id && !!h.google).map((h) => h.id); o.changed('ring');
-        try { if (!await account.unlock(s.made)) return { ok: false, added: true, line: L.keys.failed }; await account.remove([s.id, ...old]); } catch (e) { return { ok: false, added: true, line: why(e) ?? L.keys.failed }; } finally { shut(v); }
-        o.changed('ring'); void v.go(); return { ok: true, added: true, line: K.shutOut };
+        try { if (!await account.unlock(s.made)) return { ok: false, added: true, line: L.keys.failed }; await account.remove([s.id, ...old, ...(paper && s.key === 'goes' ? [paper] : [])]); } catch (e) { return { ok: false, added: true, line: why(e) ?? L.keys.failed }; } finally { shut(v); }
+        o.changed('ring'); void v.go(); return { ok: true, added: true, line: paper && s.key === 'goes' ? K.shutOutBoth : K.shutOut };
       }
       case 'remove': {
         const kind = account.holders.find((h) => h.id === s.id)?.kind, key = account.keyBehind(s.id); let whole: boolean;

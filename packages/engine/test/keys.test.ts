@@ -4,7 +4,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
-import { b64, rand } from '@vidura/crypto';
+import { add, b64, googlesId, holder, Lock, memberEntry, memberOf, newDeviceSeed, paperHolder, paperName, parseRecovery, prove, rand, readPaperNote, replay, signIn } from '@vidura/crypto';
 import { deviceOf, stampOf, timeOf } from '@vidura/core';
 import { Account, CameIn, NotThat, Offline, Outdated, Refused, Shut } from '@vidura/sync';
 import { MemoryServer, type Space } from '@vidura/sync/memory';
@@ -561,6 +561,30 @@ test('it is mine, said by mistake, and then the key was confirmed: whoever shuts
     t.time += DAYS; const again = t.device('Pixel 9 again', { phone: true, web: false }); assert.equal((await older.tries(again, seen)).ok, key === 'stays');
     } finally { for (const x of [a, c]) x.e.stop(); }          // a device that was shut out would try for ever
   }
+});
+test('where a device is shut out with a new key at Google, the answer about the key on paper that it knows counts too, and nothing happens without one', async () => {
+  for (const key of ['goes', 'stays'] as const) {
+    const { t, a, b: lost, f } = await two(); t.time += 14 * 3_600_000; await touch(a, f); const seen = await older.paper(a), c = t.device('Pixel 9', { phone: true, web: false }); await older.enter(c, seen); await round(c, a);
+    try {
+      const { id } = (await a.e.once('devices', {})).devices.find((d) => d.name === 'Pixel 9')!, number = (await c.e.once('device', { id })).number!.replace('Number ', ''); await touch(a, f); await older.vouch(a, id, number); await older.wrote(a); await round(a, c, lost);
+      const ask = (await ok(a, { step: 'ask' })).ask!, out = { step: 'out' as const, id, was: f.touch(ask), made: new Finger().touch(ask) }, before = rings(t); const no = await step(a, out); assert.match(no.line!, /Shall the key go too/); assert.equal(no.added, undefined); assert.equal(rings(t), before, 'nothing without an answer');
+      assert.match((await ok(a, { ...out, key })).line!, key === 'goes' ? /opens nothing any more/ : /^Shut out\./); await round(a, c); assert.equal((await status(c)).stopped, 'removed'); t.time += DAYS; assert.equal((await older.tries(t.device('Again', { phone: true, web: false }), seen)).ok, key === 'stays');
+    } finally { for (const x of [a, c, lost]) x.e.stop(); }
+  }
+});
+test('the lock is at Google only while a key of Google’s is in: not for a device that took such a name, and not once that key has gone', async () => {
+  const has = async (x: Dev) => { const { google, has: now, first } = (await ok(x, { step: 'ask' })).ask!; return [!!google, !!now, !!first]; };
+  const { a, t } = await begun(), paper = await paperKey(a); assert.deepEqual(await has(a), [false, false, true]);
+  // Whoever holds a key writes the name of its own place. Our server takes it, and so does every device, because the rules by which a ring is read stay as they are.
+  const { call } = t.server.transport(), secret = parseRecovery(paper)!, h = await paperHolder(secret, 'vault'), found = await call('find', { name: paperName(secret) }); assert.ok(!('no' in found)); const vault = readPaperNote(secret, found.note), c = await call('challenge', { vault }); assert.ok(!('no' in c));
+  const s = await call('session', { vault, key: h.signPub, challenge: c.challenge, sig: signIn(h, 'app.example', vault, c.challenge) }); assert.ok(!('no' in s)); const as = { token: s.token, prove: (to: Parameters<typeof prove>[2], body: Uint8Array) => prove(h, s.token, to, body) }, got = await call('ring', { which: 'vault', after: -1 }, as); assert.ok(!('no' in got));
+  const ring = replay(got.changes), by = memberOf(ring, h)!, lock = await Lock.open(ring, by.id, h), op = await add(ring, h, by.id, lock.key, memberEntry(ring.ring, await holder(newDeviceSeed()), 'device', googlesId()), { at: t.time }); assert.ok(!('no' in await call('ringAdd', { vault: [op], sealed: [] }, as)));
+  await round(a); assert.equal((await a.e.once('devices', {})).devices.length, 2); assert.deepEqual(await has(a), [false, false, true], 'a device is no key');
+  // With Google's key in, it is that one. Once it has gone, the lock from before is asked again.
+  await touchPaper(a, paper); await lockIt(a, new Finger()); assert.deepEqual((await has(a)).slice(0, 2), [true, true]); const key = (await older.of(a)).holders.find((x) => x.google && x.kind === 'passkey')!.id; await touchPaper(a, paper); await ok(a, { step: 'remove', id: key }); assert.deepEqual(await has(a), [true, false, true]);
+});
+test('a stop without a connection changes nothing and says so, and the next one with a connection ends it', async () => {
+  const { a, b } = await two(); await older.wait(a); await round(a, b); b.d.cut = true; assert.equal((await step(b, { step: 'stop' })).ok, false); assert.ok((await status(b)).asked, 'it is still asked for'); b.d.cut = false; await ok(b, { step: 'stop' }); await round(a, b); for (const x of [a, b]) assert.equal((await status(x)).asked, undefined);
 });
 const offer = async (x: Dev, device: object) => { const said = [...x.e.ctx().s.haps()].filter((h) => h.act === 'said').at(-1)!; return (await x.e.once('offer', { turn: said.id, device })).offer; };
 test('closing Vidura on one device alone: not while nothing else opens the records, not before all of it is copied, and then only this device is empty', async () => {

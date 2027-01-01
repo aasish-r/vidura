@@ -7,7 +7,7 @@ import { type Claim, claimed, held, hold, type Key, newClaim, newKey, readClaim,
 /** The hidden folder of this app in the person's own Drive. The newest file first. Each fails with an error when Google does not answer. */
 export interface Folder { all(): Promise<{ id: string; words: string }[]>; put(words: string): Promise<string>; drop(id: string): Promise<void> }
 /** go: open the records here, or begin them. open: this device needs its lock once more. out: shut out that device, with a new key for everybody else. */
-export type How = { how: 'go' } | { how: 'open' } | { how: 'out'; id: string };
+export type How = { how: 'go' } | { how: 'open' } | { how: 'out'; id: string; /** What was answered about the key on paper that this device knows. */ key?: 'goes' | 'stays' };
 /** `other`: it may be the wrong account, so another one is offered. */
 export interface Came { ok: boolean; line: string; other?: true; /** In, and the records are still to come. */ comes?: true; /** Enough devices came in with this account today. */ later?: true }
 /** What this device itself holds: the code it was opened with, and the word under which it begins records, for as long as they have no key at Google. `true`: a version before began them, and left no word. */
@@ -32,7 +32,7 @@ export async function withGoogle(f: Folder, o: How, step: Step, here: Here): Pro
   if (o.how !== 'go') {
     if (!mine) return { ok: false, line: G.none, other: true };
     if (o.how === 'open') { const d = await by(mine, step, (t) => ({ step: 'finger', with: t })); if (!d.ok) return said(d); await hold(mine); return { ok: true, line: '' }; }
-    return shutOut(f, mine, o.id, step);
+    return shutOut(f, mine, o, step);
   }
   // This device was in and is not any more (decision 240). It comes in once more with the key of the same records, and what is here goes with it. Without this it was told that it is in, and was not.
   if (now?.out === 'forgotten') return { ok: false, line: G.over, other: true };
@@ -91,9 +91,9 @@ async function lay(f: Folder, vault: Uint8Array, step: Step, here: Here): Promis
 }
 
 /** The device that goes knows the key: it lies in its drawer. So a new one is made, and the old one goes together with the device. The new one is in the folder first, or the other devices would find nothing there. */
-async function shutOut(f: Folder, was: Key, id: string, step: Step): Promise<Came> {
+async function shutOut(f: Folder, was: Key, { id, key }: Extract<How, { how: 'out' }>, step: Step): Promise<Came> {
   const k = newKey(was.vault); try { k.id = await f.put(written(k)); } catch { return { ok: false, line: G.noAnswer }; }
-  const old = await touched(was), t = await touched(k); let d: KeyBack; try { d = await step({ step: 'out', id, was: old, made: t }); } finally { clean(old); clean(t); }
+  const old = await touched(was), t = await touched(k); let d: KeyBack; try { d = await step({ step: 'out', id, was: old, made: t, ...(key ? { key } : {}) }); } finally { clean(old); clean(t); }
   if (!d.added) { await f.drop(k.id).catch(() => {}); return said(d); }
   await hold(k); if (d.ok) await f.drop(was.id!).catch(() => { /* it opens nothing any more */ }); return said(d);
 }

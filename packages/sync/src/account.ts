@@ -724,7 +724,9 @@ export class Account {
     await this.#come(a.vault, await passkeyHolder(a.prf, 'vault'), await passkeyHolder(a.prf, 'sealed')); return true;
   }
   /** Was there ever a key at Google for these records? By the ring as this device has it, those that have gone included. */
-  get hadGoogle(): boolean { return [...this.#lock.ring.past.keys()].some(isGoogles); }
+  get hadGoogle(): boolean { return [...this.#lock.ring.past].some(([id, all]) => isGoogles(id) && all.some((m) => m.kind === 'passkey')); }
+  /** Is there one now? Whoever comes in chooses the name of its own place, so the name alone says nothing: a device is no key. */
+  get hasGoogle(): boolean { return this.holders.some((h) => h.google && h.kind === 'passkey'); }
   /** No other device was ever in here, so whatever there is was written on this one. A key at Google or on paper writes nothing. */
   get onlyHere(): boolean { return [...this.#lock.ring.past].every(([id, all]) => id === this.#me || all.every((m) => m.kind !== 'device')); }
   /** Does this lock open any records? It signs in with it, and nobody comes in. false: nothing any more. */

@@ -3,7 +3,7 @@ import { useSignal } from '@preact/signals';
 import type { Go } from '@vidura/engine';
 import { COPY, NAMES } from '../../copy.ts';
 import { askToKeep, promised, run, status, useView } from '../../engine.ts';
-import { step } from '../../lock.ts';
+import { isOlder, step } from '../../lock.ts';
 import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { LoadAgain } from '../../parts/load-again.tsx';
@@ -27,7 +27,8 @@ export function DevicesScreen() {
       <BackBar />
       {/* From the status, which is always of now. A view is first drawn as it was seen last, and this sentence may not be old. */}
       {v && <Title note={s?.copy ?? v.copy}>{NAMES.devices}</Title>}
-      {v?.line && <div class="gutter"><Voice>{v.line}</Voice></div>}
+      {/* At the older address nobody can sign in with Google, so nobody is told to. What to do there stands below. */}
+      {v?.line && !(livesAt && s?.alone) && <div class="gutter"><Voice>{v.line}</Voice></div>}
       {s?.stopped === 'update' && <div class="gutter"><LoadAgain /></div>}
       {said.value && <p class="gutter second">{said.value}</p>}
       {s?.goOn && <div class="gutter"><Button look={s.stopped === 'broken' ? 'main' : 'plain'} onClick={() => void ask('goOn')}>{D.goOn}</Button></div>}
@@ -47,7 +48,8 @@ export function DeviceScreen({ at }: { at: Extract<Go, { to: 'device' }> }) {
   const v = useView('device', { id: at.id }), lock = useLock(true), line = useSignal(''), left = useSignal(''), files = useSignal(false), still = useSignal<string | undefined>(undefined), leaving = useSignal(false);
   /** Needs no lock: whoever closes it opens nothing, and nothing goes that is not elsewhere. */
   const leave = async () => { leaving.value = true; try { const d = await run({ do: 'leaveHere', ...(files.value ? { without: true as const } : {}), ...(still.value ? { still: still.value } : {}) }); if (!d.ok) { files.value = !!d.files; still.value = d.still; left.value = d.line ?? COPY.keys.failed; announce(left.value); } } finally { leaving.value = false; } };
-  const out = (key?: 'goes' | 'stays') => onlyGoogle && v?.is === 'device' ? toGoogle({ how: 'out', id: at.id }) : lock.open(async () => { const d = await step({ step: 'remove', id: at.id, ...(key ? { key } : {}) }); if (d.ok) { line.value = d.line ?? ''; announce(line.value); } return d; });
+  // Records from before Google have no key there: their own lock stands before this, as it always did.
+  const out = async (key?: 'goes' | 'stays') => onlyGoogle && v?.is === 'device' && !await isOlder() ? toGoogle({ how: 'out', id: at.id, ...(key ? { key } : {}) }) : lock.open(async () => { const d = await step({ step: 'remove', id: at.id, ...(key ? { key } : {}) }); if (d.ok) { line.value = d.line ?? ''; announce(line.value); } return d; });
   return (
     <Page ready={!!v}>
       <BackBar />

@@ -231,7 +231,7 @@ export const LINES = table({
   mayGoAgain: { en: 'More goes to the AI now than when you said yes, so I ask once more.' },
   mayGoGets: { en: 'With each sentence it gets your medicines and their hours, your open things and goals, and what was said in the last half hour. Names I know go as signs, others as you typed them.' },
   mayGoMore: { en: 'What leaves, and when' },
-  mayGoWithout: { en: 'If not, what you say is kept in Notes, and you can still fill in everything by hand.' },
+  mayGoWithout: { en: 'If not, what you say is kept in Notes, and you can make a task of it.' },
   mayGoWho: { en: 'The service is Claude, by Anthropic.' },
   mayGoYes: { en: 'Yes, you may' },
   mayGoNo: { en: 'No, keep it here' },

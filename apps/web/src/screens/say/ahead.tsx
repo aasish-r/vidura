@@ -7,6 +7,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import { run, useView } from '../../engine.ts';
 import { announce } from '../../parts/announce.tsx';
 import { COPY } from '../../copy.ts';
+import { Tick } from '../../parts/icons.tsx';
 import { Limits } from '../../parts/limits.tsx';
 import { Button, Segmented, Undo, useRefused, Voice } from '../../parts/words.tsx';
 
@@ -61,7 +62,7 @@ export function LookAhead({ turn, own, answers }: { turn: string; own: boolean; 
       {!v.kept && v.chips.length > 0 && <div class="look-chips">{v.chips.map((x) => <button key={x.key} type="button" aria-pressed={x.on} onClick={() => void send(x.key)}>{x.label}</button>)}</div>}
       {/* Beside what moves, and with the same weight: the way in which nothing does. A fact, and no push. */}
       {v.longer && !v.kept && (v.longer.key
-        ? <button type="button" class="look-longer" aria-pressed={!!v.longer.on} onClick={() => void send(v.longer!.key!)}>{v.longer.text}</button>
+        ? <button type="button" class="look-longer" aria-pressed={!!v.longer.on} onClick={() => void send(v.longer!.key!)}><span>{v.longer.text}</span><i class="pick" aria-hidden="true">{v.longer.on && <Tick />}</i></button>
         : <div class="look-longer"><p>{v.longer.text}</p>{v.longer.limits && <Limits f={v.longer.limits} />}</div>)}
       {v.asks && !v.kept && <Asks a={v.asks} send={send} />}
       {v.works && !v.kept && <div class="look-asks told"><p>{v.works.text}</p><Undo key={v.works.change} change={v.works.change} look="text" /></div>}

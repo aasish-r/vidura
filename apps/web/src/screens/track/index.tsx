@@ -6,8 +6,10 @@ import { COPY, NAMES, PAGES } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
 import { announce } from '../../parts/announce.tsx';
 import { back } from '../../router.ts';
+import { Delete, Gone } from '../../parts/delete.tsx';
 import { AddLane, Bars, Chart, Lane, Lanes, LineSpark, Weeks } from '../../parts/drawing.tsx';
 import { BackBar, Page, SubWords, TopBar } from '../../parts/frame.tsx';
+import { Examples } from '../../parts/examples.tsx';
 import { Chevron, PlusIcon } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
 import { Past } from '../../parts/past.tsx';
@@ -22,9 +24,6 @@ import { handOver, offer } from '../../say/say-bar.tsx';
 type Track = Out<'track'>;
 type CardOf = Track['groups'][number]['cards'][number];
 type PageName = NonNullable<Track['page']>;
-
-/** Three things to say where there is nothing yet. They are in quotation marks and under words of their own, and never look like a row: a row is a record (#182). A tap puts the words in the say bar and sends nothing. */
-export const Examples = ({ of }: { of: string[] }) => (of.length ? <div class="examples"><h2 id="examples" class="label">{COPY.youCouldSay}</h2><ul role="list" aria-labelledby="examples">{of.slice(0, 3).map((x) => <li key={x}><button type="button" onClick={() => void offer(x)}><q>{x}</q></button></li>)}</ul></div> : null);
 
 /** What lies in an account and never moved is a row: its name, and what there is. */
 const cardRow = (k: CardOf): Row => ({ id: k.id, name: k.name, go: k.go, right: k.value, ...(k.note ? { note: k.note } : {}) });
@@ -210,6 +209,11 @@ function TryOne({ o, press }: { o: NonNullable<Out<'line'>['offer']>; press(id: 
     </section>
   );
 }
+/** One that is taken when it is needed: a tap says that it was taken now, and the way back stands beside it. */
+function TookIt({ id, label }: { id: string; label: string }) {
+  const did = useSignal<string | undefined>(undefined), busy = useSignal(false), refused = useRefused(), press = async () => { if (busy.value) return; busy.value = true; try { const d = refused.told(await run({ do: 'tick', id, done: true })); if (d.change) did.value = d.change; } finally { busy.value = false; } };
+  return <div class="gutter under took-it"><Button disabled={busy.value} onClick={() => void press()}>{label}</Button>{did.value && <Undo key={did.value} change={did.value} look="text" onDone={() => { did.value = undefined; }} />}{refused.line}</div>;
+}
 /** What a medicine repeats by, and the quiet way to end it. What came of it stands here until the page is left, with the way back. */
 function Hours({ hours = [] }: { hours?: Out<'line'>['hours'] }) {
   const did = useSignal<{ change?: string; said?: string }>({}), refused = useRefused(), { line, say } = useSaid();
@@ -225,7 +229,9 @@ function Hours({ hours = [] }: { hours?: Out<'line'>['hours'] }) {
   );
 }
 export function LineScreen({ at }: { at: Extract<Go, { to: 'line' }> }) {
-  const v = useView('line', { id: at.id }); useMarks(at.id);
+  const v = useView('line', { id: at.id }), gone = useSignal<{ id: string; d: Done } | undefined>(undefined); useMarks(at.id);
+  // What was just deleted, in the place of the page, with the way back.
+  if (gone.value?.id === at.id) return <Page ready><BackBar /><div class="gutter-card"><Gone page d={gone.value.d} onBack={() => { gone.value = undefined; }} /></div></Page>;
   return (
     <Page ready={!!v} look={aboutDose(v)}>
       <BackBar above={v?.parent?.name} right={v?.parent && <To place={v.parent.go}>{v.parent.name}</To>} />
@@ -235,6 +241,7 @@ export function LineScreen({ at }: { at: Extract<Go, { to: 'line' }> }) {
           <Title note={v.text}>{v.title}</Title>
           {v.note && <p class="gutter second">{v.note}</p>}
           {v.doses && <section class="gutter listed"><h2 class="label">{COPY.thisDay}</h2><ul role="list" class="rows ruled">{v.doses.map((r) => <DayRow key={r.id} row={r} marks />)}</ul><MarkSaid /></section>}
+          {v.needed && <TookIt key={`${at.id} took`} id={at.id} label={v.needed} />}
           <div class="cards">
             {v.drawing && <Chart drawing={v.drawing} />}
             {v.asks?.map((r) => <section key={r.id} class="card row-card waits"><Rows><ListRow row={r} lead={<i class="dot-waits" />} /></Rows></section>)}
@@ -248,6 +255,7 @@ export function LineScreen({ at }: { at: Extract<Go, { to: 'line' }> }) {
           <Hours key={`${at.id} hours`} hours={v.hours} />
           {v.testing && <StillTested line={v.testing} />}
           {v.links && <div class="gutter quiet-links"><Rows>{v.links.map((r) => <ListRow key={r.id} row={r} />)}</Rows></div>}
+          {v.del && <div class="gutter under note-under"><Delete key={at.id} ask="" ways={v.del} onGone={(d) => { gone.value = { id: at.id, d }; }} /></div>}
           {v.forget && <div class="gutter under note-under"><Forget key={at.id} look="text" ask={v.forget.ask} onYes={async () => { const d = await run({ do: 'forget', id: v.forget!.id }); if (d.ok) back(); return d; }} /></div>}
         </>
       )}

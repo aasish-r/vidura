@@ -227,7 +227,7 @@ const BREAKS = [
   ['the settings have no way out of what a source brought', 'src/screens/you/you.tsx', '<TakeOut of={r.source} />', '', 'Undo beside it brings all of it back'],
   ['what was taken out has no Undo', 'src/parts/take-out.tsx', '<Undo key={was.change} change={was.change} onDone={() => { gone.value = without(); }} />', '', 'Undo beside it brings all of it back'],
   ['a payment is sorted as something else', 'src/screens/track/records.tsx', 'void sort(o.key)', 'void sort(row.asks!.options[0].key)', 'answer sorts it'],
-  ['an example is sent from an empty page', 'src/screens/track/index.tsx', 'onClick={() => void offer(x)}', 'onClick={() => { location.hash = `#/turn/${x}`; }}', 'only fills the say bar'],
+  ['an example is sent from an empty page', 'src/parts/examples.tsx', 'onClick={() => void offer(x)}', 'onClick={() => { location.hash = `#/turn/${x}`; }}', 'only fills the say bar'],
   ['the fund that gives way cannot be moved', 'src/screens/track/index.tsx', 'set: { givesWay: true }', 'set: {}', 'saves for something each month'],
   ['the old fund is read aloud after it was moved', 'src/screens/track/index.tsx', 'if (d.line) announce(d.line); } };\n  return (\n    <section class="gutter giving">', 'announce(g.text); } };\n  return (\n    <section class="gutter giving">', 'saves for something each month'],
   ['the answer to a step has no Undo', 'src/screens/track/index.tsx', '<section class="card step"><p>{did.value.line}</p>{did.value.change && <Undo', '<section class="card step"><p>{did.value.line}</p>{false && <Undo', 'answer to a step'],

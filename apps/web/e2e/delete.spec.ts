@@ -43,7 +43,7 @@ test('a note: from the list and from its page, with nothing asked before it', as
 
 test('said in the say bar: the note is gone with nothing asked, the line says for how long, and Undo brings it back', async ({ page, look }) => {
   await begun(page, look); await to(page, '#/notes'); await tell(page, 'The gate code changed'); await expect(page.locator('.turn .voice')).toHaveText('Noted.'); await to(page, '#/today'); await tell(page, 'Delete the note about the gate code');
-  const line = page.locator('.turn .voice'); await expect(line).toHaveText('Deleted: The gate code changed. After thirty days it is gone for good.'); await expect(button(page, 'Forget it')).toHaveCount(0); await expect(button(page, 'Undo')).toBeVisible(); await good(page); await picture(page, 'NoteSaidDelete');
+  const line = page.locator('.turn .voice'); await expect(line).toHaveText('Deleted: The gate code changed. After a day it is gone for good.'); await expect(button(page, 'Forget it')).toHaveCount(0); await expect(button(page, 'Undo')).toBeVisible(); await good(page); await picture(page, 'NoteSaidDelete');
   const note = main(page).locator('.note-row').filter({ hasText: 'gate code' }), here = await page.evaluate(() => location.hash); await to(page, '#/notes'); await expect(page.getByPlaceholder('Write or say a note')).toBeVisible(); await expect(note).toHaveCount(0); await to(page, here); await button(page, 'Undo').click(); await to(page, '#/notes'); await expect(note).toHaveCount(1);
 });
 

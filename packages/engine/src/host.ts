@@ -188,7 +188,13 @@ export function createEngine(given: Options): Host {
     refresh();
   };
   let askedOpens = -Infinity; const askOpens = async (): Promise<void> => { const now = o.clock(); if (!vault?.account.vault || over || now - askedOpens < 60_000) return; askedOpens = now; try { const r = await vault.account.call('opens', { code: '' }); if (!('no' in r)) heardOpens(r.opens, r.decided); else askedOpens = -Infinity; } catch { askedOpens = -Infinity; /* offline, or a server from before this */ } };
-  const land = (more: Statement[]) => { const gone = life.store.forgotten.size ? depot.forgotten(life.store.forgotten) : []; if (o.sql) { save(o.sql, life, [...more, ...gone]); if (life.store.recs.size) o.saved?.(); } else life.store.drain(); }, reload = () => { if (o.sql) try { life = load(o.sql, clock, tag); ruled(); depot.changed(true); vault?.reopened(); } catch { drift(); } };
+  /** Brought back here while another device forgot it. It is written under its next id as soon as what came in is on the disk, and waits there, or a stop in between would lose it. A file takes its bytes along. */
+  let comesBack = (o.sql && kept<Rec[]>(o.sql, 'back')) ?? [];
+  const sparedNow = (): Statement[] => {
+    if (!life.store.spared.size) return []; const { recs, to } = life.store.anew(); comesBack = [...comesBack, ...recs.map((r) => (isThing(r) && r.role === 'file' ? { ...r, cloud: undefined } as Rec : r))]; const out: Statement[] = [keep('back', comesBack)];
+    for (const [was, id] of to) { const b = depot.bytes(was); if (b) out.push(...stored(id, b)); } return out;
+  };
+  const land = (more: Statement[]) => { more = [...more, ...sparedNow()]; const gone = life.store.forgotten.size ? depot.forgotten(life.store.forgotten) : []; if (o.sql) { save(o.sql, life, [...more, ...gone]); if (life.store.recs.size) o.saved?.(); } else life.store.drain(); }, reload = () => { if (o.sql) try { life = load(o.sql, clock, tag); ruled(); depot.changed(true); vault?.reopened(); } catch { drift(); } };
   /**
    * Every change goes through here: the records in memory, then the disk, in one transaction. If the disk refuses, memory goes back to what the disk
    * holds, so a person is never shown something that will be gone after a restart. If it cannot be read either, this engine is over (`drift`).
@@ -213,7 +219,7 @@ export function createEngine(given: Options): Host {
     // While old changes are still on their way from the disk it waits for them: the opening is not held up for it.
     leaving = life.store.log.waits; if (leaving) return;
     const whose = owners(ctx()); if (whose.length) change(() => life.store.commit('vidura', whose, { say: EVENED }));
-    const led = gaveWay(ctx()), ids = life.store.leavings({ before: History.before(sure()) }).filter((id) => !led.has(id.split('@')[0])).slice(0, TIDY); if (ids.length) { change(() => { goneForGood(ctx(), ids); }); if (ids.length === TIDY) { again(); return; } }
+    const led = gaveWay(ctx()), ids = life.store.leavings({ before: History.before(sure()), now: sure() }).filter((id) => !led.has(id.split('@')[0])).slice(0, TIDY); if (ids.length) { change(() => { goneForGood(ctx(), ids); }); if (ids.length === TIDY) { again(); return; } }
     renew();
   };
   /**
@@ -666,6 +672,7 @@ export function createEngine(given: Options): Host {
   const met = () => {
     if (over || adrift) return; const busyHere = (id: Id) => reads?.busy(id) ?? false;
     for (let i = 0; i < 3 && uneven(ctx(), busyHere).length; i++) { const n = life.store.log.size; try { change(() => { even(ctx(), busyHere); }); } catch (e) { mistake(e); return; } if (life.store.log.size === n) break; }
+    if (comesBack.length) try { const all = comesBack; change(() => { life.store.commit(me, all); }, () => [{ sql: "DELETE FROM kept WHERE k = 'back'" }]); comesBack = []; } catch (e) { mistake(e); }
     if (life.store.upAgain().length) try { change(() => { life.store.takeOffAgain(me); }); } catch (e) { mistake(e); }
     if (lostParts(ctx()).length) try { change(() => { bothParts(ctx()); }); } catch (e) { mistake(e); }
     if (tagsApart(ctx()).length) try { change(() => { allTags(ctx()); }); } catch (e) { mistake(e); }

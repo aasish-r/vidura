@@ -221,8 +221,8 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 | Beside every hour that is offered: the words stay, and nothing is filed | No reminder | Yaad mat dilao |
 | The ring about an open hour. No name in it | You asked me to remind you at 6. Morning or evening? | |
 | The same, with a part of the day, or with no hour | You asked me to remind you in the evening. At what time? | |
-| Nothing can ring on this phone | Notifications are off, so nothing can ring. It waits in your day. Open settings | |
-| Nothing can ring in a browser, under a question | This page cannot ring. It waits in your day. | |
+| Nothing can ring on this phone | Notifications are off, so nothing can ring. Please keep your usual alarm. Open settings | |
+| Nothing can ring in a browser, under a question | This page cannot ring. Please keep your usual alarm. | |
 | Asked to be reminded before something, and the phone may ring | I will remind you at 16:00. | Yaad dilaya jayega: 16:00. |
 | The same, and the phone was not asked yet or it is another device's to do | The reminder is for 16:00. | Yaad dilane ka waqt: 16:00. |
 | How long before was not understood. Behind "I did not understand …" | How long before shall I remind you? | Kitni der pehle yaad dilana hai? |
@@ -276,6 +276,8 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 **The mark for something heard offline.** Two words in `ink2` on the right of the row, where the kind goes: "as heard". No icon and no colour. It disappears when the entry has been read again.
 
 ## The wording of "What leaves this phone"
+
+Since 1 January 2027 the page begins with what goes at this moment, each part begins with how it stands now, and then says all of it in short lines. What is shown says "our server", "the AI" and "the field below" where we say vault, model and say bar among ourselves ([258](../decisions/258-what-the-designer-saw.md)). The words stand in `further-lines.ts`.
 
 The middle block, following the lead's rulings of 22 December:
 

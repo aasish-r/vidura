@@ -88,6 +88,8 @@ summary { display: flex; align-items: center; min-height: 48px; font: var(--type
 .leaves section + section { border-top: 1px solid var(--rule); }
 .leaves h2 { font: var(--type-body-strong); }
 .leaves p { font: var(--type-second); }
+.leaves .facts { display: grid; gap: 6px; margin-top: 4px; font: var(--type-second); }
+.leaves > .voice { font: var(--type-voice); padding-bottom: 8px; }
 .leaves .plan { font: var(--type-label-strong); }
 .could section + section { padding-top: 16px; }
 .leaving { padding-top: 4px; }

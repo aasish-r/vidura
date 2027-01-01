@@ -1,4 +1,4 @@
-// The days of a medicine, on the deed and in words. How they are read from a sentence stands in days-said.ts, which is fetched with the gate when a medicine is spoken of.
+// The days of a medicine, on the deed and in words.
 import type { Day, Often } from '@vidura/core';
 import type { Deed } from './acts.ts';
 

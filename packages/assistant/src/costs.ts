@@ -5,7 +5,7 @@ import type { COSTS as Lines } from './choice-lines.ts';
 import { say, type Voice } from './lines.ts';
 import { isName, Mask } from './mask.ts';
 
-/** One line for each kind of cost. They come in a file of their own with this one: `speak` in turn.ts. */
+/** One line for each kind of cost. They come in a file of their own with this one: `speak` in shared.ts. */
 let COSTS = {} as typeof Lines;
 export const setCosts = (lines: typeof Lines): void => { COSTS = lines; };
 

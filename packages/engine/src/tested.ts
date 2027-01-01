@@ -1,5 +1,5 @@
 // Vidura is still being tested, and nobody may rely on it alone for a medicine (issue 84, e). One calm line under each answer about a medicine and on its pages. Never on a ring: one that has come cannot warn of one that does not, and nobody should learn to look past what rings (the lead, 23 December).
-// THE ONE SWITCH: put `TESTED` to true and the line is gone everywhere. Nothing else asks whether medicines are tested. The words are `testing` and `usualAlarm` in packages/assistant (lines.ts, abroad.ts); C2 has the last word on them.
+// THE ONE SWITCH: put `TESTED` to true and the line is gone everywhere. Nothing else asks whether medicines are tested. The words are `testing` and `usualAlarm` in packages/assistant (lines.ts); C2 has the last word on them.
 import { say, type Voice } from '@vidura/assistant/lines';
 
 const TESTED: boolean = false;

@@ -1,4 +1,4 @@
-// What the phone says by itself about a choice, in all seven languages, and one line for each kind of cost. No other answer needs them, so no opening pays for them: they come with what weighs a choice (`speak` in turn.ts).
+// What the phone says by itself about a choice, and one line for each kind of cost. No other answer needs them, so no opening pays for them: they come with what weighs a choice (`speak` in shared.ts).
 // NOBODY WHO GREW UP WITH THE OTHER SIX LANGUAGES HAS READ THEM YET.
 import type { Entry } from './lines.ts';
 

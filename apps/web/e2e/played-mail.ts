@@ -27,6 +27,20 @@ export async function google(context: BrowserContext, mails: Parameters<typeof p
   await context.route('https://oauth2.googleapis.com/revoke', async (r) => { if (r.request().postData()?.includes(TOKEN)) { went.revoked++; g.revoke(); } await r.fulfill({ status: 200, body: '{}' }); });
   return { g, went };
 }
+/** What Mail.kt does with its leave, played: `given` is this phone's memory of having had one. `outcome`: what becomes of Google's page. `mail` was switched on before, on another device, where `on` is set. */
+export async function playLeave(page: Page, context: BrowserContext, o: { leave: 'yes' | 'ask' | 'cannot'; given?: true; outcome?: string }, mails: Parameters<typeof playGmail>[0]['mails'] = []) {
+  await playApp(page, context, o.leave, mails);
+  await page.addInitScript((o) => {
+    const c = (globalThis as unknown as { Capacitor: { nativePromise(p: string, m: string, o?: object): Promise<Record<string, unknown>> } }).Capacitor, before = c.nativePromise, g = { leave: o.leave as string, given: !!o.given, outcome: o.outcome ?? 'closed', offline: false, went: [] as string[] }; Object.assign(globalThis, { google: g, mailWent: g.went }); if (g.leave === 'yes') g.given = true;
+    c.nativePromise = async (p, m, x) => {
+      const got = await before(p, m, x); if (p !== 'Sources' || m === 'past' || m === 'follow') return got; const mine = ((x as { names?: string[] })?.names ?? []).includes('mail');
+      if (m === 'read') { if (!mine) return got; g.went.push('read'); const raw = JSON.parse(got.raw as string) as Record<string, unknown>, mail = (globalThis as unknown as { inventedRead(): Promise<string> }).inventedRead; if (g.leave === 'cannot' || g.offline) delete raw.mail; else raw.mail = g.leave === 'yes' ? JSON.parse(await mail()) : { from: Date.now(), facts: [], seen: [], opened: 0, others: 0, end: g.given ? 'ended' : 'none' }; return { raw: JSON.stringify(raw) }; }
+      if (m === 'ask' && mine) { g.went.push('ask'); if (g.outcome === 'yes') { g.leave = 'yes'; g.given = true; } if (g.outcome === 'cannot') g.leave = 'cannot'; return { ...got, mail: g.leave, mailAsked: g.outcome }; }
+      return { ...got, mail: g.leave };
+    };
+  }, o);
+  await page.exposeFunction('inventedRead', async () => { const g = playGmail({ me: ME, mails }); return JSON.stringify({ ...(await readBox(gmailReader(), (p) => g.ask(p), async () => {}))!, from: Date.now() }); });
+}
 /** The app on a phone whose Google says this about mail. While `mailHeld` stands on the page, the phone is still reading. */
 export async function playApp(page: Page, context: BrowserContext, leave: string, mails: Parameters<typeof playGmail>[0]['mails'] = []) {
   await context.route((u) => u.origin === SITE && u.pathname === '/', async (r) => { const got = await r.fetch(); await r.fulfill({ response: got, body: (await got.text()).replace('name="google-mail" content=""', 'name="google-mail" content="app" data-at="https://vidura.day"') }); }); await playShell(page);

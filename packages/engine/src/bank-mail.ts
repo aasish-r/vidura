@@ -11,9 +11,10 @@ import { currencyOf } from './place.ts';
 import { keep, type Statement } from './saved.ts';
 import type { Ctx } from './views/types.ts';
 import type { MailNow, Missing } from './views/you.ts';
+import { mended } from './mail-ended.ts';
 
 /** `from`: when this reading began, in milliseconds. A long one comes in pieces, each with the same `from`, and all but the last say `more`. */
-export interface MailRead extends ReadBox { from: number; /** A stretch of the past, and where it began, in seconds. */ back?: number }
+export interface MailRead extends Omit<ReadBox, 'end'> { end: ReadBox['end'] | 'none'; from: number; /** A stretch of the past, and where it began, in seconds. */ back?: number }
 /** Kept on this device and nowhere else, locked like everything on its disk. No word of a mail but the sentences in `waiting`, and these go when the question is answered. */
 export interface MailKept {
   /** The next reading asks for what came after this, in seconds. Left out: the last 90 days. */
@@ -43,6 +44,8 @@ export interface MailKept {
   hard?: string[];
   /** Google's leave has gone without a word from the person: when, and whether it was said. */
   ended?: { at: number; said?: true };
+  /** Mail is on for all devices, and nobody has said yes to it on this phone. Nothing has ended, and no other device is touched by it. */
+  none?: true;
   /** It was stopped, and what becomes of its entries was not answered yet. */
   left?: true;
 }
@@ -86,7 +89,7 @@ const mailOn = (c: Ctx): boolean => { const t = c.s.find('reads:mail'); return !
 /** What the pieces of one reading brought together. `app`: what a payment app alone has told so far. The bank's word on it may come in the next piece. `was`: the reading before had not come to the end. */
 interface Sum { from?: number; n: number; added: number; here: number; unread: number; apart: number; by: Map<string, number>; app: Told[]; all: string[]; was: boolean }
 export function mailOf(o: Post) {
-  let k = o.kept() ?? EMPTY(), line: Promise<unknown> = Promise.resolve(); const save = (next: MailKept): Statement => { k = next; return keep('mail', next); };
+  let k = mended(o.kept() ?? EMPTY()), line: Promise<unknown> = Promise.resolve(); const save = (next: MailKept): Statement => { k = next; return keep('mail', next); };
   /** One after the other: two readings at once would each file what the other has just filed. */
   const inTurn = <T>(work: () => Promise<T>): Promise<T> => { const p = line.then(work, work); line = p.catch(() => {}); return p; };
   const sumOf = (from?: number): Sum => ({ ...(from === undefined ? {} : { from }), n: 0, added: 0, here: 0, unread: 0, apart: 0, by: new Map(), app: [], all: [], was: k.part !== undefined });
@@ -115,7 +118,7 @@ export function mailOf(o: Post) {
   };
   const note = (c: Ctx, on: boolean): string => {
     const day = (ms: number) => spoken(c.f, livedOn(c.w, wallAt(Math.floor(ms / 60_000), c.w.zone)), c.today); if (!on) return L.mailNote;
-    return k.ended ? M.endedNote(day(k.ended.at)) : k.part !== undefined ? M.partNote(k.added, day(k.part)) : k.last ? M.readOn(k.added, day(k.last.at)) : k.after !== undefined ? (Object.keys(k.wrote ?? {}).length ? M.lastSeen : M.lastRead)(day((k.after + 86_400) * 1000)) : L.mailNote;
+    return k.none ? M.noneNote : k.ended ? M.endedNote(day(k.ended.at)) : k.part !== undefined ? M.partNote(k.added, day(k.part)) : k.last ? M.readOn(k.added, day(k.last.at)) : k.after !== undefined ? (Object.keys(k.wrote ?? {}).length ? M.lastSeen : M.lastRead)(day((k.after + 86_400) * 1000)) : L.mailNote;
   };
   /** The stretch before what was read, or none when a year is read. The first reading asks for 90 days, and this begins ten days later than that: what was looked at is not opened twice. */
   const older = (): { after: number; before: number } | undefined => {
@@ -129,8 +132,8 @@ export function mailOf(o: Post) {
     older: () => { const s = mailOn(o.ctx()) ? older() : undefined; return s && { ...s, have: k.have, ...(k.hard?.length ? { hard: k.hard } : {}) }; },
     /** What came of it so far, in the place of what it would read. */
     row(c: Ctx, on: boolean): MailNow {
-      const none = on ? missing(k) : undefined, stopped = !on ? '' : k.ended ? `${M.endedWhy} ${M.kept}` : k.part !== undefined ? `${M.stop[k.why ?? 'time']} ${M.goesOn}` : '';
-      return { note: note(c, on), ...(none ? { missing: none } : {}), ...(stopped ? { stopped } : {}), ...(on && k.needs.length ? { waits: M.asks } : {}), ...(on && far && o.clock() - far.at < STILL ? { far: { read: far.read, ...(far.of === undefined ? {} : { of: far.of }) } } : {}), ...(on && k.looked && Object.keys(k.wrote ?? {}).length && older() ? { older: true as const } : {}) };
+      const none = on && !k.none ? missing(k) : undefined, stopped = !on || k.none ? '' : k.ended ? `${M.endedWhy} ${M.kept}` : k.part !== undefined ? `${M.stop[k.why ?? 'time']} ${M.goesOn}` : '';
+      return { note: note(c, on), ...(none ? { missing: none } : {}), ...(stopped ? { stopped } : {}), ...(on && k.none ? { offer: M.offer([...c.s.haps()].some((h) => h.from?.some(ofMail))) } : {}), ...(on && k.needs.length ? { waits: M.asks } : {}), ...(on && far && o.clock() - far.at < STILL ? { far: { read: far.read, ...(far.of === undefined ? {} : { of: far.of }) } } : {}), ...(on && k.looked && Object.keys(k.wrote ?? {}).length && older() ? { older: true as const } : {}) };
     },
     on: () => mailOn(o.ctx()), state: () => k,
     /** One reading. `also` goes in the same transaction: that this fact was seen. */
@@ -138,14 +141,17 @@ export function mailOf(o: Post) {
       if (r.back !== undefined) return past(r, r.back);
       const rules = await load();
       if (!mailOn(o.ctx())) { o.change(() => {}, also); return { ok: false }; }                                            // it was stopped, or everything was forgotten, while it was being read
-      const at = o.clock(), whole = r.end === 'all', { ended: _, part: __, hard: ___, why: _____, ...rest } = k, first = whole && !k.looked, wrote = { ...k.wrote, ...namesIn(r) }, sum = now?.from === r.from ? now : sumOf(r.from);
+      // No leave is an end only where there was one. The phone says which it is, and one that ends before anything was ever read here did not begin here.
+      if (!r.why && (r.end === 'none' || (r.end === 'ended' && mended({ ...k, ended: { at: 0 } }).none))) { const { ended: _, part: __, why: ___, ...rest } = k; now = far = undefined; o.change(() => {}, () => [...also(), save({ ...rest, none: true })]); return { ok: true }; }
+      // Google turned down a question in the middle. Whether the leave is over is only known when the phone asks for it anew, and it may be that this mailbox is closed to every app.
+      const gone = r.end === 'ended' && !r.why, at = o.clock(), whole = r.end === 'all', { ended: _, part: __, hard: ___, why: _____, none: ______, ...rest } = k, first = whole && !k.looked, wrote = { ...k.wrote, ...namesIn(r) }, sum = now?.from === r.from ? now : sumOf(r.from);
       // `after` is a day over: a mail may be on its way for hours. Between two pieces it stays where it was, so a reading that breaks off looks at the whole time again and passes over what it has seen.
-      const more: Partial<MailKept> = { have: seenNow(r), wrote, ...(whole && r.wrote ? { looked: true as const } : {}), ...(whole ? { after: Math.floor(Math.min(r.from, at) / 1000) - 86_400 } : r.end === 'later' ? { part: at, ...(r.why ? { why: r.why } : {}) } : {}), ...(r.failed?.length ? { hard: r.failed } : {}) };
+      const more: Partial<MailKept> = { have: seenNow(r), wrote, ...(whole && r.wrote ? { looked: true as const } : {}), ...(whole ? { after: Math.floor(Math.min(r.from, at) / 1000) - 86_400 } : !gone ? { part: at, ...(r.why ? { why: r.why } : {}) } : {}), ...(r.failed?.length ? { hard: r.failed } : {}) };
       // Before it is filed: filing draws every page anew, and they say how far it is.
-      const was = k, before = far; far = r.more && r.read !== undefined ? { read: r.read, ...(r.of === undefined ? {} : { of: r.of }), at } : undefined; k = { ...rest, ...(r.end === 'ended' ? { ended: was.ended ?? { at } } : {}) };
+      const was = k, before = far; far = r.more && r.read !== undefined ? { read: r.read, ...(r.of === undefined ? {} : { of: r.of }), at } : undefined; k = { ...rest, ...(gone ? { ended: was.ended ?? { at } } : {}) };
       let d: ReturnType<typeof file>; try { d = file(rules, r.facts, r, more, sum, also()); } catch (e) { k = was; far = before; throw e; }
       now = r.more ? d.sum : undefined; if (!r.more) log(rules, r); const told = [first && Object.keys(wrote).length ? M.theyWrote(Object.values(wrote)) : '', d.line, first ? missing(k)?.line : ''].filter(Boolean).join(' ') || (whole ? M.nothingNew : '');
-      const { sum: ____, ...said } = d; return { ...said, line: [told, whole ? (sum.n || sum.was ? M.toTheEnd : '') : r.end === 'ended' ? M.endedHow : r.more ? '' : `${M.stop[r.why ?? 'time']} ${M.goesOn}`, k.needs.length ? M.asks : ''].filter(Boolean).join(' ') };
+      const { sum: ____, ...said } = d; return { ...said, line: [told, whole ? (sum.n || sum.was ? M.toTheEnd : '') : gone ? M.endedHow : r.more ? '' : `${M.stop[r.why ?? 'time']} ${M.goesOn}`, k.needs.length ? M.asks : ''].filter(Boolean).join(' ') };
     }),
     answer: (key: string, option: string): Promise<Done> => inTurn(async () => {
       if (key === ENDED) { if (k.ended) { const next = { ...k, ended: { ...k.ended, said: true as const } }; o.change(() => {}, () => [save(next)]); } return { ok: true }; }
@@ -156,7 +162,7 @@ export function mailOf(o: Post) {
     }),
     open: (c: Ctx) => { const q = question(c); return q ? [q] : []; },
     /** It is connected, anew or again: nothing of an earlier leave is held against it. */
-    began(): Pick<Done, 'asks'> { const { ended: _, left: __, ...rest } = k; o.change(() => {}, () => [save(rest)]); return {}; },
+    began(): Pick<Done, 'asks'> { const { ended: _, left: __, none: ___, ...rest } = k; o.change(() => {}, () => [save(rest)]); return {}; },
     /** It is stopped. What waited for an answer goes, and what was filed is asked about. */
     stopped(): Pick<Done, 'asks' | 'line'> { now = year = far = undefined; const some = [...o.ctx().s.haps()].some((h) => h.from?.some(ofMail)); o.change(() => {}, () => [save({ ...EMPTY(), ...(some ? { left: true as const } : {}) })]); const asks = question(o.ctx())?.asks; return { line: M.stopped, ...(asks ? { asks } : {}) }; },
     takeOut: (): Done => takeOut(),

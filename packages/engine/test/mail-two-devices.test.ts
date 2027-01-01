@@ -36,3 +36,16 @@ test('two devices that read the same mailbox write each payment once, also when 
 test('stopping on one device stops the others, and it is said', async () => {
   const { phone, browser, meet } = await two(); await browser.run({ do: 'connect', source: 'mail', on: true }); await meet(); assert.equal((await row(phone)).on, true); const d = await phone.run({ do: 'connect', source: 'mail', on: false }); assert.match(d.line ?? '', /here or on your other devices/); await meet(); assert.equal((await row(browser)).on, false);
 });
+test('a new phone without a leave says so about itself alone: the browser reads on, and the phone shows what it brings', async () => {
+  const { phone, browser, meet, now } = await two(), none = (end: 'none' | 'ended') => phone.run({ do: 'mail', read: { from: now(), facts: [], seen: [], opened: 0, others: 0, end } }), bell = async (e: Host) => (await e.once('bell', {})).questions.filter((q) => q.asks?.paper === 'mail');
+  await browser.run({ do: 'connect', source: 'mail', on: true }); await reads(browser, [card('50.00', 'TEA SAMPLE')], now()); const asks = (await bell(browser))[0].asks!; await browser.run({ do: 'paper', paper: asks.paper, key: asks.key, option: asks.options[0].key }); await meet(); const was = await row(browser);
+  for (const end of ['none', 'ended'] as const) {
+    await none(end); await meet(); assert.deepEqual(await row(browser), was, 'nothing changed for the browser'); assert.deepEqual(await bell(browser), []); assert.deepEqual(await bell(phone), []); const r = await row(phone); assert.equal(r.on, true); assert.match(r.offer!, /on this phone too\./); assert.doesNotMatch(JSON.stringify(r), /no longer|password|topped/); assert.equal(paid(phone).length, 1);
+  }
+  await reads(browser, [card('50.00', 'TEA SAMPLE'), card('75.00', 'BOOK SAMPLE')], now()); await meet(); assert.equal(paid(phone).length, 2); assert.ok((await row(phone)).offer, 'what the browser brings is no reading here');
+  await phone.run({ do: 'connect', source: 'mail', on: true }); await reads(phone, [card('90.00', 'RICE SAMPLE')], now()); await meet(); assert.equal(paid(browser).length, 3); assert.equal((await row(phone)).offer, undefined);
+});
+test('a real end on the phone is said on the phone, and the browser reads on', async () => {
+  const { phone, browser, meet, now } = await two(); await phone.run({ do: 'connect', source: 'mail', on: true }); await meet(); await reads(phone, [], now()); await reads(browser, [], now()); const was = await row(browser);
+  await phone.run({ do: 'mail', read: { from: now(), facts: [], seen: [], opened: 0, others: 0, end: 'ended' } }); await meet(); assert.match((await row(phone)).stopped!, /^Google no longer lets me read it here\./); assert.deepEqual(await row(browser), was); assert.equal((await browser.once('bell', {})).questions.filter((q) => q.asks?.paper === 'mail').length, 0); assert.ok((await reads(browser, [card('50.00', 'TEA SAMPLE')], now())).ok);
+});

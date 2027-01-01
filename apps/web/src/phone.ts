@@ -130,7 +130,10 @@ const told = (p: Phone): Phone => (!byPhone ? p : { ...p, sources: { ...p.source
 } } });
 /** "Connect" on a source that is switched on and that this phone does not allow: its own question, or its settings once it will not ask again. */
 export async function askPhone(source: Row): Promise<void> {
-  const p = await phone, may = await p.sources.leave(), names = READS[source].filter((n) => may[n] !== 'yes' && may[n] !== 'cannot');
+  const p = await phone, may = await p.sources.leave();
+  // Mail has no page in the phone's settings. Where Google has nothing to ask, it is only read.
+  if (source === 'mail') { came.value = undefined; await (may.mail === 'ask' || may.mail === 'no' ? desk?.ask(['mail']) : desk?.again(true)); return; }
+  const names = READS[source].filter((n) => may[n] !== 'yes' && may[n] !== 'cannot');
   if (names.some((n) => may[n] === 'ask')) await desk?.ask(names); else await p.settings(source === 'health' || source === 'screen' ? source : 'app').catch(() => {});
 }
 
@@ -166,7 +169,10 @@ export async function joinPhone(engine: Promise<Engine>, offer: (words: string) 
     ...(e.news ? { news: (draw: Parameters<NonNullable<Engine['news']>>[0]) => e.news!(draw) } : {}),
     agenda: (draw) => e.agenda((a) => { draw(a); tell(may); void mayRing(p, a); }),   // said again each time: the engine may be a new one
   });
-  const read = reader(told(p), (facts) => e.take(facts, none), (states) => { sources.value = states; if (states.mail === 'failed') void e.run({ do: 'mailFailed' }).catch(() => { /* it is only a note */ }); }, (gone) => { void import('./mail-copy.ts').then(({ M }) => { came.value = gone ? { line: M.gaveBack } : { line: M.notBack, revoke: true }; }); });
+  const read = reader(told(p), (facts) => e.take(facts, none), (states) => { sources.value = states; if (states.mail === 'failed') void e.run({ do: 'mailFailed' }).catch(() => { /* it is only a note */ }); }, (gone) => { void import('./mail-copy.ts').then(({ M }) => { came.value = gone ? { line: M.gaveBack } : { line: M.notBack, revoke: true }; }); }, async (how) => {
+    // A yes: whatever was said of this phone before is over, and it reads at once. All others say what it was and what comes next; that Google does not know the app stands on the page by itself.
+    if (how === 'yes') { came.value = undefined; await e.run({ do: 'connect', source: 'mail', on: true }); } else if (how !== 'cannot') { const { M } = await import('./mail-copy.ts'); came.value = { line: M.asked[how] }; }
+  });
   desk = read;
   void counter.then(async (c) => { if (!c || !await c.there()) return; counts.value = true; const tell = () => { void c.tell((ids) => e.once('sites', { ids })).catch(() => { /* its window goes by our first guess */ }); }; tell(); document.addEventListener('visibilitychange', () => { if (document.hidden) tell(); }); }).catch(() => {});
   e.watch('reads', {}, ({ rows }) => { void read.list(rows.filter((r) => r.on).flatMap((r) => READS[r.source])); });

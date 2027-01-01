@@ -405,7 +405,7 @@ test('whatever can be pressed shows it, and what opens nothing does not', async 
   await presses('', ['.words .bell'], ['.words .four a:not([aria-current])'], ['.words .initial'], ['.speak']);
   await presses('#/track', ['.lane figcaption a', '::after'], ['.sub-words a:not([aria-current])']);
   await presses('#/note/places', ['.chip'], ['a.link-card'], ['.back-bar button']);
-  await presses('#/tasks', ['main a.row-in'], ['.group-head a', '::after']);
+  await presses('#/tasks', ['main a.row-in'], ['.chips a:not([aria-current])']);
   await presses('#/person/amma', ['main a.row-in']);
   await open(page, '#/sealed');
   expect(await tint(page.locator('div.row-in').first())).toBe('none');

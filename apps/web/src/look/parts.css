@@ -18,7 +18,11 @@
 .sub-words a { font: var(--type-second); color: var(--ink-2); min-height: 48px; display: flex; align-items: center; white-space: pre; border-block: 2px solid transparent; }
 .sub-words a[aria-current] { color: var(--ink); font-weight: 600; border-bottom-color: var(--ink); }
 /* The tags on the page of tasks: one row, pushed aside with a finger. The ground a finger finds is as tall as before, the pill in it is as drawn. */
-.sub-words.chips { position: relative; flex-wrap: nowrap; gap: 0 8px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.sub-words.chips { position: relative; flex-wrap: nowrap; gap: 0 8px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; scroll-padding-inline: 44px; }
+.chips-row { position: relative; }
+.chips-more { position: absolute; top: 0; bottom: 0; width: 44px; display: flex; align-items: center; padding: 0 6px; border: 0; color: var(--ink); cursor: pointer; }
+.chips-more.to-left { left: 0; justify-content: flex-start; background: linear-gradient(to right, var(--canvas) 55%, transparent); }
+.chips-more.to-right { right: 0; justify-content: flex-end; background: linear-gradient(to left, var(--canvas) 55%, transparent); }
 .sub-words.chips a { flex: none; border: 0; font-weight: 400; max-width: 75%; }
 .sub-words.chips a:focus-visible { outline-offset: -2px; }
 .pill { display: flex; align-items: center; min-width: 0; padding: 6px 13px; border: 1px solid var(--edge-button); border-radius: 18px; background: var(--surface); color: var(--ink); }
@@ -187,8 +191,16 @@ a.band::after { content: ''; position: absolute; inset: -4px 0; }
 .gone > .voice { flex: 1 1 100%; padding-bottom: 14px; }
 .gone > .undone { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
 .gone-row { min-height: 44px; }
-.row-tags { flex: none; display: flex; gap: 4px; max-width: 38%; font: var(--type-label); font-weight: 400; color: var(--ink-2); }
-.row-tags > span { border: 1px solid var(--rule); border-radius: 1em; padding: 1px 7px; }
+/* The name comes first: where it needs the room, its tag and its day stand under it, and no word is broken. */
+.task-row .row-in:has(> .row-end) { flex-wrap: wrap; row-gap: 3px; }
+.task-row .row-in:has(> .row-end) .name { flex: 1 0 auto; max-width: 100%; }
+.task-row:has(.row-end) .row-in { padding-block: 6px; }
+.row-end { display: flex; align-items: center; gap: 10px; min-width: 0; max-width: 100%; }
+.row-end .right { max-width: none; }
+.row-tags { min-width: 0; display: flex; gap: 4px; font: var(--type-label); font-weight: 400; color: var(--ink-2); }
+.laptop .row-tags { flex-wrap: wrap; }
+.row-tags > span:not(.one-line) { flex: none; }
+.row-tags > span { min-width: 0; border: 1px solid var(--rule); border-radius: 1em; padding: 1px 7px; }
 .ring { position: relative; flex: none; width: 18px; height: 44px; display: grid; place-items: center; }
 .ring input { position: absolute; left: -20px; top: 0; width: 48px; height: 44px; margin: 0; opacity: 0; cursor: pointer; }
 .ring i { width: 18px; height: 18px; border: 1.5px solid var(--field); border-radius: 9px; display: grid; place-items: center; color: var(--on-action); }
@@ -280,6 +292,7 @@ a.band { --pressed: color-mix(in srgb, var(--on-sleep) 10%, transparent); }
   .pair.beside { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pair.beside .button { padding-inline: 4px; }
   .task-row { align-items: flex-start; }
+  .row-end { flex-wrap: wrap; gap: 2px 12px; }
   .row-tags { max-width: 100%; flex-wrap: wrap; }
   .segmented { flex-direction: column; }
 }

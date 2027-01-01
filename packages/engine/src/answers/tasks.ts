@@ -22,11 +22,12 @@ function pileOn(c: Ctx, under: (t: Thing) => boolean, day: Day): number | undefi
   if (![...c.s.things()].some((t) => !!t.made && t.by !== 'vidura' && livedOn(c.w, t.made) <= day)) return undefined;
   return all.filter((t) => livedOn(c.w, t.made!) <= day && (!t.closed || livedOn(c.w, t.closed) > day)).length;
 }
-const age = (c: Ctx, id: string) => `${c.s.find(id)?.made ?? '9'}|${id}`;
-/** Soonest first: its day, then its deadline, then the order it was written down. The same on every device. */
 /** The hour so many minutes later, on whichever day that is. */
 const endClock = (at: string, n: number): string => { const m = (+at.slice(0, 2) * 60 + +at.slice(3, 5) + n) % 1440; return `2026-12-27T${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
-export const inOrder = (c: Ctx, ts: Thing[]): Thing[] => { const key = (t: Thing) => `${t.rule ? '9' : '1'}|${nextDay(c, t)?.when.day ?? '9'}|${t.due?.day ?? '9'}|${t.made ?? '9'}|${t.id}`; return [...ts].sort((a, b) => (key(a) < key(b) ? -1 : 1)); };
+/** The day a row names: the one it lies on, with its hour, or else its last day. */
+const soonest = (c: Ctx, t: Thing): string => { const h = nextDay(c, t)?.when; return h ? h.start ?? h.day : t.due?.day ?? '9'; };
+/** Soonest first, then the order it was written down. The same on every device. */
+export const inOrder = (c: Ctx, ts: Thing[]): Thing[] => { const key = (t: Thing) => `${t.rule ? '9' : '1'}|${soonest(c, t)}|${t.due?.day ?? '9'}|${t.made ?? '9'}|${t.id}`; return [...ts].sort((a, b) => (key(a) < key(b) ? -1 : 1)); };
 
 /** Rows for the page. Two of one name that would read the same get their hour, so that nobody ticks the wrong one (docs/decisions/229). */
 function rowsOf(c: Ctx, shown: Thing[], row: (t: Thing) => Row): (ts: Thing[]) => Row[] {
@@ -41,33 +42,43 @@ function oftenOf(c: Ctx): { t: Thing; row: Row; /** A turn of today is still to 
   return [...by.values()].map((all) => all.sort((a, b) => (a.id < b.id ? -1 : 1))).flatMap((all) => { const row = oftenRow(c, all); return row ? [{ t: all[0], row }] : []; }).sort(({ row: a }, { row: b }) => +b.open - +a.open || (a.at + a.name < b.at + b.name ? -1 : 1)).map(({ t, row: { at, open, ...row } }) => ({ t, row, today: open || at.slice(0, 10) === c.today }));
 }
 
+const age = (c: Ctx, id: string) => `${c.s.find(id)?.made ?? '9'}|${id}`;
+/** Whom or what a word on the page can stand for, while it is not over. */
+const lives = (c: Ctx, id: string): Thing | undefined => { const x = c.s.find(id); return x && ['goal', 'project', 'person', 'note'].includes(x.role) && !x.sealed && x.state !== 'done' && x.state !== 'dropped' ? x : undefined; };
+/** The words that each task stands under: its goal first, then Work, because the hours rest on it, then the others. A goal has its id for a key, so a new name breaks no address.
+ *  A plain word and whom or what has the same name are one word, and Work is always the tag. Two of one name are told apart by who they are, or by a number. */
+function wordsOf(c: Ctx, ts: Thing[], work: string) {
+  const plain = (k: string) => k.startsWith('tag:'), raw = new Map(ts.map((t) => { const g = planOf(c.s, t); return [t.id, [...(g ? [{ key: g.id, name: g.name }] : []), ...tagShelves(c, t).sort((x, y) => +(y.key === work) - +(x.key === work))]]; }));
+  const ids = new Map<string, string[]>(); for (const { key, name } of [...plansOf(c.s).map((g) => ({ key: g.id, name: g.name })), ...[...raw.values()].flat()]) if (!plain(key)) { const k = `tag:${tagKey(name)}`, all = ids.get(k) ?? []; if (!all.includes(key)) ids.set(k, [...all, key]); }
+  const labels = new Map<string, string>(); for (const [k, all] of ids) if (k !== work && all.length > 1) { const who = all.map((id) => c.s.find(id)!.text), apart = who.every(Boolean) && new Set(who).size === all.length; [...all].sort((x, y) => (age(c, x) < age(c, y) ? -1 : 1)).forEach((id, i) => { const { name, text } = c.s.find(id)!; if (apart) labels.set(id, `${name}, ${text}`); else if (i) labels.set(id, `${name} ${i + 1}`); }); }
+  const atWork = ids.get(work) ?? [], one = (key: string) => (key === work || atWork.includes(key) ? work : ids.get(key)?.[0] ?? key);
+  const on = new Map([...raw].map(([id, all]) => [id, all.map((x) => { const key = one(x.key); return { key, name: key === work ? WORK : labels.get(key) ?? c.s.find(key)?.name ?? x.name }; }).filter((x, i, xs) => xs.findIndex((y) => y.key === x.key) === i)]));
+  return { one, on: (t: Thing) => on.get(t.id) ?? [], named: (key: string) => lives(c, key === work && atWork.length === 1 ? atWork[0] : key) };
+}
+
 export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
   tasks(c, { filter }) {
-    const often = oftenOf(c), all = [...c.s.things()].filter(isTask), listed = [...all, ...often.map((x) => x.t)], a = to(c.address), work = `tag:${tagKey(WORK)}`, tags = new Map<string, { name: string; n: number }>([[work, { name: WORK, n: 0 }]]);
-    // Work first on each row, because the hours rest on it. What is called like the goal that it stands under is said by the heading already.
-    const on = new Map(listed.map((t) => [t.id, tagShelves(c, t).sort((x, y) => +(y.key === work) - +(x.key === work))]));
-    for (const t of listed) if (own(c, t)) { if (isWork(t)) tags.get(work)!.n++; for (const { key: k, name } of on.get(t.id)!) if (k.startsWith('tag:') && k !== work) { const x = tags.get(k); if (x) x.n++; else tags.set(k, { name, n: 1 }); } }
-    // The last task under a tag was ticked: the list stays where it is, and is empty. An address of a tag that is gone, or is a goal by now, shows all.
-    const word = filter && !tags.has(filter) ? tagUnder(c, filter) : undefined; if (word && !plansOf(c.s).some((g) => tagKey(g.name) === tagKey(word))) tags.set(filter!, { name: word, n: 0 });
-    const at = tags.has(filter ?? '') ? filter! : '', under = (t: Thing) => (at === work ? isWork(t) : !at || (on.get(t.id) ?? tagShelves(c, t)).some((x) => x.key === at)), shown = all.filter(under), mine = shown.filter((t) => own(c, t));
+    const often = oftenOf(c), all = [...c.s.things()].filter(isTask), listed = [...all, ...often.map((x) => x.t)], a = to(c.address), work = `tag:${tagKey(WORK)}`, words = wordsOf(c, listed, work);
+    const tags = new Map<string, { name: string; n: number }>([[work, { name: WORK, n: 0 }]]);
+    for (const t of listed) { const mine = own(c, t); if (mine && isWork(t)) tags.get(work)!.n++; for (const { key, name } of words.on(t)) { if (!tags.has(key)) tags.set(key, { name, n: 0 }); if (mine && !(key === work && isWork(t))) tags.get(key)!.n++; } }
+    // The last task under a word was ticked: the list stays where it is, and is empty. An address of a word that is gone shows all.
+    const asked = filter && words.one(filter), still = asked && !tags.has(asked) ? tagUnder(c, asked) ?? lives(c, asked)?.name : undefined; if (still) tags.set(asked!, { name: still, n: 0 });
+    const at = asked && tags.has(asked) ? asked : '', under = (t: Thing) => !at || (at === work && isWork(t)) || words.on(t).some((x) => x.key === at), shown = all.filter(under), mine = shown.filter((t) => own(c, t));
     const [first, ...rest] = [...tags].map(([k, x]) => ({ key: k, name: x.name, count: x.n }));
-    const marks = (t: Thing) => { const more = on.get(t.id)!.filter((x) => x.key !== at).map((x) => x.name), del = ways(c, t.id), put = snoozeRow(c, t.id); return { ...(del ? { del } : {}), ...(put ? { snooze: put } : {}), ...(more.length ? { tags: more } : {}) }; }, row = (t: Thing): Row => ({ ...taskRow(c, t), ...marks(t) }), again = often.filter((x) => under(x.t)).map((x) => ({ today: x.today, row: { ...x.row, ...marks(x.t) } }));
-    // What is for today stands together on top, what is late first, and nothing stands twice. Somebody else's part of today stays where it was.
-    const late = (t: Thing) => !!t.due && t.due.day < c.today && !nextDay(c, t), now = (t: Thing) => own(c, t) && (late(t) || t.due?.day === c.today || nextDay(c, t)?.when.day === c.today), today = shown.filter(now);
-    const groups = new Map<string, Thing[]>();
-    for (const t of shown) if (!now(t)) { const key = planOf(c.s, t)?.id ?? ''; groups.set(key, [...groups.get(key) ?? [], t]); }
-    const loose = groups.get(''), rows = rowsOf(c, shown, row); groups.delete('');
-    // Away from its goal the row says which one it is, before its other tags. The heading says "today", so the row does not.
-    const ofGoal = ({ right, ...r }: Row): Row => { const t = c.s.find(r.id), g = t && planOf(c.s, t), when = right?.replace(/^today(?:,? |$)/, ''); return { ...r, ...(when ? { right: when } : {}), ...(g ? { tags: [g.name, ...r.tags ?? []] } : {}) }; };
-    const top = [...rows(today.filter(late)), ...rows(today.filter((t) => !late(t))), ...again.filter((x) => x.today).map((x) => x.row)].map(ofGoal), later = again.filter((x) => !x.today).map((x) => x.row), n = mine.length + again.length, none = !top.length;
+    const marks = (t: Thing) => { const more = words.on(t).filter((x) => x.key !== at).map((x) => x.name), del = ways(c, t.id), put = snoozeRow(c, t.id); return { ...(del ? { del } : {}), ...(put ? { snooze: put } : {}), ...(more.length ? { tags: more } : {}) }; }, row = (t: Thing): Row => ({ ...taskRow(c, t), ...marks(t) }), again = often.filter((x) => under(x.t)).map((x) => ({ today: x.today, row: { ...x.row, ...marks(x.t) } }));
+    // What is for today stands together on top, what is late first. All the rest is one list, soonest first, and nothing stands twice (docs/decisions/273). Somebody else's part of today is not the person's to do today.
+    const late = (t: Thing) => !!t.due && t.due.day < c.today && !nextDay(c, t), now = (t: Thing) => own(c, t) && (late(t) || t.due?.day === c.today || nextDay(c, t)?.when.day === c.today), today = shown.filter(now), ahead = shown.filter((t) => !now(t)), rows = rowsOf(c, shown, row);
+    // The heading says "today", so the row does not.
+    const short = ({ right, ...r }: Row): Row => { const when = right?.replace(/^today(?:,? |$)/, ''); return { ...r, ...(when ? { right: when } : {}) }; };
+    const top = [...rows(today.filter(late)), ...rows(today.filter((t) => !late(t))), ...again.filter((x) => x.today).map((x) => x.row)].map(short), later = again.filter((x) => !x.today).map((x) => x.row), n = mine.length + again.length, none = !top.length;
+    const of = words.named(at), go = goTo(c, of);
     return {
       filters: [{ key: '', name: L.all, count: listed.filter((t) => own(c, t)).length }, first, ...rest.sort((x, y) => y.count - x.count || (x.name < y.name ? -1 : 1))],
-      at, ...(!listed.length ? { example: suggest(c, EXAMPLES.tasks)[0] } : {}),
+      at, ...(of && go ? { open: { text: L.openOf(of.role), go } } : {}), ...(!listed.length ? { example: suggest(c, EXAMPLES.tasks)[0] } : {}),
       line: !shown.length && !again.length ? L.noneHere : !shown.length && !at ? L.onlyAgain(again.length, a) : at === work ? L.atWork(n, none, a) : at ? L.underTag(n, tags.get(at)!.name, none, a) : L.pile(mine.length, today.length ? undefined : pileOn(c, under, addDays(c.today, -30)), a),
       groups: [
         ...(none ? [] : [{ id: 'today', name: L.forToday, kind: c.f.count(top.length, 'thing', 'things'), rows: top }]),
-        ...[...groups].sort(([x], [y]) => (age(c, x) < age(c, y) ? -1 : 1)).map(([id, ts]) => { const p = c.s.find(id)!; return { id, name: p.name, kind: p.role, go: goTo(c, p)!, rows: rows(ts) }; }),
-        ...(loose ? [{ id: 'on-their-own', name: 'On their own', kind: c.f.count(loose.length, 'task', 'tasks'), rows: rows(loose) }] : []),
+        ...(ahead.length ? [{ id: 'later', name: L.laterOn, kind: c.f.count(ahead.length, 'task', 'tasks'), rows: rows(ahead) }] : []),
         // What has no turn today stands below the tasks, and pushes none of them out of sight.
         ...(later.length ? [{ id: 'again', name: L.comesAgain, rows: later }] : []),
       ], ask: L.whichDel,

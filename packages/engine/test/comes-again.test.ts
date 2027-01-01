@@ -23,7 +23,7 @@ test('a dose that was missed yesterday is not offered as one of today', async ()
 });
 test('a task that repeats is there too: with a turn of today under "Today", otherwise below the tasks, and is counted with its tag', async () => {
   const l = await life('2027-01-04T12:00'); await l.say('Call Asha', [{ do: 'task', what: 'Call Asha' }]); await l.say('Bins every Thursday', [{ do: 'task', what: 'Bins', every: 'week', on: [4] }]); await l.say('Water the plants every day at 7 pm', [{ do: 'task', what: 'Water the plants', time: '19:00', every: 'day' }]);
-  const v = await page(l); assert.deepEqual(v.groups.map((g) => [g.id, g.rows.map((r) => r.name)]), [['today', ['Water the plants']], ['on-their-own', ['Call Asha']], ['again', ['Bins']]]); assert.deepEqual(await short(l), ['Water the plants 19:00 open', 'Bins Thursday']); assert.match(String(v.line), /^One of your own/); assert.equal(v.filters[0].count, 3);
+  const v = await page(l); assert.deepEqual(v.groups.map((g) => [g.id, g.rows.map((r) => r.name)]), [['today', ['Water the plants']], ['later', ['Call Asha']], ['again', ['Bins']]]); assert.deepEqual(await short(l), ['Water the plants 19:00 open', 'Bins Thursday']); assert.match(String(v.line), /^One of your own/); assert.equal(v.filters[0].count, 3);
   const r = v.groups[0].rows[0]; await l.e.run({ do: 'tick', id: r.of!, done: true }); assert.deepEqual(await short(l), ['Water the plants tomorrow 19:00', 'Bins Thursday']); await l.e.run({ do: 'tag', id: r.id, name: 'Garden', on: true }); assert.match(String((await page(l, 'tag:garden')).line), /^One under Garden/);
 });
 test('a class, a payment that only goes out, hours of work and what is over are not listed', async () => {

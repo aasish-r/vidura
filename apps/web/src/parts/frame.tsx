@@ -1,7 +1,7 @@
 // The frame round a screen: the four words, the way back, and putting the page where it was left.
 import { signal } from '@preact/signals';
 import { type ComponentChildren, createContext } from 'preact';
-import { useContext, useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { COPY, NAMES, PAGES, WORDS } from '../copy.ts';
 import { status } from '../engine.ts';
 import { back, cameFrom, go, place, settle } from '../router.ts';
@@ -95,11 +95,17 @@ export function BackBar({ right, above, home }: { right?: ComponentChildren; /**
 const count = (i: { count?: number; more?: ComponentChildren }) => <>{i.count !== undefined && <span class="how-many"> {i.count}</span>}{i.more}</>;
 /** Pages of one word, such as Money and Body. `chips`: the tags on the page of tasks, in one row that is pushed aside on a phone. The one that is shown is in sight. */
 export function SubWords<K extends string>({ items, now, to, chips }: { chips?: true; items: { key: K; name: string; count?: number; more?: ComponentChildren }[]; now: K; to: (k: K) => Place }) {
-  const row = useRef<HTMLElement>(null); useEffect(() => { const r = row.current, on = chips && r?.querySelector<HTMLElement>('[aria-current]'); if (r && on) r.scrollLeft = on.offsetLeft - (r.clientWidth - on.offsetWidth) / 2; }, [now, chips, items.length]);
+  const row = useRef<HTMLElement>(null), [more, hides] = useState({ left: false, right: false });
+  const look = () => { const r = row.current; if (!chips || !r) return; const left = r.scrollLeft > 4, right = r.scrollLeft < r.scrollWidth - r.clientWidth - 4; hides((was) => (was.left === left && was.right === right ? was : { left, right })); };
+  useEffect(() => { const r = row.current, on = chips && r?.querySelector<HTMLElement>('[aria-current]'); if (r && on) r.scrollLeft = on.offsetLeft - (r.clientWidth - on.offsetWidth) / 2; look(); }, [now, chips, items.length]);
+  useEffect(() => { const r = row.current; if (!chips || !r) return; const sees = new ResizeObserver(look); for (const x of [r, ...r.children]) sees.observe(x); return () => { sees.disconnect(); }; }, [chips, items.length]);
   if (items.length < 2) return null;
-  return (
-    <nav class={chips ? 'sub-words chips' : 'sub-words'} aria-label="Show" ref={row}>
+  const words = (
+    <nav class={chips ? 'sub-words chips' : 'sub-words'} aria-label="Show" ref={row} onScroll={chips && look}>
       {items.map((i) => <To key={i.key} place={to(i.key)} replace aria-current={i.key === now ? 'page' : undefined}>{chips ? <span class="pill"><span class="one-line" dir="auto">{i.name}</span>{count(i)}</span> : <>{i.name}{count(i)}</>}</To>)}
     </nav>
-  );
+  ); if (!chips) return words;
+  // Where words are out of sight an arrow says so, and a tap on it pushes the row. The keyboard and a screen reader reach each word by itself.
+  const push = (to: 'left' | 'right') => more[to] && <button type="button" class={`chips-more to-${to}`} tabIndex={-1} aria-hidden="true" onClick={() => row.current?.scrollBy({ left: (to === 'left' ? -0.7 : 0.7) * row.current.clientWidth })}><Chevron to={to} /></button>;
+  return <div class="chips-row">{words}{push('left')}{push('right')}</div>;
 }

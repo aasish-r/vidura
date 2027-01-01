@@ -142,8 +142,8 @@ Every component has the states below unless its row says otherwise. *Loading* al
 | **TopBar** | Four words at 15 px, 22 apart, 44 high. The current one 600 in `ink`, others `ink2`. Bell 22 px with its count, then the initial in a 30 px ring | Nothing waiting: bell with no count. More than nine: "9+". The initial's target is 48 though it looks 30 |
 | **BackBar** | Chevron 16 px and the name of where you came from. At the right, the moment or the parent | Long parent: ends in "…", 50% of the width at most |
 | **SubWords** | Goals, Money, Body, Time. 14 px, 2 px underline in `ink` | A word appears only when its page has a card. With one page, the whole row is absent |
-| **SubWords, `chips`** | On Tasks: All, Work, the person's own tags, Shared, each with its count. Pills on `surface`, the current one `ink` with `canvas` words, 48 to touch | One row that is pushed aside on a phone, and the current one is always in sight. On a laptop it wraps. A long tag ends in "…" |
-| **Tags on a row** | On Tasks: 12 px in a thin ring, between the name and the day. Not the tag that the page is open on, nor the goal it stands under | A phone shows one, Work before all others, and "+2" for the rest. A laptop shows all, under the name |
+| **SubWords, `chips`** | On Tasks: All, Work, then the goals, projects and other tags in use, the most used first, then Shared, each with its count ([273](../decisions/273-goals-are-words-on-tasks.md)). Pills on `surface`, the current one `ink` with `canvas` words, 48 to touch | One row that is pushed aside on a phone, and the current one is always in sight. An arrow at the edge says that there is more, and a tap on it pushes the row. On a laptop it wraps. A long tag ends in "…" |
+| **Tags on a row** | On Tasks: 12 px in a thin ring, between the name and the day. Not the word that the page is open on | A phone shows one, the goal before Work and Work before all others, and "+2" for the rest. Where the name needs the room, tag and day stand under it. A laptop shows all |
 | **VoiceLine** | `voice`, 20 from the edge, `h1` where the page has no other title | Nothing worth saying: the line is absent and the page closes up. Failed: a fixed line. Reading: "Reading that." in `meta` after one second |
 | **SayBar** | 48 high, radius 24, `field` outline, hint in `ink2`. Microphone 48, `action` | Typing: the microphone becomes a send arrow. Listening: the bar fills with the words as they are heard, and the microphone shows a stop square. Offline: the same. Long text: grows to five lines, then scrolls. Always above the keyboard |
 | **SaySheet** | Rises from the bar. `surface`, radius 20 at the top. "You could say", then rows of 48 | The page behind fades to 35% and is hidden from screen readers. Six rows at most. The last is always "What can you do?" |
@@ -174,7 +174,7 @@ Every component has the states below unless its row says otherwise. *Loading* al
 
 | Component | Parts and sizes | States |
 | --- | --- | --- |
-| **GroupHead** | 13 px 600, a hairline under it, the letters and kind at the right | Long: wraps. A goal opens; "On their own" does not |
+| **GroupHead** | 13 px 600, a hairline under it, the letters and kind at the right | Long: wraps. On Tasks: "Today", "Later", "Comes again"; a goal is a word in the row on top |
 | **TaskRow** | 48 high (drawn at 33). Ring 18 px in `field`, inside a 48 target. Name. Letter. When | Done: ring filled `action` with a tick, name in `ink2`, leaves at the next open. Last day: `attention`. No day: "no day". Held by someone else: all `ink2`, ring not tappable. Free: dashed ring at the right, "no one yet" |
 | **Letter** | 20 or 24 px circle, one letter | Holds it: `action`. Shares it: outline. Nobody: dashed `attention`. Two people with one letter: two letters, "Ar" and "As" |
 | **ListRow** | 48 to 58. Name, a second line, a value, a chevron if it opens | Value unknown: "not known" |
@@ -223,7 +223,7 @@ Drawn in Web, WebTasks and WebWeek at 1,360 wide.
 
 - Header: 32 at the sides, "Vidura" in `wordmark` at the left. The words at the right are **Week, Tasks, Track, Notes**, since the day is always there.
 - Two columns, 48 apart, 1,360 wide at most. The day is 340 to 400 wide. The right side takes the rest and is what the words change.
-- Day rows are 42 high with a mouse. Tasks become one column for each goal or project, 180 wide at least, and wrap.
+- Day rows are 42 high with a mouse. Tasks are one list, as on the phone, and no longer a column for each goal (1 January 2027).
 - The say bar is centred at the bottom, 52 high, 720 wide at most.
 - **Proposed.** Under 840 px the phone layout is used, up to 560 wide, centred. An opened thing (a task, a line, an answer) replaces the right side, and the day stays. The bell opens in the right side too, not as a floating panel. An answer about a choice marks the affected rows in the day at the left. That is what the laptop does better than the phone.
 - **Keyboard, proposed.** `/` goes to the say bar. Tab runs: say bar, words, day, right side. Escape closes the right side to the last word. Ctrl+Z is Undo. No other shortcuts.

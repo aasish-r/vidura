@@ -1,5 +1,7 @@
 # 233: Tags in place of Work and Personal
 
+Holds in part: since 1 January 2027 ([273](273-goals-are-words-on-tasks.md)) goals stand in the row on top as well, and no task stands under a heading of its goal.
+
 **31 December 2026. The owner decided it:** "I think using tags and simplifying the architecture would give us good gains. If needed we can build working hours on top of work tag which is default." And about older records: "Don't worry about backward compatibility yet. If it breaks it breaks. No one is using the app yet."
 
 Held by: `packages/engine/test/tags.test.ts` "Work is there on an empty app", "a goal called Work that gets another name", "the page by tags counts each tag", "a routine takes tags too"; `packages/engine/test/tags-apart.test.ts` "two devices"

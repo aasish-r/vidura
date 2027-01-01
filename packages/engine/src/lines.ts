@@ -180,7 +180,7 @@ export const L = {
   /** What is for today stands under "Today" and is not said twice. Without such a group the line says that there is none (the owner, 1 January 2027). */
   atWork: (n: number, none: boolean, a: string) => `${firstWord(n)} at work${a}.${none ? ' None is for today.' : ''}`,
   underTag: (n: number, tag: string, none: boolean, a: string) => `${firstWord(n)} under ${tag}${a}.${none ? ' None is for today.' : ''}`,
-  forToday: 'Today',
+  forToday: 'Today', laterOn: 'Later', openOf: (role: string) => (role === 'goal' ? 'Open the goal' : role === 'project' ? 'Open the project' : role === 'person' ? 'Open their page' : 'Open the note'),
   noneHere: 'Nothing waiting here.',
   comesAgain: 'Comes again', onlyAgain: (n: number, a: string) => `Only what comes again${a}, ${inWords(n)} in all.`,
   notInPlan: 'not in your plan yet', todayLast: 'today, last day', wasDue: (d: string) => `was due ${d}`, byDay: (d: string) => `by ${d}`, lastDayToday: 'Today is the last day.', putOff: 'put off', itsLastDay: 'last day',

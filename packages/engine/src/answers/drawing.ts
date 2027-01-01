@@ -99,7 +99,7 @@ export function draw(c: Ctx, t: Thing, over: Stretch, o: How = {}): Drawing | un
   const ahead = plan && (own?.shape === 'steps' ? [...plan.flatMap((p, i) => (i ? [{ day: p.day, v: plan[i - 1].v }, p] : [p])), ...(t.target && t.target.by <= over.to && plan.at(-1)!.day < t.target.by ? [{ day: t.target.by, v: plan.at(-1)!.v }] : [])] : plan);
   const vs = [...ps.map((p) => up(p.v!)), ...(ahead?.map((p) => up(p.v)) ?? []), ...(t.target ? [t.target.value] : []), ...(o.band ? [o.band.lo, o.band.hi].filter((v) => v !== undefined) : [])], [lo, hi] = heights(t, vs, !!o.band), y = (v: number) => (hi === lo ? 0.5 : (up(v) - lo) / (hi - lo));
   const months = scaleOf(c, over, x);
-  const text = (v: number) => (loan ? L.left(c.f.amount(-v, unit, { decimals: t.decimals })) : c.f.amount(v, unit, { decimals: t.decimals })), at = (d: Day) => c.f.day(d, { from: c.today });
+  const text = (v: number) => (loan ? L.left(c.f.amount(0 - v, unit, { decimals: t.decimals })) : c.f.amount(v, unit, { decimals: t.decimals })), at = (d: Day) => c.f.day(d, { from: c.today });
   const line = was.strokes.map((s) => s.map((p) => ({ x: x(p.day), y: y(p.v!), at: at(p.day), value: text(p.v!) }))), route = ahead?.map((p) => ({ x: x(p.day), y: y(p.v) }));
   const target = t.target && t.target.by <= over.to ? { x: x(t.target.by), y: y(t.target.value), text: targetText(c, t), ...targetParts(c, t) } : undefined;
   const gaps = was.gaps.map((g) => ({ from: x(g.a), to: x(g.b), text: L.noData, said: L.noDataFor(g.from === g.to ? at(g.from) : `${at(g.from)} ${L.paper.to} ${at(g.to)}`, g.from === g.to) }));

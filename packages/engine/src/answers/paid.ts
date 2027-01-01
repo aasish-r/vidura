@@ -5,7 +5,7 @@ import type { Row } from '../api.ts';
 import { M } from '../money-lines.ts';
 import type { TrackViews } from '../views/track.ts';
 import type { Ctx } from '../views/types.ts';
-import { goTo, nameOf } from './rows.ts';
+import { goTo, nameOf, spent } from './rows.ts';
 
 const own = (h: Happening, id: Id) => h.effects.find((e) => e.thing === id && e.kind === 'serves' && isMoney(e.unit));
 const entriesFor = (c: Ctx, id: Id): Happening[] => c.s.touching(id).filter((h) => h.state === 'done' && !!own(h, id)).map((h) => ({ h, at: `${h.when.day} ${c.s.wrote(h.id, 'act') ?? ''} ${h.id}` })).sort((a, b) => (b.at < a.at ? -1 : 1)).map((x) => x.h);
@@ -19,7 +19,7 @@ export function paidOn(c: Ctx, id: Id): { sum: string; rows: Row[] } | undefined
 /** For the answer to "How much have I spent on the website?": each currency by itself, two are never added up. */
 export const spentOn = (c: Ctx, p: { id: Id; name: string }): Sum[] => sums(p.id, entriesFor(c, p.id)).map(([u, x]) => ({ value: c.f.money(x.n, u), kind: 'an amount', covers: p.name, of: [p.id] }));
 /** What one entry moved: the sum of it, whichever way it went. */
-const movedBy = (h: Happening): { n: number; unit: string } | undefined => { const e = h.effects.find((x) => x.kind === 'serves' && isMoney(x.unit)) ?? h.effects.find((x) => x.kind === 'moves' && isMoney(x.unit) && x.n! > 0); return e && { n: Math.abs(e.n!), unit: e.unit! }; };
+const movedBy = (h: Happening): { n: number; unit: string } | undefined => { const e = h.effects.find((x) => x.kind === 'serves' && isMoney(x.unit)); return e ? { n: Math.abs(e.n!), unit: e.unit! } : spent(h); };   // what was paid from two accounts has two parts, and the list adds them
 const entryName = (c: Ctx, h: Happening): string => nameOf(c.s, h) || c.s.find(h.effects.find((e) => e.kind === 'moves' && e.n! > 0)?.thing)?.name || M.moneySpent;
 /** One payment, as it was kept: its sum, its day and what it was for. Nothing is added up, and it can be forgotten here (#142). */
 export function entryPage(c: Ctx, h: Rec | undefined, ask: string): TrackViews['line']['out'] | undefined {

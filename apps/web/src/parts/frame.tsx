@@ -5,7 +5,7 @@ import { useContext, useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { COPY, NAMES, PAGES, WORDS } from '../copy.ts';
 import { status } from '../engine.ts';
 import { back, cameFrom, go, place, settle } from '../router.ts';
-import { type Place, parentOf, type Word, wordOf } from '../routes.ts';
+import { address, type Place, parentOf, type Word, wordOf } from '../routes.ts';
 import { beginning } from '../say/first.ts';
 import { BellIcon, Chevron, PersonIcon } from './icons.tsx';
 import { To } from './link.tsx';
@@ -17,6 +17,9 @@ room.addEventListener('change', () => { wide.value = room.matches; });
 
 const BASE = document.title;
 /** Money, Body and Time are places of their own to come back to; the first page of Track is Track. */
+/** What an opened page was called by its own first line, for the way back to it: "Deep work", and not "Line". Only on the screen and only until the app is closed: the window's name and the history never have it. */
+const titled = new Map<string, string>(), TITLED: Partial<Record<Place['to'], true>> = { task: true, line: true, goal: true, known: true, group: true };
+const backTo = (p: Place) => (TITLED[p.to] && titled.get(address(p))) || (wide.value && p.to === 'today' ? 'Week' : nameOf(p));
 const nameOf = (p: Place) => (p.to === 'track' && p.page && p.page !== 'goals' ? PAGES[p.page] : NAMES[p.to]);
 
 /** A lane that was opened far to the right is in sight again. Only its own row is moved, never the page. */
@@ -41,6 +44,7 @@ export function Page({ ready, date, look = '', opening, children }: { ready: boo
     if (is !== 'leaving') drawn(ready);
     if (is !== 'here') return;                                     // its name, its place and its first line belong to the page that is seen
     document.title = `${name} · ${BASE}`;
+    const own_ = TITLED[place.value.to] && ready ? own.querySelector('h1')?.textContent : undefined; if (own_) titled.set(address(place.value), own_);
     const came = ready ? settle(opening?.(own)) : undefined;
     // Someone who listens to the page hears its first line, not the bar above it. Coming back, they go on from the link they had opened.
     if (!came?.moved || document.activeElement?.closest('.say')) return;
@@ -80,7 +84,7 @@ export function BackBar({ right, home }: { right?: ComponentChildren; home?: boo
   const from: Place = home ? { to: 'today' } : cameFrom.value ?? parentOf(place.value);
   return (
     <nav class="back-bar" aria-label="Back">
-      <button type="button" onClick={home ? () => go({ to: 'today' }, { replace: true }) : back}><Chevron to="left" /><span>{nameOf(from)}</span></button>
+      <button type="button" onClick={home ? () => go({ to: 'today' }, { replace: true }) : back}><Chevron to="left" /><span class="one-line">{backTo(from)}</span></button>
       {right && <span class="right">{right}</span>}
     </nav>
   );

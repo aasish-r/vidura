@@ -11,6 +11,7 @@
 
 .back-bar { position: sticky; top: 0; z-index: 2; background: var(--canvas); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(4px + var(--roof)) 20px 0; min-height: var(--top); color: var(--ink-2); }
 .back-bar button { display: flex; align-items: center; gap: 6px; min-height: 48px; min-width: 48px; font: var(--type-body); }
+.back-bar .one-line { min-width: 0; }
 .back-bar .right { font: var(--type-meta); text-align: right; min-width: 0; }
 
 .sub-words { display: flex; flex-wrap: wrap; gap: 0 24px; padding: 0 20px; }
@@ -132,6 +133,7 @@
 .invitation p { padding-bottom: 8px; overflow-wrap: anywhere; }
 .day-row.tone-theirs.no-hour .time { color: inherit; }
 .day-row.no-hour .time { color: var(--attention); font-weight: 600; }
+.day-row.no-hour .time.any { color: var(--ink-2); font-weight: 400; white-space: nowrap; }   /* on another day nothing of it is pressing */
 .now { display: flex; align-items: center; gap: 12px; min-height: 30px; color: var(--plan); font: var(--type-meta-strong); scroll-margin-top: calc(var(--top) + 28px); }
 .now i { flex: 1; height: 2px; background: var(--plan); }
 .now .time { flex: none; min-width: 44px; font-variant-numeric: tabular-nums; }

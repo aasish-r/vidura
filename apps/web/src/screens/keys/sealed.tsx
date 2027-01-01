@@ -66,7 +66,7 @@ export function SealedScreen() {
               <li key={r.kind} class="row">
                 <div class="row-in">
                   <span class="name"><strong>{r.name}</strong><span class="note">{r.use}</span></span>
-                  <button type="button" class="sealed-value" aria-label={seen === undefined ? `${S.show} ${r.name}` : `${S.hide} ${r.name}`} aria-disabled={seen === undefined && lock.busy} onClick={() => { if (seen === undefined) void show(r.kind); else shown.value = undefined; }}>{seen ?? S.dots}</button>
+                  <button type="button" class="sealed-value" aria-label={seen === undefined ? `${S.show} ${r.name}` : `${S.hide} ${r.name}`} aria-disabled={seen === undefined && lock.busy} onClick={() => { if (seen === undefined) void show(r.kind); else shown.value = undefined; }}>{seen ?? <span aria-hidden="true">{S.dots}</span>}<span class="used">{seen === undefined ? S.show : S.hide}</span></button>
                 </div>
                 {seen !== undefined && r.id && <Forget look="text" ask={S.forgetAsk(r.name)} onYes={async () => { const d = await run({ do: 'forget', id: r.id! }); if (d.ok) shown.value = undefined; return d; }} />}
               </li>

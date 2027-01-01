@@ -119,7 +119,7 @@ function Other({ group, p }: { group: string; p: GroupFace['people'][number] }) 
   return (
     <li class="row list-row group-row">
       <button type="button" class="row-in" aria-expanded={open.value} onClick={() => { open.value = !open.value; }}><span class="faces" aria-hidden="true"><i>{p.letter}</i></span><span class="name" dir="auto">{p.name}{p.own && <span class="note">{G.theyAre(p.own)}</span>}</span><Chevron /></button>
-      {open.value && <form class="keys-form group-one" onSubmit={(e) => void keep(e)}><Field label={G.callThem} name="as" maxLength={80} autocomplete="off" defaultValue={p.own ? p.name : ''} /><p class="second">{G.onlyYou}</p><Button type="submit" small look="main">{G.keep}</Button><To place={{ to: 'groupOut', id: group, who: p.id }} class="used">{G.takeOut}</To></form>}
+      {open.value && <form class="keys-form group-one" onSubmit={(e) => void keep(e)}><Field label={G.callThem} name="as" maxLength={80} autocomplete="off" defaultValue={p.own ? p.name : ''} /><p class="second">{G.onlyYou}</p><Button type="submit" small look="main">{COPY.saveIt}</Button><To place={{ to: 'groupOut', id: group, who: p.id }} class="used">{G.takeOut(p.name)}</To></form>}
       {refused.line}
     </li>
   );
@@ -180,7 +180,7 @@ export function GroupScreen({ at }: { at: Extract<Go, { to: 'group' }> }) {
       {!over && (calling.value ? (
         <form class="gutter keys-form" tabIndex={-1} ref={place.box as { current: HTMLFormElement | null }} onSubmit={(e) => void call(e)}>
           <Field label={G.callIt} name="as" maxLength={80} autocomplete="off" defaultValue={face.called ?? ''} /><p class="second">{G.onlyYou}</p>
-          <Pair><Button type="submit" small look="main">{G.keep}</Button><Button small onClick={() => { calling.value = false; place.closed(); }}>{COPY.keys.notNow}</Button></Pair>
+          <Pair><Button type="submit" small look="main">{COPY.saveIt}</Button><Button small onClick={() => { calling.value = false; place.closed(); }}>{COPY.keys.notNow}</Button></Pair>
         </form>
       ) : <div class="gutter"><Button look="text" ref={place.button} onClick={() => { calling.value = true; place.opened(); }}>{face.called ? G.called(face.called) : G.callIt}</Button></div>)}
       {v.leave && me && <div class="gutter"><To place={{ to: 'groupOut', id: at.id, who: me.id }} class="used">{v.leave}</To></div>}

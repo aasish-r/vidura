@@ -1,0 +1,32 @@
+// What a designer who had never seen Vidura stumbled over on 1 January 2027, walked as they walked it.
+import type { Page } from '@playwright/test';
+import { test as base, expect } from './errors.ts';
+import type { Look } from './playwright.config.ts';
+import { say } from './screens.ts';
+
+const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
+const main = (page: Page) => page.locator('main'), backTo = (page: Page) => page.locator('.back-bar button');
+test('after Undo the answer says that it is undone, and nothing there says that it is kept', async ({ page }) => {
+  await page.goto('/?demo'); await say(page, 'Buy a broom by Friday'); await main(page).getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(page.locator('.turn .voice')).toHaveText('Back as it was.'); await expect(main(page)).not.toContainText('I will keep');
+});
+test('the way back names the page it leads to, and the name of the window does not', async ({ page, look }) => {
+  await page.goto('/?demo#/track'); await page.locator('.lane figcaption a').first().click(); await expect(page.locator('.back-bar')).toBeVisible(); const name = (await main(page).getByRole('heading', { level: 1 }).textContent())!; expect(name).toBe('Deep work'); expect(await page.title()).not.toContain(name);
+  await page.goto('/?demo#/goal/goa'); await expect(main(page).getByRole('heading', { level: 1 })).toHaveText('Goa trip'); await main(page).getByRole('link', { name: /Goa fund/ }).first().click(); await expect(main(page).getByRole('heading', { level: 1 })).toHaveText('Goa fund'); await expect(backTo(page)).toHaveText('Goa trip'); expect(await page.title()).not.toContain('Goa');
+  await page.goto('/?demo#/'); await page.getByRole('link', { name: 'You and Vidura' }).click(); await expect(backTo(page)).toHaveText(look === 'laptop' ? 'Week' : 'Day');
+});
+test('on another day nothing is called "today"', async ({ page, look }) => {
+  test.skip(look === 'laptop', 'the laptop shows the day at its side'); await page.goto('/?demo#/day/2026-12-18'); await expect(main(page)).toContainText('Appraisal self-review'); await expect(main(page).locator('.day')).toContainText('any time'); await expect(main(page).locator('.day li', { hasText: 'Appraisal self-review' })).not.toContainText('today');
+});
+test('"Add a goal" stands clear of the line of now', async ({ page }) => {
+  await page.goto('/'); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await page.goto('/#/track'); const add = page.locator('.lane-add'), line = (await add.locator('.lane-now').boundingBox())!, plus = (await add.locator('.lane-plus').boundingBox())!, words = (await add.getByText('Add a goal').boundingBox())!, box = (await add.boundingBox())!;
+  expect(plus.y - (line.y + line.height)).toBeGreaterThanOrEqual(16); expect(words.y).toBeGreaterThan(plus.y); expect(words.y + words.height).toBeLessThanOrEqual(box.y + box.height);
+});
+test('whoever asks to be called by name sees that it was chosen', async ({ page }) => {
+  await page.goto('/?demo=new'); const by = page.getByRole('button', { name: 'By my name' }); await expect(by).toHaveAttribute('aria-pressed', 'false'); await by.click(); await expect(by).toHaveAttribute('aria-pressed', 'true'); await expect(page.getByRole('textbox', { name: 'Your name' })).toBeFocused();
+});
+test('a sealed fact has a word that shows it', async ({ page }) => { await page.goto('/?demo#/sealed'); await expect(page.locator('.sealed-value').first()).toContainText('Show'); });
+test('the bar grows with letters that grow while the page stands', async ({ page }) => {
+  await page.goto('/?demo'); const bar = page.getByRole('textbox', { name: 'Tell Vidura, or ask' }); await expect(bar).toBeVisible(); await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  await expect.poll(() => bar.evaluate((a) => a.scrollHeight - a.clientHeight)).toBeLessThanOrEqual(1);
+});

@@ -21,3 +21,8 @@ test('only what is open and one\'s own is asked for a day: not what is done, and
   const page = await of(his.id); assert.equal(page.line, undefined); assert.ok(page.notes.some((n) => n.text === 'Arjun holds it.'), JSON.stringify(page.notes));
   const lines = await Promise.all(all.filter((t) => t.state === 'open').map(async (t) => (await of(t.id)).line)); assert.ok(lines.some((l) => /^This has waited .* Give it a day, or let it go\?$/.test(l ?? '')), 'what waits and is hers is still asked about');
 });
+test('one payment has one sum, in the list and on its own page, also where it came from two accounts', async () => {
+  const e = demoEngine(), month = await e.once('entries', { month: '2026-12' }), rows = month.groups.flatMap((g) => g.rows).filter((r) => r.go?.to === 'line'); let judged = 0;
+  for (const r of rows) { const sum = /₹[\d,]+/.exec(r.right ?? '')?.[0], page = await e.once('line', { id: r.id }); if (!sum || !page.forget) continue; judged++; assert.ok(page.text?.includes(sum), `${r.name}: ${sum} in the list, and on its page "${page.text}"`); }
+  assert.ok(judged > 5, `${judged} payments were looked at`);
+});

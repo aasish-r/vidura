@@ -78,7 +78,7 @@ export const P = {
   things: (n: number) => `${inWords(n)} ${n === 1 ? 'thing' : 'things'}`,
   shelves: { people: 'People', goals: 'Goals', money: 'Money', body: 'Body and sleep', work: 'Work', you: 'You', other: 'Other things' },
   knownNote: (n: string) => `${n}. Each is about something, and says where it came from.`, knowNothing: 'Nothing yet. What you tell me to remember is kept here, where you can read it and take it back.',
-  notInUse: 'Not in use', replaced: 'Replaced by something newer, or taken back', withSubject: 'These come along when a plan, a task or a note is about them, and at no other time.',
+  notInUse: 'Not in use', replaced: 'Replaced by something newer, or taken back', withSubject: 'These come along when a plan, a task or a note is about them, and at no other time.', withYou: 'These come along when a plan, a task or a note is about the same, and at no other time.',
   cardFoot: (most: number, n: number) => `The card holds ${most === 20 ? 'twenty' : inWords(most)} lines at most, so a new line has to earn its place.${n ? ' Tap a line to change it or take it off.' : ''}`,
   comesWith: (name: string) => `These come along when a plan, a task or a note is about ${name}, and at no other time.`,
   cardLine: (n: number, called: boolean) => n ? `${upper(inWords(n))} ${n === 1 ? 'line goes' : 'lines go'} with every answer.${called ? ' How I address you stays on this device.' : ''} Everything else comes only when its subject does.` : 'No line goes with every answer yet.', yourNote: (name: string) => `Your note “${name}”`, neverUsed: 'Kept as history, never used.',

@@ -46,7 +46,7 @@ function Changed({ change }: { change: string }) {
   return (
     <>
       <div class="day">
-        <ol role="list" class="rows plain">{v.now && <NowRow at={v.now} />}{v.rows.map((r) => <DayRow key={r.id} row={r} when={COPY.today} />)}</ol>
+        <ol role="list" class="rows plain">{v.now && <NowRow at={v.now} />}{v.rows.map((r) => <DayRow key={r.id} row={r} when={v.now ? COPY.today : COPY.anyTime} />)}</ol>
         {v.sleepAfter && <SleepBand parts={[v.sleepAfter.text, v.sleepAfter.note]} />}
       </div>
       {v.moved && <section class="gutter moved"><h2 class="label">{v.moved.title}</h2><Rows>{v.moved.rows.map(({ time: _, ...r }) => <ListRow key={r.id} row={r} />)}</Rows></section>}
@@ -184,7 +184,7 @@ function KeepWords({ of, note }: { of: string; note: NonNullable<NonNullable<Tur
 
 /** "What can you do?" A tap puts the sentence in the bar, to be changed and sent by the person. */
 const Could = ({ could }: { could: NonNullable<Turn['could']> }) => (
-  <div class="could">{could.map((g) => <section key={g.title} class="gutter"><h2 class="label">{g.title}</h2><Rows>{g.say.map((s) => <li key={s} class="row list-row"><button type="button" class="row-in" onClick={() => void offer(s)}><q>{s}</q></button></li>)}</Rows></section>)}</div>
+  <div class="could">{could.map((g) => <section key={g.title} class="gutter"><h2 class="label">{g.title}</h2><Rows>{g.say.map((s) => <li key={s} class="row list-row"><button type="button" class="row-in" onClick={() => void offer(s)}><q>{s}</q></button></li>)}</Rows></section>)}<FootNote>{COPY.tapOne}</FootNote></div>
 );
 
 /** The way out. What goes and what stays is the line above; here is the one place that does it. */
@@ -242,7 +242,8 @@ export function Answer({ t }: { t: Turn }) {
       {asksLeave && <MayGo words={t.mayGo!} onYes={() => { said.value = true; }} />}
       {said.value && !going && !t.question && <Older />}
       {t.unread === 'held' && t.state === 'kept' && !t.noTask && t.alone?.task && <div class="gutter"><MakeTask turn={t.id} words={t.alone.task} /></div>}
-      {t.unread === 'held' && status.value?.ready && !status.value.model && t.alone && !beside && <FootNote>{t.alone.invite} {!onlyGoogle && <To place={{ to: 'enter' }}>{t.alone.have}</To>}</FootNote>}
+      {/* With Google as the way in nobody needs an invite (decision 244), so this is said where there is another way. */}
+      {!onlyGoogle && t.unread === 'held' && status.value?.ready && !status.value.model && t.alone && !beside && <FootNote>{t.alone.invite} <To place={{ to: 'enter' }}>{t.alone.have}</To></FootNote>}
       {ask ? <KeepWords of={t.id} note={ask} /> : t.care && <Care care={t.care} of={t} />}
       {t.gives && <div class="gutter now-gives"><p class="second">{t.gives}</p><Undo key={t.change} change={t.change!} /></div>}
       {t.futures && t.state === 'choosing' && <Choosing t={t} futures={t.futures} />}

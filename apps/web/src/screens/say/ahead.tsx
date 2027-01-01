@@ -86,8 +86,8 @@ export function LookAhead({ turn, own, answers }: { turn: string; own: boolean; 
       {v.kept
         ? <div class="look-kept" tabIndex={-1} ref={box}><span>{v.kept.text}</span>{v.kept.change ? <Undo key={v.kept.change} change={v.kept.change} look="text" /> : <Button look="text" small onClick={() => void send('open')}>{COPY.undo}</Button>}</div>
         : <div class="look-do" tabIndex={-1} ref={box}>
-            {v.keep && <Button look="main" onClick={() => void send(v.keep!.key)}>{v.keep.label}</Button>}
             {v.chips.length > 0 && <div class="look-chips">{v.chips.map((x) => <button key={x.key} type="button" aria-pressed={x.on} onClick={() => void send(x.key)}>{x.label}</button>)}</div>}
+            {v.keep && <Button look="main" onClick={() => void send(v.keep!.key)}>{v.keep.label}</Button>}
           </div>}
       {refused.line}
     </div>

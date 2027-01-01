@@ -27,7 +27,7 @@ test('the app opens again, and with no connection', async ({ page, context, brow
   await context.setOffline(true);
   await page.goto('/#/tasks'); await page.reload(); await expect(ladder(page)).toBeVisible();
   // No AI can be asked now. The words are kept, and that is said; what never leaves is still told apart here.
-  await tell(page, 'Buy a broom by Friday'); await expect(page.locator('.turn .voice')).toHaveText('I keep your words and read them when I can ask the AI.'); await page.goto('/#/'); await tell(page, 'my card is 4111 1111 1111 1111'); await expect(page.getByText('4111')).toHaveCount(0);
+  await tell(page, 'Buy a broom by Friday'); await expect(page.locator('.turn .voice')).toHaveText('Kept on this device. I will read it when there is a connection.'); await page.goto('/#/'); await tell(page, 'my card is 4111 1111 1111 1111'); await expect(page.getByText('4111')).toHaveCount(0);
   for (const name of ['/privacy', '/privacy.html']) { await page.goto(name); await expect(page.getByRole('heading', { name: 'What we cannot promise' })).toBeVisible(); }
   // An invite can be opened in a train. The app keeps it until there is a connection.
   await page.goto('/i#ABCDEFGHJK'); await page.getByRole('button', { name: 'I am 18 or over. Use my invite' }).click(); await expect(page.locator('main .voice', { hasText: 'Your invite is kept.' })).toBeVisible();
@@ -42,7 +42,7 @@ test('opened yesterday, and today with no connection: what is said before anythi
     s.before(/assets\/worker-/, 'const real = Date.now.bind(Date); Date.now = () => real() - 86_400_000;\n'); const first = await context.newPage(); const loaded = first.waitForResponse(/assets\/worker-/); await first.goto(`${s.at}/`); await loaded; s.mend();
     await first.getByRole('button', { name: 'Madam', exact: true }).click(); await tell(first, 'Paid 340 at the canteen'); await first.evaluate(() => navigator.serviceWorker.ready); await first.close();
     await context.setOffline(true); const asked = s.asked.length, page = await context.newPage(); await page.goto(`${s.at}/`); await bar(page).fill('Paid 20 for tea'); await page.keyboard.press('Enter');
-    await expect(page.locator('.turn .voice').first()).toHaveText('I keep your words and read them when I can ask the AI.'); await expect(page.locator('.turn .voice', { hasText: 'could not read' })).toHaveCount(0); await expect(bar(page)).toHaveValue('');
+    await expect(page.locator('.turn .voice').first()).toHaveText('Kept on this device. I will read it when there is a connection.'); await expect(page.locator('.turn .voice', { hasText: 'could not read' })).toHaveCount(0); await expect(bar(page)).toHaveValue('');
     const on = async (day: string) => { await page.goto(`${s.at}/#/words/${day}`); return page.locator('main'); }, day = (n: number) => new Date(Date.now() + 19_800_000 - n * 86_400_000 - 4 * 3_600_000).toISOString().slice(0, 10);
     await expect(await on(day(0))).toContainText('Paid 20 for tea'); await expect(page.locator('main')).not.toContainText('canteen'); await expect(await on(day(1))).toContainText('Paid 340 at the canteen'); expect(s.asked.slice(asked).filter((f) => f !== '/sw.js'), 'nothing was fetched, but for the browser\'s own look for a newer version, which no test can hold back').toEqual([]);
   } finally { await context.setOffline(false); await s.close(); }

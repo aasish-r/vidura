@@ -68,7 +68,7 @@ function Mark({ row }: { row: Row }) {
 export const DayRow = ({ row, when, marks, by }: { row: Row; when?: string; marks?: boolean; by?: Deleting }) => (
   <DeletableRow id={row.id} name={row.name} ways={row.del} by={by} class={`row day-row tone-${row.tone ?? 'plain'}${row.time ? '' : ' no-hour'}${marks && marking(row) ? ' marks' : ''}${aboutDose(row)}`}>
     {inside(row, <>
-      <span class="time">{row.time ? row.time.from : when}</span>
+      <span class={when === COPY.anyTime && !row.time ? 'time any' : 'time'}>{row.time ? row.time.from : when}</span>
       {row.under ? <Invitation row={row} /> : <Name row={row} />}
       {row.tone === 'theirs' && <Hidden>, {COPY.inCalendar}</Hidden>}
       {row.right && <span class="right">{row.right}</span>}

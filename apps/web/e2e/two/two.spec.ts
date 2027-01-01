@@ -50,7 +50,8 @@ const copied = async (page: Page) => { await goes(page, '#/devices'); await expe
 /** Each opening of the app takes fifty of the day's questions to the AI, and here it is opened often. */
 async function begin(browser: Browser, words: string[]) {
   await all('old'); await world('limits', JSON.stringify({ LIMIT_READ: '5000' })); await world('says', JSON.stringify(SAID)); const c = await browser.newContext(window_), f = await account(c), page = await c.newPage();
-  await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await inside(page); for (const s of words) await say(page, s); return { c, f, page };
+  // The version online may be one that takes a medicine only from whom an invite opened them for.
+  await page.goto(at(ONE, `i#${await world<string>('invite', 'medicines')}`)); await inside(page); for (const s of words) await say(page, s); return { c, f, page };
 }
 /** On a slow machine the version of 28 December sometimes sends somebody who seals something to Google, although the key lies there. Then it is answered, and sealed once more. */
 const seal = async (page: Page) => {

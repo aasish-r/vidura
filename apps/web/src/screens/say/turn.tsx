@@ -22,7 +22,7 @@ import { mayBeSeen, thereNow } from '../../phone.ts';
 import { answers, bar, onItsWay, putAway, show, shut } from '../../say/say.ts';
 import { focusSay, offer } from '../../say/say-bar.tsx';
 import { useLock } from '../keys/gate.tsx';
-import { ForAdults, WentWrong } from '../you/makers.tsx';
+import { WentWrong } from '../you/makers.tsx';
 import { LookAhead } from './ahead.tsx';
 
 /** Runs a choice made on this page. If it leads somewhere, the page follows. */
@@ -258,7 +258,7 @@ export function Answer({ t }: { t: Turn }) {
       {t.testing && <StillTested line={t.testing} />}
       {(t.first?.foot ?? t.foot) && <FootNote>{t.first?.foot ?? t.foot}</FootNote>}
       {t.used && t.state !== 'choosing' && <div class="gutter"><To place={t.used.go} class="used">{COPY.used}</To></div>}
-      {!care && !t.apart && !asksLeave && t.state !== 'reading' && t.state !== 'choosing' && <><ForAdults turn={t.id} /><WentWrong key={t.id} {...(t.wrong ? { at: t.wrong } : {})} /></>}
+      {!care && !t.apart && !asksLeave && t.state !== 'reading' && t.state !== 'choosing' && <><WentWrong key={t.id} {...(t.wrong ? { at: t.wrong } : {})} /></>}
     </>
   );
 }

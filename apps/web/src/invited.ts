@@ -1,4 +1,4 @@
-// An invite that was opened and not used yet (issue 145). It waits for a yes, because it is used up at once and because whoever has it reads first that Vidura is for adults and early.
+// An invite that was opened and not used yet (issue 145). It waits for a yes, because it is used up at once and because whoever has it reads first what becomes of their records.
 // "Not now" keeps it in this device's own locked drawer, and it is offered behind the initial.
 import { effect, signal } from '@preact/signals';
 import { status } from './engine.ts';

@@ -9,7 +9,7 @@ export type Kind = keyof typeof WHYS;
 /**
  * One line of it. `at`, `from` and `to` are minutes since 1970.
  * given: the rings of this thing at this hour of the day (`clock`), from the first to the last, are with the phone, or wait at the server for this browser. rang: it was shown. shut: its hour came, and notifications were off. answered: a button on it.
- * started: the phone was switched on. may: whether it may ring. sync: how copying stood, from `at` to `to`, and how many changes were still here. left: the hours could not be left at the server. mail: one reading, how many mails of how many.
+ * started: the phone was switched on. may: whether it may ring. sync: how copying stood, from `at` to `to`, and how many changes were still here. left: the hours could not be left at the server. mail: one reading, how many mails of how many. `none`, a phone without a leave, is no reading and not on the list, so it is not written down.
  */
 export interface Mark { at: number; is: Kind; id?: string; clock?: string; from?: number; to?: number; why?: string; n?: number; of?: number }
 

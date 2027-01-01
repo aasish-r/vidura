@@ -3,6 +3,7 @@
 import { addDays, deviceOf, type Happening, type Id, instant, isDose, isThing, span, type Stamp, type Thing, timeOf, type Wall, wall, wallAt } from '@vidura/core';
 import { doses, leadOf, ringsAt } from '../agenda.ts';
 import type { MailKept } from '../bank-mail.ts';
+import { mended } from '../mail-ended.ts';
 import { fits, type Here as Given, type Mark, thingOf } from '../diary.ts';
 import { spokenAt } from '../format.ts';
 import { hushed } from '../hush.ts';
@@ -20,11 +21,11 @@ import { becameRows, causes, onlyWords } from './said.ts';
 type Out = WrongViews['wrong']['out'];
 type Said = Pick<Out, 'line' | 'more' | 'fix'>;
 /** How things stand on this device at this moment. `heard`: when something of each device last came here. */
-interface Here { marks: Mark[]; sync: string; copy?: string; stopped: boolean; unsent: number; copied?: number; heard: { id: string; at: number }[]; mail?: { on: boolean; after?: number; part?: number; ended?: number } }
+interface Here { marks: Mark[]; sync: string; copy?: string; stopped: boolean; unsent: number; copied?: number; heard: { id: string; at: number }[]; mail?: { on: boolean; after?: number; part?: number; ended?: number; none?: true } }
 function standing(c: Ctx, g: Given): Here {
-  const { vault, status: v, sql } = g, k = sql ? kept<MailKept>(sql, 'mail') : undefined, copied = vault?.copied() ?? (sql && kept<number>(sql, 'copied')), last = new Map<string, number>();
+  const { vault, status: v, sql } = g, was = sql ? kept<MailKept>(sql, 'mail') : undefined, k = was && mended(was), copied = vault?.copied() ?? (sql && kept<number>(sql, 'copied')), last = new Map<string, number>();
   for (const [tag, at] of g.seen) { const id = vault?.account.holderOf(tag), ms = timeOf(at) / 1000; if (id && ms > (last.get(id) ?? 0)) last.set(id, ms); }
-  return { marks: g.marks, sync: v?.sync ?? 'offline', ...(v?.copy ? { copy: v.copy } : {}), stopped: !!v?.stopped, unsent: vault?.unsent() ?? 0, ...(copied ? { copied } : {}), heard: [...last].map(([id, at]) => ({ id, at })), ...(g.reads ? { mail: { on: c.s.find('reads:mail')?.state === 'open', ...(k?.after === undefined ? {} : { after: k.after }), ...(k?.part === undefined ? {} : { part: k.part }), ...(k?.ended ? { ended: k.ended.at } : {}) } } : {}) };
+  return { marks: g.marks, sync: v?.sync ?? 'offline', ...(v?.copy ? { copy: v.copy } : {}), stopped: !!v?.stopped, unsent: vault?.unsent() ?? 0, ...(copied ? { copied } : {}), heard: [...last].map(([id, at]) => ({ id, at })), ...(g.reads ? { mail: { on: c.s.find('reads:mail')?.state === 'open', ...(k?.after === undefined ? {} : { after: k.after }), ...(k?.part === undefined ? {} : { part: k.part }), ...(k?.ended ? { ended: k.ended.at } : {}), ...(k?.none ? { none: true as const } : {}) } } : {}) };
 }
 const DAYS = 3, WEEK = 7, MOST = 8, OTHER = 'other', LONGEST = 80;
 /** A browser is told the hour in steps of five minutes, and a phone rings within one or two. */
@@ -111,7 +112,9 @@ function device(c: Ctx, here: Here): Said {
 // ---- mail ----
 
 function mail(c: Ctx, here: Here): Said {
-  const { mail: k } = here, on: Fix = { label: R.readOn, do: 'mail' }, m = here.marks.findLast((x) => x.is === 'mail'); if (!k?.on) return { line: R.noMail, fix: { label: R.openReads, do: 'go', go: { to: 'reads' } } };
+  const { mail: k } = here, on: Fix = { label: R.readOn, do: 'mail' }, m = here.marks.findLast((x) => x.is === 'mail' && x.why !== 'ended');     // an end is known by `ended` alone, as long as it lasts
+  if (!k?.on) return { line: R.noMail, fix: { label: R.openReads, do: 'go', go: { to: 'reads' } } };
+  if (k.none) return { line: R.mailNone, more: [R.mailNoneMore], fix: { label: R.openReads, do: 'go', go: { to: 'reads' } } };
   if (k.ended !== undefined) return { line: R.ended(since(c, Math.floor(k.ended / 60_000))), more: [R.endedMore], fix: { label: R.openReads, do: 'go', go: { to: 'reads' } } };
   if (!m) return k.part !== undefined ? { line: R.notToEnd(when(c, Math.floor(k.part / 60_000))), more: [R.kept], fix: on } : k.after !== undefined ? { line: R.lastRead(when(c, Math.floor(k.after / 60) + 1440)), fix: on } : { line: R.noReading, fix: on };
   const to = m.to ?? m.at, far = m.n === undefined ? '' : R.far(m.n, m.of);

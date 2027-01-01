@@ -1,5 +1,5 @@
 // Ties a phone to the engine: facts in, agenda out. Either side may be a stand-in in a test.
-import type { Agenda, Bytes, Fact, Phone, SourceName, SourceState, Watched } from './index.ts';
+import type { Agenda, Bytes, Fact, MailAsked, Phone, SourceName, SourceState, Watched } from './index.ts';
 
 /** What the engine offers to a phone. */
 export interface Desk {
@@ -51,7 +51,9 @@ export function join(phone: Phone, desk: Desk): () => void {
 const holds = (f: Fact): boolean => {
   switch (f.source) {
     case 'calendar': return f.body.events.length > 0; case 'sleep': return f.body.nights.length > 0; case 'weight': return f.body.readings.length > 0;
-    case 'steps': case 'cycle': return f.body.days.length > 0; case 'exercise': return f.body.sessions.length > 0; default: return true;
+    case 'steps': case 'cycle': return f.body.days.length > 0; case 'exercise': return f.body.sessions.length > 0;
+    // Without a leave nothing was read, and what counts is the leave itself: else the way to Google's page would never be offered again.
+    case 'mail': return f.body.end !== 'none' && (f.body.end !== 'ended' || !!f.body.why); default: return true;
   }
 };
 export interface Reader {
@@ -64,8 +66,9 @@ export interface Reader {
 }
 /** Keeps the phone reading what the person switched on, and nothing else.
  *  The first list is what was on already: it is read, and nobody is asked. A source that is new after that was switched on just now, so then the phone may ask.
+ *  `mailAsked`: what became of Google's page for mail, before anything is read.
  *  `tell`: what came of each. That something is switched on says nothing about it. */
-export function reader(phone: Phone, take: (facts: Fact[]) => Promise<unknown>, tell: (states: Partial<Record<SourceName, SourceState>>) => void = () => {}, mailGone: (gone: boolean) => void = () => {}): Reader {
+export function reader(phone: Phone, take: (facts: Fact[]) => Promise<unknown>, tell: (states: Partial<Record<SourceName, SourceState>>) => void = () => {}, mailGone: (gone: boolean) => void = () => {}, mailAsked: (how: MailAsked) => Promise<unknown> | void = () => {}): Reader {
   let last: SourceName[] | undefined, after: Promise<void> = Promise.resolve();
   let states: Partial<Record<SourceName, SourceState>> = {};
   // The first ninety days of a mailbox take minutes, and nothing else waits for them.
@@ -81,13 +84,14 @@ export function reader(phone: Phone, take: (facts: Fact[]) => Promise<unknown>, 
       })) }; tell(states);
     } catch (e) { states = { ...states, ...Object.fromEntries(names.map((n) => [n, 'failed'])) }; tell(states); throw e; }
   };
+  const asks = async (names: SourceName[]) => { const { mailAsked: how } = await phone.sources.ask(names); if (how) await mailAsked(how); };
   const now = async (names: SourceName[]) => {
     const before = last; last = names;
     if (before && names.join() === before.join()) return;
     const fresh = before ? names.filter((n) => !before.includes(n)) : [];
-    if (fresh.length) await phone.sources.ask(fresh);
+    if (fresh.length) await asks(fresh);
     const left = await phone.sources.follow(names); if (left?.mailGone !== undefined) mailGone(left.mailGone); await read(names, fresh.includes('mail'));
   };
   const next = (work: () => Promise<void>) => (after = after.then(work).catch(() => {}));      // what could not be read is not known, and is read again when the app opens
-  return { list: (names) => next(() => now(names)), again: (asked) => next(() => read(last ?? [], asked)), ask: (names) => next(async () => { await phone.sources.ask(names); await read(last ?? []); }) };
+  return { list: (names) => next(() => now(names)), again: (asked) => next(() => read(last ?? [], asked)), ask: (names) => next(async () => { await asks(names); await read(last ?? [], names.includes('mail')); }) };
 }

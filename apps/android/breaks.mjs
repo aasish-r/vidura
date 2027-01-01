@@ -77,6 +77,8 @@ const BREAKS = [
   ['the state can be guessed', 'Way.kt', 'ByteArray(32).also { SecureRandom().nextBytes(it) }', 'ByteArray(32)'],
   ['a leave without the box for the folder is taken', 'Way.kt', 'if (Drawer.LEAVE !in one("scope").split(\' \')) return Said(null, "no")', ''],
   ['Google takes the account of the first time without a word', 'Way.kt', ', "prompt" to "select_account"', ''],
+  ['never given is called ended', 'MailSays.kt', 'if (had) "ended" else "none"', '"ended"'],
+  ['without a line Google does not know the app', 'MailSays.kt', 'code != null && soon(code) -> "failed"', 'code != null && soon(code) -> "cannot"'],
   ['stopping mail ends the way in', 'MailLeave.kt', 'Whose.OTHER -> null; Whose.GONE', 'Whose.OTHER -> send("/revoke", "token", leave).first == 200; Whose.GONE'],
   ['any project is the one for mail', 'MailLeave.kt', 'project.isNotEmpty() && client.substringBefore(\'-\') == project', 'client.startsWith(project)'],
   ['what Google did not say counts as a yes', 'MailLeave.kt', 'if (client.isEmpty()) throw IOException("no answer")', 'if (client.isEmpty()) return Whose.MAIL'],

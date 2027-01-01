@@ -30,20 +30,20 @@ function Now({ r, hand }: { r: MailNow; hand: () => void }) {
   const no = async () => { m.asking.value = false; if (r.fresh) { const e = await engine; await e.run({ do: 'offered', key: 'mail', how: 'no' }); await e.run({ do: 'offered', key: 'statement', how: 'no' }); } here(); };
   const paper = <Button small look="text" onClick={hand}>{T.paper}</Button>, said = came.value?.line ?? '';
   const inside = () => {
-    if (m.asking.value && !r.on) return <MailAsks yes={() => void m.read()} no={() => void no()} />;
+    if (m.asking.value && (!r.on || m.shut)) return <MailAsks yes={() => void m.read()} no={() => void no()} />;
     if (m.busy) return <><h2>{T.name}</h2><p class="second">{m.line}</p>{m.far?.of ? <progress max={m.far.of} value={m.far.read} aria-label={T.far} /> : null}{r.waits && <Waits line={r.waits} />}</>;
     if (m.unknown || cannot.value) return <><h2>{T.cannot}</h2><Voice>{M.unknown}</Voice><div class="ways">{mailSite && <a class="button plain small" href={`${mailSite}/#/track/money`} rel="noreferrer">{T.open(new URL(mailSite).host)}</a>}{paper}</div></>;
     if (!r.on && r.fresh && !said) return <><h2>{T.title}</h2><p class="second">{T.brings}</p><div class="ways"><Button small look="main" disabled={looks.value} onClick={() => void begin()}>{T.read}</Button>{paper}<Button small look="text" onClick={() => void no()}>{M.no}</Button></div></>;
-    if (!r.on) return <><MailSaid /><p class="second">{T.off}</p><div class="ways"><Button small disabled={looks.value} onClick={() => void begin()}>{COPY.connect}</Button>{paper}</div></>;
+    if (!r.on) return <><MailSaid />{!said && <p class="second">{T.off}</p>}<div class="ways"><Button small disabled={looks.value} onClick={() => void begin()}>{COPY.connect}</Button>{paper}</div></>;
     // The phone has not said yet whether it may read, and until then nothing is offered that may lead nowhere.
-    const waiting = byPhone && !m.is, why = said ? '' : m.is === 'failed' ? T.failed : r.stopped;
+    const waiting = byPhone && !m.is, why = said ? '' : m.is === 'failed' ? T.failed : r.offer ?? r.stopped;
     return (
       <>
         <h2>{T.name}</h2><p class="second">{r.note}</p>
         <MailSaid />{why && <div class="mail-said"><Voice>{why}</Voice></div>}
         {r.waits && <Waits line={said.includes(r.waits) ? '' : r.waits} />}
         {r.missing && <MailMissing of={r.missing} />}
-        {!waiting && <div class="ways"><Button small onClick={() => void m.read()}>{m.shut ? COPY.connect : r.stopped ? T.goOn : M.again}</Button>{r.older && !m.shut && <Button small look="text" onClick={() => void m.year()}>{M.year}</Button>}{r.missing && paper}</div>}
+        {!waiting && <div class="ways">{m.shut ? <Button small disabled={looks.value} onClick={() => void begin()}>{COPY.connect}</Button> : <Button small onClick={() => void m.read()}>{r.stopped ? T.goOn : M.again}</Button>}{r.older && !m.shut && <Button small look="text" onClick={() => void m.year()}>{M.year}</Button>}{r.missing && paper}</div>}
       </>
     );
   };

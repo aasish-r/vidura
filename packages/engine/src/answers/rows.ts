@@ -2,7 +2,7 @@
 import { alone } from '../deleting.ts';
 import { roomOf, addDays, unanswered, type Day, dayNo, doseName, type Happening, instant, isDose, isMoney, isThing, type Rec, type Rule, isWork, type Store, type Thing, wall, wallAt, goesBy, livedOn } from '@vidura/core';
 import type { Go, Row, Strip } from '../api.ts';
-import { weekday, tonight } from '../format.ts';
+import { spoken, weekday, tonight } from '../format.ts';
 import { ofAButton } from '@vidura/assistant/typed';
 import { EXAMPLES, L } from '../lines.ts';
 import { inTens } from '../place.ts';
@@ -137,6 +137,16 @@ export function taskRow(c: Ctx, t: Thing): Row {
   if (h) return { ...row, right: h.when.start && h.when.day === c.today ? `today ${c.f.clock(h.when.start)}` : tonight(h.when.start, c.today) ? `tonight ${c.f.clock(h.when.start!)}` : day(h.when.day) };
   if (due) return { ...row, right: dayNo(due) - dayNo(c.today) < 7 ? `no day, due ${weekday(due).slice(0, 3)}` : `by ${day(due)}` };
   return { ...row, right: 'no day' };
+}
+
+/** What repeats and is the person's own to do: one row on the page of tasks, and not one for each day. A class, a visit and a meal have their place in the day, and a payment that only goes out is nothing to do. */
+export const isOften = (c: Ctx, t: Thing): boolean => ends(t) && t.state !== 'dropped' && !!t.rule && !t.with && !t.sealed && t.holder === undefined && !goesBy(t.serves, 'sleep') && (isDose(c.s, t) || (t.give !== 'fixed' && t.give !== 'squeeze' && !t.sameDay && (!!t.give || !t.does?.some((e) => e.kind === 'moves'))));
+/** Its turn that can be marked now, and when it comes next. All hours of one medicine of one person are one row, and a tick there is for the one dose whose hour it shows. Undefined: nothing of it is still to come. */
+export function oftenRow(c: Ctx, all: Thing[]): (Row & { at: string; open: boolean }) | undefined {
+  const dose = isDose(c.s, all[0]), due = all.flatMap((t) => (dose ? dueDose(c, t) : c.s.between(c.today, c.today).find((h) => h.act === 'do' && h.thing === t.id && h.state === 'planned')) ?? []).filter((h) => h.state === 'planned'), first = (hs: Happening[]) => hs.sort((a, b) => (at(a) < at(b) ? -1 : 1))[0], at = (h: Happening): string => h.when.start ?? h.when.day;
+  const now = first(due), next = now ?? first(all.flatMap((t) => (dose ? nextDose(c, t) : c.s.between(addDays(c.today, 1), addDays(c.today, 400)).find((h) => h.act === 'do' && h.thing === t.id && h.state === 'planned')) ?? [])); if (!next) return undefined;
+  const [t] = all, go = goTo(c, t), day = spoken(c.f, next.when.day, c.today, next.when.start), late = dose && !!now;
+  return { id: t.id, name: dose ? doseName(c.s, t) : t.name, tone: late ? 'attention' : 'plain', ...(dose ? { dose: true as const } : {}), ...(go ? { go } : {}), ...(now ? { tick: 'open' as const, of: now.id } : {}), ...(late ? { mark: 'Taken' } : {}), right: `${day}${next.when.start ? ` ${c.f.clock(next.when.start)}` : ''}`, at: at(next), open: !!now };
 }
 
 /** A day as one thin bar from midnight to midnight, with sleep at both ends: asleep, at work, taken, free. */

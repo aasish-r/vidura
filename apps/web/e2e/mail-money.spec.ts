@@ -4,7 +4,7 @@ import { gmailReader, readBox } from '@vidura/money';
 import { ME, playGmail } from '@vidura/money/fixtures';
 import { atEleven } from './clock.ts';
 import { expect, test as base, usualWindow } from './errors.ts';
-import { google, playApp, spent, TOKEN } from './played-mail.ts';
+import { google, playApp, playLeave, spent, TOKEN } from './played-mail.ts';
 import type { Look } from './playwright.config.ts';
 import { grow } from './screens.ts';
 import { SITE } from './port.ts';
@@ -82,4 +82,36 @@ test('the phone reads by itself: the page says so, counts only what the phone ha
 });
 test('at another address of ours one line leads to the one where mail can be read, and a statement is offered as before', async ({ page, context, look }) => {
   test.skip(look !== 'light', 'one line'); await google(context, [], 'yes', 'https://vidura.day'); await money(page); await expect(card(page)).toHaveText('Bank mail can be read at vidura.day.'); await expect(card(page).getByRole('link')).toHaveAttribute('href', 'https://vidura.day/#/track/money'); await expect(page.locator('.gap-card').getByRole('button', { name: 'Choose a statement' })).toBeVisible();
+});
+
+// ---- a phone without a leave (1 January 2027: a new phone said that Google no longer let it read mail, after a new password)
+interface Played { leave: string; given: boolean; outcome: string; offline: boolean; went: string[] }
+const played = (page: Page, set: Partial<Played> = {}) => page.evaluate((set) => { const g = Object.assign((globalThis as unknown as { google: Played }).google, set); return g.went; }, set);
+const BLAME = /no longer|password|Stopped|stopped/;
+/** Mail is on, as another device of theirs left it, and the app is opened. */
+const wasOn = async (page: Page) => { await money(page); await button(page, 'Read my bank’s mail').click(); await button(page, 'Go on to Google').click(); await expect(card(page)).toContainText('closed without a yes', { timeout: 15_000 }); await page.reload(); await expect(card(page)).toBeVisible({ timeout: 15_000 }); };
+test('mail is on and nobody has said yes on this phone: it says just that and offers Connect, asks nobody by itself, and after a yes it reads at once', async ({ page, context, look }, info) => {
+  test.skip(look === 'laptop', 'it is the app on a phone'); await playLeave(page, context, { leave: 'ask' }, [spent('612.40', 'SAMPLE BISTRO')]); await wasOn(page);
+  await expect(card(page)).toContainText('Not connected on this phone yet', { timeout: 15_000 }); await expect(card(page)).toContainText('I can read your bank’s mail on this phone. Google asks you once for that'); await expect(card(page)).not.toContainText(BLAME); await expect(card(page).getByRole('button', { name: /Read/ })).toHaveCount(0); expect(await played(page)).not.toContain('ask'); await shot(page, info.project.name, '6-not-here');
+  await page.goto('/#/reads'); await expect(row(page)).toContainText('Google asks you once for that'); await expect(row(page).getByRole('button', { name: 'Connect' })).toBeVisible(); await expect(row(page)).not.toContainText(BLAME); await fits(page); await page.goto('/#/track/money');
+  await played(page, { outcome: 'yes' }); await button(page, 'Connect').click(); await expect(card(page), 'what Google will show is said first').toContainText('has not checked this app'); expect(await played(page)).not.toContain('ask'); await page.evaluate(() => { (globalThis as { mailHeld?: true }).mailHeld = true; }); await button(page, 'Go on to Google').click();
+  await expect(card(page)).toContainText('Reading. You can close the app', { timeout: 15_000 }); await page.evaluate(() => { delete (globalThis as { mailHeld?: true }).mailHeld; }); await expect(card(page)).toContainText('One account I do not know yet', { timeout: 15_000 }); await expect(button(page, 'Read new mail')).toBeVisible(); await expect(card(page)).not.toContainText('Google asks you once');
+});
+for (const [outcome, says, next] of [['closed', 'Google’s page was closed without a yes, so I read no mail on this phone.', 'Connect'], ['unticked', 'The box for reading mail was not ticked at Google', 'Connect'], ['failed', 'Look whether this phone is online, and connect it once more.', 'Connect'], ['cannot', 'This app cannot read bank mail', 'Choose a statement']] as const) test(`after Google’s page, ${outcome}: what it was and what comes next`, async ({ page, context, look }) => {
+  test.skip(look !== 'light', 'the words do not change with the look'); await playLeave(page, context, { leave: 'ask', outcome }); await money(page); await toGoogle(page); await expect(card(page)).toContainText(says, { timeout: 15_000 }); await expect(card(page)).not.toContainText(BLAME); await expect(button(page, next)).toBeVisible(); expect((await played(page)).filter((x) => x === 'ask')).toHaveLength(1);
+  await page.reload(); await expect(card(page)).toBeVisible({ timeout: 15_000 }); if (outcome !== 'cannot') await expect(button(page, 'Connect')).toBeVisible({ timeout: 15_000 }); await expect(card(page)).not.toContainText(BLAME);
+});
+test('a real end on the phone is said as one, Connect asks Google and not the mailbox, and a line that is gone ends nothing', async ({ page, context, look }) => {
+  test.skip(look !== 'light', 'the words do not change with the look'); await playLeave(page, context, { leave: 'ask', outcome: 'yes' }, [spent('50.00', 'A SAMPLE')]); await money(page); await toGoogle(page); await expect(button(page, 'Read new mail')).toBeVisible({ timeout: 15_000 });
+  await played(page, { offline: true }); await button(page, 'Read new mail').click(); await expect(card(page)).toContainText('Your phone could not read your mail just now. What was read before is kept.'); await expect(card(page)).not.toContainText(BLAME);
+  await played(page, { offline: false, leave: 'ask' }); await button(page, 'Read new mail').click(); await expect(card(page)).toContainText('Google no longer lets me read it here. Google does not say why: a new password can be the reason, or a leave that was taken back there.'); const asked = (await played(page)).filter((x) => x === 'ask').length;
+  await button(page, 'Connect').click(); await button(page, 'Go on to Google').click(); await expect(button(page, 'Read new mail')).toBeVisible({ timeout: 15_000 }); await expect(card(page)).not.toContainText(BLAME); expect((await played(page)).filter((x) => x === 'ask')).toHaveLength(asked + 1);
+});
+test('stopped and connected again in the app: a new yes takes away what was said of the stop, and while it reads nothing else is said, on both pages', async ({ page, context, look }) => {
+  test.skip(look !== 'light', 'the words do not change with the look'); await playLeave(page, context, { leave: 'ask', outcome: 'yes' }, [spent('50.00', 'A SAMPLE')]); await money(page); await toGoogle(page); await expect(button(page, 'Read new mail')).toBeVisible({ timeout: 15_000 });
+  await page.evaluate(() => { const c = (globalThis as unknown as { Capacitor: { nativePromise(p: string, m: string, o?: object): Promise<unknown> } }).Capacitor, before = c.nativePromise; c.nativePromise = async (p, m, o) => { const got = await before(p, m, o); return p === 'Sources' && m === 'follow' && !(o as { names: string[] }).names.includes('mail') ? { mailGone: true } : got; }; location.hash = '#/reads'; });
+  await row(page).getByRole('button', { name: 'Stop reading mail' }).click(); await expect(row(page)).toContainText('I no longer read your mail.'); await expect(row(page)).not.toContainText('taken the leave back'); await page.evaluate(() => { location.hash = '#/track/money'; }); await expect(card(page)).toContainText('I no longer read your mail.'); await expect(card(page), 'one thing and not two').not.toContainText('Bank mail is not connected.');
+  await page.evaluate(() => { (globalThis as { mailHeld?: true }).mailHeld = true; }); await button(page, 'Connect').click(); await button(page, 'Go on to Google').click(); await expect(card(page)).toContainText('Reading. You can close the app', { timeout: 15_000 }); await expect(card(page)).not.toContainText('no longer');
+  await page.evaluate(() => { location.hash = '#/reads'; }); await expect(row(page)).toContainText('Reading. You can close the app'); await expect(row(page)).not.toContainText('no longer'); await expect(row(page).locator('.mail-said')).toHaveCount(0);
+  await page.evaluate(() => { delete (globalThis as { mailHeld?: true }).mailHeld; }); await expect(row(page).getByRole('button', { name: 'Read new mail' })).toBeVisible({ timeout: 15_000 }); await expect(row(page)).not.toContainText('no longer');
 });

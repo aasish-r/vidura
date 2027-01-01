@@ -11,7 +11,7 @@ import { L, to } from '../lines.ts';
 import { alone, ways } from '../deleting.ts';
 import { snoozeRow, snoozeWays } from '../snooze.ts';
 import { F, focusHere } from '../focus-now.ts';
-import { once, dueDose, earlyDose, ends, goTo, inSentence, isDone, nameOf, nextDay, nextDose, planned, ruleText, taskRow, turnNow, outsider } from './rows.ts';
+import { once, dueDose, earlyDose, ends, goTo, inSentence, isDone, isOften, nameOf, oftenRow, nextDay, nextDose, planned, ruleText, taskRow, turnNow, outsider } from './rows.ts';
 
 const own = (c: Ctx, t: Thing) => t.holder === undefined || t.holder === c.w.me;
 /** How many of these were open at the end of that day. Unknown if any of them never said when it was made. */
@@ -35,28 +35,36 @@ function rowsOf(c: Ctx, shown: Thing[], row: (t: Thing) => Row): (ts: Thing[]) =
   return (ts) => inOrder(c, ts).map((t) => { const r = rows.get(t.id)!, at = t.rule ? undefined : nextDay(c, t)?.when.start; return at && seen.get(face(r))! > 1 && !String(r.right).includes(c.f.clock(at)) ? { ...r, right: `${r.right} ${c.f.clock(at)}` } : r; });
 }
 
+/** What repeats: one entry for each, and for all hours of one medicine of one person. What can be marked today comes first, then what comes next. */
+function oftenOf(c: Ctx): { t: Thing; row: Row }[] {
+  const by = new Map<string, Thing[]>(); for (const t of c.s.things('rhythm')) if (isOften(c, t)) { const k = isDose(c.s, t) ? `${fold(doseName(c.s, t).trim())}|${t.about ?? c.s.find(t.serves)?.about ?? c.w.me}` : t.id; by.set(k, [...by.get(k) ?? [], t]); }
+  return [...by.values()].map((all) => all.sort((a, b) => (a.id < b.id ? -1 : 1))).flatMap((all) => { const row = oftenRow(c, all); return row ? [{ t: all[0], row }] : []; }).sort(({ row: a }, { row: b }) => +b.open - +a.open || (a.at + a.name < b.at + b.name ? -1 : 1)).map(({ t, row: { at: _, open: __, ...row } }) => ({ t, row }));
+}
+
 export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
   tasks(c, { filter }) {
-    const all = [...c.s.things()].filter(isTask), a = to(c.address), work = `tag:${tagKey(WORK)}`, tags = new Map<string, { name: string; n: number }>([[work, { name: WORK, n: 0 }]]);
+    const often = oftenOf(c), all = [...c.s.things()].filter(isTask), listed = [...all, ...often.map((x) => x.t)], a = to(c.address), work = `tag:${tagKey(WORK)}`, tags = new Map<string, { name: string; n: number }>([[work, { name: WORK, n: 0 }]]);
     // Work first on each row, because the hours rest on it. What is called like the goal that it stands under is said by the heading already.
-    const on = new Map(all.map((t) => [t.id, tagShelves(c, t).sort((x, y) => +(y.key === work) - +(x.key === work))]));
-    for (const t of all) if (own(c, t)) { if (isWork(t)) tags.get(work)!.n++; for (const { key: k, name } of on.get(t.id)!) if (k.startsWith('tag:') && k !== work) { const x = tags.get(k); if (x) x.n++; else tags.set(k, { name, n: 1 }); } }
+    const on = new Map(listed.map((t) => [t.id, tagShelves(c, t).sort((x, y) => +(y.key === work) - +(x.key === work))]));
+    for (const t of listed) if (own(c, t)) { if (isWork(t)) tags.get(work)!.n++; for (const { key: k, name } of on.get(t.id)!) if (k.startsWith('tag:') && k !== work) { const x = tags.get(k); if (x) x.n++; else tags.set(k, { name, n: 1 }); } }
     // The last task under a tag was ticked: the list stays where it is, and is empty. An address of a tag that is gone, or is a goal by now, shows all.
     const word = filter && !tags.has(filter) ? tagUnder(c, filter) : undefined; if (word && !plansOf(c.s).some((g) => tagKey(g.name) === tagKey(word))) tags.set(filter!, { name: word, n: 0 });
     const at = tags.has(filter ?? '') ? filter! : '', under = (t: Thing) => (at === work ? isWork(t) : !at || (on.get(t.id) ?? tagShelves(c, t)).some((x) => x.key === at)), shown = all.filter(under), mine = shown.filter((t) => own(c, t));
     const [first, ...rest] = [...tags].map(([k, x]) => ({ key: k, name: x.name, count: x.n }));
-    const row = (t: Thing): Row => { const more = on.get(t.id)!.filter((x) => x.key !== at).map((x) => x.name); const del = ways(c, t.id), put = snoozeRow(c, t.id); return { ...taskRow(c, t), ...(del ? { del } : {}), ...(put ? { snooze: put } : {}), ...(more.length ? { tags: more } : {}) }; };
+    const marks = (t: Thing) => { const more = on.get(t.id)!.filter((x) => x.key !== at).map((x) => x.name), del = ways(c, t.id), put = snoozeRow(c, t.id); return { ...(del ? { del } : {}), ...(put ? { snooze: put } : {}), ...(more.length ? { tags: more } : {}) }; }, row = (t: Thing): Row => ({ ...taskRow(c, t), ...marks(t) }), again = often.filter((x) => under(x.t)).map((x) => ({ ...x.row, ...marks(x.t) }));
     const groups = new Map<string, Thing[]>();
     for (const t of shown) { const key = planOf(c.s, t)?.id ?? ''; groups.set(key, [...groups.get(key) ?? [], t]); }
     const loose = groups.get(''), rows = rowsOf(c, shown, row); groups.delete('');
-    const today = mine.filter((t) => t.due?.day === c.today || nextDay(c, t)?.when.day === c.today).map((t) => inSentence(t.name, 'the'));
+    const today = mine.filter((t) => t.due?.day === c.today || nextDay(c, t)?.when.day === c.today).map((t) => inSentence(t.name, 'the')).concat(at ? again.filter((r) => r.of).map((r) => String(r.name)) : []);
     return {
-      filters: [{ key: '', name: L.all, count: all.filter((t) => own(c, t)).length }, first, ...rest.sort((x, y) => y.count - x.count || (x.name < y.name ? -1 : 1))],
+      filters: [{ key: '', name: L.all, count: listed.filter((t) => own(c, t)).length }, first, ...rest.sort((x, y) => y.count - x.count || (x.name < y.name ? -1 : 1))],
       at,
-      line: !shown.length ? L.noneHere : at === work ? L.atWork(mine.length, today, a) : at ? L.underTag(mine.length, tags.get(at)!.name, today, a) : L.pile(mine.length, pileOn(c, under, addDays(c.today, -30)), a),
+      line: !shown.length && !again.length ? L.noneHere : !shown.length && !at ? L.onlyAgain(again.length, a) : at === work ? L.atWork(mine.length + again.length, today, a) : at ? L.underTag(mine.length + again.length, tags.get(at)!.name, today, a) : L.pile(mine.length, pileOn(c, under, addDays(c.today, -30)), a),
       groups: [
         ...[...groups].sort(([x], [y]) => (age(c, x) < age(c, y) ? -1 : 1)).map(([id, ts]) => { const p = c.s.find(id)!; return { id, name: p.name, kind: p.role, go: goTo(c, p)!, rows: rows(ts) }; }),
         ...(loose ? [{ id: 'on-their-own', name: 'On their own', kind: c.f.count(loose.length, 'task', 'tasks'), rows: rows(loose) }] : []),
+        // Below the tasks, so that what comes every day pushes none of them out of sight.
+        ...(again.length ? [{ id: 'again', name: L.comesAgain, rows: again }] : []),
       ], ask: L.whichDel,
     };
   },

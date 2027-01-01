@@ -1,0 +1,58 @@
+# 257: Hours that are named for some days hold for those days
+
+**1 January 2027. The owner decided it.** Asked whether "This week I work until 7" shall hold for that week only: "Obviously".
+
+Held by: `packages/engine/test/this-week.test.ts` "from an empty app", "each stretch holds on its own days", "said in the middle of the week", "from now on", "the later sentence holds", "a look ahead counts the same hours", "a day off stays one", "two devices", "switched off", "the version that is online beside ours"
+
+## The choice
+
+- **A stretch is a record of its own beside the usual hours**: the same kind of thing that repeats, with a first and a last day in its rule, and one field, `forDays`, with the sentence that said so. On its days it stands in place of the usual hours. These are never written to, so they come back by themselves, and Undo takes away one record.
+- **One place decides which hours hold on a day** (`hoursOnly` in the store, asked by `between`). The week page, the day, the plan, the look ahead and the answer all read from there.
+- **What was said last holds.** All of one sentence holds together: two parts of a day, or this week and the next one.
+- **Only the days that were named.** Monday to Wednesday until seven leaves Thursday as it is. Days that are over keep what they had.
+- **"From now on" changes the usual hours,** as before. What was named for some days stays, and the answer says so.
+- **One day alone, with nothing that says "each week",** may be that day or a beginning. Then it is that day only, the line names it ("Tomorrow until 13:00. From Wednesday as before."), and Undo stands beside it.
+- **A day off stays one.** Taken before, it is left out of the stretch and the line says so. Taken in such a week, both hours of that day go, or Undo of the stretch would bring work back onto it.
+- **Hours for some days say nothing about the others.** Where nobody has told the usual ones, a look ahead takes the same eight hours as before for the other days, and says so.
+
+## What an older version does with it
+
+The record is marked with format 3 ([064](064-a-record-nobody-can-read.md)). An older version would lay both hours on top of each other, so it sets the record aside: it goes on with the usual hours, its bell says that a newer Vidura wrote something, and it never writes over it. Once it is updated it shows the stretch. New usual hours that are told on the older one arrive here, and the stretch stands.
+
+## Switched off
+
+`SOME_DAYS` in `apps/web/src/some-days.ts`. Off, such hours become the usual ones as until now, and the answer says so. It goes on once the version that reads format 3 is online. What another device wrote counts either way.
+
+## What the AI is told
+
+The form of its acts has all that is needed: `day`, `until` and `from`. In recorded answers it already gives the first and the last day of a week. Three things its instructions do not say: one day alone has both days, "from now on" has neither, and an hour that was not said is the usual one. The new wording lies beside the old one in `packages/assistant/src/prompts/act.ts`, with a switch of its own, off until a paid run has shown it. These sentences are for that run, each said by somebody who works Monday to Friday, 9 to 5, on Monday 28 December 2026:
+
+| Sentence | What should come back |
+| --- | --- |
+| This week I work until 7 | 09:00 to 19:00, 28 December to 1 January |
+| I'm working till 8 until Friday | 09:00 to 20:00, 28 December to 1 January |
+| Tomorrow I work until 1 | 09:00 to 13:00, 29 December, as first and last day |
+| Next week I start at 10 | 10:00 to 17:00, 4 to 8 January |
+| From the 12th to the 16th I work 10 to 7 | 10:00 to 19:00, 12 to 16 January |
+| On Saturday I have to work from 10 to 1 | 10:00 to 13:00, 2 January, as first and last day |
+| From now on I work until 6 | 09:00 to 18:00, without days |
+| From February I work 10 to 6 | 10:00 to 18:00, from 1 February, without a last day |
+| Normally I work 9 to 5, but this week until 7 | both, the second with its days |
+| I worked until 7 yesterday | no hours of work: it is something that happened |
+
+## Four questions
+
+What new can be read, and by whom: nothing, and nothing more leaves the device. Who could misuse it: nobody new. What stops a wrong answer: only real days, at most two years ahead, and 1 to 16 hours. What happens when that fails: nothing is written, and the line says so.
+
+## Weighed
+
+- **End the usual hours, and begin them anew after the stretch.** Every version can read that. But two devices that are apart then write the usual hours twice, and "from now on" in such a week has three records to put right.
+- **Write each day by itself.** Also readable everywhere, and up to sixty records for one sentence, which hang on usual hours that may change meanwhile.
+
+## Not covered
+
+Usual hours that begin on a later day ("from February") begin today, as before.
+
+## What would change our mind
+
+If many take a stretch back right after they said it, it is heard too often, and then it is asked.

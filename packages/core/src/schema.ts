@@ -69,6 +69,7 @@ export interface Thing extends Base {
   };
   concentrate?: true;            // task: it needs somebody's concentration, as the AI read it or because they began a focus on it. Missing is not known, and then no focus is offered (docs/decisions/241)
   give?: 'fixed' | 'move' | 'skip' | 'squeeze' | 'hold';  // what a clash may do to it. squeeze: down to leastMinutes. hold: the hours of work, free to what has the tag Work
+  forDays?: Id;                  // hours of work (`hold`) for some days only: on the days of their rule they stand in place of the usual ones, which are not touched. The sentence that said so: two stretches of one sentence belong together. Marked with format 3, because an older version would lay them beside the usual ones (docs/decisions/257)
   leastMinutes?: number;
   sameDay?: true;                // may move within its day only: a meal
   rule?: Rule;
@@ -208,12 +209,12 @@ const like = (must: Record<string, Check>, may: Record<string, Check> = {}): Che
   };
 };
 const when = like({ day }, { start: wall, minutes: num, zone: str }), effects = list(like({ thing: str, kind: str }, { n: num, unit: str })), base = { format: num, from: list(like({ id: str })), made: wall, with: str, about: str };
-const aThing = like({ id: str, role: str, name: str }, { ...base, text: str, parent: str, tagWords: list(str), state: str, closed: wall, due: like({ day }, { at: clock }), minutes: num, wanted: num, guessed: list(str), leastMinutes: num, decimals: num, does: effects, members: list(str), serves: str, replaces: str, ends: list(str),
+const aThing = like({ id: str, role: str, name: str }, { ...base, text: str, parent: str, tagWords: list(str), state: str, closed: wall, due: like({ day }, { at: clock }), minutes: num, wanted: num, guessed: list(str), leastMinutes: num, decimals: num, does: effects, members: list(str), serves: str, replaces: str, forDays: str, ends: list(str),
   needs: like({}, { windows: list(like({ from: clock, to: clock }, { on: list(num) })), notBefore: wall, after: str, place: str }), rule: like({ freq: (v) => v === 'day' || v === 'week' || v === 'month', from: day }, { every: (v) => num(v) && (v as number) >= 1, on: list(num), monthDay: num, until: day, at: clock, minutes: num }),
   line: like({ unit: str, shape: str }, { start: num }), target: like({ value: num, by: day, since: day }, { start: num }), ask: like({ of: str, thing: str, per: str }), file: like({ type: str, size: num }), question: like({ kind: str, ways: list(like({ label: str })) }, { expires: wall, guess: str }) });
 const aHappening = like({ id: str, act: str, state: str, when, effects }, { ...base, thing: str, slot: day, text: str, instead: str, spells: list(like({ thing: str, at: str, minutes: num })), moves: list(like({ from: when, at: wall })), did: when, lasts: num, told: list(like({ to: str, text: str })), reply: like({}), focus: like({}, { block: str, away: num, still: wall, art: str }), pull: like({ focus: str, app: str }, { why: str, went: str }), pullWords: str, lab: like({ test: str, name: str }, { word: str, unit: str, range: str, lo: num, hi: num, decimals: num }) });
-/** The newest `format` this version understands. 2: a figure with a point in it (`decimals`), on the values of a lab's report and on their lines. */
-export const FORMAT = 2;
+/** The newest `format` this version understands. 2: a figure with a point in it (`decimals`), on the values of a lab's report and on their lines. 3: hours of work for some days only (`forDays`). */
+export const FORMAT = 3;
 /** A newer Vidura wrote it, and says that this one would misread it. It is kept as it is until this one is updated. */
 export const tooNew = (r: Rec): boolean => typeof r.format === 'number' && r.format > FORMAT;
 /** Can this record be read at all? A newer version, a bad paper or half a transfer can leave one that is not the shape every page relies on. */

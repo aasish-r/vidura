@@ -98,8 +98,10 @@ object Mail {
         } catch (e: CancellationException) { throw e } catch (_: Unknown) { return "cannot" } catch (e: ApiException) { return MailSays.asked("ask", false, e.statusCode) } catch (_: Exception) { return "failed" }
     }
 
-    /** One reading, as the fact's body. null: nothing can be said, because the phone has no line or no engine to read with. `now`: also when the last one was a moment ago. */
-    suspend fun read(ctx: Context, now: Boolean): JSONObject? = one.withLock { withContext(Dispatchers.IO) {
+    /** One reading, as the fact's body. null: nothing can be said, because the phone has no line or no engine to read with. `now`: also when the last one was a moment ago.
+     *  `anew`: the records know of no mail that was read. It was stopped and connected again, and this phone never heard of the stop: what it remembers would leave out mails whose payments stand nowhere. Not while something still lies in the inbox. */
+    suspend fun read(ctx: Context, now: Boolean, anew: Boolean = false): JSONObject? = one.withLock { withContext(Dispatchers.IO) {
+        if (anew && Inbox.take(ctx).none { it.getString("source") == "mail" }) Kept.of(ctx).edit().remove(AFTER).remove(HAVE).remove(HARD).remove(READ).remove(OWED).commit()
         val kept = Kept.of(ctx); val from = System.currentTimeMillis()
         if (!now && from - kept.getLong(READ, 0) in 0 until SOON) return@withContext nothing(from, "all").put("skipped", true)
         if (!JavaScriptSandbox.isSupported()) return@withContext null

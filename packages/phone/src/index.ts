@@ -244,7 +244,8 @@ export interface Sources {
   /** Ask for what the person just spoke of and nothing beside it. For `screen` this opens a page of the settings, and the answer comes with the next `leave`. */
   ask(names: SourceName[]): Promise<Record<SourceName, Leave> & { mailAsked?: MailAsked }>;
   /** Read now. The facts are to be handed on like those from the inbox. refused: the phone's own service said no to these, which it may also do while `leave` says yes. */
-  read(names: SourceName[], days?: number, asked?: boolean): Promise<{ facts: Fact[]; refused: SourceName[]; /** It may be read, and there is nothing new. */ none?: SourceName[] }>;
+  /** `anew`: the records know of no mail that was read, so what the phone remembers of the mailbox is from before a stop. */
+  read(names: SourceName[], days?: number, asked?: boolean, anew?: boolean): Promise<{ facts: Fact[]; refused: SourceName[]; /** It may be read, and there is nothing new. */ none?: SourceName[] }>;
   /** A stretch of the past year of the mailbox, as the core asked for it: `since` and the answer are JSON, `MailBody`. No body: no line, or no leave. Left out where the page reads mail itself. */
   past?(since: string): Promise<{ body?: string }>;
   /** What the phone may read by itself while the app is closed. The whole list each time; empty is none. */

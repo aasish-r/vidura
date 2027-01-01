@@ -9,7 +9,7 @@ import type { Done } from '../src/api.ts';
 import { createEngine } from './ai.ts';
 import type { Host, Options } from '../src/host.ts';
 import type { MailBody } from '../src/phone.ts';
-import { kept } from '../src/saved.ts';
+import { keep, kept } from '../src/saved.ts';
 import { nodeSql, onDisk, whole } from './node-sql.ts';
 import { own } from '../../../tools/safe/own-time.ts';
 
@@ -247,12 +247,27 @@ test('a look a moment after the last reading asks nothing, so it does not make a
 });
 test('mails were looked at and nothing was entered: the page says why. What was taken out stays out, also after mail was connected anew, and that is named with what brings it', async () => {
   const e = engine(), mails = lot(3); await on(e); const was = spent(e); await long(e, mails); assert.equal((await row(e))!.nothing, undefined, 'it brought something'); assert.ok(spent(e) > was);
-  await pick(e, await e.run({ do: 'connect', source: 'mail', on: false }), 'forget'); await on(e); assert.equal((await row(e))!.nothing, undefined, 'nothing was looked at yet'); await long(e, mails, { from: NOW + 1 }); assert.equal(spent(e), was, 'the promise stays'); assert.equal((await row(e))!.nothing, 'I looked at 3 mails and made no new entry. 3 tell of entries that were taken out before. These do not come back from mail, but a statement can bring them.');
-  const k = engine(); await on(k); await long(k, mails); await pick(k, await k.run({ do: 'connect', source: 'mail', on: false }), 'keep'); await on(k); await long(k, mails, { from: NOW + 1 }); assert.equal((await row(k))!.nothing, 'I looked at 3 mails and made no new entry. 3 tell of entries that are here already.');
-  const u = engine(); await on(u); await reads(u, [mail('hdfc', 'Rs.420.00 and Rs.560.00 were debited from account 1234 on 17-12-26.')]); assert.equal((await row(u))!.nothing, 'I looked at 1 mail and made no new entry. 1 from your bank I could not read for certain.');
-  const n = engine(); await on(n); await reads(n, [mail('hdfc', 'KIRAN SAMPLE has requested Rs.500.00 from you.')]); assert.equal((await row(n))!.nothing, 'I looked at 1 mail and made no new entry. I found no payment in them.');
+  await pick(e, await e.run({ do: 'connect', source: 'mail', on: false }), 'forget'); await on(e); assert.equal((await row(e))!.nothing, undefined, 'nothing was looked at yet'); await long(e, mails, { from: NOW + 1 }); assert.equal(spent(e), was, 'the promise stays'); assert.equal((await row(e))!.nothing, 'I looked at 3 mails and made no new entry. 3 were from a bank, a card or a payment app: 3 understood, 0 not. 3 tell of entries that were taken out before. These do not come back from mail, but a statement can bring them.');
+  const k = engine(); await on(k); await long(k, mails); await pick(k, await k.run({ do: 'connect', source: 'mail', on: false }), 'keep'); await on(k); await long(k, mails, { from: NOW + 1 }); assert.equal((await row(k))!.nothing, 'I looked at 3 mails and made no new entry. 3 were from a bank, a card or a payment app: 3 understood, 0 not. 3 tell of entries that are here already.');
+  const u = engine(); await on(u); await reads(u, [mail('hdfc', 'Rs.420.00 and Rs.560.00 were debited from account 1234 on 17-12-26.')]); assert.equal((await row(u))!.nothing, 'I looked at 1 mail and made no new entry. 1 was from a bank, a card or a payment app: 0 understood, 1 not.');
+  const n = engine(); await on(n); await reads(n, [mail('hdfc', 'KIRAN SAMPLE has requested Rs.500.00 from you.')]); assert.equal((await row(n))!.nothing, 'I looked at 1 mail and made no new entry. 1 was from a bank, a card or a payment app: 1 understood, 0 not. 1 told of no payment that was made.');
 });
 test('the past year with a search that Google refuses goes on, and the next reading asks for what was left out from the first day of it', async () => {
   const e = engine(); await on(e); await long(e, lot(2)); const { since } = await e.run({ do: 'mail', older: true }), g = playGmail({ me: ME, mails: [] }, { trouble: refuses('hdfcbank.net') }), got = (await readBox(gmailReader(since), (p) => g.ask(p), async () => {}))!; assert.equal(got.end, 'all');
   await e.run({ do: 'mail', read: { ...got, from: NOW, back: since!.after! } }); assert.deepEqual((await e.run({ do: 'mail' })).since!.left, { 'hdfcbank.net': since!.after }); assert.ok((await e.run({ do: 'mail', older: true })).since!.before! <= since!.after!, 'the stretch before is next');
+});
+test('read, stop, connect again, read on: whatever was answered about the entries, or nothing, every payment stands there or is asked about, and none is lost', async () => {
+  // An account nobody has confirmed: what waited for the answer goes with the stop, and has to come again.
+  for (const answer of ['none', 'keep', 'forget'] as const) for (const ends of ['4321', '8765']) {
+    const e = engine(), mails = [card('50.00', 'A SAMPLE', undefined, ends), card('70.00', 'B SAMPLE', undefined, ends)]; await on(e); const was = spent(e); await reads(e, mails); const d = await e.run({ do: 'connect', source: 'mail', on: false }); if (answer !== 'none' && d.asks) await pick(e, d, answer);
+    await on(e); assert.deepEqual((await e.run({ do: 'mail', look: true })).since, { have: [] }, 'the phone hears by this that the records know of no mail'); await reads(e, mails, { from: NOW + 1 }); const now = (await row(e))!;
+    if (ends === '8765') { assert.match(now.waits!, /One account/); await pick(e, (await bell(e))[0], (await bell(e))[0].asks!.options.find((x) => x.key !== 'not mine')!.key); assert.equal(spent(e) - was, 12_000, answer); } else { assert.equal(spent(e) - was, answer === 'forget' ? 0 : 12_000, answer); assert.match(now.nothing!, answer === 'forget' ? /2 tell of entries that were taken out before/ : /2 tell of entries that are here already/); }
+  }
+});
+test('no entry, and the numbers say what became of every mail; where an older version did not count, that is said', async () => {
+  const other = { ...card('9.00', 'X SAMPLE'), id: 'mail:z1' }; other.headers = other.headers.map(([k, v]) => [k, k === 'To' ? 'asha@mail.example' : v] as [string, string]); const code = { ...card('8.00', 'Y SAMPLE'), id: 'mail:z2' }; code.headers = code.headers.map(([k, v]) => [k, k === 'Subject' ? 'Your login' : v] as [string, string]);
+  const mails = [mail('hdfc', 'Rs.420.00 and Rs.560.00 were debited from account 1234 on 17-12-26.'), mail('hdfc', 'KIRAN SAMPLE has requested Rs.500.00 from you.'), mail('phonepe.com', 'Paid ₹50.00 to TEA SAMPLE on 16 Dec 2026. UPI transaction ID: 600000000123'), other, code], sql = nodeSql(), e = engine(meera(), { sql }); await on(e); await reads(e, mails);
+  assert.equal((await row(e))!.nothing, 'I looked at 5 mails and made no new entry. 3 were from a bank, a card or a payment app: 2 understood, 1 not. 1 is from a payment app alone, and I wait for the bank’s word. 1 told of no payment that was made. 1 was written to another address, so I left it closed. 1 was a code, or not proven to come from a bank, so I left it closed.');
+  e.stop(); const { opened: _, ...old } = kept<Record<string, unknown>>(sql, 'mail')!; sql.transaction([keep('mail', old)]); const f = engine(undefined, { records: undefined, sql }); await f.idle(); await f.run({ do: 'mail' });
+  assert.equal((await row(f))!.nothing, 'I looked at 5 mails and made no new entry. 1 from your bank I could not read for certain. 1 is from a payment app alone, and I wait for the bank’s word. 1 was written to another address, so I left it closed. What became of the other 2 I did not count then.');
 });

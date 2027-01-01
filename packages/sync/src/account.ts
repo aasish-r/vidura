@@ -87,7 +87,7 @@ const sealedId = (id: string): string => `${id}+${b64(rand(6))}`;
 /** A link that waits for a day, as the inviter keeps it in their own vault. `key` is not in the link (`answerTo` in @vidura/crypto). `until`: by the server's clock. */
 export interface Waits { secret: Bytes; key: Bytes; old1: Bytes; until: number }
 /** How far such a link has come. `waits`: nobody has answered. `answered`: somebody has, and the digits are not there yet. `over`: it can never let anybody in any more. */
-export type Answers = { is: 'waits' | 'answered' | 'over' } | { is: 'digits'; digits: string; letIn(still: () => boolean): Promise<void> };
+export type Answers = { is: 'waits' | 'answered' | 'over' } | { is: 'digits'; digits: string; /** The device that would come in. */ who: string; letIn(still: () => boolean): Promise<void> };
 /** What the newcomer has bound themselves to. It lies with this device's own keys, so the next start goes on with it, and nothing in it is ever made a second time for the same link.
  *  `old2`: the number that was answered, kept before anything is shown for it. `shown`: the entry itself lies at the server. */
 interface Bound { link: Bytes; old1: Bytes; new2: Bytes; sealed: Bytes; placed: boolean; old2: Bytes | null; shown: boolean }
@@ -914,7 +914,7 @@ export class Account {
     if (await this.#peek(w.secret, 'old3') !== 'none') return over;                                                   // they said no
     const new2 = await this.#peek(w.secret, 'new2'); if (new2 === 'none') return { is: 'answered' }; if (!(new2 instanceof Uint8Array) || !kept(w.secret, new1, new2)) return over;
     let it: { entry: Member; sealed: Member | null }; try { it = this.#entry(new2); } catch { return over; }
-    return { is: 'digits', digits: digits(w.secret, { old1: w.old1, new1, old2, new2 }), letIn: async (still) => {
+    return { is: 'digits', digits: digits(w.secret, { old1: w.old1, new1, old2, new2 }), who: it.entry.id, letIn: async (still) => {
       if (this.now() >= w.until || await this.#peek(w.secret, 'old3') !== 'none') throw new LinkFailed('over');
       const leave = await this.#gate(), [vault, ring, sealedRing] = decode(w.old1) as [Bytes, string, string | null]; await this.refresh();
       if (!equal(vault, this.#needVault()) || ring !== this.#lock.ring.ring || (this.#sealed?.ring ?? null) !== sealedRing) throw new LinkFailed('another ring');      // they agreed to the rings of then

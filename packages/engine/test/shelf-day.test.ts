@@ -126,9 +126,9 @@ test('a server that says the same hour for ever does not make the day longer', a
 });
 test('taken back, or the day gone by, while a yes is on its way: nobody comes in, and a yes that had gone out is told as it is', async () => {
   for (const [when, how] of [['ring', 'back'], ['ring', 'day'], ['ringAdd', 'back']] as const) {
-    const { t, meera, arjun, sid } = await two(), link = await sends(meera), n = await arjun.shelves.day.join(link, 'Arjun'); await t.round(meera, arjun, meera); const d = (await sees(meera))!, real = t.server.handle.bind(t.server); let back: Promise<boolean> | undefined;
-    t.server.handle = (async (call: string, ...a: unknown[]) => { if (call === when && !back) { back = how === 'back' ? meera.shelves.day.takeBack(sid) : Promise.resolve(true); if (how === 'day') t.time += DAY; } return (real as (...x: unknown[]) => Promise<unknown>)(call, ...a); }) as never;
-    const yes = await meera.shelves.day.agree(sid, d).then(() => true, () => false), told = await back; assert.ok(back); assert.deepEqual([yes, told, inIt(meera)], when === 'ring' ? [false, true, 1] : [true, false, 2], `${when} ${how}`); void n;
+    const { t, meera, arjun, sid } = await two(), link = await sends(meera), n = await arjun.shelves.day.join(link, 'Arjun'); await t.round(meera, arjun, meera); const d = (await sees(meera))!, real = t.server.handle.bind(t.server); let back: Promise<string> | undefined;
+    t.server.handle = (async (call: string, ...a: unknown[]) => { if (call === when && !back) { back = how === 'back' ? meera.shelves.day.takeBack(sid) : Promise.resolve('back'); if (how === 'day') t.time += DAY; } return (real as (...x: unknown[]) => Promise<unknown>)(call, ...a); }) as never;
+    const yes = await meera.shelves.day.agree(sid, d).then(() => true, () => false), told = await back; assert.ok(back); assert.deepEqual([yes, told, inIt(meera)], when === 'ring' ? [false, 'back', 1] : [true, 'in', 2], `${when} ${how}`); void n;
   }
 });
 test('one device answers a link once: not again after a no that the server has not heard, not with other words beside the secret, and not after it came in', async () => {
@@ -140,4 +140,14 @@ test('one device answers a link once: not again after a no that the server has n
 test('a yes and then a no: whoever was invited does not come in', async () => {
   const { t, meera, arjun, sid } = await two(), link = await sends(meera), n = await arjun.shelves.day.join(link, 'Arjun'); await t.round(meera, arjun, meera); const d = (await sees(meera))!; await sees(arjun, n); await meera.shelves.day.agree(sid, d); const real = t.server.handle.bind(t.server); let no: Promise<void> | undefined;
   t.server.handle = (async (call: string, ...a: unknown[]) => { const r = await (real as (...x: unknown[]) => Promise<unknown>)(call, ...a); if (call === 'ring' && !no) no = arjun.shelves.day.leaveIt(n); return r; }) as never; await arjun.shelves.day.come(n, d, AbortSignal.timeout(2_000)).catch(() => {}); assert.ok(no); await no; await t.round(arjun); assert.deepEqual([arjun.shelves.all(), arjun.shelves.day.comings()], [[], []]);
+});
+test('taking it back says what is so: they are in already, or nobody can say without a connection', async () => {
+  const until = async () => { const x = await two(), link = await sends(x.meera); await x.arjun.shelves.day.join(link, 'Arjun'); await x.t.round(x.meera, x.arjun, x.meera); return { ...x, d: (await sees(x.meera))!, real: x.t.server.handle.bind(x.t.server) as (...a: unknown[]) => Promise<unknown> }; };
+  // The yes arrived, and its answer was lost.
+  const a = await until(); let cut = true; a.t.server.handle = (async (call: string, ...x: unknown[]) => { const r = await a.real(call, ...x); if (cut && call === 'ringAdd') { const { Offline } = await import('@vidura/sync'); throw new Offline('cut'); } return r; }) as never; await assert.rejects(a.meera.shelves.day.agree(a.sid, a.d)); cut = false; assert.equal(await a.meera.shelves.day.takeBack(a.sid), 'in');
+  // Taken back after the yes is done, and while it is still tidying up.
+  const b = await until(); let told: Promise<string> | undefined; b.t.server.handle = (async (call: string, ...x: unknown[]) => { if (call === 'linkDrop') told ??= b.meera.shelves.day.takeBack(b.sid); return b.real(call, ...x); }) as never; await b.meera.shelves.day.agree(b.sid, b.d); assert.equal(await told, 'in');
+  // On another device, which has not heard of it yet.
+  const c = await two(), tablet = c.t.device('Tablet', c.meera.records, c.meera.devices); await c.t.round(c.meera, tablet); const link = await sends(c.meera); await c.arjun.shelves.day.join(link, 'Arjun'); await c.t.round(c.meera, c.arjun, c.meera); await c.meera.shelves.day.agree(c.sid, (await sees(c.meera))!); assert.equal(await tablet.shelves.day.takeBack(c.sid), 'in');
+  const e = await until(); e.t.off.add(e.meera.id); assert.equal(await e.meera.shelves.day.takeBack(e.sid), 'unknown'); e.t.off.clear(); const f = await until(); assert.equal(await f.meera.shelves.day.takeBack(f.sid), 'back'); await f.t.round(f.meera); assert.equal(inIt(f.meera), 1);
 });

@@ -28,7 +28,7 @@ const later = (e: unknown): boolean => e instanceof Offline || e instanceof Rest
 
 export function waitsOf(o: Lent) {
   /** Digits that are there, by the number of the group on this device. Never on the disk: they are worked out anew from what is. */
-  const met = new Map<number, { of: string; digits: string; letIn?: (still: () => boolean) => Promise<void> }>(); let looked = -Infinity, timed = false;
+  const met = new Map<number, { of: string; digits: string; who?: string; letIn?: (still: () => boolean) => Promise<void> }>(); let looked = -Infinity, timed = false;
   const drawn = (one: One) => { delete one.at; o.refresh(); };
   const waitOf = (sid: string): Kept | undefined => { const w = o.mineOf(sid)?.wait; if (!w) return undefined; try { const k = JSON.parse(w) as Kept; return [k.s, k.k, k.o, k.said].every((x) => typeof x === 'string') && Number.isSafeInteger(k.u) && Number.isSafeInteger(k.c) ? k : undefined; } catch { return undefined; } };
   /** The one answer that this link has: `its name . the answer`. First on this device, then in the person's own vault for their others. */
@@ -36,8 +36,6 @@ export function waitsOf(o: Lent) {
 
   /** Its day is over, by the server's hour or by this device's own clock. The server is asked for the hour, and could say the same one for ever. */
   const past = (one: One, w: Kept): boolean => one.vault.now() >= w.u || o.clock() >= w.c + DAY;
-  /** A yes that is on its way, by the number of the group here. */
-  const letting = new Set<number>();
 
   // ---- whoever invites
 
@@ -60,7 +58,7 @@ export function waitsOf(o: Lent) {
     if (!here && there) firmly(one.sql, () => { one.sql.transaction([keep(PIN, there)]); }); if (here && !there) o.note(sid, { pin: here });
     const r = await one.vault.account.linkLook({ secret: bytes(w.s), key: bytes(w.k), old1: bytes(w.o), until: w.u } satisfies Waits, pin ? bytes(pin.slice(of.length + 1)) : undefined, (new1) => { const p = `${of}.${b64(new1)}`; firmly(one.sql, () => { one.sql.transaction([keep(PIN, p)]); }); o.note(sid, { pin: p }); });
     if (waitOf(sid)?.s !== w.s) { met.delete(one.n); return; }                                                        // taken back while the server was asked
-    if (r.is === 'over') ends(one, w); else if (r.is === 'digits') { met.set(one.n, { of, digits: r.digits, letIn: r.letIn }); if (had !== r.digits) drawn(one); } else if (!pin && r.is === 'answered') drawn(one);
+    if (r.is === 'over') ends(one, w); else if (r.is === 'digits') { met.set(one.n, { of, digits: r.digits, who: r.who, letIn: r.letIn }); if (had !== r.digits) drawn(one); } else if (!pin && r.is === 'answered') drawn(one);
   }
 
   // ---- whoever was invited
@@ -69,7 +67,7 @@ export function waitsOf(o: Lent) {
   const secretOf = (said: string): Bytes => o.read(`#${said}`)!.secret as Bytes;
   const spent = (): [string, number][] => { const t = o.clock(); return (kept<[string, number][]>(o.sql, DONE) ?? []).filter(([, u]) => u > t); }, linkOf = (said: string): string => b64(mailboxName(secretOf(said)));
   /** This link is used up on this device: they are in, or said no, or it is over. It is never answered a second time here, or whoever stands between could try again. */
-  const use = (said: string): void => { const of = linkOf(said); o.sql.transaction([keep(DONE, [...spent().filter(([x]) => x !== of), [of, o.clock() + 2 * DAY]])]); };
+  const use = (said: string): void => { const of = linkOf(said); firmly(o.sql, () => { o.sql.transaction([keep(DONE, [...spent().filter(([x]) => x !== of), [of, o.clock() + 2 * DAY]])]); }); };
   function done(n: number): void { const g = guestOf(n); met.delete(n); if (g) use(g.said); o.drop(n); o.refresh(); }
   /** One look. `used` and `over`: it is gone from this device. */
   async function lookIn(one: One): Promise<'waits' | 'used' | 'over' | { sid: string }> {
@@ -100,11 +98,14 @@ export function waitsOf(o: Lent) {
     invite: (one: One, base: string, anew: boolean, wanted?: Wanted): Promise<string> => o.turn(async () => {
       const was = waitOf(one.sid!), good = was && !past(one, was); if (good && !anew) return `${base}/with#${was.said}`; if (o.people(one).filter((p) => !p.unsure).length >= o.most) throw new o.No('many');
       const a = await one.vault.account.linkWaits(), w: Kept = { s: b64(a.secret), k: b64(a.key), o: b64(a.old1), u: a.until, c: o.clock(), said: o.says(one, a.secret, a.until), ...(wanted ? { for: wanted } : {}) };
-      if (was) dropLater(one, was); met.delete(one.n); o.note(one.sid!, { wait: JSON.stringify(w), pin: '' }); one.sql.transaction([keep(MADE, [w.s, w.u])]); drawn(one); await sweep(one).catch(() => {}); void o.turn(() => round(true)); return `${base}/with#${w.said}`;
+      if (was) dropLater(one, was); met.delete(one.n); o.note(one.sid!, { wait: JSON.stringify(w), pin: '', came: '' }); one.sql.transaction([keep(MADE, [w.s, w.u])]); drawn(one); await sweep(one).catch(() => {}); void o.turn(() => round(true)); return `${base}/with#${w.said}`;
     }),
     /** Taken back, or the digits are not the same. Nobody comes in by it on this device from this moment on, whenever the server hears of it, and on this person's others as soon as they do. */
-    /** false: a yes had gone out already, and they are in. */
-    async takeBack(one: One): Promise<boolean> { const w = waitOf(one.sid!), all = o.people(one).length; if (w) { ends(one, w); if (letting.has(one.n)) await o.turn(async () => {}); else void sweep(one); } return o.people(one).length <= all; },
+    /** What came of it: `in`: somebody had been let in by it before, here or by another device of this person. `unknown`: it is over here, and without the server nobody can say whether somebody had. */
+    async takeBack(one: One): Promise<'back' | 'in' | 'unknown'> {
+      const w = waitOf(one.sid!), who = met.get(one.n)?.who ?? (w ? undefined : o.mineOf(one.sid!)?.came), inside = () => one.vault.account.holders.filter((h) => h.kind === 'device').map((h) => h.id), had = new Set(inside()); if (w) ends(one, w);
+      return o.turn(async () => { try { await one.vault.account.refresh(); } catch { return who !== undefined && inside().includes(who) ? 'in' : 'unknown'; } finally { void sweep(one).catch(() => {}); } return inside().some((id) => id === who || !had.has(id)) ? 'in' : 'back'; });
+    },
     /** Before this person leaves the group. */
     async leaves(one: One): Promise<void> { const w = waitOf(one.sid!); if (w) ends(one, w); await sweep(one).catch(() => {}); },
     digits: (one: One, stop: AbortSignal): Promise<string> => until(stop, async () => { await look(one); const m = met.get(one.n); if (m) return m.digits; if (!waitOf(one.sid!)) throw new LinkFailed('over'); return undefined; }),
@@ -112,7 +113,7 @@ export function waitsOf(o: Lent) {
     agree: (one: One, seen: string): Promise<void> => o.turn(async () => {
       const m = met.get(one.n), w = waitOf(one.sid!); if (!m?.letIn || !w || m.of !== nameOf(w.s) || m.digits !== seen) throw new LinkFailed('over'); if (o.people(one).filter((p) => !p.unsure).length >= o.most) throw new o.No('many');
       if (past(one, w)) { ends(one, w); throw new LinkFailed('over'); }
-      const still = (): boolean => waitOf(one.sid!)?.s === w.s && !past(one, w); letting.add(one.n); try { await o.admits(one, w.for, () => m.letIn!(still)); } catch (e) { if (!later(e)) ends(one, w); throw e; } finally { letting.delete(one.n); } ends(one, w); await sweep(one).catch(() => {}); await one.vault.go().catch(() => {});
+      const still = (): boolean => waitOf(one.sid!)?.s === w.s && !past(one, w); try { await o.admits(one, w.for, () => m.letIn!(still)); } catch (e) { if (!later(e)) ends(one, w); throw e; } o.note(one.sid!, { came: m.who! }); ends(one, w); await sweep(one).catch(() => {}); await one.vault.go().catch(() => {});
     }),
 
     own: (link: string): boolean => { const r = o.read(link); return !!r && o.all().some((x) => x.sid && waitOf(x.sid)?.s === b64(r.secret as Bytes)); },

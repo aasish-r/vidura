@@ -116,13 +116,8 @@ jobs:
 
   # The whole way of the app to people but for the owner's key and the publishing: signed, held against the certificate, put into the site, installed, updated. The key is made here, lies on this machine only, and ends with it.
   way:
-<<<<<<< HEAD
     needs: [build, next]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.next.result == 'success' || inputs.app && inputs.way }}
-=======
-    needs: build
-    if: ${{ !cancelled() && needs.build.result == 'success' && (inputs.way || inputs.release) || inputs.app && inputs.way && !inputs.from }}
->>>>>>> origin/main
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.next.result == 'success' || inputs.app && inputs.way && !inputs.from }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:

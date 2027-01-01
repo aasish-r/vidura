@@ -1026,12 +1026,10 @@ if (!byHand && OVER) {
   await noAi();
 }
 
-<<<<<<< HEAD
-ends(); input?.close(); socket?.close(); trySh(`pm clear --user 0 ${APP}`);
-=======
 /** THEIRS=<the test build on somebody's phone>, SAME=<ours with the same key>, FINAL=<ours with the final key>: the whole move, as docs/phone-app.md tells it. Android lets no other key over an app, and taking the old one away takes its records along.
  *  So first all of it has to lie in the account. `android.yml` with `way`, `app` and `from`. Google, its folder and the page where an account is picked are invented; the three apps, the browser, the link back and our server are real. */
 const { THEIRS, SAME, FINAL } = process.env;
+begins('move');
 if (!byHand && THEIRS && SAME && FINAL) for (const never of [true, false]) await check(`From the old test build to the app with the final key, ${never ? 'with records that were never in an account' : 'signed in, with words that were not copied yet'}: nothing is lost`, async () => {
   const host = ourHost(), s = await ourServer(host, never ? 4600 : 4700), g = await inventedGoogle(host), code = () => Number(sh(`dumpsys package ${APP}`).match(/versionCode=(\d+)/)?.[1]); let line_ = true, step = 'the old app';
   const serve = (h: Held) => (line_ ? s.answer(h) : Promise.reject(new Error('no connection'))), leave = () => trySh(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`), links = (on: boolean) => { sh(`pm set-app-links-allowed --user cur --package ${APP} true`); sh(`pm set-app-links-user-selection --user cur --package ${APP} ${on} ${host}`); };
@@ -1095,8 +1093,7 @@ if (!byHand && THEIRS && SAME && FINAL) for (const never of [true, false]) await
   finally { g.end(); s.end(); ai = undefined; answers = undefined; stop(); internet(true); trySh('rm /data/local/tmp/chrome-command-line'); trySh('am clear-debug-app'); trySh(`am force-stop ${CHROME}`); try { adb('reverse', '--remove-all'); } catch { /* it was not there */ } trySh(`pm uninstall ${APP}`); adb('install', '--user', '0', SAME); }
 });
 
-input?.close(); socket?.close(); trySh(`pm clear --user 0 ${APP}`);
->>>>>>> origin/main
+ends(); input?.close(); socket?.close(); trySh(`pm clear --user 0 ${APP}`);
 // Words that stand in no name once ended in "all passed", and nothing had been tried (27 December).
 if (!tried) { failed++; line(`fail  nothing was tried: no check here is called "${process.env.ONLY ?? ''}". The Kotlin tests have AGAIN`); }
 line(failed ? `${failed} failed` : 'all passed');

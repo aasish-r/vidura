@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import { WHOLE } from './make/whole.ts';
+import { box, HDFC, letter, row, WHOLE } from './make/whole.ts';
 import { execFileSync } from 'node:child_process';
 import test from 'node:test';
 import '../src/pdf-thread.ts';
 import * as fc from 'fast-check';
-import { spending, toCheck, wrong, type Happening } from '@vidura/core';
+import { spending, Store, toCheck, wrong, type Happening } from '@vidura/core';
 import { meera, rs } from '@vidura/core/demo';
 import { type Asked, fromGmail, gmailReader, packs, proposeMail, propose, readBox, readMail, readPaper, type PaperKnown as Known, type MailFact } from '../src/index.ts';
 import { plain, toMe, utf8 } from '../src/mail.ts';
@@ -149,6 +149,14 @@ test('what is only likely goes in with a question, and decides nothing by itself
 test('three months of one mailbox: every payment goes in once with its sum, side and day, what is likely is marked, and the rest is no payment', () => {
   const { mails, payments } = mailbox(Date.UTC(2026, 11, 31, 15, 0)), got = mails.map((m) => read(m)).flatMap((f) => (f.is === 'entry' && !f.app ? [`${f.line.day} ${f.line.n} ${!f.doubt}`] : [])); assert.ok(mails.length > 300, `${mails.length}`); assert.ok(payments.length > 180, `${payments.length}`);
   assert.deepEqual(got, payments.map((p) => `${p.day} ${p.n} ${p.sure}`)); assert.equal(mails.map((m) => read(m)).filter((f) => f.is === 'unread').length, 3, 'three offers with two sums each are counted, and not taken for payments');
+});
+test('a card bill that the bank, the card and a payment app each tell of is one payment and no spending, whoever comes first and whether they come together or apart', () => {
+  const on = 'Thu, 31 Dec 2026 15:00:00 +0530', bank = { ...letter('hdfcbank.net', 'You have done a UPI txn. Check details!', on, box(row('Rs.3000.00 is debited from your account ending 1234 towards VPA *******ed@oksample (CRED Club) on 31-12-26.'), row('UPI transaction reference no.: 600000000109.'), HDFC)), id: 'mail:b' }, card = { ...letter('icicibank.com', 'Payment received on your ICICI Bank Credit Card', on, '<p>We have received payment of INR 3,000.00 on your ICICI Bank Credit Card account 4000 XXXX XXXX 5678 on 31-Dec-2026.</p>'), id: 'mail:c' }, app = { ...WHOLE.find((w) => w.name === 'CRED, the card bill is paid')!.mail, id: 'mail:a' };
+  for (const order of [[bank, card, app], [card, app, bank], [app, bank, card]]) for (const batches of [[order], order.map((x) => [x])]) {
+    const s = new Store('a', () => Date.UTC(2027, 0, 1)), k = (): Known => ({ s, me: 'me', pack: packs.IN, today: '2027-01-01', now: '2027-01-01T10:00' }), yes: Record<string, string> = {};
+    for (const mails of batches) { const facts = mails.map((x) => read(x)); let f = proposeMail(facts, k(), yes); for (let i = 0; i < 6 && f.needs.length; i++) { yes[f.needs[0].key] = f.needs[0].options[0].key; f = proposeMail(facts, k(), yes); } s.commit('me', f.records); }
+    const all = [...s.haps()].filter((h) => h.act === 'do'); assert.equal(all.length, 1); assert.deepEqual(all[0].effects.map((e) => e.n).sort(), [-300_000, 300_000]); assert.ok(!spending(s, '2026-12-01', '2027-01-01').total);
+  }
 });
 test('hostile mail is quick, and never more than text', async () => {
   const slow = ['<style'.repeat(30_000), '<'.repeat(200_000), '<!--'.repeat(50_000), `Rs.1.00 has been debited from account 1234 to VPA ${'a '.repeat(90_000)}`, 'Total Amount Due: Rs. 1.00 '.repeat(8_000), 'Rs.1 to Rs.1 towards '.repeat(9_000)];

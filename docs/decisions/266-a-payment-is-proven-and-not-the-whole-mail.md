@@ -57,7 +57,13 @@ Count again: `node evals/mail/tally.mjs real5 missed`. Which words are not known
 
 - *More words on the list.* The list is never finished: each bank has its own footer, and it changes.
 - *A form for each bank.* Exact until the bank changes it, and blind for the next one.
-- *A small AI that points at the sum.* It might read more of what is left. Whether that is needed is not known before a real mailbox was read with this. Nothing of it is built.
+- *A small AI that points at the sum.* Nothing of it is built, and the owner decides. On the device it would read only the mails that stay out, and nothing would be sent; an app cannot count on every phone having such a model, and one of our own would be far larger than the app. Through the relay it would read the one sentence or table with the sum, with names, numbers and links masked, a few hundred words for each such mail, and may only point at words that stand there; whatever it points at would still have to be proven here, and would go in with a question at most. Whether it is needed shows when a real mailbox was read with this.
+
+## The same kind of rule elsewhere
+
+- **Statements** are not brittle in this way: a line counts because the sums of the paper hold, and an unknown word changes only the name or the kind. What can keep a whole statement out is its heading: the names of the columns and the words for "opening balance" and "total due" are lists (`packs/in.ts`). A bank with other words is "not a statement". Columns could be found from the sums instead.
+- **Payment apps** never make an entry by themselves. For somebody whose bank sends no mail about UPI these payments are counted and not seen. To be decided with real numbers from "What went wrong?".
+- **Notifications and SMS** are read by nothing in Vidura.
 
 ## The four questions
 
@@ -71,7 +77,7 @@ Held by: `packages/money/test/mail.test.ts` "what stands in a footer changes not
 Held by: `packages/money/test/mail-sets.test.ts` "goes in for certain"
 Held by: `packages/engine/test/bank-mail.test.ts` "the reader has learned", "at which step a mail was not understood", "all their ninety days"
 Held by: `packages/money/test/mail-pace.test.ts` "stopped and gone on with several times"
-Held by: `packages/money/test/mail.test.ts` "decides nothing by itself", "three months of one mailbox"
+Held by: `packages/money/test/mail.test.ts` "decides nothing by itself", "three months of one mailbox", "each tell of is one payment"
 Held by: `packages/engine/test/bank-mail.test.ts` "stands among the entries with its question"
 Held by: `apps/web/e2e/mail-filled.spec.ts` "hundreds of bank mails are read on the phone"
 Held by: `apps/android/test/mail.test.ts` "which reader this is"

@@ -336,15 +336,19 @@ await check('The phone noted when it rang and that it was answered, and no word 
 });
 await check('A reminder opens the app when it is pressed', async () => {
   if (locked()) await unlock(); await connect();
-  // The check before this one opened the app anew, and a page that has just opened gives the phone its own agenda: what does not stand there goes, and so did this one, two seconds after it rang (31 December). So it has to stay.
-  await until('a ring that stays', 40, async () => { await setAgenda([{ ...ring('open', now() - 1000, 'open'), go: '{"to":"tasks"}' }]); must(ringing().some((x) => x.key === 'open'), 'it did not ring'); await wait(4000); return ringing().some((x) => x.key === 'open'); }); sh('input keyevent 3'); sh('cmd statusbar expand-notifications'); await wait(1200); await picture('04-shade');
+  // The check before this one opened the app anew, and a page that has just opened gives the phone its own agenda: what does not stand there goes, and so did this one, two seconds after it rang (31 December). So it has to stay. A ring is shown once, so each try has a name of its own, and the one before goes.
+  let name = ''; for (let i = 0; ; i++) {
+    const was = name; name = `open${i}`; await setAgenda([{ ...ring(name, now() - 1000, name), go: '{"to":"tasks"}' }], was ? [was] : []); must(ringing().some((x) => x.key === name), 'it did not ring'); await wait(4000);
+    if (ringing().some((x) => x.key === name)) break; if (i === 4) { await setAgenda([], [name]); throw new Error('it rang five times and was taken away each time'); }
+  }
+  sh('input keyevent 3'); sh('cmd statusbar expand-notifications'); await wait(1200); await picture('04-shade');
   if (byHand) await please('Press the Vidura notification itself.'); else try { await press('Vitamin D, one tablet'); } catch (e) {
     // It rang a moment ago. Is it gone, or does Android have it and not show it?
-    const x = ringing().find((y) => y.key === 'open'); line(`note  the notice ${x ? `is there: ${x.whole.match(/(channel=\S+|importance=\S+|mHidden=\S+|mSuspended=\S+|flags=\S+|mAdjustments=.*|bundle\S*|mSensitiveContent=\S+)/gi)?.slice(0, 12).join(' ').slice(0, 500)}` : 'is gone'}`);
+    const x = ringing().find((y) => y.key === name); line(`note  the notice ${x ? `is there: ${x.whole.match(/(channel=\S+|importance=\S+|mHidden=\S+|mSuspended=\S+|flags=\S+|mAdjustments=.*|bundle\S*|mSensitiveContent=\S+)/gi)?.slice(0, 12).join(' ').slice(0, 500)}` : 'is gone'}`);
     for (const l of trySh("logcat -d -v time | grep -iE 'notification|NotifCollection|ShadeListBuilder|NotificationService' | grep -iE 'vidura|minimal|bundle|assist|suppress|cancel' | tail -25").split('\n')) line(`note  ${l.slice(0, 260)}`);
-    throw e;
+    await setAgenda([], [name]); throw e;
   }
-  await until('the app', 10, () => sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0].includes(APP)); trySh('cmd statusbar collapse'); await setAgenda([], ['open']); return undefined;
+  await until('the app', 10, () => sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0].includes(APP)); trySh('cmd statusbar collapse'); await setAgenda([], [name]); return undefined;
 });
 /** The person's own day, with the reader in the cloud switched off: what is said here is read on the phone. */
 /** The example has a bar as well. So it is said before the page is left that the ways from before are wanted, and the page is only looked at once it is another one: a slow phone still showed the example, and the first page came behind it (33bdf960). */

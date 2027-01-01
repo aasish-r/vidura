@@ -68,7 +68,7 @@ const trySh = (c: string) => { try { return sh(c); } catch { return ''; } };
 async function picture(name: string) { if (byHand) return; try { writeFileSync(join(folder, `${name}.png`), execFileSync('adb', ['exec-out', 'screencap', '-p'], { timeout: 30_000, killSignal: 'SIGKILL', maxBuffer: 1 << 28 })); } catch { /* a picture is never worth a failed run */ } }
 const now = () => Number(sh('date +%s%3N'));
 const locked = () => /deviceLocked=1/.test(sh('dumpsys trust'));
-const lock = async () => { sh('input keyevent 223'); await until('the phone locks', 15, locked); };
+const lock = async () => { hides(); sh('input keyevent 223'); await until('the phone locks', 15, locked); };
 async function unlock() {
   if (byHand) { if (locked()) await please('Unlock the phone.'); return; }
   // A slow phone that was asleep loses the first keys, and then waits with half a code. Three times at most: after five wrong ones Android makes everybody wait.
@@ -95,6 +95,10 @@ async function press(words: string, seconds = 12) {
 }
 /** Presses a part of the page with a finger, and not with script. */
 async function tap(part: string) { const [x, y] = await page<number[]>(`(() => { const r = document.querySelector(${JSON.stringify(part)}).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2].map((n) => Math.round(n * devicePixelRatio)); })()`); sh(`input tap ${x} ${y}`); }
+/** What stands on the screen at this moment, as somebody who looks at it reads it. */
+const screenSays = (): string => { sh('uiautomator dump /data/local/tmp/window.xml'); return [...sh('cat /data/local/tmp/window.xml').matchAll(/(?:text|content-desc)="([^"]+)"/g)].map((m) => m[1]).join(' | '); };
+/** A lock screen that hides what is private. Many phones come so; on others it is a switch in their settings. */
+const hides = (): void => { sh('settings put secure lock_screen_show_notifications 1'); sh('settings put secure lock_screen_allow_private_notifications 0'); };
 /** The notifications of our app: what each one says. */
 const ringing = () => sh('dumpsys notification --noredact').split('NotificationRecord(').slice(1).filter((r) => r.includes(`pkg=${APP} `)).map((r) => ({ key: r.match(/ tag=(\S+)/)?.[1] ?? '', title: r.match(/android\.title=String \((.*)\)/)?.[1] ?? '', text: r.match(/android\.text=String \((.*)\)/)?.[1] ?? '', whole: r }));
 
@@ -356,7 +360,7 @@ await check('A medicine rings on time with the screen off and the phone asleep, 
   const at = now() + 25_000; await setAgenda([ring('one', at, 'tablet'), ring('two', at + 60_000, 'tablet')]); await lock(); sh('dumpsys battery unplug'); trySh('dumpsys deviceidle force-idle');
   try {
     const r = await until('the ring', 60, () => ringing().find((x) => x.key === 'tablet')), late = now() - at;
-    must(r.title === 'Tablet, 08:00' && !r.text, `it says "${r.title}" and "${r.text}"`); must(!r.whole.includes('Vitamin'), 'the name of the medicine is in it'); must(late < 5000, `${(late / 1000).toFixed(1)} s late`); return `${(late / 1000).toFixed(1)} s after the minute`;
+    must(r.title === 'Tablet, 08:00' && !r.text, `it says "${r.title}" and "${r.text}"`); must(!r.whole.includes('Vitamin'), 'the name of the medicine is in it'); sh('input keyevent 224'); await wait(1500); const seen = screenSays(); must(locked(), 'the phone was opened'); must(seen.includes('Tablet, 08:00') && !seen.includes('Vitamin'), `the locked screen says: ${seen.slice(0, 300)}`); must(late < 5000, `${(late / 1000).toFixed(1)} s late`); return `${(late / 1000).toFixed(1)} s after the minute`;
   } finally { trySh('dumpsys deviceidle unforce'); sh('dumpsys battery reset'); }
 });
 await check('"Taken" works on the locked phone, without opening it, and ends the second ring', async () => {
@@ -364,6 +368,19 @@ await check('"Taken" works on the locked phone, without opening it, and ends the
   if (byHand) await please('Do NOT unlock. Press "Taken" on the locked screen (open the notification with a small swipe down if you must).'); else { await press('Expand'); await wait(800); await picture('03-locked-open'); await press('Taken'); }
   await until('the ring goes away', 10, () => !ringing().some((x) => x.key === 'tablet')); must(locked(), 'the phone was opened'); await wait(byHand ? 70_000 : 65_000); must(ringing().length === 0, 'it rang again');
   await unlock(); await connect(); const f = (await inbox()).filter((x) => x.source === 'reminder'); must(f.length === 1 && f[0].body.entry === 'one' && f[0].body.button === 'taken', `in the inbox: ${f.length}`); await kotlin('Inbox', 'done', { ids: f.map((x) => x.id) }); return undefined;
+});
+await check('Snoozed on the locked phone with the app ended: it rings again at the new minute and not before, and says what it is about once the phone is open', async () => {
+  if (locked()) await unlock(); await start(); await connect(); const at = now() + 20_000, later = (key: string, label: string, again: object) => ({ key, label, whileLocked: true, again: { locked: 'A reminder', bare: true, ...again } });
+  await setAgenda([{ ...ring('bank/x', at, 'bank'), soft: true, title: 'Call the bank', body: '14:30', locked: 'A reminder, 14:30', buttons: [{ key: 'done', label: 'Done' }, later('hour', 'In 1 hour', { in: 2 }), later('tomorrow', 'Tomorrow', { tomorrow: '14:30' })] }]); await end(); await lock();
+  await until('the ring', 60, () => ringing().some((x) => x.key === 'bank')); sh('input keyevent 224'); await wait(1500); await press('Expand'); await wait(800); await picture('04-snooze-locked'); const seen = screenSays(); must(seen.includes('In 1 hour') && seen.includes('Tomorrow') && !seen.includes('Call the bank'), `the locked screen says: ${seen.slice(0, 300)}`);
+  const pressed = now(); await press('In 1 hour'); await until('the notice goes', 10, () => !ringing().some((x) => x.key === 'bank')); must(locked(), 'the phone was opened'); const due = (Math.floor(pressed / 60_000) + 2) * 60_000; await wait(due - 5000 - now()); must(!ringing().some((x) => x.key === 'bank'), 'it rang too soon');
+  const r = await until('the second ring', 60, () => ringing().find((x) => x.key === 'bank')), late = now() - due; must(late < 8000, `${(late / 1000).toFixed(1)} s late`); must(r.title === 'A reminder' && !r.text, `a locked phone says "${r.title}" and "${r.text}"`); await unlock(); await until('its own words once the phone is open', 20, () => ringing().some((x) => x.key === 'bank' && x.title === 'Call the bank')); sh('cmd statusbar expand-notifications'); await wait(1500); const open = screenSays(); await picture('04-snooze-open'); must(open.includes('Call the bank'), `the open phone says: ${open.slice(0, 300)}`); sh('cmd statusbar collapse');
+  await start(); await connect(); const f = (await inbox()).filter((x) => x.source === 'reminder'); must(f.length === 1 && f[0].body.button === 'hour' && (f[0].body as { then?: number }).then === due, `in the inbox: ${JSON.stringify(f)}`); await kotlin('Inbox', 'done', { ids: f.map((x) => x.id) }); await setAgenda([], ['bank']); return `${(late / 1000).toFixed(1)} s after the new minute`;
+});
+await check('A lock screen that the person lets show everything says at once what a reminder is about, with the same buttons', async () => {
+  if (locked()) await unlock(); await start(); await connect(); const at = now() + 15_000; await setAgenda([{ ...ring('all/x', at, 'all'), soft: true, title: 'Drink water', body: '12:46', locked: 'A reminder, 12:46' }]); await end(); await lock(); sh('settings put secure lock_screen_allow_private_notifications 1');
+  try { await until('the ring', 60, () => ringing().some((x) => x.key === 'all')); sh('input keyevent 224'); await wait(1500); await picture('04-shows-all'); must(locked(), 'the phone was opened'); must(screenSays().includes('Drink water'), 'it does not say what it is about'); } finally { hides(); await unlock(); }
+  await start(); await connect(); await setAgenda([], ['all']); return undefined;
 });
 /** What the bell noted of itself, for whoever asks why a reminder did not come (docs/decisions/242). */
 const noted = async (): Promise<{ at: number; is: string; id?: string; why?: string }[]> => JSON.parse((await kotlin<{ notes: string }>('Reminders', 'notes')).notes);

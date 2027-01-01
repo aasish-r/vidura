@@ -5,7 +5,7 @@ import { contacts } from './mask.ts';
 import { plainForm } from './plain.ts';
 
 export interface OnRecord {
-  now: string; currency: string; hours?: string; people: { name: string; is?: string; also?: string[] }[]; medicines: { name: string; whose?: string; times: Clock[]; days?: string; until?: Day; next?: string; today?: string }[]; open: { name: string; note?: string }[]; goals: { name: string; note?: string }[]; before?: string[]; /** Only so that they can be hidden: they stand on no list. */ places?: string[]; /** Their own name, for the same reason. */ name?: string;
+  now: string; currency: string; hours?: string; people: { name: string; is?: string; also?: string[] }[]; medicines: { name: string; whose?: string; times: Clock[]; days?: string; until?: Day; /** For that one day. Said in an answer, and not to the AI, which has read "until" since the beginning. */ once?: true; next?: string; today?: string }[]; open: { name: string; note?: string }[]; goals: { name: string; note?: string }[]; before?: string[]; /** Only so that they can be hidden: they stand on no list. */ places?: string[]; /** Their own name, for the same reason. */ name?: string;
 }
 const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], line = (s: string): string => s.replace(/\s+/g, ' ').trim(), weekday = (d: Day): string => WD[new Date(`${d}T00:00:00Z`).getUTCDay()];
 /** Of a long page only the beginning goes, so no more of it is looked through. It ends between two words, or half a number would be none. */

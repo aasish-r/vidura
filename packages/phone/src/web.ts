@@ -125,14 +125,17 @@ function opened(): Opened {
 
 const none = () => Object.fromEntries(SOURCES.map((s) => [s, 'cannot'])) as Record<SourceName, Leave>;
 
+/** What was pressed on a notice of this browser and is not filed yet, the oldest first. */
+export interface Pressed { all(): Promise<{ id: string; at: number; entry: string; about: string; button: string }[]>; done(ids: string[]): Promise<void> }
 /** `speaks`: see `sure` in open-rings.ts. */
-export const webPhone = (host: string, also: readonly string[] = [], speaks: (medicine: boolean) => boolean = () => true, rang: (id: string) => void = () => {}): Phone => { sure = speaks; noted = rang; return {
+export const webPhone = (host: string, also: readonly string[] = [], speaks: (medicine: boolean) => boolean = () => true, rang: (id: string) => void = () => {}, pressed: Pressed = { all: async () => [], done: async () => {} }): Phone => { sure = speaks; noted = rang; return {
   kind: 'web',
   start: async () => ({ opened: opened(), facts: 0 }),
   // A ring was tapped while a window was open: the thread that showed it says so.
-  on(hear) { const got = ({ data }: MessageEvent<{ ring?: unknown; rang?: unknown }>) => { if (Array.isArray(data?.rang)) { const [tag, until] = data.rang as [string, unknown]; own?.came(`${tag} ${String(until)}`); for (const f of heard) f(tag); } if (typeof data?.ring === 'string') hear({ is: 'opened', opened: { by: 'reminder', entry: '', go: data.ring } }); }, w = canRing() ? navigator.serviceWorker : undefined; w?.addEventListener('message', got); return () => { w?.removeEventListener('message', got); }; },
+  on(hear) { const got = ({ data }: MessageEvent<{ ring?: unknown; rang?: unknown; pressed?: unknown }>) => { if (data?.pressed === true) hear({ is: 'facts' }); if (Array.isArray(data?.rang)) { const [tag, until] = data.rang as [string, unknown]; own?.came(`${tag} ${String(until)}`); for (const f of heard) f(tag); } if (typeof data?.ring === 'string') hear({ is: 'opened', opened: { by: 'reminder', entry: '', go: data.ring } }); }, w = canRing() ? navigator.serviceWorker : undefined; w?.addEventListener('message', got); return () => { w?.removeEventListener('message', got); }; },
   speech, passkeys: passkeysOver(sheet, host, also),
-  inbox: { take: async () => [], done: async () => {}, bytes: async () => null },
+  // All that comes in by itself here is a button under a ring. The thread that showed it has put it away.
+  inbox: { take: async () => (await pressed.all()).map(({ id, at, entry, about, button }) => ({ id, at, source: 'reminder' as const, kind: 'answered' as const, body: { entry, about, button } })), done: (ids) => pressed.done(ids), bytes: async () => null },
   reminders, news: asking(),
   sources: { leave: async () => none(), ask: async () => none(), read: async () => ({ facts: [], refused: [] }), follow: async () => {} },
   copy: (secret) => navigator.clipboard.writeText(secret),

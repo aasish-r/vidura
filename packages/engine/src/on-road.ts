@@ -1,6 +1,7 @@
 // What the one reader is given from the records (#192), and which record each sign stands for. Lists, and no reading of what was said. What is sealed, and what somebody else wrote, is never on them.
 import { addDays, type Happening, type Id, instant, isDose, isThing, type Thing } from '@vidura/core';
 import type { OnRoad } from '@vidura/assistant';
+import { once } from './answers/rows.ts';
 import { hushed } from './hush.ts';
 import type { OnRecord } from './medicines.ts';
 import { covered, replyOf } from './reply.ts';
@@ -24,7 +25,7 @@ export function onRoad(c: Ctx, home: { currency: string; hours?: string }, said:
   const doses = c.s.between(c.today, c.today).filter((h) => h.act === 'do' && !!h.slot && isDose(c.s, h)), now = c.now.slice(0, 16);
   return { is, before: last.flatMap((h) => [h.id, ...causedBy(c, h.id).flatMap((x) => x.ops.map((o) => o.id))]), on: {
     now, currency: home.currency, ...(home.hours ? { hours: home.hours } : {}), people: people.map((p) => ({ name: p.name, ...(p.text ? { is: p.text } : {}) })),
-    medicines: meds.map((m) => { const mine = doses.filter((h) => m.of.some((t) => t.id === h.thing)), e = m.is.every; return { name: [m.is.name, m.is.dose].filter(Boolean).join(', '), ...(m.is.whoName ? { whose: m.is.whoName } : {}), times: m.is.times, ...(m.is.needed ? { days: 'only when needed' } : m.is.on.length || e ? { days: [m.is.on.map((d) => DAYS[d]).join(', '), e ? `every ${e.n} ${e.unit}` : ''].filter(Boolean).join(', ') } : {}), ...(m.is.until ? { until: m.is.until } : {}), ...(m.is.next ? { next: `from ${m.is.next.from} at ${m.is.next.times.join(' and ')}` } : {}), ...(mine.length ? { today: mine.map((h) => `${(h.when.start ?? '').slice(11, 16)} ${h.state === 'done' ? 'taken' : h.state === 'skipped' ? 'left out' : 'not marked'}`.trim()).join(', ') } : {}) }; }),
+    medicines: meds.map((m) => { const mine = doses.filter((h) => m.of.some((t) => t.id === h.thing)), e = m.is.every; return { name: [m.is.name, m.is.dose].filter(Boolean).join(', '), ...(m.is.whoName ? { whose: m.is.whoName } : {}), times: m.is.times, ...(m.is.needed ? { days: 'only when needed' } : m.is.on.length || e ? { days: [m.is.on.map((d) => DAYS[d]).join(', '), e ? `every ${e.n} ${e.unit}` : ''].filter(Boolean).join(', ') } : {}), ...(m.is.until ? { until: m.is.until, ...(m.of.length && m.of.every(once) ? { once: true as const } : {}) } : {}), ...(m.is.next ? { next: `from ${m.is.next.from} at ${m.is.next.times.join(' and ')}` } : {}), ...(mine.length ? { today: mine.map((h) => `${(h.when.start ?? '').slice(11, 16)} ${h.state === 'done' ? 'taken' : h.state === 'skipped' ? 'left out' : 'not marked'}`.trim()).join(', ') } : {}) }; }),
     open: open.map(({ name, note }) => ({ name, ...(note ? { note } : {}) })), goals: goals.map((g) => ({ name: g.name, ...(fund(g) ? { note: 'money is put aside for it' } : {}) })).concat(lines.map((t) => ({ name: t.name, note: 'they keep a count or a measure of it' }))), before: last.flatMap((h) => told(c, h)),
   } };
 }

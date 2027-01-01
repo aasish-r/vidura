@@ -20,7 +20,9 @@ declare const __HOSTS__: string[];
 /** How it stands with the records, for a page that rings by itself. */
 let now: Stands;
 /** Passkeys belong to Vidura's address. In the shell the page's own is `localhost`, so there it is the one the app was built for. */
-const device: Promise<Phone> = phoneHere('Capacitor' in globalThis ? __HOSTS__[0] : location.hostname, typeof __HOSTS__ === 'undefined' ? [] : __HOSTS__, (medicine) => maySpeak(now, medicine), (id) => { const at = Math.floor(Date.now() / 60_000); void keep(`rang:${String(at).padStart(9, '0')}:${crypto.randomUUID()}`, { at, is: 'rang', id }); });      // no build made this page: a test on Node
+const device: Promise<Phone> = phoneHere('Capacitor' in globalThis ? __HOSTS__[0] : location.hostname, typeof __HOSTS__ === 'undefined' ? [] : __HOSTS__, (medicine) => maySpeak(now, medicine), (id) => { const at = Math.floor(Date.now() / 60_000); void keep(`rang:${String(at).padStart(9, '0')}:${crypto.randomUUID()}`, { at, is: 'rang', id }); },
+  // Written by the thread that shows a ring (noted.ts), and taken away once it is in the records.
+  { all: () => readAll('pressed:'), done: async (ids) => { for (const id of ids) if (id.startsWith('pressed:')) await keep(id, undefined); } });      // no build made this page: a test on Node
 /** The extension that counts time on websites (issue 189). A page has a way to it only where the browser has one that lets our address speak to it, and nothing of it is fetched anywhere else. */
 const counter: Promise<Computer | undefined> = demoAt === null && !shell && typeof (globalThis as { chrome?: { runtime?: { sendMessage?: unknown } } }).chrome?.runtime?.sendMessage === 'function'
   ? Promise.all([device, import('@vidura/phone/computer'), import('./whose.ts')]).then(([p, c, w]) => c.withComputer(p, w.whose), () => undefined) : Promise.resolve(undefined);

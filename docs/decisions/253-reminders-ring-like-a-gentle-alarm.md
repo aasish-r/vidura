@@ -36,8 +36,6 @@ Held by: `packages/phone/test/tone.test.ts` "lasts as long as the tone, and not 
 Held by: `packages/phone/test/tone.test.ts` "nobody answers: it ends by itself"
 Held by: `packages/phone/test/open-rings.test.ts` "a reminder stands until it is answered"
 Held by: `packages/engine/test/quiet-rings.test.ts` "a question brought up before its time"
-Held by: `apps/android/app/src/test/java/day/vidura/app/RingsTest.kt` "every hour that the person gave rings like an alarm"
-Held by: `apps/android/app/src/test/java/day/vidura/app/RingsTest.kt` "whoever had turned the old sound down is not rung at"
-Held by: `apps/android/app/src/androidTest/java/day/vidura/app/OnTheEmulatorTest.kt` "anyAnswerStopsTheSoundAtOnce"
-Held by: `apps/android/app/src/androidTest/java/day/vidura/app/OnTheEmulatorTest.kt` "theOldChannelGoesAndANoticeThatStandsInItIsNotLost"
 Held by: `apps/web/e2e/rings.spec.ts` "an open page plays the gentle tone beside the notice"
+
+On the phone it is held by the Kotlin tests `RingsTest` ("every hour that the person gave rings like an alarm", "whoever had turned the old sound down is not rung at") and `OnTheEmulatorTest` (`anyAnswerStopsTheSoundAtOnce`, `twoAtOneMinuteAreOneSoundStandAsTwoAndOneAnswerMakesBothQuiet`, `theOldChannelGoesAndANoticeThatStandsInItIsNotLost`), and by the group "gentle alarm" of `apps/android/device.ts`.

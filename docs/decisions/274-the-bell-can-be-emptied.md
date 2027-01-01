@@ -1,4 +1,4 @@
-# 266. The bell can be emptied
+# 274. The bell can be emptied
 
 1 January 2027. The owner: "Ability to remove notifications I asked for but does not seem to exist."
 

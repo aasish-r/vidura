@@ -23,6 +23,7 @@ const BREAKS = [
   ['what Vidura thought of by itself rings like an alarm', 'Rings.kt', 'if (!exact || quiet) Channel.REST', 'if (quiet) Channel.REST'],
   ['a question that waits rings like an alarm', 'Rings.kt', 'if (!exact || quiet) Channel.REST', 'if (!exact) Channel.REST'],
   ['whoever had silenced the old sound is rung at', 'Rings.kt', 'if (old == null || old >= was) LOUD else old', 'LOUD'],
+  ['a note of the same minute makes a tablet silent', 'Rings.kt', 'due.sortedBy { it.channel == Channel.REST }', 'due'],
   ['it vibrates on after the tone', 'Rings.kt', 'LongArray(58)', 'LongArray(580)'],
   ['a new sound under an old name, and Android keeps the old sound', 'Rings.kt', 'TABLETS("ring-tablets"', 'TABLETS("exact"'],
   ['what was undone stays on the screen', 'Rings.kt', 's.at >= since && stands.none', 'false && stands.none'],

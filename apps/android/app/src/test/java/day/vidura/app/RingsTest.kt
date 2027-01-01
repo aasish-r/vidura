@@ -94,6 +94,11 @@ class RingsTest {
         assertEquals("and one of long before", Channel.TABLETS, Ring.of(r.json().apply { remove("soft"); remove("quiet") }).channel)
     }
 
+    @Test fun `what rings comes before a note of the same minute, because Android keeps the second sound of a second silent`() {
+        val note = ring("note", 1, exact = false); val task = ring("task", 2).copy(soft = true); val pill = ring("pill", 3)
+        assertEquals(listOf("task", "pill", "note"), ids(Rings.loudFirst(listOf(note, task, pill))))
+    }
+
     @Test fun `whoever had turned the old sound down is not rung at, and whoever had not hears the new one`() {
         for (c in listOf(Channel.TABLETS, Channel.TASKS)) { assertEquals("nothing was there before", 4, c.importance(null)); assertEquals("switched off stays off", 0, c.importance(0)); assertEquals("silent stays silent", 2, c.importance(2)); assertEquals("turned up is no reason for less", 4, c.importance(5)) }
         assertEquals("untouched: a tablet was loud", 4, Channel.TABLETS.importance(4)); assertEquals("a tablet that was made smaller", 3, Channel.TABLETS.importance(3)); assertEquals("untouched: a thing on the list had the middle one", 4, Channel.TASKS.importance(3))

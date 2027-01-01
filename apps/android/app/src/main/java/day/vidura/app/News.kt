@@ -75,7 +75,7 @@ object News {
         notes(ctx).createNotificationChannel(NotificationChannel(CHANNEL, ctx.getString(R.string.channel_groups), NotificationManager.IMPORTANCE_DEFAULT))
         fun base() = Notification.Builder(ctx, CHANNEL).setSmallIcon(R.drawable.ic_mark).setColor(ctx.getColor(R.color.now)).setContentTitle(g.getString("title")).setCategory(Notification.CATEGORY_SOCIAL).setAutoCancel(true)
             .setContentIntent(Opening.news(ctx, g.getString("id"), g.getString("go")))
-        notes(ctx).notify(g.getString("id"), ID, base().setContentText(g.getString("text")).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(base().build()).build())
+        notes(ctx).notify(g.getString("id"), ID, base().setContentText(g.getString("text")).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(base().build()).build()); Bell.heard()
     }
 
     /** Android's small engine, started only when a group has something new, and gone afterwards. Without it nothing is said, and the app shows it when it opens. */

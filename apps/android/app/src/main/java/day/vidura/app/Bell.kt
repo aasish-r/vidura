@@ -11,6 +11,7 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.net.Uri
+import android.os.SystemClock
 import org.json.JSONObject
 import java.io.File
 
@@ -60,10 +61,22 @@ object Bell {
         val due = rings.due(now)
         if (due.isEmpty()) return
         if (!notes(ctx).areNotificationsEnabled()) { Notes.add(ctx) { shut(now, due) }; return }
-        for (r in due) notes(ctx).notify(r.key, TAG_ID, notification(ctx, r))
+        show(ctx, due) { notification(ctx, it) }
         write(ctx, rings.shown(due))
         Notes.add(ctx) { rang(now, due) }
     }
+
+    /**
+     * Android lets an app make one sound in a second and keeps the next one silent. So what rings comes before what only has the short sound, and waits out the second of anything of ours that was heard just now: a tablet may not be silent because a note came first.
+     * Two that ring at one minute are one sound by the same rule.
+     */
+    private fun show(ctx: Context, due: List<Ring>, notice: (Ring) -> Notification) {
+        val inOrder = Rings.loudFirst(due); if (inOrder.first().channel != Channel.REST) Thread.sleep((heard + SECOND - SystemClock.elapsedRealtime()).coerceIn(0, SECOND))
+        for (r in inOrder) notes(ctx).notify(r.key, TAG_ID, notice(r)); heard()
+    }
+    @Volatile private var heard = -SECOND
+    /** Something of ours has just made a sound, here or for a group. */
+    fun heard() { heard = SystemClock.elapsedRealtime() }
 
     /** For `Places`, which has to know what still waits. */
     internal fun rings(ctx: Context) = read(ctx)
@@ -74,7 +87,7 @@ object Bell {
         val now = System.currentTimeMillis(); val rings = read(ctx); val due = rings.early(calls, now)
         if (due.isEmpty() || !notes(ctx).areNotificationsEnabled()) return
         channels(ctx)
-        for (r in due) notes(ctx).notify(r.key, TAG_ID, notification(ctx, r, now))
+        show(ctx, due) { notification(ctx, it, now) }
         write(ctx, rings.shown(due).also { arm(ctx, it, now) })
         Notes.add(ctx) { rang(now, due) }
     }
@@ -169,6 +182,7 @@ object Bell {
     const val AWAY = "day.vidura.app.AWAY"
     private const val HUSHED = "hushed"
     private const val LASTS = 70_000L
+    private const val SECOND = 1_200L
 }
 
 /** An alarm went off, a button was pressed, a notice was swiped away, the phone started or the app was updated. Alarms do not live through the last two. */

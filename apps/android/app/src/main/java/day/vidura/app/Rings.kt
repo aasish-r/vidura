@@ -116,6 +116,8 @@ data class Rings(val entries: List<Ring> = emptyList(), val shown: Map<String, S
         .put("answers", JSONObject(answers.mapValues { (_, a) -> JSONObject().put("key", a.key).put("filed", a.filed).put("button", a.button).put("at", a.at) })).put("seen", JSONObject(seen)).toString()
 
     companion object {
+        /** What rings like an alarm before what only has the short sound, and otherwise as they were. */
+        fun loudFirst(due: List<Ring>) = due.sortedBy { it.channel == Channel.REST }
         private const val KEEP = 3 * 86_400_000L
 
         fun of(text: String): Rings = JSONObject(text).let { o ->

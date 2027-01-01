@@ -220,6 +220,12 @@ class OnTheEmulatorTest {
         assertEquals(setOf("rest"), notes.activeNotifications.filter { it.id == 1 }.mapTo(HashSet()) { it.notification.channelId }); forget("last-day", "question")
     }
 
+    @Test fun aTabletIsHeardAlthoughANoteCameInTheSameSecond() {
+        if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS"); val now = System.currentTimeMillis(); val note = entry("note", now - 2000, "note").put("exact", false)
+        Bell.set(ctx, agenda(note, due("pill", soft = false))); sounds("both at one minute", true); forget("note", "pill"); empty()
+        Bell.set(ctx, agenda(note)); Bell.set(ctx, agenda(note, due("pill", soft = false))); sounds("one right after the other", true); forget("note", "pill")
+    }
+
     /** As the version before left them. Android brings a channel that was deleted back as it was, so this also shows that the new ones have names of their own. */
     private fun before(exact: Int, rest: Int) {
         for (c in Channel.entries) notes.deleteNotificationChannel(c.id); notes.deleteNotificationChannel(Channel.OLD)

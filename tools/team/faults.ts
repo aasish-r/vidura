@@ -16,7 +16,7 @@ export const LISTS: List[] = [
   { name: 'engine', script: 'packages/engine/tools/breaks.mjs', run: 'engine.yml', here: true },
   { name: 'syncing', script: 'packages/sync/tools/mutate.ts', run: 'sync.yml', here: true, parts: 4 },       // plays one after the other by itself: 143 took over half an hour
   { name: 'servers', script: 'workers/breaks.mjs', run: 'sync.yml', here: true },
-  { name: 'counting', script: 'workers/count-breaks.mjs', run: '', here: true },
+  { name: 'counting', script: 'workers/count-breaks.mjs', run: 'sync.yml', here: true },
   { name: 'gates', script: 'tools/safe/breaks.mjs', run: 'check.yml', here: true },
   { name: 'pages', script: 'apps/web/e2e/breaks.mjs', run: 'web.yml', here: true },
   { name: 'world', script: 'apps/web/e2e/breaks.mjs', place: 'world', run: 'web.yml', here: true },
@@ -65,6 +65,21 @@ export function missing(root: string, repo: string, commit: string, main: string
 }
 export const repoOf = (root: string): string | undefined => process.env.BOARD ?? /[:/]([^/:]+\/[^/]+?)(?:\.git)?$/.exec(out(root, 'git', 'remote', 'get-url', 'origin') ?? '')?.[1];
 
+/** Are the packages here exactly those that `lock` names? npm writes down what it has put there. One that is optional may be missing: it is for another machine. */
+export function fits(lock: string, there: string): boolean {
+  interface Lock { packages: Record<string, { version?: string; integrity?: string; optional?: true }> }
+  try {
+    const want = (JSON.parse(lock) as Lock).packages, has = (JSON.parse(there) as Lock).packages, names = Object.keys(want).filter((k) => k.startsWith('node_modules/'));
+    return names.every((k) => (has[k] ? has[k].version === want[k].version && has[k].integrity === want[k].integrity : !!want[k].optional)) && Object.keys(has).every((k) => want[k]);
+  } catch { return false; }
+}
+/** The packages for the copy: links to the ones here when they are the right ones, which takes a second, and otherwise a fetch. Nothing that plays writes into a package. */
+function packages(root: string, at: string): boolean {
+  const lock = path.join(at, 'package-lock.json'), here = path.join(root, 'node_modules'), mine = path.join(here, '.package-lock.json'); if (!existsSync(lock)) return true;
+  if (existsSync(mine) && fits(readFileSync(lock, 'utf8'), readFileSync(mine, 'utf8')) && out(at, 'cp', '-al', here, at) !== undefined) return true;
+  rmSync(path.join(at, 'node_modules'), { recursive: true, force: true }); return out(at, 'npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund', '--silent') !== undefined;
+}
+
 async function main(root: string, all: boolean): Promise<number> {
   const say = (s: string) => process.stdout.write(`${s}\n`);
   if (out(root, 'git', 'status', '--porcelain') !== '') { say('Commit first: what is written down speaks about a commit, and here is something that is in none.'); return 2; }
@@ -75,7 +90,7 @@ async function main(root: string, all: boolean): Promise<number> {
   const home = mkdtempSync(path.join(tmpdir(), 'faults-')), at = path.join(home, 'tree'), browsers = path.join(homedir(), '.cache/vidura-browsers'), env = { ...process.env, ...(!process.env.PLAYWRIGHT_BROWSERS_PATH && existsSync(browsers) ? { PLAYWRIGHT_BROWSERS_PATH: browsers } : {}) };
   const children = new Set<ReturnType<typeof spawn>>(), tidy = () => { for (const c of children) if (c.pid) try { process.kill(-c.pid, 'SIGTERM'); } catch { /* it has ended */ } out(root, 'git', 'worktree', 'remove', '--force', at); rmSync(home, { recursive: true, force: true }); };
   process.on('exit', tidy); for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(s, () => process.exit(1));
-  if (out(root, 'git', 'worktree', 'add', '--detach', '--quiet', at, commit) === undefined || (existsSync(path.join(at, 'package-lock.json')) && out(at, 'npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund', '--silent') === undefined)) { say('A copy of the commit could not be made ready. Nothing was played.'); return 2; }
+  if (out(root, 'git', 'worktree', 'add', '--detach', '--quiet', at, commit) === undefined || !packages(root, at)) { say('A copy of the commit could not be made ready. Nothing was played.'); return 2; }
   const logs = path.join(tmpdir(), `faults-${commit.slice(0, 9)}`); mkdirSync(logs, { recursive: true }); let bad = 0;
   for (const { list, n, since } of todo) {
     if (!list.here) { say(`${list.name}: ${n}, only on GitHub: gh workflow run ${list.run} --ref <your branch>, and push when that run is green`); bad++; continue; }

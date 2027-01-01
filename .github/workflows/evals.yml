@@ -6,15 +6,7 @@ permissions: { contents: read }
 # Of the runs that wait on main only the newest stays, and one that has begun is never cut off. Without this every push put five more jobs in the line (25 December: 27 of 45 that waited).
 concurrency: { group: 'evals-${{ github.ref }}', cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
 jobs:
-  # A commit that its team has tested whole is not tested again when it comes to main.
-  seen:
-    if: github.event_name == 'push'
-    permissions: { contents: read, actions: read }
-    uses: ./.github/workflows/seen.yml
-    with: { file: evals.yml }
   score:
-    needs: seen
-    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -46,8 +38,6 @@ jobs:
         run: node evals/reader/run.mjs score --set fresh --by agents --show --check   # saved readings: stale when an answer, a question or the code's costs change
   # On its own, so that a stale answer elsewhere does not hide it: the signs that stand for people and numbers. No model is asked.
   masking:
-    needs: seen
-    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

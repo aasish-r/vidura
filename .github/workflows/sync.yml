@@ -8,15 +8,7 @@ permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
 concurrency: { group: 'sync-${{ github.ref }}', cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
 jobs:
-  # A commit that its team has tested whole is not tested again when it comes to main.
-  seen:
-    if: github.event_name == 'push'
-    permissions: { contents: read, actions: read }
-    uses: ./.github/workflows/seen.yml
-    with: { file: sync.yml }
   histories:
-    needs: seen
-    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy: { fail-fast: false, matrix: { hand: [1, 2, 3, 4, 5] } }        # five times 4,000, each with dice of its own
@@ -30,8 +22,6 @@ jobs:
         env: { RUNS: 1500 }
       - run: node packages/sync/tools/bench.ts 50000
   rules:
-    needs: seen
-    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy: { fail-fast: false, matrix: { share: [0, 1, 2, 3] } }
@@ -43,8 +33,6 @@ jobs:
         env: { SHARE: '${{ matrix.share }}/4' }
   # Medicines on two and three devices, thrown until twenty minutes are over. Each check throws a dozen; a fault of 26 December had been lucky with that for days.
   lives:
-    needs: seen
-    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy: { fail-fast: false, matrix: { hand: [1, 2] } }
@@ -57,8 +45,6 @@ jobs:
       - run: node tools/safe/lives.ts 20
         if: ${{ !cancelled() }}
   worker:
-    needs: seen
-    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -66,3 +52,5 @@ jobs:
         with: { persist-credentials: false }
       - uses: ./.github/actions/packages
       - run: node workers/breaks.mjs
+      - run: node workers/count-breaks.mjs    # what is counted, and the money
+        if: ${{ !cancelled() }}

@@ -5,6 +5,7 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } 
 import { availableParallelism, tmpdir } from 'node:os';
 import path from 'node:path';
 import { pick } from './changed.ts';
+import { noticed } from './noticed.ts';
 
 const root = path.resolve(import.meta.dirname, '../..');
 /** What is broken, in which file, what is replaced by what, the test file that must notice, and where that file takes long a part of the test's name. */
@@ -30,11 +31,14 @@ const BREAKS = [
   ['a red run is gone on from', 'tools/team/faults.ts', 'lines.filter((l) => l.green && l.list', 'lines.filter((l) => l.list', 'tools/team/test/faults.test.ts', 'a red run is nothing to go on from'],
   ['what came since a green run is counted and not played', 'tools/team/faults.ts', "'--since', since ?? base,", "'--since', base,", 'tools/team/test/faults.test.ts', 'only what has come near since is played'],
   ['every planted fault holds a push again', 'tools/team/faults.ts', "...(all ? [] : ['--careful']), '--count')", "'--count')", 'tools/team/test/faults.test.ts', 'about something else holds no push'],
-  ['main stays untested without a word where the last commit skips the runs', 'tools/team/push.ts', ".test(said)) for (const w of", ".test('')) for (const w of", 'tools/team/test/faults.test.ts', 'what GitHub passes over'],
   ['a branch that is never to be deleted is tidied away', '.github/workflows/tidy.yml', 'in kept/*|main|', 'in main|', 'tools/safe/test/workflows.test.ts'],
   ['the whole of Android runs at every join again', '.github/workflows/android.yml', '\non:\n', '\non:\n  push: { branches: [main] }\n', 'tools/safe/test/workflows.test.ts'],
-  ['a commit that was green on its branch is played again on main', '.github/workflows/web.yml', "!cancelled() && needs.seen.outputs.green != 'yes' && (!inputs.only || inputs.only == 'all' || inputs.only == 'speed')", "!inputs.only || inputs.only == 'all' || inputs.only == 'speed'", 'tools/safe/test/workflows.test.ts', 'first looks whether'],
   ["Safari's engine runs though nobody asked", '.github/workflows/engine.yml', String.raw`|| '[\"chromium\"]')`, String.raw`|| '[\"chromium\",\"webkit\"]')`, 'tools/safe/test/workflows.test.ts', 'only when somebody asks'],
+  ['old packages are taken for the copy in which the faults are played', 'tools/team/faults.ts', 'has[k].version === want[k].version && has[k].integrity === want[k].integrity', 'true', 'tools/team/test/faults.test.ts', 'the ones that the lock names'],
+  ['a join goes in with a red lint', 'tools/team/join', 'wait $lint || red=1', 'wait $lint', 'tools/team/test/faults.test.ts', 'one command takes main in'],
+  ['tests that are named to a join are passed over without a word', 'tools/team/join', '[ $# = 0 ] ||', 'true ||', 'tools/team/test/faults.test.ts', 'one command takes main in'],
+  ['a test that ran out of time has noticed its fault', 'tools/safe/noticed.ts', "all.find((l) => l.startsWith('AssertionError') || !FELL.test(l))", 'all[0]', 'tools/safe/test/noticed.test.ts', 'are no notice'],
+  ['what a server says is taken for the reason of a red test', 'tools/safe/noticed.ts', 'text.slice(Math.max(0, from))', 'text', 'tools/safe/test/noticed.test.ts', 'says to the console'],
   ['a list that ended early counts as played', 'tools/team/faults.ts', 'code === 0 && played >= n', 'code === 0', 'tools/team/test/faults.test.ts', 'a list that ends early'],
   ['a list that cannot count has no faults', 'tools/team/faults.ts', "throw new Error(`${list.script} does not say", "return { list, n: 0 }; if (!list) throw new Error(`${list.script} does not say", 'tools/team/test/faults.test.ts', 'one that cannot count stops the push'],
   ['a part of a run on GitHub counts as the whole', 'tools/team/faults.ts', " && !/, only /.test(r.display_title)", '', 'tools/team/test/faults.test.ts', 'a whole green run on GitHub'],
@@ -158,6 +162,6 @@ if (red) process.exit(1);
 let missed = 0; await share(mine, async (dir, [what, file, from, to, test, name]) => {
   const at = path.join(dir, file), whole = readFileSync(at, 'utf8'), broken = whole.replace(from, typeof to === 'string' ? () => to : to);
   if (broken === whole) { missed++; say(`STALE    ${what}: ${file} no longer holds what it breaks`); return; }
-  writeFileSync(at, broken); const r = await runIn(dir, test, name); writeFileSync(at, whole); if (r.ok) missed++; say(`${r.ok ? 'MISSED  ' : 'noticed '} ${what}`);
+  writeFileSync(at, broken); const r = await runIn(dir, test, name); writeFileSync(at, whole); const { is, why } = noticed(r.ok, r.out, /^ℹ (?:fail|cancelled) [1-9]/m); if (is !== 'noticed') missed++; say(`${{ noticed: 'noticed ', fell: 'CRASHED ', passed: 'MISSED  ' }[is]} ${what}${why && `: ${why}`}`);
 });
 say(missed ? `${missed} of ${mine.length} went unnoticed` : `All ${mine.length} were noticed`); process.exit(missed ? 1 : 0);

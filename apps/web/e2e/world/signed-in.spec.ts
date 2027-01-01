@@ -2,6 +2,7 @@
 import type { BrowserContext } from '@playwright/test';
 import { expect, type Page, test } from '../errors.ts';
 import { account, at, button, first, goes, google, hasTask, inside, ONE, say, SLOW, seen, THREE, TWO, window_, world } from './google-played.ts';
+import { holds } from './held.ts';
 
 test.afterEach(async () => { await world('google'); });
 const bar = (page: Page) => page.getByRole('textbox', { name: 'Tell Vidura, or ask' }), HERE = 'There are records on this device that are not in your account yet.';
@@ -24,6 +25,11 @@ for (const [look, viewport] of [['a phone', window_.viewport], ['a laptop', { wi
   await seen(page, `s1-${viewport.width}`); const second = await context.newPage(); await second.goto(at(ONE, '#/tasks')); await expect(second.getByRole('button').first()).toBeVisible(SLOW); await expect(second.getByText(/paint the fence/i)).toHaveCount(0); await second.close();
   for (const x of said) expect(x, 'not even for a moment').not.toMatch(/paint the fence|Tell Vidura/i);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0); await context.close();
+});
+test('until the records have answered, a device with records and no account shows the wordmark and nothing of a day', async ({ browser }) => {
+  const context = await browser.newContext(window_), page = await alone(context); await account(context); const hold = await holds(page); await again(page);
+  await expect(page.locator('#app > *').first(), 'the page is drawn').toBeVisible(SLOW); expect(await hold.knows(), 'there are records here').toBe(true); await expect(page.locator('main.opening')).toBeVisible(); await expect(bar(page)).toHaveCount(0); await expect(page.getByRole('navigation')).toHaveCount(0);
+  await hold.free(); await shut(page, 'and then the button'); await context.close();
 });
 /** A picture, dropped on the page. Its name stands behind it too: the same bytes twice are one file. */
 const drops = (page: Page, name: string) => page.evaluate((called) => { const d = new DataTransfer(); d.items.add(new File([Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0)), called], called, { type: 'image/png' })); for (const kind of ['dragover', 'drop']) window.dispatchEvent(new DragEvent(kind, { dataTransfer: d, bubbles: true, cancelable: true })); }, name);

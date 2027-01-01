@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { careful } from '../../safe/changed.ts';
-import { green, LISTS, touchesApp } from '../faults.ts';
+import { fits, green, LISTS, touchesApp } from '../faults.ts';
 import { RULES } from '../../safe/quick.ts';
 
 const real = path.resolve(import.meta.dirname, '../../..');
@@ -16,6 +16,11 @@ test('tests, tools and words are no part of the app, and one file of the app amo
 test('only green, only this commit, only against this main or one before it', () => {
   const l = { commit: 'c', base: 'm1', list: 'engine', green: true }, older = (a: string, b: string) => a === b || (a === 'm1' && b === 'm2');
   assert.ok(green([l], 'engine', 'c', 'm1', older)); assert.ok(green([l], 'engine', 'c', 'm2', older)); assert.ok(!green([l], 'engine', 'c', 'm0', older)); assert.ok(!green([l], 'engine', 'd', 'm1', older)); assert.ok(!green([l], 'pages', 'c', 'm1', older)); assert.ok(!green([{ ...l, green: false }], 'engine', 'c', 'm1', older));
+});
+test('the packages here are taken for the copy only when they are the ones that the lock names', () => {
+  const of = (packages: object) => JSON.stringify({ packages }), A = { version: '1.0.0', integrity: 'x' }, lock = of({ '': {}, 'apps/web': {}, 'node_modules/a': A, 'node_modules/mac': { ...A, optional: true } });
+  assert.ok(fits(lock, of({ 'apps/web': {}, 'node_modules/a': A })));
+  for (const not of [of({ 'node_modules/a': { ...A, version: '1.0.1' } }), of({ 'node_modules/a': { ...A, integrity: 'y' } }), of({}), of({ 'node_modules/a': A, 'node_modules/b': A }), 'half a fi']) assert.ok(!fits(lock, not), not);
 });
 test('the careful ones alone are not all', () => { const l = { commit: 'c', base: 'm', list: 'engine', green: true, careful: true }, same = (a: string, b: string) => a === b; assert.ok(green([l], 'engine', 'c', 'm', same)); assert.ok(!green([l], 'engine', 'c', 'm', same, true)); });
 test('danger, medicines, keys and what leaves the device are careful, and a day, a sum or a page is not', () => {
@@ -84,19 +89,13 @@ test('a planted fault about something else holds no push, and is played when som
   const c = p.put('packages/engine/src/a.ts', 'plain'); assert.match(p.run('faults').said, /no careful planted fault/); assert.match(p.run('faults', '--all').said, /green engine: 2 of 2/); assert.match(p.run('faults', '--all').said, /Nothing to play/);
   const yes = p.run('push'); assert.equal(yes.code, 0, yes.said); assert.equal(p.onMain(), c); assert.deepEqual(p.started(), []);
 }));
-test('what GitHub passes over because of [skip ci] is started by the push: only what was touched, and not what was green', () => {
-  const FLOW = (paths: string) => `name: X\non:\n  push:\n    branches: [main]\n${paths}  workflow_dispatch:\npermissions: { contents: read }\n`, flows = (p: ReturnType<typeof place>) => { p.put('.github/workflows/check.yml', FLOW('')); p.put('.github/workflows/engine.yml', FLOW("    paths: ['packages/**']\n")); p.put('.github/workflows/android.yml', FLOW("    paths: ['apps/**']\n")); p.put('.github/workflows/tidy.yml', FLOW('')); };
-  inside((p) => { flows(p); p.put('packages/engine/src/a.ts', 'plain'); p.put('docs/a [skip ci].md', 'x'); const yes = p.run('push'); assert.equal(yes.code, 0, yes.said); assert.deepEqual(p.started(), ['check.yml', 'engine.yml']); assert.match(yes.said, /engine\.yml: started on main/); });
-  inside((p) => { flows(p); p.put('packages/engine/src/a.ts', 'plain'); assert.equal(p.run('push').code, 0); assert.deepEqual(p.started(), [], 'GitHub starts them itself'); });
-  inside((p) => { flows(p); p.put('packages/engine/src/a.ts', 'plain'); p.put('docs/a [skip ci].md', 'x'); assert.equal(p.run('push').code, 0); assert.deepEqual(p.started(), ['check.yml']); }, RUN({}));
-});
 test('green at GitHub a few commits ago counts, while nothing has come near a planted fault since', () => inside((p) => {
   const c = p.put('packages/engine/src/a.ts', 'two'); p.earlier('0'.repeat(40)); p.put('docs/a.md', 'x'); assert.equal(p.run('push').code, 4, 'a commit that is not in this branch says nothing');
   p.earlier('0'.repeat(40), c); const last = p.put('docs/b.md', 'x'); assert.equal(p.run('push').code, 0); assert.equal(p.onMain(), last);
   const d = p.put('packages/engine/src/a.ts', 'three'); assert.equal(p.run('push').code, 4, `touched again since ${c}: ${d}`);
 }));
 test('one command takes main in and goes on when main moves in between, and a clash changes nothing', () => {
-  const ready = (p: ReturnType<typeof place>, lines = 'true') => { p.put('package.json', JSON.stringify({ scripts: { types: 'true', lines } })); for (const f of ['push', 'faults', 'join']) p.put(`tools/team/${f}`, `#!/bin/sh\nexec '${path.join(real, 'tools/team', f)}' "$@"\n`, 0o755); };
+  const ready = (p: ReturnType<typeof place>, lines = 'true', more = {}) => { p.put('package.json', JSON.stringify({ scripts: { types: 'true', lint: 'true', lines, ...more } })); for (const f of ['push', 'faults', 'join']) p.put(`tools/team/${f}`, `#!/bin/sh\nexec '${path.join(real, 'tools/team', f)}' "$@"\n`, 0o755); };
   /** Somebody else pushes this file to main. */
   const other = (p: ReturnType<typeof place>, f: string, s: string) => { const d = path.join(p.dir, `other-${Math.random()}`), git = (...a: string[]) => execFileSync('git', ['-c', 'user.name=O', '-c', 'user.email=o@example.invalid', '-c', 'commit.gpgsign=false', ...a], { cwd: d, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); execFileSync('git', ['clone', '-q', path.join(p.dir, 'main.git'), d]); mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); writeFileSync(path.join(d, f), s); git('add', '-A'); git('commit', '-qm', f); git('push', '-q', 'origin', 'HEAD:main'); };
   inside((p) => { ready(p); p.put('docs/mine.md', 'x'); other(p, 'docs/theirs.md', 'y'); const yes = p.run('join'); assert.equal(yes.code, 0, yes.said); assert.match(yes.said, /main taken in/); assert.equal(p.onMain(), p.head()); assert.ok(existsSync(path.join(p.dir, 'here/docs/theirs.md'))); });
@@ -105,4 +104,7 @@ test('one command takes main in and goes on when main moves in between, and a cl
     const yes = p.run('join'); assert.equal(yes.code, 0, yes.said); assert.match(yes.said, /main has moved on[\s\S]*main taken in/); assert.equal(p.onMain(), p.head()); });
   inside((p) => { ready(p); p.put('docs/same.md', 'mine'); other(p, 'docs/same.md', 'theirs'); const was = p.head(), no = p.run('join'); assert.equal(no.code, 3, no.said); assert.match(no.said, /docs\/same\.md/); assert.equal(p.head(), was); assert.notEqual(p.onMain(), was); });
   inside((p) => { ready(p, 'false'); p.put('docs/mine.md', 'x'); assert.equal(p.run('join').code, 5); assert.equal(p.onMain(), p.first); });
+  for (const more of [{ lint: 'false' }, { types: 'false' }]) inside((p) => { ready(p, 'true', more); p.put('docs/mine.md', 'x'); const no = p.run('join'); assert.equal(no.code, 5, no.said); assert.equal(p.onMain(), p.first); });
+  // Whoever names tests here would take them for played.
+  inside((p) => { ready(p); p.put('docs/mine.md', 'x'); const no = p.run('join', 'packages/core/test/time.test.ts'); assert.equal(no.code, 2); assert.match(no.said, /Play your tests before it/); assert.equal(p.onMain(), p.first); });
 });

@@ -68,8 +68,6 @@ function noticeOf(c: Ctx): (NonNullable<TaskViews['bell']['out']['notice']> & { 
 }
 /** What the number on the bell says. */
 export const bellCount = (c: Ctx): number => waiting(c).count + (noticeOf(c)?.unread ? 1 : 0);
-/** Is it about a medicine that rings here? Then it is said that it goes on. */
-const ofDose = (c: Ctx, id: string | undefined): boolean => { const r = c.s.get(id ?? ''); return !!r && !c.medicines && isDose(c.s, r); };
 /** The ways of a question, weighed against life as it is now and not as it was when the question was made. */
 export function waysOf(c: Ctx, q: Thing): { key: string; f: Future }[] {
   const of = q.question!.of, name = c.s.find(c.s.between(c.today, addDays(c.today, 60)).find((h) => h.id === of)?.thing)?.name ?? c.s.find(of)?.name;
@@ -102,11 +100,9 @@ export const bellViews: Pick<Impl<TaskViews>, 'bell'> = {
     const days = (q: Thing) => { const e = q.question?.expires?.slice(0, 10); return !e ? undefined : e <= addDays(c.today, 1) ? L.decideToday : `${L.decideBy} ${c.f.day(e, { from: c.today })}`; };
     const asked = (q: Thing) => ({ id: q.id, ...(days(q) ? { when: days(q)! } : {}), title: q.name, ...(guessed(q) ? { guess: L.guessSealed } : {}), ...c.coach?.why(c, q),
       futures: waysOf(c, q).map(({ key, f }) => futureCard(c, f, key, { ...(renewal(q) ? { next: f.costs.some((x) => x.k === 'without') ? L.cancelYourself : L.renewsItself } : {}) })) }), paper = ({ key: _, ...p }: PaperRow) => ({ ...p, futures: [] });
-    const dose = questions.some((q) => ofDose(c, q.question!.of)) || papers.some((p) => p.asks.key === BOTH && ofDose(c, c.s.find(p.id)?.question?.of));
     return {
       ...(notice ? { notice: { text: notice.text, off: notice.off, ...(notice.go ? { go: notice.go } : {}), ...(notice.tap ? { tap: notice.tap } : {}) } } : {}),
       ...(told.length ? { told: { rows: told.map(({ fresh: _, ...row }) => row), foot: L.keys.told.foot } } : {}),
-      ...(dose || papers.length || told.length ? { foot: L.offOnly(dose, !!told.length) } : {}),
       ...(away.papers.length || away.questions.length ? { away: [...away.papers.map(paper), ...away.questions.map(asked)] } : {}),
       line: !n && news ? L.bellNew(news) : !n ? decided.length ? L.nothingMore : L.bellEmpty : L.bell(n, !!decided.length), tasks: [...(eight ? [{ off: [KEY.eight(c)], id: 'eight', name: L.recoveryKey, note: L.keys.eightAsk, go: { to: 'recovery' as const } }] : []), ...apart.map((k) => ({ off: [KEY.sealed(c, k)], id: `apart:${k}`, name: L.keys.twoSealed(SEALS[k]), note: L.keys.twoWhich, go: { to: 'sealed' as const } })), ...(step ? [{ ...c.coach!.row(step), off: [KEY.step(step.id)] }] : []), ...tasks.map((t) => ({ ...taskRow(c, t), off: [KEY.task(t)] })), ...looks.map((x) => ({ id: `look:${x.id}`, name: x.name, note: L.notInPlan, right: x.due === c.today ? L.todayLast : x.due < c.today ? L.wasDue(c.f.day(x.due, { from: c.today })) : L.byDay(c.f.day(x.due, { from: c.today })), ...(x.due <= c.today ? { tone: 'attention' as const } : {}), off: [KEY.look(x)], go: { to: 'turn' as const, id: x.id } }))],
       questions: [
@@ -121,8 +117,6 @@ export const bellViews: Pick<Impl<TaskViews>, 'bell'> = {
     };
   },
 };
-/** All that can be taken off as it stands there now, and nothing else. */
-export const bellKeys = (c: Ctx): Set<string> => { const v = bellViews.bell(c, {}) as TaskViews['bell']['out']; return new Set([...v.notice?.off ?? [], ...v.told?.rows.flatMap((r) => r.off ?? []) ?? [], ...v.tasks.flatMap((r) => r.off ?? []), ...v.questions.flatMap((q) => q.off ?? [])]); };
 /** A task the week had no room for, at the hour its key names. The key is the hour itself, so what is chosen is what was drawn even if life has moved since. */
 export function waysToPlace(c: Ctx, t: Thing, key: string): Future | undefined {
   const at = /^at:(\d{4}-\d\d-\d\dT\d\d:\d\d)$/.exec(key)?.[1]; if (!at || t.role !== 'task' || !t.minutes || instant(at, c.w.zone) <= c.w.now) return undefined;

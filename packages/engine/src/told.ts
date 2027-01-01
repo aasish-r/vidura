@@ -8,8 +8,7 @@ import type { Place } from './views/types.ts';
 
 const DAY = 864e5, STAYS = 14 * DAY, BEGUN = 30 * 60_000, T = L.keys.told, G = L.keys.byGoogle;
 
-/** The name of a device, as it is shown. Whoever is in may write one, so it is short, and at most two signs of a number stand in it, in any script: the six that somebody is asked for never do. */
-export const deviceName = (name: string | undefined): string => { let left = 2; return (name ?? '').replace(/\p{N}/gu, (n) => (left-- > 0 ? n : '')).replace(/\s+/g, ' ').trim().slice(0, 24).trim() || L.keys.aDevice; };
+// It comes with the vault, which carries it (vault.ts): before that nobody has come or gone, and an opening does not wait for it.
 export function whoCame(vault: Vault | undefined, nameOf: (id: string) => string, f: Format, day: (ms: number) => Day, today: Day, clock: number, google = false, isOff: (key: string) => boolean = () => false): Pick<Place, 'told' | 'everyone' | 'asked'> {
   type Told = NonNullable<Place['told']>[number]; const now = vault?.account.now() ?? clock, isFresh = (heard: number) => (day(heard) >= day(now - DAY) ? { fresh: true as const } : {}), all: { at: number; row: Told; came?: Day }[] = [];
   /** The newest first. Several devices on one day are one line at the place of the newest, so that the list does not alarm by its length; the line counts all of them, and it is news if one of them is. */

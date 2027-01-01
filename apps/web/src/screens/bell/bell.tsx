@@ -107,7 +107,7 @@ export function BellScreen() {
         {v && v.tasks.length > 0 && <ul role="list" class="rows apart">{v.tasks.map((r) => <ListRow key={r.id} row={r} end={r.off && <Off keys={r.off} title={r.name} />} />)}</ul>}
         {gone.value.map((g) => <GoneLine key={g.id} g={g} />)}
       </div>
-      {v?.foot && <p class="foot">{v.foot}</p>}
+      {v && (v.notice || v.told || v.questions.length > 0) && <p class="foot">{COPY.offOnly}{v.told && ` ${COPY.offKeys}`}</p>}
       {v?.away && <details class="gutter put-away"><summary>{COPY.stillOpen(v.away.length)}</summary><div class="bell-list">{v.away.map((q) => <Card key={q.id} q={q} />)}</div></details>}
     </Page>
   );

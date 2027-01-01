@@ -31,7 +31,7 @@ const count = (e: Host) => new Promise<number>((y) => { const stop = e.status((s
 
 test('a question about a tablet can be taken off as well: the tablet rings on, the question still has its own reminder, and it can be answered from the closed list', async () => {
   const l = await full(), before = await rung(l.e); assert.ok(before.some((x) => x.startsWith('dose@')), 'it rings at all'); assert.ok(before.some((x) => x.startsWith('q-pill/')), 'and so does the question');
-  const v = await l.bell(), q = v.questions.find((x) => x.id === 'q-pill')!; assert.match(v.foot!, /a medicine still rings/); assert.ok((await l.e.run({ do: 'dismiss', keys: q.off! })).ok); const after = await l.bell(); assert.ok(!after.questions.some((x) => x.id === 'q-pill')); assert.deepEqual(await rung(l.e), before);
+  const v = await l.bell(), q = v.questions.find((x) => x.id === 'q-pill')!; assert.ok((await l.e.run({ do: 'dismiss', keys: q.off! })).ok); const after = await l.bell(); assert.ok(!after.questions.some((x) => x.id === 'q-pill')); assert.deepEqual(await rung(l.e), before);
   assert.deepEqual(after.away!.map((x) => x.id), ['q-pill']); assert.equal(after.away![0].futures.length, 2); assert.ok((await l.e.run({ do: 'answer', id: 'q-pill', key: 'way:0' })).ok); assert.equal((await l.bell()).away, undefined); assert.equal(l.e.store.thing('q-pill').state, 'done');
 });
 test('everything goes in one press and comes back with one Undo, no record but the marks has changed, and the number on the bell goes with it', async () => {
@@ -62,7 +62,7 @@ test('what was cleared on one device is cleared on the other, and does not come 
   await a.run({ do: 'dismiss', keys: (await a.once('bell', {})).tasks[0].off! }); await t.meet(); await t.meet(); for (const e of t.e) assert.deepEqual((await e.once('bell', {})).tasks, []); t.stop();
 });
 test('a medicine that was said on two devices: the line goes and comes back on both, and it still rings once', async () => {
-  const t = await linked(0), [a, b] = t.e, its = async (e: Host) => (await e.once('bell', {})).questions.filter((q) => q.asks?.key === 'both'), before = await rings(a, D), [q] = await its(a); assert.ok(before.length); assert.match((await a.once('bell', {})).foot!, /a medicine still rings/);
+  const t = await linked(0), [a, b] = t.e, its = async (e: Host) => (await e.once('bell', {})).questions.filter((q) => q.asks?.key === 'both'), before = await rings(a, D), [q] = await its(a); assert.ok(before.length);
   const d = await a.run({ do: 'dismiss', keys: q.off! }); await t.meet(); for (const e of t.e) { assert.deepEqual(await its(e), []); assert.deepEqual(await rings(e, D), before); } assert.ok((await a.run({ do: 'undo', change: d.change! })).ok); await t.meet(); for (const e of t.e) assert.equal((await its(e)).length, 1);
   await b.run({ do: 'dismiss', keys: (await its(b))[0].off! }); const [away] = (await b.once('bell', {})).away!; assert.ok((await b.run({ do: 'paper', paper: away.asks!.paper, key: away.asks!.key, option: 'two' })).ok, 'it can still be answered'); assert.equal((await b.once('bell', {})).away, undefined); t.stop();
 });

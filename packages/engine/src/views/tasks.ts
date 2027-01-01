@@ -22,7 +22,6 @@ export interface TaskViews {
   } };
   /** Waiting on you: what needs an answer, and nothing else. */
   bell: { in: Record<string, never>; out: { notice?: { text: Text; go?: Go; /** Told until it has been read: the tap that says so, with `choose`. */ tap?: { turn: string; key: string; label: Text }; off: string[] }; line: Line; /** `off`: what to name to take it off the bell, with `dismiss`. */ tasks: (Row & { off?: string[] })[];
-    /** What taking off does not do, where somebody could think that it does. */ foot?: Text;
     /** Taken off and still without an answer: it can be answered here. */ away?: TaskViews['bell']['out']['questions'];
     /** Who can open the records changed: one row for each who came or went, for two weeks. Devices that came in on one day are one row, with the list behind it. */
     told?: { rows: (Row & { rows?: Row[]; off?: string[] })[]; foot: Text };

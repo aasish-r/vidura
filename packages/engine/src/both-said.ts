@@ -8,12 +8,14 @@ import { replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';
 
 export const BOTH = 'both';
-const noteOf = (id: Id): Id => `${BOTH}:${id}`, loserOf = (q: Thing): Id => q.id.slice(BOTH.length + 1).replace(/~\d+$/, '');
+const noteOf = (id: Id): Id => `${BOTH}:${id}`;
+export const loserOf = (q: Thing): Id => q.id.slice(BOTH.length + 1).replace(/~\d+$/, '');
 /** The notes that two became one, answered or not. */
 export const notes = (c: Ctx): Thing[] => c.s.things('question').filter((q) => q.question?.kind === BOTH);
 /** Those that became one with another. A mark from a device that was away for months still leads to it by them, so they are kept as long as the note stands, however long ago it was. */
 export const gaveWay = (c: Ctx): Set<Id> => new Set(notes(c).map(loserOf));
-const raw = (c: Ctx, id: Id): Rec | undefined => c.s.asWritten(id), rawThing = (c: Ctx, id: Id): Thing | undefined => { const r = raw(c, id); return r && isThing(r) ? r : undefined; };
+const raw = (c: Ctx, id: Id): Rec | undefined => c.s.asWritten(id);
+export const rawThing = (c: Ctx, id: Id): Thing | undefined => { const r = raw(c, id); return r && isThing(r) ? r : undefined; };
 const isOff = (c: Ctx, id: Id): boolean => c.s.isOff(id) || c.s.forgotten.has(id);
 
 /** What it was when it was taken off, as a number and not in words. Is it another one later, somebody who had not heard of it has changed it. */
@@ -38,7 +40,7 @@ function same(c: Ctx, a: Thing, b: Thing): boolean {
 
 const time = (at: Stamp | undefined): number => (at ? timeOf(at) : 0), src = (c: Ctx, id: Id, f: string): Stamp | undefined => c.s.regs.get(id)?.[f]?.src, toldAt = (c: Ctx, id: Id): number => time(c.s.wrote(id, 'role'));
 /** The day of one that stays, where nothing of it is off. */
-const dayOf = (c: Ctx, id: Id): Happening | undefined => (c.s.forgotten.has(id) || c.s.isOff(id) ? undefined : c.s.get(id) as Happening | undefined);
+export const dayOf = (c: Ctx, id: Id): Happening | undefined => (c.s.forgotten.has(id) || c.s.isOff(id) ? undefined : c.s.get(id) as Happening | undefined);
 const HOUR = 3_600_000_000, MARK = ['state', 'when', 'moves', 'did'];
 /** All that was written, in one walk. Only what can still be undone: what is older is read by nobody, and a day that needs it is left as it stands. */
 /** `cancels`: an Undo of something that is told of here, so neither of the two needs to be played. */
@@ -106,7 +108,7 @@ function acts(c: Ctx, t: Thing, d: Day, { of, back, cancels, idle }: Past): Act[
 /** The days of the one that stays, as if everything had been done to it alone: all that was done to any of these and not taken back, played again in the order in which it was done.
  *  What was taken stays taken until somebody who saw that says otherwise (`did`), whatever another device planned meanwhile. A day that was left out or moved before another one of them was told rings.
  *  Nothing is patched, so an Undo, one that is taken back, and a mark that comes late are the same question, asked again. Returns what differs from what is written. */
-function marks(c: Ctx, to: Thing, group: Thing[], p: Past, only?: 'done'): { set: Put[]; gone: Id[] } {
+export function marks(c: Ctx, to: Thing, group: Thing[], p: Past, only?: 'done'): { set: Put[]; gone: Id[] } {
   const set: Put[] = [], gone: Id[] = [], ids = new Set(group.map((t) => t.id)), all = [...p.of].filter(([k]) => ids.has(k.slice(0, k.indexOf('@')))), of = new Set(all.map(([k]) => k.slice(k.indexOf('@') + 1))), told = new Set(of);
   for (const t of group) for (const h of c.s.touching(t.id)) if (h.thing === t.id && h.slot && h.id === occ(t.id, h.slot)) of.add(h.slot);
   // One that is only planned, of something that is gone, is found by nobody else.
@@ -130,10 +132,10 @@ function marks(c: Ctx, to: Thing, group: Thing[], p: Past, only?: 'done'): { set
   }
   return { set, gone };
 }
-const pastOf = (c: Ctx, ts: Thing[]): Past => past(c, new Set(ts.map((t) => t.id)));
+export const pastOf = (c: Ctx, ts: Thing[]): Past => past(c, new Set(ts.map((t) => t.id)));
 type Put = { id: Id; f: string; v: unknown; src: Stamp };
 const effectsOf = (c: Ctx, es: Effect[], off: Thing, to: Thing): Effect[] => (off.id !== to.id && isDose(c.s, to) ? es.map((e) => { const i = off.does?.findIndex((d) => d.thing === e.thing) ?? -1; return i < 0 ? e : { ...e, thing: to.does?.[i]?.thing ?? e.thing }; }) : es);
-function write(c: Ctx, m: { set: Put[]; gone: Id[] }): void { c.s.restateAll('vidura', m.set); if (m.gone.length) c.s.commit('vidura', m.gone.map((id) => ({ id, gone: true as const })), { say: EVENED }); }
+export function write(c: Ctx, m: { set: Put[]; gone: Id[] }): void { c.s.restateAll('vidura', m.set); if (m.gone.length) c.s.commit('vidura', m.gone.map((id) => ({ id, gone: true as const })), { say: EVENED }); }
 type Next = Rec | { id: Id; gone: true };
 const near = (c: Ctx, id: Id): Id[] => { const from = addDays(c.today, -60); return Array.from({ length: 90 }, (_, i) => occ(id, addDays(from, i))); };
 
@@ -142,7 +144,7 @@ const takenBack = (c: Ctx, id: Id): boolean => c.s.writes(id).some((at) => { con
 /** One field, written so that it still belongs to the sentence that it came from: an Undo of that sentence finds all of it. */
 function keep(c: Ctx, id: Id, f: 'rule' | 'made' | 'gone', v: unknown): void { if (canon((raw(c, id) as unknown as Record<string, unknown>)[f]) !== canon(v)) c.s.restate('vidura', id, f, v, f === 'gone' ? '0' : c.s.regs.get(id)?.[f]?.src ?? '0'); }
 /** There are two again, each with its marks. */
-function two(c: Ctx, q: Thing): void {
+export function two(c: Ctx, q: Thing): void {
   const id = loserOf(q), t = rawThing(c, id); if (!t || c.s.forgotten.has(id) || !c.s.isOff(id)) return; keep(c, id, 'gone', undefined); if (t.serves && c.s.isOff(t.serves)) keep(c, t.serves, 'gone', undefined);
   for (const x of near(c, id)) { const at = c.s.wrote(x, 'gone'); if (at && raw(c, x) && c.s.isOff(x) && !c.s.forgotten.has(x) && c.s.history.get(at)?.say === EVENED) keep(c, x, 'gone', undefined); }
 }
@@ -252,20 +254,6 @@ export function meant(c: Ctx, at: Stamp): { of: Id[]; not: boolean } | undefined
 /** Until all is well. Whatever this did not think of ends after twenty steps and not never. */
 export function bothSaid(c: Ctx): void { for (let i = 0; i < 20; i++) { const next = saidOnBoth(c); if (!next) return; next(); } }
 
-/** "Right", or "They are two". */
-export function answerBoth(c: Ctx, id: Id, key: string): { ok: boolean; change?: string } {
-  const q = c.s.find(id); if (q?.question?.kind !== BOTH || q.state !== 'open' || (key !== 'one' && key !== 'two')) return { ok: false };
-  if (key === 'two') {
-    // What went over goes back: one of them was marked, and not both.
-    const to = c.s.find(q.question.of!), t = rawThing(c, loserOf(q)); two(c, q); if (to && t) {
-      const p = pastOf(c, [to, t]), m = marks(c, to, [to], p);
-      // Also where it was marked before the link, and nobody here can see that change: the day was only ever written by this file.
-      const ours = [...p.of].filter(([k, xs]) => k === occ(to.id, k.slice(to.id.length + 1)) && !!dayOf(c, k) && xs.some((x) => x.ops.some((o) => o.id === k && o.f === 'act')) && xs.every((x) => x.say === EVENED)).map(([k]) => k), all = new Set(ours);
-      write(c, { set: m.set.filter((x) => !all.has(x.id)), gone: [...new Set([...m.gone, ...ours])] });
-    }
-  }
-  const ch = c.s.commit(c.w.me, [{ ...q, state: 'done', closed: c.now, question: { ...q.question, answer: key } }]); return { ok: true, ...(key === 'two' ? { change: ch.at } : {}) };
-}
 /** What is forgotten with one that stayed: the other one, which has the same name, and the note about them. */
 export function forgottenWith(c: Ctx, ids: Id[]): Id[] {
   const out = new Set<Id>(ids); for (let n = -1; n !== out.size;) { n = out.size; for (const q of notes(c)) if (out.has(q.question!.of!)) { const id = loserOf(q), line = rawThing(c, id)?.serves; for (const x of [q.id, id, ...(line && c.s.isOff(line) ? [line] : []), ...[id, q.question!.of!].flatMap((t) => near(c, t).filter((d) => raw(c, d)))]) out.add(x); } } return [...out].filter((x) => !ids.includes(x));

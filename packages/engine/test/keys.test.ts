@@ -16,7 +16,7 @@ import { mind, type Says } from './hears.ts';
 import type { KeyBack, KeyStep, Status } from '../src/api.ts';
 import type { Touched } from '../src/keys.ts';
 import { STEPS } from '../src/keys.ts';
-import { deviceName } from '../src/told.ts';
+import { deviceName } from '../src/device-name.ts';
 import { nodeSql, type NodeSql, whole } from './node-sql.ts';
 import { accountPdf } from '../../money/test/make/index.ts';
 import { month } from '../../money/test/make/month.ts';

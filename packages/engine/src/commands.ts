@@ -2,8 +2,7 @@
 import { roomOf, isThing, addDays, canon, type Day, doseName, type Effect, EVENED, fold, type Future, type Happening, type Id, isDose, isMoney, isNight, LIMIT_IDS, planWeek, pulls, type Rec, sameDose, spotOf, type Thing, TIMED, wall, goesBy, MEMORY, isMemory, keptForThem } from '@vidura/core';
 import type { Asks } from '@vidura/assistant';
 import type { Command, Done } from './api.ts';
-import { isHere, offBell } from './bell-off.ts';
-import { bellKeys, guessed, lapsing, record, waysOf, waysToPlace } from './answers/bell.ts';
+import { guessed, lapsing, record, waysOf, waysToPlace } from './answers/bell.ts';
 import { canTag, renamedTags, tagged } from './answers/tags.ts';
 import { inCalendar, nameOf, nextDay, spent, turnNow } from './answers/rows.ts';
 import { stopLine } from './answers/tasks.ts';
@@ -245,7 +244,7 @@ const ago = (c: Ctx, change: string): boolean => { const all = [...c.s.history].
 /** The name of what an undo left alone, because somebody has changed it since. */
 const named = (c: Ctx, ids: Id[]): string[] => [...new Set(ids.flatMap((id) => { const r = c.s.get(id); return r ? ['role' in r ? r.name : nameOf(c.s, r)] : []; }))];
 
-export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open' | 'read' | 'paper' | 'forgetEverything' | 'leaveHere' | 'choose' | 'medicines' | 'readOlder' | 'putAway' | 'greet' | 'limits' | 'offered' | 'ringHere' | 'ringing' | 'placing' | 'mistake' | 'holdBack' | 'tell' | 'shared' | 'groupName' | 'personName' | 'letGo' | 'gap' | 'appWord' | 'appsRight' | 'takeOut' | 'focus' | 'mail' | 'took' | 'takes' | 'handed' | 'mailFailed' | 'lookNow' }>): Done {
+export function run(c: Ctx, cmd: Exclude<Command, { do: 'dismiss' | 'seal' | 'file' | 'open' | 'read' | 'paper' | 'forgetEverything' | 'leaveHere' | 'choose' | 'medicines' | 'readOlder' | 'putAway' | 'greet' | 'limits' | 'offered' | 'ringHere' | 'ringing' | 'placing' | 'mistake' | 'holdBack' | 'tell' | 'shared' | 'groupName' | 'personName' | 'letGo' | 'gap' | 'appWord' | 'appsRight' | 'takeOut' | 'focus' | 'mail' | 'took' | 'takes' | 'handed' | 'mailFailed' | 'lookNow' }>): Done {
   const id = 'id' in cmd ? cmd.id : undefined, t = id ? c.s.find(id) : undefined;
   if ((cmd.do === 'tick' || cmd.do === 'move' || cmd.do === 'edit') && inCalendar(happening(c, cmd.id))) return { ok: false, line: L.inCalendar };
   switch (cmd.do) {
@@ -273,7 +272,6 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open'
       return save(c, p.does.filter((h) => !only || only.has(h.thing!)), 'vidura');
     }
     case 'tag': { const next = canTag(t) ? tagged(c, t, cmd.name, cmd.on) : undefined; return next ? save(c, [next]) : nothing; }
-    case 'dismiss': { const there = bellKeys(c), keys = cmd.keys.filter((k) => there.has(k) && !isHere(k)); return keys.length ? save(c, keys.map((k) => offBell(c, k))) : nothing; }
     case 'edit': { const next = edited(c, cmd.id, cmd.set), known = keptForThem(t) ? next?.find((r): r is Thing => 'role' in r && r.replaces === t.id) : undefined; return next ? { ...save(c, next), ...(cmd.set.givesWay && t ? { line: L.nowGives(t.name) } : {}), ...(known ? { go: { to: 'fact' as const, id: known.id } } : {}) } : nothing; }
     case 'forget': { if (!c.s.get(cmd.id)) return nothing; const put = deposited(c, cmd.id).some((r) => r.state !== 'dropped'), too = stillSaid(c, forget(c, [cmd.id, ...goesWith(c, cmd.id)])), line = L.forgotten(!!c.joined, put); return too ? { ok: true, line: `${line} ${too.text}`, too: { label: too.label, ids: too.ids } } : { ok: true, line }; }
     case 'snooze': return snoozed(c, cmd.id, cmd.to, cmd.turn);

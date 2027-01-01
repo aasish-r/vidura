@@ -46,7 +46,7 @@ object Mail {
     private const val LARGEST = 600_000; private const val REFUSAL = 16_384
     private const val AFTER = "mail.after"; private const val HAVE = "mail.have"; private const val READ = "mail.read"; private const val HARD = "mail.hard"; private const val LEFT = "mail.left"; private const val HAD = "mail.had"; private const val OWED = "mail.owed"; private const val SEEN_BY = "mail.eyes"
     /** Which reader looked at the mails that are remembered: `EYES` in packages/money. When it has learned, all of them are looked at once more; what stands already makes no second entry. */
-    private const val EYES = 2
+    private const val EYES = 3
     private const val IDS = 3000
     private const val SOON = 15 * 60_000L
     /** Mails in one piece, as in a browser (`PIECE` in packages/money): about a minute, so that is the most that has to be read again when Android ends the app without a word. */
@@ -105,7 +105,7 @@ object Mail {
     suspend fun read(ctx: Context, now: Boolean, anew: Boolean = false): JSONObject? = one.withLock { withContext(Dispatchers.IO) {
         if (anew && Inbox.take(ctx).none { it.getString("source") == "mail" }) Kept.of(ctx).edit().remove(AFTER).remove(HAVE).remove(HARD).remove(READ).remove(OWED).commit()
         val kept = Kept.of(ctx); val from = System.currentTimeMillis()
-        if (kept.getInt(SEEN_BY, 1) < EYES) { val had = had(ctx); kept.edit().remove(AFTER).remove(HAVE).remove(HARD).remove(READ).putBoolean(HAD, had).putInt(SEEN_BY, EYES).commit() }
+        if (kept.getInt(SEEN_BY, 1) < EYES) { val had = had(ctx); kept.edit().remove(AFTER).remove(HAVE).remove(HARD).remove(READ).remove(OWED).putBoolean(HAD, had).putInt(SEEN_BY, EYES).commit() }
         if (!now && from - kept.getLong(READ, 0) in 0 until SOON) return@withContext nothing(from, "all").put("skipped", true)
         if (!JavaScriptSandbox.isSupported()) return@withContext null
         // An app that Google does not know for mail is no end of the leave, and neither is a line that is gone: nothing is said of it here, and the row says it (`leave`).

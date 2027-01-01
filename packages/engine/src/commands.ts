@@ -6,7 +6,7 @@ import { guessed, lapsing, record, waysOf, waysToPlace } from './answers/bell.ts
 import { canTag, renamedTags, tagged } from './answers/tags.ts';
 import { inCalendar, nameOf, nextDay, spent, turnNow } from './answers/rows.ts';
 import { stopLine } from './answers/tasks.ts';
-import { backAll, deleted } from './deleting.ts';
+import { backAll, checked, deleted } from './deleting.ts';
 import { cardLines, ON_CARD } from './answers/known.ts';
 import { spoken, weekday } from './format.ts';
 import { goesWithPaper, goesWithPerson } from './answers/lab-records.ts';
@@ -288,6 +288,7 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'dismiss' | 'seal' | 'fi
     case 'forget': { if (!c.s.get(cmd.id)) return nothing; const put = deposited(c, cmd.id).some((r) => r.state !== 'dropped'), too = stillSaid(c, forget(c, [cmd.id, ...goesWith(c, cmd.id)])), line = L.forgotten(!!c.joined, put); return too ? { ok: true, line: `${line} ${too.text}`, too: { label: too.label, ids: too.ids } } : { ok: true, line }; }
     case 'snooze': return snoozed(c, cmd.id, cmd.to, cmd.turn);
     case 'delete': return deleted(c, cmd.id, cmd.also);
+    case 'check': return checked(c, cmd.id, cmd.right);
     case 'answer': return answered(c, cmd.id, cmd.key);
     case 'pin': {
       const h = c.s.get(cmd.answer), ask = h && !('role' in h) ? h.reply?.ask as Thing['ask'] : undefined; if (!ask || !h || 'role' in h) return nothing;

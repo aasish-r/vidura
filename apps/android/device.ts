@@ -476,7 +476,7 @@ interface Turn { id?: string; state: string; change?: string; medicines?: { rows
 /** Asked by the first check that says something. It ends with `noAi`, and then the phone belongs to nobody again. */
 async function withAi(): Promise<void> {
   if (ai) return; const host = ourHost(), s = await ourServer(host, 4300); stop(); emptied(); internet(false); answers = s.answer; ai = { s, host };
-  await start(); await ownDay(); const made = await told<{ ok: boolean; line?: string }>({ k: 'keys', s: { step: 'invite', code: await s.ask<string>('invite/medicines') } }, 120); must(made.ok, `nobody could begin at our own server: ${made.line}`); await ownDay();
+  await start(); await ownDay(); const made = await told<{ ok: boolean; line?: string }>({ k: 'keys', s: { step: 'invite', code: await s.ask<string>('invite') } }, 120); must(made.ok, `nobody could begin at our own server: ${made.line}`); await ownDay();
 }
 async function noAi(): Promise<void> { if (!ai) return; ai.s.end(); ai = undefined; answers = undefined; stop(); emptied(); internet(true); await start(); await drawn(); }
 type Act = Record<string, unknown>;
@@ -522,7 +522,7 @@ if (!byHand && FROM && OURS) await check('The app that people have is updated: s
   const signedIn = async (who: string) => { await until(`${who}: the bar`, 60, () => page<boolean>("document.querySelector('.say textarea') !== null")); must(!await page<boolean>(byGoogle), `${who}: the page with the button stands there`); };
   try {
     stop(); trySh(`pm uninstall ${APP}`); adb('install', FROM); const was = code(); internet(false); trySh(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`); await s.ask(`limits/${encodeURIComponent('{"LIMIT_READ":"5000"}')}`); answers = s.answer; ai = { s, host };
-    sh(`am start -W -n ${SCREEN}`); await opened(); await until('the one button', 45, () => page<boolean>(byGoogle)); await click('I have an invite'); const invite = await s.ask<string>('invite/medicines');
+    sh(`am start -W -n ${SCREEN}`); await opened(); await until('the one button', 45, () => page<boolean>(byGoogle)); await click('I have an invite'); const invite = await s.ask<string>('invite');
     await until('the field for the invite', 15, () => page<boolean>(`(() => { const f = [...document.querySelectorAll('input')].find((x) => x.type !== 'file'); if (!f) return false; f.value = ${JSON.stringify(invite)}; f.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)); await click('Continue with it');
     // The page loads itself afresh on the way in. The door stays open meanwhile: closing it would drop what our server is just being asked.
     const calls: string[] = []; answers = (h) => { calls.push(new URL(h.request.url).pathname); return s.answer(h); }; const inYet = () => page<boolean>("document.querySelector('.say textarea') !== null", 5);
@@ -530,7 +530,7 @@ if (!byHand && FROM && OURS) await check('The app that people have is updated: s
     const byButton = await until('she is in', 120, async () => { if (typed < 3 && await page<boolean>("Object.keys(globalThis.waitsFor ?? {}).some((k) => k.endsWith('Keys.prove'))", 5)) { typed++; await wait(2500); sh(`input text ${PIN}`); sh('input keyevent 66'); await wait(2500); } return inYet(); }).then(() => true, () => false); if (!byButton) {
       // The way in by the button is the matter of other checks. Here somebody has to be in, so she comes in as all the others in this file do: the same account and the same keys in the phone.
       line(`note  the invented Google did not let anybody in: asked ${await page<string>("localStorage.getItem('asked-google')", 5).catch(() => '?')} times, our server heard ${calls.join(' ') || 'nothing'}, the phone still owes ${await page<string>("Object.keys(globalThis.waitsFor ?? {}).join()", 5).catch(() => '?')}, the page: ${await page<string>("document.body.innerText.slice(0, 160).replace(/\\s+/g, ' ')", 5).catch(() => 'silent')}`);
-      stop(); emptied(); await start(); await drawn(); await through(host); const made = await told<{ ok: boolean; line?: string }>({ k: 'keys', s: { step: 'invite', code: await s.ask<string>('invite/medicines') } }, 120); must(made.ok, `nobody could begin at our own server: ${made.line}`); await page("localStorage.removeItem('ways-before'); 1"); await end(); sh(`am start -W -n ${SCREEN}`);
+      stop(); emptied(); await start(); await drawn(); await through(host); const made = await told<{ ok: boolean; line?: string }>({ k: 'keys', s: { step: 'invite', code: await s.ask<string>('invite') } }, 120); must(made.ok, `nobody could begin at our own server: ${made.line}`); await page("localStorage.removeItem('ways-before'); 1"); await end(); sh(`am start -W -n ${SCREEN}`);
     }
     await wait(2500); await opened(); await signedIn('the app of before'); await picture('20-before'); await told({ k: 'run', c: { do: 'connect', source: 'model', on: true } });
     await say('Dentist tomorrow at 5 pm', { do: 'event', what: 'Dentist', day: tomorrow, time: '17:00' }); await say('Water the plants tomorrow at 9', { do: 'task', what: 'Water the plants', day: tomorrow, time: '09:00' }); await say('Paint the fence', { do: 'task', what: 'Paint the fence' }); await say('The spare key is with Kiran', { do: 'note', what: 'The spare key is with Kiran' });
@@ -762,7 +762,7 @@ async function withComputer(at: { step: string }) {
   const { connect: to, createServer } = await import('node:net'), door = createServer((c) => { const t = to(s.port, '127.0.0.1'); for (const x of [c, t]) x.on('error', () => { c.destroy(); t.destroy(); }); c.pipe(t).pipe(c); });
   if (!execFileSync('ip', ['addr', 'show', 'lo']).includes(HERE)) execFileSync('sudo', ['ip', 'addr', 'add', `${HERE}/32`, 'dev', 'lo']); await new Promise<void>((go, no) => { door.on('error', no); door.listen(s.port, HERE, go); });
   try {
-    fine(await s.other.keys({ step: 'invite', code: await s.ask<string>('invite/medicines') })); const made = await s.other.keys({ step: 'paper' }); must(made.paper, 'no key on paper'); fine(await s.other.keys({ step: 'wrote' }));
+    fine(await s.other.keys({ step: 'invite', code: await s.ask<string>('invite') })); const made = await s.other.keys({ step: 'paper' }); must(made.paper, 'no key on paper'); fine(await s.other.keys({ step: 'wrote' }));
     at.step = 'the phone comes in'; stop(); emptied(); internet(false); answers = s.answer; await start(); await ownDay(); await through(host);
     serve(s.port); internet(true); await until('the phone has a connection', 90, () => /VALIDATED/.test(trySh('dumpsys connectivity')));
     fine(await told({ k: 'keys', s: { step: 'enter', paper: made.paper } }, 120));

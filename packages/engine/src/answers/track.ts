@@ -7,6 +7,7 @@ import { P } from '../further-lines.ts';
 import { M } from '../money-lines.ts';
 import { L, to } from '../lines.ts';
 import { clearsIn, type Dated, daysRead, draw, frame, held, long, oldBalance, scaleOf, shortDate, sixMonths, type Stretch, thirtyDays } from './drawing.ts';
+import { lastEntries } from './line.ts';
 import { labPages } from './lab-here.ts';
 import { isLabLine } from './lab-records.ts';
 import { standingText } from './standing.ts';
@@ -223,8 +224,10 @@ function trackPage(c: Ctx, page: Page): Omit<Track, 'asks' | 'frame'> {
     const entries = new Set(spendKinds(c.s).flatMap((k) => c.s.touching(k.id).filter((h) => h.state === 'done').map((h) => h.id))).size, drawing = entries ? spendingDrawing(c) : undefined, ahead = frame(c, undefined, sixMonths(c.today), dueSpend(c, sixMonths(c.today).to));
     const all: Card[] = [entries ? { id: 'spending', name: M.spending, value: text ?? M.noneIn(c.f.month(c.today)), bars, go: { to: 'entries' as const, line: 'spending' }, drawing: drawing ?? ahead } : { ...none(c, 'spending', M.spending, 'money'), drawing: ahead }, ...(funds.some((t) => t.state !== 'dropped') ? [] : forGoals.length ? [{ id: 'putaway', name: M.putAway, value: M.withGoals(forGoals.join(', ')), drawing: frame(c), empty: true as const, go: { to: 'track' as const, page: 'goals' as const } }] : [none(c, 'savings', M.putAway, 'money')]), ...lines];
     const rows: Row[] = [{ id: 'entries', name: M.everyEntry, go: { to: 'entries' as const } }, { id: 'have', name: 'Have and owe', go: { to: 'haveOwe' as const } }];
+    // In the first week of a month there is little of it yet, so the last thirty days stand there.
+    const young = +c.today.slice(8) < 8, kinds = whereItWent(c, young ? addDays(c.today, -29) : monthStart(c.today), c.today).filter((k) => k.share > 0).slice(0, 6), last = lastEntries(c, 5);
     const coming = comingMoney(c), first = line ?? (all.every((k) => k.empty) && !coming.length ? M.first : undefined);
-    return { ...empty, ...(first ? { line: first } : {}), groups: [{ cards: all }], rows, coming, ...(!paperSpan(c) && !entries && c.s.find('offer:statement')?.state !== 'done' ? { past: { of: 'statement' as const, ask: { title: M.past.bring, text: M.past.text, yes: M.past.yes, no: P.past.no } } } : {}) };
+    return { ...empty, ...(first ? { line: first } : {}), groups: [{ cards: all }], rows, coming, ...(kinds.length ? { went: { title: young ? M.wentLately : P.whereWent(c.f.month(c.today, { long: true })), bars: kinds } } : {}), ...(last.length ? { last: { title: M.lastEntries, rows: last } } : {}), ...(!paperSpan(c) && !entries && c.s.find('offer:statement')?.state !== 'done' ? { past: { of: 'statement' as const, ask: { title: M.past.bring, text: M.past.text, yes: M.past.yes, no: P.past.no } } } : {}) };
   }
   if (page === 'body') {
     const lines = linesOn(c, 'body').sort((a, b) => ORDER(a) - ORDER(b)), usual = USUAL.map((u) => ({ u, t: lines.find(u.is) })), line = bodyLine(c, lines), kept = c.s.things().filter((t) => t.page === 'body' && mineAlone(t) && (isMemory(t) || t.role === 'file' || t.line?.unit === 'dose') && t.state !== 'dropped');

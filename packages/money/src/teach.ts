@@ -1,5 +1,5 @@
 // What an entry was for, answered with a tap, and the one entry worth asking about. In a file of its own: it is fetched for somebody whose bank has told of payments.
-import { type Effect, type Happening, type Id, type Rec, type Thing, addDays, isThing } from '@vidura/core';
+import { type Effect, type Happening, type Id, type Rec, type Thing, addDays, isThing, toCheck } from '@vidura/core';
 import { shopKey } from './categories.ts';
 import { Draft, gap, type Known, total } from './draft.ts';
 import { digitsOf } from './money.ts';
@@ -36,7 +36,7 @@ export function doubt(k: Known, askedToday: boolean): Doubt | undefined {
   if (askedToday) return undefined;
   const d = new Draft(k), unit = k.pack.unit, spent = d.between(addDays(k.today, -90), k.today).filter((h) => h.act === 'do' && h.state === 'done' && h.effects.some((e) => d.isSpend(e.thing)));
   const sizes = spent.map((h) => total(h, unit)).sort((a, b) => a - b), usual = 2000 * 10 ** digitsOf(unit), large = sizes.length >= 20 ? Math.min(usual, sizes[Math.floor(sizes.length * 0.8)]) : usual;     // her top fifth
-  const open = spent.filter((h) => gap(h.when.day, k.today) <= 7 && total(h, unit) >= large && h.via === 'read' && !(h.from ?? []).some((s) => s.as === 'said'));
+  const open = spent.filter((h) => gap(h.when.day, k.today) <= 7 && total(h, unit) >= large && h.via === 'read' && !toCheck(h) && !(h.from ?? []).some((s) => s.as === 'said'));
   const shopping = d.find('shopping', unit), loose = d.find(UNSORTED, unit);
   // Only shops where people buy for others as well as themselves. Rent and the phone bill are never a gift.
   const h = open.filter((x) => x.effects.some((e) => e.kind === 'moves' && (e.thing === shopping || e.thing === loose))).sort((a, b) => total(b, unit) - total(a, unit))[0]; if (!h) return undefined;

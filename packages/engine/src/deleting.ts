@@ -1,7 +1,7 @@
 // "Delete" (docs/decisions/243): a task, something that repeats, an appointment or a note goes at once, on every device, with one Undo that brings all of it back.
 // It is taken off and marked as deleted, and not forgotten yet: forgetting cannot be undone. When the days of the Undo are over, it is forgotten as anything else is (`leavings` in the core).
 // What stands in a calendar and what somebody else holds are never deleted here. A medicine goes with all its hours and the line that counts its doses.
-import { addDays, type Happening, type Id, isDose, isMoney, isNight, isThing, planOf, pulls, type Rec, type Thing, keptForThem, goesBy, FORMAT, isMemory } from '@vidura/core';
+import { addDays, type Happening, type Id, isDose, isMoney, isNight, isThing, planOf, pulls, type Rec, type Thing, keptForThem, goesBy, FORMAT, isMemory, toCheck } from '@vidura/core';
 import type { Done } from './api.ts';
 import { ends, inCalendar, nameOf, spent as sumOf, turnNow } from './answers/rows.ts';
 import { goesWith, happening, stillSaid, wordsBehind } from './commands.ts';
@@ -59,6 +59,11 @@ export function backAll(c: Ctx, undone: string[]): void {
 }
 
 /** `by`: the sentence that asked for it. It stands behind the change, is never taken along itself, and its answer says when the thing is gone for good. */
+/** "Is this right?", about a payment that a mail most likely told of. Yes: the question is gone. No: it goes like any payment that is deleted, and its mail does not bring it back. */
+export function checked(c: Ctx, id: Id, right: boolean): Done {
+  const h = c.s.get(id); if (!h || isThing(h) || !toCheck(h)) return { ok: false }; if (!right) return deleted(c, id);
+  const ch = c.s.commit(c.w.me, [{ ...h, from: h.from!.map(({ maybe: _, ...s }) => s) }]); return { ok: true, change: ch.at };
+}
 export function deleted(c: Ctx, id: Id, also?: Id[], by?: Id, sure = false): Done {
   const end = by ? L.forGood : '', save = (recs: Rec[]): Done => { const at = c.s.commit(c.w.me, recs, by ? { from: by } : undefined); return at.ops.length ? { ok: true, change: at.at } : { ok: false }; };
   // That words of it once went to a model stays known, and nothing about them, as when something is forgotten: these words are forgotten later, when nobody asks any more.

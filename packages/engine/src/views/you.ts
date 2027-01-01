@@ -1,12 +1,12 @@
 import type { Id } from '@vidura/core';
-import type { Go, Line, Row, Text } from '../api.ts';
+import type { Asks, Go, Line, Row, Text } from '../api.ts';
 
 /** What is said of a mailbox in which a bank is missing, and what helps, the first way first. */
 export interface Missing { line: Line; ways: { key: 'address' | 'paper' | 'say'; text: Text }[] }
 /** How it stands with reading bank mail on this device. One source for its row and for the page of money. */
 export interface MailNow {
   note: Text; missing?: Missing; /** Mails of the past year were not read yet. */ older?: true;
-  /** The last reading did not come to its end: why, and what becomes of it. */ stopped?: Line; /** An account waits for an answer in the bell. */ waits?: Line;
+  /** The last reading did not come to its end: why, and what becomes of it. */ stopped?: Line; /** An account waits for an answer, and so many payments with it. */ waits?: Line; /** That question, as it stands under the bell too. The answer is `paper`. */ asks?: Asks;
   /** Nobody has said yes to mail on this phone, though it is on: what can be done. */ offer?: Line;
   /** Mails were looked at, and no entry came of it: why. */ nothing?: Line;
   /** The reader has learned and looks at every mail once more, or did in the last days: how many more entries there are. */ news?: Line;

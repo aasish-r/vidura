@@ -1,7 +1,8 @@
 // What was read in bank mails, on its way to the records. The mails themselves never come here: only what each one says happened, its id, and the one sentence it stands in.
 // Known accounts are filed at once, one reading as one change. An account nobody has confirmed is asked about first, and until then nothing of it counts.
-import { type Happening, type Id, isThing, livedOn, type Rec, wallAt, isMemory } from '@vidura/core';
+import { type Happening, type Id, isThing, livedOn, type Rec, toCheck, wallAt, isMemory } from '@vidura/core';
 import type { Answers, MailBox as ReadBox, MailTold as Told, Need } from '@vidura/money';
+import { nameOf } from './answers/rows.ts';
 import type { Asks, Done } from './api.ts';
 import { spoken } from './format.ts';
 import { L } from './lines.ts';
@@ -11,6 +12,7 @@ import { currencyOf } from './place.ts';
 import { keep, type Statement } from './saved.ts';
 import type { Ctx } from './views/types.ts';
 import type { MailNow, Missing } from './views/you.ts';
+import { checked } from './deleting.ts';
 import { mended } from './mail-ended.ts';
 import { EYES } from '@vidura/money/eyes';
 
@@ -61,14 +63,14 @@ export interface MailKept {
   left?: true;
 }
 const EMPTY = (): MailKept => ({ have: [], waiting: [], needs: [], answers: {}, unread: 0, apart: 0, others: 0, added: 0, opened: 0, eyes: EYES });
-/** What was looked at by an older reader is looked at once more, from the mailbox itself, by itself. The entries stay, and a mail that made one makes no second: each carries the id of its mail. What was counted is counted anew. */
+/** What was looked at by an older reader is looked at once more, from the mailbox itself, by itself. The entries stay, and a mail that made one makes no second: each carries the id of its mail. What was counted is counted anew. Nobody's mail is owed from a later day on: all of them are asked for from the first. */
 const anew = (k: MailKept): MailKept => {
   if ((k.eyes ?? 1) >= EYES) return k; if (!k.have.length) return { ...k, eyes: EYES };
-  const { after: _, back: __, hard: ___, gave: ____, gained: _____, ...rest } = k; return { ...rest, eyes: EYES, have: [], unread: 0, apart: 0, others: 0, opened: 0, again: k.again ?? k.added };
+  const { after: _, back: __, hard: ___, gave: ____, gained: _____, owed: ______, unsought: _______, ...rest } = k; return { ...rest, eyes: EYES, have: [], unread: 0, apart: 0, others: 0, opened: 0, again: k.again ?? k.added };
 };
 /** The name under which its questions stand in the bell. host.ts knows it too. */
 const MAIL_ASKS = 'mail';
-const ENDED = 'ended', LEFT = 'left', IDS = 5000, WAITING = 1500;
+const CHECK = 'check:', ENDED = 'ended', LEFT = 'left', IDS = 5000, WAITING = 1500;
 /** How far back mail is read when somebody asks for it (#186), and in which stretches: each is one change, and one change has an end. In seconds. */
 const DAY = 86_400, YEAR = 365 * DAY, STRETCH = 90 * DAY, FIRST = 80 * DAY;
 /** So many payments may wait for an answer about their account. Then the past waits too, because more would be thrown away. */
@@ -103,12 +105,12 @@ const changed = (c: Ctx, h: Happening): boolean => { const by = c.s.regs.get(h.i
 const mailOn = (c: Ctx): boolean => { const t = c.s.find('reads:mail'); return !!t && t.state !== 'dropped'; };
 
 /** What the pieces of one reading brought together. `app`: what a payment app alone has told so far. The bank's word on it may come in the next piece. `was`: the reading before had not come to the end. */
-interface Sum { from?: number; n: number; added: number; here: number; unread: number; apart: number; by: Map<string, number>; app: Told[]; all: string[]; was: boolean }
+interface Sum { from?: number; n: number; added: number; maybe: number; here: number; unread: number; apart: number; by: Map<string, number>; app: Told[]; all: string[]; was: boolean }
 export function mailOf(o: Post) {
   let k = anew(mended(o.kept() ?? EMPTY())), line: Promise<unknown> = Promise.resolve(); const save = (next: MailKept): Statement => { k = next; return keep('mail', next); };
   /** One after the other: two readings at once would each file what the other has just filed. */
   const inTurn = <T>(work: () => Promise<T>): Promise<T> => { const p = line.then(work, work); line = p.catch(() => {}); return p; };
-  const sumOf = (from?: number): Sum => ({ ...(from === undefined ? {} : { from }), n: 0, added: 0, here: 0, unread: 0, apart: 0, by: new Map(), app: [], all: [], was: k.part !== undefined });
+  const sumOf = (from?: number): Sum => ({ ...(from === undefined ? {} : { from }), n: 0, added: 0, maybe: 0, here: 0, unread: 0, apart: 0, by: new Map(), app: [], all: [], was: k.part !== undefined });
   /** The reading that is under way, and the one of the year before. */
   let now: Sum | undefined, year: Sum | undefined;
   /** How far the one under way is, by its last piece, and when that came. */
@@ -119,8 +121,8 @@ export function mailOf(o: Post) {
     const f = rules.proposeMail(facts, { s: c.s, me: c.w.me, pack: rules.packFor(currencyOf(c.s, o.locale, o.zone)), today: c.today, now: c.now }, more.answers ?? k.answers), held = new Set(f.held), alone = new Set(f.alone), apart = f.apart - sum.app.length;
     try {
       return o.change(() => {
-        const ch = f.records.length ? c.s.commit(c.w.me, f.records) : undefined, all = ch?.ops.length ? [...sum.all, ch.at] : sum.all, next: Sum = { ...sum, n: sum.n + 1, added: sum.added + f.counts.added, here: sum.here + f.counts.agreed + f.counts.corrected, unread: sum.unread + f.counts.unread, apart: sum.apart + apart, by, app: facts.filter((x) => alone.has(x.id)), all };
-        return { ok: true, sum: next, ...(all.length ? { change: all.at(-1)! } : {}), line: M.filed(next.added, next.here, next.unread, next.apart, [...by]) };
+        const ch = f.records.length ? c.s.commit(c.w.me, f.records) : undefined, all = ch?.ops.length ? [...sum.all, ch.at] : sum.all, next: Sum = { ...sum, n: sum.n + 1, added: sum.added + f.counts.added, maybe: sum.maybe + f.maybe, here: sum.here + f.counts.agreed + f.counts.corrected, unread: sum.unread + f.counts.unread, apart: sum.apart + apart, by, app: facts.filter((x) => alone.has(x.id)), all };
+        return { ok: true, sum: next, ...(all.length ? { change: all.at(-1)! } : {}), line: [M.filed(next.added, next.here, next.unread, next.apart, [...by]), next.maybe ? M.check(next.maybe) : ''].filter(Boolean).join(' ') };
       }, (d) => [save({ ...k, ...more, silent, ...(out.length ? { owed: owed!, unsought: out.map((x) => x.name) } : { owed: undefined, unsought: undefined }), waiting: facts.filter((x) => held.has(x.id)).slice(-WAITING), needs: f.needs.map(({ key, about, kind, ends, issuer, options }) => ({ key, about, kind, ...(ends ? { ends } : {}), ...(issuer ? { issuer: facts.flatMap((x) => (x.is !== 'unread' && x.issuer === issuer ? [x.name] : []))[0] ?? '' } : {}), options })),
         ...gaveNow(facts, wrote), unread: k.unread + f.counts.unread, apart: k.apart + apart, others: k.others + counts.others, ...(k.opened === undefined ? {} : { opened: k.opened + counts.opened }), added: k.added + f.counts.added, ...(d.sum.all.length > sum.all.length ? { last: { change: d.change!, at: o.clock(), added: d.sum.added }, reading: d.sum.all } : {}) }), ...also]);
     } catch (e) { k = before; throw e; }
@@ -129,22 +131,28 @@ export function mailOf(o: Post) {
   const gaveNow = (facts: Told[], wrote: Record<string, string>): Pick<MailKept, 'gave'> => {
     const gave = Object.fromEntries(Object.entries(k.gave ?? {}).map(([bank, x]) => [bank, { ...x }])); for (const x of facts) if (x.is === 'unread') { const name = wrote[x.issuer] ?? '', why = x.why ?? 'form', bank = gave[name] ?? {}; gave[name] = { ...bank, [why]: (bank[why] ?? 0) + 1 }; } return Object.keys(gave).length ? { gave } : {};
   };
-  const question = (c: Ctx): { id: Id; title: string; asks: Asks; mark?: string } | undefined => {
-    const n = k.needs[0], at = (ms: number) => spoken(c.f, livedOn(c.w, wallAt(Math.floor(ms / 60_000), c.w.zone)), c.today), ask = (key: string, title: string, text: string, options: Asks['options'], mark?: number) => ({ ...(mark === undefined ? {} : { mark: String(mark) }), id: MAIL_ASKS, title, asks: { paper: MAIL_ASKS, key, text, options } });
-    if (k.left) return ask(LEFT, M.stopped, M.whatOf, [{ key: 'keep', label: M.keepThem }, { key: 'forget', label: M.takeOut }]);
-    if (n && mailOn(c)) return ask(n.key, M.wrote(n.issuer ?? ''), n.about === 'whose' ? PAPER.whose(n.kind, n.ends) : PAPER.which(n.kind, n.ends), n.options.map((x) => ({ key: x.key, label: x.name ?? PAPER.option[x.key] ?? x.key })));
-    if (k.ended && !k.ended.said && mailOn(c)) return ask(ENDED, M.ended(at(k.ended.at)), M.endedHow, [{ key: 'ok', label: M.endedOk }], k.ended.at);
-    return undefined;
+  /** All that is asked about the mail, in the order in which it is asked: one at a time, and the next one where somebody took the first off the bell. */
+  const questions = (c: Ctx): { id: Id; title: string; asks: Asks; mark?: string }[] => {
+    const on = mailOn(c), at = (ms: number) => spoken(c.f, livedOn(c.w, wallAt(Math.floor(ms / 60_000), c.w.zone)), c.today), ask = (key: string, title: string, text: string, options: Asks['options'], mark?: number) => ({ ...(mark === undefined ? {} : { mark: String(mark) }), id: MAIL_ASKS, title, asks: { paper: MAIL_ASKS, key, text, options } });
+    if (k.left) return [ask(LEFT, M.stopped, M.whatOf, [{ key: 'keep', label: M.keepThem }, { key: 'forget', label: M.takeOut }])];
+    if (!on) return [];
+    const needs = k.needs.map((n) => ask(n.key, M.wrote(n.issuer ?? ''), n.about === 'whose' ? PAPER.whose(n.kind, n.ends) : PAPER.which(n.kind, n.ends), n.options.map((x) => ({ key: x.key, label: x.name ?? PAPER.option[x.key] ?? x.key }))));
+    const x = [...c.s.haps()].filter(toCheck).sort((a, b) => b.when.day.localeCompare(a.when.day) || a.id.localeCompare(b.id));
+    const likely = x.map((h, i) => { const sum = h.effects.find((e) => e.kind === 'moves' && e.n! > 0), left = x.length - 1 - i; return ask(`${CHECK}${h.id}`, [nameOf(c.s, h) || M.payment, sum && c.f.money(sum.n!, sum.unit!), spoken(c.f, h.when.day, c.today)].filter(Boolean).join(', '), `${M.likely} ${left ? M.more(left) : ''}`.trim(), [{ key: 'right', label: M.right }, { key: 'wrong', label: M.wrong }]); });
+    return [...needs, ...likely, ...(k.ended && !k.ended.said ? [ask(ENDED, M.ended(at(k.ended.at)), M.endedHow, [{ key: 'ok', label: M.endedOk }], k.ended.at)] : [])];
   };
+  const question = (c: Ctx) => questions(c)[0] as ReturnType<typeof questions>[number] | undefined;
   /** Why mails were looked at and nothing stands on the page of money, from what this device counts anyway. Not while an account waits for an answer: that is said already. What was taken out is found by the mail's id: a record that is gone keeps it. */
   const nothing = (c: Ctx): string => {
     if (k.added || k.again !== undefined || k.needs.length || !k.have.length) return ''; const ids = new Set(k.have.map((x) => `mail:${x}`)), gone = new Set([...ids].filter((x) => c.s.forgotten.has(x))), here = new Set<string>();
     for (const r of c.s.recs.values()) if (!isThing(r)) for (const s of r.from ?? []) if (ids.has(s.id)) (r.gone ? gone : here).add(s.id);
     return M.nothingBecause({ seen: ids.size, out: [...gone].filter((x) => !here.has(x)).length, here: here.size, unread: k.unread, apart: k.apart, others: k.others, ...(k.opened === undefined ? {} : { opened: k.opened }) });
   };
+  /** So many payments were found and wait until somebody says whose the account is. */
+  const held = (): number => k.waiting.filter((x) => x.is === 'entry' && !x.app).length;
   const note = (c: Ctx, on: boolean): string => {
     const day = (ms: number) => spoken(c.f, livedOn(c.w, wallAt(Math.floor(ms / 60_000), c.w.zone)), c.today); if (!on) return L.mailNote;
-    return k.none ? M.noneNote : k.ended ? M.endedNote(day(k.ended.at)) : k.part !== undefined ? M.partNote(k.added, day(k.part)) : k.last ? M.readOn(k.added, day(k.last.at)) : k.after !== undefined ? (Object.keys(k.wrote ?? {}).length ? M.lastSeen : M.lastRead)(day((k.after + 86_400) * 1000)) : L.mailNote;
+    return k.none ? M.noneNote : k.ended ? M.endedNote(day(k.ended.at)) : k.part !== undefined ? M.partNote(k.added, day(k.part)) : !k.added && held() ? M.found(held()) : k.last ? M.readOn(k.added, day(k.last.at)) : k.after !== undefined ? (Object.keys(k.wrote ?? {}).length ? M.lastSeen : M.lastRead)(day((k.after + 86_400) * 1000)) : L.mailNote;
   };
   /** The stretch before what was read, or none when a year is read. The first reading asks for 90 days, and this begins ten days later than that: what was looked at is not opened twice. */
   const older = (): { after: number; before: number } | undefined => {
@@ -159,7 +167,7 @@ export function mailOf(o: Post) {
     /** What came of it so far, in the place of what it would read. */
     row(c: Ctx, on: boolean): MailNow {
       const none = on && !k.none ? missing(k) : undefined, stopped = !on || k.none ? '' : k.ended ? `${M.endedWhy} ${M.kept}` : k.part !== undefined ? [M.stop[k.why ?? 'time'], M.goesOn, k.unsought && k.why !== 'search' ? M.notSought(k.unsought) : ''].filter(Boolean).join(' ') : k.unsought ? `${M.notSought(k.unsought)} ${M.askAgain}` : '', why = on && !k.none && !(far && o.clock() - far.at < STILL) ? nothing(c) : '';
-      return { note: note(c, on), ...(none ? { missing: none } : {}), ...(stopped ? { stopped } : {}), ...(why ? { nothing: why } : {}), ...(on && !k.none && (k.again !== undefined || (k.gained && o.clock() - k.gained.at < 3 * DAY * 1000)) ? { news: k.gained && k.again === undefined ? M.better(k.gained.n) : M.looksAgain } : {}), ...(on && k.none ? { offer: M.offer([...c.s.haps()].some((h) => h.from?.some(ofMail))) } : {}), ...(on && k.needs.length ? { waits: M.asks } : {}), ...(on && far && o.clock() - far.at < STILL ? { far: { read: far.read, ...(far.of === undefined ? {} : { of: far.of }) } } : {}), ...(on && k.looked && Object.keys(k.wrote ?? {}).length && older() ? { older: true as const } : {}) };
+      return { note: note(c, on), ...(none ? { missing: none } : {}), ...(stopped ? { stopped } : {}), ...(why ? { nothing: why } : {}), ...(on && !k.none && (k.again !== undefined || (k.gained && o.clock() - k.gained.at < 3 * DAY * 1000)) ? { news: k.gained && k.again === undefined ? M.better(k.gained.n) : M.looksAgain } : {}), ...(on && k.none ? { offer: M.offer([...c.s.haps()].some((h) => h.from?.some(ofMail))) } : {}), ...(on && k.needs.length ? { waits: held() ? M.wait(held(), !!k.added) : M.asks, asks: { ...question(c)!.asks, text: `${question(c)!.title} ${question(c)!.asks.text}` } } : {}), ...(on && far && o.clock() - far.at < STILL ? { far: { read: far.read, ...(far.of === undefined ? {} : { of: far.of }) } } : {}), ...(on && k.looked && Object.keys(k.wrote ?? {}).length && older() ? { older: true as const } : {}) };
     },
     on: () => mailOn(o.ctx()), state: () => k,
     /** One reading. `also` goes in the same transaction: that this fact was seen. */
@@ -179,17 +187,18 @@ export function mailOf(o: Post) {
       let d: ReturnType<typeof file>; try { d = file(rules, r.facts, r, more, sum, also()); } catch (e) { k = was; far = before; throw e; }
       // Everything was looked at once more, and came to its end: how much more it was is said, here and on the page for some days.
       if (whole && k.again !== undefined) { const { again, ...now } = k; o.change(() => {}, () => [save({ ...now, gained: { n: Math.max(0, k.added - again!), at } })]); } const better = whole && was.again !== undefined ? M.better(k.gained?.n ?? 0) : '';
-      now = r.more ? d.sum : undefined; if (!r.more) log(rules, r); const told = better || [first && Object.keys(wrote).length ? M.theyWrote(Object.values(wrote)) : '', d.line, first ? missing(k)?.line : ''].filter(Boolean).join(' ') || (whole && !k.unsought ? M.nothingNew : '');
+      now = r.more ? d.sum : undefined; if (!r.more) log(rules, r); const told = (better && [better, d.sum.maybe ? M.check(d.sum.maybe) : ''].filter(Boolean).join(' ')) || [first && Object.keys(wrote).length ? M.theyWrote(Object.values(wrote)) : '', d.line, first ? missing(k)?.line : ''].filter(Boolean).join(' ') || (whole && !k.unsought ? M.nothingNew : '');
       const { sum: ____, ...said } = d; return { ...said, line: [told, whole ? (k.unsought ? `${M.notSought(k.unsought)} ${M.askAgain}` : sum.n || sum.was || was.unsought ? M.toTheEnd : '') : gone ? M.endedHow : r.more ? '' : `${M.stop[r.why ?? 'time']} ${M.goesOn}`, k.needs.length ? M.asks : ''].filter(Boolean).join(' ') };
     }),
     answer: (key: string, option: string): Promise<Done> => inTurn(async () => {
+      if (key.startsWith(CHECK)) { const d = option === 'right' || option === 'wrong' ? o.change(() => checked(o.ctx(), key.slice(CHECK.length), option === 'right')) : { ok: false }, next = question(o.ctx()); return { ...d, ...(d.ok && next ? { asks: next.asks } : {}) }; }
       if (key === ENDED) { if (k.ended) { const next = { ...k, ended: { ...k.ended, said: true as const } }; o.change(() => {}, () => [save(next)]); } return { ok: true }; }
       if (key === LEFT) { if (!k.left) return { ok: false }; const d = option === 'forget' ? takeOut() : { ok: true }; o.change(() => {}, () => [save(EMPTY())]); return d; }
       const n = k.needs[0]; if (!n || n.key !== key || !n.options.some((x) => x.key === option)) return { ok: false };
       const rules = await load(), d = file(rules, [], { others: 0, opened: 0 }, { answers: { ...k.answers, [key]: option } }, sumOf()), next = question(o.ctx());
       return option === 'not mine' ? { ok: true, line: M.notYours, ...(next ? { asks: next.asks } : {}) } : { ok: true, ...(d.change ? { change: d.change } : {}), ...(d.sum.added ? { line: d.line ?? '' } : {}), ...(next ? { asks: next.asks } : {}) };
     }),
-    open: (c: Ctx) => { const q = question(c); return q ? [q] : []; },
+    /** The bell asks the first of them that was not taken off it. */ open: questions,
     /** It is connected, anew or again: nothing of an earlier leave is held against it. */
     began(): Pick<Done, 'asks'> { const { ended: _, left: __, none: ___, ...rest } = k; o.change(() => {}, () => [save(rest)]); return {}; },
     /** It is stopped. What waited for an answer goes, and what was filed is asked about. */

@@ -42,10 +42,11 @@ const KEY = { task: (t: Thing) => `task:${t.id}:${t.due?.day ?? ''}`, look: (x: 
 type PaperRow = { id: string; title: string; asks: Asks; key: string };
 /** All papers and doubts that ask something. Those that only this device has are remembered here. */
 function papersOf(c: Ctx): PaperRow[] {
-  const keyed = (kind: string, rows: { id: string; title: string; asks: Asks }[]): PaperRow[] => rows.map((p) => ({ ...p, key: `${kind}:${p.id}` })), repeats = keyed('repeat', c.bank?.repeated(c) ?? []);
-  return [...(c.papers?.() ?? []).map(({ mark, ...p }) => ({ ...p, key: `${HERE}paper:${p.id}:${p.asks.key}:${mark ?? ''}` })), ...askApart(c).map((p) => ({ ...p, key: `${p.id}:${sign(...p.asks.options.map((o) => `${o.key} ${c.s.find(o.key)?.name ?? ''}`))}` })), ...unread(c), ...keyed('said', both(c)),
-    // One at a time. Those that were put away stand in front of it, or the next would never be asked.
-    ...repeats.filter((p) => isOff(c, p.key)), ...repeats.filter((p) => !isOff(c, p.key)).slice(0, 1)];
+  const keyed = (kind: string, rows: { id: string; title: string; asks: Asks }[]): PaperRow[] => rows.map((p) => ({ ...p, key: `${kind}:${p.id}` })), repeats = keyed('repeat', c.bank?.repeated(c) ?? []),
+    /** One at a time. Those that were put away stand in front of it, or the next would never be asked. */
+    turn = (rows: PaperRow[]): PaperRow[] => { const off = rows.filter((p) => isOff(c, p.key)); return [...off, ...rows.filter((p) => !off.includes(p)).slice(0, 1)]; },
+    here = (c.papers?.() ?? []).map(({ mark, ...p }) => ({ ...p, key: `${HERE}paper:${p.id}:${p.asks.key}:${mark ?? ''}` }));
+  return [...[...Map.groupBy(here, (p) => p.id).values()].flatMap(turn), ...askApart(c).map((p) => ({ ...p, key: `${p.id}:${sign(...p.asks.options.map((o) => `${o.key} ${c.s.find(o.key)?.name ?? ''}`))}` })), ...unread(c), ...keyed('said', both(c)), ...turn(repeats)];
 }
 const byAge = (a: Thing, b: Thing): number => ((a.question?.expires ?? '9') + a.id < (b.question?.expires ?? '9') + b.id ? -1 : 1);
 /** Every open question, also one that was taken off the bell. What rings and what stands on the page of a thing go by this: the bell is a list, and clearing a list silences nothing. */

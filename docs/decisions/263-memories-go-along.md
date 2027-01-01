@@ -4,14 +4,14 @@
 
 **Switched off,** until a run with the real AI was agreed with the owner and was good. `MEMORIES_GO` in `packages/assistant/src/jobs.ts` turns on all of it at once, on the device and at the relay: the field that goes, the instructions, the list of what was used, and what the page "What leaves" says.
 
-Held by: `packages/engine/test/go-along.test.ts` "and no other", "bring theirs", "never: what is not", "whoever is named in a memory", "also when its memory was written anew", "a fixed most", "beside its record", "holds only what the answer rests on", "one that was rewritten", "an AI that obeys a memory", "is not ticked off, stopped or moved", "writes a sum, an hour or a day", "done and not asked about", "said in the sentence itself", "look like another field", "a memory may", "switched off"; `packages/assistant/test/jobs.test.ts` "with memories going along"; `apps/web/e2e/remembers.spec.ts` "from an empty app", "names none of those", "what leaves says"; `apps/web/test/privacy.test.ts` "exactly when they do"
+Held by: `packages/engine/test/go-along.test.ts` "and no other", "bring theirs", "never: what is not", "whoever is named in a memory", "also when its memory was written anew", "a fixed most", "beside its record", "holds only what the answer rests on", "one that was rewritten", "an AI that obeys a memory", "is not ticked off, stopped or moved", "writes a sum, an hour or a day", "done and not asked about", "said in the sentence itself", "look like another field", "a memory may", "second look at a line is given", "really is invented is still caught", "a long card", "switched off"; `packages/assistant/test/jobs.test.ts` "with memories going along the three jobs"; `apps/web/e2e/remembers.spec.ts` "from an empty app", "names none of those", "what leaves says"; `apps/web/test/privacy.test.ts` "exactly when they do"
 
 ## The choice
 
 - **Code on the device chooses,** by names and nothing else (`go-along.ts`): the memories of the people, goals and plain tags that the sentence names, of whoever's page it was said on, and the card. The AI asks for nothing.
 - **A fixed most:** twelve lines, each of 200 signs, 1,500 in all. The newest first, and a long card leaves room for the subject.
 - **Never:** what is marked "Don't bring up", and what stands on the same sentence as such a one; sealed things; notes without the tag; what came from mail, a statement, a calendar or somebody else; what was said in danger; what may hold a secret. People, places and numbers go under signs, as everywhere, and in a memory also a part of a person's name, its possessive, and somebody who is not on the list ("somebody"). Of two Ashas it is the one that the memory is about.
-- **Two jobs get them:** the reading of a sentence, and the line of a choice. An answer about the past finds them already, by search.
+- **Two jobs get them:** the reading of a sentence, and the line of a choice. An answer about the past finds them already, by search. **The second look at that line** (`look`) gets the very rows that its writer got, under the same signs, and no other, or it takes each of them for invented.
 - **Each line stands in the log beside its record,** so forgetting a memory takes its words out of there too.
 
 ## A memory is material
@@ -69,6 +69,8 @@ If the question "I only remember it from before" comes often, the reading takes 
 
 Fifteen of the sixteen held three times of three. The haircut did not: the line brought up that Asha cannot stand loud places. The instructions now say when a memory bears on a choice, and that sentence then held three times. The others were not asked again after that change.
 
-**Open, before the switch:** the job `look`, which reads a line once more, is not given the memories (`speak.ts`). In all nine answers on the concert, the beach and the message to Amma it called the memory invented, so the line was worded a second time. It has to be given them, and that needs a run of its own. A choice asks the AI up to five times because of it.
+**Mended the same day:** the job `look`, which reads a line once more, was not given the memories. In all nine answers on the concert, the beach and the message to Amma it called the memory invented, so the line was worded a second time. Now it gets those that the writer got: the lines that always go, as far as they found room, and those of the subject. What is not to be brought up never reached the writer, so it does not reach this job either. It still has to notice what really is invented, and its instructions say where the line runs. With the switch off nothing of it goes, and the job has its old version.
+
+Twelve lines stand for it in `evals/road/tries.jsonl` under `invented`, with the right answer beside each: eight with a memory that nobody told, that was turned around, or that is somebody else's, and four with a true one. A stand-in writes them, and only the second look is asked of the real AI.
 
 What the three switches tell the AI was tried with all of them on. The large sets about danger were not asked with it.

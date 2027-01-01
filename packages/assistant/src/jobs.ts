@@ -46,7 +46,7 @@ export const jobs = {
 } satisfies Record<string, Job>;
 
 export type JobName = keyof typeof jobs;
-export type Input<J extends JobName = JobName> = { [K in keyof (typeof jobs)[J]['fields']]?: string } & (J extends 'act' | 'weigh' ? { memories?: string } : object);
+export type Input<J extends JobName = JobName> = { [K in keyof (typeof jobs)[J]['fields']]?: string } & (J extends 'act' | 'weigh' | 'look' ? { memories?: string } : object);
 
 /** THE SWITCH for memories that go along with a sentence (docs/decisions/263), off until a run with the real AI was agreed with the owner and was good. It turns on all of it, here and at the relay: the field that goes, the instructions, and the list of what was used. */
 const MEMORIES_GO: boolean = false;
@@ -57,7 +57,7 @@ export const along = { on: false };
 /** Turns it on or off while the program runs, which only a rehearsal with stand-in answers does. What both sides must agree on changes with it, and so does the version. */
 export function letMemoriesGo(on = true): void {
   if (along.on === on) return; along.on = on;
-  for (const [n, units] of [['act', 60], ['weigh', 90]] as const) { const j: Job = jobs[n], { memories: _, ...fields } = j.fields, at = n === 'act' ? 'before' : 'earlier'; j.version += on ? 1 : -1; j.units += on ? units : -units; j.fields = on ? Object.fromEntries(Object.entries(fields).flatMap(([k, f]) => (k === at ? [['memories', { max: 1600, many: true as const }], [k, f]] : [[k, f]]))) : fields; }
+  for (const [n, units] of [['act', 60], ['weigh', 90], ['look', 90]] as const) { const j: Job = jobs[n], { memories: _, ...fields } = j.fields, at = n === 'act' ? 'before' : 'earlier'; j.version += on ? 1 : -1; j.units += on ? units : -units; j.fields = on ? Object.fromEntries(Object.entries(fields).flatMap(([k, f]) => (k === at ? [['memories', { max: 1600, many: true as const }], [k, f]] : [[k, f]]))) : fields; }
 }
 if (MEMORIES_GO) letMemoriesGo();
 

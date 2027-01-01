@@ -11,6 +11,7 @@ on:
       app: { description: 'The number of an earlier run whose app is taken, where only the script of the checks has changed: five minutes and not twenty', type: string, default: '' }
       from: { description: 'The number of the run that built the app people have: ours is put over it. With only: The app that people have', type: string, default: '' }
       again: { description: 'Only this Kotlin test on the emulator, forty times, and the seconds of rest after each install. Or: cuts 20', type: string, default: '' }
+      twelve: { description: 'With again: on Android 12, the oldest that we take, and not on the newest', type: boolean, default: false }
       new_key: { description: 'A new test key, when the old one is lost. Google has to be told its fingerprint afterwards', type: boolean, default: false }
       release: { description: 'On main: the app that people install, and nothing else. After the build, its tests, lint and a green check it waits for the approval of the environment signing. The simulated phones are a run of their own, before a major release', type: boolean, default: false }
       way: { description: 'The whole way of the app to people, with a key that is made in the run and thrown away. With app and from: only the move of a phone from the test build of the run `from` to an app with another key', type: boolean, default: false }
@@ -195,7 +196,7 @@ jobs:
   # Once. Ten times, each on a phone that was never started before, when asked for by hand or in the commit message: for a check that fails at random.
   emulator:
     needs: sign
-    if: ${{ !cancelled() && needs.sign.result == 'success' && !inputs.release || inputs.app && !inputs.way }}
+    if: ${{ !cancelled() && needs.sign.result == 'success' && !inputs.release && !inputs.twelve || inputs.app && !inputs.way && !inputs.twelve }}
     runs-on: ubuntu-latest
     timeout-minutes: ${{ (inputs.only || inputs.again || inputs.full) && 45 || 25 }}
     # Eight phones side by side, each with its groups of checks, dealt out by the minutes they took (apps/android/groups.ts). One phone where only one thing was asked for.
@@ -236,14 +237,14 @@ jobs:
   # Android 12, with the web view it came with.
   oldest:
     needs: sign
-    if: ${{ !cancelled() && needs.sign.result == 'success' && !inputs.only && !inputs.release }}
+    if: ${{ !cancelled() && needs.sign.result == 'success' && !inputs.only && !inputs.release && (!inputs.again || inputs.twelve) || inputs.app && inputs.twelve && !inputs.way }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: ${{ inputs.again && 45 || 30 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: apks, path: out }
+        with: { name: apks, path: out, run-id: '${{ inputs.app || github.run_id }}', github-token: '${{ github.token }}' }
       - name: Allow KVM, and find the phone's tools
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -252,6 +253,7 @@ jobs:
       - name: The phone starts (nothing of ours has run yet)
         run: apps/android/phone.sh 'system-images;android-31;google_apis;x86_64' pixel_5 hw.cpu.ncore=4
       - name: Everything that is tried on the phone
+        env: { AGAIN: '${{ inputs.again }}' }
         run: apps/android/oldest.sh out oldest
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

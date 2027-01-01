@@ -1,5 +1,5 @@
 // Groups (issue 169), walked by two people with an app of their own each and our own server between them: from the tap on "Make a group" to a thing that both see, and out again.
-import { mayGo } from './may-go.ts';
+import { mayGo, taken } from './may-go.ts';
 import AxeBuilder from '@axe-core/playwright';
 import type { Browser, BrowserContext } from '@playwright/test';
 import { decode, encode } from '../../../../packages/sync/src/cbor.ts';
@@ -25,7 +25,7 @@ const left = (page: Page) => page.evaluate(() => JSON.stringify([location.href, 
 async function person(browser: Browser): Promise<{ page: Page; context: BrowserContext }> {
   const context = await browser.newContext(usual); const page = await context.newPage(), cdp = await context.newCDPSession(page);
   await cdp.send('WebAuthn.enable'); await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', ctap2Version: 'ctap2_1', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true, hasPrf: true } });
-  await page.goto(at(`i#${await world<string>('invite')}`)); await button(page, 'I am 18 or over. Use my invite').click(); await say(page, 'Remind me to water the plants'); await goes(page, '#/devices'); await button(page, 'Lock it').click(); await expect(says(page, /^Locked with/)).toBeVisible(SLOW); return { page, context };
+  await page.goto(at(`i#${await world<string>('invite')}`)); await taken(page, () => button(page, 'I am 18 or over. Use my invite').click()); await say(page, 'Remind me to water the plants'); await goes(page, '#/devices'); await button(page, 'Lock it').click(); await expect(says(page, /^Locked with/)).toBeVisible(SLOW); return { page, context };
 }
 async function makes(page: Page, name: string, from: string) { await goes(page, '#/groups'); await button(page, 'Make a group').click(); await page.getByLabel('What it is called').fill(name); await page.getByLabel('Your name, if you like').fill(from); await button(page, 'Make it').click(); await expect(page.getByRole('heading', { level: 1 })).toHaveText(name, SLOW); }
 /** The link as the other phone's camera would read it. The page has it only in its memory, so it is taken where it is sent. */

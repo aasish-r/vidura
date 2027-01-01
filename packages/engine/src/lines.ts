@@ -138,10 +138,9 @@ export const L = {
   nothingChanges: 'Nothing changes.', untold: (who: string) => `${who || 'Nobody'} has${who ? ' not' : ''} been told; that part is yours.`,
   hourPassed: 'That hour has passed. Ask me again, and I will look at what is left.',
   changedSince: 'Your day has changed since. Here it is as it stands now.',
-  medicineRight: 'Is this right? Nothing changes before you say so.', lookAtIt: 'Look at it', notNow: 'Not now',
-  nothingChanged: 'I changed nothing. What rang before rings on.', standsAlready: 'That is how it stands already, so I changed nothing.', stillMissing: 'One thing is still missing.', notTwice: 'Two rows of one medicine do not fit beside each other. Nothing has changed.',
-  ringsNext: (name: string, day: string, clock: string) => `${name} rings next ${day === 'today' ? 'today' : `on ${day}`} at ${clock}.`,
-  medicinesStand: (n: number) => (n > 1 ? 'They stand as you said.' : 'It stands as you said.'),
+  /** What rings of a medicine after something was said about it. */
+  rings: { off: (n: string) => `${n} is off. It does not ring any more.`, needed: (n: string) => `${n}, only when it is needed. It does not ring.`, next: (day: string, at: string) => `Next: ${day} at ${at}.`, out: (n: string, days: string, at?: string) => `${n}${at ? ` at ${at}` : ''} is left out ${days}.`, last: (n: string, day: string) => `${n} rings until ${day}.`, none: 'After that nothing more is due.', once: 'This once.', until: (day: string) => `until ${day}`, after: (often: string) => `Afterwards ${often}, as before.`, then: (day: string, at: string) => `From ${day} on at ${at}.` },
+  nothingChanged: 'I changed nothing. What rang before rings on.', standsAlready: 'That is how it stands already, so I changed nothing.',
   lastLikeThis: 'After the last one like this, you said',
   aside: (words: string) => `One record cannot be shown${words ? `: "${words}"` : ''}.`, asideMany: (n: string, names: string[]) => `${n} records cannot be shown${names.length ? `: ${names.map((x) => `"${x}"`).join(', ')}` : ''}.`, asideNewer: (many = false) => many ? 'A newer Vidura wrote them. Update this one, and they are shown.' : 'A newer Vidura wrote it. Update this one, and it is shown.',
   bothSaid: (name: string, more: string) => `${name}${more ? `, ${more}` : ''}, was said on two devices.`, countOnce: 'I count it once.', isOne: 'Right', areTwo: 'They are two',

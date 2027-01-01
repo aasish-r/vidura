@@ -32,7 +32,7 @@ test('dice over whole lives: nothing that stands points at what an Undo or a bet
     for (let i = 0; i < 9; i++) {
       if (i === joins) { e.change(() => { e.store.renumber('zzzzzz', e.store.retold()); }); log.push('the vault answers'); }
       const d = roll(); now += 60_000;
-      if (d < 0.55 || !changes.length) { const [w, a] = pick(SAY); acts = a; const t = await e.say(w); if (t.medicines) { const m = await e.run({ do: 'medicines', turn: t.id, rows: [{ key: 'm1' }] }); if (m.change) changes.push(m.change); taps++; } else if (t.question) asks.push(t.id); if (t.change) changes.push(t.change); log.push(w); }
+      if (d < 0.55 || !changes.length) { const [w, a] = pick(SAY); acts = a; const t = await e.say(w); if (t.question) asks.push(t.id); if (t.change) changes.push(t.change); log.push(w); }
       else if (d < 0.68 && asks.length) { const t = await e.once('turn', { id: pick(asks) }); if (!t.question?.options.length) continue; const o = pick(t.question.options), r = await e.run({ do: 'choose', turn: t.id, key: o.key }); assert.doesNotMatch(r.line ?? '', /could not write/, `life ${seed}: ${log.join(' · ')} · tap ${o.label}`); if (r.change) changes.push(r.change); taps++; log.push(`tap ${o.label}`); }
       else { const r = await e.run({ do: 'undo', change: pick(changes) }); assert.ok(r.ok, `life ${seed}: ${log.join(' · ')} · undo: ${r.line}`); if (r.change) changes.push(r.change); undone++; log.push('undo'); }
       assert.deepEqual(loose(e), [], `life ${seed}: ${log.join(' · ')}`);

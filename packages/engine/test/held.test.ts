@@ -1,4 +1,4 @@
-// What is said of a medicine is held against the records before anything is written (#88, proposal 038). Every change of one that is on record goes over its card; what becomes of today's dose, of what was taken, and of the night is held here (#86, #95).
+// What is said of a medicine is held against the records before anything is written (#88, proposal 038). What becomes of today's dose, of what was taken, and of the night is held here (#86, #95).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays } from '@vidura/core';
@@ -13,7 +13,7 @@ const days = (l: Life, n = 2) => l.all(D, addDays(D, n)).map((x) => x.replace(` 
 /** The next rings on the phone, each dose once. */
 const next = async (l: Life, n = 2, since = 0) => (await l.agenda()).entries.filter((x) => x.about?.startsWith('dose@') && x.id.endsWith('/0') && x.at > since).slice(0, n).map((x) => clockOf(x.at).slice(8).replace('T', ' '));
 
-test('what stands on the card is what rings, today too: the table of hours, one by one', async () => {
+test('what was said is what rings, today too: the table of hours, one by one', async () => {
   for (const [why, times, steps, want, rings] of [
     ['later today', ['20:00'], [['10:00', to(['21:00'])]], ['23 21:00', '24 21:00', '25 21:00'], ['23 21:00', '24 21:00']],
     ['an hour that is over today: today\'s stays where it was, and rings', ['20:00'], [['10:00', to(['09:00'])]], ['23 20:00', '24 09:00', '25 09:00'], ['23 20:00', '24 09:00']],
@@ -30,16 +30,16 @@ test('what stands on the card is what rings, today too: the table of hours, one 
   ] as [string, string[], [string, Act][], string[], string[]][]) { const l = await life(times, ...steps); assert.deepEqual(days(l), want, why); assert.deepEqual(await next(l), rings, why); assert.equal(l.meds().length, 1, why); l.e.stop(); }
 });
 test('a dose is never put to an hour that is over: nothing is written, and it rings as before', async () => {
-  const l = await life(['20:00']); l.to(`${D}T20:05`); const was = days(l), t = await l.say('at 9 today', [to(['09:00'], today)]); assert.equal(t.state, 'asking', 'the card stays'); assert.equal(t.change, undefined); assert.deepEqual(days(l), was); assert.equal((await next(l))[0], '23 20:00');
+  const l = await life(['20:00']); l.to(`${D}T20:05`); const was = days(l), t = await l.say('at 9 today', [to(['09:00'], today)]); assert.match(t.line!, /could not change/); assert.equal(t.change, undefined); assert.deepEqual(days(l), was); assert.equal((await next(l))[0], '23 20:00');
 });
 test('one that was taken stays as it was taken, whatever hour is set after it, and does not ring again', async () => {
-  const l = await life(['08:00'], ['08:05', took], ['10:00', to(['11:00'])]); assert.deepEqual(days(l), ['23 08:05 done', '24 11:00', '25 11:00']); assert.match(l.lines[1], /rings next on Thu 24 at 11:00/);
+  const l = await life(['08:00'], ['08:05', took], ['10:00', to(['11:00'])]); assert.deepEqual(days(l), ['23 08:05 done', '24 11:00', '25 11:00']); assert.match(l.lines[1], /Next: tomorrow at 11:00/);
   const m = await life(['08:00', '20:00'], ['08:05', took], ['20:05', took], ['20:07', to(['09:00', '22:00'])]); assert.deepEqual(days(m, 1), ['23 08:05 done', '23 20:05 done', '24 09:00', '24 22:00']);
   const n = await life(['20:00']); n.to(`${D}T10:00`); await n.say('had it, and 11 from now on', [{ ...took, times: ['20:00'], time: '10:00' }, to(['11:00'])]); assert.deepEqual(days(n), ['23 10:00 done', '24 11:00', '25 11:00'], 'both in one sentence');
 });
 test('the night has one dose and not two: taken at eight or put to ten for today, and then "every day at one", or stopped and set anew', async () => {
-  for (const [steps, want] of [[[['20:05', took], ['20:10', to(['01:00'])]], ['23 20:05 done', '24 01:00 skipped', '25 01:00']], [[['10:00', to(['22:00'], today)], ['10:01', to(['01:00'])]], ['23 22:00', '24 01:00 skipped', '25 01:00']], [[['10:00', to(['01:00'])], ['10:01', to(['22:00'], today)]], ['23 22:00', '24 01:00 skipped', '25 01:00']], [[['20:05', took], ['20:06', end], ['20:07', set(['21:00'])]], ['23 20:05 done', '23 21:00 skipped', '24 21:00', '25 21:00']]] as [[string, Act][], string[]][]) {
-    const l = await life(['20:00'], ...steps); assert.deepEqual(days(l), want); const [first] = await next(l), at = /rings next (?:today|on \w+ (\d+)) at (\d\d:\d\d)\.$/.exec(l.lines.at(-1)!); if (steps.at(-1)![1].until) continue; assert.ok(at, `it is said when it rings next: ${l.lines.at(-1)}`); assert.equal(`${at[1] ?? '23'} ${at[2]}`, first);
+  for (const [steps, want] of [[[['20:05', took], ['20:10', to(['01:00'])]], ['23 20:05 done', '24 01:00 skipped', '25 01:00']], [[['10:00', to(['22:00'], today)], ['10:01', to(['01:00'])]], ['23 22:00', '24 01:00 skipped', '25 01:00']], [[['10:00', to(['01:00'])], ['10:01', to(['22:00'], today)]], ['23 22:00', '25 01:00']], [[['20:05', took], ['20:06', end], ['20:07', set(['21:00'])]], ['23 20:05 done', '23 21:00 skipped', '24 21:00', '25 21:00']]] as [[string, Act][], string[]][]) {
+    const l = await life(['20:00'], ...steps); assert.deepEqual(days(l), want); const [first] = await next(l), at = /Next: (today|tomorrow|Friday) at (\d\d:\d\d)\.$/.exec(l.lines.at(-1)!); if (steps.at(-1)![1].until) continue; assert.ok(at, `it is said when it rings next: ${l.lines.at(-1)}`); assert.equal(`${{ today: '23', tomorrow: '24' }[at[1]] ?? '25'} ${at[2]}`, first);
   }
   const early = await life(['08:00', '20:00'], ['08:05', took], ['12:00', to(['21:00'])]); assert.deepEqual(days(early, 1), ['23 08:05 done', '23 21:00', '24 21:00'], 'the one of the morning takes none from the evening');
 });
@@ -55,21 +55,22 @@ test('a dose that was left out rings again when that is said: set again as it st
   const over = await life(['20:00'], ['20:00', { ...off }], ['20:30', set(['20:00'])]); assert.deepEqual(await next(over), ['24 20:00', '25 20:00'], 'an hour that is over does not come back');
 });
 test('left out today, and then another hour for every day: today stays off, and it is said when it rings next', async () => {
-  const l = await life(['20:00'], ['10:00', off], ['10:01', to(['22:00'])]); assert.deepEqual(days(l), ['23 20:00 skipped', '24 22:00', '25 22:00']); assert.match(l.lines[1], /rings next on Thu 24 at 22:00\.$/);
+  const l = await life(['20:00'], ['10:00', off], ['10:01', to(['22:00'])]); assert.deepEqual(days(l), ['23 20:00 skipped', '24 22:00', '25 22:00']); assert.match(l.lines[1], /Next: tomorrow at 22:00\.$/);
 });
 test('of one medicine everything that was said is done, or nothing, and what has nothing to do with it is kept', async () => {
   const l = await life(['08:00', '20:00']); l.to(`${D}T06:00`); const was = days(l), t = await l.say('both, and milk', [to(['08:00'], { dose: '1 tablet' }), to(['20:00'], { dose: '1 tablet', on: [9] as never }), { do: 'task', what: 'Buy milk' }]); if (t.state === 'asking') assert.deepEqual(days(l), was); assert.equal(new Set(days(l)).size, days(l).length); assert.deepEqual(l.things('task'), ['Buy milk']);
 });
-test('a correction never gives a medicine the name of another one, nor an hour past its card', async () => {
+test('a correction never gives a medicine the name of another one, and an hour alone is its hour', async () => {
   const two = async () => { const l = await life(['20:00']); await l.say('thyronorm', [{ do: 'med_set', name: 'Thyronorm', times: ['07:00'] }]); l.to(`${D}T06:00`); await l.say('metformin at nine', [to(['21:00'])]); return l; };
   // The model gives no sign, and what was said last was a medicine.
-  for (const act of [{ do: 'correct', time: '22:00' }, { do: 'correct', what: 'Thyronorm' }, { do: 'correct', day: '2026-12-24' }] as Act[]) { const l = await two(), was = l.meds(), t = await l.asks('no, ten', [act]); assert.equal(t.change, undefined, JSON.stringify(act)); assert.deepEqual(l.meds(), was, JSON.stringify(act)); assert.equal(t.state, 'asking', `its card opens: ${t.line}`); }
+  for (const act of [{ do: 'correct', what: 'Thyronorm' }, { do: 'correct', day: '2026-12-24' }] as Act[]) { const l = await two(), was = l.meds(), t = await l.asks('no, ten', [act]); assert.equal(t.change, undefined, JSON.stringify(act)); assert.deepEqual(l.meds(), was, JSON.stringify(act)); }
+  const m = await two(); await m.say('no, ten', [{ do: 'correct', time: '22:00' }]); assert.deepEqual(m.meds(), ['Metformin 22:00', 'Thyronorm 07:00']);
   const l = await two();
   await l.say('no, it is glycomet, at ten', [to(['22:00'], { name: 'Glycomet' })]); assert.deepEqual(l.meds(), ['Glycomet 22:00', 'Thyronorm 07:00'], 'a wrong name and another hour are put right in one sentence');
 });
 test("one day's becomes every day's: one record, and no double; taken back, that evening is as it was", async () => {
   const l = await begin(`${D}T06:00`); await l.say('dolo today', [set(['20:00'], today)]); assert.deepEqual(await next(l), ['23 20:00']); const t = await l.say('every day', [set(['20:00'], { every: 'day' })]); assert.ok(t.change, t.line); assert.deepEqual(days(l), ['23 20:00', '24 20:00', '25 20:00']); assert.equal(l.meds().length, 1); await l.undo(t); assert.deepEqual(days(l), ['23 20:00']);
-  const w = await begin(`${D}T06:00`); await w.say('sundays', [set(['09:00'], { every: 'week', on: [0] })]); await w.say('every day now', [to(['09:00'], { every: 'day' })]); assert.deepEqual(days(w), ['23 09:00', '24 09:00', '25 09:00']); assert.equal(w.meds().length, 1);
+  const w = await begin(`${D}T06:00`); await w.say('sundays', [set(['09:00'], { every: 'week', on: [0] })]); const q = await w.say('every day now', [to(['09:00'], { every: 'day' })]); assert.match(q.question!.text, /is taken Sun\. Every day from now on\?/); assert.deepEqual(days(w), [], 'seven times as much is asked first'); await w.tap(q, 'daily'); assert.deepEqual(days(w), ['23 09:00', '24 09:00', '25 09:00']); assert.equal(w.meds().length, 1);
 });
 test('a course that gets another last day, or none, is still one record and rings once', async () => {
   const l = await begin(`${D}T06:00`); await l.say('until the 25th', [set(['09:00'], { until: '2026-12-25' })]); await l.say('until the 28th', [to(['09:00'], { until: '2026-12-28' })]); assert.deepEqual(days(l, 20), ['23', '24', '25', '26', '27', '28'].map((d) => `${d} 09:00`)); assert.equal(l.meds().length, 1);
@@ -85,7 +86,7 @@ test('ticked, and the change of before is taken back: the day stays ticked, and 
 
 /** Every dose of one night, from four in the morning to four, that is due or taken. One of one at night that was taken by day was due the night before. */
 const night = (l: Life) => l.all(D, addDays(D, 1)).filter((x) => !/skipped/.test(x) && x.slice(0, 8) >= (/done$/.test(x) ? '23 17:00' : '23 04:00') && x.slice(0, 8) < '24 04:00');
-/** Does a new one lie within eight hours of another one, where the card itself does not have both? */
+/** Does a new one lie within eight hours of another one, where what was said does not have both? */
 const close = (x: string[], before: string[], on: string[]): boolean => { const at = (y: string) => Date.parse(`2026-12-${y.slice(0, 2)}T${y.slice(3, 8)}:00Z`) / 36e5; return x.some((y) => !before.includes(y) && x.some((z) => z !== y && !(on.includes(y.slice(3, 8)) && on.includes(z.slice(3, 8))) && Math.abs(at(z) - at(y)) < 8)); };
 test('dice: after any changes at any hour of today nothing rings twice, no night gains or loses a dose unsaid, marks stay, and an Undo brings back all of it', async () => {
   const hour = fc.constantFrom('01:00', '08:00', '09:00', '14:00', '20:00', '22:30'), hours = fc.uniqueArray(hour, { minLength: 1, maxLength: 2 }).map((x) => x.sort()), span = fc.constantFrom({}, {}, today, { day: addDays(D, 1), until: addDays(D, 1) }, { day: addDays(D, 2) });

@@ -1,6 +1,5 @@
 // The seam with the engine. The assistant holds no state and touches no record, no clock and no network. Whatever it needs, it asks its Hands for.
 // An engine makes one Hands for each turn, under the turn's id. That is what makes the same id twice one sentence, even after a crash.
-import type { MedicineAct } from './medicine-act.ts';
 import type { Clock, Day, Fact, Id, Often, Taken, Wall } from '@vidura/core';
 import type { Done } from './acting.ts';
 import type { Deed, Money, Query, When } from './acts.ts';
@@ -74,9 +73,6 @@ export interface Weighed { facts: Fact[]; ways: { id: string; moves: string[] }[
 
 /** What became of "undo". doubt: nothing was taken back, because something else may be meant. `line`: what the records themselves have to say about it. */
 export type Back = { is: 'done'; what?: string; line?: string } | { is: 'doubt'; change: string; what: string; day: Day; clock: Clock } | { is: 'forgotten' } | { is: 'nothing'; line?: string };
-/** A medicine that was set, moved or started again. `next`: the first ring, where days before it are left out. `last`: an end that stands, and nobody said it now. */
-/** `often`: it was moved to another hour, and rings on these days only. */
-export interface Rings { dose: string; next?: Day; last?: Day; often?: Rhythm; /** Today's stands at another hour than the one it has from now on. */ today?: `${string}T${string}` }
 /** A question about their own days (own-days.ts). `also`: "Friday", asked on a Friday, may be the next one too. `week`: they asked for a stretch and not for each day. `hours`: from when to when. `what`: one thing they asked about by its name, and `named`: on these days. `meets`: only what they meet for. */
 export interface DaysAbout { ask: 'day' | 'free' | 'due' | 'did' | 'when' | 'long' | 'finished' | 'tasks' | 'next' | 'date'; from: Day; to: Day; also?: Day; part?: 'morning' | 'afternoon' | 'evening' | 'night'; hours?: [string, string]; /** They said no half of the day: the same hours in the other one. */ half?: [string, string]; /** At this very moment. */ now?: true; week?: true; what?: string; named?: true; /** Where nothing by that name is on record, the question was perhaps about something else. */ only?: true; meets?: true }
 /** One thing on a day. `last`: it is its last day, and no hour was kept for it. `due`: its last day, where it stands on another day before that. `sure`: how long it lasts was said, and is no guess of ours. `over`: its hour is gone, and nobody marked it. `night`: after midnight, so by the calendar it is on the day after. `each`: it comes again, and what does. */
@@ -116,7 +112,7 @@ export interface Hands {
   /** What is on record under the name of this payment, goes the same way, in the same currency, and still comes. Never what this very sentence has filed. */
   pays?(d: Deed): Paying[];
   /** `cannot`: which of these the records would not hold as asked. Then nothing was written, none of the others either. `now` and `rest`: a correction reached the one, and not the others of the same sentence. */
-  commit(deeds: Deed[], instead?: string): Promise<{ change: string; placed?: number; left?: number; /** So many were left out, because nobody has said how long they take. */ unknown?: number; untold?: string; cannot?: number[]; rings?: Rings[]; now?: string; rest?: string[]; same?: true; /** For each deed: the day that a new hour fell on, where only an hour was said. */ days?: (Day | undefined)[]; /** What was moved comes again, and that day has its own turn already: when it stands. The one that was moved is left out. */ met?: { day: Day; start?: Wall }; /** The hour that a move took something from. */ had?: When; /** What stands under the same name, next to the new one that was just written down: the nearest of them. */ stays?: When; /** The bank had told of this payment: its sum. It stands once. */ told?: { n: number; unit: string }; /** Somebody paid back what was owed: what is still open between them, below zero where it is now the other way round. `mine`: it was the person who owed. */ settled?: { who: string; left: number; unit: string; mine?: true }; /** Work in pieces, of which one was moved: its day now, how long it is, where it was, and what stays. */ part?: { to: Day; n: number; from: Day; stays: { day: Day; n: number }[] } }>;   // `untold`: whom it touches and nobody told; empty: several.
+  commit(deeds: Deed[], instead?: string): Promise<{ change: string; placed?: number; left?: number; /** So many were left out, because nobody has said how long they take. */ unknown?: number; untold?: string; cannot?: number[]; /** For each deed about a medicine: what rings from now on, as the records have it. */ stands?: (string | undefined)[]; now?: string; rest?: string[]; same?: true; /** For each deed: the day that a new hour fell on, where only an hour was said. */ days?: (Day | undefined)[]; /** What was moved comes again, and that day has its own turn already: when it stands. The one that was moved is left out. */ met?: { day: Day; start?: Wall }; /** The hour that a move took something from. */ had?: When; /** What stands under the same name, next to the new one that was just written down: the nearest of them. */ stays?: When; /** The bank had told of this payment: its sum. It stands once. */ told?: { n: number; unit: string }; /** Somebody paid back what was owed: what is still open between them, below zero where it is now the other way round. `mine`: it was the person who owed. */ settled?: { who: string; left: number; unit: string; mine?: true }; /** Work in pieces, of which one was moved: its day now, how long it is, where it was, and what stays. */ part?: { to: Day; n: number; from: Day; stays: { day: Day; n: number }[] } }>;   // `untold`: whom it touches and nobody told; empty: several.
   // ONE change with one undo. `instead`: takes that change back in the same step
   /** The last thing that was done before this sentence was said. `yes`: exactly this change, because they said yes to it. */
   undo(yes?: string): Promise<Back>;
@@ -170,8 +166,6 @@ export interface Answer {
   must?: string[];
   /** `next`: what else this sentence left open, asked one after the other. `rings`: a medicine has no hour yet because of this question, so it rings too, at each of these hours. An empty list: no hour was said at all. */
   question?: Asks;
-  /** What a model understood of medicines. It is drawn as a card, and nothing of it is on record before the person says "Right" (#192). */
-  medicines?: MedicineAct[];
   answers?: true;                // this was the answer to the question that stood open, which is over with it
   care?: CareScreen;
   doubt?: true;                  // state `stopped`, and nothing says that it is a secret. The engine asks before it comes to this (`askFirst`)

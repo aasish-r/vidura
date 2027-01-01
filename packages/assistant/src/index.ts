@@ -14,4 +14,3 @@ export { secretKind, without } from './shared.ts';
 export * from './habit.ts';
 export { notTold } from './confirm.ts';
 export * from './rhythm.ts';
-export { type CardRow, isClock, isDay, type MedicineAct, type MedicineField, type Stands } from './medicine-act.ts';

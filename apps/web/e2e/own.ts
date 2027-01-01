@@ -9,5 +9,4 @@ export const ownEngine = (o: Options): Host => createEngine({ relay, medicines: 
 /** Said, with the yes to the AI given, and "Right" tapped where the card of a medicine comes. */
 export async function told(e: Host, words: string): Promise<void> {
   await e.run({ do: 'connect', source: 'model', on: true }); const t = await e.say(words);
-  if (t.medicines) await e.run({ do: 'medicines', turn: t.id, rows: t.medicines.rows.map((r) => ({ key: r.key })) });
 }

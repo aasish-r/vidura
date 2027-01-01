@@ -1,10 +1,8 @@
 // The whole contract between a screen and the engine. A screen watches views, sends commands and says sentences.
 // It never computes a total, a date, a sentence or a cost: if it needs one, the view gives it.
-import type { CardRow } from '@vidura/assistant';
 import type { Typed } from '@vidura/assistant/typed';
 
 export type { Typed } from '@vidura/assistant/typed';
-import type { Put } from './medicine-card.ts';
 import type { Way } from './deleting.ts';
 import type { FileState } from './files.ts';
 import type { KeyBack, KeyStep } from './keys.ts';
@@ -87,8 +85,6 @@ export interface Turn {
   gives?: Line;                   // which fund gives way was just answered: it holds from now on, and `change` takes it back
   another?: true;                 // there is another way to show: `choose` with the key `another` draws a new pair in place
   question?: { text: Line; options: { key: string; label: Text }[] };   // state `asking`: something could not be resolved
-  /** The card of a medicine: nothing of it rings, changes or stops before `medicines` comes with its rows. `people`: whose it can be, beside the person's own. */
-  medicines?: { rows: CardRow[]; people: { id: Id; name: string }[]; today: Day };
   /** Its question offers `here`, "I am there now". The page says `why`, asks the phone for leave and for one position, and answers with `placeIs`. A no leaves the hour as it stands. */
   where?: { place: Id; why: Line };
   lists?: { title: Text; rows: Row[] }[];                               // answers from records
@@ -131,7 +127,6 @@ export interface Turn {
 export type Command =
   | { do: 'undo'; change: string }
   | { do: 'choose'; turn: Id; key: string }                      // a future, or an option of a question
-  | { do: 'medicines'; turn: Id; rows: Put[] | null }                                              // the card of a medicine: "Right", with what was set on it. null: not now
   | { do: 'tick'; id: Id; done: boolean }
   | { do: 'stop'; id: Id }                                       // something that repeats ends here. What was done stays
   | { do: 'place'; ids: Id[] | 'all'; from: Day; to: Day }       // plan these

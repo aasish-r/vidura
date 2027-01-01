@@ -8,7 +8,7 @@ import { demoEngine } from '../src/demo.ts';
 import type { Host } from '../src/host.ts';
 import type { Relay } from '../src/relay.ts';
 import type { Act } from './acted.ts';
-import { onRecord } from '../src/medicine-card.ts';
+import { onRecord } from '../src/medicines.ts';
 import { agenda, medicine } from './medicines.ts';
 
 const START = Date.parse('2026-12-17T16:40:00+05:30'), TODAY = '2026-12-17', RUNS = Number(process.env.RUNS ?? 600), LIVES = Math.max(5, Math.round(RUNS / 40)), STEPS = 45, FROM = Number(process.env.SEED ?? 1);

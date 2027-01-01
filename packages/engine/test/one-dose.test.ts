@@ -25,7 +25,7 @@ async function two(times: string[] | 'needed' | 'none' = ['08:00'], n = 2, from 
   await all[0].v.account.begin(server.invite()); await go(all[0]); await all[0].v.account.newPaper(); await all[0].v.account.wroteDown(); for (const d of all.slice(1)) { const s = newLinkSecret(), [old, fresh] = await Promise.all([all[0].v.account.linkOther(s), d.v.account.linkHere(s)]); await Promise.all([old.letIn(), fresh.come()]); }
   const at = (s: string) => { t.time = Math.max(t.time, Date.parse(`${s}:00+05:30`)); for (const d of all) d.e.tick(); };
   const say = async (i: number, text: string, acts: Partial<Done>[]) => {
-    next = { acts, sure: true }; const { e } = all[i], { id } = await e.say(text); await e.idle(); const card = (await e.once('turn', { id })).medicines; if (card) assert.ok((await e.run({ do: 'medicines', turn: id, rows: card.rows.map((r) => ({ key: r.key })) })).ok);
+    next = { acts, sure: true }; const { e } = all[i], { id } = await e.say(text); await e.idle(); 
     const r = await e.once('turn', { id }); assert.equal(r.state, 'done', r.line); return replyOf(e.store.get(id) as never)!.change as string;
   };
   const undo = async (i: number, change: string) => { const d = await all[i].e.run({ do: 'undo', change }); assert.ok(d.ok); return d; };

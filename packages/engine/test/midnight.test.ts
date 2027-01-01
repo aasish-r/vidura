@@ -83,8 +83,8 @@ test('beside an hour stands the day of the calendar: at 00:50 on a Sunday nothin
   const f = createFormat('en-IN'); for (const [then, now, word] of [['2026-12-27T00:50', '2026-12-27T00:52', 'today'], ['2026-12-27T00:50', '2026-12-27T12:00', 'today'], ['2026-12-26T23:50', '2026-12-27T00:50', 'yesterday'], ['2026-12-27T00:50', '2026-12-28T09:00', 'yesterday']]) assert.equal(spokenAt(f, then, now), word, `${then} at ${now}`);
 });
 
-test('said at ten past midnight, a tablet of midnight is filed; and where a card cannot be filed, nobody is told of two rows that are not there', async () => {
-  const l = life('2026-12-18T00:10'), { e } = l; await e.run({ do: 'connect', source: 'model', on: true }); const t = await l.say('Ecosprin every night at midnight', act('med_set', { name: 'Ecosprin', times: ['00:00'], every: 'day' })); assert.equal(t.state, 'done'); assert.match(t.line!, /^It stands as you said\./);
+test('said at ten past midnight, a tablet of midnight is filed; and what cannot be changed is said', async () => {
+  const l = life('2026-12-18T00:10'), { e } = l; await e.run({ do: 'connect', source: 'model', on: true }); const t = await l.say('Ecosprin every night at midnight', act('med_set', { name: 'Ecosprin', times: ['00:00'], every: 'day' })); assert.equal(t.state, 'done'); assert.match(t.line!, /^Ecosprin, every day at 00:00\./);
   // Only for the night of the 17th, at an hour that is over by the calendar.
-  const u = await l.say('Only tonight at one', act('med_set', { name: '', id: 'M1', times: ['01:00'], day: '2026-12-17', until: '2026-12-17' } as never)), card = (await e.once('turn', { id: u.id }))!.medicines; assert.ok(card, u.line); assert.deepEqual(await e.run({ do: 'medicines', turn: u.id, rows: card.rows.map((r) => ({ key: r.key })) }), { ok: false, line: 'I changed nothing. What rang before rings on.' });
+  const u = await l.say('Only tonight at one', act('med_set', { name: '', id: 'M1', times: ['01:00'], day: '2026-12-17', until: '2026-12-17' } as never)); assert.equal(u.change, undefined); assert.match(u.line!, /could not change/);
 });

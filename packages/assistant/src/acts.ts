@@ -47,18 +47,16 @@ export interface Deed {
   dose?: string;                 // a medicine, by its name. On a log, empty: one of them, and nobody said which
   turn?: { id: Id; at: Wall };   // log of a dose: exactly this one, and its hour
   turns?: Id[];                  // drop or move of something that repeats: exactly these days of it, and no other
-  from?: Day;                    // drop of something that repeats: from this day on, and not before
-  /** Drop of a medicine: its doses from this day to the last one, or for good without a last one. `at`: only this hour of it. `says`: the days as they were said back, with the last dose before them and the next one after. */
-  pause?: { first: Day; last?: Day; at?: Clock; says?: { first: Day; last?: Day; next?: Day; before?: Day } };
+  from?: Day;                    // drop, move of something that repeats: from this day on, and not before
+  times?: Clock[];               // move: every hour that it has afterwards. drop: only these hours of it
+  now?: { name?: string; amount?: string; who?: Who };   // move of a medicine: what it is called from now on, how much of it is taken, and by whom
+  needed?: true; amount?: string;   // task, a medicine: only when it is needed, so it never rings. How much of it is taken each time
   but?: [Day, Day][];            // something that comes again: not on these days
   note?: string;                 // something that comes again: a reason or a place, in the person's words. It limits nothing
   many?: number;                 // log of a dose: how many of it, where the person said more than one. It stands with the mark
   another?: true;                // log of a dose: one more than the one that is marked already, because the person said so
-  replaces?: Id;                 // a medicine at another hour: this hour of it goes. A payment that comes again: the one on record that it takes the place of
-  rests?: Clock[];               // with `replaces` or `turn`: its other hours, which ring on, and the line says so
-  stays?: Clock;                 // with `replaces`: the new hour is over for today, so today's dose stays at this one, and the line says so
-  everyDay?: true;               // a medicine: "every day" stood on the button that was tapped
-  beside?: true;                 // a medicine at one more hour, or a second payment of one name: the person said so
+  replaces?: Id;                 // a payment that comes again: the one on record that it takes the place of
+  beside?: true;                 // a second payment of one name: the person said so
   was?: Money;                   // with `replaces`, a payment: what the one on record was when it was asked. Where it is another sum by now, it is asked again
   anyDay?: true;                 // a payment that comes again: nobody said a day, and today stands in for it
   part?: true;                   // borrow: a part of what came in today is theirs. Nothing was borrowed, and the line does not say so
@@ -71,11 +69,6 @@ export interface Deed {
   left?: true;                   // log of a dose: it was left out, and not taken
   /** task, move: a place may bring its hour forward. The hour is always there, in `when`. `guessed`: nobody said it, so it is Vidura's own. `id`: a place on record; without one it is made. */
   byPlace?: { name: string; id?: Id; on: 'come' | 'go' | 'there'; from?: Wall; guessed?: true; /** The answer asks where it is. That is counted, and done twice at most. */ asks?: true; /** The line with both halves, once the place is known: only the hour is still open in it, as `{time}`. */ says?: string };
-  picked?: true;                 // drop or log of a medicine: the person chose it by a button, so which one is not asked again
-  all?: true;                    // drop of a medicine: "all of them", every hour it has. Which one is not asked again
-  resumes?: true;                // a medicine: what was left out of it and is still to come is due again. Nothing is added
-  goesOn?: true;                 // with `resumes`: its last day goes as well, because the person said so
-  clause?: string;               // with `left`: the part of the sentence that speaks of this medicine
 }
 /** A question the phone can put to its own records: what to weigh, or what to look up. */
 /** `mine`: the medicines on record that the words name, and nobody else's. Only the rules for reading know that. */

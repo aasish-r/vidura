@@ -2,13 +2,13 @@
 import { addDays, type Happening, type Id, instant, isDose, isThing, type Thing } from '@vidura/core';
 import type { OnRoad } from '@vidura/assistant';
 import { hushed } from './hush.ts';
-import type { OnRecord } from './medicine-card.ts';
+import type { OnRecord } from './medicines.ts';
 import { covered, replyOf } from './reply.ts';
 import { causedBy } from './twins.ts';
 import type { Ctx } from './views/types.ts';
 
 const FRESH = 30, DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-/** `said`: the sentences before this one, the newest last. `meds`: the medicines as their card knows them, so that both give them the same signs. */
+/** `said`: the sentences before this one, the newest last. `meds`: the medicines as they are listed in medicines.ts. */
 export function onRoad(c: Ctx, home: { currency: string; hours?: string }, said: Happening[], meds: OnRecord[]): OnRoad {
   // What a no came after does not go along with the next sentence either: the later yes was not about it.
   const last = said.filter((h) => covered(c.s, h));

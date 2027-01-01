@@ -63,11 +63,6 @@ export function createEngine(o: Parameters<typeof real>[0], own = false, make: t
   e = make({ ...o, relay } as never); const say = e.say.bind(e), run = e.run.bind(e);
   // A button is no sentence: what goes on after a tap is read as it was sent.
   e.run = async (c) => { raw = ''; return run(c); };
-  e.say = async (text, ...more) => { raw = text; if (!on) { on = true; await e.run({ do: 'connect', source: 'model', on: true }); } const t = await say(text, ...more); return right(e, t as never) as never; };
+  e.say = async (text, ...more) => { raw = text; if (!on) { on = true; await e.run({ do: 'connect', source: 'model', on: true }); } const t = await say(text, ...more); return t; };
   return e;
-}
-/** "Right" on the card, where there is one and nothing is missing. */
-async function right<T extends { id: string; medicines?: { rows: { key: string; lacks?: unknown[] }[] } }>(e: Host, t: T): Promise<T> {
-  if (!t.medicines?.rows.length || t.medicines.rows.some((r) => r.lacks?.length)) return t;
-  const d = await e.run({ do: 'medicines', turn: t.id, rows: t.medicines.rows.map((r) => ({ key: r.key })) }); return d.ok ? (await e.once('turn', { id: t.id })) as unknown as T : t;
 }

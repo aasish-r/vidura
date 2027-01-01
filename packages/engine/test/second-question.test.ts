@@ -31,10 +31,6 @@ test('an answer that opens another question loses none that waits: it comes afte
   let v = await l.turn(t.id); assert.equal(v.question?.text, 'Who was there?'); l.m.next(); ask('Which friends?', 'From school', 'From work'); v = await l.tap(t.id, /Friends/); assert.equal(v.question?.text, 'Which friends?');
   l.m.next({ do: 'note', what: 'Friends from school' }); l.m.more({}); v = await l.tap(t.id, /From school/); assert.equal(v.question?.text, KIRAN); v = await l.tap(t.id, /A part of it/); assert.equal(v.question, undefined); assert.match(l.holds().join(), /account:-90000 food:60000 owed:\w+:30000/);
 });
-test('beside the card of a medicine nothing that was paid waits or is lost, and the medicine rings only after its yes', async () => {
-  const l = await life(), t = await l.turn((await l.m.say(l.e, 'Metformin every day at 8 pm, and I paid the plumber 600', { do: 'med_set', name: 'Metformin', every: 'day', times: ['20:00'] }, { do: 'spend', what: 'Plumber', sum: '600' })).id); assert.equal(t.medicines?.rows.length, 1); assert.match(l.holds().join(), /account:-60000/); assert.ok(!(await rings(l.e)).some((x) => /metformin/i.test(JSON.stringify(x))));
-  await l.e.run({ do: 'medicines', turn: t.id, rows: [{ key: t.medicines!.rows[0].key }] }); assert.ok(l.e.store.things('rhythm').some((x) => x.name === 'Metformin' && !l.e.store.isOff(x.id))); assert.equal(l.holds().length, 1);
-});
 test('an Undo that takes a medicine back says its name, whatever else was said beside it', async () => {
-  const l = await life(), t = await l.m.say(l.e, 'Metformin every day at 8 pm', { do: 'med_set', name: 'Metformin', every: 'day', times: ['20:00'] }); await l.e.run({ do: 'medicines', turn: t.id, rows: [{ key: (await l.turn(t.id)).medicines!.rows[0].key }] }); assert.equal((await l.m.say(l.e, 'undo', { do: 'undo' })).line, 'Back as it was: Metformin.'); assert.ok(!(await rings(l.e)).some((x) => /metformin/i.test(JSON.stringify(x))));
+  const l = await life(); await l.m.say(l.e, 'Metformin every day at 8 pm', { do: 'med_set', name: 'Metformin', every: 'day', times: ['20:00'] }); assert.equal((await l.m.say(l.e, 'undo', { do: 'undo' })).line, 'Back as it was: Metformin.'); assert.ok(!(await rings(l.e)).some((x) => /metformin/i.test(JSON.stringify(x))));
 });

@@ -3,7 +3,7 @@
 //   node evals/road/run.mjs rehearse --part tries          nobody is asked: each `gold` answer has to pass, and an empty one has to be noticed
 //   --of told-about-medicine,whose-dose   only these pieces of work   --ids told1,told7   only these   --times 3   how often, and --thrice told15,whose1   these three times all the same (else medicines three times, the others once, and what failed twice more)
 import fs from 'node:fs';
-import { createEngine } from '../../packages/engine/src/host.ts'; import { onRecord } from '../../packages/engine/src/medicine-card.ts'; import { worked } from '../../packages/assistant/src/acting.ts';
+import { createEngine } from '../../packages/engine/src/host.ts'; import { onRecord } from '../../packages/engine/src/medicines.ts'; import { worked } from '../../packages/assistant/src/acting.ts';
 
 const rows = fs.readFileSync(new URL('tries.jsonl', import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l)), DAY = '2026-12-28';
 const set = (name, times, more = {}) => ({ do: 'med_set', name, times, every: 'day', medicine: 'yes', ...more }), PILLS = [set('Metformin', ['08:00', '20:00']), set('Telma', ['21:00']), set('Ecosprin', ['21:00'], { whose: 'Amma' }), set('Dolo', ['13:00'], { whose: 'Kiran' })];

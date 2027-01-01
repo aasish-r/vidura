@@ -1,6 +1,6 @@
 // "Delete" (docs/decisions/243): a task, something that repeats, an appointment or a note goes at once, on every device, with one Undo that brings all of it back.
 // It is taken off and marked as deleted, and not forgotten yet: forgetting cannot be undone. When the days of the Undo are over, it is forgotten as anything else is (`leavings` in the core).
-// A medicine, what stands in a calendar and what somebody else holds are never deleted here.
+// What stands in a calendar and what somebody else holds are never deleted here. A medicine goes with all its hours and the line that counts its doses.
 import { type Happening, type Id, isDose, isNight, isThing, planOf, pulls, type Rec, type Thing } from '@vidura/core';
 import type { Done } from './api.ts';
 import { ends, inCalendar, nameOf, turnNow } from './answers/rows.ts';
@@ -18,7 +18,7 @@ const mine = (c: Ctx, t: Thing): boolean => t.holder === undefined || t.holder =
 export const paid = (h: Happening): boolean => h.effects.some((e) => e.kind === 'moves');
 /** May this be deleted by a tap? */
 function open(c: Ctx, t: Thing): boolean {
-  if (t.role === 'note') return true; if (!mine(c, t) || isDose(c.s, t) || t.give === 'hold') return false;
+  if (t.role === 'note') return true; if (!mine(c, t) || t.give === 'hold') return false;
   return t.role === 'task' || (t.role === 'rhythm' && t.by !== 'vidura' && t.via !== 'read' && (t.holder !== undefined || ends(t)));
 }
 /** An appointment that is nothing but itself: no payment, no reading, no night, and not from a calendar. */
@@ -32,12 +32,12 @@ export function ways(c: Ctx, id: Id, turn?: Id): Way[] | undefined {
 
 /** All that goes with it, by the rules of forgetting: its hours, what was said on it, the files of a note, and a sentence that is the note itself. Money that moved stays, or an account would no longer add up. */
 export function withIt(c: Ctx, id: Id, itself = true, by?: Id): Id[] {
-  const own = [id, ...goesWith(c, id)], all = [...own, ...own.flatMap((x) => { const r = c.s.get(x); return r && !isThing(r) && r.focus ? pulls(c.s, x).map((h) => h.id) : []; }), ...c.s.things('question').filter((q) => q.question?.of === id).map((q) => q.id)];
+  const t = c.s.find(id), pill = t && t.role === 'rhythm' && isDose(c.s, t) ? [...c.s.things('rhythm')].filter((x) => isDose(c.s, x) && (x.serves ? x.serves === t.serves : x.id === id)).map((x) => x.id) : [], own = [...new Set([id, ...pill, ...(pill.length && t!.serves ? [t!.serves] : [])].flatMap((x) => [x, ...goesWith(c, x)]))], all = [...own, ...own.flatMap((x) => { const r = c.s.get(x); return r && !isThing(r) && r.focus ? pulls(c.s, x).map((h) => h.id) : []; }), ...c.s.things('question').filter((q) => q.question?.of === id).map((q) => q.id)];
   return [...new Set(itself ? [...all, ...wordsBehind(c, all, by).itself] : all)];
 }
 const off = (c: Ctx, ids: Id[]): Rec[] => ids.flatMap((id) => { const r = c.s.asWritten(id); return r ? [{ ...r, gone: true as const, deleted: true as const } as Rec] : []; });
-/** `also` of the command: what the answer before had named, and only of these kinds. A medicine is not among them, whoever asks. */
-const among = (c: Ctx, id: Id): boolean => { const r = c.s.get(id); return !!r && !isDose(c.s, r) && (isThing(r) ? (r.role === 'known' ? !r.sealed : open(c, r)) : (r.act === 'said' || r.act === 'do') && !inCalendar(r)); };
+/** `also` of the command: what the answer before had named, and only of these kinds. */
+const among = (c: Ctx, id: Id): boolean => { const r = c.s.get(id); return !!r && (isThing(r) ? (r.role === 'known' ? !r.sealed : open(c, r)) : (r.act === 'said' || r.act === 'do') && !inCalendar(r)); };
 
 /** Two devices deleted the same thing before they had met. Whoever takes one of the two back wants it to be there: the other one goes with it. */
 export function backAll(c: Ctx, undone: string[]): void {
@@ -54,7 +54,7 @@ export function deleted(c: Ctx, id: Id, also?: Id[], by?: Id): Done {
   const h = happening(c, id), of = c.s.find(h ? h.thing : id); if (inCalendar(h)) return { ok: false, line: L.inCalendar };
   if (h && alone(c, h)) { const name = nameOf(c.s, h), who = untold(c, [h]), d = take(withIt(c, h.id, true, by)); return d.ok ? { ...d, line: [L.deleted(name), end, who !== undefined && L.untold(who)].filter(Boolean).join(' ') } : d; }
   if (!of || !open(c, of)) return { ok: false };
-  const list = c.s.touching(of.id).filter((x) => x.thing === of.id && x.act === 'do');
+  const hours = isDose(c.s, of) && of.serves ? c.s.things('rhythm').filter((t) => t.serves === of.serves) : [of], list = hours.flatMap((t) => c.s.touching(t.id).filter((x) => x.thing === t.id && x.act === 'do'));
   // Only this one: a turn that is left out. The rule goes on, and does not ask for that day again.
   if (h && of.role === 'rhythm') { const who = untold(c, [h]), d = h.state === 'planned' ? save([{ ...h, state: 'skipped' }]) : { ok: false }; return d.ok ? { ...d, line: [L.deletedOne(of.name, spoken(c.f, h.when.day, c.today)), who !== undefined && L.untold(who)].filter(Boolean).join(' ') } : d; }
   if (of.role === 'note') {

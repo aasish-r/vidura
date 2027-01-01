@@ -40,8 +40,8 @@ const TYPED = ['Remind me to take my tablet every morning at eight', 'Metformin 
 test('typed or spoken: with medicines open a tablet is taken in, and with them closed it is one calm line and a note', async () => {
   let took = 0;
   for (const said of TYPED) {
-    const open = life(true); took += +(!!(await open.say(said)).medicines || doses(open).length > 0);
-    const shut = life(false), t = await shut.say(said); assert.equal(doses(shut).length, 0, said); assert.equal(t.state, 'done', said); assert.equal(t.medicines, undefined, said); assert.equal(t.question, undefined, said); assert.equal(t.testing, undefined, said);
+    const open = life(true); const x = await open.say(said); took += +(doses(open).length > 0 || /^At what time shall/.test(String(x.question?.text)));
+    const shut = life(false), t = await shut.say(said); assert.equal(doses(shut).length, 0, said); assert.equal(t.state, 'done', said); assert.equal(t.question, undefined, said); assert.equal(t.testing, undefined, said);
     assert.ok(t.line && LATER.test(t.line) && NOTES.test(t.line), `${said}: ${t.line}`); assert.equal(t.line.match(/alarm/g)?.length, 1, `said once: ${t.line}`); assert.equal((await noted(shut)).length, 1, said); assert.deepEqual((await agenda(shut)).entries, [], said);
     open.stop(); shut.stop();
   }
@@ -69,8 +69,8 @@ test('a medicine is not offered as a way to begin where they are closed', async 
   const could = async (on: boolean) => JSON.stringify([await life(on).once('begin', {}), await life(on).once('couldSay', {})]); assert.match(await could(true), /tablet/); assert.doesNotMatch(await could(false), /tablet/);
 });
 test('a card that stood open when the switch came is no way in: "Right" writes nothing, and it is asked until they answer, for it rings too', async () => {
-  const sql = nodeSql(), before = life(true, { sql }), t = await before.say('BP tablet at some hour'); assert.ok(t.medicines?.rows[0].lacks.includes('times'), 'an hour is asked'); before.stop();
-  const e = life(false, { sql }); assert.ok((await agenda(e)).entries.length > 0); const d = await e.run({ do: 'medicines', turn: t.id, rows: [{ key: 'm1', times: ['08:00'] }] }); assert.equal(d.ok, false); assert.match(d.line ?? '', /not ready for medicines yet.*keep the alarm you have/); assert.equal(doses(e).length, 0);
+  const sql = nodeSql(), before = life(true, { sql }), t = await before.say('BP tablet at some hour'); assert.match(String(t.question?.text), /^At what time shall/); before.stop();
+  const e = life(false, { sql }); assert.ok((await agenda(e)).entries.length > 0); const u = await e.say('at eight'); assert.match(u.line ?? '', /not ready for medicines yet.*keep the alarm you have/); assert.equal(doses(e).length, 0); assert.ok(t.id);
   await e.run({ do: 'choose', turn: t.id, key: 'leave' }); assert.deepEqual((await agenda(e)).entries, []); e.stop();
 });
 test('the last door: whoever writes the record, a new medicine is not written; the same record is where they are open', () => {

@@ -94,25 +94,3 @@ test('a version that raises FORMAT stops the app that is online: it asks for its
   b.e.stop(); const c = await make(next, b.sql, b.seeds); for (const x of [c, a, c]) await x.go(); assert.equal((await c.status()).stopped, undefined); for (const x of [a, c]) assert.deepEqual(await x.notes(), ['By the older one', 'From before', 'Of tomorrow', 'Said while it waits']); assert.equal(a.e.store.face(), c.e.store.face()); a.e.stop(); c.e.stop();
 });
 
-const W = 'I take Zorbix now, and buy milk', ZORBIX = [{ do: 'med_set', name: 'Zorbix', every: 'day' }, { do: 'task', what: 'Buy milk' }];
-/** Two linked devices of two versions. The card of one sentence, whose hour is missing, is answered on both while they are apart, each with another hour. */
-async function answered(first: Version, second: Version) {
-  const time = { now: ist('2026-12-17T10:00') }, server = new MemoryServer(() => time.now), m = meeting(), cut = { on: false };
-  const make = async (v: Version) => {
-    const e = v.engine.createEngine({ clock: () => ++time.now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql: nodeSql(), relay: async (job: string) => (job === 'act' ? { ok: true, out: { acts: ZORBIX, sure: true } } : { ok: false, why: 'offline' }) as never });
-    const vault = await e.vault({ seeds: wallet() as never, host: 'app.example', clockwork: { now: () => time.now, random: () => 0.5, after: () => 0, cancel: () => {} }, wait: m.waits(), transport: server.transport((call, _, after) => { m.heard(call, after); if (cut.on) throw new Offline('cut'); }) as never }); return { e, vault, go: async () => { await vault.go().catch(() => {}); await e.idle(); } };
-  };
-  const a = await make(first), b = await make(second), round = async (n: number) => { for (let i = 0; i < n; i++) for (const x of [a, b]) { time.now += 60_000; await x.go(); } }; await a.vault.account.begin(server.invite()); await a.go(); await a.vault.account.newPaper(); await a.vault.account.wroteDown();
-  const secret = newLinkSecret(), [host, guest] = await Promise.all([a.vault.account.linkOther(secret), b.vault.account.linkHere(secret)]); await Promise.all([host.letIn(), guest.come()]); await a.e.run({ do: 'connect', source: 'model', on: true }); await a.e.say(W); await a.e.idle(); await round(2);
-  const id = b.e.store.between('2026-12-17', '2026-12-17').find((h) => h.act === 'said' && h.text === W)!.id; cut.on = true; for (const [i, x] of [a, b].entries()) { time.now += 60_000; assert.ok((await x.e.run({ do: 'medicines', turn: id, rows: [{ key: 'm1', times: [['21:00', '22:00'][i]] }] })).ok); await x.e.idle(); } cut.on = false;
-  return { a, b, round };
-}
-test('two versions that even out an answer differently come to rest: neither corrects the other again and again (proposal 050)', async () => {
-  // One that never gives a record back that somebody had taken off, and has no brake. The brake of ours is enough.
-  const other = await version('here', [['packages/engine/src/twins.ts', 'c.s.agree(h.id, (x, id) => ats.has(x.at) || (!gone &&', 'c.s.agree(h.id, (x, id) => ats.has(x.at) || (gone &&'], ['packages/core/src/store.ts', 'return !had || since(had.at, o.id);', 'return true;']]);
-  for (const [first, second] of [[other, ours], [ours, other]]) {
-    const { a, b, round } = await answered(first, second);
-    await round(6); const wrote = [a, b].map((x) => x.e.store.log.size); await round(6); assert.deepEqual([a, b].map((x) => x.e.store.log.size), wrote, 'nobody writes any more');
-    for (const x of [a, b]) { assert.deepEqual(x.e.store.things('task').map((y) => y.name), ['Buy milk']); assert.deepEqual(x.e.store.things('rhythm').filter((y) => y.state !== 'dropped').map((y) => `${y.name} ${y.rule!.at}`), ['Zorbix 22:00'], 'it rings once, at the later answer'); } a.e.stop(); b.e.stop();
-  }
-});

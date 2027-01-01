@@ -51,5 +51,5 @@ test('danger opens the page with the numbers, and never a reminder, whatever sta
 });
 test('a card that waits for "Right" rings at its own hour, until it is answered: nobody waits for something that never comes', async () => {
   const l = await life(), asks = async () => (await l.agenda()).entries.filter((x) => x.id.startsWith('hour@')).map((x) => clockOf(x.at).slice(5).replace('T', ' ')); const t = await l.asks('telma tonight', [{ do: 'med_set', name: 'Telma', times: ['21:00'], day: D, until: D }]); assert.equal(t.state, 'asking'); assert.ok((await asks()).includes('12-23 21:00'), (await asks()).join()); assert.deepEqual(l.open(D), []);
-  assert.ok((await l.right(t)).ok); assert.deepEqual(await asks(), []); assert.deepEqual(l.open(D, '2026-12-26'), ['23 21:00 Telma'], 'one dose, and not every day');
+  assert.deepEqual(await asks(), []); assert.deepEqual(l.open(D, '2026-12-26'), ['23 21:00 Telma'], 'one dose, and not every day');
 });

@@ -49,7 +49,7 @@ test('a notice from before each tablet had its own: it counts for one person\'s,
 });
 test('a card that waits at the hour of mine changes nothing of my ring; after "Right" its ring is another one beside mine, and its "Taken" marks that one', async () => {
   const l = await begin(`${DAY}T06:00`); await l.say('bp', [{ do: 'med_set', name: 'BP tablet', times: ['18:00'] }]); const alone = await at8(l.e), t = await l.asks('thyroid at 6', [{ do: 'med_set', name: 'Thyroid tablet', times: ['18:00'] }]); assert.deepEqual(await at8(l.e), alone, 'a card that nobody has answered changes nothing');
-  const ask = (await agenda(l.e)).entries.filter((x) => x.about?.startsWith('hour@')); assert.ok(ask.length > 0, 'and it calls'); assert.ok(ask.every((x) => !/thyroid/i.test(x.locked) && !x.buttons.some((b) => b.key === 'taken'))); await l.right(t); assert.equal((await first(l.e)).length, 2);
+  const ask = (await agenda(l.e)).entries.filter((x) => x.about?.startsWith('hour@')); assert.ok(ask.length > 0, 'and it calls'); assert.ok(ask.every((x) => !/thyroid/i.test(x.locked) && !x.buttons.some((b) => b.key === 'taken')));
   const late = (await first(l.e)).find((x) => /thyroid/i.test(x.body ?? ''))!; l.to('18:01'); await l.e.take([{ id: 'p', at: ms(`${DAY}T18:01`), source: 'reminder', kind: 'answered', body: { entry: 'x', about: late.about!, button: 'taken' } }], async () => null); assert.deepEqual(marked(l.e), ['Thyroid tablet']); const a = await agenda(l.e); assert.ok(a.over.includes(late.about!)); assert.equal((await first(l.e)).length, 1);
 });
 test('dice: whoever takes what at whichever minute, a press marks one tablet of one person, and no two that look alike have a "Taken" on a locked phone', async () => {

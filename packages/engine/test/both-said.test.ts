@@ -99,51 +99,10 @@ test('by dice: whenever they meet and whoever marked what, one medicine rings on
   }), { numRuns: +(process.env.DICE ?? 12) });
 });
 
-/** A sentence that holds a new medicine whose hour is missing, and milk: the card of the medicine is open on both devices, and nothing of it is on record yet. */
-const NEW: Says[] = [{ do: 'med_set', name: 'Zorbix', every: 'day' }, { do: 'task', what: 'Buy milk' }], W = 'I need Zorbix every day from now on, and buy milk', idOf = (t: Town, said: string) => t.e[0].store.between(D, D).find((h) => h.act === 'said' && h.text === said)!.id;
-/** "Right" with this hour, or "Not now". */
-const card = (e: Host, turn: string, at: string) => e.run({ do: 'medicines', turn, rows: at === 'no' ? null : [{ key: 'm1', times: [at] }] }), at = (e: Host) => hours(e).map((x) => `${x.name} ${x.rule!.at}`).sort();
-test('the card of a new medicine is answered on either of two linked devices, or on both while apart: it rings once, at the hour of the later answer, and the milk of that sentence is on both', async () => {
-  for (const [a, b] of [['21:00', ''], ['', '21:00'], ['21:00', '21:00'], ['21:00', '22:00'], ['no', '21:00'], ['no', 'no']]) {
-    const t = await town(); await t.link(); await t.say(0, W, NEW, undefined, true); await t.meet(); const id = idOf(t, W); for (const e of t.e) assert.deepEqual(at(e), [], 'nothing rings before the answer'); t.cut();
-    if (a) assert.ok((await card(t.e[0], id, a)).ok); t.at(`${D}T10:30`); if (b) assert.ok((await card(t.e[1], id, b)).ok); await t.meet(); const last = b || a;
-    for (const e of t.e) { assert.deepEqual(e.store.things('task').map((x) => x.name), ['Buy milk'], `${a}, ${b}`); assert.deepEqual(at(e), last === 'no' ? [] : [`Zorbix ${last}`], `${a}, ${b}`); assert.equal((await rings(e, D)).length, last === 'no' ? 0 : 2, `${a}, ${b}`); } t.stop();
-  }
-});
-
-/** On linked devices the medicine is to ring at another hour today, and today only. The card is open on both of them, for it has a second row whose hour is missing. `more`: what else the sentence held. */
-async function today(more = '', ...acts: Says[]) {
-  const t = await town(), said = `Metformin later today${more}`; await t.link(); await t.say(0, DAILY); await t.say(0, said, [{ do: 'med_set', of: 'Metformin', times: ['21:30'], day: D, until: D }, { do: 'med_set', name: 'Qumbix', every: 'day' }, ...acts], undefined, true); await t.meet(); t.cut(); const id = idOf(t, said);
-  return { t, id, tap: async (i: number, hour = '22:00') => { const d = await card(t.e[i], id, hour); assert.ok(d.ok, d.line); return d; }, stands: () => t.e.map((e) => [hours(e).map((x) => x.rule!.at).join(), doses(e, D).join(), e.store.things('task').map((x) => x.name).join()]) };
-}
-test('another hour for today alone, answered on the device that did not hear the sentence: today alone, and every other day stays, on both', async () => {
-  for (const i of [0, 1]) for (const milk of ['', 'Buy milk']) {
-    const l = await today(milk && ' and buy milk', ...(milk ? [{ do: 'task', what: 'Buy milk' } as const] : [])); await l.tap(i); await l.t.meet(); for (const x of l.stands()) assert.deepEqual(x, ['20:00', '22:00 planned', milk], `on ${i}, ${milk}`);
-    // Nobody puts the hour back and forth until both are tired of it: then it would come out right by chance, and ring at the wrong hour meanwhile.
-    for (const x of l.t.e) assert.equal([...x.store.history.values()].flatMap((c) => (c.say && !c.from ? c.ops.filter((o) => o.f === 'rule') : [])).length, 0, `on ${i}, ${milk}`);
-    l.t.at('2026-12-18T09:00'); await l.t.meet(); for (const x of l.t.e) assert.deepEqual(doses(x, '2026-12-18'), ['20:00 planned']); l.t.stop();
-  }
-});
-test('its days changed on either device, and another hour for today alone answered on either: their days stay, and every other day has its old hour on both (#86, row 58)', async () => {
-  for (const who of [0, 1]) for (const taps of [0, 1]) for (const heard of [true, false]) {
-    const l = await today(), days = l.t.e[who], [x] = hours(days); days.change(() => days.store.commit('me', [{ ...x, rule: { ...x.rule!, freq: 'week', on: [1, 4] } }])); if (heard) { await l.t.meet(); l.t.cut(); }
-    l.t.at(`${D}T10:30`); const d = await card(l.t.e[taps], l.id, '22:00'); if (!d.ok) await l.tap(taps); await l.t.meet();       // where the card was drawn before the days changed it is drawn anew first
-    for (const e of l.t.e) assert.deepEqual([D, '2026-12-18', '2026-12-21', '2026-12-24'].map((d) => doses(e, d)), [['22:00 planned'], [], ['20:00 planned'], ['20:00 planned']], `days on ${who}, tapped on ${taps}, ${heard ? 'heard' : 'apart'}`); l.t.stop();
-  }
-});
 test('a tick that is taken back where its medicine gave way to the other device: the dose is open again, and nobody is said to have changed it. Where the other device had marked it as well, it stays taken, and that is said', async () => {
   for (const first of [0, 1]) for (const both of [false, true]) {
     const t = await town(), [x, y] = names(t, first); await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); if (both) await tick(t.e[0], D); const own = await tick(t.e[1], D); await t.link();
     const u = await t.e[1].run({ do: 'undo', change: own }); assert.ok(u.ok); assert.equal(u.line, both ? 'I put it back, except Metformin, changed since then.' : undefined, `${first}`); await t.meet(); for (const e of t.e) assert.ok(doses(e, D)[0].endsWith(both ? 'done' : 'planned'), `${first}: ${doses(e, D)}`); t.stop();
-  }
-});
-test('one device takes its answer on the card back and the other gives one, while apart: the milk stays, and what was answered last rings', async () => {
-  // The Undo first and the other tap after it, and the other way round: then the Undo knew nothing of that answer either (#190).
-  for (const i of [0, 1]) for (const later of [false, true]) {
-    const l = await today(' and buy milk', { do: 'task', what: 'Buy milk' }), u = await l.tap(i), undo = () => l.t.e[i].run({ do: 'undo', change: u.change! }); if (!later) await undo(); l.t.at(`${D}T10:30`); const w = await l.tap(1 - i); if (later) { l.t.at(`${D}T10:40`); await undo(); } await l.t.meet(); for (const x of l.stands()) assert.deepEqual(x, ['20:00', '22:00 planned', 'Buy milk'], `${i} took it back`);
-    await l.t.e[i].run({ do: 'undo', change: w.change! }); await l.t.meet(); for (const x of l.stands()) assert.deepEqual(x, ['20:00', '20:00 planned', 'Buy milk'], `${i} took the other one back too`); l.t.stop();
-    const t = await town(); await t.link(); await t.say(0, W, NEW, undefined, true); await t.meet(); const id = idOf(t, W); t.cut();
-    const one = await card(t.e[i], id, '21:00'); await t.e[i].run({ do: 'undo', change: one.change! }); t.at(`${D}T10:30`); await card(t.e[1 - i], id, '22:00'); await t.meet(); for (const e of t.e) { assert.deepEqual(e.store.things('task').map((x) => x.name), ['Buy milk'], `${i}`); assert.deepEqual(at(e), ['Zorbix 22:00'], `${i}`); assert.equal((await rings(e, D)).length, 2); } t.stop();
   }
 });
 
@@ -160,16 +119,6 @@ test('an Undo names what somebody changed on the other device, and not the accou
   assert.match((await u.e[0].run({ do: 'undo', change: own })).line ?? '', /except Push-ups/); t.stop(); u.stop();
 });
 
-test('and what was done to the milk and the money meanwhile on the other device holds, also when both answer the card, or were linked after the sentence', async () => {
-  const said = 'I need Zorbix every day from now on, and buy milk, paid 500 for lunch, and lunch with Asha at 1', acts: Says[] = [...NEW, { do: 'spend', what: 'Lunch', sum: '500' }, { do: 'event', what: 'Noon with Asha', day: D, time: '13:00' }];
-  for (const later of [false, true]) for (const [a, b] of [['21:00', ''], ['no', 'no'], ['no', '21:00'], ['21:00', '22:00']]) {
-    const t = await town(); if (!later) await t.link(); await t.say(0, said, acts, undefined, true); const id = idOf(t, said); if (later) await t.link(); else await t.meet(); t.cut();
-    const last = b || a, e = t.e[1], milk = e.store.things('task')[0], of = (x: Host, text: RegExp) => x.store.between(D, D).filter((h) => h.act !== 'said' && text.test(h.text ?? '')), [lunch] = of(e, /^Lunch$/), [noon] = of(e, /Asha/);
-    e.change(() => e.store.commit('me', [{ ...milk, name: 'Buy oat milk' }, { ...lunch, effects: lunch.effects.map((x) => (x.n ? { ...x, n: x.n * 1.2 } : x)) }, { ...noon, text: 'Late, with Asha' }]));
-    t.at(`${D}T10:20`); await card(t.e[0], id, a); t.at(`${D}T10:30`); if (b) await card(e, id, b); await t.meet(); t.at('2026-12-18T09:00'); await t.meet();
-    for (const x of t.e) { assert.deepEqual(x.store.things('task').map((y) => y.name), ['Buy oat milk'], `${later}, ${a}, ${b}`); assert.deepEqual(of(x, /^Lunch$/).map((h) => h.effects.map((y) => y.n)), [[-60000, 60000]], `${later}, ${a}, ${b}`); assert.deepEqual(of(x, /Asha/).map((h) => h.text), ['Late, with Asha']); assert.deepEqual(at(x), last === 'no' ? [] : [`Zorbix ${last}`], `${later}, ${a}, ${b}`); } t.stop();
-  }
-});
 
 // What an independent reader found.
 const skip = A('drop', { what: 'Metformin', day: 'today' }), later = A('move', { what: 'Metformin', day: 'today', time: '22:00' });
@@ -464,13 +413,6 @@ test('and where nobody did anything in between, taking the Undo back marks it ag
   for (const first of [0, 1]) for (const i of [0, 1]) for (const [text, act] of [['Move Metformin to 10 pm today', later], ['Skip Metformin today', skip]] as [string, Act][]) {
     const t = await town(), [x, y] = names(t, first); await t.say(0, DAILY, undefined, x); await t.say(1, DAILY, undefined, y); t.at(`${D}T19:00`); await t.say(1 - i, text, act); const at = await tick(t.e[i], D); await t.link(); t.cut();
     const back = (await t.e[i].run({ do: 'undo', change: at })).change!; assert.ok((await t.e[i].run({ do: 'undo', change: back })).ok); await t.meet(); for (const e of t.e) { assert.deepEqual(doses(e, D).map((z) => z.slice(6)), ['done'], `${first}, ${i}, ${text}`); assert.deepEqual(await rings(e, D), []); } t.stop();
-  }
-});
-test('an answer on the card that is taken back and put back again rings as it says, on linked devices', async () => {
-  for (const i of [0, 1]) {
-    const l = await today(), u = await l.tap(i), e = l.t.e[i], back = await e.run({ do: 'undo', change: u.change! }); assert.ok((await e.run({ do: 'undo', change: back.change! })).ok); await l.t.meet(); for (const x of l.stands()) assert.deepEqual(x, ['20:00', '22:00 planned', ''], `on ${i}`); l.t.stop();
-    const t = await town(); await t.link(); await t.say(0, W, NEW, undefined, true); await t.meet(); const z = t.e[i], on = await card(z, idOf(t, W), '21:00'); t.cut();
-    const off = await z.run({ do: 'undo', change: on.change! }); assert.deepEqual(at(z), []); await z.run({ do: 'undo', change: off.change! }); await t.meet(); for (const x of t.e) { assert.deepEqual(at(x), ['Zorbix 21:00'], `on ${i}`); assert.equal((await rings(x, D)).length, 2); } t.stop();
   }
 });
 test('moved, taken back, ticked, taken back, and then left out: it is left out and not marked as taken', async () => {

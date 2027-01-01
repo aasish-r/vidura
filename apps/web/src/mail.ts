@@ -88,7 +88,7 @@ async function ask(since: Since, leave: Leave, o: { until: number; from: number;
   };
   // An hour is all that this leave lasts, so its end says nothing about whether the person still wants this.
   const kept = (got: ReadBox) => o.file({ ...got, end: got.end === 'ended' ? 'later' : got.end, from: o.from });
-  const got = await readBox(gmailReader({ ...since, most: Infinity, piece: PIECE, pace: o.pace }), get, (ms) => new Promise((go) => { setTimeout(go, ms); }), () => leave() !== undefined, { now: Date.now, until: o.until, piece: async (x) => (await kept(x)).ok, far: o.far });
+  const got = await readBox(gmailReader({ ...since, now: Date.now() / 1000, most: Infinity, piece: PIECE, pace: o.pace }), get, (ms) => new Promise((go) => { setTimeout(go, ms); }), () => leave() !== undefined, { now: Date.now, until: o.until, piece: async (x) => (await kept(x)).ok, far: o.far });
   return got && kept(got);
 }
 async function read(e: Engine, leave: Leave, until: number): Promise<Done> {

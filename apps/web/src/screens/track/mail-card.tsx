@@ -42,6 +42,7 @@ function Now({ r, hand }: { r: MailNow; hand: () => void }) {
         <h2>{T.name}</h2><p class="second">{r.note}</p>
         <MailSaid />{why && <div class="mail-said"><Voice>{why}</Voice></div>}
         {r.waits && <Waits line={said.includes(r.waits) ? '' : r.waits} />}
+        {r.nothing && <p class="second">{r.nothing}</p>}
         {r.missing && <MailMissing of={r.missing} />}
         {!waiting && <div class="ways">{m.shut ? <Button small disabled={looks.value} onClick={() => void begin()}>{COPY.connect}</Button> : <Button small onClick={() => void m.read()}>{r.stopped ? T.goOn : M.again}</Button>}{r.older && !m.shut && <Button small look="text" onClick={() => void m.year()}>{M.year}</Button>}{r.missing && paper}</div>}
       </>

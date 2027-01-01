@@ -189,7 +189,7 @@ export type Command =
 
 export interface Done { ok: boolean; /** Of `ringHere`. */ key?: Uint8Array; /** Of `ringHere` on a phone: with this it looks while the app is closed. It only reads. */ token?: string; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array }; asks?: Asks;
   what?: Text;                                                   // what an undo took back: its name, and how many more there were
-  since?: { after?: number; before?: number; have: string[]; hard?: string[] };   // for `mail`. hard: what Google did not hand over the last time
+  since?: { after?: number; before?: number; have: string[]; hard?: string[]; /** Whose mail Google would not search for, each from when on, in seconds. */ left?: Record<string, number> };   // for `mail`. hard: what Google did not hand over the last time
   more?: true;                                                   // for `mail`: the year before has another stretch
   kept?: Id;                                                     // the file that was kept as it is, and not read
   still?: string;                                                // `leaveHere`: the records stay on these devices alone, and the line names them. Ask, and send it again with this

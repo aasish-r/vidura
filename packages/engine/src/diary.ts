@@ -4,7 +4,7 @@ import type { Entry } from './phone.ts';
 import type { Sql } from './sql.ts';
 import type { Vault } from './vault.ts';
 
-const WHYS = { given: [''], rang: [''], shut: [''], answered: ['done', 'later'], started: [''], may: ['yes', 'ask', 'no'], sync: ['synced', 'waiting', 'offline', 'resting', 'stopped'], left: ['no'], mail: ['begun', 'more', 'all', 'later', 'ended', 'limit', 'line', 'time', 'leave', 'no', 'some', 'failed'] } as const;
+const WHYS = { given: [''], rang: [''], shut: [''], answered: ['done', 'later'], started: [''], may: ['yes', 'ask', 'no'], sync: ['synced', 'waiting', 'offline', 'resting', 'stopped'], left: ['no'], mail: ['begun', 'more', 'all', 'later', 'ended', 'limit', 'line', 'time', 'leave', 'no', 'some', 'search', 'failed'] } as const;
 export type Kind = keyof typeof WHYS;
 /**
  * One line of it. `at`, `from` and `to` are minutes since 1970.

@@ -44,7 +44,7 @@ object Mail {
     private const val LEAVE = "https://www.googleapis.com/auth/gmail.readonly"
     private const val GMAIL = "https://gmail.googleapis.com/gmail/v1/users/me/"
     private const val LARGEST = 600_000; private const val REFUSAL = 16_384
-    private const val AFTER = "mail.after"; private const val HAVE = "mail.have"; private const val READ = "mail.read"; private const val HARD = "mail.hard"; private const val LEFT = "mail.left"; private const val HAD = "mail.had"
+    private const val AFTER = "mail.after"; private const val HAVE = "mail.have"; private const val READ = "mail.read"; private const val HARD = "mail.hard"; private const val LEFT = "mail.left"; private const val HAD = "mail.had"; private const val OWED = "mail.owed"
     private const val IDS = 3000
     private const val SOON = 15 * 60_000L
     /** Mails in one piece, as in a browser (`PIECE` in packages/money): about a minute, so that is the most that has to be read again when Android ends the app without a word. */
@@ -101,7 +101,7 @@ object Mail {
     /** One reading, as the fact's body. null: nothing can be said, because the phone has no line or no engine to read with. `now`: also when the last one was a moment ago. */
     suspend fun read(ctx: Context, now: Boolean): JSONObject? = one.withLock { withContext(Dispatchers.IO) {
         val kept = Kept.of(ctx); val from = System.currentTimeMillis()
-        if (!now && from - kept.getLong(READ, 0) in 0 until SOON) return@withContext nothing(from, "all")
+        if (!now && from - kept.getLong(READ, 0) in 0 until SOON) return@withContext nothing(from, "all").put("skipped", true)
         if (!JavaScriptSandbox.isSupported()) return@withContext null
         // An app that Google does not know for mail is no end of the leave, and neither is a line that is gone: nothing is said of it here, and the row says it (`leave`).
         val token = try { token(ctx) } catch (e: Exception) { unfinished(ctx, if (e is ApiException) MailSays.soon(e.statusCode) && had(ctx) else e !is Unknown); return@withContext null }
@@ -109,11 +109,13 @@ object Mail {
         if (token == null) { unfinished(ctx, false); return@withContext nothing(from, MailSays.none(had(ctx))) }
         unfinished(ctx, true)
         var have: List<String> = kept.getStringSet(HAVE, null).orEmpty().toList()
-        val since = JSONObject().put("have", JSONArray(have)).put("hard", JSONArray(kept.getStringSet(HARD, null).orEmpty())).put("piece", PIECE).apply { kept.getLong(AFTER, 0).let { if (it > 0) put("after", it) } }
+        val since = JSONObject().put("have", JSONArray(have)).put("hard", JSONArray(kept.getStringSet(HARD, null).orEmpty())).put("piece", PIECE).put("now", from / 1000).put("left", owed(ctx)).apply { kept.getLong(AFTER, 0).let { if (it > 0) put("after", it) } }
         fun keep(body: JSONObject) = kept.edit().apply {
             // One that did not come to its end goes on as soon as somebody looks again, and by itself when there is a line (`Follow.goOn`).
-            val left = body.getString("end") == "later" && body.optString("why") != "some" || body.optString("why") == "leave"
+            val left = body.getString("end") == "later" && body.optString("why") !in listOf("some", "search") || body.optString("why") == "leave"
             have = (body.getJSONArray("seen").strings() + have).take(IDS); putBoolean(LEFT, left); putLong(READ, if (left) 0 else from); putStringSet(HAVE, have.toSet()); putStringSet(HARD, body.optJSONArray("failed")?.strings().orEmpty().toSet())
+            // Whose mail Google would not search for, each from when on: the next reading asks for it again.
+            putString(OWED, body.optJSONObject("left")?.toString())
             // A day over: a mail may be on its way for hours.
             if (body.getString("end") == "all") putLong(AFTER, from / 1000 - 86_400)
         }.commit()
@@ -128,12 +130,18 @@ object Mail {
     fun unfinished(ctx: Context): Boolean = Kept.of(ctx).getBoolean(LEFT, false)
     private fun unfinished(ctx: Context, yes: Boolean) { Kept.of(ctx).edit().putBoolean(LEFT, yes).commit() }
 
-    /** A stretch of the past year, asked for by the page, which knows how far back it came and files it (issue 186). Nothing of it is remembered here. */
+    /** A stretch of the past year, asked for by the page, which knows how far back it came and files it (issue 186). Of it only what Google would not search for is remembered here. */
     suspend fun past(ctx: Context, since: JSONObject): JSONObject? = one.withLock { withContext(Dispatchers.IO) {
         if (!JavaScriptSandbox.isSupported()) return@withContext null
         val from = System.currentTimeMillis(); val token = try { token(ctx) } catch (_: Exception) { return@withContext null } ?: return@withContext null
-        steps(ctx, since, token) {}.put("from", from)
+        steps(ctx, since, token) {}.put("from", from).also { body ->
+            // But for whose mail Google would not search for: the next reading asks for it from that day on.
+            val left = body.optJSONObject("left") ?: return@also; val all = owed(ctx)
+            for (d in left.keys()) all.put(d, if (all.optLong(d) > 0) minOf(all.getLong(d), left.getLong(d)) else left.getLong(d))
+            Kept.of(ctx).edit().putString(OWED, all.toString()).commit()
+        }
     } }
+    private fun owed(ctx: Context) = JSONObject(Kept.of(ctx).getString(OWED, null) ?: "{}")
     private fun nothing(from: Long, end: String) = JSONObject().put("from", from).put("facts", JSONArray()).put("seen", JSONArray()).put("opened", 0).put("others", 0).put("end", end)
 
     /** The rules say what to ask next and when, and get the answers, until they are done or the time is over. `piece`: what was read since the last one, also when the work is taken away. */
@@ -184,7 +192,7 @@ object Mail {
 
     /** The person stopped it. Google takes the leave back, and what was kept about the mailbox goes. false: Google did not say so. null: Google does not know this app for mail, so there was none to take back. */
     suspend fun stop(ctx: Context): Boolean? = one.withLock { withContext(Dispatchers.IO) {
-        Kept.of(ctx).edit().remove(AFTER).remove(HAVE).remove(HARD).remove(READ).remove(LEFT).remove(HAD).commit()
+        Kept.of(ctx).edit().remove(AFTER).remove(HAVE).remove(HARD).remove(READ).remove(LEFT).remove(HAD).remove(OWED).commit()
         if (played() != null) return@withContext true
         try { val t = ask(ctx).let { if (it.hasResolution()) null else it.accessToken } ?: return@withContext true; google.giveBack(t).also { forget(ctx, t) } }
         catch (_: ApiException) { null } catch (_: Exception) { false }

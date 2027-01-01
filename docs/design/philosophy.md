@@ -264,6 +264,7 @@ Every job given to a model has a name and a list of what it may read. The phone 
 
 | Job | The card | Known, by subject | Records | What you said |
 | --- | --- | --- | --- | --- |
+| Understanding a sentence | Yes | The people, goals and tags it names | The titles of what is open | Only the last half hour |
 | A choice, as two futures | Yes | The people and goals it touches | The days and lines it moves | Her own words after the last one like it |
 | Filing a money entry | Yes | The shop | Earlier entries from that shop | No |
 | The coach’s one step | Yes | The goal | That line’s history | No |

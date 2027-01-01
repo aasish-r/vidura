@@ -9,7 +9,7 @@ export const MOST = { rows: 12, row: 200, all: 1500 } as const;
 /** One line that can be no other field and no mark of one. */
 export const oneLine = (s: string): string => s.replace(/[<>]/g, ' ').replace(/\s+/gu, ' ').trim();
 /** Each with its sign. `hide`: names and numbers go under signs there. */
-export const written = (all: readonly Memory[], hide: (s: string) => string): { row: string; of: Memory }[] => { let n = 0; return all.slice(0, MOST.rows).map((of, i) => ({ of, row: `K${i + 1} ${oneLine(hide(oneLine(of.text)))}`.slice(0, MOST.row) })).filter((x) => (n += x.row.length + 1) <= MOST.all); };
+export const written = (all: readonly Memory[], hide: (s: string) => string): { row: string; of: Memory }[] => { let n = 0; return all.slice(0, MOST.rows).map((of, i) => ({ of, row: `K${i + 1} ${oneLine(hide(oneLine(of.text)))}`.slice(0, MOST.row) })).filter((x) => { n += x.row.length + 1; return n <= MOST.all; }); };
 /** What the answer says it rests on, and only what really went along. */
 export const usedOf = (out: unknown, all: readonly Memory[] | undefined): Id[] => { const used = (out as { used?: unknown } | null)?.used; return !all || !Array.isArray(used) ? [] : [...new Set(used.flatMap((x) => { const m = typeof x === 'string' ? /^K(\d+)$/.exec(x) : null; return m && all[+m[1] - 1] ? [all[+m[1] - 1].id] : []; }))]; };
 

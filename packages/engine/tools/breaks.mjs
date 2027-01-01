@@ -25,7 +25,7 @@ const BREAKS = [
   ["memories go along: what was said in danger goes along, by way of what was made of it", "packages/engine/src/go-along.ts", " || hushed(r) ||", " ||", "go-along", "never: what is not"],
   ["memories go along: what may be a secret goes along", "packages/engine/src/go-along.ts", " && !secret(`${t.name}\\n${t.text ?? ''}`);", ";", "go-along", "never: what is not"],
   ["memories go along: all of them go along, whatever is asked", "packages/engine/src/go-along.ts", "const of = (t: Thing): boolean => named.some(", "const of = (t: Thing): boolean => !!t.id || named.some(", "go-along", "and no other"],
-  ["memories go along: there is no most", "packages/assistant/src/memories.ts", "<= MOST.all);", "> 0);", "go-along", "a fixed most"],
+  ["memories go along: there is no most", "packages/assistant/src/memories.ts", "return n <= MOST.all;", "return n > 0;", "go-along", "a fixed most"],
   ["memories go along: names go along as they are", "packages/assistant/src/memories.ts", "oneLine(hide(oneLine(of.text)))", "oneLine(of.text)", "go-along", "names hidden"],
   ["memories go along: one can look like another field", "packages/assistant/src/memories.ts", ".replace(/[<>]/g, ' ')", "", "go-along", "look like another field"],
   ["memories go along: a sum, an hour or a medicine is taken from one", "packages/assistant/src/one-road.ts", "if (along.length && !typed && !ours) {", "if (!along) {", "go-along", "an AI that obeys a memory"],

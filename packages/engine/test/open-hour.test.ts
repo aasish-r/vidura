@@ -17,8 +17,8 @@ test('nobody answers for two days: each question rings once, and nothing counts 
   }
 });
 test('without an hour the question rings once, and nothing is set before there is one; the hour can be said days later', async () => {
-  const l = await life(), t = await l.asks('remind me of my thyroid tablet', [{ do: 'med_set', name: T }]); assert.deepEqual((await asked(l)).map(when), ['12-17T18:00']); assert.deepEqual(l.meds(), []); assert.equal(t.state, 'asking');
-  l.to('2026-12-19T10:00'); await l.say('at half past seven', [{ do: 'med_set', name: T, times: ['19:30'] }], { answers: true } as never); assert.deepEqual((await doses(l)).slice(0, 1).map(when), ['12-19T19:30']); assert.equal((await day(l, '2026-12-19')).asks, undefined);
+  const l = await life(), t = await l.asks('remind me of my thyroid tablet', [{ do: 'med_set', name: T }]); assert.deepEqual((await asked(l)).map(when), ['12-17T18:00']); const about = (await asked(l))[0].about!; assert.deepEqual(l.meds(), []); assert.equal(t.state, 'asking');
+  l.to('2026-12-19T10:00'); await l.say('at half past seven', [{ do: 'med_set', name: T, times: ['19:30'] }], { answers: true } as never); assert.deepEqual((await doses(l)).slice(0, 1).map(when), ['12-19T19:30']); assert.equal((await day(l, '2026-12-19')).asks, undefined); assert.ok((await l.agenda()).over.includes(about), 'what rang about it leaves the screen');
 });
 test('a phone does the ringing, so a browser beside it says nothing about it', async () => {
   const l = await life(), t = await l.asks('thyroid tablet', [{ do: 'med_set', name: T }]); assert.equal(t.mayRing, true); await l.say('at 6', [at6], { answers: true } as never); assert.equal((await l.turn(t.id)).mayRing, undefined, 'filed: nothing is asked any more');

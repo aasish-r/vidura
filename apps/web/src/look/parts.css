@@ -169,7 +169,6 @@ a.band::after { content: ''; position: absolute; inset: -4px 0; }
 .group-head h2 a::after { content: ''; position: absolute; inset: auto -10px -6px; height: max(44px, 100% + 6px); }
 .task-row { display: flex; align-items: center; min-height: 44px; gap: 10px; }
 .task-row .row-in { min-width: 0; min-height: 44px; gap: 10px; }
-.task-row .name { min-width: 0; overflow-wrap: anywhere; }      /* the name of a medicine is one long word */
 /* A row that can be deleted where it stands: a small bin at its end, quieter than the words, and as large as a finger. It reaches into the margin of the page, so that the name keeps its room. */
 .row.can-del { display: flex; flex-wrap: wrap; align-items: center; gap: 0; }
 .row-face { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 10px; }
@@ -279,6 +278,7 @@ a.band { --pressed: color-mix(in srgb, var(--on-sleep) 10%, transparent); }
   .pair.beside { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pair.beside .button { padding-inline: 4px; }
   .task-row { align-items: flex-start; }
+  .sub-words.chips { flex-wrap: wrap; }      /* nobody has to push large words aside to find the last tag */
   .row-tags { max-width: 100%; flex-wrap: wrap; }
   .segmented { flex-direction: column; }
 }

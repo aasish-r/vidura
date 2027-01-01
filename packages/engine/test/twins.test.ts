@@ -59,9 +59,9 @@ test('the same sentence, read the same on both: every record once, and one Undo 
 });
 const tap = (d: Dev, id: string, key: string) => d.e.run({ do: 'choose', turn: id, key });
 /** A tablet of Sundays at six in the evening, and "every day", with milk in the same sentence. The milk is filed at once; whether it is every day is asked, on both. */
-async function asked(p: Pair): Promise<string> {
+async function asked(p: Pair, alone = false): Promise<string> {
   const id = `pill${++n}`; p.b.acts = undefined; p.a.acts = [A('med_set', { name: 'Thyronorm', every: 'week', on: [0], times: ['18:00'] })]; await p.a.e.say('Thyronorm on Sundays at six in the evening', undefined, undefined, `week${n}`);
-  p.a.acts = [A('task', { what: 'Buy milk' }), A('med_set', { ...PILL, times: ['18:00'] })]; await p.a.e.say('Buy milk, and Thyronorm every day at six in the evening', undefined, undefined, id); p.a.acts = undefined; assert.deepEqual(reply(p.a, id).question?.options.map((o) => o.key), ['daily', 'leave']); await p.meet(); p.a.cut = p.b.cut = true; return id;
+  p.a.acts = [...(alone ? [] : [A('task', { what: 'Buy milk' })]), A('med_set', { ...PILL, times: ['18:00'] })]; await p.a.e.say('Buy milk, and Thyronorm every day at six in the evening', undefined, undefined, id); p.a.acts = undefined; assert.deepEqual(reply(p.a, id).question?.options.map((o) => o.key), ['daily', 'leave']); await p.meet(); p.a.cut = p.b.cut = true; return id;
 }
 /** On how many days of the week it rings: one or seven, and never twice on one. */
 const often = (d: Dev) => { const all = rings(d).filter(Boolean); assert.ok(all.every((x) => x === '18:00'), all.join()); return all.length; }, milk = (d: Dev) => [...d.e.store.things('task')].filter((t) => t.state === 'open').map((t) => t.name);
@@ -72,11 +72,18 @@ test('one question about a tablet is tapped on two devices: the later tap stands
   }
 });
 test('the question is tapped and taken back on one device, and later it is tapped on the other: it rings as the later one says, on both (#190)', async () => {
-  for (const who of ['a', 'b'] as const) for (const last of ['tap', 'undo'] as const) {
-    const p = await pair(), id = await asked(p), one = p[who], two = p[who === 'a' ? 'b' : 'a'], why = `taken back on ${who}, the ${last} comes last`; assert.ok((await tap(one, id, 'daily')).ok);
+  for (const who of ['a', 'b'] as const) for (const last of ['tap', 'undo'] as const) for (const alone of [false, true]) {
+    const p = await pair(), id = await asked(p, alone), one = p[who], two = p[who === 'a' ? 'b' : 'a'], why = `taken back on ${who}, the ${last} comes last`; assert.ok((await tap(one, id, 'daily')).ok);
     const undo = async () => { assert.ok((await one.e.run({ do: 'undo', change: reply(one, id).change! })).ok, why); assert.equal(often(one), 1, why); }, taps = async () => { assert.ok((await tap(two, id, 'daily')).ok, why); };
     for (const x of last === 'tap' ? [undo, taps] : [taps, undo]) { p.t.time += 60_000; await x(); } await p.meet();
-    for (const d of [p.a, p.b]) { if (last === 'tap') assert.equal(often(d), 7, why); assert.deepEqual(milk(d), ['Buy milk'], why); } assert.equal(often(p.a), often(p.b), why);
+    for (const d of [p.a, p.b]) { if (last === 'tap') assert.equal(often(d), 7, why); assert.deepEqual(milk(d), alone ? [] : ['Buy milk'], why); } assert.equal(often(p.a), often(p.b), why);
+  }
+});
+test('an answer is tapped and taken back on one device, and later another answer is tapped on the other: that one stands, on both (#190)', async () => {
+  for (const [first, then] of [['part', 'apart'], ['apart', 'part']] as const) for (const who of ['a', 'b'] as const) {
+    const p = await pair(), id = `bill${++n}`, one = p[who], two = p[who === 'a' ? 'b' : 'a'], why = `${first}, then ${then}, ${who}`, owed = (d: Dev) => JSON.stringify([...d.e.store.haps()].filter((h) => h.act !== 'said' && h.state === 'done').map((h) => h.effects.map((x) => [x.kind, x.unit, x.n])).sort());
+    p.a.acts = [A('spend', { what: 'Lunch', sum: '600' }), A('lend', { who: 'Kiran', sum: '200' })]; await p.a.e.say('Lunch 600, Kiran owes me 200', undefined, undefined, id); p.a.acts = undefined; assert.deepEqual(reply(p.a, id).question?.options.map((o) => o.key), ['part', 'apart']); await p.meet(); p.a.cut = p.b.cut = true;
+    assert.ok((await tap(one, id, first)).ok, why); p.t.time += 60_000; assert.ok((await one.e.run({ do: 'undo', change: reply(one, id).change! })).ok, why); p.t.time += 60_000; assert.ok((await tap(two, id, then)).ok, why); const want = owed(two); await p.meet(); for (const d of [p.a, p.b]) assert.equal(owed(d), want, why);
   }
 });
 test('a tap that is taken back and put back again rings as it says, on both, and the milk is not touched', async () => {

@@ -91,6 +91,10 @@ const close = (x: string[], before: string[], on: string[]): boolean => { const 
 test('a tablet of Sundays that was stopped and is named with an hour alone comes back on its own days, and not every day', async () => {
   const l = await begin(`${D}T06:00`), on = () => l.open(D, addDays(D, 20)).map((x) => x.slice(0, 8)); await l.say('sundays', [set(['09:00'], { every: 'week', on: [0] })]); const was = on(); await l.say('stop it', [{ do: 'med_stop', of: 'Metformin' }]); assert.deepEqual(on(), []); await l.say('again at nine', [set(['09:00'])]); assert.deepEqual(on(), was);
 });
+test('a tablet of one day a week, put to one at night: it rings this very night, and the week has it once', async () => {
+  const l = await begin(`${D}T05:00`); await l.say('wednesdays', [set(['20:00'], { every: 'week', on: [3] })]); assert.deepEqual(l.open(D, addDays(D, 7)).map((x) => x.slice(0, 8)), ['23 20:00', '30 20:00']);
+  l.to('19:00'); await l.say('at one', [to(['01:00'])]); const now = l.open(D, addDays(D, 7)).map((x) => x.slice(0, 8)); assert.equal(now.filter((x) => x < '25').length, 1, now.join()); assert.ok((await next(l, 1)).length === 1 && (await next(l, 1))[0] < '25', (await next(l, 1)).join());
+});
 test('dice: after any changes at any hour of today nothing rings twice, no night gains or loses a dose unsaid, marks stay, and an Undo brings back all of it', async () => {
   const hour = fc.constantFrom('01:00', '08:00', '09:00', '14:00', '20:00', '22:30'), hours = fc.uniqueArray(hour, { minLength: 1, maxLength: 2 }).map((x) => x.sort()), span = fc.constantFrom({}, {}, today, { day: addDays(D, 1), until: addDays(D, 1) }, { day: addDays(D, 2) });
   const act = fc.oneof({ weight: 5, arbitrary: fc.tuple(hours, span).map(([t, s]) => to('until' in s ? t.slice(0, 1) : t, s as Act)) }, { weight: 1, arbitrary: hours.map((t) => set(t)) }, { weight: 2, arbitrary: fc.constant(took) }, { weight: 1, arbitrary: fc.constant<Act>({ do: 'med_missed', of: M }) }, { weight: 2, arbitrary: fc.constant(off) }, { weight: 1, arbitrary: hour.map((t): Act => ({ ...end, times: [t as never] })) });

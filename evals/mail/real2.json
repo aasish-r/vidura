@@ -1,0 +1,3121 @@
+[
+ {
+  "id": "rh-hdfc-neft-out-1",
+  "bank": "HDFC Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "hdfc-neft-out",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@hdfcbank.net header.s=s2048 header.b=0e64dq2g;\r\n spf=pass (google.com: domain of alerts@hdfcbank.net designates 192.0.2.130 as permitted sender) smtp.mailfrom=alerts@hdfcbank.net;\r\n dmarc=pass header.from=hdfcbank.net"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=hdfcbank.net; s=s2048; h=from:to:subject:date:message-id; bh=abc; b=0e64dq2g"
+   ],
+   [
+    "From",
+    "HDFC Bank InstaAlerts <alerts@hdfcbank.net>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "HDFC Bank: NEFT transfer of Rs.32,000.00 processed"
+   ],
+   [
+    "Date",
+    "Tue, 8 Dec 2026 21:33:57 +0530"
+   ]
+  ],
+  "text": "HDFC Bank \n\nDear Customer,\n\nYour NEFT request has been processed and the beneficiary's bank has confirmed credit.\n\nBeneficiary MEERA \nBeneficiary bank SAMPLE BANK LTD \nAmount transferred Rs.32,000.00 \nDebited from XXXXXXXXXX1234 \nDate 08/12/2026 \nUTR HDFCN53980657948 \n\nPlease quote the UTR for any query.\n\nFor more details on Service charges and Fees, click here. | © HDFC Bank \nInternet communications cannot be guaranteed to be secure or error-free, as information could be intercepted, corrupted, lost or arrive late. \nGrievance redressal: if your complaint is not settled in 30 days you may approach the RBI Ombudsman at cms.rbi.org.in.",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -3200000,
+   "unit": "INR",
+   "day": "2026-12-08",
+   "payee": "MEERA",
+   "ends": "1234",
+   "on": "account",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-hdfc-neft-out-2",
+  "bank": "HDFC Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "hdfc-neft-out",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@hdfcbank.net header.s=selector1 header.b=a90nsmg2;\r\n spf=pass (google.com: domain of alerts@hdfcbank.net designates 192.0.2.67 as permitted sender) smtp.mailfrom=alerts@hdfcbank.net;\r\n dmarc=pass header.from=hdfcbank.net"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=hdfcbank.net; s=selector1; h=from:to:subject:date:message-id; bh=abc; b=a90nsmg2"
+   ],
+   [
+    "From",
+    "HDFC Bank InstaAlerts <alerts@hdfcbank.net>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "HDFC Bank: NEFT transfer of Rs.7,450.75 processed"
+   ],
+   [
+    "Date",
+    "Tue, 24 Nov 2026 17:59:51 +0530"
+   ]
+  ],
+  "html": "<html><head><!--[if mso]><style>td{font-family:Arial!important}</style><![endif]--></head><body style=\"margin:0\"><center><table width=\"640\" cellpadding=\"0\" cellspacing=\"0\" style=\"border:1px solid #ddd\"><tr><td bgcolor=\"#004c8f\" style=\"padding:12px;color:#fff;font-size:18px\">HDFC Bank</td></tr><tr><td><img src=\"https://img.example.com/banner.jpg\" width=\"640\" alt=\"HDFC Bank banner\"></td></tr><tr><td style=\"padding:18px\"><p style='margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px'>Dear Customer,</p>\n<p style='margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px'>Your NEFT request has been processed and the beneficiary's bank has confirmed credit.</p>\n<table width='100%' border='0' cellpadding='6' cellspacing='0' style='border-collapse:collapse;font-family:Arial;font-size:13px'><tr><td width='45%'>Beneficiary</td><td>KIRAN ELECTRICALS</td></tr><tr><td width='45%'>Beneficiary bank</td><td>SAMPLE BANK LTD</td></tr><tr><td width='45%'>Amount transferred</td><td>Rs.7,450.75</td></tr><tr><td width='45%'>Debited from</td><td>XXXXXXXXXX4410</td></tr><tr><td width='45%'>Date</td><td>24/11/2026</td></tr><tr><td width='45%'>UTR</td><td>HDFCN50114038843</td></tr></table><br>\n<p style='margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px'>Please quote the UTR for any query.</p></td></tr><tr><td><table width=\"100%\"><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Explore festive deals on SmartBuy | Download the HDFC Bank App<br>© 2026 HDFC Bank Ltd. All rights reserved. Terms &amp; Conditions apply. To stop receiving these alerts, log in to NetBanking &gt; Insta Alerts &gt; Deregister.</td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'><small>Images not showing? Add this address to your contacts. | <a href='#'>View in browser</a> | <a href='#'>Manage preferences</a></small></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'><small>Internet communications cannot be guaranteed to be secure or error-free, as information could be intercepted, corrupted, lost or arrive late.</small></td></tr></table></td></tr></table></center></body></html>",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -745075,
+   "unit": "INR",
+   "day": "2026-11-24",
+   "payee": "KIRAN ELECTRICALS",
+   "ends": "4410",
+   "on": "account",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-hdfc-debited-by-1",
+  "bank": "HDFC Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "hdfc-debited-by",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@hdfcbank.net header.s=mail header.b=o9z3mjws;\r\n spf=pass (google.com: domain of alerts@hdfcbank.net designates 192.0.2.13 as permitted sender) smtp.mailfrom=alerts@hdfcbank.net;\r\n dmarc=pass header.from=hdfcbank.net"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=hdfcbank.net; s=mail; h=from:to:subject:date:message-id; bh=abc; b=o9z3mjws"
+   ],
+   [
+    "From",
+    "HDFC Bank InstaAlerts <alerts@hdfcbank.net>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Rs.14325.00 was debited from your account"
+   ],
+   [
+    "Date",
+    "Sat, 5 Dec 2026 15:40:43 +0530"
+   ]
+  ],
+  "html": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>.h{display:none!important}.c{max-width:480px;margin:0 auto;background:#fff}</style></head><body style=\"background:#0d0d0d0d;margin:0;padding:0\"><span class=\"h\" style=\"display:none;font-size:0\">HDFC Bank alert&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;</span><div class=\"c\"><div style=\"padding:20px\"><img alt=\"HDFC Bank\" src=\"https://cdn.example.com/l.png\" height=\"24\"></div><div style=\"padding:0 20px 20px\"><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Dear Customer,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Rs.14325.00 has been debited from account **1234 to HOME LOAN 6620 on 05 December 2026 for your standing instruction.</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>The instruction stays active till 05 March 2041.</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Write to us if you see something wrong.</div></div><div style=\"padding:20px;font-size:11px;color:#9b9b9b\">Explore festive deals on SmartBuy | Download the HDFC Bank App<br>© 2026 HDFC Bank Ltd. All rights reserved. Terms &amp; Conditions apply. To stop receiving these alerts, log in to NetBanking &gt; Insta Alerts &gt; Deregister.<br><br><img alt='Download our mobile app' src='https://cdn.example.net/app-strip.jpg' width='560'><br><br>Refer a friend and both of you earn vouchers worth Rs 500 each. <a href='#'>Invite now</a></div></div></body></html>",
+  "text": "HDFC Bank alert \nDear Customer,\n\nRs.14325.00 has been debited from account **1234 to HOME LOAN 6620 on 05 December 2026 for your standing instruction.\n\nThe instruction stays active till 05 March 2041.\n\nWrite to us if you see something wrong.\n\nExplore festive deals on SmartBuy | Download the HDFC Bank App\n© 2026 HDFC Bank Ltd. All rights reserved. Terms & Conditions apply. To stop receiving these alerts, log in to NetBanking > Insta Alerts > Deregister.\n\nRefer a friend and both of you earn vouchers worth Rs 500 each. Invite now",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -1432500,
+   "unit": "INR",
+   "day": "2026-12-05",
+   "ends": "1234",
+   "on": "account",
+   "kind": "loan"
+  }
+ },
+ {
+  "id": "rh-hdfc-debited-by-2",
+  "bank": "HDFC Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "hdfc-debited-by",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@hdfcbank.net header.s=dkim2 header.b=xon63m7q;\r\n spf=pass (google.com: domain of alerts@hdfcbank.net designates 192.0.2.237 as permitted sender) smtp.mailfrom=alerts@hdfcbank.net;\r\n dmarc=pass header.from=hdfcbank.net"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=hdfcbank.net; s=dkim2; h=from:to:subject:date:message-id; bh=abc; b=xon63m7q"
+   ],
+   [
+    "From",
+    "HDFC Bank InstaAlerts <alerts@hdfcbank.net>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Rs.6210.00 was debited from your account"
+   ],
+   [
+    "Date",
+    "Thu, 10 Dec 2026 17:46:47 +0530"
+   ]
+  ],
+  "html": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>.h{display:none!important}.c{max-width:480px;margin:0 auto;background:#fff}</style></head><body style=\"background:#0d0d0d0d;margin:0;padding:0\"><span class=\"h\" style=\"display:none;font-size:0\">HDFC Bank alert&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;</span><div class=\"c\"><div style=\"padding:20px\"><img alt=\"HDFC Bank\" src=\"https://cdn.example.com/l.png\" height=\"24\"></div><div style=\"padding:0 20px 20px\"><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Dear Customer,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Rs.6210.00 has been debited from account **4410 to AUTO LOAN 0917 on 10 December 2026 for your standing instruction.</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>The instruction stays active till 10 August 2029.</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Write to us if you see something wrong.</div></div><div style=\"padding:20px;font-size:11px;color:#9b9b9b\">Warm Regards,<br>HDFC Bank<br>(This is a system generated mail and should not be replied to)<br><small>HDFC Bank Limited, Registered Office: HDFC Bank House, Senapati Bapat Marg, Lower Parel (West), Mumbai - 400013. CIN: L65920MH1994PLC080618</small><br><br>Open a Fixed Deposit at 7.25% p.a. from just Rs.&nbsp;10,000.<br><br><small>In case of any discrepancy, contact us within 3 working days, as your liability depends on the time taken to report.</small></div></div></body></html>",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -621000,
+   "unit": "INR",
+   "day": "2026-12-10",
+   "ends": "4410",
+   "on": "account",
+   "kind": "loan"
+  }
+ },
+ {
+  "id": "rh-hdfc-pwd-1",
+  "bank": "HDFC Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "hdfc-pwd",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@hdfcbank.net header.s=s2048 header.b=9mpcbr5j;\r\n spf=pass (google.com: domain of alerts@hdfcbank.net designates 192.0.2.214 as permitted sender) smtp.mailfrom=alerts@hdfcbank.net;\r\n dmarc=pass header.from=hdfcbank.net"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=hdfcbank.net; s=s2048; h=from:to:subject:date:message-id; bh=abc; b=9mpcbr5j"
+   ],
+   [
+    "From",
+    "HDFC Bank InstaAlerts <alerts@hdfcbank.net>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Your NetBanking password was changed"
+   ],
+   [
+    "Date",
+    "Sat, 19 Dec 2026 11:47:38 +0530"
+   ]
+  ],
+  "html": "<html><body><table role=\"presentation\" width=\"100%\"><tbody><tr><td><table role=\"presentation\" align=\"center\" width=\"560\"><tbody><tr><td style=\"text-align:center;padding:24px 0\"><img src=\"https://cdn.example.net/brand@2x.png\" alt=\"\" width=\"96\"></td></tr><tr><td><table role=\"presentation\" width=\"100%\"><tbody><tr><td><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Dear Customer,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>The IPIN for Customer ID XXXX7731 was reset on 19-12-2026 at 11:47.</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>For your safety, adding a payee and sending more than Rs. 50,000 are on hold for 24 hours.</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>If this was not you, call 1800 1600 now.</div></td></tr></tbody></table></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Explore festive deals on SmartBuy | Download the HDFC Bank App<br>© 2026 HDFC Bank Ltd. All rights reserved. Terms &amp; Conditions apply. To stop receiving these alerts, log in to NetBanking &gt; Insta Alerts &gt; Deregister.</td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Refer a friend and both of you earn vouchers worth Rs 500 each. <a href='#'>Invite now</a></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'><small>In case of any discrepancy, contact us within 3 working days, as your liability depends on the time taken to report.</small></td></tr></tbody></table></td></tr></tbody></table></body></html>",
+  "text": "Dear Customer,\n\nThe IPIN for Customer ID XXXX7731 was reset on 19-12-2026 at 11:47.\n\nFor your safety, adding a payee and sending more than Rs. 50,000 are on hold for 24 hours.\n\nIf this was not you, call 1800 1600 now.\n\nExplore festive deals on SmartBuy | Download the HDFC Bank App\n© 2026 HDFC Bank Ltd. All rights reserved. Terms & Conditions apply. To stop receiving these alerts, log in to NetBanking > Insta Alerts > Deregister. \nRefer a friend and both of you earn vouchers worth Rs 500 each. Invite now \nIn case of any discrepancy, contact us within 3 working days, as your liability depends on the time taken to report.",
+  "forged": false,
+  "want": {
+   "is": "nothing",
+   "why": "login"
+  }
+ },
+ {
+  "id": "rh-hdfc-pwd-2",
+  "bank": "HDFC Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "hdfc-pwd",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@hdfcbank.net header.s=dkim2 header.b=x1mx1a60;\r\n spf=pass (google.com: domain of alerts@hdfcbank.net designates 192.0.2.48 as permitted sender) smtp.mailfrom=alerts@hdfcbank.net;\r\n dmarc=pass header.from=hdfcbank.net"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=hdfcbank.net; s=dkim2; h=from:to:subject:date:message-id; bh=abc; b=x1mx1a60"
+   ],
+   [
+    "From",
+    "HDFC Bank InstaAlerts <alerts@hdfcbank.net>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Your NetBanking password was changed"
+   ],
+   [
+    "Date",
+    "Wed, 30 Dec 2026 09:30:17 +0530"
+   ]
+  ],
+  "html": "<html><body><table role=\"presentation\" width=\"100%\"><tbody><tr><td><table role=\"presentation\" align=\"center\" width=\"560\"><tbody><tr><td style=\"text-align:center;padding:24px 0\"><img src=\"https://cdn.example.net/brand@2x.png\" alt=\"\" width=\"96\"></td></tr><tr><td><table role=\"presentation\" width=\"100%\"><tbody><tr><td><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Dear Customer,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>The IPIN for Customer ID XXXX7731 was reset on 30-12-2026 at 09:29.</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>For your safety, adding a payee and sending more than Rs. 50,000 are on hold for 24 hours.</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>If this was not you, call 1800 1600 now.</div></td></tr></tbody></table></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Warm Regards,<br>HDFC Bank<br>(This is a system generated mail and should not be replied to)<br><small>HDFC Bank Limited, Registered Office: HDFC Bank House, Senapati Bapat Marg, Lower Parel (West), Mumbai - 400013. CIN: L65920MH1994PLC080618</small></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'><small>Internet communications cannot be guaranteed to be secure or error-free, as information could be intercepted, corrupted, lost or arrive late.</small></td></tr></tbody></table></td></tr></tbody></table></body></html>",
+  "forged": false,
+  "want": {
+   "is": "nothing",
+   "why": "login"
+  }
+ },
+ {
+  "id": "rh-icici-upi-debit-1",
+  "bank": "ICICI Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "icici-upi-debit",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@icicibank.com header.s=selector1 header.b=lg72w2qo;\r\n spf=pass (google.com: domain of alerts@icicibank.com designates 192.0.2.90 as permitted sender) smtp.mailfrom=alerts@icicibank.com;\r\n dmarc=pass header.from=icicibank.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=icicibank.com; s=selector1; h=from:to:subject:date:message-id; bh=abc; b=lg72w2qo"
+   ],
+   [
+    "From",
+    "ICICI Bank <alerts@icicibank.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "UPI payment from ICICI Bank Acct XX123"
+   ],
+   [
+    "Date",
+    "Thu, 31 Dec 2026 09:56:40 +0530"
+   ]
+  ],
+  "html": "<html><body style='font-family:Arial;font-size:12px'>ICICI Bank Acct XX123 debited for Rs 360.00 on 31-Dec-26; ASHA credited. UPI:689833967534. Call 18002662 for dispute. SMS BLOCK 123 to 9215676766.<br><br>For any assistance call 1800 1080 or write to us from iMobile. Discover. Design. Grow.<br>ICICI Bank | Facebook | X | YouTube | Instagram<br>Copyright © ICICI Bank 2026<br><br>Refer a friend and both of you earn vouchers worth Rs 500 each. <a href='#'>Invite now</a><br><small>Grievance redressal: if your complaint is not settled in 30 days you may approach the RBI Ombudsman at cms.rbi.org.in.</small><br><img alt='Download our mobile app' src='https://cdn.example.net/app-strip.jpg' width='560'></body></html>",
+  "text": "ICICI Bank Acct XX123 debited for Rs 360.00 on 31-Dec-26; ASHA credited. UPI:689833967534. Call 18002662 for dispute. SMS BLOCK 123 to 9215676766.\n\nFor any assistance call 1800 1080 or write to us from iMobile. Discover. Design. Grow.\nICICI Bank | Facebook | X | YouTube | Instagram\nCopyright © ICICI Bank 2026\n\nRefer a friend and both of you earn vouchers worth Rs 500 each. Invite now\nGrievance redressal: if your complaint is not settled in 30 days you may approach the RBI Ombudsman at cms.rbi.org.in.",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -36000,
+   "unit": "INR",
+   "day": "2026-12-31",
+   "payee": "ASHA",
+   "ends": "123",
+   "on": "account",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-icici-upi-debit-2",
+  "bank": "ICICI Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "icici-upi-debit",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@icicibank.com header.s=k1 header.b=ccdplvhf;\r\n spf=pass (google.com: domain of alerts@icicibank.com designates 192.0.2.98 as permitted sender) smtp.mailfrom=alerts@icicibank.com;\r\n dmarc=pass header.from=icicibank.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=icicibank.com; s=k1; h=from:to:subject:date:message-id; bh=abc; b=ccdplvhf"
+   ],
+   [
+    "From",
+    "ICICI Bank <alerts@icicibank.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "UPI payment from ICICI Bank Acct XX123"
+   ],
+   [
+    "Date",
+    "Thu, 17 Dec 2026 16:10:55 +0530"
+   ]
+  ],
+  "html": "<html><body style='font-family:Arial;font-size:12px'>ICICI Bank Acct XX123 debited for Rs 2499.00 on 17-Dec-26; SAMPLE GYM credited. UPI:676457038751. Call 18002662 for dispute. SMS BLOCK 123 to 9215676766.<br><br>Sincerely,<br>Team ICICI Bank<br><br>This is a system-generated e-mail. Please do not reply to it.<br>ICICI Bank Limited, ICICI Bank Tower, Near Chakli Circle, Old Padra Road, Vadodara, Gujarat 390007. Terms and conditions of ICICI Bank and third parties apply.<br><br>Refer a friend and both of you earn vouchers worth Rs 500 each. <a href='#'>Invite now</a><br>Stay alert: genuine staff will not ask for PIN, CVV or a one-time password. Lost money to a scam? Dial 1930 at once.</body></html>",
+  "text": "ICICI Bank Acct XX123 debited for Rs 2499.00 on 17-Dec-26; SAMPLE GYM credited. UPI:676457038751. Call 18002662 for dispute. SMS BLOCK 123 to 9215676766.\n\nSincerely,\nTeam ICICI Bank\n\nThis is a system-generated e-mail. Please do not reply to it.\nICICI Bank Limited, ICICI Bank Tower, Near Chakli Circle, Old Padra Road, Vadodara, Gujarat 390007. Terms and conditions of ICICI Bank and third parties apply.\n\nRefer a friend and both of you earn vouchers worth Rs 500 each. Invite now\nStay alert: genuine staff will not ask for PIN, CVV or a one-time password. Lost money to a scam? Dial 1930 at once.",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -249900,
+   "unit": "INR",
+   "day": "2026-12-17",
+   "payee": "SAMPLE GYM",
+   "ends": "123",
+   "on": "account",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-icici-emi-offer-1",
+  "bank": "ICICI Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "icici-emi-offer",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@icicibank.com header.s=k1 header.b=ywaigzv3;\r\n spf=pass (google.com: domain of offers@icicibank.com designates 192.0.2.27 as permitted sender) smtp.mailfrom=offers@icicibank.com;\r\n dmarc=pass header.from=icicibank.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=icicibank.com; s=k1; h=from:to:subject:date:message-id; bh=abc; b=ywaigzv3"
+   ],
+   [
+    "From",
+    "ICICI Bank <offers@icicibank.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Arjun, pay INR 13,999.00 in small parts"
+   ],
+   [
+    "Date",
+    "Tue, 22 Dec 2026 17:39:25 +0530"
+   ]
+  ],
+  "html": "<html><body style='font-family:Arial;font-size:12px'>Dear Arjun,<br><br>\nBig purchase? Break it up.<br><br>\nYour transaction of INR&nbsp;13,999.00 at FLIPKART on Credit Card XX5678 is eligible for EMI on Call at 15.99% p.a.<br><br>\nChoose 3, 6, 9 or 12 instalments. You pay INR&nbsp;1,270.00 a month on the 12-month plan.<br><br>\n<table cellpadding='0' cellspacing='0' border='0'><tr><td bgcolor='#004c8f' style='padding:10px 24px;border-radius:4px'><a href='https://www.example.com/r' style='color:#ffffff;text-decoration:none'>Convert to EMI</a></td></tr></table>Sincerely,<br>Team ICICI Bank<br><br>This is a system-generated e-mail. Please do not reply to it.<br>ICICI Bank Limited, ICICI Bank Tower, Near Chakli Circle, Old Padra Road, Vadodara, Gujarat 390007. Terms and conditions of ICICI Bank and third parties apply.<br><br>Open a Fixed Deposit at 7.25% p.a. from just Rs.&nbsp;10,000.<br>Stay alert: genuine staff will not ask for PIN, CVV or a one-time password. Lost money to a scam? Dial 1930 at once.</body></html>",
+  "text": "Dear Customer,\n\nPlease see the HTML version of this mail.\n",
+  "forged": false,
+  "want": {
+   "is": "nothing",
+   "why": "offer"
+  }
+ },
+ {
+  "id": "rh-icici-emi-offer-2",
+  "bank": "ICICI Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "icici-emi-offer",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@icicibank.com header.s=dkim2 header.b=rtl1qm0o;\r\n spf=pass (google.com: domain of offers@icicibank.com designates 192.0.2.96 as permitted sender) smtp.mailfrom=offers@icicibank.com;\r\n dmarc=pass header.from=icicibank.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=icicibank.com; s=dkim2; h=from:to:subject:date:message-id; bh=abc; b=rtl1qm0o"
+   ],
+   [
+    "From",
+    "ICICI Bank <offers@icicibank.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Arjun, pay INR 48,000.00 in small parts"
+   ],
+   [
+    "Date",
+    "Thu, 19 Nov 2026 11:06:20 +0530"
+   ]
+  ],
+  "html": "<html><body style='font-family:Arial;font-size:12px'>Dear Arjun,<br><br>\nBig purchase? Break it up.<br><br>\nYour transaction of INR 48,000.00 at TANISHQ on Credit Card XX7003 is eligible for EMI on Call at 15.99% p.a.<br><br>\nChoose 3, 6, 9 or 12 instalments. You pay INR 4,354.20 a month on the 12-month plan.<br><br>\n<table cellpadding='0' cellspacing='0' border='0'><tr><td bgcolor='#004c8f' style='padding:10px 24px;border-radius:4px'><a href='https://www.example.com/r' style='color:#ffffff;text-decoration:none'>Convert to EMI</a></td></tr></table>For any assistance call 1800 1080 or write to us from iMobile. Discover. Design. Grow.<br>ICICI Bank | Facebook | X | YouTube | Instagram<br>Copyright © ICICI Bank 2026<br><br><img alt='Download our mobile app' src='https://cdn.example.net/app-strip.jpg' width='560'><br>Open a Fixed Deposit at 7.25% p.a. from just Rs. 10,000.<br>Stay alert: genuine staff will not ask for PIN, CVV or a one-time password. Lost money to a scam? Dial 1930 at once.</body></html>",
+  "text": "This email contains HTML content. Please enable HTML to read it.",
+  "forged": false,
+  "want": {
+   "is": "nothing",
+   "why": "offer"
+  }
+ },
+ {
+  "id": "rh-sbi-upi-debited-1",
+  "bank": "State Bank of India",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "sbi-upi-debited",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@sbi.bank.in header.s=selector1 header.b=34rxhxcz;\r\n spf=pass (google.com: domain of cbsalerts@sbi.bank.in designates 192.0.2.111 as permitted sender) smtp.mailfrom=cbsalerts@sbi.bank.in;\r\n dmarc=pass header.from=sbi.bank.in"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=sbi.bank.in; s=selector1; h=from:to:subject:date:message-id; bh=abc; b=34rxhxcz"
+   ],
+   [
+    "From",
+    "State Bank of India <cbsalerts@sbi.bank.in>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "UPI transaction alert"
+   ],
+   [
+    "Date",
+    "Wed, 16 Dec 2026 13:08:19 +0530"
+   ]
+  ],
+  "html": "<html><body style='font-family:Arial;font-size:12px'>Dear UPI user,<br><br>\nA/C X6021 debited by 275.0 on date 16Dec26 trf to KIRAN STORES Refno 600822338951. If not u? call 1800111109. -SBI<br><br>Regards,<br>State Bank of India<br><b>Beware:</b> SBI never asks for your user id, password, PIN, CVV or OTP. Report fraud at 1930 or cybercrime.gov.in.<br>Download YONO SBI: Google Play | App Store<br><br><small>In case of any discrepancy, contact us within 3 working days, as your liability depends on the time taken to report.</small><br>Open a Fixed Deposit at 7.25% p.a. from just Rs. 10,000.</body></html>",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -27500,
+   "unit": "INR",
+   "day": "2026-12-16",
+   "payee": "KIRAN STORES",
+   "ends": "6021",
+   "on": "account",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-sbi-upi-debited-2",
+  "bank": "State Bank of India",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "sbi-upi-debited",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@sbi.bank.in header.s=dkim2 header.b=qrjoa3sk;\r\n spf=pass (google.com: domain of cbsalerts@sbi.bank.in designates 192.0.2.160 as permitted sender) smtp.mailfrom=cbsalerts@sbi.bank.in;\r\n dmarc=pass header.from=sbi.bank.in"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=sbi.bank.in; s=dkim2; h=from:to:subject:date:message-id; bh=abc; b=qrjoa3sk"
+   ],
+   [
+    "From",
+    "State Bank of India <cbsalerts@sbi.bank.in>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "UPI transaction alert"
+   ],
+   [
+    "Date",
+    "Wed, 30 Dec 2026 14:46:37 +0530"
+   ]
+  ],
+  "html": "<html><body style='font-family:Arial;font-size:12px'>Dear UPI user,<br><br>\nA/C X6021 debited by 4000.0 on date 30Dec26 trf to MEERA Refno 632064212124. If not u? call 1800111109. -SBI<br><br>This is a system generated mail. Please do not reply.<br>State Bank of India, State Bank Bhavan, Madame Cama Road, Nariman Point, Mumbai - 400021. Contact centre 1800 1234 / 1800 2100 (toll free).<br><br>Open a Fixed Deposit at 7.25% p.a. from just Rs.&nbsp;10,000.<br><small>Internet communications cannot be guaranteed to be secure or error-free, as information could be intercepted, corrupted, lost or arrive late.</small></body></html>",
+  "text": "UPI transaction alert\n\nView in browser: https://www.example.com/v",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -400000,
+   "unit": "INR",
+   "day": "2026-12-30",
+   "payee": "MEERA",
+   "ends": "6021",
+   "on": "account",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-sbi-chequebook-1",
+  "bank": "State Bank of India",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "sbi-chequebook",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@sbi.co.in header.s=mail header.b=7m19vqjy;\r\n spf=pass (google.com: domain of donotreply.sbiatm@sbi.co.in designates 192.0.2.35 as permitted sender) smtp.mailfrom=donotreply.sbiatm@sbi.co.in;\r\n dmarc=pass header.from=sbi.co.in"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=sbi.co.in; s=mail; h=from:to:subject:date:message-id; bh=abc; b=7m19vqjy"
+   ],
+   [
+    "From",
+    "State Bank of India <donotreply.sbiatm@sbi.co.in>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Request for cheque book received"
+   ],
+   [
+    "Date",
+    "Fri, 11 Dec 2026 15:06:25 +0530"
+   ]
+  ],
+  "html": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>.h{display:none!important}.c{max-width:480px;margin:0 auto;background:#fff}</style></head><body style=\"background:#0d0d0d0d;margin:0;padding:0\"><span class=\"h\" style=\"display:none;font-size:0\">State Bank of India alert&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;</span><div class=\"c\"><div style=\"padding:20px\"><img alt=\"State Bank of India\" src=\"https://cdn.example.com/l.png\" height=\"24\"></div><div style=\"padding:0 20px 20px\"><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Dear Customer,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Your request for a cheque book of 25 leaves for account XXXXXXX6021 was received on 11-Dec-2026.</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>It will reach your registered address in 7 working days. Charges of Rs.&nbsp;75 plus GST apply after the first free leaves of the year and will be recovered from your account.</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Track it with the Speed Post number we will send.</div></div><div style=\"padding:20px;font-size:11px;color:#9b9b9b\">With warm regards, Your Bank, SBI<br>*** This is an automatically generated email, please do not reply. *** If this mail is not for you, delete it and tell us at 1800 11 2211.<br><br><small>Images not showing? Add this address to your contacts. | <a href='#'>View in browser</a> | <a href='#'>Manage preferences</a></small><br><br>Stay alert: genuine staff will not ask for PIN, CVV or a one-time password. Lost money to a scam? Dial 1930 at once.</div></div></body></html>",
+  "text": "State Bank of India",
+  "forged": false,
+  "want": {
+   "is": "nothing",
+   "why": "chequebook"
+  }
+ },
+ {
+  "id": "rh-sbi-chequebook-2",
+  "bank": "State Bank of India",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "sbi-chequebook",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@sbi.co.in header.s=s2048 header.b=973hq1l3;\r\n spf=pass (google.com: domain of donotreply.sbiatm@sbi.co.in designates 192.0.2.37 as permitted sender) smtp.mailfrom=donotreply.sbiatm@sbi.co.in;\r\n dmarc=pass header.from=sbi.co.in"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=sbi.co.in; s=s2048; h=from:to:subject:date:message-id; bh=abc; b=973hq1l3"
+   ],
+   [
+    "From",
+    "State Bank of India <donotreply.sbiatm@sbi.co.in>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Request for cheque book received"
+   ],
+   [
+    "Date",
+    "Mon, 28 Dec 2026 16:16:54 +0530"
+   ]
+  ],
+  "html": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>.h{display:none!important}.c{max-width:480px;margin:0 auto;background:#fff}</style></head><body style=\"background:#0d0d0d0d;margin:0;padding:0\"><span class=\"h\" style=\"display:none;font-size:0\">&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;</span><div class=\"c\"><div style=\"padding:20px\"><img alt=\"State Bank of India\" src=\"https://cdn.example.com/l.png\" height=\"24\"></div><div style=\"padding:0 20px 20px\"><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Dear Customer,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Your request for a cheque book of 10 leaves for account XXXXXXX6021 was received on 28-Dec-2026.</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>It will reach your registered address in 7 working days. Charges of Rs. 40 plus GST apply after the first free leaves of the year and will be recovered from your account.</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Track it with the Speed Post number we will send.</div></div><div style=\"padding:20px;font-size:11px;color:#9b9b9b\">With warm regards, Your Bank, SBI<br>*** This is an automatically generated email, please do not reply. *** If this mail is not for you, delete it and tell us at 1800 11 2211.<br><br></div></div></body></html>",
+  "text": "Dear Customer,\n\nYour request for a cheque book of 10 leaves for account XXXXXXX6021 was received on 28-Dec-2026.\n\nIt will reach your registered address in 7 working days. Charges of Rs. 40 plus GST apply after the first free leaves of the year and will be recovered from your account.\n\nTrack it with the Speed Post number we will send.\n\nWith warm regards, Your Bank, SBI\n*** This is an automatically generated email, please do not reply. *** If this mail is not for you, delete it and tell us at 1800 11 2211.",
+  "forged": false,
+  "want": {
+   "is": "nothing",
+   "why": "chequebook"
+  }
+ },
+ {
+  "id": "rh-sbi-failed-atm-1",
+  "bank": "State Bank of India",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "sbi-failed-atm",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@sbi.co.in header.s=selector1 header.b=qjeb7ksd;\r\n spf=pass (google.com: domain of donotreply.sbiatm@sbi.co.in designates 192.0.2.239 as permitted sender) smtp.mailfrom=donotreply.sbiatm@sbi.co.in;\r\n dmarc=pass header.from=sbi.co.in"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=sbi.co.in; s=selector1; h=from:to:subject:date:message-id; bh=abc; b=qjeb7ksd"
+   ],
+   [
+    "From",
+    "State Bank of India <donotreply.sbiatm@sbi.co.in>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "ATM transaction could not be completed"
+   ],
+   [
+    "Date",
+    "Sun, 20 Dec 2026 13:09:00 +0530"
+   ]
+  ],
+  "text": "Dear Customer,\n\nYour ATM withdrawal of Rs 5,000 with card XX3390 at KOTHRUD PUNE on 20-12-2026 was not successful and no cash was dispensed.\n\nYour account was not charged. If you still see a debit, it will be set right within 5 days under RBI rules, with compensation of Rs 100 per day for delay.\n\nRegards,\nState Bank of India\nBeware: SBI never asks for your user id, password, PIN, CVV or OTP. Report fraud at 1930 or cybercrime.gov.in.\nDownload YONO SBI: Google Play | App Store",
+  "forged": false,
+  "want": {
+   "is": "nothing",
+   "why": "failed"
+  }
+ },
+ {
+  "id": "rh-sbi-failed-atm-2",
+  "bank": "State Bank of India",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "sbi-failed-atm",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@sbi.co.in header.s=selector1 header.b=rkpx2ycb;\r\n spf=pass (google.com: domain of donotreply.sbiatm@sbi.co.in designates 192.0.2.107 as permitted sender) smtp.mailfrom=donotreply.sbiatm@sbi.co.in;\r\n dmarc=pass header.from=sbi.co.in"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=sbi.co.in; s=selector1; h=from:to:subject:date:message-id; bh=abc; b=rkpx2ycb"
+   ],
+   [
+    "From",
+    "State Bank of India <donotreply.sbiatm@sbi.co.in>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "ATM transaction could not be completed"
+   ],
+   [
+    "Date",
+    "Fri, 4 Dec 2026 15:44:14 +0530"
+   ]
+  ],
+  "html": "<HTML><HEAD><TITLE>State Bank of India</TITLE></HEAD><BODY><TABLE width=\"100%\" cellSpacing=0 cellPadding=0 border=0><TR><TD><IMG alt=\"State Bank of India\" src=\"https://img.example.com/h.gif\"></TD></TR><TR><TD><FONT face=\"Arial\" size=\"2\">Dear Customer,</FONT><BR><BR>\n<FONT face=\"Arial\" size=\"2\">Your ATM withdrawal of Rs 9,500 with card XX3390 at SALT LAKE KOLKATA on 04-12-2026 was not successful and no cash was dispensed.</FONT><BR><BR>\n<FONT face=\"Arial\" size=\"2\">Your account was not charged. If you still see a debit, it will be set right within 5 days under RBI rules, with compensation of Rs 100 per day for delay.</FONT><BR><BR></TD></TR><TR><TD><FONT face=\"Arial\" size=\"1\" color=\"#666666\">Regards,<br>State Bank of India<br><b>Beware:</b> SBI never asks for your user id, password, PIN, CVV or OTP. Report fraud at 1930 or cybercrime.gov.in.<br>Download YONO SBI: Google Play | App Store<BR><HR>Stay alert: genuine staff will not ask for PIN, CVV or a one-time password. Lost money to a scam? Dial 1930 at once.<BR><img alt='Download our mobile app' src='https://cdn.example.net/app-strip.jpg' width='560'><BR><small>Internet communications cannot be guaranteed to be secure or error-free, as information could be intercepted, corrupted, lost or arrive late.</small></FONT></TD></TR></TABLE></BODY></HTML>",
+  "text": "Dear Customer,\n\nYour ATM withdrawal of Rs 9,500 with card XX3390 at SALT LAKE KOLKATA on 04-12-2026 was not successful and no cash was dispensed.\n\nYour account was not charged. If you still see a debit, it will be set right within 5 days under RBI rules, with compensation of Rs 100 per day for delay.\n\nRegards,\nState Bank of India\nBeware: SBI never asks for your user id, password, PIN, CVV or OTP. Report fraud at 1930 or cybercrime.gov.in.\nDownload YONO SBI: Google Play | App Store\nStay alert: genuine staff will not ask for PIN, CVV or a one-time password. Lost money to a scam? Dial 1930 at once.\n\nInternet communications cannot be guaranteed to be secure or error-free, as information could be intercepted, corrupted, lost or arrive late.",
+  "forged": false,
+  "want": {
+   "is": "nothing",
+   "why": "failed"
+  }
+ },
+ {
+  "id": "rh-axis-declined-1",
+  "bank": "Axis Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "axis-declined",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@axisbank.com header.s=k1 header.b=pgeyt1jp;\r\n spf=pass (google.com: domain of alerts@axisbank.com designates 192.0.2.79 as permitted sender) smtp.mailfrom=alerts@axisbank.com;\r\n dmarc=pass header.from=axisbank.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=axisbank.com; s=k1; h=from:to:subject:date:message-id; bh=abc; b=pgeyt1jp"
+   ],
+   [
+    "From",
+    "Axis Bank Alerts <alerts@axisbank.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Alert: a transaction on your Axis Bank Credit Card was not approved"
+   ],
+   [
+    "Date",
+    "Sun, 13 Dec 2026 12:02:25 +0530"
+   ]
+  ],
+  "html": "<html><body style='font-family:Arial;font-size:12px'>Dear Arjun,<br><br>\nAn attempt to spend INR 499.51 on your Axis Bank Credit Card no. XX2244 at STEAM GAMES on 13-12-2026 12:01:09 IST did not go through for security reasons.<br><br>\nNothing has been billed to you. If it was you, turn on the setting in the app and try again.<br><br>dil se open<br>Shop on GRAB DEALS and get up to 15% cashback. T&amp;C apply.<br>RBI never deals with individuals for savings account, current account, credit card, debit card etc. Don't be a victim to such offers.<br><br>Planning a holiday? Zero forex mark-up on select cards, plus lounge visits worth &#8377;12,000 a year.<br><small>In case of any discrepancy, contact us within 3 working days, as your liability depends on the time taken to report.</small></body></html>",
+  "forged": false,
+  "want": {
+   "is": "nothing",
+   "why": "declined"
+  }
+ },
+ {
+  "id": "rh-axis-declined-2",
+  "bank": "Axis Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "axis-declined",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@axisbank.com header.s=selector1 header.b=mzlzoyfo;\r\n spf=pass (google.com: domain of alerts@axisbank.com designates 192.0.2.165 as permitted sender) smtp.mailfrom=alerts@axisbank.com;\r\n dmarc=pass header.from=axisbank.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=axisbank.com; s=selector1; h=from:to:subject:date:message-id; bh=abc; b=mzlzoyfo"
+   ],
+   [
+    "From",
+    "Axis Bank Alerts <alerts@axisbank.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Alert: a transaction on your Axis Bank Credit Card was not approved"
+   ],
+   [
+    "Date",
+    "Mon, 28 Dec 2026 10:38:02 +0530"
+   ]
+  ],
+  "html": "<html><body style='font-family:Arial;font-size:12px'>Dear Arjun,<br><br>\nAn attempt to spend INR 21,000.00 on your Axis Bank Credit Card no. XX2244 at EXPEDIA on 28-12-2026 10:37:51 IST did not go through for security reasons.<br><br>\nNothing has been billed to you. If it was you, turn on the setting in the app and try again.<br><br>Reach us at 1860 419 5555 / 1860 500 5555 (charges applicable). Copyright Axis Bank Ltd. All rights reserved. Terms &amp; Conditions apply. Please do not share your Internet Banking details, such as user ID/password or your Credit/Debit Card number/CVV/OTP with anyone.<br><br><small>Images not showing? Add this address to your contacts. | <a href='#'>View in browser</a> | <a href='#'>Manage preferences</a></small><br>Stay alert: genuine staff will not ask for PIN, CVV or a one-time password. Lost money to a scam? Dial 1930 at once.<br>Open a Fixed Deposit at 7.25% p.a. from just Rs. 10,000.</body></html>",
+  "text": "This email contains HTML content. Please enable HTML to read it.",
+  "forged": false,
+  "want": {
+   "is": "nothing",
+   "why": "declined"
+  }
+ },
+ {
+  "id": "rh-axis-atm-1",
+  "bank": "Axis Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "axis-atm",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@axisbank.com header.s=k1 header.b=pp2sa2yz;\r\n spf=pass (google.com: domain of alerts@axisbank.com designates 192.0.2.169 as permitted sender) smtp.mailfrom=alerts@axisbank.com;\r\n dmarc=pass header.from=axisbank.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=axisbank.com; s=k1; h=from:to:subject:date:message-id; bh=abc; b=pp2sa2yz"
+   ],
+   [
+    "From",
+    "Axis Bank Alerts <alerts@axisbank.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Cash withdrawal alert"
+   ],
+   [
+    "Date",
+    "Sat, 12 Dec 2026 09:46:28 +0530"
+   ]
+  ],
+  "html": "<html><body><table role=\"presentation\" width=\"100%\"><tbody><tr><td><table role=\"presentation\" align=\"center\" width=\"560\"><tbody><tr><td style=\"text-align:center;padding:24px 0\"><img src=\"https://cdn.example.net/brand@2x.png\" alt=\"\" width=\"96\"></td></tr><tr><td><table role=\"presentation\" width=\"100%\"><tbody><tr><td><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Dear Customer,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>INR 2000.00 was withdrawn at ATM HSR LAYOUT with Debit Card no. XX6190 on 12-12-2026 09:46 IST. Available balance in the linked account: INR 66144.50.</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>You have used 2 of 5 free withdrawals this month; each further one costs INR 23 plus GST.</div></td></tr></tbody></table></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>dil se open<br>Shop on GRAB DEALS and get up to 15% cashback. T&amp;C apply.<br>RBI never deals with individuals for savings account, current account, credit card, debit card etc. Don't be a victim to such offers.</td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'><small>Images not showing? Add this address to your contacts. | <a href='#'>View in browser</a> | <a href='#'>Manage preferences</a></small></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'><small>Grievance redressal: if your complaint is not settled in 30 days you may approach the RBI Ombudsman at cms.rbi.org.in.</small></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'><img alt='Download our mobile app' src='https://cdn.example.net/app-strip.jpg' width='560'></td></tr></tbody></table></td></tr></tbody></table></body></html>",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -200000,
+   "unit": "INR",
+   "day": "2026-12-12",
+   "ends": "6190",
+   "on": "account",
+   "kind": "cash"
+  }
+ },
+ {
+  "id": "rh-axis-atm-2",
+  "bank": "Axis Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "axis-atm",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@axisbank.com header.s=s2048 header.b=l5bdgb91;\r\n spf=pass (google.com: domain of alerts@axisbank.com designates 192.0.2.189 as permitted sender) smtp.mailfrom=alerts@axisbank.com;\r\n dmarc=pass header.from=axisbank.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=axisbank.com; s=s2048; h=from:to:subject:date:message-id; bh=abc; b=l5bdgb91"
+   ],
+   [
+    "From",
+    "Axis Bank Alerts <alerts@axisbank.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Cash withdrawal alert"
+   ],
+   [
+    "Date",
+    "Wed, 30 Dec 2026 13:31:10 +0530"
+   ]
+  ],
+  "html": "<html><body><table role=\"presentation\" width=\"100%\"><tbody><tr><td><table role=\"presentation\" align=\"center\" width=\"560\"><tbody><tr><td style=\"text-align:center;padding:24px 0\"><img src=\"https://cdn.example.net/brand@2x.png\" alt=\"\" width=\"96\"></td></tr><tr><td><table role=\"presentation\" width=\"100%\"><tbody><tr><td><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Dear Customer,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>INR 20000.00 was withdrawn at ATM T NAGAR with Debit Card no. XX6190 on 30-12-2026 13:30 IST. Available balance in the linked account: INR 147945.50.</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>You have used 5 of 5 free withdrawals this month; each further one costs INR 23 plus GST.</div></td></tr></tbody></table></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Reach us at 1860 419 5555 / 1860 500 5555 (charges applicable). Copyright Axis Bank Ltd. All rights reserved. Terms &amp; Conditions apply. Please do not share your Internet Banking details, such as user ID/password or your Credit/Debit Card number/CVV/OTP with anyone.</td></tr></tbody></table></td></tr></tbody></table></body></html>",
+  "text": "Dear Customer,\n\nINR 20000.00 was withdrawn at ATM T NAGAR with Debit Card no. XX6190 on 30-12-2026 13:30 IST. Available balance in the linked account: INR 147945.50.\n\nYou have used 5 of 5 free withdrawals this month; each further one costs INR 23 plus GST.\n\nReach us at 1860 419 5555 / 1860 500 5555 (charges applicable). Copyright Axis Bank Ltd. All rights reserved. Terms & Conditions apply. Please do not share your Internet Banking details, such as user ID/password or your Credit/Debit Card number/CVV/OTP with anyone.",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -2000000,
+   "unit": "INR",
+   "day": "2026-12-30",
+   "ends": "6190",
+   "on": "account",
+   "kind": "cash"
+  }
+ },
+ {
+  "id": "rh-kotak-cc-spent-1",
+  "bank": "Kotak Mahindra Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "kotak-cc-spent",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@kotak.com header.s=s2048 header.b=643u68oz;\r\n spf=pass (google.com: domain of creditcardalerts@kotak.com designates 192.0.2.199 as permitted sender) smtp.mailfrom=creditcardalerts@kotak.com;\r\n dmarc=pass header.from=kotak.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=kotak.com; s=s2048; h=from:to:subject:date:message-id; bh=abc; b=643u68oz"
+   ],
+   [
+    "From",
+    "Kotak Mahindra Bank <creditcardalerts@kotak.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Kotak Credit Card transaction alert"
+   ],
+   [
+    "Date",
+    "Thu, 24 Dec 2026 11:25:07 +0530"
+   ]
+  ],
+  "html": "<html><body><table role=\"presentation\" width=\"100%\"><tbody><tr><td><table role=\"presentation\" align=\"center\" width=\"560\"><tbody><tr><td style=\"text-align:center;padding:24px 0\"><img src=\"https://cdn.example.net/brand@2x.png\" alt=\"\" width=\"96\"></td></tr><tr><td><table role=\"presentation\" width=\"100%\"><tbody><tr><td><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Dear Arjun,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>INR 3,600.00 spent on Kotak Credit Card x5120 on 24-Dec-2026 at PVR INOX. Avl limit INR 1,67,630.00. Not you? SMS KOTAK BLOCK CC 5120 to 5676788.</div></td></tr></tbody></table></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Let's make money simple.<br>Never share your CRN, MPIN, card PIN, CVV or OTP, not even with a bank official.</td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Stay alert: genuine staff will not ask for PIN, CVV or a one-time password. Lost money to a scam? Dial 1930 at once.</td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Planning a holiday? Zero forex mark-up on select cards, plus lounge visits worth &#8377;12,000 a year.</td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'><img alt='Download our mobile app' src='https://cdn.example.net/app-strip.jpg' width='560'></td></tr></tbody></table></td></tr></tbody></table></body></html>",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -360000,
+   "unit": "INR",
+   "day": "2026-12-24",
+   "payee": "PVR INOX",
+   "ends": "5120",
+   "on": "card",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-kotak-cc-spent-2",
+  "bank": "Kotak Mahindra Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "kotak-cc-spent",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@kotak.com header.s=selector1 header.b=dwh1s07q;\r\n spf=pass (google.com: domain of creditcardalerts@kotak.com designates 192.0.2.144 as permitted sender) smtp.mailfrom=creditcardalerts@kotak.com;\r\n dmarc=pass header.from=kotak.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=kotak.com; s=selector1; h=from:to:subject:date:message-id; bh=abc; b=dwh1s07q"
+   ],
+   [
+    "From",
+    "Kotak Mahindra Bank <creditcardalerts@kotak.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Kotak Credit Card transaction alert"
+   ],
+   [
+    "Date",
+    "Thu, 31 Dec 2026 11:09:23 +0530"
+   ]
+  ],
+  "html": "<html><body><table role=\"presentation\" width=\"100%\"><tbody><tr><td><table role=\"presentation\" align=\"center\" width=\"560\"><tbody><tr><td style=\"text-align:center;padding:24px 0\"><img src=\"https://cdn.example.net/brand@2x.png\" alt=\"\" width=\"96\"></td></tr><tr><td><table role=\"presentation\" width=\"100%\"><tbody><tr><td><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Dear Arjun,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>INR 128.00 spent on Kotak Credit Card x5120 on 31-Dec-2026 at RAPIDO. Avl limit INR 1,73,922.00. Not you? SMS KOTAK BLOCK CC 5120 to 5676788.</div></td></tr></tbody></table></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Please do not reply to this mail as this is an automated mail service. For queries call 1860 266 2666 or visit kotak.com. © Kotak Mahindra Bank. All rights reserved.</td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'><small>Images not showing? Add this address to your contacts. | <a href='#'>View in browser</a> | <a href='#'>Manage preferences</a></small></td></tr></tbody></table></td></tr></tbody></table></body></html>",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -12800,
+   "unit": "INR",
+   "day": "2026-12-31",
+   "payee": "RAPIDO",
+   "ends": "5120",
+   "on": "card",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-kotak-salary-1",
+  "bank": "Kotak Mahindra Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "kotak-salary",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@kotak.com header.s=k1 header.b=72xsyuri;\r\n spf=pass (google.com: domain of BankAlerts@kotak.com designates 192.0.2.134 as permitted sender) smtp.mailfrom=BankAlerts@kotak.com;\r\n dmarc=pass header.from=kotak.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=kotak.com; s=k1; h=from:to:subject:date:message-id; bh=abc; b=72xsyuri"
+   ],
+   [
+    "From",
+    "Kotak Mahindra Bank <BankAlerts@kotak.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Salary credited"
+   ],
+   [
+    "Date",
+    "Thu, 31 Dec 2026 17:23:51 +0530"
+   ]
+  ],
+  "html": "<html><head><!--[if mso]><style>td{font-family:Arial!important}</style><![endif]--></head><body style=\"margin:0\"><center><table width=\"640\" cellpadding=\"0\" cellspacing=\"0\" style=\"border:1px solid #ddd\"><tr><td bgcolor=\"#ed1c24\" style=\"padding:12px;color:#fff;font-size:18px\">Kotak Mahindra Bank</td></tr><tr><td><img src=\"https://img.example.com/banner.jpg\" width=\"640\" alt=\"Kotak Mahindra Bank banner\"></td></tr><tr><td style=\"padding:18px\"><p style='margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px'>Hi Arjun,</p>\n<p style='margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px'>Payday! Your salary of Rs. 72,000.00 from Sample Logistics Pvt Ltd reached your Kotak811 account XX7719 on 31 Dec 2026.</p>\n<p style='margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px'>Now give it a job: an auto FD above Rs. 25,000, or an SIP from Rs. 500.</p></td></tr><tr><td><table width=\"100%\"><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Please do not reply to this mail as this is an automated mail service. For queries call 1860 266 2666 or visit kotak.com. © Kotak Mahindra Bank. All rights reserved.</td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Refer a friend and both of you earn vouchers worth Rs 500 each. <a href='#'>Invite now</a></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Stay alert: genuine staff will not ask for PIN, CVV or a one-time password. Lost money to a scam? Dial 1930 at once.</td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'><small>Images not showing? Add this address to your contacts. | <a href='#'>View in browser</a> | <a href='#'>Manage preferences</a></small></td></tr></table></td></tr></table></center></body></html>",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": 7200000,
+   "unit": "INR",
+   "day": "2026-12-31",
+   "payee": "Sample Logistics Pvt Ltd",
+   "ends": "7719",
+   "on": "account",
+   "kind": "salary"
+  }
+ },
+ {
+  "id": "rh-kotak-salary-2",
+  "bank": "Kotak Mahindra Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "kotak-salary",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@kotak.com header.s=mail header.b=bjpgqnyc;\r\n spf=pass (google.com: domain of BankAlerts@kotak.com designates 192.0.2.1 as permitted sender) smtp.mailfrom=BankAlerts@kotak.com;\r\n dmarc=pass header.from=kotak.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=kotak.com; s=mail; h=from:to:subject:date:message-id; bh=abc; b=bjpgqnyc"
+   ],
+   [
+    "From",
+    "Kotak Mahindra Bank <BankAlerts@kotak.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Salary credited"
+   ],
+   [
+    "Date",
+    "Sat, 28 Nov 2026 12:37:41 +0530"
+   ]
+  ],
+  "text": "Kotak Mahindra Bank \n\nHi Arjun,\n\nPayday! Your salary of Rs. 70,250.00 from Sample Logistics Pvt Ltd reached your Kotak811 account XX7719 on 28 Nov 2026.\n\nNow give it a job: an auto FD above Rs. 25,000, or an SIP from Rs. 500.\n\nPlease do not reply to this mail as this is an automated mail service. For queries call 1860 266 2666 or visit kotak.com. © Kotak Mahindra Bank. All rights reserved. \nIn case of any discrepancy, contact us within 3 working days, as your liability depends on the time taken to report. \nInternet communications cannot be guaranteed to be secure or error-free, as information could be intercepted, corrupted, lost or arrive late. \nOpen a Fixed Deposit at 7.25% p.a. from just Rs. 10,000.",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": 7025000,
+   "unit": "INR",
+   "day": "2026-11-28",
+   "payee": "Sample Logistics Pvt Ltd",
+   "ends": "7719",
+   "on": "account",
+   "kind": "salary"
+  }
+ },
+ {
+  "id": "rh-yes-upi-debit-1",
+  "bank": "YES BANK",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "yes-upi-debit",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@yesbank.in header.s=k1 header.b=va298trk;\r\n spf=pass (google.com: domain of yestouch@yesbank.in designates 192.0.2.8 as permitted sender) smtp.mailfrom=yestouch@yesbank.in;\r\n dmarc=pass header.from=yesbank.in"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=yesbank.in; s=k1; h=from:to:subject:date:message-id; bh=abc; b=va298trk"
+   ],
+   [
+    "From",
+    "YES BANK <yestouch@yesbank.in>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "UPI debit on your YES BANK account"
+   ],
+   [
+    "Date",
+    "Wed, 23 Dec 2026 17:57:02 +0530"
+   ]
+  ],
+  "html": "<html><body><table role=\"presentation\" width=\"100%\"><tbody><tr><td><table role=\"presentation\" align=\"center\" width=\"560\"><tbody><tr><td style=\"text-align:center;padding:24px 0\"><img src=\"https://cdn.example.net/brand@2x.png\" alt=\"\" width=\"96\"></td></tr><tr><td><table role=\"presentation\" width=\"100%\"><tbody><tr><td><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Dear Customer,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Your YES BANK account XX0319 was used to pay CITY METRO a sum of INR 145.00 by UPI on 23/12/2026 at 17:56. RRN 636193680872.</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Not done by you? Forward this to yestouch@yesbank.in.</div></td></tr></tbody></table></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Warm Regards,<br>YES BANK<br>YES TOUCH 1800 1200 | YES BANK House, Off Western Express Highway, Santacruz East, Mumbai 400055</td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'><img alt='Download our mobile app' src='https://cdn.example.net/app-strip.jpg' width='560'></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Stay alert: genuine staff will not ask for PIN, CVV or a one-time password. Lost money to a scam? Dial 1930 at once.</td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Planning a holiday? Zero forex mark-up on select cards, plus lounge visits worth ₹12,000 a year.</td></tr></tbody></table></td></tr></tbody></table></body></html>",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -14500,
+   "unit": "INR",
+   "day": "2026-12-23",
+   "payee": "CITY METRO",
+   "ends": "0319",
+   "on": "account",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-yes-upi-debit-2",
+  "bank": "YES BANK",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "yes-upi-debit",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@yesbank.in header.s=mail header.b=2cj4ao3g;\r\n spf=pass (google.com: domain of yestouch@yesbank.in designates 192.0.2.196 as permitted sender) smtp.mailfrom=yestouch@yesbank.in;\r\n dmarc=pass header.from=yesbank.in"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=yesbank.in; s=mail; h=from:to:subject:date:message-id; bh=abc; b=2cj4ao3g"
+   ],
+   [
+    "From",
+    "YES BANK <yestouch@yesbank.in>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "UPI debit on your YES BANK account"
+   ],
+   [
+    "Date",
+    "Sun, 6 Dec 2026 20:16:27 +0530"
+   ]
+  ],
+  "html": "<html><body><table role=\"presentation\" width=\"100%\"><tbody><tr><td><table role=\"presentation\" align=\"center\" width=\"560\"><tbody><tr><td style=\"text-align:center;padding:24px 0\"><img src=\"https://cdn.example.net/brand@2x.png\" alt=\"\" width=\"96\"></td></tr><tr><td><table role=\"presentation\" width=\"100%\"><tbody><tr><td><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Dear Customer,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Your YES BANK account XX0319 was used to pay ASHA CATERERS a sum of INR 5,600.00 by UPI on 06/12/2026 at 20:14. RRN 684593967208.</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Not done by you? Forward this to yestouch@yesbank.in.</div></td></tr></tbody></table></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Warm Regards,<br>YES BANK<br>YES TOUCH 1800 1200 | YES BANK House, Off Western Express Highway, Santacruz East, Mumbai 400055</td></tr></tbody></table></td></tr></tbody></table></body></html>",
+  "text": "Dear Customer,\n\nYour YES BANK account XX0319 was used to pay ASHA CATERERS a sum of INR 5,600.00 by UPI on 06/12/2026 at 20:14. RRN 684593967208.\n\nNot done by you? Forward this to yestouch@yesbank.in.\n\nWarm Regards,\nYES BANK\nYES TOUCH 1800 1200 | YES BANK House, Off Western Express Highway, Santacruz East, Mumbai 400055",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -560000,
+   "unit": "INR",
+   "day": "2026-12-06",
+   "payee": "ASHA CATERERS",
+   "ends": "0319",
+   "on": "account",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-yes-refund-1",
+  "bank": "YES BANK",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "yes-refund",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@yesbank.in header.s=k1 header.b=k98dna3g;\r\n spf=pass (google.com: domain of alerts@yesbank.in designates 192.0.2.29 as permitted sender) smtp.mailfrom=alerts@yesbank.in;\r\n dmarc=pass header.from=yesbank.in"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=yesbank.in; s=k1; h=from:to:subject:date:message-id; bh=abc; b=k98dna3g"
+   ],
+   [
+    "From",
+    "YES BANK <alerts@yesbank.in>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Credit on your YES BANK Credit Card"
+   ],
+   [
+    "Date",
+    "Wed, 16 Dec 2026 15:13:20 +0530"
+   ]
+  ],
+  "html": "<HTML><HEAD><TITLE>YES BANK</TITLE></HEAD><BODY><TABLE width=\"100%\" cellSpacing=0 cellPadding=0 border=0><TR><TD><IMG alt=\"YES BANK\" src=\"https://img.example.com/h.gif\"></TD></TR><TR><TD><FONT face=\"Arial\" size=\"2\">Dear Cardmember,</FONT><BR><BR>\n<FONT face=\"Arial\" size=\"2\">INR 2,199.00 has been credited to your YES BANK Credit Card ending with 3318 on 16-12-2026 against a reversal by AJIO.</FONT><BR><BR>\n<FONT face=\"Arial\" size=\"2\">Thank you for banking with us.</FONT><BR><BR></TD></TR><TR><TD><FONT face=\"Arial\" size=\"1\" color=\"#666666\">Life ko banao Rich. This mail was sent from an unmonitored mailbox.<br>To change your alert preferences visit iris by YES BANK.<BR><HR><small>Images not showing? Add this address to your contacts. | <a href='#'>View in browser</a> | <a href='#'>Manage preferences</a></small><BR>Refer a friend and both of you earn vouchers worth Rs 500 each. <a href='#'>Invite now</a></FONT></TD></TR></TABLE></BODY></HTML>",
+  "text": "Dear Cardmember,\n\nINR 2,199.00 has been credited to your YES BANK Credit Card ending with 3318 on 16-12-2026 against a reversal by AJIO.\n\nThank you for banking with us.\n\nLife ko banao Rich. This mail was sent from an unmonitored mailbox.\nTo change your alert preferences visit iris by YES BANK.\nImages not showing? Add this address to your contacts. | View in browser | Manage preferences\nRefer a friend and both of you earn vouchers worth Rs 500 each. Invite now",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": 219900,
+   "unit": "INR",
+   "day": "2026-12-16",
+   "payee": "AJIO",
+   "ends": "3318",
+   "on": "card",
+   "kind": "refund"
+  }
+ },
+ {
+  "id": "rh-yes-refund-2",
+  "bank": "YES BANK",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "yes-refund",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@yesbank.in header.s=dkim2 header.b=jj742f62;\r\n spf=pass (google.com: domain of alerts@yesbank.in designates 192.0.2.63 as permitted sender) smtp.mailfrom=alerts@yesbank.in;\r\n dmarc=pass header.from=yesbank.in"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=yesbank.in; s=dkim2; h=from:to:subject:date:message-id; bh=abc; b=jj742f62"
+   ],
+   [
+    "From",
+    "YES BANK <alerts@yesbank.in>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Credit on your YES BANK Credit Card"
+   ],
+   [
+    "Date",
+    "Thu, 31 Dec 2026 09:54:19 +0530"
+   ]
+  ],
+  "html": "<HTML><HEAD><TITLE>YES BANK</TITLE></HEAD><BODY><TABLE width=\"100%\" cellSpacing=0 cellPadding=0 border=0><TR><TD><IMG alt=\"YES BANK\" src=\"https://img.example.com/h.gif\"></TD></TR><TR><TD><FONT face=\"Arial\" size=\"2\">Dear Cardmember,</FONT><BR><BR>\n<FONT face=\"Arial\" size=\"2\">INR 349.00 has been credited to your YES BANK Credit Card ending with 3318 on 31-12-2026 against a reversal by TATA 1MG.</FONT><BR><BR>\n<FONT face=\"Arial\" size=\"2\">Thank you for banking with us.</FONT><BR><BR></TD></TR><TR><TD><FONT face=\"Arial\" size=\"1\" color=\"#666666\">Warm Regards,<br>YES BANK<br>YES TOUCH 1800 1200 | YES BANK House, Off Western Express Highway, Santacruz East, Mumbai 400055<BR><HR><small>Grievance redressal: if your complaint is not settled in 30 days you may approach the RBI Ombudsman at cms.rbi.org.in.</small><BR><img alt='Download our mobile app' src='https://cdn.example.net/app-strip.jpg' width='560'></FONT></TD></TR></TABLE></BODY></HTML>",
+  "text": "Dear Cardmember,\n\nINR 349.00 has been credited to your YES BANK Credit Card ending with 3318 on 31-12-2026 against a reversal by TATA 1MG.\n\nThank you for banking with us.\n\nWarm Regards,\nYES BANK\nYES TOUCH 1800 1200 | YES BANK House, Off Western Express Highway, Santacruz East, Mumbai 400055\nGrievance redressal: if your complaint is not settled in 30 days you may approach the RBI Ombudsman at cms.rbi.org.in.",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": 34900,
+   "unit": "INR",
+   "day": "2026-12-31",
+   "payee": "TATA 1MG",
+   "ends": "3318",
+   "on": "card",
+   "kind": "refund"
+  }
+ },
+ {
+  "id": "rh-idfc-emi-1",
+  "bank": "IDFC FIRST Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "idfc-emi",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@idfcfirstbank.com header.s=selector1 header.b=t0wp4cbu;\r\n spf=pass (google.com: domain of noreply@idfcfirstbank.com designates 192.0.2.104 as permitted sender) smtp.mailfrom=noreply@idfcfirstbank.com;\r\n dmarc=pass header.from=idfcfirstbank.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=idfcfirstbank.com; s=selector1; h=from:to:subject:date:message-id; bh=abc; b=t0wp4cbu"
+   ],
+   [
+    "From",
+    "IDFC FIRST Bank <noreply@idfcfirstbank.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "EMI received for your loan"
+   ],
+   [
+    "Date",
+    "Thu, 3 Dec 2026 12:07:20 +0530"
+   ]
+  ],
+  "html": "<HTML><HEAD><TITLE>IDFC FIRST Bank</TITLE></HEAD><BODY><TABLE width=\"100%\" cellSpacing=0 cellPadding=0 border=0><TR><TD><IMG alt=\"IDFC FIRST Bank\" src=\"https://img.example.com/h.gif\"></TD></TR><TR><TD><FONT face=\"Arial\" size=\"2\">Dear Arjun,</FONT><BR><BR>\n<FONT face=\"Arial\" size=\"2\">Thank you! The EMI of Rs. 8,122.00 for your IDFC FIRST Bank personal loan 10XXXX771 has been collected from your account ending 505 on 03/12/2026.</FONT><BR><BR>\n<table width='100%' border='1' cellpadding='6' cellspacing='0' style='border-collapse:collapse;font-family:Arial;font-size:13px'><tr><td width='45%'>Instalment</td><td>14 of 36</td></tr><tr><td width='45%'>Principal still to pay</td><td>Rs. 1,53,420.00</td></tr><tr><td width='45%'>Next EMI</td><td>03/01/2027</td></tr></table><br></TD></TR><TR><TD><FONT face=\"Arial\" size=\"1\" color=\"#666666\">Team IDFC FIRST Bank<br>Always You First<br>KRM Tower, 7th Floor, No. 1 Harrington Road, Chetpet, Chennai - 600031. Call 1800 10 888.<BR><HR>Stay alert: genuine staff will not ask for PIN, CVV or a one-time password. Lost money to a scam? Dial 1930 at once.<BR><img alt='Download our mobile app' src='https://cdn.example.net/app-strip.jpg' width='560'></FONT></TD></TR></TABLE></BODY></HTML>",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -812200,
+   "unit": "INR",
+   "day": "2026-12-03",
+   "ends": "505",
+   "on": "account",
+   "kind": "loan"
+  }
+ },
+ {
+  "id": "rh-idfc-emi-2",
+  "bank": "IDFC FIRST Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "idfc-emi",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@idfcfirstbank.com header.s=selector1 header.b=v3w1iaxx;\r\n spf=pass (google.com: domain of noreply@idfcfirstbank.com designates 192.0.2.70 as permitted sender) smtp.mailfrom=noreply@idfcfirstbank.com;\r\n dmarc=pass header.from=idfcfirstbank.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=idfcfirstbank.com; s=selector1; h=from:to:subject:date:message-id; bh=abc; b=v3w1iaxx"
+   ],
+   [
+    "From",
+    "IDFC FIRST Bank <noreply@idfcfirstbank.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "EMI received for your loan"
+   ],
+   [
+    "Date",
+    "Sat, 5 Dec 2026 11:30:05 +0530"
+   ]
+  ],
+  "html": "<HTML><HEAD><TITLE>IDFC FIRST Bank</TITLE></HEAD><BODY><TABLE width=\"100%\" cellSpacing=0 cellPadding=0 border=0><TR><TD><IMG alt=\"IDFC FIRST Bank\" src=\"https://img.example.com/h.gif\"></TD></TR><TR><TD><FONT face=\"Arial\" size=\"2\">Dear Arjun,</FONT><BR><BR>\n<FONT face=\"Arial\" size=\"2\">Thank you! The EMI of Rs. 3,350.00 for your IDFC FIRST Bank personal loan 10XXXX208 has been collected from your account ending 661 on 05/12/2026.</FONT><BR><BR>\n<table width='100%' border='1' cellpadding='6' cellspacing='0' style='border-collapse:collapse;font-family:Arial;font-size:13px'><tr><td width='45%'>Instalment</td><td>2 of 12</td></tr><tr><td width='45%'>Principal still to pay</td><td>Rs. 31,800.00</td></tr><tr><td width='45%'>Next EMI</td><td>05/01/2027</td></tr></table><br></TD></TR><TR><TD><FONT face=\"Arial\" size=\"1\" color=\"#666666\">We have removed charges on 36 essential savings account services. ZERO FEE BANKING. T&amp;C apply.<br>This is an auto-generated email. Please do not reply.<BR><HR></FONT></TD></TR></TABLE></BODY></HTML>",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -335000,
+   "unit": "INR",
+   "day": "2026-12-05",
+   "ends": "661",
+   "on": "account",
+   "kind": "loan"
+  }
+ },
+ {
+  "id": "rh-idfc-fastag-1",
+  "bank": "IDFC FIRST Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "idfc-fastag",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@idfcfirstbank.com header.s=selector1 header.b=9oz4pkii;\r\n spf=pass (google.com: domain of noreply@idfcfirstbank.com designates 192.0.2.116 as permitted sender) smtp.mailfrom=noreply@idfcfirstbank.com;\r\n dmarc=pass header.from=idfcfirstbank.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=idfcfirstbank.com; s=selector1; h=from:to:subject:date:message-id; bh=abc; b=9oz4pkii"
+   ],
+   [
+    "From",
+    "IDFC FIRST Bank <noreply@idfcfirstbank.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "FASTag toll paid"
+   ],
+   [
+    "Date",
+    "Sun, 27 Dec 2026 14:28:25 +0530"
+   ]
+  ],
+  "html": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>.h{display:none!important}.c{max-width:480px;margin:0 auto;background:#fff}</style></head><body style=\"background:#0d0d0d0d;margin:0;padding:0\"><span class=\"h\" style=\"display:none;font-size:0\">FASTag toll paid&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;</span><div class=\"c\"><div style=\"padding:20px\"><img alt=\"IDFC FIRST Bank\" src=\"https://cdn.example.com/l.png\" height=\"24\"></div><div style=\"padding:0 20px 20px\"><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Dear Customer,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Toll fee of Rs.&nbsp;105.00 paid with your IDFC FIRST Bank FASTag for vehicle KA00XX0001 at KHALAPUR TOLL PLAZA on 27-12-2026 14:27:35. Tag balance: Rs.&nbsp;512.00.</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Have a safe journey!</div></div><div style=\"padding:20px;font-size:11px;color:#9b9b9b\">Team IDFC FIRST Bank<br>Always You First<br>KRM Tower, 7th Floor, No. 1 Harrington Road, Chetpet, Chennai - 600031. Call 1800 10 888.<br><br><small>Internet communications cannot be guaranteed to be secure or error-free, as information could be intercepted, corrupted, lost or arrive late.</small><br><br><small>Images not showing? Add this address to your contacts. | <a href='#'>View in browser</a> | <a href='#'>Manage preferences</a></small><br><br><small>Grievance redressal: if your complaint is not settled in 30 days you may approach the RBI Ombudsman at cms.rbi.org.in.</small></div></div></body></html>",
+  "text": "FASTag toll paid \nDear Customer,\n\nToll fee of Rs. 105.00 paid with your IDFC FIRST Bank FASTag for vehicle KA00XX0001 at KHALAPUR TOLL PLAZA on 27-12-2026 14:27:35. Tag balance: Rs. 512.00.\n\nHave a safe journey!\n\nTeam IDFC FIRST Bank\nAlways You First\nKRM Tower, 7th Floor, No. 1 Harrington Road, Chetpet, Chennai - 600031. Call 1800 10 888.\n\nInternet communications cannot be guaranteed to be secure or error-free, as information could be intercepted, corrupted, lost or arrive late.\n\nImages not showing? Add this address to your contacts. | View in browser | Manage preferences\n\nGrievance redressal: if your complaint is not settled in 30 days you may approach the RBI Ombudsman at cms.rbi.org.in.",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -10500,
+   "unit": "INR",
+   "day": "2026-12-27",
+   "payee": "KHALAPUR TOLL PLAZA",
+   "on": "account",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-idfc-fastag-2",
+  "bank": "IDFC FIRST Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "idfc-fastag",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@idfcfirstbank.com header.s=k1 header.b=jmey13mk;\r\n spf=pass (google.com: domain of noreply@idfcfirstbank.com designates 192.0.2.80 as permitted sender) smtp.mailfrom=noreply@idfcfirstbank.com;\r\n dmarc=pass header.from=idfcfirstbank.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=idfcfirstbank.com; s=k1; h=from:to:subject:date:message-id; bh=abc; b=jmey13mk"
+   ],
+   [
+    "From",
+    "IDFC FIRST Bank <noreply@idfcfirstbank.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "FASTag toll paid"
+   ],
+   [
+    "Date",
+    "Fri, 18 Dec 2026 15:27:20 +0530"
+   ]
+  ],
+  "html": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>.h{display:none!important}.c{max-width:480px;margin:0 auto;background:#fff}</style></head><body style=\"background:#0d0d0d0d;margin:0;padding:0\"><span class=\"h\" style=\"display:none;font-size:0\">IDFC FIRST Bank alert&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;</span><div class=\"c\"><div style=\"padding:20px\"><img alt=\"IDFC FIRST Bank\" src=\"https://cdn.example.com/l.png\" height=\"24\"></div><div style=\"padding:0 20px 20px\"><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Dear Customer,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Toll fee of Rs.&nbsp;65.00 paid with your IDFC FIRST Bank FASTag for vehicle KA00XX0001 at ATTIBELE PLAZA on 18-12-2026 15:26:49. Tag balance: Rs.&nbsp;1,240.00.</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Have a safe journey!</div></div><div style=\"padding:20px;font-size:11px;color:#9b9b9b\">We have removed charges on 36 essential savings account services. ZERO FEE BANKING. T&amp;C apply.<br>This is an auto-generated email. Please do not reply.<br><br><small>Grievance redressal: if your complaint is not settled in 30 days you may approach the RBI Ombudsman at cms.rbi.org.in.</small><br><br>Open a Fixed Deposit at 7.25% p.a. from just Rs.&nbsp;10,000.<br><br>Planning a holiday? Zero forex mark-up on select cards, plus lounge visits worth &#8377;12,000 a year.</div></div></body></html>",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -6500,
+   "unit": "INR",
+   "day": "2026-12-18",
+   "payee": "ATTIBELE PLAZA",
+   "on": "account",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-indus-cc-decl-1",
+  "bank": "IndusInd Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "indus-cc-decl",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@indusind.com header.s=k1 header.b=4orfqfgq;\r\n spf=pass (google.com: domain of transactionalert@indusind.com designates 192.0.2.237 as permitted sender) smtp.mailfrom=transactionalert@indusind.com;\r\n dmarc=pass header.from=indusind.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=indusind.com; s=k1; h=from:to:subject:date:message-id; bh=abc; b=4orfqfgq"
+   ],
+   [
+    "From",
+    "IndusInd Bank <transactionalert@indusind.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Transaction not approved on your IndusInd Bank card"
+   ],
+   [
+    "Date",
+    "Sat, 19 Dec 2026 12:45:46 +0530"
+   ]
+  ],
+  "html": "<HTML><HEAD><TITLE>IndusInd Bank</TITLE></HEAD><BODY><TABLE width=\"100%\" cellSpacing=0 cellPadding=0 border=0><TR><TD><IMG alt=\"IndusInd Bank\" src=\"https://img.example.com/h.gif\"></TD></TR><TR><TD><FONT face=\"Arial\" size=\"2\">Dear Customer,</FONT><BR><BR>\n<FONT face=\"Arial\" size=\"2\">The transaction on your IndusInd Bank Credit Card ending 7720 for INR 78,000.00 on 19-12-2026 at SAMPLE JEWELLERS is Declined due to insufficient credit limit.</FONT><BR><BR>\n<FONT face=\"Arial\" size=\"2\">You may pay part of your outstanding to free up limit.</FONT><BR><BR></TD></TR><TR><TD><FONT face=\"Arial\" size=\"1\" color=\"#666666\">We make you feel richer.<br>Please do not reply to this e-mail. INDIE app: save, pay, invest. Unsubscribe from promotional mails here.<BR><HR><small>Images not showing? Add this address to your contacts. | <a href='#'>View in browser</a> | <a href='#'>Manage preferences</a></small></FONT></TD></TR></TABLE></BODY></HTML>",
+  "text": "Dear Customer,\n\nPlease see the HTML version of this mail.\n",
+  "forged": false,
+  "want": {
+   "is": "nothing",
+   "why": "declined"
+  }
+ },
+ {
+  "id": "rh-indus-cc-decl-2",
+  "bank": "IndusInd Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "indus-cc-decl",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@indusind.com header.s=mail header.b=c6n6g2sk;\r\n spf=pass (google.com: domain of transactionalert@indusind.com designates 192.0.2.155 as permitted sender) smtp.mailfrom=transactionalert@indusind.com;\r\n dmarc=pass header.from=indusind.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=indusind.com; s=mail; h=from:to:subject:date:message-id; bh=abc; b=c6n6g2sk"
+   ],
+   [
+    "From",
+    "IndusInd Bank <transactionalert@indusind.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Transaction not approved on your IndusInd Bank card"
+   ],
+   [
+    "Date",
+    "Sat, 5 Dec 2026 07:39:31 +0530"
+   ]
+  ],
+  "html": "<HTML><HEAD><TITLE>IndusInd Bank</TITLE></HEAD><BODY><TABLE width=\"100%\" cellSpacing=0 cellPadding=0 border=0><TR><TD><IMG alt=\"IndusInd Bank\" src=\"https://img.example.com/h.gif\"></TD></TR><TR><TD><FONT face=\"Arial\" size=\"2\">Dear Customer,</FONT><BR><BR>\n<FONT face=\"Arial\" size=\"2\">The transaction on your IndusInd Bank Credit Card ending 7720 for INR 1,500.00 on 05-12-2026 at SHELL SAMPLE is Declined due to wrong PIN.</FONT><BR><BR>\n<FONT face=\"Arial\" size=\"2\">You may pay part of your outstanding to free up limit.</FONT><BR><BR></TD></TR><TR><TD><FONT face=\"Arial\" size=\"1\" color=\"#666666\">We make you feel richer.<br>Please do not reply to this e-mail. INDIE app: save, pay, invest. Unsubscribe from promotional mails here.<BR><HR>Open a Fixed Deposit at 7.25% p.a. from just Rs. 10,000.<BR><small>Grievance redressal: if your complaint is not settled in 30 days you may approach the RBI Ombudsman at cms.rbi.org.in.</small></FONT></TD></TR></TABLE></BODY></HTML>",
+  "forged": false,
+  "want": {
+   "is": "nothing",
+   "why": "declined"
+  }
+ },
+ {
+  "id": "rh-fed-debit-card-1",
+  "bank": "Federal Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "fed-debit-card",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@federalbank.co.in header.s=s2048 header.b=k0fghys9;\r\n spf=pass (google.com: domain of alerts@federalbank.co.in designates 192.0.2.25 as permitted sender) smtp.mailfrom=alerts@federalbank.co.in;\r\n dmarc=pass header.from=federalbank.co.in"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=federalbank.co.in; s=s2048; h=from:to:subject:date:message-id; bh=abc; b=k0fghys9"
+   ],
+   [
+    "From",
+    "Federal Bank <alerts@federalbank.co.in>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Debit card purchase alert"
+   ],
+   [
+    "Date",
+    "Tue, 15 Dec 2026 21:14:24 +0530"
+   ]
+  ],
+  "text": "Dear Customer,\n\nRs 2,310.00 spent with your Federal Bank debit card XX4470 at LULU HYPERMARKET on 15Dec2026 21:12. Bal Rs 4,34,272.00.\n\nBlock the card in FedMobile if it was not you.\n\nFederal Bank, Your Perfect Banking Partner\nRegd. Office: Federal Towers, P.B. No. 103, Aluva, Kerala 683101. 1800 425 1199 \n\nIn case of any discrepancy, contact us within 3 working days, as your liability depends on the time taken to report.",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -231000,
+   "unit": "INR",
+   "day": "2026-12-15",
+   "payee": "LULU HYPERMARKET",
+   "ends": "4470",
+   "on": "account",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-fed-debit-card-2",
+  "bank": "Federal Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "fed-debit-card",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@federalbank.co.in header.s=mail header.b=p66vso16;\r\n spf=pass (google.com: domain of alerts@federalbank.co.in designates 192.0.2.186 as permitted sender) smtp.mailfrom=alerts@federalbank.co.in;\r\n dmarc=pass header.from=federalbank.co.in"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=federalbank.co.in; s=mail; h=from:to:subject:date:message-id; bh=abc; b=p66vso16"
+   ],
+   [
+    "From",
+    "Federal Bank <alerts@federalbank.co.in>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Debit card purchase alert"
+   ],
+   [
+    "Date",
+    "Mon, 28 Dec 2026 09:59:46 +0530"
+   ]
+  ],
+  "html": "<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Transitional//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\">\n<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\" /><title>Debit card purchase alert</title><style type=\"text/css\">body{margin:0;padding:0} @media only screen and (max-width:600px){.w{width:100%!important}}</style></head>\n<body bgcolor=\"#f2f2f2\"><div style=\"display:none;max-height:0;overflow:hidden\">Debit card purchase alert</div>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\"><tr><td align=\"center\"><table class=\"w\" width=\"600\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" bgcolor=\"#ffffff\">\n<tr><td style=\"padding:16px 24px;border-bottom:3px solid #1a1a1a\"><img src=\"https://img.example.com/logo.png\" alt=\"Federal Bank\" width=\"140\" border=\"0\" /></td></tr>\n<tr><td style=\"padding:24px\"><table width=\"100%\" cellspacing=\"0\" cellpadding=\"0\"><tr><td><p style='margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px'>Dear Customer,</p>\n<p style='margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px'>Rs&nbsp;640.80 spent with your Federal Bank debit card XX4470 at HP PETROL SAMPLE on 28Dec2026 09:58. Bal Rs&nbsp;52,623.00.</p>\n<p style='margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px'>Block the card in FedMobile if it was not you.</p></td></tr></table></td></tr>\n<tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Thank you for banking with us. Team Federal Bank<br>Manage cards and limits in FedMobile.</td></tr></table></td></tr></table><img src=\"https://t.example.com/o.gif?u=0\" width=\"1\" height=\"1\" alt=\"\" /></body></html>",
+  "text": "Dear Customer,\n\nPlease see the HTML version of this mail.\n",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -64080,
+   "unit": "INR",
+   "day": "2026-12-28",
+   "payee": "HP PETROL SAMPLE",
+   "ends": "4470",
+   "on": "account",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-fed-bill-nach-1",
+  "bank": "Federal Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "fed-bill-nach",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@federalbank.co.in header.s=k1 header.b=x6yaia8y;\r\n spf=pass (google.com: domain of alerts@federalbank.co.in designates 192.0.2.71 as permitted sender) smtp.mailfrom=alerts@federalbank.co.in;\r\n dmarc=pass header.from=federalbank.co.in"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=federalbank.co.in; s=k1; h=from:to:subject:date:message-id; bh=abc; b=x6yaia8y"
+   ],
+   [
+    "From",
+    "Federal Bank <alerts@federalbank.co.in>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "NACH debit done"
+   ],
+   [
+    "Date",
+    "Mon, 7 Dec 2026 17:32:29 +0530"
+   ]
+  ],
+  "html": "<html><body><table role=\"presentation\" width=\"100%\"><tbody><tr><td><table role=\"presentation\" align=\"center\" width=\"560\"><tbody><tr><td style=\"text-align:center;padding:24px 0\"><img src=\"https://cdn.example.net/brand@2x.png\" alt=\"\" width=\"96\"></td></tr><tr><td><table role=\"presentation\" width=\"100%\"><tbody><tr><td><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Hi Arjun,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>As you asked us to, we have paid SAMPLE MUTUAL FUND SIP by NACH.</div>\n<div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Paid</div><div style='font-size:15px;color:#111'>₹&nbsp;5,000.00</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>When</div><div style='font-size:15px;color:#111'>Monday, 07 December 2026</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>From</div><div style='font-size:15px;color:#111'>Savings XX8812</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Mandate</div><div style='font-size:15px;color:#111'>FDRL703802270622</div></div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Need a break? Pause the mandate in the app before the next date.</div></td></tr></tbody></table></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Federal Bank, Your Perfect Banking Partner<br>Regd. Office: Federal Towers, P.B. No. 103, Aluva, Kerala 683101. 1800 425 1199</td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'><small>In case of any discrepancy, contact us within 3 working days, as your liability depends on the time taken to report.</small></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Refer a friend and both of you earn vouchers worth Rs&nbsp;500 each. <a href='#'>Invite now</a></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Planning a holiday? Zero forex mark-up on select cards, plus lounge visits worth ₹12,000 a year.</td></tr></tbody></table></td></tr></tbody></table></body></html>",
+  "text": "To view this message, please use an HTML compatible email viewer.",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -500000,
+   "unit": "INR",
+   "day": "2026-12-07",
+   "payee": "SAMPLE MUTUAL FUND SIP",
+   "ends": "8812",
+   "on": "account",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-fed-bill-nach-2",
+  "bank": "Federal Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "fed-bill-nach",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@federalbank.co.in header.s=s2048 header.b=d0pv3sbf;\r\n spf=pass (google.com: domain of alerts@federalbank.co.in designates 192.0.2.108 as permitted sender) smtp.mailfrom=alerts@federalbank.co.in;\r\n dmarc=pass header.from=federalbank.co.in"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=federalbank.co.in; s=s2048; h=from:to:subject:date:message-id; bh=abc; b=d0pv3sbf"
+   ],
+   [
+    "From",
+    "Federal Bank <alerts@federalbank.co.in>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "NACH debit done"
+   ],
+   [
+    "Date",
+    "Mon, 21 Dec 2026 08:14:24 +0530"
+   ]
+  ],
+  "html": "<html><body><table role=\"presentation\" width=\"100%\"><tbody><tr><td><table role=\"presentation\" align=\"center\" width=\"560\"><tbody><tr><td style=\"text-align:center;padding:24px 0\"><img src=\"https://cdn.example.net/brand@2x.png\" alt=\"\" width=\"96\"></td></tr><tr><td><table role=\"presentation\" width=\"100%\"><tbody><tr><td><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Hi Arjun,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>As you asked us to, we have paid SAMPLE HEALTH INSURANCE by NACH.</div>\n<div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Paid</div><div style='font-size:15px;color:#111'>₹ 1,180.00</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>When</div><div style='font-size:15px;color:#111'>Monday, 21 December 2026</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>From</div><div style='font-size:15px;color:#111'>Savings XX8812</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Mandate</div><div style='font-size:15px;color:#111'>FDRL709028904100</div></div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Need a break? Pause the mandate in the app before the next date.</div></td></tr></tbody></table></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Federal Bank, Your Perfect Banking Partner<br>Regd. Office: Federal Towers, P.B. No. 103, Aluva, Kerala 683101. 1800 425 1199</td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Refer a friend and both of you earn vouchers worth Rs 500 each. <a href='#'>Invite now</a></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'><small>Grievance redressal: if your complaint is not settled in 30 days you may approach the RBI Ombudsman at cms.rbi.org.in.</small></td></tr></tbody></table></td></tr></tbody></table></body></html>",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -118000,
+   "unit": "INR",
+   "day": "2026-12-21",
+   "payee": "SAMPLE HEALTH INSURANCE",
+   "ends": "8812",
+   "on": "account",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-canara-fdopen-1",
+  "bank": "Canara Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "canara-fdopen",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@canarabank.com header.s=mail header.b=hidxuqj3;\r\n spf=pass (google.com: domain of canarabank@canarabank.com designates 192.0.2.71 as permitted sender) smtp.mailfrom=canarabank@canarabank.com;\r\n dmarc=pass header.from=canarabank.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=canarabank.com; s=mail; h=from:to:subject:date:message-id; bh=abc; b=hidxuqj3"
+   ],
+   [
+    "From",
+    "Canara Bank <canarabank@canarabank.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Term deposit receipt"
+   ],
+   [
+    "Date",
+    "Thu, 10 Dec 2026 08:41:37 +0530"
+   ]
+  ],
+  "html": "<html><body><table role=\"presentation\" width=\"100%\"><tbody><tr><td><table role=\"presentation\" align=\"center\" width=\"560\"><tbody><tr><td style=\"text-align:center;padding:24px 0\"><img src=\"https://cdn.example.net/brand@2x.png\" alt=\"\" width=\"96\"></td></tr><tr><td><table role=\"presentation\" width=\"100%\"><tbody><tr><td><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Dear Customer,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Please find the advice of your term deposit.</div>\n<div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Deposit no.</div><div style='font-size:15px;color:#111'>XXXX3307</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Principal</div><div style='font-size:15px;color:#111'>Rs. 1,00,000.00</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Date of deposit</div><div style='font-size:15px;color:#111'>10-12-2026</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Period</div><div style='font-size:15px;color:#111'>444 days</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Rate</div><div style='font-size:15px;color:#111'>6.60%</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Value on maturity</div><div style='font-size:15px;color:#111'>Rs. 1,08,290.00</div></div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Keep this advice for your records. Nomination: registered.</div></td></tr></tbody></table></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Canara Bank, Head Office, 112 J C Road, Bengaluru 560002<br>Together We Can. Helpline 1800 1030</td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Stay alert: genuine staff will not ask for PIN, CVV or a one-time password. Lost money to a scam? Dial 1930 at once.</td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'><small>In case of any discrepancy, contact us within 3 working days, as your liability depends on the time taken to report.</small></td></tr></tbody></table></td></tr></tbody></table></body></html>",
+  "text": "Dear Customer,\n\nPlease find the advice of your term deposit.\n\nDeposit no.\nXXXX3307\n\nPrincipal\nRs. 1,00,000.00\n\nDate of deposit\n10-12-2026\n\nPeriod\n444 days\n\nRate\n6.60%\n\nValue on maturity\nRs. 1,08,290.00\n\nKeep this advice for your records. Nomination: registered.\n\nCanara Bank, Head Office, 112 J C Road, Bengaluru 560002\nTogether We Can. Helpline 1800 1030 \nStay alert: genuine staff will not ask for PIN, CVV or a one-time password. Lost money to a scam? Dial 1930 at once. \nIn case of any discrepancy, contact us within 3 working days, as your liability depends on the time taken to report.",
+  "forged": false,
+  "want": {
+   "is": "nothing",
+   "why": "fd"
+  }
+ },
+ {
+  "id": "rh-canara-fdopen-2",
+  "bank": "Canara Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "canara-fdopen",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@canarabank.com header.s=mail header.b=uyhg0her;\r\n spf=pass (google.com: domain of canarabank@canarabank.com designates 192.0.2.171 as permitted sender) smtp.mailfrom=canarabank@canarabank.com;\r\n dmarc=pass header.from=canarabank.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=canarabank.com; s=mail; h=from:to:subject:date:message-id; bh=abc; b=uyhg0her"
+   ],
+   [
+    "From",
+    "Canara Bank <canarabank@canarabank.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Term deposit receipt"
+   ],
+   [
+    "Date",
+    "Thu, 5 Nov 2026 10:52:48 +0530"
+   ]
+  ],
+  "html": "<html><body><table role=\"presentation\" width=\"100%\"><tbody><tr><td><table role=\"presentation\" align=\"center\" width=\"560\"><tbody><tr><td style=\"text-align:center;padding:24px 0\"><img src=\"https://cdn.example.net/brand@2x.png\" alt=\"\" width=\"96\"></td></tr><tr><td><table role=\"presentation\" width=\"100%\"><tbody><tr><td><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Dear Customer,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Please find the advice of your term deposit.</div>\n<div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Deposit no.</div><div style='font-size:15px;color:#111'>XXXX3308</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Principal</div><div style='font-size:15px;color:#111'>Rs. 25,000.00</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Date of deposit</div><div style='font-size:15px;color:#111'>05-11-2026</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Period</div><div style='font-size:15px;color:#111'>444 days</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Rate</div><div style='font-size:15px;color:#111'>6.60%</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Value on maturity</div><div style='font-size:15px;color:#111'>Rs. 27,072.00</div></div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Keep this advice for your records. Nomination: registered.</div></td></tr></tbody></table></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Do not share OTP, PIN, CVV with anyone. Bank never calls for these. -Canara Bank</td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'><small>Grievance redressal: if your complaint is not settled in 30 days you may approach the RBI Ombudsman at cms.rbi.org.in.</small></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Planning a holiday? Zero forex mark-up on select cards, plus lounge visits worth ₹12,000 a year.</td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'><small>In case of any discrepancy, contact us within 3 working days, as your liability depends on the time taken to report.</small></td></tr></tbody></table></td></tr></tbody></table></body></html>",
+  "forged": false,
+  "want": {
+   "is": "nothing",
+   "why": "fd"
+  }
+ },
+ {
+  "id": "rh-pnb-otp-1",
+  "bank": "Punjab National Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "pnb-otp",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@pnb.co.in header.s=k1 header.b=1xy3qs54;\r\n spf=pass (google.com: domain of pnbalerts@pnb.co.in designates 192.0.2.231 as permitted sender) smtp.mailfrom=pnbalerts@pnb.co.in;\r\n dmarc=pass header.from=pnb.co.in"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=pnb.co.in; s=k1; h=from:to:subject:date:message-id; bh=abc; b=1xy3qs54"
+   ],
+   [
+    "From",
+    "PNB Alerts <pnbalerts@pnb.co.in>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "One Time Password for fund transfer"
+   ],
+   [
+    "Date",
+    "Thu, 17 Dec 2026 20:44:52 +0530"
+   ]
+  ],
+  "text": "Dear Customer,\n\nOTP for transferring Rs.20,000.00 to DIVYA (a/c XX8092) from your PNB a/c XX0077 is 730114. Valid for 10 minutes.\n\nDo not disclose the OTP to anybody. PNB never asks for it.\nPunjab National Bank, the name you can BANK upon!\nPlot No. 4, Sector 10, Dwarka, New Delhi 110075. 1800 1800 / 1800 2021\nIn case of any discrepancy, contact us within 3 working days, as your liability depends on the time taken to report.\nGrievance redressal: if your complaint is not settled in 30 days you may approach the RBI Ombudsman at cms.rbi.org.in.",
+  "forged": false,
+  "want": {
+   "is": "nothing",
+   "why": "otp"
+  }
+ },
+ {
+  "id": "rh-pnb-otp-2",
+  "bank": "Punjab National Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "pnb-otp",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@pnb.co.in header.s=dkim2 header.b=23kkmftk;\r\n spf=pass (google.com: domain of pnbalerts@pnb.co.in designates 192.0.2.33 as permitted sender) smtp.mailfrom=pnbalerts@pnb.co.in;\r\n dmarc=pass header.from=pnb.co.in"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=pnb.co.in; s=dkim2; h=from:to:subject:date:message-id; bh=abc; b=23kkmftk"
+   ],
+   [
+    "From",
+    "PNB Alerts <pnbalerts@pnb.co.in>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "One Time Password for fund transfer"
+   ],
+   [
+    "Date",
+    "Thu, 31 Dec 2026 13:31:09 +0530"
+   ]
+  ],
+  "html": "<html xmlns:o=\"urn:schemas-microsoft-com:office:office\"><head><meta name=Generator content=\"Microsoft Word 15 (filtered medium)\"></head><body lang=EN-IN link=blue vlink=purple><div class=WordSection1><p class=\"MsoNormal\"><span style=\"font-size:10.0pt;font-family:&quot;Verdana&quot;,sans-serif\">Dear Customer,<o:p></o:p></span></p>\n<p class=\"MsoNormal\"><span style=\"font-size:10.0pt;font-family:&quot;Verdana&quot;,sans-serif\">OTP for transferring Rs.1,500.00 to KIRAN (a/c XX8092) from your PNB a/c XX0077 is <b>055821</b>. Valid for 10 minutes.<o:p></o:p></span></p>\n<p class=\"MsoNormal\"><span style=\"font-size:10.0pt;font-family:&quot;Verdana&quot;,sans-serif\">Do not disclose the OTP to anybody. PNB never asks for it.<o:p></o:p></span></p><p class=MsoNormal><span style='font-size:8.0pt;color:gray'>Download PNB ONE. This is a system generated email, kindly do not reply.<br><small>Internet communications cannot be guaranteed to be secure or error-free, as information could be intercepted, corrupted, lost or arrive late.</small><br><small>In case of any discrepancy, contact us within 3 working days, as your liability depends on the time taken to report.</small></span></p></div></body></html>",
+  "forged": false,
+  "want": {
+   "is": "nothing",
+   "why": "otp"
+  }
+ },
+ {
+  "id": "rh-bob-rtgs-in-1",
+  "bank": "Bank of Baroda",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "bob-rtgs-in",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@bankofbaroda.com header.s=mail header.b=o2eltzqo;\r\n spf=pass (google.com: domain of alerts@bankofbaroda.com designates 192.0.2.197 as permitted sender) smtp.mailfrom=alerts@bankofbaroda.com;\r\n dmarc=pass header.from=bankofbaroda.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=bankofbaroda.com; s=mail; h=from:to:subject:date:message-id; bh=abc; b=o2eltzqo"
+   ],
+   [
+    "From",
+    "Bank of Baroda <alerts@bankofbaroda.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Inward RTGS remittance credited"
+   ],
+   [
+    "Date",
+    "Wed, 9 Dec 2026 08:57:12 +0530"
+   ]
+  ],
+  "html": "<html><head><!--[if mso]><style>td{font-family:Arial!important}</style><![endif]--></head><body style=\"margin:0\"><center><table width=\"640\" cellpadding=\"0\" cellspacing=\"0\" style=\"border:1px solid #ddd\"><tr><td bgcolor=\"#1a1a1a\" style=\"padding:12px;color:#fff;font-size:18px\">Bank of Baroda</td></tr><tr><td><img src=\"https://img.example.com/banner.jpg\" width=\"640\" alt=\"Bank of Baroda banner\"></td></tr><tr><td style=\"padding:18px\"><p style='margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px'>Dear Sir/Madam,</p>\n<p style='margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px'>An inward RTGS remittance has been credited to your account.</p>\n<table width='100%' border='0' cellpadding='6' cellspacing='0' style='border-collapse:collapse;font-family:Arial;font-size:13px'><tr><td width='45%'>Remitter</td><td>DIVYA</td></tr><tr><td width='45%'>Amount</td><td>INR 3,50,000.00</td></tr><tr><td width='45%'>Credited to</td><td>XXXXXXXXXX6640</td></tr><tr><td width='45%'>Value date</td><td>09-12-2026</td></tr><tr><td width='45%'>UTR No.</td><td>SAMPR55744357227</td></tr><tr><td width='45%'>Purpose</td><td>Sale of car</td></tr></table><br></td></tr><tr><td><table width=\"100%\"><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>India's International Bank. Use bob World for instant banking.<br>Beware of fraudsters asking you to install screen-sharing apps.</td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'><small>Internet communications cannot be guaranteed to be secure or error-free, as information could be intercepted, corrupted, lost or arrive late.</small></td></tr></table></td></tr></table></center></body></html>",
+  "text": "This email contains HTML content. Please enable HTML to read it.",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": 35000000,
+   "unit": "INR",
+   "day": "2026-12-09",
+   "payee": "DIVYA",
+   "ends": "6640",
+   "on": "account",
+   "kind": "receive"
+  }
+ },
+ {
+  "id": "rh-bob-rtgs-in-2",
+  "bank": "Bank of Baroda",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "bob-rtgs-in",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@bankofbaroda.com header.s=k1 header.b=wgeffpg3;\r\n spf=pass (google.com: domain of alerts@bankofbaroda.com designates 192.0.2.5 as permitted sender) smtp.mailfrom=alerts@bankofbaroda.com;\r\n dmarc=pass header.from=bankofbaroda.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=bankofbaroda.com; s=k1; h=from:to:subject:date:message-id; bh=abc; b=wgeffpg3"
+   ],
+   [
+    "From",
+    "Bank of Baroda <alerts@bankofbaroda.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Inward RTGS remittance credited"
+   ],
+   [
+    "Date",
+    "Tue, 29 Dec 2026 14:57:12 +0530"
+   ]
+  ],
+  "html": "<html><head><!--[if mso]><style>td{font-family:Arial!important}</style><![endif]--></head><body style=\"margin:0\"><center><table width=\"640\" cellpadding=\"0\" cellspacing=\"0\" style=\"border:1px solid #ddd\"><tr><td bgcolor=\"#1a1a1a\" style=\"padding:12px;color:#fff;font-size:18px\">Bank of Baroda</td></tr><tr><td><img src=\"https://img.example.com/banner.jpg\" width=\"640\" alt=\"Bank of Baroda banner\"></td></tr><tr><td style=\"padding:18px\"><p style='margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px'>Dear Sir/Madam,</p>\n<p style='margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px'>An inward RTGS remittance has been credited to your account.</p>\n<table width='100%' border='0' cellpadding='6' cellspacing='0' style='border-collapse:collapse;font-family:Arial;font-size:13px'><tr><td width='45%'>Remitter</td><td>SAMPLE HOUSING SOCIETY</td></tr><tr><td width='45%'>Amount</td><td>INR 2,15,000.00</td></tr><tr><td width='45%'>Credited to</td><td>XXXXXXXXXX6640</td></tr><tr><td width='45%'>Value date</td><td>29-12-2026</td></tr><tr><td width='45%'>UTR No.</td><td>SAMPR57803153677</td></tr><tr><td width='45%'>Purpose</td><td>Deposit returned</td></tr></table><br></td></tr><tr><td><table width=\"100%\"><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Bank of Baroda, Baroda Bhavan, R C Dutt Road, Alkapuri, Vadodara 390007. Toll free 1800 5700</td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'><small>Grievance redressal: if your complaint is not settled in 30 days you may approach the RBI Ombudsman at cms.rbi.org.in.</small></td></tr></table></td></tr></table></center></body></html>",
+  "text": "Dear Customer,\n\nPlease see the HTML version of this mail.\n",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": 21500000,
+   "unit": "INR",
+   "day": "2026-12-29",
+   "payee": "SAMPLE HOUSING SOCIETY",
+   "ends": "6640",
+   "on": "account",
+   "kind": "receive"
+  }
+ },
+ {
+  "id": "rh-sbicard-paid-1",
+  "bank": "SBI Card",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "sbicard-paid",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@sbicard.com header.s=dkim2 header.b=w30u2a76;\r\n spf=pass (google.com: domain of onlinesbicards@sbicard.com designates 192.0.2.158 as permitted sender) smtp.mailfrom=onlinesbicards@sbicard.com;\r\n dmarc=pass header.from=sbicard.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=sbicard.com; s=dkim2; h=from:to:subject:date:message-id; bh=abc; b=w30u2a76"
+   ],
+   [
+    "From",
+    "SBI Card <onlinesbicards@sbicard.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Payment acknowledgement"
+   ],
+   [
+    "Date",
+    "Tue, 22 Dec 2026 19:44:00 +0530"
+   ]
+  ],
+  "html": "<html><body><table role=\"presentation\" width=\"100%\"><tbody><tr><td><table role=\"presentation\" align=\"center\" width=\"560\"><tbody><tr><td style=\"text-align:center;padding:24px 0\"><img src=\"https://cdn.example.net/brand@2x.png\" alt=\"\" width=\"96\"></td></tr><tr><td><table role=\"presentation\" width=\"100%\"><tbody><tr><td><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Dear Cardholder,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>We have received your payment of Rs.7,300.00 via BBPS &amp; the same has been credited to your SBI Credit Card ending 9042 on 22 Dec 26. Your available limit is Rs.1,73,910.00.</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Regards, SBI Card</div></td></tr></tbody></table></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Sincerely, SBI Card<br>SMS: BLOCK XXXX to 5676791. Helpline 1860 180 1290 / 39 02 02 02 (prefix local STD code)<br>Get up to 10% instant discount this New Year. Min. txn Rs. 5,000. T&amp;C apply.</td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'><small>Images not showing? Add this address to your contacts. | <a href='#'>View in browser</a> | <a href='#'>Manage preferences</a></small></td></tr></tbody></table></td></tr></tbody></table></body></html>",
+  "text": "Dear Cardholder,\n\nWe have received your payment of Rs.7,300.00 via BBPS & the same has been credited to your SBI Credit Card ending 9042 on 22 Dec 26. Your available limit is Rs.1,73,910.00.\n\nRegards, SBI Card\n\nSincerely, SBI Card\nSMS: BLOCK XXXX to 5676791. Helpline 1860 180 1290 / 39 02 02 02 (prefix local STD code)\nGet up to 10% instant discount this New Year. Min. txn Rs. 5,000. T&C apply. \nImages not showing? Add this address to your contacts. | View in browser | Manage preferences",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": 730000,
+   "unit": "INR",
+   "day": "2026-12-22",
+   "ends": "9042",
+   "on": "card",
+   "kind": "card-payment"
+  }
+ },
+ {
+  "id": "rh-sbicard-paid-2",
+  "bank": "SBI Card",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "sbicard-paid",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@sbicard.com header.s=selector1 header.b=yp3z9332;\r\n spf=pass (google.com: domain of onlinesbicards@sbicard.com designates 192.0.2.178 as permitted sender) smtp.mailfrom=onlinesbicards@sbicard.com;\r\n dmarc=pass header.from=sbicard.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=sbicard.com; s=selector1; h=from:to:subject:date:message-id; bh=abc; b=yp3z9332"
+   ],
+   [
+    "From",
+    "SBI Card <onlinesbicards@sbicard.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Payment acknowledgement"
+   ],
+   [
+    "Date",
+    "Thu, 31 Dec 2026 09:59:21 +0530"
+   ]
+  ],
+  "html": "<html><body><table role=\"presentation\" width=\"100%\"><tbody><tr><td><table role=\"presentation\" align=\"center\" width=\"560\"><tbody><tr><td style=\"text-align:center;padding:24px 0\"><img src=\"https://cdn.example.net/brand@2x.png\" alt=\"\" width=\"96\"></td></tr><tr><td><table role=\"presentation\" width=\"100%\"><tbody><tr><td><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Dear Cardholder,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>We have received your payment of Rs.25,999.00 via UPI &amp; the same has been credited to your SBI Credit Card ending 1177 on 31 Dec 26. Your available limit is Rs.1,33,313.00.</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Regards, SBI Card</div></td></tr></tbody></table></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>SBI Cards and Payment Services Ltd.<br>DLF Infinity Towers, Tower C, 12th Floor, Block 2, Building 3, DLF Cyber City, Gurugram 122002, Haryana. Regd. Office: Unit 401 &amp; 402, 4th Floor, Aggarwal Millennium Tower, E-1,2,3 Netaji Subhash Place, Wazirpur, New Delhi 110034</td></tr></tbody></table></td></tr></tbody></table></body></html>",
+  "text": "Dear Cardholder,\n\nWe have received your payment of Rs.25,999.00 via UPI & the same has been credited to your SBI Credit Card ending 1177 on 31 Dec 26. Your available limit is Rs.1,33,313.00.\n\nRegards, SBI Card\n\nSBI Cards and Payment Services Ltd.\nDLF Infinity Towers, Tower C, 12th Floor, Block 2, Building 3, DLF Cyber City, Gurugram 122002, Haryana. Regd. Office: Unit 401 & 402, 4th Floor, Aggarwal Millennium Tower, E-1,2,3 Netaji Subhash Place, Wazirpur, New Delhi 110034",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": 2599900,
+   "unit": "INR",
+   "day": "2026-12-31",
+   "ends": "1177",
+   "on": "card",
+   "kind": "card-payment"
+  }
+ },
+ {
+  "id": "rh-sbicard-autopay-note-1",
+  "bank": "SBI Card",
+  "country": "IN",
+  "source": "from memory; the fields follow the RBI E-mandate Framework 2026, https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13374 (public regulation, no wording taken)",
+  "layout": "sbicard-autopay-note",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@sbicard.com header.s=k1 header.b=s0n4j8av;\r\n spf=pass (google.com: domain of onlinesbicards@sbicard.com designates 192.0.2.168 as permitted sender) smtp.mailfrom=onlinesbicards@sbicard.com;\r\n dmarc=pass header.from=sbicard.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=sbicard.com; s=k1; h=from:to:subject:date:message-id; bh=abc; b=s0n4j8av"
+   ],
+   [
+    "From",
+    "SBI Card <onlinesbicards@sbicard.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "E-mandate: YOUTUBE debit on 29/12/26"
+   ],
+   [
+    "Date",
+    "Sun, 27 Dec 2026 10:51:35 +0530"
+   ]
+  ],
+  "html": "<HTML><HEAD><TITLE>SBI Card</TITLE></HEAD><BODY><TABLE width=\"100%\" cellSpacing=0 cellPadding=0 border=0><TR><TD><IMG alt=\"SBI Card\" src=\"https://img.example.com/h.gif\"></TD></TR><TR><TD><FONT face=\"Arial\" size=\"2\">Dear Cardholder,</FONT><BR><BR>\n<FONT face=\"Arial\" size=\"2\">Trxn. of Rs.179.00 at YOUTUBE against your e-mandate (SiHub ID 1561004278) will be debited from your SBI Credit Card ending 9042 on 29/12/26.</FONT><BR><BR>\n<FONT face=\"Arial\" size=\"2\">To pause or cancel the e-mandate, visit sbicard.com/emandates.</FONT><BR><BR></TD></TR><TR><TD><FONT face=\"Arial\" size=\"1\" color=\"#666666\">Sincerely, SBI Card<br>SMS: BLOCK XXXX to 5676791. Helpline 1860 180 1290 / 39 02 02 02 (prefix local STD code)<br>Get up to 10% instant discount this New Year. Min. txn Rs. 5,000. T&amp;C apply.<BR><HR><small>Internet communications cannot be guaranteed to be secure or error-free, as information could be intercepted, corrupted, lost or arrive late.</small></FONT></TD></TR></TABLE></BODY></HTML>",
+  "forged": false,
+  "want": {
+   "is": "coming",
+   "n": 17900,
+   "unit": "INR",
+   "day": "2026-12-29"
+  }
+ },
+ {
+  "id": "rh-sbicard-autopay-note-2",
+  "bank": "SBI Card",
+  "country": "IN",
+  "source": "from memory; the fields follow the RBI E-mandate Framework 2026, https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13374 (public regulation, no wording taken)",
+  "layout": "sbicard-autopay-note",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@sbicard.com header.s=k1 header.b=mcc35ilk;\r\n spf=pass (google.com: domain of onlinesbicards@sbicard.com designates 192.0.2.113 as permitted sender) smtp.mailfrom=onlinesbicards@sbicard.com;\r\n dmarc=pass header.from=sbicard.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=sbicard.com; s=k1; h=from:to:subject:date:message-id; bh=abc; b=mcc35ilk"
+   ],
+   [
+    "From",
+    "SBI Card <onlinesbicards@sbicard.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "E-mandate: TIMES PRIME debit on 01/01/27"
+   ],
+   [
+    "Date",
+    "Wed, 30 Dec 2026 12:22:47 +0530"
+   ]
+  ],
+  "html": "<HTML><HEAD><TITLE>SBI Card</TITLE></HEAD><BODY><TABLE width=\"100%\" cellSpacing=0 cellPadding=0 border=0><TR><TD><IMG alt=\"SBI Card\" src=\"https://img.example.com/h.gif\"></TD></TR><TR><TD><FONT face=\"Arial\" size=\"2\">Dear Cardholder,</FONT><BR><BR>\n<FONT face=\"Arial\" size=\"2\">Trxn. of Rs.2,999.00 at TIMES PRIME against your e-mandate (SiHub ID 3705096083) will be debited from your SBI Credit Card ending 9042 on 01/01/27.</FONT><BR><BR>\n<FONT face=\"Arial\" size=\"2\">To pause or cancel the e-mandate, visit sbicard.com/emandates.</FONT><BR><BR></TD></TR><TR><TD><FONT face=\"Arial\" size=\"1\" color=\"#666666\">SBI Cards and Payment Services Ltd.<br>DLF Infinity Towers, Tower C, 12th Floor, Block 2, Building 3, DLF Cyber City, Gurugram 122002, Haryana. Regd. Office: Unit 401 &amp; 402, 4th Floor, Aggarwal Millennium Tower, E-1,2,3 Netaji Subhash Place, Wazirpur, New Delhi 110034<BR><HR></FONT></TD></TR></TABLE></BODY></HTML>",
+  "forged": false,
+  "want": {
+   "is": "coming",
+   "n": 299900,
+   "unit": "INR",
+   "day": "2027-01-01"
+  }
+ },
+ {
+  "id": "rh-amex-offer-1",
+  "bank": "American Express",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "amex-offer",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@americanexpress.com header.s=selector1 header.b=dtk5qjab;\r\n spf=pass (google.com: domain of AmericanExpress@americanexpress.com designates 192.0.2.16 as permitted sender) smtp.mailfrom=AmericanExpress@americanexpress.com;\r\n dmarc=pass header.from=americanexpress.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=americanexpress.com; s=selector1; h=from:to:subject:date:message-id; bh=abc; b=dtk5qjab"
+   ],
+   [
+    "From",
+    "American Express <AmericanExpress@americanexpress.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Spend INR 7,500, get INR 750 back"
+   ],
+   [
+    "Date",
+    "Wed, 16 Dec 2026 16:57:08 +0530"
+   ]
+  ],
+  "html": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>.h{display:none!important}.c{max-width:480px;margin:0 auto;background:#fff}</style></head><body style=\"background:#0d0d0d0d;margin:0;padding:0\"><span class=\"h\" style=\"display:none;font-size:0\">American Express alert&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;</span><div class=\"c\"><div style=\"padding:20px\"><img alt=\"American Express\" src=\"https://cdn.example.com/l.png\" height=\"24\"></div><div style=\"padding:0 20px 20px\"><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Arjun, this one has your name on it.</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Use your Card ending 31006 at Marriott Hotels until 31 January 2027. Spend INR 7,500 or more in one go and we give you INR 750 as a statement credit.</div>\n<table cellpadding='0' cellspacing='0' border='0'><tr><td bgcolor='#004c8f' style='padding:10px 24px;border-radius:4px'><a href='https://www.example.com/r' style='color:#ffffff;text-decoration:none'>Save offer to Card</a></td></tr></table>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Offer can be used once. The credit shows within 90 days.</div></div><div style=\"padding:20px;font-size:11px;color:#9b9b9b\">© 2026 American Express Banking Corp. All rights reserved. American Express Banking Corp., Cyber City, Tower C, DLF Bldg. No. 8, Sector 25, DLF City Ph II, Gurugram, Haryana 122002<br>Your account information is included above to help you recognise this as a customer service e-mail.<br><br><small>Images not showing? Add this address to your contacts. | <a href='#'>View in browser</a> | <a href='#'>Manage preferences</a></small><br><br><img alt='Download our mobile app' src='https://cdn.example.net/app-strip.jpg' width='560'><br><br>Open a Fixed Deposit at 7.25% p.a. from just Rs. 10,000.</div></div></body></html>",
+  "forged": false,
+  "want": {
+   "is": "nothing",
+   "why": "offer"
+  }
+ },
+ {
+  "id": "rh-amex-offer-2",
+  "bank": "American Express",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "amex-offer",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@americanexpress.com header.s=k1 header.b=b2abdjxf;\r\n spf=pass (google.com: domain of AmericanExpress@americanexpress.com designates 192.0.2.137 as permitted sender) smtp.mailfrom=AmericanExpress@americanexpress.com;\r\n dmarc=pass header.from=americanexpress.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=americanexpress.com; s=k1; h=from:to:subject:date:message-id; bh=abc; b=b2abdjxf"
+   ],
+   [
+    "From",
+    "American Express <AmericanExpress@americanexpress.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Spend INR 1,500, get INR 300 back"
+   ],
+   [
+    "Date",
+    "Wed, 2 Dec 2026 13:06:09 +0530"
+   ]
+  ],
+  "html": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>.h{display:none!important}.c{max-width:480px;margin:0 auto;background:#fff}</style></head><body style=\"background:#0d0d0d0d;margin:0;padding:0\"><span class=\"h\" style=\"display:none;font-size:0\">American Express alert&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;</span><div class=\"c\"><div style=\"padding:20px\"><img alt=\"American Express\" src=\"https://cdn.example.com/l.png\" height=\"24\"></div><div style=\"padding:0 20px 20px\"><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Arjun, this one has your name on it.</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Use your Card ending 31006 at Uber Eats Sample until 31 December 2026. Spend INR 1,500 or more in one go and we give you INR 300 as a statement credit.</div>\n<table cellpadding='0' cellspacing='0' border='0'><tr><td bgcolor='#004c8f' style='padding:10px 24px;border-radius:4px'><a href='https://www.example.com/r' style='color:#ffffff;text-decoration:none'>Save offer to Card</a></td></tr></table>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Offer can be used once. The credit shows within 90 days.</div></div><div style=\"padding:20px;font-size:11px;color:#9b9b9b\">Privacy Statement | Update Your E-mail<br>This is a service e-mail. You may receive it even if you have opted out of marketing e-mails. AGNEUALT0061002<br><br></div></div></body></html>",
+  "forged": false,
+  "want": {
+   "is": "nothing",
+   "why": "offer"
+  }
+ },
+ {
+  "id": "rh-rbl-spend-1",
+  "bank": "RBL Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "rbl-spend",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@rblbank.com header.s=s2048 header.b=fhqrh82z;\r\n spf=pass (google.com: domain of alerts@rblbank.com designates 192.0.2.128 as permitted sender) smtp.mailfrom=alerts@rblbank.com;\r\n dmarc=pass header.from=rblbank.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=rblbank.com; s=s2048; h=from:to:subject:date:message-id; bh=abc; b=fhqrh82z"
+   ],
+   [
+    "From",
+    "RBL Bank <alerts@rblbank.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "RBL Bank Credit Card alert"
+   ],
+   [
+    "Date",
+    "Thu, 10 Dec 2026 21:31:27 +0530"
+   ]
+  ],
+  "html": "<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Transitional//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd\">\n<html xmlns=\"http://www.w3.org/1999/xhtml\"><head><meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\" /><title>RBL Bank Credit Card alert</title><style type=\"text/css\">body{margin:0;padding:0} @media only screen and (max-width:600px){.w{width:100%!important}}</style></head>\n<body bgcolor=\"#f2f2f2\"><div style=\"display:none;max-height:0;overflow:hidden\">RBL Bank alert</div>\n<table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\"><tr><td align=\"center\"><table class=\"w\" width=\"600\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\" bgcolor=\"#ffffff\">\n<tr><td style=\"padding:16px 24px;border-bottom:3px solid #1a1a1a\"><img src=\"https://img.example.com/logo.png\" alt=\"RBL Bank\" width=\"140\" border=\"0\" /></td></tr>\n<tr><td style=\"padding:24px\"><table width=\"100%\" cellspacing=\"0\" cellpadding=\"0\"><tr><td><p style='margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px'>Dear Customer,</p>\n<p style='margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px'>INR 1,599.00 spent at PUMA INDIA on RBL Bank credit card (6652) on 10-12-2026. Avl Lmt: INR 1,91,527.00. Not you? SMS UNAUTHORISED to 9223366333.</p></td></tr></table></td></tr>\n<tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Apno ka Bank<br>RBL Bank Ltd., 1st Lane, Shahupuri, Kolhapur 416001. Call 022 6232 7777 (Cards) / 022 6115 6300 (Banking)</td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Open a Fixed Deposit at 7.25% p.a. from just Rs. 10,000.</td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'><small>Grievance redressal: if your complaint is not settled in 30 days you may approach the RBI Ombudsman at cms.rbi.org.in.</small></td></tr></table></td></tr></table><img src=\"https://t.example.com/o.gif?u=0\" width=\"1\" height=\"1\" alt=\"\" /></body></html>",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -159900,
+   "unit": "INR",
+   "day": "2026-12-10",
+   "payee": "PUMA INDIA",
+   "ends": "6652",
+   "on": "card",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-rbl-spend-2",
+  "bank": "RBL Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "rbl-spend",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@rblbank.com header.s=selector1 header.b=zkzohhgm;\r\n spf=pass (google.com: domain of alerts@rblbank.com designates 192.0.2.78 as permitted sender) smtp.mailfrom=alerts@rblbank.com;\r\n dmarc=pass header.from=rblbank.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=rblbank.com; s=selector1; h=from:to:subject:date:message-id; bh=abc; b=zkzohhgm"
+   ],
+   [
+    "From",
+    "RBL Bank <alerts@rblbank.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "RBL Bank Credit Card alert"
+   ],
+   [
+    "Date",
+    "Wed, 30 Dec 2026 11:11:52 +0530"
+   ]
+  ],
+  "text": "Dear Customer,\n\nINR 720.00 spent at BIRYANI SAMPLE on RBL Bank credit card (6652) on 30-12-2026. Avl Lmt: INR 2,62,295.00. Not you? SMS UNAUTHORISED to 9223366333.\n\nYours sincerely, RBL Bank Cards Team. Kindly do not reply to this system generated mail.",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -72000,
+   "unit": "INR",
+   "day": "2026-12-30",
+   "payee": "BIRYANI SAMPLE",
+   "ends": "6652",
+   "on": "card",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-au-credit-1",
+  "bank": "AU Small Finance Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "au-credit",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@aubank.in header.s=mail header.b=r26r1gdf;\r\n spf=pass (google.com: domain of alerts@aubank.in designates 192.0.2.182 as permitted sender) smtp.mailfrom=alerts@aubank.in;\r\n dmarc=pass header.from=aubank.in"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=aubank.in; s=mail; h=from:to:subject:date:message-id; bh=abc; b=r26r1gdf"
+   ],
+   [
+    "From",
+    "AU Small Finance Bank <alerts@aubank.in>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Money in!"
+   ],
+   [
+    "Date",
+    "Sun, 20 Dec 2026 20:47:08 +0530"
+   ]
+  ],
+  "html": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>.h{display:none!important}.c{max-width:480px;margin:0 auto;background:#fff}</style></head><body style=\"background:#0d0d0d0d;margin:0;padding:0\"><span class=\"h\" style=\"display:none;font-size:0\">&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;</span><div class=\"c\"><div style=\"padding:20px\"><img alt=\"AU Small Finance Bank\" src=\"https://cdn.example.com/l.png\" height=\"24\"></div><div style=\"padding:0 20px 20px\"><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Hi Arjun,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>₹275.00 landed in your AU account XX7205 on 20 Dec 2026, 08:46 PM.</div>\n<div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>From</div><div style='font-size:15px;color:#111'>Asha</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Mode</div><div style='font-size:15px;color:#111'>UPI</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Ref</div><div style='font-size:15px;color:#111'>647016217492</div></div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Your savings earn interest every month with us.</div></div><div style=\"padding:20px;font-size:11px;color:#9b9b9b\">Badlaav Humse Hai. Manage everything on AU 0101.<br><br><img alt='Download our mobile app' src='https://cdn.example.net/app-strip.jpg' width='560'><br><br>Planning a holiday? Zero forex mark-up on select cards, plus lounge visits worth ₹12,000 a year.</div></div></body></html>",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": 27500,
+   "unit": "INR",
+   "day": "2026-12-20",
+   "payee": "Asha",
+   "ends": "7205",
+   "on": "account",
+   "kind": "receive"
+  }
+ },
+ {
+  "id": "rh-au-credit-2",
+  "bank": "AU Small Finance Bank",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "au-credit",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@aubank.in header.s=selector1 header.b=uh8451u8;\r\n spf=pass (google.com: domain of alerts@aubank.in designates 192.0.2.35 as permitted sender) smtp.mailfrom=alerts@aubank.in;\r\n dmarc=pass header.from=aubank.in"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=aubank.in; s=selector1; h=from:to:subject:date:message-id; bh=abc; b=uh8451u8"
+   ],
+   [
+    "From",
+    "AU Small Finance Bank <alerts@aubank.in>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Money in!"
+   ],
+   [
+    "Date",
+    "Thu, 31 Dec 2026 15:28:12 +0530"
+   ]
+  ],
+  "html": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>.h{display:none!important}.c{max-width:480px;margin:0 auto;background:#fff}</style></head><body style=\"background:#0d0d0d0d;margin:0;padding:0\"><span class=\"h\" style=\"display:none;font-size:0\">Open to see the details&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;</span><div class=\"c\"><div style=\"padding:20px\"><img alt=\"AU Small Finance Bank\" src=\"https://cdn.example.com/l.png\" height=\"24\"></div><div style=\"padding:0 20px 20px\"><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Hi Arjun,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>₹18,000.00 landed in your AU account XX7205 on 31 Dec 2026, 03:27 PM.</div>\n<div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>From</div><div style='font-size:15px;color:#111'>Kiran</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Mode</div><div style='font-size:15px;color:#111'>UPI</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Ref</div><div style='font-size:15px;color:#111'>676644375508</div></div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Your savings earn interest every month with us.</div></div><div style=\"padding:20px;font-size:11px;color:#9b9b9b\">AU Small Finance Bank Ltd., 19-A, Dhuleshwar Garden, Ajmer Road, Jaipur 302001. 1800 1200 1200<br><br><small>Images not showing? Add this address to your contacts. | <a href='#'>View in browser</a> | <a href='#'>Manage preferences</a></small><br><br><small>Internet communications cannot be guaranteed to be secure or error-free, as information could be intercepted, corrupted, lost or arrive late.</small></div></div></body></html>",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": 1800000,
+   "unit": "INR",
+   "day": "2026-12-31",
+   "payee": "Kiran",
+   "ends": "7205",
+   "on": "account",
+   "kind": "receive"
+  }
+ },
+ {
+  "id": "rh-union-debit-1",
+  "bank": "Union Bank of India",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "union-debit",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@unionbankofindia.com header.s=dkim2 header.b=4h89h0ky;\r\n spf=pass (google.com: domain of alerts@unionbankofindia.com designates 192.0.2.234 as permitted sender) smtp.mailfrom=alerts@unionbankofindia.com;\r\n dmarc=pass header.from=unionbankofindia.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=unionbankofindia.com; s=dkim2; h=from:to:subject:date:message-id; bh=abc; b=4h89h0ky"
+   ],
+   [
+    "From",
+    "Union Bank of India <alerts@unionbankofindia.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Union Bank transaction alert"
+   ],
+   [
+    "Date",
+    "Fri, 18 Dec 2026 20:56:40 +0530"
+   ]
+  ],
+  "html": "<HTML><HEAD><TITLE>Union Bank of India</TITLE></HEAD><BODY><TABLE width=\"100%\" cellSpacing=0 cellPadding=0 border=0><TR><TD><IMG alt=\"Union Bank of India\" src=\"https://img.example.com/h.gif\"></TD></TR><TR><TD><FONT face=\"Arial\" size=\"2\">A/c *2203 Debited for Rs:1100.00 on 18-12-2026 20:56:19 by Mob Bk ref no 693660251592 Avl Bal Rs:102220.80. If not you, call 1800222243 -Union Bank of India</FONT><BR><BR></TD></TR><TR><TD><FONT face=\"Arial\" size=\"1\" color=\"#666666\">Union Bank of India, Union Bank Bhavan, 239 Vidhan Bhavan Marg, Nariman Point, Mumbai 400021. 1800 2222 44 / 1800 208 2244<BR><HR><small>Internet communications cannot be guaranteed to be secure or error-free, as information could be intercepted, corrupted, lost or arrive late.</small><BR><img alt='Download our mobile app' src='https://cdn.example.net/app-strip.jpg' width='560'></FONT></TD></TR></TABLE></BODY></HTML>",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -110000,
+   "unit": "INR",
+   "day": "2026-12-18",
+   "ends": "2203",
+   "on": "account",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-union-debit-2",
+  "bank": "Union Bank of India",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "union-debit",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@unionbankofindia.com header.s=dkim2 header.b=sfe8ktun;\r\n spf=pass (google.com: domain of alerts@unionbankofindia.com designates 192.0.2.147 as permitted sender) smtp.mailfrom=alerts@unionbankofindia.com;\r\n dmarc=pass header.from=unionbankofindia.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=unionbankofindia.com; s=dkim2; h=from:to:subject:date:message-id; bh=abc; b=sfe8ktun"
+   ],
+   [
+    "From",
+    "Union Bank of India <alerts@unionbankofindia.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Union Bank transaction alert"
+   ],
+   [
+    "Date",
+    "Sun, 27 Dec 2026 12:16:32 +0530"
+   ]
+  ],
+  "html": "<HTML><HEAD><TITLE>Union Bank of India</TITLE></HEAD><BODY><TABLE width=\"100%\" cellSpacing=0 cellPadding=0 border=0><TR><TD><IMG alt=\"Union Bank of India\" src=\"https://img.example.com/h.gif\"></TD></TR><TR><TD><FONT face=\"Arial\" size=\"2\">A/c *2203 Debited for Rs:92.50 on 27-12-2026 12:16:16 by UPI ref no 611553417731 Avl Bal Rs:424173.80. If not you, call 1800222243 -Union Bank of India</FONT><BR><BR></TD></TR><TR><TD><FONT face=\"Arial\" size=\"1\" color=\"#666666\">Union Bank of India, Union Bank Bhavan, 239 Vidhan Bhavan Marg, Nariman Point, Mumbai 400021. 1800 2222 44 / 1800 208 2244<BR><HR>Stay alert: genuine staff will not ask for PIN, CVV or a one-time password. Lost money to a scam? Dial 1930 at once.</FONT></TD></TR></TABLE></BODY></HTML>",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -9250,
+   "unit": "INR",
+   "day": "2026-12-27",
+   "ends": "2203",
+   "on": "account",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-union-mandate-cancel-1",
+  "bank": "Union Bank of India",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "union-mandate-cancel",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@unionbankofindia.com header.s=selector1 header.b=kvsad3kz;\r\n spf=pass (google.com: domain of alerts@unionbankofindia.com designates 192.0.2.77 as permitted sender) smtp.mailfrom=alerts@unionbankofindia.com;\r\n dmarc=pass header.from=unionbankofindia.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=unionbankofindia.com; s=selector1; h=from:to:subject:date:message-id; bh=abc; b=kvsad3kz"
+   ],
+   [
+    "From",
+    "Union Bank of India <alerts@unionbankofindia.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Mandate cancelled"
+   ],
+   [
+    "Date",
+    "Tue, 8 Dec 2026 20:50:53 +0530"
+   ]
+  ],
+  "html": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>.h{display:none!important}.c{max-width:480px;margin:0 auto;background:#fff}</style></head><body style=\"background:#0d0d0d0d;margin:0;padding:0\"><span class=\"h\" style=\"display:none;font-size:0\">Open to see the details&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;</span><div class=\"c\"><div style=\"padding:20px\"><img alt=\"Union Bank of India\" src=\"https://cdn.example.com/l.png\" height=\"24\"></div><div style=\"padding:0 20px 20px\"><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Dear Customer,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Your e-NACH mandate in favour of SAMPLE MUTUAL FUND for up to Rs. 3,000.00 a month from account XX2203 has been cancelled on 08-12-2026.</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>No more debits will be made under it. Money already paid is not returned by this step.</div></div><div style=\"padding:20px;font-size:11px;color:#9b9b9b\">Good people to bank with. Vyom app for all your banking.<br><br>Open a Fixed Deposit at 7.25% p.a. from just Rs. 10,000.<br><br><small>Internet communications cannot be guaranteed to be secure or error-free, as information could be intercepted, corrupted, lost or arrive late.</small></div></div></body></html>",
+  "text": "Dear Customer,\n\nPlease see the HTML version of this mail.\n",
+  "forged": false,
+  "want": {
+   "is": "nothing",
+   "why": "mandate"
+  }
+ },
+ {
+  "id": "rh-union-mandate-cancel-2",
+  "bank": "Union Bank of India",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "union-mandate-cancel",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@unionbankofindia.com header.s=s2048 header.b=newpc6py;\r\n spf=pass (google.com: domain of alerts@unionbankofindia.com designates 192.0.2.199 as permitted sender) smtp.mailfrom=alerts@unionbankofindia.com;\r\n dmarc=pass header.from=unionbankofindia.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=unionbankofindia.com; s=s2048; h=from:to:subject:date:message-id; bh=abc; b=newpc6py"
+   ],
+   [
+    "From",
+    "Union Bank of India <alerts@unionbankofindia.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Mandate cancelled"
+   ],
+   [
+    "Date",
+    "Wed, 23 Dec 2026 08:43:46 +0530"
+   ]
+  ],
+  "html": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>.h{display:none!important}.c{max-width:480px;margin:0 auto;background:#fff}</style></head><body style=\"background:#0d0d0d0d;margin:0;padding:0\"><span class=\"h\" style=\"display:none;font-size:0\">Union Bank of India alert&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;</span><div class=\"c\"><div style=\"padding:20px\"><img alt=\"Union Bank of India\" src=\"https://cdn.example.com/l.png\" height=\"24\"></div><div style=\"padding:0 20px 20px\"><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Dear Customer,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Your e-NACH mandate in favour of CULT FIT for up to Rs. 799.00 a month from account XX2203 has been cancelled on 23-12-2026.</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>No more debits will be made under it. Money already paid is not returned by this step.</div></div><div style=\"padding:20px;font-size:11px;color:#9b9b9b\">Union Bank of India, Union Bank Bhavan, 239 Vidhan Bhavan Marg, Nariman Point, Mumbai 400021. 1800 2222 44 / 1800 208 2244<br><br></div></div></body></html>",
+  "forged": false,
+  "want": {
+   "is": "nothing",
+   "why": "mandate"
+  }
+ },
+ {
+  "id": "rh-hsbc-neft-1",
+  "bank": "HSBC India",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "hsbc-neft",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@hsbc.co.in header.s=s2048 header.b=r1lrrr3u;\r\n spf=pass (google.com: domain of hsbc@hsbc.co.in designates 192.0.2.3 as permitted sender) smtp.mailfrom=hsbc@hsbc.co.in;\r\n dmarc=pass header.from=hsbc.co.in"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=hsbc.co.in; s=s2048; h=from:to:subject:date:message-id; bh=abc; b=r1lrrr3u"
+   ],
+   [
+    "From",
+    "HSBC India <hsbc@hsbc.co.in>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Advice of funds transfer"
+   ],
+   [
+    "Date",
+    "Fri, 4 Dec 2026 13:59:28 +0530"
+   ]
+  ],
+  "html": "<html xmlns:o=\"urn:schemas-microsoft-com:office:office\"><head><meta name=Generator content=\"Microsoft Word 15 (filtered medium)\"></head><body lang=EN-IN link=blue vlink=purple><div class=WordSection1><p class=\"MsoNormal\"><span style=\"font-size:10.0pt;font-family:&quot;Verdana&quot;,sans-serif\">Dear Customer,<o:p></o:p></span></p>\n<p class=\"MsoNormal\"><span style=\"font-size:10.0pt;font-family:&quot;Verdana&quot;,sans-serif\">Your instruction has been carried out. We have debited your account 041-XXXXXX-006 with INR 60,000.00 on 04Dec2026 and sent it to SAMPLE SCHOOL TRUST by NEFT.<o:p></o:p></span></p>\n<p class=\"MsoNormal\"><span style=\"font-size:10.0pt;font-family:&quot;Verdana&quot;,sans-serif\">Our reference: HSBCN3666628607<o:p></o:p></span></p><p class=MsoNormal><span style='font-size:8.0pt;color:gray'>Please do not reply to this email. Security: we will never ask you for your PIN or one-time password by email or telephone.<br><small>Images not showing? Add this address to your contacts. | <a href='#'>View in browser</a> | <a href='#'>Manage preferences</a></small></span></p></div></body></html>",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -6000000,
+   "unit": "INR",
+   "day": "2026-12-04",
+   "payee": "SAMPLE SCHOOL TRUST",
+   "ends": "006",
+   "on": "account",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-hsbc-neft-2",
+  "bank": "HSBC India",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "hsbc-neft",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@hsbc.co.in header.s=selector1 header.b=ge56xmip;\r\n spf=pass (google.com: domain of hsbc@hsbc.co.in designates 192.0.2.73 as permitted sender) smtp.mailfrom=hsbc@hsbc.co.in;\r\n dmarc=pass header.from=hsbc.co.in"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=hsbc.co.in; s=selector1; h=from:to:subject:date:message-id; bh=abc; b=ge56xmip"
+   ],
+   [
+    "From",
+    "HSBC India <hsbc@hsbc.co.in>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Advice of funds transfer"
+   ],
+   [
+    "Date",
+    "Wed, 16 Dec 2026 19:28:18 +0530"
+   ]
+  ],
+  "html": "<html xmlns:o=\"urn:schemas-microsoft-com:office:office\"><head><meta name=Generator content=\"Microsoft Word 15 (filtered medium)\"></head><body lang=EN-IN link=blue vlink=purple><div class=WordSection1><p class=\"MsoNormal\"><span style=\"font-size:10.0pt;font-family:&quot;Verdana&quot;,sans-serif\">Dear Customer,<o:p></o:p></span></p>\n<p class=\"MsoNormal\"><span style=\"font-size:10.0pt;font-family:&quot;Verdana&quot;,sans-serif\">Your instruction has been carried out. We have debited your account 041-XXXXXX-006 with INR 8,300.00 on 16Dec2026 and sent it to ASHA by NEFT.<o:p></o:p></span></p>\n<p class=\"MsoNormal\"><span style=\"font-size:10.0pt;font-family:&quot;Verdana&quot;,sans-serif\">Our reference: HSBCN4962326546<o:p></o:p></span></p><p class=MsoNormal><span style='font-size:8.0pt;color:gray'>The Hongkong and Shanghai Banking Corporation Limited, India. Incorporated in Hong Kong SAR with limited liability. 52/60 Mahatma Gandhi Road, Fort, Mumbai 400001.<br>Issued by HSBC India. © Copyright 2026. All rights reserved.<br>Planning a holiday? Zero forex mark-up on select cards, plus lounge visits worth ₹12,000 a year.<br>Stay alert: genuine staff will not ask for PIN, CVV or a one-time password. Lost money to a scam? Dial 1930 at once.<br>Refer a friend and both of you earn vouchers worth Rs 500 each. <a href='#'>Invite now</a></span></p></div></body></html>",
+  "text": "Dear Customer,\n\nYour instruction has been carried out. We have debited your account 041-XXXXXX-006 with INR 8,300.00 on 16Dec2026 and sent it to ASHA by NEFT.\n\nOur reference: HSBCN4962326546\nThe Hongkong and Shanghai Banking Corporation Limited, India. Incorporated in Hong Kong SAR with limited liability. 52/60 Mahatma Gandhi Road, Fort, Mumbai 400001.\nIssued by HSBC India. © Copyright 2026. All rights reserved.\nPlanning a holiday? Zero forex mark-up on select cards, plus lounge visits worth ₹12,000 a year.\nStay alert: genuine staff will not ask for PIN, CVV or a one-time password. Lost money to a scam? Dial 1930 at once.\nRefer a friend and both of you earn vouchers worth Rs 500 each. Invite now",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -830000,
+   "unit": "INR",
+   "day": "2026-12-16",
+   "payee": "ASHA",
+   "ends": "006",
+   "on": "account",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-sc-acct-1",
+  "bank": "Standard Chartered",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "sc-acct",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@sc.com header.s=selector1 header.b=682mttpd;\r\n spf=pass (google.com: domain of alerts.india@sc.com designates 192.0.2.61 as permitted sender) smtp.mailfrom=alerts.india@sc.com;\r\n dmarc=pass header.from=sc.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=sc.com; s=selector1; h=from:to:subject:date:message-id; bh=abc; b=682mttpd"
+   ],
+   [
+    "From",
+    "Standard Chartered Bank India <alerts.india@sc.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Account activity: 3,900.00 INR"
+   ],
+   [
+    "Date",
+    "Wed, 2 Dec 2026 18:50:51 +0530"
+   ]
+  ],
+  "html": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>.h{display:none!important}.c{max-width:480px;margin:0 auto;background:#fff}</style></head><body style=\"background:#0d0d0d0d;margin:0;padding:0\"><span class=\"h\" style=\"display:none;font-size:0\">Standard Chartered alert&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;</span><div class=\"c\"><div style=\"padding:20px\"><img alt=\"Standard Chartered\" src=\"https://cdn.example.com/l.png\" height=\"24\"></div><div style=\"padding:0 20px 20px\"><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Dear Client,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Your account XX9135 shows the following movement:</div>\n<div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Type</div><div style='font-size:15px;color:#111'>Debit</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Amount</div><div style='font-size:15px;color:#111'>INR 3,900.00</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Counterparty</div><div style='font-size:15px;color:#111'>SAMPLE WATER BOARD</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Posted</div><div style='font-size:15px;color:#111'>02/12/2026</div></div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Need to talk? Chat with us in SC Mobile.</div></div><div style=\"padding:20px;font-size:11px;color:#9b9b9b\">Here for good.<br>Standard Chartered Bank, 90 M.G. Road, Fort, Mumbai 400001. Terms and conditions apply.<br><br>Refer a friend and both of you earn vouchers worth Rs 500 each. <a href='#'>Invite now</a><br><br><small>Images not showing? Add this address to your contacts. | <a href='#'>View in browser</a> | <a href='#'>Manage preferences</a></small></div></div></body></html>",
+  "text": "Standard Chartered alert \nDear Client,\n\nYour account XX9135 shows the following movement:\n\nType\nDebit\n\nAmount\nINR 3,900.00\n\nCounterparty\nSAMPLE WATER BOARD\n\nPosted\n02/12/2026\n\nNeed to talk? Chat with us in SC Mobile.\n\nHere for good.\nStandard Chartered Bank, 90 M.G. Road, Fort, Mumbai 400001. Terms and conditions apply.\n\nRefer a friend and both of you earn vouchers worth Rs 500 each. Invite now\n\nImages not showing? Add this address to your contacts. | View in browser | Manage preferences",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -390000,
+   "unit": "INR",
+   "day": "2026-12-02",
+   "payee": "SAMPLE WATER BOARD",
+   "ends": "9135",
+   "on": "account",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-sc-acct-2",
+  "bank": "Standard Chartered",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "sc-acct",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@sc.com header.s=dkim2 header.b=75k66unn;\r\n spf=pass (google.com: domain of alerts.india@sc.com designates 192.0.2.120 as permitted sender) smtp.mailfrom=alerts.india@sc.com;\r\n dmarc=pass header.from=sc.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=sc.com; s=dkim2; h=from:to:subject:date:message-id; bh=abc; b=75k66unn"
+   ],
+   [
+    "From",
+    "Standard Chartered Bank India <alerts.india@sc.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Account activity: 1,250.00 INR"
+   ],
+   [
+    "Date",
+    "Sat, 19 Dec 2026 13:55:49 +0530"
+   ]
+  ],
+  "html": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>.h{display:none!important}.c{max-width:480px;margin:0 auto;background:#fff}</style></head><body style=\"background:#0d0d0d0d;margin:0;padding:0\"><span class=\"h\" style=\"display:none;font-size:0\">&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;</span><div class=\"c\"><div style=\"padding:20px\"><img alt=\"Standard Chartered\" src=\"https://cdn.example.com/l.png\" height=\"24\"></div><div style=\"padding:0 20px 20px\"><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Dear Client,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Your account XX9135 shows the following movement:</div>\n<div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Type</div><div style='font-size:15px;color:#111'>Debit</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Amount</div><div style='font-size:15px;color:#111'>INR 1,250.00</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Counterparty</div><div style='font-size:15px;color:#111'>JIO FIBER</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Posted</div><div style='font-size:15px;color:#111'>19/12/2026</div></div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Need to talk? Chat with us in SC Mobile.</div></div><div style=\"padding:20px;font-size:11px;color:#9b9b9b\">This email and any attachments are confidential and may also be privileged. If you are not the intended recipient, please delete all copies and notify the sender immediately. You may wish to refer to the incorporation details of Standard Chartered PLC.<br><br></div></div></body></html>",
+  "text": "To view this message, please use an HTML compatible email viewer.",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -125000,
+   "unit": "INR",
+   "day": "2026-12-19",
+   "payee": "JIO FIBER",
+   "ends": "9135",
+   "on": "account",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-onecard-paid-1",
+  "bank": "OneCard",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "onecard-paid",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@getonecard.app header.s=mail header.b=vv2oa73e;\r\n spf=pass (google.com: domain of no-reply@getonecard.app designates 192.0.2.187 as permitted sender) smtp.mailfrom=no-reply@getonecard.app;\r\n dmarc=pass header.from=getonecard.app"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=getonecard.app; s=mail; h=from:to:subject:date:message-id; bh=abc; b=vv2oa73e"
+   ],
+   [
+    "From",
+    "OneCard <no-reply@getonecard.app>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "We got your payment ⚡"
+   ],
+   [
+    "Date",
+    "Tue, 15 Dec 2026 17:06:00 +0530"
+   ]
+  ],
+  "html": "<HTML><HEAD><TITLE>OneCard</TITLE></HEAD><BODY><TABLE width=\"100%\" cellSpacing=0 cellPadding=0 border=0><TR><TD><IMG alt=\"OneCard\" src=\"https://img.example.com/h.gif\"></TD></TR><TR><TD><FONT face=\"Arial\" size=\"2\">Hi Arjun,</FONT><BR><BR>\n<FONT face=\"Arial\" size=\"2\">Your OneCard payment of &#8377;8,412.00 was received on 15 Dec 2026. Card ending 4466.</FONT><BR><BR>\n<FONT face=\"Arial\" size=\"2\">Nothing more to pay for this cycle. Lovely.</FONT><BR><BR></TD></TR><TR><TD><FONT face=\"Arial\" size=\"1\" color=\"#666666\">Made with metal. You are getting this because you hold a OneCard. Manage e-mail settings in the app.<BR><HR></FONT></TD></TR></TABLE></BODY></HTML>",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": 841200,
+   "unit": "INR",
+   "day": "2026-12-15",
+   "ends": "4466",
+   "on": "card",
+   "kind": "card-payment"
+  }
+ },
+ {
+  "id": "rh-onecard-paid-2",
+  "bank": "OneCard",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "onecard-paid",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@getonecard.app header.s=s2048 header.b=3ynwq5lz;\r\n spf=pass (google.com: domain of no-reply@getonecard.app designates 192.0.2.124 as permitted sender) smtp.mailfrom=no-reply@getonecard.app;\r\n dmarc=pass header.from=getonecard.app"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=getonecard.app; s=s2048; h=from:to:subject:date:message-id; bh=abc; b=3ynwq5lz"
+   ],
+   [
+    "From",
+    "OneCard <no-reply@getonecard.app>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "We got your payment ⚡"
+   ],
+   [
+    "Date",
+    "Sun, 15 Nov 2026 10:01:44 +0530"
+   ]
+  ],
+  "html": "<HTML><HEAD><TITLE>OneCard</TITLE></HEAD><BODY><TABLE width=\"100%\" cellSpacing=0 cellPadding=0 border=0><TR><TD><IMG alt=\"OneCard\" src=\"https://img.example.com/h.gif\"></TD></TR><TR><TD><FONT face=\"Arial\" size=\"2\">Hi Arjun,</FONT><BR><BR>\n<FONT face=\"Arial\" size=\"2\">Your OneCard payment of &#8377;1,999.99 was received on 15 Nov 2026. Card ending 4466.</FONT><BR><BR>\n<FONT face=\"Arial\" size=\"2\">Nothing more to pay for this cycle. Lovely.</FONT><BR><BR></TD></TR><TR><TD><FONT face=\"Arial\" size=\"1\" color=\"#666666\">Made with metal. You are getting this because you hold a OneCard. Manage e-mail settings in the app.<BR><HR><small>In case of any discrepancy, contact us within 3 working days, as your liability depends on the time taken to report.</small><BR>Stay alert: genuine staff will not ask for PIN, CVV or a one-time password. Lost money to a scam? Dial 1930 at once.</FONT></TD></TR></TABLE></BODY></HTML>",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": 199999,
+   "unit": "INR",
+   "day": "2026-11-15",
+   "ends": "4466",
+   "on": "card",
+   "kind": "card-payment"
+  }
+ },
+ {
+  "id": "rh-phonepe-bill-1",
+  "bank": "PhonePe",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "phonepe-bill",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@phonepe.com header.s=k1 header.b=2i49c9hq;\r\n spf=pass (google.com: domain of noreply@phonepe.com designates 192.0.2.198 as permitted sender) smtp.mailfrom=noreply@phonepe.com;\r\n dmarc=pass header.from=phonepe.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=phonepe.com; s=k1; h=from:to:subject:date:message-id; bh=abc; b=2i49c9hq"
+   ],
+   [
+    "From",
+    "PhonePe <noreply@phonepe.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Bill payment successful: Sample Electricity Board"
+   ],
+   [
+    "Date",
+    "Thu, 10 Dec 2026 09:00:22 +0530"
+   ]
+  ],
+  "html": "<HTML><HEAD><TITLE>PhonePe</TITLE></HEAD><BODY><TABLE width=\"100%\" cellSpacing=0 cellPadding=0 border=0><TR><TD><IMG alt=\"PhonePe\" src=\"https://img.example.com/h.gif\"></TD></TR><TR><TD><FONT face=\"Arial\" size=\"2\">Hi Arjun,</FONT><BR><BR>\n<FONT face=\"Arial\" size=\"2\">Your bill payment is complete.</FONT><BR><BR>\n<table width='100%' border='1' cellpadding='6' cellspacing='0' style='border-collapse:collapse;font-family:Arial;font-size:13px'><tr><td width='45%'>Biller</td><td>Sample Electricity Board</td></tr><tr><td width='45%'>Consumer no.</td><td>XXXX118</td></tr><tr><td width='45%'>Bill amount</td><td>₹1,846.00</td></tr><tr><td width='45%'>Platform fee</td><td>₹0</td></tr><tr><td width='45%'>Paid from</td><td>Bank a/c XX1234</td></tr><tr><td width='45%'>Paid on</td><td>10 Dec 2026, 08:59 AM</td></tr><tr><td width='45%'>Transaction ID</td><td>NX26633363844877</td></tr></table><br></TD></TR><TR><TD><FONT face=\"Arial\" size=\"1\" color=\"#666666\">Need help? Open the app &gt; History &gt; select the transaction &gt; Contact support. © PhonePe. Terms | Privacy | How to pay<BR><HR><small>Internet communications cannot be guaranteed to be secure or error-free, as information could be intercepted, corrupted, lost or arrive late.</small><BR>Stay alert: genuine staff will not ask for PIN, CVV or a one-time password. Lost money to a scam? Dial 1930 at once.</FONT></TD></TR></TABLE></BODY></HTML>",
+  "text": "Hi Arjun,\n\nYour bill payment is complete.\n\nBiller Sample Electricity Board \nConsumer no. XXXX118 \nBill amount ₹1,846.00 \nPlatform fee ₹0 \nPaid from Bank a/c XX1234 \nPaid on 10 Dec 2026, 08:59 AM \nTransaction ID NX26633363844877 \n\nNeed help? Open the app > History > select the transaction > Contact support. © PhonePe. Terms | Privacy | How to pay\nInternet communications cannot be guaranteed to be secure or error-free, as information could be intercepted, corrupted, lost or arrive late.\nStay alert: genuine staff will not ask for PIN, CVV or a one-time password. Lost money to a scam? Dial 1930 at once.",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -184600,
+   "unit": "INR",
+   "day": "2026-12-10",
+   "payee": "Sample Electricity Board",
+   "ends": "1234",
+   "on": "account",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-phonepe-bill-2",
+  "bank": "PhonePe",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "phonepe-bill",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@phonepe.com header.s=s2048 header.b=bmffi2b8;\r\n spf=pass (google.com: domain of noreply@phonepe.com designates 192.0.2.193 as permitted sender) smtp.mailfrom=noreply@phonepe.com;\r\n dmarc=pass header.from=phonepe.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=phonepe.com; s=s2048; h=from:to:subject:date:message-id; bh=abc; b=bmffi2b8"
+   ],
+   [
+    "From",
+    "PhonePe <noreply@phonepe.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Bill payment successful: Sample DTH"
+   ],
+   [
+    "Date",
+    "Mon, 28 Dec 2026 15:40:59 +0530"
+   ]
+  ],
+  "html": "<HTML><HEAD><TITLE>PhonePe</TITLE></HEAD><BODY><TABLE width=\"100%\" cellSpacing=0 cellPadding=0 border=0><TR><TD><IMG alt=\"PhonePe\" src=\"https://img.example.com/h.gif\"></TD></TR><TR><TD><FONT face=\"Arial\" size=\"2\">Hi Arjun,</FONT><BR><BR>\n<FONT face=\"Arial\" size=\"2\">Your bill payment is complete.</FONT><BR><BR>\n<table width='100%' border='1' cellpadding='6' cellspacing='0' style='border-collapse:collapse;font-family:Arial;font-size:13px'><tr><td width='45%'>Biller</td><td>Sample DTH</td></tr><tr><td width='45%'>Consumer no.</td><td>XXXX118</td></tr><tr><td width='45%'>Bill amount</td><td>₹589.00</td></tr><tr><td width='45%'>Platform fee</td><td>₹0</td></tr><tr><td width='45%'>Paid from</td><td>Bank a/c XX3423</td></tr><tr><td width='45%'>Paid on</td><td>28 Dec 2026, 03:39 PM</td></tr><tr><td width='45%'>Transaction ID</td><td>NX26673810613301</td></tr></table><br></TD></TR><TR><TD><FONT face=\"Arial\" size=\"1\" color=\"#666666\">PhonePe Limited, Office-2, Floor 5, Wing A, Block A, Salarpuria Softzone, Bellandur, Bengaluru 560103<br>Note: PhonePe will never ask you for your UPI PIN, OTP or card details.<BR><HR><small>Images not showing? Add this address to your contacts. | <a href='#'>View in browser</a> | <a href='#'>Manage preferences</a></small><BR><small>Internet communications cannot be guaranteed to be secure or error-free, as information could be intercepted, corrupted, lost or arrive late.</small><BR><small>In case of any discrepancy, contact us within 3 working days, as your liability depends on the time taken to report.</small></FONT></TD></TR></TABLE></BODY></HTML>",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -58900,
+   "unit": "INR",
+   "day": "2026-12-28",
+   "payee": "Sample DTH",
+   "ends": "3423",
+   "on": "account",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-paytm-paid-1",
+  "bank": "Paytm",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "paytm-paid",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@paytm.com header.s=selector1 header.b=uh0ew6fn;\r\n spf=pass (google.com: domain of no-reply@paytm.com designates 192.0.2.223 as permitted sender) smtp.mailfrom=no-reply@paytm.com;\r\n dmarc=pass header.from=paytm.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=paytm.com; s=selector1; h=from:to:subject:date:message-id; bh=abc; b=uh0ew6fn"
+   ],
+   [
+    "From",
+    "Paytm <no-reply@paytm.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Paid ₹165 to Kiran Dosa Corner"
+   ],
+   [
+    "Date",
+    "Mon, 21 Dec 2026 08:13:11 +0530"
+   ]
+  ],
+  "html": "<html><head><!--[if mso]><style>td{font-family:Arial!important}</style><![endif]--></head><body style=\"margin:0\"><center><table width=\"640\" cellpadding=\"0\" cellspacing=\"0\" style=\"border:1px solid #ddd\"><tr><td bgcolor=\"#1a1a1a\" style=\"padding:12px;color:#fff;font-size:18px\">Paytm</td></tr><tr><td><img src=\"https://img.example.com/banner.jpg\" width=\"640\" alt=\"Paytm banner\"></td></tr><tr><td style=\"padding:18px\"><h2 style='font-size:20px;margin:8px 0;color:#222'>₹165</h2>\n<p style='margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px'>Paid successfully to Kiran Dosa Corner</p>\n<p style='margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px'>21 Dec 2026, 08:11 AM</p>\n<table width='100%' border='0' cellpadding='6' cellspacing='0' style='border-collapse:collapse;font-family:Arial;font-size:13px'><tr><td width='45%'>Order ID</td><td>26621129956931</td></tr><tr><td width='45%'>UPI Ref No</td><td>621129956931</td></tr><tr><td width='45%'>From</td><td>Sample Bank - 4410</td></tr></table><br>\n<p style='margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px'>Scratch your card: you may win up to ₹100!</p></td></tr><tr><td><table width=\"100%\"><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>One97 Communications Limited, 136, 1st Floor, Devika Tower, Nehru Place, New Delhi 110019<br>Paytm Karo! | Facebook | X | Instagram</td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'><img alt='Download our mobile app' src='https://cdn.example.net/app-strip.jpg' width='560'></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'><small>In case of any discrepancy, contact us within 3 working days, as your liability depends on the time taken to report.</small></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Planning a holiday? Zero forex mark-up on select cards, plus lounge visits worth ₹12,000 a year.</td></tr></table></td></tr></table></center></body></html>",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -16500,
+   "unit": "INR",
+   "day": "2026-12-21",
+   "payee": "Kiran Dosa Corner",
+   "ends": "4410",
+   "on": "account",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-paytm-paid-2",
+  "bank": "Paytm",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "paytm-paid",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@paytm.com header.s=k1 header.b=0moqumys;\r\n spf=pass (google.com: domain of no-reply@paytm.com designates 192.0.2.245 as permitted sender) smtp.mailfrom=no-reply@paytm.com;\r\n dmarc=pass header.from=paytm.com"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=paytm.com; s=k1; h=from:to:subject:date:message-id; bh=abc; b=0moqumys"
+   ],
+   [
+    "From",
+    "Paytm <no-reply@paytm.com>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Paid ₹3,200 to Sample Dental Clinic"
+   ],
+   [
+    "Date",
+    "Tue, 8 Dec 2026 13:44:26 +0530"
+   ]
+  ],
+  "html": "<html><head><!--[if mso]><style>td{font-family:Arial!important}</style><![endif]--></head><body style=\"margin:0\"><center><table width=\"640\" cellpadding=\"0\" cellspacing=\"0\" style=\"border:1px solid #ddd\"><tr><td bgcolor=\"#1a1a1a\" style=\"padding:12px;color:#fff;font-size:18px\">Paytm</td></tr><tr><td><img src=\"https://img.example.com/banner.jpg\" width=\"640\" alt=\"Paytm banner\"></td></tr><tr><td style=\"padding:18px\"><h2 style='font-size:20px;margin:8px 0;color:#222'>₹3,200</h2>\n<p style='margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px'>Paid successfully to Sample Dental Clinic</p>\n<p style='margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px'>08 Dec 2026, 01:42 PM</p>\n<table width='100%' border='0' cellpadding='6' cellspacing='0' style='border-collapse:collapse;font-family:Arial;font-size:13px'><tr><td width='45%'>Order ID</td><td>26694983998118</td></tr><tr><td width='45%'>UPI Ref No</td><td>694983998118</td></tr><tr><td width='45%'>From</td><td>Sample Bank - 4410</td></tr></table><br>\n<p style='margin:0 0 14px 0;font-family:Arial,Helvetica,sans-serif;font-size:14px'>Scratch your card: you may win up to ₹100!</p></td></tr><tr><td><table width=\"100%\"><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>One97 Communications Limited, 136, 1st Floor, Devika Tower, Nehru Place, New Delhi 110019<br>Paytm Karo! | Facebook | X | Instagram</td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'><small>Grievance redressal: if your complaint is not settled in 30 days you may approach the RBI Ombudsman at cms.rbi.org.in.</small></td></tr></table></td></tr></table></center></body></html>",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -320000,
+   "unit": "INR",
+   "day": "2026-12-08",
+   "payee": "Sample Dental Clinic",
+   "ends": "4410",
+   "on": "account",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-apay-paid-1",
+  "bank": "Amazon Pay",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "apay-paid",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@amazonpay.in header.s=selector1 header.b=p93ur7b7;\r\n spf=pass (google.com: domain of no-reply@amazonpay.in designates 192.0.2.140 as permitted sender) smtp.mailfrom=no-reply@amazonpay.in;\r\n dmarc=pass header.from=amazonpay.in"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=amazonpay.in; s=selector1; h=from:to:subject:date:message-id; bh=abc; b=p93ur7b7"
+   ],
+   [
+    "From",
+    "Amazon Pay <no-reply@amazonpay.in>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Your payment to Vi Prepaid was successful"
+   ],
+   [
+    "Date",
+    "Thu, 24 Dec 2026 12:03:15 +0530"
+   ]
+  ],
+  "html": "<html><body><table role=\"presentation\" width=\"100%\"><tbody><tr><td><table role=\"presentation\" align=\"center\" width=\"560\"><tbody><tr><td style=\"text-align:center;padding:24px 0\"><img src=\"https://cdn.example.net/brand@2x.png\" alt=\"\" width=\"96\"></td></tr><tr><td><table role=\"presentation\" width=\"100%\"><tbody><tr><td><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Hello Arjun,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Your Amazon Pay transaction is complete.</div>\n<div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Amount paid</div><div style='font-size:15px;color:#111'>₹349.00</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Paid to</div><div style='font-size:15px;color:#111'>Vi Prepaid</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Payment method</div><div style='font-size:15px;color:#111'>Amazon Pay UPI, bank a/c 1234</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Date</div><div style='font-size:15px;color:#111'>24 December 2026</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Transaction ID</div><div style='font-size:15px;color:#111'>P04-5968458904</div></div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>See all your payments in Your Transactions.</div></td></tr></tbody></table></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>© 2026 Amazon.com, Inc. or its affiliates. Amazon and all related marks are trademarks of Amazon.com, Inc. Prices and offers are subject to change.</td></tr></tbody></table></td></tr></tbody></table></body></html>",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -34900,
+   "unit": "INR",
+   "day": "2026-12-24",
+   "payee": "Vi Prepaid",
+   "ends": "1234",
+   "on": "account",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-apay-paid-2",
+  "bank": "Amazon Pay",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "apay-paid",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@amazonpay.in header.s=s2048 header.b=w0vlmy0z;\r\n spf=pass (google.com: domain of no-reply@amazonpay.in designates 192.0.2.169 as permitted sender) smtp.mailfrom=no-reply@amazonpay.in;\r\n dmarc=pass header.from=amazonpay.in"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=amazonpay.in; s=s2048; h=from:to:subject:date:message-id; bh=abc; b=w0vlmy0z"
+   ],
+   [
+    "From",
+    "Amazon Pay <no-reply@amazonpay.in>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "Your payment to Sample Gas was successful"
+   ],
+   [
+    "Date",
+    "Wed, 9 Dec 2026 08:46:05 +0530"
+   ]
+  ],
+  "html": "<html><body><table role=\"presentation\" width=\"100%\"><tbody><tr><td><table role=\"presentation\" align=\"center\" width=\"560\"><tbody><tr><td style=\"text-align:center;padding:24px 0\"><img src=\"https://cdn.example.net/brand@2x.png\" alt=\"\" width=\"96\"></td></tr><tr><td><table role=\"presentation\" width=\"100%\"><tbody><tr><td><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Hello Arjun,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>Your Amazon Pay transaction is complete.</div>\n<div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Amount paid</div><div style='font-size:15px;color:#111'>&#8377;2,760.00</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Paid to</div><div style='font-size:15px;color:#111'>Sample Gas</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Payment method</div><div style='font-size:15px;color:#111'>Amazon Pay UPI, bank a/c 1234</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Date</div><div style='font-size:15px;color:#111'>09 December 2026</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>Transaction ID</div><div style='font-size:15px;color:#111'>P04-5236468163</div></div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>See all your payments in Your Transactions.</div></td></tr></tbody></table></td></tr><tr><td style='padding:10px 24px;font-size:11px;color:#777777'>Please note: this email was sent from a notification-only address that cannot accept incoming email.<br>Amazon Pay (India) Private Limited, 8th Floor, Brigade Gateway, 26/1 Dr. Rajkumar Road, Malleshwaram (W), Bengaluru 560055</td></tr></tbody></table></td></tr></tbody></table></body></html>",
+  "forged": false,
+  "want": {
+   "is": "entry",
+   "n": -276000,
+   "unit": "INR",
+   "day": "2026-12-09",
+   "payee": "Sample Gas",
+   "ends": "1234",
+   "on": "account",
+   "kind": "spend"
+  }
+ },
+ {
+  "id": "rh-cred-stmt-seen-1",
+  "bank": "CRED",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "cred-stmt-seen",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@cred.club header.s=mail header.b=173rr4wv;\r\n spf=pass (google.com: domain of hello@cred.club designates 192.0.2.68 as permitted sender) smtp.mailfrom=hello@cred.club;\r\n dmarc=pass header.from=cred.club"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=cred.club; s=mail; h=from:to:subject:date:message-id; bh=abc; b=173rr4wv"
+   ],
+   [
+    "From",
+    "CRED <hello@cred.club>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "your ICICI Bank bill has been generated"
+   ],
+   [
+    "Date",
+    "Sun, 20 Dec 2026 10:08:37 +0530"
+   ]
+  ],
+  "html": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>.h{display:none!important}.c{max-width:480px;margin:0 auto;background:#fff}</style></head><body style=\"background:#0d0d0d0d;margin:0;padding:0\"><span class=\"h\" style=\"display:none;font-size:0\">Open to see the details&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;</span><div class=\"c\"><div style=\"padding:20px\"><img alt=\"CRED\" src=\"https://cdn.example.com/l.png\" height=\"24\"></div><div style=\"padding:0 20px 20px\"><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>hey Arjun,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>we found a new statement for your card.</div>\n<div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>card</div><div style='font-size:15px;color:#111'>ICICI Bank •••• 5678</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>total due</div><div style='font-size:15px;color:#111'>₹9,120.00</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>minimum due</div><div style='font-size:15px;color:#111'>₹456.00</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>due date</div><div style='font-size:15px;color:#111'>07 Jan 2027</div></div>\n<table cellpadding='0' cellspacing='0' border='0'><tr><td bgcolor='#004c8f' style='padding:10px 24px;border-radius:4px'><a href='https://www.example.com/r' style='color:#ffffff;text-decoration:none'>view statement</a></td></tr></table>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>pay before the due date to earn coins.</div></div><div style=\"padding:20px;font-size:11px;color:#9b9b9b\">you are receiving this because you are a member of CRED. unsubscribe | privacy policy | terms. CRED never asks for card CVV or PIN over e-mail.<br><br>Refer a friend and both of you earn vouchers worth Rs 500 each. <a href='#'>Invite now</a><br><br><small>In case of any discrepancy, contact us within 3 working days, as your liability depends on the time taken to report.</small></div></div></body></html>",
+  "forged": false,
+  "want": {
+   "is": "bill",
+   "n": 912000,
+   "unit": "INR",
+   "day": "2027-01-07"
+  }
+ },
+ {
+  "id": "rh-cred-stmt-seen-2",
+  "bank": "CRED",
+  "country": "IN",
+  "source": "from memory",
+  "layout": "cred-stmt-seen",
+  "headers": [
+   [
+    "Authentication-Results",
+    "mx.google.com;\r\n dkim=pass header.i=@cred.club header.s=k1 header.b=0v3jxdhz;\r\n spf=pass (google.com: domain of hello@cred.club designates 192.0.2.101 as permitted sender) smtp.mailfrom=hello@cred.club;\r\n dmarc=pass header.from=cred.club"
+   ],
+   [
+    "DKIM-Signature",
+    "v=1; a=rsa-sha256; c=relaxed/relaxed; d=cred.club; s=k1; h=from:to:subject:date:message-id; bh=abc; b=0v3jxdhz"
+   ],
+   [
+    "From",
+    "CRED <hello@cred.club>"
+   ],
+   [
+    "To",
+    "arjun@example.com"
+   ],
+   [
+    "Subject",
+    "your Axis Bank bill has been generated"
+   ],
+   [
+    "Date",
+    "Sat, 21 Nov 2026 18:14:14 +0530"
+   ]
+  ],
+  "html": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width\"><style>.h{display:none!important}.c{max-width:480px;margin:0 auto;background:#fff}</style></head><body style=\"background:#0d0d0d0d;margin:0;padding:0\"><span class=\"h\" style=\"display:none;font-size:0\">CRED alert&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;</span><div class=\"c\"><div style=\"padding:20px\"><img alt=\"CRED\" src=\"https://cdn.example.com/l.png\" height=\"24\"></div><div style=\"padding:0 20px 20px\"><div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>hey Arjun,</div>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>we found a new statement for your card.</div>\n<div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>card</div><div style='font-size:15px;color:#111'>Axis Bank •••• 2244</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>total due</div><div style='font-size:15px;color:#111'>&#8377;33,480.50</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>minimum due</div><div style='font-size:15px;color:#111'>&#8377;1,674.00</div></div><div style='display:block;border-bottom:1px solid #eee;padding:8px 0'><div style='color:#8a8a8a;font-size:12px'>due date</div><div style='font-size:15px;color:#111'>09 Dec 2026</div></div>\n<table cellpadding='0' cellspacing='0' border='0'><tr><td bgcolor='#004c8f' style='padding:10px 24px;border-radius:4px'><a href='https://www.example.com/r' style='color:#ffffff;text-decoration:none'>view statement</a></td></tr></table>\n<div style='padding:6px 0;font-size:14px;line-height:22px;color:#404040'>pay before the due date to earn coins.</div></div><div style=\"padding:20px;font-size:11px;color:#9b9b9b\">you are receiving this because you are a member of CRED. unsubscribe | privacy policy | terms. CRED never asks for card CVV or PIN over e-mail.<br><br></div></div></body></html>",
+  "forged": false,
+  "want": {
+   "is": "bill",
+   "n": 3348050,
+   "unit": "INR",
+   "day": "2026-12-09"
+  }
+ }
+]

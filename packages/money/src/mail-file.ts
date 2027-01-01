@@ -21,7 +21,7 @@ type Entry = Extract<MailFact, { is: 'entry' }>;
  */
 export function proposeMail(all: MailFact[], known: PaperKnown, answers: Answers = {}): MailFiling {
   const k: PaperKnown = { ...known, pack: { ...known.pack, issuers: POSTS.flatMap((p) => p.senders.map((x) => ({ ...x, words: [] }))) } }, out = { ...empty(), apart: 0, alone: [] as Id[], held: [] as Id[] }, d = new Draft(k); oneEach(d);
-  const odd = (f: MailFact) => (f.is === 'entry' ? f.line.day > addDays(k.today, 1) || f.line.day < addDays(k.today, -400) : 'day' in f && (f.day < addDays(k.today, -60) || f.day > addDays(k.today, 400)));   // a day that cannot be right is not used
+  const odd = (f: MailFact) => (f.is === 'entry' && !!f.doubt && !f.app) || (f.is === 'entry' ? f.line.day > addDays(k.today, 1) || f.line.day < addDays(k.today, -400) : 'day' in f && (f.day < addDays(k.today, -60) || f.day > addDays(k.today, 400)));   // a day that cannot be right is not used
   // Also when its record was taken back since: an Undo that lasts until the next reading, here or on another device, is none.
   const told = new Set([...k.s.recs.values()].flatMap((r) => ('role' in r ? [] : r.from ?? []).map((s) => s.id))), fresh = all.filter((f) => !told.has(f.id) && !k.s.forgotten.has(f.id)), facts = fresh.filter((f) => !odd(f)), seen = past(d);           // a mail read twice says nothing new
   const homes = new Map<string, Id | undefined>(), account = (f: Exclude<MailFact, { is: 'nothing' | 'unread' }>): Id | undefined => {

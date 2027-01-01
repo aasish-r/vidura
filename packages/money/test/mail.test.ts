@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { WHOLE } from './make/whole.ts';
 import { execFileSync } from 'node:child_process';
 import test from 'node:test';
 import '../src/pdf-thread.ts';
@@ -106,6 +107,7 @@ test('in the plainest words, money goes the way the sentence says or it is left 
 });
 test('split digits, a second telling and money between two own accounts are left unread', () => {
   for (const html of ['$19<sup>99</sup>', '$19<small>99</small>', '$19 <sup>99</sup>', '$1,019<span style="font-size:9px"> 99</span>', '$19<sub><b>99</b></sub>', '$19 99']) assert.notEqual(read(mail('chase', `<p>You made a ${html} purchase at CANDY SAMPLE</p><p>Card (...5836)</p><p>Dec 17, 2026</p>`, true)).is, 'entry', html);
+  assert.equal(read(mail('hdfc', '<p>Rs.19<sup>99</sup> has been debited from your account 1234 to SHOP SAMPLE on 17-12-26.</p>', true)).is, 'unread');
   for (const line of ['your card 4321 was credited INR 560.00 by your account 1234 on 17-12-26.', 'INR 560.00 has been debited from your account 1234 to your card 4321 on 17-12-26.', 'on 17-12-26 you spent Rs.2,150.00 at SPA SAMPLE, as we wrote that day.']) assert.notEqual(read(mail('hdfc', `Dear Customer, ${line}`)).is, 'entry', line);
   const m = mail('hdfc', 'Dear Customer, on 10-12-26 you spent Rs.2,150.00 at SPA SAMPLE.'); for (const [day, is] of [['11', 'entry'], ['17', 'unread']]) assert.equal(read({ ...m, headers: [...m.headers, ['Date', `Thu, ${day} Dec 2026 10:00:00 +0530`]] }).is, is, 'told a week later it is a second telling');
 });
@@ -115,7 +117,27 @@ test('small print is set aside only where it speaks in general: what it says of 
   for (const print of ['This failed payment is returned to your account.', 'The payment was returned to your account.', 'A failed payment was returned to your account on 17-12-26.', 'Download our app to see why this payment was declined.', 'Response time: this payment was not made.']) for (const line of [`${news} ${print}`, `${print} ${news}`]) assert.notEqual(read(mail('hdfc', line)).is, 'entry', line);
 });
 test('a mail about the own account that tells of money and is not understood is counted as unread, not passed over', () => {
-  for (const line of ['Credited to your A/c: XX1234 Amount: seventeen thousand rupees', 'Card ending 4321 at SHOP SAMPLE on 17-12-26: Rs.500.00', 'खाता XX1234 debited ₹४२५.०० SHOP SAMPLE']) assert.equal(read(mail('hdfc', line)).is, 'unread', line);
+  for (const line of ['Credited to your A/c: XX1234 Amount: seventeen thousand rupees', 'खाता XX1234 debited ₹४२५.०० SHOP SAMPLE']) assert.equal(read(mail('hdfc', line)).is, 'unread', line);
+});
+for (const { name, mail: m, want } of WHOLE) test(`a whole mail, with its footer: ${name}`, () => {
+  const f = read(m), got = f.is === 'entry' ? { ...f.line, is: f.is, on: f.on, ends: f.ends, app: f.app, doubt: f.doubt } : { is: f.is }; if (Array.isArray(want.is)) { assert.ok(want.is.includes(f.is), f.is); return; }
+  for (const [k, v] of Object.entries(want)) assert.deepEqual((got as Record<string, unknown>)[k], v, k);
+});
+test('what stands in a footer changes nothing, and what is said of this payment does', () => {
+  const news = 'Rs.420.00 has been debited from your account 1234 to KIRAN SAMPLE on 17-12-26.', say = (more: string) => read(mail('hdfc', `<p>${news}</p><p>${more}</p>`, true));
+  for (const foot of ['Images not showing? Add this address to your contacts.', 'For more details on Service charges and Fees, click here.', 'Explore festive deals on SmartBuy.', 'HDFC Bank House, Senapati Bapat Marg, Lower Parel, Mumbai - 400 013', 'Internet communications cannot be guaranteed to be secure or error-free, as information could be lost or arrive late.', 'Payments made by cheque are subject to realisation.', 'Get a personal loan of up to Rs.40,00,000 in 10 seconds.', 'Refer a friend and both of you earn vouchers worth Rs 500 each.', 'The available balance is subject to clearing.', 'Interest is charged if the bill is not paid in full.', 'This is a system generated mail and is not monitored.', 'Need help?', 'Taxes not included.', 'Gewitter Zirkus Blumenkohl.']) { const f = say(foot); assert.deepEqual([f.is, f.is === 'entry' && [f.line.n, f.doubt]], ['entry', [-42_000, undefined]], foot); }
+  for (const said of ['This transaction was declined.', 'The amount has been reversed.', 'Your payment was not completed.', 'It was taken back.', 'This payment is pending.', 'Payment failed', 'Transaction cancelled', 'The amount is on hold.']) assert.notEqual(say(said).is, 'entry', said);
+  const headed = mail('hdfc', news); headed.headers = headed.headers.map(([k, v]) => [k, k === 'Subject' ? 'Reversal of your payment' : v] as [string, string]); assert.notEqual(read(headed).is, 'entry');
+  const odd = say('This payment was zonkified.'); assert.deepEqual([odd.is, odd.is === 'entry' && odd.doubt], ['entry', 'words'], 'a word about it that nobody here knows: somebody has to look');
+});
+test('a bank and a wording that nobody has read before: it goes in with a question, or the step that gave up is named', () => {
+  const say = (t: string) => read(mail('axis', t)), likely = (t: string, n: number) => { const f = say(t); assert.deepEqual([f.is, f.is === 'entry' && [f.line.n, !!f.doubt]], ['entry', [n, true]], t); };
+  likely('Rs.420.00 whooshed from your account 1234 at SHOP SAMPLE on 17-12-26.', -42_000); likely('Rs.420.00 plopped into your account 1234 on 17-12-26.', 42_000); likely('Your card XX4321 sang for Rs.420.00 at SHOP SAMPLE on 17-12-26.', -42_000);
+  for (const [t, why] of [['Rs.420.00 and Rs.560.00 were debited from account 1234 on 17-12-26.', 'sums'], ['Rs.420.00 debited from your account 1234 on 17-12-26 is disputed.', 'back'], ['Rs.1.50 lakh has been debited from your account 1234 on 17-12-26.', 'sum'], ['Rs.420.00 has been credited to account 9999 of KIRAN on 17-12-26.', 'other']]) { const f = say(t); assert.deepEqual([f.is, 'why' in f && f.why], ['unread', why], t); }
+  for (const t of ['Rs.420.00 can be credited to your account 1234 in 10 seconds.', 'Rs.420.00 could plop into your account 1234 on 17-12-26.', 'OTP for transferring Rs.420.00 to KIRAN from your account 1234 is 730114.', 'Here is an example: "Rs.420.00 debited from your account 1234 on 17-12-26."']) assert.notEqual(say(t).is, 'entry', t);
+});
+test('what is only likely is no entry yet: it is counted', () => {
+  const s = meera(), f = proposeMail([read(mail('hdfc', 'Rs.420.00 whooshed from your account 1234 at SHOP SAMPLE on 17-12-26.'))], know(s)); assert.deepEqual([f.records, f.counts.unread], [[], 1]);
 });
 test('hostile mail is quick, and never more than text', async () => {
   const slow = ['<style'.repeat(30_000), '<'.repeat(200_000), '<!--'.repeat(50_000), `Rs.1.00 has been debited from account 1234 to VPA ${'a '.repeat(90_000)}`, 'Total Amount Due: Rs. 1.00 '.repeat(8_000), 'Rs.1 to Rs.1 towards '.repeat(9_000)];

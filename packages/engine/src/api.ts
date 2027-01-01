@@ -6,6 +6,7 @@ import type { Typed } from '@vidura/assistant/typed';
 export type { Typed } from '@vidura/assistant/typed';
 import type { Put } from './medicine-card.ts';
 import type { Way } from './deleting.ts';
+import type { SnoozeKey, SnoozeWay } from './snooze.ts';
 import type { FileState } from './files.ts';
 import type { KeyBack, KeyStep } from './keys.ts';
 import type { Desk, MailBody } from './phone.ts';
@@ -56,6 +57,7 @@ export interface Row {
   opens?: string;                                                // a file, and what kind: a tap opens it (`open`), and `where` says where its bytes lie
   where?: FileState;
   del?: Way[];                                                   // it can be deleted where it stands: send `delete` with the id of the way. More than one is asked first
+  snooze?: SnoozeWay[];                                           // it has come, or is for today, and can be put off where it stands: send `snooze` with the id of the row and the key. `another`: its page, where it is moved
   strong?: true;                                                 // the one that matters most. One a day at most
 }
 
@@ -136,6 +138,7 @@ export type Command =
   | { do: 'stop'; id: Id }                                       // something that repeats ends here. What was done stays
   | { do: 'place'; ids: Id[] | 'all'; from: Day; to: Day }       // plan these
   | { do: 'move'; id: Id; day: Day | null; at?: Clock }          // null: no day
+  | { do: 'snooze'; id: Id; to: SnoozeKey; turn?: Id }           // put off, by a way that the view gave (`snooze`). Of what repeats only this turn goes, of an appointment only its reminder
   | { do: 'clear'; day: Day }                                    // take everything off a day. Medicines stay, and so do sleep and payments
   | { do: 'tag'; id: Id; name: string; on: boolean }             // a tag of a note or a task. One that is called like a goal links to it
   | { do: 'dismiss'; key: string }                                // off the bell, by the key that stands beside it in the view. The thing itself stays as it is

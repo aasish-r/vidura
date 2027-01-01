@@ -44,7 +44,7 @@ const copy = (from: Store, device: string): Store => { const s = new Store(devic
 /** Every ring of every medicine: which minute, how often, and for how many. */
 const ringing = async (e: Host, names: string[]) => {
   const a = await agenda(e), own = a.entries.filter((x) => x.about?.startsWith('dose@'));
-  for (const x of own) { assert.equal(x.title, x.locked); if (own.every((y) => y.about === x.about || y.at !== x.at)) assert.equal(x.body, undefined, 'the only one of its minute says no name'); for (const n of names) if (!/^(insulin)$/i.test(n)) assert.ok(!`${x.title} ${x.locked} ${x.buttons.map((b) => b.label).join()}`.toLowerCase().includes(n.toLowerCase()), `${n} is on the screen`); }
+  for (const x of own) { assert.equal(x.title, x.locked); assert.ok(x.body && names.some((n) => x.body!.toLowerCase().includes(n.toLowerCase())), `an open phone says which one: ${x.body}`); for (const n of names) if (!/^(insulin)$/i.test(n)) assert.ok(!`${x.title} ${x.locked} ${x.buttons.map((b) => b.label).join()}`.toLowerCase().includes(n.toLowerCase()), `${n} is on the screen`); }
   return own.map((x) => `${x.id} ${x.at} ${x.title}`);
 };
 const states = (s: Store, doses: Set<string>) => s.between(TODAY, addDays(TODAY, 25)).filter((h) => doses.has(h.thing ?? '')).map((h) => `${h.id} ${h.when.start} ${h.state}`);

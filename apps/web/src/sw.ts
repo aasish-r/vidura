@@ -3,7 +3,7 @@
 // hardly anybody closes one. From then on every load of the page is the new version. A window that is open stays what it is until it is
 // loaded, and goes on with its own files, so none mixes the two. This file never loads a window by itself: it cannot see what somebody does in it.
 import { FILES, VERSION } from 'virtual:files';
-import { noteRang } from './noted.ts';
+import { notePress, noteRang } from './noted.ts';
 
 const here = self as unknown as ServiceWorkerGlobalScope;
 const SHELF = `files-${VERSION}`;
@@ -35,7 +35,7 @@ here.addEventListener('message', (e) => {
 });
 here.addEventListener('activate', (e) => { e.waitUntil(tidy(0).then(() => here.clients.claim())); });
 // An hour of theirs. The text came locked, and the browser has opened it: here it is only shown. Something is shown whatever came, or the browser takes its leave back.
-interface Ring { notification?: { title?: string; lang?: string; tag?: string; navigate?: string; data?: { until?: unknown; quiet?: unknown; late?: { after?: number; words?: string } } } }
+interface Ring { notification?: { title?: string; lang?: string; tag?: string; navigate?: string; data?: { until?: unknown; quiet?: unknown; entry?: unknown; buttons?: unknown; late?: { after?: number; words?: string } } } }
 const tell = async (what: object) => { for (const w of await here.clients.matchAll({ includeUncontrolled: true, type: 'window' })) w.postMessage(what); };
 here.addEventListener('push', (e) => {
   let n: NonNullable<Ring['notification']> = {}; try { n = (e.data?.json() as Ring | undefined)?.notification ?? {}; } catch { /* it is shown without words */ }
@@ -43,10 +43,10 @@ here.addEventListener('push', (e) => {
   const { after, words } = n.data?.late ?? {}, late = typeof after === 'number' && Date.now() > after && words ? { body: words } : {};
   e.waitUntil((async () => {
     // An open page rings by itself when this is long in coming (open-rings.ts). Then it stands there already, and is not heard twice.
-    const until = n.data?.until, stands = !!n.tag && until !== undefined && (await here.registration.getNotifications({ tag: n.tag }).catch(() => [])).some((x) => (x.data as { until?: unknown } | null)?.until === until);
+    const until = n.data?.until, entry = n.data?.entry, actions = (Array.isArray(n.data?.buttons) ? n.data.buttons as { key?: unknown; label?: unknown }[] : []).flatMap((b) => (typeof b?.key === 'string' && typeof b.label === 'string' ? [{ action: b.key, title: b.label }] : [])), stands = !!n.tag && until !== undefined && (await here.registration.getNotifications({ tag: n.tag }).catch(() => [])).some((x) => (x.data as { until?: unknown } | null)?.until === until);
     // A reminder stands until somebody answers it, where the browser can do that, and an open page plays the tone beside it (docs/decisions/253). A note does neither.
     const loud = !!n.tag && n.data?.quiet !== true; await tell({ rang: [n.tag, until, loud && !stands] });
-    await here.registration.showNotification(n.title || 'Vidura', { ...(n.lang ? { lang: n.lang } : {}), ...(n.tag ? { tag: n.tag, renotify: !stands } : {}), ...(loud ? { requireInteraction: true } : {}), ...late, icon: './apple-touch-icon.png', data: { navigate: n.navigate, until } });
+    await here.registration.showNotification(n.title || 'Vidura', { ...(n.lang ? { lang: n.lang } : {}), ...(n.tag ? { tag: n.tag, renotify: !stands } : {}), ...(loud ? { requireInteraction: true } : {}), ...late, ...(actions.length ? { actions } : {}), icon: './apple-touch-icon.png', data: { navigate: n.navigate, until, entry } } as NotificationOptions);
     if (n.tag) await noteRang(n.tag);
   })());
 });
@@ -54,9 +54,11 @@ here.addEventListener('push', (e) => {
 here.addEventListener('notificationclose', (e) => { e.waitUntil(tell({ gone: e.notification.tag })); });
 // A tap leads to what rang: in the window that is open, or in a new one. Nowhere but into the app.
 here.addEventListener('notificationclick', (e) => {
-  e.notification.close(); const home = new URL('./', here.location.href), to = (e.notification.data as { navigate?: unknown } | null)?.navigate, url = typeof to === 'string' && URL.canParse(to) && to.startsWith(home.href) ? to : home.href;
+  const home = new URL('./', here.location.href), to = (e.notification.data as { navigate?: unknown } | null)?.navigate, url = typeof to === 'string' && URL.canParse(to) && to.startsWith(home.href) ? to : home.href;
   e.waitUntil((async () => {
-    await tell({ gone: e.notification.tag }); const [w] = await here.clients.matchAll({ type: 'window' }); if (!w) { await here.clients.openWindow(url); return; }
+    // "Done" and "In 1 hour": a closed page has no records and sets no ring. So the press is put away first, locked and with its minute, and then a page is opened, which files it. What cannot be put away was not pressed: the page shows the thing, and there it can be done.
+    const entry = (e.notification.data as { entry?: unknown } | null)?.entry, kept = !!e.action && typeof entry === 'string' && await notePress({ entry, about: e.notification.tag, button: e.action }); e.notification.close();
+    await tell({ gone: e.notification.tag }); const [w] = await here.clients.matchAll({ type: 'window' }); if (w && kept) { w.postMessage({ pressed: true }); } if (!w) { await here.clients.openWindow(url); return; }
     const go = /#ring=(.*)$/.exec(url)?.[1]; if (go) w.postMessage({ ring: decodeURIComponent(go) }); await w.focus().catch(() => {});
   })());
 });

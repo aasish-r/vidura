@@ -117,6 +117,8 @@ export interface Happening extends Base {
   /** How many minutes it was given after it had been made, 0 for none: also of its own, or a longer dentist would undo one that was moved elsewhere. */
   lasts?: number;
   ahead?: number;                // so many minutes before it the person wants to be reminded. Absent: nobody asked. It moves with it
+  /** Its reminder was put off: the one that would come at `of` comes at `to`. It counts only while `of` is still that minute, so a thing that is moved has its reminder as it was asked for. An older version rings as before. */
+  later?: { of: Wall; to: Wall };
   told?: { to: Id; text: string }[];  // the exact words a helper or a person was given. [] = nothing was told; absent = unknown
   instead?: Id;                  // the happening that pushed it, or that was chosen over it
   reply?: Record<string, unknown>;  // said: what was answered, as it was shown. An answer opened again later says what it said then

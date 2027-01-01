@@ -1,6 +1,7 @@
 import type { Asks, FutureCard, Go, Line, Row, Text } from '../api.ts';
 import type { LimitsForm } from './day.ts';
 import type { Way } from '../deleting.ts';
+import type { SnoozeWay } from '../snooze.ts';
 import type { Tag } from './notes.ts';
 
 export interface TaskViews {
@@ -12,6 +13,7 @@ export interface TaskViews {
     facts: { label: Text; value: Text; field?: string; raw?: unknown }[];         // field: may be edited with `edit`
     source?: { text: Text; go?: Go }; thread: { who: Text; when: Text; text: Text }[];
     buttons: { key: 'done' | 'early' | 'not-today' | 'place' | 'reopen' | 'focus'; label: Text; of?: string }[];   // of: that very dose, so that a press never means another one than the button named
+    snooze?: SnoozeWay[];               // it can be put off, with `snooze`
     del?: { ask: Text; ways: Way[] };   // it can be deleted, with `delete`
     given?: Row[];                    // what was told to be spent on it: each entry leads to its own page
     stop?: Text; ended?: true;       // stop: it repeats, and may end here. ended: it was stopped, and nothing can be done with it any more but Undo

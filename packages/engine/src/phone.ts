@@ -8,7 +8,7 @@ export interface MailBody { from: number; facts: unknown[]; seen: string[]; open
 export interface Stretch { from: number; to: number }
 export type CalendarEvent = { id: string; title: string; place?: string; calendar: string; /** An invitation that nobody has answered. */ open?: true } & ({ from: number; to: number } | { day: string; last: string });
 export type What =
-  | { source: 'reminder'; kind: 'answered'; body: { entry: string; about?: string; button: string } }
+  | { source: 'reminder'; kind: 'answered'; body: { entry: string; about?: string; button: string; /** It was put off: when it rings again, and every minute at which it has rung for this. */ then?: number; rang?: number[] } }
   | { source: 'share'; kind: 'text'; body: { text: string } }
   | { source: 'share'; kind: 'file'; body: { name: string; type: string; size: number } }
   // From here on a fact is all its source says about a stretch of time. What it leaves out is not there any more, or is not known.
@@ -40,12 +40,15 @@ export interface Focusing {
 /** One ring, with its words ready to show. An answer to it ends every other ring with the same `about`. */
 export interface Entry {
   id: string; at: number; until: number; exact: boolean; soft?: true; quiet?: true; about?: string; title: string; body?: string; locked: string;
-  buttons: { key: string; label: string; open?: string; whileLocked?: true; closes?: true }[]; go?: string;
+  buttons: { key: string; label: string; open?: string; whileLocked?: true; closes?: true; again?: Again }[]; go?: string;
   /** `<about>/<button>`: silent until that button was pressed on this phone, and then from its next minute on. So an answer on a locked phone rings also while the app stays closed. */
   after?: string;
   /** Only this device knows of it, so it stands beside whatever list another device left. */
   own?: true;
 }
+/** When a button makes it ring again, once, on this device and by itself. One of `in` (so many minutes from the press), `at` (this moment) and `tomorrow` (at this clock time on the day after, and before four in the morning it is still the evening before).
+ *  `last`: not after this. When it would be later, nothing happens and the notice stays. `stays`: only the ring goes, and nothing is filed: the hour of a tablet is never moved by it. `locked`: what a locked screen says then, without the minute that has gone by. `bare`: its `body` was that minute, and goes too. */
+export interface Again { in?: number; at?: number; tomorrow?: string; last?: number; stays?: true; locked?: string; bare?: true }
 /** A circle on the ground that the phone watches while the app is closed. It stands only as long as an `Early` needs it, and the list replaces the last one whole. `net`: the Wi-Fi there, a second sign of being back.
  *  Private: not in a log, a notice or an error, and not kept by the phone longer than the agenda that names it. */
 export interface Circle { id: string; lat: number; lon: number; metres: number; net?: string }
@@ -53,7 +56,7 @@ export interface Circle { id: string; lat: number; lon: number; metres: number; 
  *  come: on coming in after having been away. go: on leaving. there: on being there. `from`: not before this moment. `evening`: the words said since when, so a Wi-Fi that was gone for long after that may count as having been out. */
 export interface Early { entry: string; circle: string; on: 'come' | 'go' | 'there'; from: number; evening?: true; title: string; body: string }
 /** Everything that is to ring from now on. `over`: things that need no answer any more. `rang`: of all that rang since then, only what is in `entries` or in `open` still stands. */
-export interface Agenda { entries: Entry[]; over: string[]; rang: { since: number; open: string[] }; /** The newest change of each device that this list knows of. */ seen?: Record<string, string>; /** Left out: no place is watched, and the phone takes every circle away. */ places?: { circles: Circle[]; early: Early[] }; /** Left out: none runs, and the phone looks at no app. */ focus?: Focusing }
+export interface Agenda { entries: Entry[]; over: string[]; rang: { since: number; open: string[]; /** For a tablet that is still to be taken: after this moment a ring of it that was put off does not come any more, because the next one is near. */ last?: Record<string, number> }; /** The newest change of each device that this list knows of. */ seen?: Record<string, string>; /** Left out: no place is watched, and the phone takes every circle away. */ places?: { circles: Circle[]; early: Early[] }; /** Left out: none runs, and the phone looks at no app. */ focus?: Focusing }
 
 export interface Desk {
   /** File these. Answers with the ids that are on disk now. A fact that was seen before counts as filed. `bytes` fetches a shared file. */

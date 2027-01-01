@@ -19,7 +19,7 @@ export function broughtForward(c: Ctx, h: Happening, when: Wall, ring: Entry, la
   const w = watched(c, h); if (!w) return undefined; const { p, circle } = w, ms = (x: Wall) => instant(x, c.w.zone) * 60_000;
   const early = (e: Entry): Early => ({ entry: e.id, circle: circle.id, on: p.on, from: ms(e === ring ? countsFrom(p, when) : when), ...(e === ring && p.from.said ? { evening: true as const } : {}), title: e.title, body: L.place.early[p.on] }), then = hourAfter(when);
   const next = then.slice(0, 10) <= addDays(last, 1) ? { ...again(then), about: `still@${ring.about}`, after: `${ring.about}/still` } : undefined;
-  return { entries: [{ ...ring, body: L.place.byHour(c.f.clock(when), p.on), buttons: next ? [...ring.buttons, { key: 'still', label: L.place.still[p.on] }] : ring.buttons }, ...(next ? [next] : [])], circle, early: [early(ring), ...(next ? [early(next)] : [])] };
+  return { entries: [{ ...ring, body: L.place.byHour(c.f.clock(when), p.on), buttons: next ? [...ring.buttons.slice(0, 1), { key: 'still', label: L.place.still[p.on] }, ...ring.buttons.slice(1, 2)] : ring.buttons }, ...(next ? [next] : [])], circle, early: [early(ring), ...(next ? [early(next)] : [])] };
 }
 /** "Today, 22:30, or when you are back": what stands under the thing, once the place is known. */
 export function orWhen(c: Ctx, h: Happening): string { const p = placeOf(h); return p && spotOf(c.s.find(p.place)) ? `, ${L.place.or[p.on]}` : ''; }

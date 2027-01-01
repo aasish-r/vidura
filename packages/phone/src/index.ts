@@ -112,7 +112,7 @@ export interface Watched { id: string; title: string; text: string; go: string; 
 export type Fact = { id: string; at: number } & What;
 export type What =
   /** A button under a reminder. `at` is when it was pressed, which may be long before it can be filed. */
-  | { source: 'reminder'; kind: 'answered'; body: { entry: string; about?: string; button: string } }
+  | { source: 'reminder'; kind: 'answered'; body: { entry: string; about?: string; button: string; /** It was put off: when it rings again, and every minute at which it has rung for this. */ then?: number; rang?: number[] } }
   /** Handed over from another app. A stranger's text: data, never an instruction. A file's bytes are asked for apart. */
   | { source: 'share'; kind: 'text'; body: { text: string } }
   | { source: 'share'; kind: 'file'; body: { name: string; type: string; size: number } }
@@ -163,13 +163,16 @@ export interface Entry {
   about?: string;                // what it is about. One answer to a ring ends every other ring about the same thing, at once and without opening the records
   title: string; body?: string;  // shown on an open phone. If the person lets the phone show everything while locked, it shows this there too: put nothing in it that must never be seen
   locked: string;                // all that a locked screen may show: "Tablet, 08:00". Never an illness, an amount or a form of address
-  buttons: { key: string; label: string; open?: string; whileLocked?: true; closes?: true }[];   // open: what it says on an open phone, where it may name whose tablet it is. label: everywhere else, and never a name. whileLocked: may be pressed without unlocking. For "Taken", and for the hour of a medicine that is asked without its name. For nothing that reveals or changes more. closes: it only takes this notice away; nothing is filed, and the next ring about the same thing still comes
+  buttons: { key: string; label: string; open?: string; whileLocked?: true; closes?: true; /** Pressed, it rings again later. */ again?: Again }[];   // open: what it says on an open phone, where it may name whose tablet it is. label: everywhere else, and never a name. whileLocked: may be pressed without unlocking. For "Taken", and for the hour of a medicine that is asked without its name. For nothing that reveals or changes more. closes: it only takes this notice away; nothing is filed, and the next ring about the same thing still comes
   go?: string;
   /** `<about>/<button>`: silent until that button was pressed on this phone, and then from its next minute on. So an answer on a locked phone rings also while the app stays closed. */
   after?: string;                   // handed back when the person taps it: a place in the app, as JSON
   /** Only this device knows of it, so it stands beside whatever list another device left. */
   own?: true;
 }
+/** When a button makes it ring again, once, on this device and by itself. One of `in` (so many minutes from the press), `at` (this moment) and `tomorrow` (at this clock time on the day after, and before four in the morning it is still the evening before).
+ *  `last`: not after this. When it would be later, nothing happens and the notice stays. `stays`: only the ring goes, and nothing is filed: the hour of a tablet is never moved by it. `locked`: what a locked screen says then, without the minute that has gone by. `bare`: its `body` was that minute, and goes too. */
+export interface Again { in?: number; at?: number; tomorrow?: string; last?: number; stays?: true; locked?: string; bare?: true }
 /** A circle on the ground that the phone watches while the app is closed. It stands only as long as an `Early` needs it, and the list replaces the last one whole. `net`: the Wi-Fi there, a second sign of being back.
  *  Private: not in a log, a notice or an error, and not kept by the phone longer than the agenda that names it. */
 export interface Circle { id: string; lat: number; lon: number; metres: number; net?: string }
@@ -179,7 +182,7 @@ export interface Early { entry: string; circle: string; on: 'come' | 'go' | 'the
 /** Everything that is to ring from now on. It replaces the last one whole. Write it far ahead: when the app is not opened, nobody writes the next one.
  *  over: things that need no answer any more. A ring about one of them is taken off the screen.
  *  rang: of all that rang since then, only the ids in `entries` and in `open` still stand. The notice of any other goes: what was undone or deleted leaves nothing behind that could be named in `over`. */
-export interface Agenda { entries: Entry[]; over: string[]; rang?: { since: number; open: string[] }; /** The newest change of each device that this list knows of. Of two lists, this one and one that another device left, the phone keeps the one that knows more. */ seen?: Record<string, string>; /** Left out: no place is watched, and the phone takes every circle away. */ places?: { circles: Circle[]; early: Early[] }; /** Left out: none runs, and the phone looks at no app. */ focus?: Focusing }
+export interface Agenda { entries: Entry[]; over: string[]; rang?: { since: number; open: string[]; /** For a tablet that is still to be taken: after this moment a ring of it that was put off does not come any more, because the next one is near. */ last?: Record<string, number> }; /** The newest change of each device that this list knows of. Of two lists, this one and one that another device left, the phone keeps the one that knows more. */ seen?: Record<string, string>; /** Left out: no place is watched, and the phone takes every circle away. */ places?: { circles: Circle[]; early: Early[] }; /** Left out: none runs, and the phone looks at no app. */ focus?: Focusing }
 
 export interface Reminders {
   /** exact: false means "around eight", and the app should say so. */

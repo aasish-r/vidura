@@ -108,7 +108,9 @@ const inUse = (c: Ctx): Thing | undefined => { const a = c.s.find('account'); re
 export function notPromised(c: Ctx, days = 45): { n: number; unit: string; day: Day; since: boolean } | undefined {
   const a = inUse(c), at = a && fresh(c.s, a, c.today); if (!a || !at) return undefined;    // an old balance says nothing about today, however new the entries on it are
   // What was due since the balance was read and is still open has left nothing yet, so it is not free. What was to come in by now and did not is not there either.
-  let v = at.v, low = v; const all = committed(c.s, a.id, at.read, addDays(c.today, days)).filter((x) => x.n < 0 || x.day >= c.today).sort((x, y) => (x.day < y.day ? -1 : x.day > y.day ? 1 : x.n - y.n));                                             // on one day, what leaves goes first
+  // Where the bank told since of a payment that large, a quarter more or less, it may be that bill under another name, and has left the balance already.
+  const left = c.s.between(at.read, c.today).filter((h) => h.via === 'read' && h.state === 'done').flatMap((h) => h.effects.filter((e) => e.thing === a.id && e.kind === 'moves' && e.unit === a.line!.unit).map((e) => e.n!)), late = (n: number) => n < 0 && !left.some((x) => Math.abs(x - n) <= -n / 4);
+  let v = at.v, low = v; const all = committed(c.s, a.id, at.read, addDays(c.today, days)).filter((x) => x.day >= c.today || late(x.n)).sort((x, y) => (x.day < y.day ? -1 : x.day > y.day ? 1 : x.n - y.n));                                             // on one day, what leaves goes first
   for (const x of all) { v += x.n; low = Math.min(low, v); }
   return low > 0 ? { n: low, unit: a.line!.unit, day: at.read, since: at.day > at.read } : undefined;
 }

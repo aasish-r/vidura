@@ -443,7 +443,7 @@ class Filing {
     const effects = on ? this.forPlan(x, on.id, minor, currency) : this.legs(x, minor, currency); if (x.repeat) { this.put(this.thing('rhythm', text || 'Payment', { rule: this.rule(x), does: effects, ...(who ? { about: who } : {}) })); return; }
     const h = this.hap({ ...(text ? { text } : {}), effects, ...(who ? { about: who } : {}), when: { day, ...(w.at ? { start: this.at(day, w.at) } : {}) }, from: [{ id: this.from, as: 'said', n: minor, unit: currency }] });
     // "Paid 600 for dinner", and the bank has it as 612.40: the bank says how much, the person what for, and it is one entry.
-    const is = x.owes ? undefined : this.bank?.explain(h, this.d.k, this.d, x.back === 'yes' || BACK.test(x.what)); if (is?.joined) { this.told = { n: is.figure?.bank ?? minor, unit: currency }; return; }
+    const is = x.owes || this.inCash() ? undefined : this.bank?.explain(h, this.d.k, this.d, x.back === 'yes' || BACK.test(x.what)); if (is?.joined) { this.told = { n: is.figure?.bank ?? minor, unit: currency }; return; }
     this.put(h);
   }
 

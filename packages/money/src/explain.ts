@@ -1,19 +1,22 @@
 // Somebody says what the bank has told already: "Paid 600 for dinner", after its mail or its statement. One payment is one entry. In a file of its own: it is fetched for somebody whose bank has told of payments, and not with the rules for a paper.
 import { type Day, type Happening, type Id, type Rec, rescale } from '@vidura/core';
 import { TAP } from './teach.ts';
+import { tag } from './text.ts';
 import { UNSORTED } from './unsorted.ts';
 import { addDays, Draft, gap, type Known, total } from './draft.ts';
-import { type Fit, fit, kindFrom, nameOf, onlySaid } from './match.ts';
+import { type Fit, fit, kindFrom, nameOf, onlySaid, ownSide } from './match.ts';
 
 /** `shop`: how the bank names it. `figure`: only when it differs from what was said. */
 export interface Explained { records: Rec[]; joined?: Id; shop?: string; figure?: { said: number; bank: number; unit: string } }
 type Leg = { kind: string; n?: number };
+/** A sentence that an Undo took back says nothing any more, also where its name still stands beside a payment because the bank told of it since. */
+const takenBack = (d: Draft, sentence: Id): boolean => { const all = d.k.s.causedBy(sentence).filter((c) => !c.undoes); return all.length > 0 && all.every((c) => d.k.s.undone(c.at)); };
 /** Which of the payments that the bank told of is this one, and no one has said of yet? `days`: near which days. `may`: those that it can be at all. */
 function found(d: Draft, said: Happening, unit: string, days: Day[], may: (h: Happening, way: number) => boolean = () => true): { h: Happening; way: number } | undefined {
   // The side that lies in an account of theirs: less there for a payment, more for money that came.
-  const heldIn = (h: Happening) => h.effects.find((e) => e.kind === 'moves' && e.unit === unit && d.isHeld(e.thing) && (d.thing(e.thing)?.line?.kind !== 'loan' || !!d.thing(e.thing)?.ends?.length || e.n! < 0)), way = Math.sign(heldIn(said)?.n ?? 0); if (!way) return undefined;
+  const heldIn = (h: Happening) => h.effects.find((e) => e.kind === 'moves' && e.unit === unit && ownSide(d, e.thing, unit) && (d.thing(e.thing)?.line?.kind !== 'loan' || !!d.thing(e.thing)?.ends?.length || e.n! < 0)), way = Math.sign(heldIn(said)?.n ?? 0); if (!way) return undefined;
   const probe = (h: Happening): Fit => {
-    const w = (h.from ?? []).find((s) => s.n && s.as !== 'said'), held = heldIn(h); if (!w || !held || Math.sign(held.n!) !== way || (h.from ?? []).some((s) => s.as === 'said' && !s.id.startsWith(TAP))) return 'no';
+    const w = (h.from ?? []).find((s) => s.n && s.as !== 'said'), held = heldIn(h); if (!w || !held || Math.sign(held.n!) !== way || paysFor(d, h) || (h.from ?? []).some((s) => s.as === 'said' && !s.id.startsWith(TAP) && !takenBack(d, s.id))) return 'no';
     return fit(d, { ...said, via: 'said' }, { day: h.when.day, n: held.n!, words: w.words ?? '', payee: nameOf(d, h), kind: kindFrom(d, h, held.n!, unit) }, 'not theirs yet', unit, w.id, w.as);
   };
   const off = (h: Happening) => Math.min(...days.map((x) => gap(h.when.day, x))), all = new Map(days.flatMap((x) => d.between(addDays(x, -1), addDays(x, 1))).map((h) => [h.id, h]));
@@ -31,15 +34,28 @@ export function explain(said: Happening, k: Known, d: Draft = new Draft(k), back
   d.set({ ...h, ...(said.about && !h.about ? { about: said.about } : {}), effects: told ? [...bank, ...theirs] : [...h.effects, ...theirs.filter((e) => e.kind === 'serves')], from: [...(h.from ?? []), ...(said.from ?? []).map((s) => ({ ...s, n: total(said, unit) }))] });
   return { records: d.records(), joined: h.id, shop: nameOf(d, h), ...(total(said, unit) === n ? {} : { figure: { said: total(said, unit), bank: n, unit } }) };
 }
+/** Is this the payment of a bill that is done? Then it is that one's, and nothing else is taken for it. An effect that `uses` the turn says so. */
+const paysFor = (d: Draft, h: Happening): boolean => h.effects.some((e) => { const t = e.kind === 'uses' ? d.get(e.thing) : undefined; return !!t && 'act' in t && t.state === 'done' && t.id !== h.id && !t.effects.length; });
 /**
- * Something planned has been ticked, or said to be paid, and the bank told of that payment before, under a name that the plan does not know: the landlord's, and not "Rent". It is one payment. The turn keeps its name and what it is for, and takes the bank's
- * figure, day and account; the record that the bank's word had made goes, in the same change. Only one that nobody has sorted. Nobody said a sum with a tick, so there it has to be the very sum. `h` is the turn as it is now, in `d` or beside it.
+ * Something planned has been ticked, or said to be paid, and the bank told of that payment before, under a name that the plan does not know: the landlord's, and not "Rent". It is one payment. The money stays on the record that the bank's word had made, where
+ * the next paper looks for it too: that takes on what the bill is for, and the turn is done and moves nothing by itself. So an Undo has nothing to part, whatever the bank told since. Only one that nobody has sorted or given a name. Nobody said a sum with a tick,
+ * so there it has to be the very sum. `h` is the turn as it is now, in `d` or beside it.
  */
 export function closes(h: Happening, k: Known, d: Draft = new Draft(k)): { records: Rec[]; told?: { n: number; unit: string } } {
   const unit = h.effects.find((e) => e.kind === 'moves')?.unit, from = h.from ?? [], none = { records: [] }; if (!unit || h.state !== 'done' || h.with || from.some((s) => s.at !== undefined && s.as !== 'said')) return none;
-  const figure = from.some((s) => s.as === 'said' && s.n), to = (x: Happening, way: number) => x.effects.filter((e) => e.kind === 'moves' && Math.sign(e.n!) === -way).map((e) => e.thing), loose = ([UNSORTED, 'money-in', 'outside'] as const).map((x) => d.find(x, unit)), away = d.find('put-away', unit);
-  const is = found(d, { ...h, from: from.filter((s) => s.as === 'said') }, unit, [...new Set([h.when.day, ...(figure ? [] : [k.today])])], (x, way) => { const mine = to(h, way); return !x.thing && to(x, way).every((t) => loose.includes(t) || mine.includes(t) || (t === away && mine.some((m) => d.thing(m)?.line?.kind === 'fund'))); }); if (!is || (!figure && total(is.h, unit) !== total(h, unit))) return none;
-  const n = total(is.h, unit), side = (e: Leg) => e.kind === 'moves' && Math.sign(e.n!) === is.way, { start, ...when } = h.when, { day } = is.h.when;
-  d.drop(is.h.id); d.set({ ...h, ...(day === h.when.day || h.slot ? {} : { slot: h.when.day }), when: { ...when, day, ...(start && day === when.day ? { start } : {}) }, effects: [...is.h.effects.filter(side), ...rescale(h.effects, n, unit).filter((e) => !side(e))], from: [...from, ...is.h.from ?? []] });
-  return { records: d.records(), told: { n, unit } };
+  const words = from.filter((s) => s.as === 'said' && s.n), to = (x: Happening, way: number) => x.effects.filter((e) => e.kind === 'moves' && Math.sign(e.n!) === -way).map((e) => e.thing), loose = ([UNSORTED, 'money-in', 'outside'] as const).map((x) => d.find(x, unit)), away = d.find('put-away', unit);
+  const named = (x: Happening) => { const by = k.s.regs.get(x.id); return by?.text?.src !== by?.act?.src; };
+  const is = found(d, { ...h, from: from.filter((s) => s.as === 'said') }, unit, [...new Set([h.when.day, ...(words.length ? [] : [k.today])])], (x, way) => { const mine = to(h, way); return !x.thing && !named(x) && to(x, way).every((t) => loose.includes(t) || mine.includes(t) || (t === away && mine.some((m) => d.thing(m)?.line?.kind === 'fund'))); }); if (!is || (!words.length && total(is.h, unit) !== total(h, unit))) return none;
+  const n = total(is.h, unit), side = (e: Leg) => e.kind === 'moves' && Math.sign(e.n!) === is.way, { from: _, ...bare } = h, rest = from.filter((s) => !words.includes(s));
+  d.set({ ...is.h, ...(h.about && !is.h.about ? { about: h.about } : {}), effects: [...is.h.effects.filter(side), ...rescale(h.effects, n, unit).filter((e) => !side(e)), { thing: h.id, kind: 'uses' as const }], ...(words.length ? { from: [...is.h.from ?? [], ...words] } : {}) });
+  d.set({ ...bare, effects: [], ...(rest.length ? { from: rest } : {}) }); return { records: d.records(), told: { n, unit } };
+}
+/** The tick is taken off a bill, and the bank told of its payment. That was paid all the same, so it is a payment by itself again, and the bill is to be paid as it was. */
+export function parted(k: Known, turn: Happening): Happening[] {
+  const pays = k.s.touching(turn.id).find((x) => x.id !== turn.id && x.effects.some((e) => e.kind === 'uses' && e.thing === turn.id)), task = k.s.find(turn.thing)?.role === 'task';
+  if (pays) { const legs = pays.effects.filter((e) => e.kind !== 'uses'), from = pays.from?.filter((s) => s.as !== 'said' || !s.n); return [turn.effects.length || task ? turn : { ...turn, effects: legs }, { ...pays, effects: legs, ...(from ? { from } : {}) }]; }
+  // The bank told of it after the tick, or its word had closed the bill: then it stands on the bill itself.
+  const was = k.s.get(turn.id) as Happening | undefined, told = was?.from?.filter((s) => s.at !== undefined && s.as !== 'said' && s.as !== 'note') ?? []; if (!was || was.state !== 'done' || !told.length || !was.effects.some((e) => e.kind === 'moves')) return [turn];
+  const { from, ...bare } = turn, rest = from?.filter((s) => !told.includes(s)) ?? [];
+  return [{ ...bare, ...(rest.length ? { from: rest } : {}) }, { id: k.s.next(`pay:${tag(`${turn.id}|${told[0].id}|${told[0].at}`)}`), act: 'do', state: 'done', by: k.me, via: 'read', from: told, text: nameOf(new Draft(k), was), when: { day: was.when.day }, effects: was.effects }];
 }

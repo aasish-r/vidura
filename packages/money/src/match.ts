@@ -40,6 +40,9 @@ export function kindFrom(d: Draft, h: Happening, n: number, unit: string): Line[
   return is('card-payments') || (k === 'loan' && !!d.thing(to)!.ends?.length) ? 'card-payment' : is('loan-payments') || k === 'loan' ? 'loan' : is('put-away') || k === 'fund' ? 'save' : is('salary') ? 'salary' : is('charges') ? 'fee' : 'spend';
 }
 
+/** Is this a place where money of theirs lies? What is said in another currency stands as cash, because nobody knows which account it left. */
+export const ownSide = (d: Draft, id: Id, unit: string): boolean => d.isHeld(id) || (unit !== d.k.pack.unit && id === d.find('cash', unit));
+
 export type Fit = 'yes' | 'maybe' | 'no';
 /** Does this line describe that happening, for this account? */
 export function fit(d: Draft, h: Happening, l: Line, account: Id, unit: string, file: Id, as: Source['as']): Fit {
@@ -50,7 +53,7 @@ export function fit(d: Draft, h: Happening, l: Line, account: Id, unit: string, 
   const days = gap(h.when.day, l.day), n = Math.abs(l.n), here = leg(h, account, unit), known = refs(h);
   if (l.ref && known.includes(l.ref)) return here === l.n || (total(h, unit) === n && days <= 5) || foreign(h, l, unit) ? 'yes' : 'no';
   if (l.ref && known.some((r) => clash(r, l.ref!))) return 'no';
-  if (l.n < 0 && (h.effects.some((e) => e.thing === d.find('cash', unit) && e.n! < 0) || (onlySaid(h) && /\bcash\b/i.test(nameOf(d, h))))) return 'no';                      // cash she mentions is never a line on a bank's paper
+  if (l.n < 0 && unit === d.k.pack.unit && (h.effects.some((e) => e.thing === d.find('cash', unit) && e.n! < 0) || (onlySaid(h) && /\bcash\b/i.test(nameOf(d, h))))) return 'no';                      // cash she mentions is never a line on a bank's paper
   // What she called it says which payment it is only until a bank has told of it. After that the bank's own words do: her "books" may turn out to have been the tea.
   const hers = h.via === 'said' && h.state === 'done' && (h.from ?? []).some((s) => s.words && s.at !== undefined);
   // Asked last: most payments have another figure, and comparing names is what takes the time.
@@ -68,7 +71,7 @@ export function fit(d: Draft, h: Happening, l: Line, account: Id, unit: string, 
   // The mail knew the dollars alone, and this statement prints the rupees alone: no sum can be compared, so only the name and the days say it.
   if (as === 'statement' && !l.foreign && !total(h, unit) && h.effects.some((e) => e.kind === 'moves' && e.unit !== unit && d.isHeld(e.thing) && Math.sign(e.n!) === Math.sign(l.n))) return days <= 7 && same() ? 'maybe' : 'no';
   if (!onlySaid(h) || days > 1) return 'no';
-  const t = total(h, unit), out = h.effects.some((e) => e.kind === 'moves' && e.n! < 0 && d.isHeld(e.thing));
+  const t = total(h, unit), out = h.effects.some((e) => e.kind === 'moves' && e.n! < 0 && ownSide(d, e.thing, unit));
   if (!t || out !== l.n < 0 || !saidFits(t, n, unit)) return 'no';
   return same() ? 'yes' : against(d, h, l, unit) ? 'no' : t === n ? 'yes' : 'maybe';
 }

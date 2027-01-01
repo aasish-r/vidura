@@ -11,7 +11,7 @@ export { idOf, readPaper, type ReadWith } from './read.ts';
 export type { Due, Line, Paper, Statement } from './statement.ts';
 export type { Known, PaperKnown } from './draft.ts';
 export { empty, propose, type Answers, type Filing, type Need } from './file.ts';
-export { closes, explain } from './explain.ts';
+export { closes, explain, parted } from './explain.ts';
 export { gaveBack, owedBy, lastTime, past, share, sort, sharedOut } from './categories.ts';
 export { askedOn, doubt, TAP, teach, type Doubt } from './teach.ts';
 export { UNSORTED } from './unsorted.ts';

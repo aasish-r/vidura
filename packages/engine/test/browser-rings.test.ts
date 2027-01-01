@@ -152,6 +152,9 @@ test('a medicine that is told on the phone is written whole, and then the phone 
     const t = await a.say(x); assert.equal(t.state, 'done', t.line); await quiet(); const all = [...a.e.store.things('rhythm')], mine = a.e.store.find(`holder:${a.v.account.holders.find((h) => h.me)!.id}`) as { rings?: string[] } | undefined;
     assert.equal(all.length, n + 1); assert.deepEqual(mine?.rings, all.map((r) => `${r.id}@${r.rule!.at}`).sort()); assert.equal(onDisk(a.sql!), whole(a.e.store), 'the disk holds what is shown');
   }
+  // And where nothing is written after it, which would put it right by chance.
+  const [r] = [...a.e.store.things('rhythm')];
+  a.e.change(() => { a.e.store.commit(a.e.ctx().w.me, [{ ...r, id: 'other', rule: { ...r.rule!, at: '13:00' } } as never]); }); await quiet(); assert.equal(onDisk(a.sql!), whole(a.e.store), 'the one change');
 });
 test('the hour is that of the place where the browser is, whichever device writes it', async () => {
   const { a, b, go, waits } = await town(['web', 'phone'], ['Asia/Kolkata', 'Europe/London']), s = await subscription(); await allowed(a, s); await a.say('Call the bank tomorrow at 6 pm', ...bank); await go(a, b); const { id } = a.e.store.things('task')[0]; a.d.cut = true;

@@ -313,8 +313,14 @@ test('the laptop’s keys', async ({ page, look }) => {
   test.skip(look !== 'laptop');
   await page.goto('/?demo#/task/electricity');
   await expect(page.getByRole('heading', { name: 'Pay the electricity bill' })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('heading', { name: 'Goa trip' })).toBeVisible();
+  // To the page of tasks, where its goal is a word in the row on top, and the back button leads to the task again.
+  await page.keyboard.press('Escape'); await expect(page).toHaveURL(/#\/tasks$/);
+  await expect(page.getByRole('navigation', { name: 'Show' }).getByRole('link', { name: /^Goa trip/ })).toBeVisible(); await expect(page.locator('main .task-row').filter({ hasText: 'Pay the electricity bill' })).toBeVisible();
+  await page.goBack(); await expect(page.getByRole('heading', { name: 'Pay the electricity bill' })).toBeVisible();
+  // The same key on other pages: each leads to the one it belongs to.
+  for (const [from, to] of [['goal/goa', /#\/track$/], ['haveOwe', /#\/track\/money$/], ['medicines', /#\/health$/], ['person/amma', /#\/notes\/tag%3Amemory$/], ['sealed', /#\/you$/], ['bell', /#\/$/]] as const) {
+    await page.goto(`/?demo#/${from}`); await expect(page.locator('main').getByRole('heading').first()).toBeVisible(); await page.keyboard.press('Escape'); await expect(page).toHaveURL(to);
+  }
   await page.keyboard.press('/');
   await expect(bar(page)).toBeFocused();
 });

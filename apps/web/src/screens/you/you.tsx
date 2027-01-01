@@ -141,12 +141,10 @@ export function LeavesScreen() {
       <BackBar />
       {v && <Title>{v.title}</Title>}
       <Older />
-      {v && <div class="gutter leaves"><Voice>{v.now}</Voice>{v.promises.map((p) => <section key={p.id}><h2>{p.title}</h2>{p.when && <p class="plan strong">{p.when}</p>}<Facts of={p.facts} />{p.change && <div><Button small onClick={() => void allow(p.id === 'counts' ? 'counts' : 'model', p.change!.on)}>{p.change.label}</Button>{refused.line}</div>}</section>)}{v.google && <section><h2>{COPY.google.leaves.title}</h2><p class="plan strong">{COPY.google.leaves.when}</p><Facts of={COPY.google.leaves.facts} /></section>}</div>}
-      {v && <FootNote>{v.foot}</FootNote>}
+      {v && <div class="gutter leaves"><Voice>{v.now}</Voice>{v.promises.map((p) => <section key={p.id}><h2>{p.title}</h2>{p.when && <p class="plan strong">{p.when}</p>}<Facts of={p.facts} />{p.change && <div><Button small onClick={() => void allow(p.id === 'counts' ? 'counts' : 'model', p.change!.on)}>{p.change.label}</Button>{refused.line}</div>}</section>)}<p class="long">{COPY.longVersion} <a class="in-line" href={PRIVACY}>{COPY.privacy}</a></p></div>}
       {v?.counts && <Counted v={v.counts} />}
       {v?.tell && <TellMakers v={v.tell} />}
       {v && v.log.length > 0 && <Group title={COPY.whatWent} rows={v.log} />}
-      <p class="gutter"><a class="used" href={PRIVACY}>{COPY.privacy}</a></p>
       {MADE && <FootNote>{COPY.version(MADE)}</FootNote>}
     </Page>
   );

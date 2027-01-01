@@ -1,5 +1,6 @@
 // What to ask Gmail, in which order, how fast and how far. The one who asks is the page or Kotlin; this only says what comes next and when, so there is one copy of the rules.
 // It asks for the first lines of a mail before the mail: who signed it, to whom, and the subject. Only a mail that a bank, a card or a payment app on our list signed is opened.
+import type { Gave } from './alert.ts';
 import { COST, type Pace, pace, reasonOf, refusal, type Why } from './gmail-pace.ts';
 import { type Mail, type MailFact, fromGmail, readMail, senderOf, toMe } from './mail.ts';
 import { DOMAINS } from './posts.ts';
@@ -15,7 +16,7 @@ export const LEAVE = 'https://www.googleapis.com/auth/gmail.readonly';
 /** `body` of a refusal: what Google says of it, of which only one word is looked at. */
 export interface Asked { status: number; body?: unknown }
 /** Without the text of an unread one: a mail is dropped when it has been read. */
-export type Told = Exclude<MailFact, { is: 'unread' | 'nothing' }> | { is: 'unread'; id: string; issuer: string };
+export type Told = Exclude<MailFact, { is: 'unread' | 'nothing' }> | { is: 'unread'; id: string; issuer: string; /** Which step gave up. */ why?: Gave };
 export interface ReadBox {
   facts: Told[];
   /** Ids that need not be asked for again, whatever became of them. */
@@ -85,8 +86,10 @@ export function gmailReader(o: Reading = {}) {
   const wait: Record<Kind, Job[]> = { me: [{ path: 'profile?fields=emailAddress', is: 'me', tries: 0 }], probe: [], list: [], mail: [], top: [] };
   /** What Google would not search for in this reading. `answered`: it has answered a search at all. */
   const first90 = o.now === undefined ? 0 : Math.floor(o.now) - 90 * 86_400, left: Record<string, number> = {}; let answered = false;
+  /** With a list of wanted fields Google answers a search that finds nothing with 204 and no body, where none of them has anything in it (googleapis/google-api-ruby-client#864). The estimate is always there, and a 204 is an empty answer all the same: never a no. */
+  const none = (j: Job, status: number): boolean => j.is === 'list' && status === 204;
   /** One search. The codes are left out of it already, but for the shortest form: there their subject keeps them closed (`SECRET`). */
-  const search = (seek: Seek, more: Partial<Job> = {}): Job => ({ is: 'list', tries: 0, seek, ...more, path: `messages?${query({ q: `from:(${seek.names.join(' OR ')}) ${seek.since ? `after:${seek.since}` : 'newer_than:90d'}${o.before === undefined ? '' : ` before:${Math.ceil(o.before)}`}${seek.bare ? '' : ' -subject:(otp OR password OR "one time" OR "verification code")'}`, maxResults: '500', fields: 'messages/id,nextPageToken' })}` });
+  const search = (seek: Seek, more: Partial<Job> = {}): Job => ({ is: 'list', tries: 0, seek, ...more, path: `messages?${query({ q: `from:(${seek.names.join(' OR ')}) ${seek.since ? `after:${seek.since}` : 'newer_than:90d'}${o.before === undefined ? '' : ` before:${Math.ceil(o.before)}`}${seek.bare ? '' : ' -subject:(otp OR password OR "one time" OR "verification code")'}`, maxResults: '500', fields: 'messages/id,nextPageToken,resultSizeEstimate' })}` });
   const lists: Job[] = [], all = DOMAINS.filter((d) => !Object.hasOwn(owed, d)); for (let i = 0; i < all.length; i += NAMES) lists.push(search({ names: all.slice(i, i + NAMES), since })); for (const [d, n] of Object.entries(owed)) lists.push(search({ names: [d], since: n }));
   /** Google answers this search with a no. What it does not like in it nobody knows, so it is asked again in halves, from the first page on, until only the part that it refuses is left out. What both halves find counts once. */
   const halve = (j: Job, more: Partial<Job> = {}): void => {
@@ -129,7 +132,7 @@ export function gmailReader(o: Reading = {}) {
     }
     const f = reading(m, me); out.opened++; done(j); if (f) out.facts.push(f);
   };
-  const reading = (m: Mail, me: string): Told | undefined => { const f = readMail(m, { me }); return f.is === 'nothing' ? undefined : f.is === 'unread' ? { is: 'unread', id: f.id, issuer: f.issuer } : f; };
+  const reading = (m: Mail, me: string): Told | undefined => { const f = readMail(m, { me }); return f.is === 'nothing' ? undefined : f.is === 'unread' ? { is: 'unread', id: f.id, issuer: f.issuer, ...(f.why ? { why: f.why } : {}) } : f; };
   /** This one does not come, and the others do. */
   const giveUp = (j: Job): void => { if (j.is === 'me' || j.is === 'probe') over = { end: 'later', why: 'line' }; else if (j.is === 'list') leave(j); else if (hard.has(j.id!)) unread(j); else failed.push(j.id!); };
   const again = (j: Job): void => { wait[j.is].push(j); };
@@ -140,7 +143,7 @@ export function gmailReader(o: Reading = {}) {
     next(answers: Asked[], at = 0): Step {
       clock = Math.max(clock, at); const jobs = now, before = wins; now = []; speed.asked(clock); let fast = false, broke = false, mute = false;
       jobs.forEach((j, i) => {
-        const a = answers[i] ?? { status: 0 }; if (a.status === 200) { wins++; try { took(j, a.body); } catch { if (j.id && !out.seen.includes(j.id)) unread(j); else if (j.is === 'list') leave(j); } return; }                           // one mail that breaks a rule is unread, and stops no other
+        const a = answers[i] ?? { status: 0 }; if (a.status === 200 || none(j, a.status)) { wins++; try { took(j, a.body); } catch { if (j.id && !out.seen.includes(j.id)) unread(j); else if (j.is === 'list') leave(j); } return; }                           // one mail that breaks a rule is unread, and stops no other
         const reason = reasonOf(a.body), key = reason ? `${a.status}.${reason}` : `${a.status}`, is = refusal(a.status, reason); if (a.status !== 404 || !j.id) said[key] = (said[key] ?? 0) + 1;
         if (is === 'no') { over = { end: 'ended', why: a.status === 401 ? 'leave' : 'no' }; return; }
         if (is === 'today') { over ??= { end: 'later', why: 'limit' }; return; }

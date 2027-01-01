@@ -136,7 +136,7 @@ export function TaskRow({ row, onTick, by }: { row: Row; onTick?: (id: string) =
   return (
     <DeletableRow id={row.id} name={row.name} ways={row.del} later={done ? undefined : row.snooze} another={() => { if (row.go) go(row.go); }} by={by} class={`row task-row tone-${row.tone ?? 'plain'}${done ? ' ticked' : ''}${row.tick ? '' : ' held-row'}${aboutDose(row)}`}>
       {row.tick
-        ? <label class="ring"><input type="checkbox" checked={done} aria-label={`${row.mark ?? 'Done'}: ${row.name}${row.mark ? `, ${row.right}` : ''}`} onChange={(e) => { if (!row.of) onTick?.(row.id); tick(e.currentTarget.checked); }} /><i>{done && <Tick />}</i></label>
+        ? <label class="ring"><input type="checkbox" checked={done} aria-label={`${row.mark ?? 'Done'}: ${row.name}${row.mark ? `, ${row.right}` : ''}`} onChange={(e) => { onTick?.(row.id); tick(e.currentTarget.checked); }} /><i>{done && <Tick />}</i></label>
         : <span class="ring held"><i /></span>}
       {inside(row, <><Name row={row} />{row.tags && <RowTags tags={row.tags} />}{row.right && <span class="right">{row.right}</span>}</>)}
       {undo && <Button look="text" ref={way} aria-label={`${COPY.undo}: ${row.name}`} onClick={() => takeBack(undo)}>{COPY.undo}</Button>}

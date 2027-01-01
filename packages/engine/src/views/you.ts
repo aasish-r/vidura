@@ -9,6 +9,7 @@ export interface MailNow {
   /** The last reading did not come to its end: why, and what becomes of it. */ stopped?: Line; /** An account waits for an answer in the bell. */ waits?: Line;
   /** Nobody has said yes to mail on this phone, though it is on: what can be done. */ offer?: Line;
   /** Mails were looked at, and no entry came of it: why. */ nothing?: Line;
+  /** The reader has learned and looks at every mail once more, or did in the last days: how many more entries there are. */ news?: Line;
   /** The reading under way, by the last piece of it that was kept. */ far?: { read: number; of?: number };
 }
 /** All that one source brought, and its way out. `source`: the row it stands in; `name` and `note` are for where that source has no row. */
@@ -30,7 +31,7 @@ export interface YouViews {
     /** Of mail: nobody has said yes or no to it. */ fresh?: true } & Omit<MailNow, 'note'>)[]; line: Line; foot: Text; leaves: Row } };
   /** For the small window of the extension that counts websites (issue 189): the word of each of these, and today's hours of work. */
   sites: { in: { /** As the records name them, without `app:`. */ ids: string[] }; out: { words: Record<string, 'takes' | 'useful' | 'none'>; work: [from: number, to: number][] } };
-  leaves: { in: Record<string, never>; out: { title: Text; /** What goes at this moment, before anything else. */ now: Line; /** A browser read a calendar there. The page has the words. */ google?: true; promises: { id: 'vault' | 'model' | 'counts' | 'makers' | 'never'; title: Text; /** All of it, one thing in a line. */ facts: Text[]; /** How it stands now: shown first. */ when?: Text; change?: { on: boolean; label: Text } }[]; foot: Text; log: Row[];
+  leaves: { in: Record<string, never>; out: { title: Text; /** What goes at this moment, before anything else. */ now: Line; promises: { id: 'model' | 'vault' | 'google' | 'makers' | 'counts' | 'never'; title: Text; /** Two short sentences at most. The long form is the page about privacy. */ facts: Text[]; /** How it stands now: shown first. */ when?: Text; change?: { on: boolean; label: Text } }[]; log: Row[];
     /** One answer a week. `next`: what goes next, and can be held back. `list`: every question there is, with its kind. */
     counts?: { next?: Row; goes: Text; hold: Text; went: Row[]; list: { title: Text; note: Text; rows: Text[] }[] };
     /** The box for a line to the people who make Vidura. */

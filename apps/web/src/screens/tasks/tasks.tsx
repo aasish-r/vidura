@@ -43,15 +43,15 @@ function OwnTasks({ at }: { at: Extract<Go, { to: 'tasks' }> }) {
   const groups = v ? withTicked(kept.current.groups, v.groups, kept.current.ticked, stays) : [];
   if (v) kept.current.groups = groups;
   const filters = v && <Filters now={v.at} own={v.filters} />;
-  const line = v?.line && <div class="line"><Voice heading>{v.line}</Voice></div>;
+  const line = v?.line && <div class="line"><Voice heading>{v.line}</Voice></div>, ofToday = (g: Group) => g.id === 'today';
+  const one = (g: Group) => <section key={g.id} class={wide.value ? `card${ofToday(g) ? ' for-today' : ''}` : ''}><GroupHead name={g.name} kind={g.kind} go={g.go} /><Tasks g={g} by={by} onTick={(id) => kept.current.ticked.add(id)} /></section>;
   return (
     <Page ready={!!v}>
       <TopBar />
       {wide.value ? <>{line && <p class="date">Tasks</p>}{line}{filters}</> : <>{filters}{line}</>}
       {v && !v.line && <h1 class="hidden" tabIndex={-1} data-lead>Tasks</h1>}
-      <div class={wide.value ? 'columns' : 'gutter groups'}>
-        {groups.map((g) => <section key={g.id} class={wide.value ? 'card' : ''}><GroupHead name={g.name} kind={g.kind} go={g.go} /><Tasks g={g} by={by} onTick={(id) => kept.current.ticked.add(id)} /></section>)}
-      </div>
+      {/* On a laptop what is for today goes across, above the columns of the goals. */}
+      {wide.value ? <>{groups.filter(ofToday).map(one)}{groups.some((g) => !ofToday(g)) && <div class="columns">{groups.filter((g) => !ofToday(g)).map(one)}</div>}</> : <div class="gutter groups">{groups.map(one)}</div>}
       {v?.example && !groups.length && <div class="gutter"><Examples of={[v.example]} /></div>}
     </Page>
   );

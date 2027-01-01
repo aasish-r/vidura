@@ -42,7 +42,7 @@ Every answer names the commit that gave it, in the header `x-vidura-version`. To
 
 ## From what is online now
 
-**Online now:** `d8cbf34b676d3df7e2ac9b2fa9bc0c295461346a` (the newest version arrives by itself, a bin to delete with, where bank mail stands on the page of money, asking what went wrong in one's own words, 1 January 2027). Whoever puts another version online changes this line: a test lets the app of that commit and ours share one life ([`beside-online.test.ts`](../packages/engine/test/beside-online.test.ts)).
+**Online now:** `42f1c092bce261906ee43ccdb27a3b336b87c3b2` (reminders that ring like a gentle alarm, one page with every medicine, what is known as notes with the tag Memory, two free times for what has no place yet, 1 January 2027). Whoever puts another version online changes this line: a test lets the app of that commit and ours share one life ([`beside-online.test.ts`](../packages/engine/test/beside-online.test.ts)).
 
 The vaults are people's. The script looks whether this version goes on with those that are there, and stops when it does not. Nothing in it can delete a vault: what could, for the days before the opening, was taken out on 1 January 2027 ([249](decisions/249-the-deep-look.md)).
 

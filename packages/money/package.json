@@ -5,6 +5,7 @@
     "./thread": "./src/thread.ts",
     "./unsorted": "./src/unsorted.ts",
     "./gmail": "./src/gmail.ts",
+    "./eyes": "./src/eyes.ts",
     "./gmail-pace": "./src/gmail-pace.ts",
     "./pdf-thread": "./src/pdf-thread.ts",
     "./fixtures": "./test/make/index.ts" },

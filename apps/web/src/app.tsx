@@ -37,10 +37,10 @@ import { TurnScreen } from './screens/say/turn.tsx';
 import { answers } from './say/say.ts';
 import { who } from './signed-in.ts';
 import { GoalScreen, LineScreen, TrackScreen } from './screens/track/index.tsx';
-import { EntriesScreen, HaveOweScreen, HealthScreen } from './screens/track/records.tsx';
+import { EntriesScreen, HaveOweScreen, HealthScreen, MedicinesScreen } from './screens/track/records.tsx';
 import { TaskScreen, TasksScreen } from './screens/tasks/tasks.tsx';
 import { WeekScreen } from './screens/week/week.tsx';
-import { CardScreen, FactScreen, KnownScreen } from './screens/you/known.tsx';
+import { CardScreen, PersonScreen } from './screens/notes/memory.tsx';
 import { LeavesScreen, ReadsScreen, UsedScreen, YouScreen } from './screens/you/you.tsx';
 
 type ScreenFor<K extends PlaceName> = FunctionComponent<{ at: Extract<Place, { to: K }> }>;
@@ -57,10 +57,10 @@ function later<P extends object>(which: (m: OfGroups) => FunctionComponent<P>): 
 const SCREENS: { [K in PlaceName]: ScreenFor<K> } = {
   today: DayScreen, day: DayScreen, week: ({ at }) => <WeekScreen day={at.day} />, night: NightScreen, words: WordsScreen, said: SaidScreen, turn: TurnScreen, care: () => <DayScreen at={{ to: 'today' }} />,
   tasks: TasksScreen, task: TaskScreen, bell: BellScreen,
-  notes: NotesScreen, note: NoteScreen, you: YouScreen, known: KnownScreen, card: CardScreen, fact: FactScreen, used: UsedScreen, reads: ReadsScreen, leaves: LeavesScreen,
+  notes: NotesScreen, note: NoteScreen, you: YouScreen, person: PersonScreen, card: CardScreen, used: UsedScreen, reads: ReadsScreen, leaves: LeavesScreen,
   sealed: SealedScreen, devices: DevicesScreen, device: DeviceScreen, older: OlderScreen,
   groups: later((m) => m.GroupsScreen), group: later((m) => m.GroupScreen), groupInvite: later((m) => m.GroupInviteScreen), groupOut: later((m) => m.GroupOutScreen), join: later((m) => m.JoinScreen),
-  track: TrackScreen, goal: GoalScreen, line: LineScreen, entries: EntriesScreen, haveOwe: HaveOweScreen, health: HealthScreen,
+  track: TrackScreen, goal: GoalScreen, line: LineScreen, entries: EntriesScreen, haveOwe: HaveOweScreen, health: HealthScreen, medicines: MedicinesScreen,
 };
 
 /** On a wide page the week stands beside every day, so choosing one is no other page.

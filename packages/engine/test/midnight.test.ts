@@ -26,11 +26,11 @@ for (const { now, was, day } of CLOCKS) {
     await e.run({ do: 'write', text: 'The blue tiles\n\nNot the green ones' }); const task = e.store.things('task')[0], note = e.store.things('note').find((t) => !isMemory(t))!, fact = memories(e.store).find((t) => /mangoes/.test(t.name))!; assert.ok(task && note && fact);
     await e.run({ do: 'tick', id: task.id, done: true }); l.set(now); assert.equal(e.ctx().today, day);
     const t = (await e.once('task', { id: task.id }))!; assert.equal(t.facts?.find((f) => f.label === 'Done')?.value, upper(was)); assert.match(JSON.stringify(t.source), new RegExp(`You said it ${was}`));
-    const date = was === 'yesterday' || day === '2026-12-17' ? 17 : 18; assert.match((await e.once('note', { id: note.id }))!.when, was === 'today' ? /^today$/ : /^17 December$/); assert.match((await e.once('fact', { id: fact.id }))!.since, new RegExp(`^${date} December 2026`));
-    assert.match(JSON.stringify(await e.once('known', { about: 'unnamed' })) + JSON.stringify(await e.once('fact', { id: fact.id })), new RegExp(was));
+    assert.match((await e.once('note', { id: note.id }))!.when, was === 'today' ? /^today$/ : /^17 December$/); assert.match((await e.once('note', { id: fact.id }))!.when, new RegExp(`^${was}$`));
+    assert.match(JSON.stringify(await e.once('notes', { filter: 'tag:memory' })), new RegExp(`You said, ${was}`));
     const found = JSON.stringify(await e.once('find', { words: 'tiles' })); assert.match(found, was === 'today' ? /"lead":"today"/ : /"lead":"17 Dec"/);
     // And nowhere at all is it of a day that has not come.
-    const seen: string[] = []; for (const [view, ins] of [...ALL, ['task', [{ id: task.id }]], ['note', [{ id: note.id }]], ['fact', [{ id: fact.id }]], ['find', [{ words: 'plants' }, { words: 'mangoes' }, { words: 'dinner' }]], ['tasks', [{}]]] as typeof ALL) for (const x of ins) { const out = await e.once(view, x as never); if (view === 'day' && (x as { day: string }).day > day || view === 'week' || view === 'night' || view === 'begin') continue; seen.push(`${view} ${JSON.stringify(out)}`); }
+    const seen: string[] = []; for (const [view, ins] of [...ALL, ['task', [{ id: task.id }]], ['note', [{ id: note.id }]], ['note', [{ id: fact.id }]], ['find', [{ words: 'plants' }, { words: 'mangoes' }, { words: 'dinner' }]], ['tasks', [{}]]] as typeof ALL) for (const x of ins) { const out = await e.once(view, x as never); if (view === 'day' && (x as { day: string }).day > day || view === 'week' || view === 'night' || view === 'begin') continue; seen.push(`${view} ${JSON.stringify(out)}`); }
     const next = day === '2026-12-17' ? /tomorrow|Fri 18|18 Dec/i : /tomorrow|Sat 19|19 Dec/i; for (const s of seen) assert.ok(!next.test(s), `${s.slice(0, 40)}: …${s.slice(Math.max(0, s.search(next) - 80), s.search(next) + 40)}…`);
   });
 }

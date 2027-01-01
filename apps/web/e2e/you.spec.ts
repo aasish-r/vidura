@@ -35,9 +35,8 @@ test('what is written on Notes is a note, and it can be changed and forgotten', 
 test('a goal is one of the tags of a note, taken off and put on again', async ({ page }) => {
   await page.goto('/?demo#/note/places');
   await expect(page.locator('.link-card')).toContainText('Goa trip');
-  await page.getByRole('button', { name: 'Goa trip', pressed: true }).click();
+  await page.getByRole('button', { name: 'Add a tag' }).click(); await page.getByRole('button', { name: 'Take off: Goa trip' }).click();
   await expect(page.locator('.link-card')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Add a tag' }).click();
   await page.getByRole('button', { name: 'Goa trip goal', pressed: false }).click();
   await expect(page.locator('.link-card')).toContainText('Goa trip');
 });
@@ -52,12 +51,12 @@ test('a file handed over on a note stands on that note', async ({ page }) => {
 });
 
 test('a wrong line is corrected on its page, and the old one stays as what was before', async ({ page }) => {
-  await page.goto('/?demo#/fact/garden');
-  await page.getByRole('button', { name: 'Correct it' }).click();
+  await page.goto('/?demo#/note/garden');
+  await page.getByRole('button', { name: 'Change it' }).click();
   await page.getByRole('textbox', { name: 'The line' }).fill('She gardens on the terrace.');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('heading', { name: 'She gardens on the terrace.' })).toBeVisible();
-  await expect(page.getByText('“She gardens in pots on her balcony.”', { exact: false })).toBeVisible();
+  await expect(page.getByRole('link', { name: /She gardens in pots on her balcony\./ })).toBeVisible(); await expect(page.getByText('You wrote, today')).toBeVisible();
 });
 
 test('a line that was used can be left out of the next answer', async ({ page }) => {

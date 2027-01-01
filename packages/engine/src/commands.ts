@@ -1,5 +1,5 @@
 // Everything a person can do without saying it. Each is one change, so each is one undo.
-import { roomOf, isThing, addDays, canon, type Day, doseName, type Effect, EVENED, fold, type Future, type Happening, type Id, isDose, isMoney, isNight, LIMIT_IDS, planWeek, pulls, type Rec, sameDose, spotOf, type Thing, wall, goesBy, MEMORY, isMemory, keptForThem } from '@vidura/core';
+import { roomOf, isThing, addDays, canon, type Day, doseName, type Effect, EVENED, fold, type Future, type Happening, type Id, isDose, isMoney, isNight, LIMIT_IDS, planWeek, pulls, type Rec, sameDose, spotOf, type Thing, TIMED, wall, goesBy, MEMORY, isMemory, keptForThem, FORMAT } from '@vidura/core';
 import type { Asks } from '@vidura/assistant';
 import type { Command, Done } from './api.ts';
 import { bellKeys, guessed, lapsing, offBell, record, waysOf, waysToPlace } from './answers/bell.ts';
@@ -67,12 +67,16 @@ export function ticked(c: Ctx, id: Id, done: boolean): Rec[] {
   const h = happening(c, id), t = h ? c.s.find(h.thing) : c.s.find(id), start = c.now;
   // Nothing can be done in the future. What was planned for a later day is done now, and that day stays in `slot`, so that a rhythm does not ask for it again.
   const early = (x: Happening) => x.when.day > c.today ? { slot: x.slot ?? x.when.day, when: { day: c.today, start, ...(x.when.minutes ? { minutes: x.when.minutes } : {}) } } : undefined;
+  // One that was taken when it was needed was never due. Not taken after all, it is no open dose that waits for its mark: it is gone.
+  if (h && !done && !h.thing && !h.slot && isDose(c.s, h)) return [{ id: h.id, gone: true } as unknown as Rec];
   // Something that repeats, or was read from a calendar. Before its hour it happened now; a medicine is taken when it is ticked, whatever the hour.
   const dose = !!h && isDose(c.s, h) && h.when.day === c.today;
   // Yesterday's dose, marked today: nobody knows the minute, so none is written down.
   if (h && done && isDose(c.s, h) && h.when.day < c.today) { const { start: _, ...day } = h.when; return [{ ...h, state: 'done', slot: h.slot ?? h.when.day, when: day }]; }
   if (h && t?.role !== 'task') return [done ? { ...h, state: 'done', ...early(h) ?? (h.when.start && (h.when.start > start || dose) ? { when: { ...h.when, start } } : {}) } : unticked(c, h)];
   if (!t) return [];
+  // One that is taken when it is needed has no hour: a tap on its page writes down that it was taken now. A second tap in the same minute is the same one.
+  if (t.line?.unit === 'dose') return !done || t.state !== 'open' || c.s.touching(t.id).some((x) => x.state === 'done' && x.when.start?.slice(0, 16) === start.slice(0, 16)) ? [] : [{ id: c.id(), act: 'do', by: c.w.me, via: 'said', text: t.name, ...(t.about ? { about: t.about } : {}), state: 'done', effects: [{ thing: t.id, kind: 'reads', n: 1, unit: 'dose' }], when: { day: c.today, start } }];
   if (t.give === 'hold') return [];   // hours of work are nothing to be done
   // "Done" on the page of something that repeats, where its ring leads to, is today's turn. It used to end all of it: nothing rang any more, and nobody was told.
   if (t.role === 'rhythm' && t.state !== 'done') { const turn = turnNow(c, t, done); return turn ? ticked(c, turn.id, done) : []; }
@@ -147,8 +151,8 @@ export function edited(c: Ctx, id: Id, set: Record<string, unknown>): (Rec | { i
     if (into || day || (set.parent === null && t.role !== 'note')) return undefined;
     // What is known is not written over. The old line stays as history and is never used again.
     if (keptForThem(t) && ('text' in plain || 'name' in plain)) {
-      const { always, page, ...old } = t, { name: called, text } = plain as { name?: string; text?: string }, name = (called ?? text ?? '').trim(); if (goesBy(t.id, 'address')) return name === t.text ? undefined : [addressed(c, name)]; if (t.id === LIMIT_IDS.day || t.id === LIMIT_IDS.extra) return undefined; if (!name || t.sealed || t.state === 'dropped' || name === t.name) return undefined;
-      return [{ ...old, state: 'dropped', closed: c.now }, { ...t, name, text: text ?? (t.text === t.name ? name : t.text), id: c.id(), by: c.w.me, via: 'said', from: [], made: c.now, replaces: t.id } as Thing];
+      const { always, page, quiet, format, ...old } = t, { name: called, text } = plain as { name?: string; text?: string }, name = (called ?? text ?? '').trim(); if (goesBy(t.id, 'address')) return name === t.text ? undefined : [addressed(c, name)]; if (t.id === LIMIT_IDS.day || t.id === LIMIT_IDS.extra) return undefined; if (!name || t.sealed || t.state === 'dropped' || name === t.name) return undefined;
+      return [{ ...old, state: 'dropped', closed: c.now }, { ...t, name, text: text ?? (t.text === t.name ? name : t.text), id: c.id(), by: c.w.me, via: 'said', from: [], made: c.now, replaces: t.id, own: true, right: undefined, ...(warns(`${name}\n${text ?? ''}`) ? { quiet: undefined, format: undefined } : {}) } as Thing];
     }
     const does = amount === undefined ? t.does : withAmount(t.does ?? [], amount); if (amount !== undefined && !does) return undefined;
     const guess = t.guessed?.filter((f) => !(f in set)), next = { ...t, ...plain, ...(does ? { does } : {}), ...(guess ? { guessed: guess.length ? guess : undefined } : {}), .../* typed anew by hand, nobody has read what it is now */ (t.concentrate && plain.name !== undefined && fold(plain.name) !== fold(t.name) ? { concentrate: undefined } : {}) } as Thing; if (due === null) delete next.due; else if (due) next.due = due; if (set.parent === null) delete next.parent;
@@ -201,7 +205,7 @@ const onlyAsked = (c: Ctx, requests: Happening[], line: string): void => { if (r
 export function goneForGood(c: Ctx, ids: Id[]): void {
   const of = ids.filter((id) => c.s.asWritten(id)?.deleted), all = new Set(of), did = new Set([...c.s.history.values()].flatMap((x) => (x.from && x.ops.some((o) => o.f === 'deleted' && all.has(o.id)) ? [x.from] : [])));
   const asked = of.length ? askedFor(c, of, did) : [], more = asked.filter((h) => warns(h.text ?? '') || madeElse(c, h, all).length > 0), only = asked.filter((h) => !more.includes(h)), line = L.forgotten(false);
-  c.s.forget([...ids, ...only.map((h) => h.id)], 'vidura'); onlyAsked(c, only, line); if (more.length) c.s.commit(c.w.me, more.map((h) => ({ ...h, reply: { ...h.reply, state: 'done', line, of: undefined, deeds: undefined, question: undefined } })));
+  c.s.forget([...ids, ...only.map((h) => h.id)], 'vidura', TIMED); onlyAsked(c, only, line); if (more.length) c.s.commit(c.w.me, more.map((h) => ({ ...h, reply: { ...h.reply, state: 'done', line, of: undefined, deeds: undefined, question: undefined } })));
 }
 /** The sentences these records came from, and those that changed them since. `itself`: all they ever did is in a note that goes. `left`: what still stands among somebody's words. */
 export function wordsBehind(c: Ctx, ids: Id[], by?: Id): { itself: Id[]; left: Happening[] } {
@@ -236,7 +240,7 @@ const deposited = (c: Ctx, id: Id): Thing[] => { const into = new Set([id, ...c.
 const around = (c: Ctx, id: Id): Id[] => c.s.find(id) ? [...replacedBy(c, id), ...(c.s.find(id)!.role === 'note' ? c.s.things('file').filter((t) => t.parent === id).map((t) => t.id) : []), ...c.s.touching(id).filter((h) => !(h.act === 'said' && h.thing !== id) && !h.effects.some((e) => e.kind === 'moves') && (h.thing === id || h.effects.every((e) => e.thing === id))).map((h) => h.id)] : [];
 function replacedBy(c: Ctx, id: Id): Id[] { const out: Id[] = []; for (let t = c.s.find(id); keptForThem(t) && t.replaces && !out.includes(t.replaces); t = c.s.find(t.replaces)) out.push(t.replaces); return out.filter((x) => keptForThem(c.s.find(x))); }
 
-const ago = (c: Ctx, change: string): boolean => { const all = [...c.s.history].filter(([k]) => k === change || k.startsWith(`${change}|`)); return !all.length || all.some(([, x]) => x.old || x.forget); };
+const ago = (c: Ctx, change: string): boolean => { const all = [...c.s.history].filter(([k]) => k === change || k.startsWith(`${change}|`)); return !all.length || all.some(([, x]) => x.old || x.forget) || c.s.tooLate(change); };
 /** The name of what an undo left alone, because somebody has changed it since. */
 const named = (c: Ctx, ids: Id[]): string[] => [...new Set(ids.flatMap((id) => { const r = c.s.get(id); return r ? ['role' in r ? r.name : nameOf(c.s, r)] : []; }))];
 
@@ -267,9 +271,20 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open'
       const p = planWeek(c.w, cmd.from, cmd.to), only = cmd.ids === 'all' ? undefined : new Set(cmd.ids);
       return save(c, p.does.filter((h) => !only || only.has(h.thing!)), 'vidura');
     }
-    case 'tag': { const next = canTag(t) ? tagged(c, t, cmd.name, cmd.on) : undefined; return next ? save(c, [next]) : nothing; }
+    case 'tag': { const next = canTag(t) ? tagged(c, t, cmd.name, cmd.on, cmd.of) : undefined; return !next ? nothing : 'which' in next ? { ok: false, line: L.whichOne(cmd.name), which: next.which } : save(c, [next]); }
+    case 'memory': {
+      if (!isMemory(t) || t.state === 'dropped') return nothing; const warn = warns(`${t.name}\n${t.text ?? ''}`), { quiet: _, format: __, always, ...loud } = t, put = (next: Thing, line: string): Done => { const d = save(c, [next]); return d.ok ? { ...d, line } : d; };
+      switch (cmd.how) {
+        case 'right': return t.via === 'worked' ? put({ ...t, right: true }, L.rightNow) : nothing;
+        // What warns is never taken out of use in one tap: whoever means it deletes it, and is asked.
+        case 'wrong': return warn ? { ok: false, line: L.warnStays } : put({ ...loud, state: 'dropped', closed: c.now } as Thing, L.notUsedAgain);
+        case 'quiet': return warn || goesBy(t.id, 'address') ? { ok: false, line: L.warnStays } : t.quiet ? nothing : put({ ...loud, quiet: true, format: FORMAT } as Thing, L.quietNow);
+        case 'loud': return t.quiet ? put({ ...loud, ...(always ? { always } : {}) } as Thing, L.loudNow) : nothing;
+      }
+      return nothing;
+    }
     case 'dismiss': return bellKeys(c).includes(cmd.key) ? save(c, [offBell(c, cmd.key)]) : nothing;
-    case 'edit': { const next = edited(c, cmd.id, cmd.set), known = keptForThem(t) ? next?.find((r): r is Thing => 'role' in r && r.replaces === t.id) : undefined; return next ? { ...save(c, next), ...(cmd.set.givesWay && t ? { line: L.nowGives(t.name) } : {}), ...(known ? { go: { to: 'fact' as const, id: known.id } } : {}) } : nothing; }
+    case 'edit': { const next = edited(c, cmd.id, cmd.set), known = keptForThem(t) ? next?.find((r): r is Thing => 'role' in r && r.replaces === t.id) : undefined; return next ? { ...save(c, next), ...(cmd.set.givesWay && t ? { line: L.nowGives(t.name) } : {}), ...(known ? { go: { to: 'note' as const, id: known.id } } : {}) } : nothing; }
     case 'forget': { if (!c.s.get(cmd.id)) return nothing; const put = deposited(c, cmd.id).some((r) => r.state !== 'dropped'), too = stillSaid(c, forget(c, [cmd.id, ...goesWith(c, cmd.id)])), line = L.forgotten(!!c.joined, put); return too ? { ok: true, line: `${line} ${too.text}`, too: { label: too.label, ids: too.ids } } : { ok: true, line }; }
     case 'snooze': return snoozed(c, cmd.id, cmd.to, cmd.turn);
     case 'delete': return deleted(c, cmd.id, cmd.also);
@@ -279,12 +294,12 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open'
       return save(c, [{ id: `card:${h.id}`, role: 'card', by: c.w.me, via: 'said', name: title(h.text ?? ''), page: cmd.page, ask, made: c.now, from: [{ id: h.id, as: 'said' }] }]);
     }
     case 'always': {
-      if (!keptForThem(t) || t.state === 'dropped') return nothing;
+      if (!isMemory(t) || t.state === 'dropped' || t.quiet) return nothing;
       if (cmd.on && !t.always && cardLines(c).length >= ON_CARD) return { ok: false, line: L.cardFull(ON_CARD) };
       const { always: _, ...rest } = t; return save(c, [cmd.on ? { ...t, always: true } : rest]);
     }
     case 'wrong': {
-      if (cmd.how === 'untrue') { if (!isMemory(t)) return nothing; const { always: _, ...rest } = t; return { ...save(c, [{ ...rest, state: 'dropped', closed: c.now }]), line: L.notUsedAgain }; }
+      if (cmd.how === 'untrue') { if (!isMemory(t)) return nothing; if (warns(`${t.name}\n${t.text ?? ''}`)) return { ok: false, line: L.warnStays }; const { always: _, ...rest } = t; return { ...save(c, [{ ...rest, state: 'dropped', closed: c.now }]), line: L.notUsedAgain }; }
       return c.s.get(cmd.id) && c.s.get(cmd.answer) ? { line: L.notForSuch, ...save(c, [{ id: `not:${cmd.answer}:${cmd.id}`, act: 'answer', by: c.w.me, via: 'said', thing: cmd.id, instead: cmd.answer, text: 'not for this', state: 'done', effects: [], when: { day: c.today, start: c.now } }]) } : nothing;
     }
     case 'write': {

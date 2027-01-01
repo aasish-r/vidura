@@ -1,4 +1,4 @@
-// Everything about keys that a page can ask for: an invite, the key at Google, coming back, a lost device, and showing what is sealed. An account from before Google still opens its old lock here (260).
+// Everything about keys that a page can ask for: an invite, the key at Google, coming back, a lost device, and showing what is sealed. An account from before Google still opens its old lock here (270).
 // It has a way of its own beside views and commands. A page keeps what those give back and draws it again, and a key must never be in there.
 // What was touched or typed is used for one step and then dropped. Nothing here is written down, except an invite that still waits for a connection.
 import { type Bytes, type Passkeys, parseRecovery, PRF_INPUT, TooNew } from '@vidura/crypto';

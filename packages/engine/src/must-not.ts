@@ -46,7 +46,8 @@ function standing(c: Ctx, h: Happening): boolean {
   if (h.act !== 'said' || h.gone || !h.text?.trim() || outsider(c, h)) return false; const r = replyOf(h);
   if (TAKES.test(bare(h.text.trim())) || r?.deeds?.some((d) => d.do === 'forget') || (r?.change && c.s.undone(r.change))) return false;
   // Something that was made of it is forgotten. If it was a fact, the words went with it. If it was a task beside the warning, the warning still stands.
-  return !(r?.lost && [1, 2, 3, 4, 5, 6].some((n) => c.s.forgotten.has(madeOf(seedOf(c, h.id), 'known', n))));
+  // Deleted, and it can still be had back: as long as that holds the words are still with it, and an Undo brings back both.
+  return ![1, 2, 3, 4, 5, 6].map((n) => madeOf(seedOf(c, h.id), 'known', n)).some((id) => (!!r?.lost && c.s.forgotten.has(id)) || !!c.s.asWritten(id)?.deleted);
 }
 /** And it says something: no question, and not about a bad day. */
 function tells(c: Ctx, h: Happening): boolean {
@@ -90,6 +91,8 @@ function every(c: Ctx, not?: Id, also?: (text: string, about?: Id) => boolean, l
   const seen = new Set(out.map((l) => l.id)); for (const t of c.s.things()) if (['task', 'rhythm', 'project', 'goal'].includes(t.role) && !t.gone && !t.sealed) { const own = [t.name, t.text].filter(Boolean).join('\n'); push(t, own, t.made ?? '', () => (outsider(c, t) ? [] : ownersOf(c, own, '', t.about)), own, undefined, t.about); }
   const from = (l: Line): boolean => !!l.fact || !(c.s.get(l.id)?.from ?? []).some((x) => seen.has(x.id) && x.id !== l.id); return out.filter(from);
 }
+/** Every warning on record that is this person's, in the words in which it was told: for the page of their medicines. What was said of nobody is the one's who speaks. */
+export function warningsFor(c: Ctx, who: Id): { id: Id; text: string }[] { const seen = new Set<string>(); return every(c).filter((l) => l.warn && !l.lifted && l.of.some((p) => p === who || (p === 'any' && who === c.w.me))).filter((l) => { const k = fold(l.text); return !seen.has(k) && !!seen.add(k); }).map((l) => ({ id: l.id, text: l.text.replace(/[.\s]+$/, '') })); }
 export interface MustNot { warn: string[]; lifted: string[]; ids: Id[]; /** The bell asks about one of them. */ asked: boolean; /** Two of them have one name. */ twins?: { name: string; n: number }; /** No warning was seen, and there is something to look through. Whom it is about, as it was asked; `me`: oneself. */ look?: { who?: string; me?: true }; /** The look is worth more than weighing: something there may be a warning. */ likely?: true; /** The warning has no word of what was asked. It stands before the weighing and not in place of it; `idle`: only where there is nothing to weigh. */ beside?: 'said' | 'idle'; /** Several were asked about, and of these no warning is on record. `look`: there is something to look through. */ others?: { who?: string; look: boolean }[]; /** Something that is not shown may speak of one. Then nobody says that nothing was told. */ unsure?: true }
 const FOOD = /\b(?:eat|eats|food|drink|drinks|cook|serve|feed|kha|khana|lunch|dinner|breakfast|meal|snacks?|recipe|safe for)\w*\b/u, GIVE = /\b(?:give|have|has|take|bring|buy|order|make|bake|try|taste|add|put|ok|okay|fine|safe|good|allowed|let|de|du|dena|khila)\w*\b/u, MAY = /\b(?:can|could|may|should|shall|is|are|ok|okay|fine|safe|let|kya|sakt\w*|skt\w*)\b/u, PAST = /^(?:when|did|where|how much|how many|kab)\b/u;
 const SELF = /(?<![\p{L}])(?:am i|i am|i'm|do i|have i|can i (?:eat|have|drink|take)|and i|and me|me and|or me|or i)(?![\p{L}])/u, BESIDE = /(?<![\p{L}])(?:and i|and me|me and|or me|or i)(?![\p{L}])/u, MOST = 100;

@@ -242,7 +242,7 @@ a.band::after { content: ''; position: absolute; inset: -4px 0; }
 .sheet button { width: 100%; min-height: 48px; padding: 8px 0; }
 
 /* ---- Links inside a line: room for a finger all round, and no line moves ---- */
-.back-bar .right a, .facts .note a, .notice a, a.in-line, a.from { padding: 16px 8px; margin-inline: -8px; }
+.back-bar .right a, .facts .note a, .notice a, a.in-line { padding: 16px 8px; margin-inline: -8px; }
 
 /* ---- Pressed: a tint of the words over the part, at once, on everything that does something ---- */
 .button.main, .speak, .card.dark { --pressed: color-mix(in srgb, var(--on-action) 10%, transparent); }
@@ -277,6 +277,8 @@ a.band { --pressed: color-mix(in srgb, var(--on-sleep) 10%, transparent); }
   .one-line { white-space: normal; }
   .futures, .pair, .pair:has(> :nth-child(4)) { grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; }
   .pair:has(> :nth-child(4)) > :nth-child(n) { grid-column: auto; }
+  .pair.beside { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pair.beside .button { padding-inline: 4px; }
   .task-row { align-items: flex-start; }
   .row-tags { max-width: 100%; flex-wrap: wrap; }
   .segmented { flex-direction: column; }

@@ -28,7 +28,8 @@ type ButtonProps = { look?: 'main' | 'plain' | 'firm' | 'text'; small?: boolean;
 /** `main` once on a page at most. `firm` is a plain button with a dark edge, for two ways of equal weight. */
 export const Button = ({ look = 'plain', small, class: more, children, ...rest }: ButtonProps) => <button type="button" {...rest} class={['button', look, small && 'small', more].filter(Boolean).join(' ')}>{children}</button>;
 /** `beside`: they stay in one row, however large the text. For a yes and a no of few words, so that nobody sees the one without the other. */
-export const Pair = ({ children }: { children: ComponentChildren }) => <div class="pair">{children}</div>;
+/** `beside`: they stay in one row, however large the text. For a yes and a no of few words, so that nobody sees the one without the other. */
+export const Pair = ({ children, beside }: { children: ComponentChildren; beside?: true }) => <div class={beside ? 'pair beside' : 'pair'}>{children}</div>;
 
 const nobodyHasFocus = () => !document.activeElement || document.activeElement === document.body;
 /** What came of a press, told once. Where the pressed button is gone, the line that took its place gets the focus and is read for that. Otherwise it is announced. */
@@ -98,13 +99,6 @@ export function Forget({ ask, onYes, look = 'plain' }: { ask: string; onYes: () 
       {refused.line}
     </fieldset>
   );
-}
-
-/** It is forgotten, and the sentence it came from still stands: that is said where the thing was, with one button to forget it as well. */
-export function StillSaid({ d, onForgotten }: { d: Done; onForgotten: () => void }) {
-  const head = useRef<HTMLHeadingElement>(null); useLayoutEffect(() => { head.current?.focus(); }, []);           // it took the place of the button that was pressed, and is read for that
-  const refused = useRefused(), too = async () => { for (const id of d.too!.ids) { const x = await run({ do: 'forget', id }); if (!x.ok) { refused.told(x); return; } } onForgotten(); };
-  return <div class="gutter-card stack"><h1 class="voice" ref={head} tabIndex={-1} data-lead>{d.line}</h1><Button onClick={() => void too()}>{d.too!.label}</Button>{refused.line}</div>;
 }
 
 /** `wrong`: why what was typed was refused. It stands under the field, and the field is where the person is then. */

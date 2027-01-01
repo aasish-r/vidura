@@ -34,9 +34,9 @@ export type Go =
   | { to: 'day'; day: Day } | { to: 'week'; day: Day } | { to: 'night'; day: Day } | { to: 'words'; day: Day } | { to: 'said'; id: Id } | { to: 'turn'; id: Id } | { to: 'care' }
   | { to: 'tasks'; filter?: string } | { to: 'task'; id: Id; turn?: Id }   // turn: which day of something that repeats it was opened from
   // `add`: "What would you like to keep an eye on?", or the one question about what was tapped there. What is said from there is read by the device alone.
-  | { to: 'track'; page?: 'goals' | 'money' | 'body' | 'time'; add?: 'new' | 'goal' | 'weight' | 'sleep' | 'spending' | 'savings' | 'exercise' | 'headaches' | 'apps' | 'week' } | { to: 'goal'; id: Id } | { to: 'line'; id: Id } | { to: 'entries'; line?: Id; month?: string } | { to: 'haveOwe' } | { to: 'health' }
+  | { to: 'track'; page?: 'goals' | 'money' | 'body' | 'time'; add?: 'new' | 'goal' | 'weight' | 'sleep' | 'spending' | 'savings' | 'exercise' | 'headaches' | 'apps' | 'week' } | { to: 'goal'; id: Id } | { to: 'line'; id: Id } | { to: 'entries'; line?: Id; month?: string } | { to: 'haveOwe' } | { to: 'health' } | { to: 'medicines'; /** Somebody else's. */ about?: Id }
   | { to: 'notes'; filter?: string } | { to: 'note'; id: Id } | { to: 'bell' }
-  | { to: 'you' } | { to: 'known'; about?: Id } | { to: 'card' } | { to: 'fact'; id: Id } | { to: 'used'; answer: Id } | { to: 'sealed' } | { to: 'reads' } | { to: 'leaves' }
+  | { to: 'you' } | { to: 'person'; id: Id } | { to: 'card' } | { to: 'used'; answer: Id } | { to: 'sealed' } | { to: 'reads' } | { to: 'leaves' }
   | { to: 'devices' } | { to: 'device'; id: string }
   | { to: 'groups' } | { to: 'group'; id: string } | { to: 'groupInvite'; id: string } | { to: 'groupOut'; id: string; who: string } | { to: 'join' };   // link: let another device in, or come in from one. enter: "I have used Vidura before"
 
@@ -135,7 +135,8 @@ export type Command =
   | { do: 'move'; id: Id; day: Day | null; at?: Clock }          // null: no day
   | { do: 'snooze'; id: Id; to: SnoozeKey; turn?: Id }           // put off, by a way that the view gave (`snooze`). Of what repeats only this turn goes, of an appointment only its reminder
   | { do: 'clear'; day: Day }                                    // take everything off a day. Medicines stay, and so do sleep and payments
-  | { do: 'tag'; id: Id; name: string; on: boolean }             // a tag of a note or a task. One that is called like a goal links to it
+  | { do: 'tag'; id: Id; name: string; on: boolean; of?: Id }    // a tag of a note or a task. `of`: whom or what it names. Without it a name that two have comes back as `which`
+  | { do: 'memory'; id: Id; how: 'right' | 'wrong' | 'quiet' | 'loud' }   // something Vidura knows: it is so, it is not so, do not bring it up, you may again
   | { do: 'dismiss'; key: string }                                // off the bell, by the key that stands beside it in the view. The thing itself stays as it is
   | { do: 'edit'; id: Id; set: Record<string, unknown> }         // only fields the view marked as editable
   /** Something in a group (views/groups.ts). `edit` takes `set`. What was forgotten there is gone for everybody, and has no Undo. */
@@ -188,6 +189,7 @@ export type Command =
   | { do: 'forgetEverything'; sure: true; again?: true };        // the first time it only answers `again`: one sentence, to be asked in a place of its own. Then with `again: true`
 
 export interface Done { ok: boolean; /** Of `ringHere`. */ key?: Uint8Array; /** Of `ringHere` on a phone: with this it looks while the app is closed. It only reads. */ token?: string; change?: string; line?: Line; go?: Go; file?: { name: string; type: string; bytes: Uint8Array }; asks?: Asks;
+  which?: { id: Id; name: Text; note?: Text }[];                 // for `tag`: more than one has that name. `line` asks, and the one that is meant is sent again with `of`
   what?: Text;                                                   // what an undo took back: its name, and how many more there were
   since?: { after?: number; before?: number; have: string[]; hard?: string[]; /** Whose mail Google would not search for, each from when on, in seconds. */ left?: Record<string, number> };   // for `mail`. hard: what Google did not hand over the last time
   more?: true;                                                   // for `mail`: the year before has another stretch

@@ -4,8 +4,8 @@ import { effect, signal } from '@preact/signals';
 import { emptied, engine, status } from './engine.ts';
 import { keep, leftBehind, mine } from './keep.ts';
 
-/** note:id or fact:id. Its place in the drawer is that, and this window's own. */
-export type Of = `${'note' | 'fact'}:${string}`;
+/** note:id, also of a memory. Its place in the drawer is that, and this window's own. */
+export type Of = `note:${string}`;
 /** `was`: the words it began from. Where they are no longer what stands there, somebody has changed them since. */
 /** `behind`: others of the same thing, begun in windows that are gone. Each is offered once the one before it is saved or left. */
 export interface Rewrite { of: Of; text: string; was: string; at: number; behind?: Rewrite[] }
@@ -28,7 +28,7 @@ async function watch(of: Of) {
     if (there) seen = true; else if (seen || !cleared) leave(of, true);
     if (words.trim() === rewrites.value.get(of)?.text.trim()) leave(of);   // it is what stands there now
   };
-  stop = of.startsWith('note:') ? e.watch('note', { id }, (v) => look(v.title, v.words)) : e.watch('fact', { id }, (v) => look(v.text, v.words));
+  stop = e.watch('note', { id }, (v) => look(v.title, v.words));
 }
 const put = (r: Rewrite) => { rewrites.value = new Map(rewrites.value).set(r.of, r); void watch(r.of); };
 

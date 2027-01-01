@@ -18,8 +18,8 @@ Four rules for all of them:
 | **Sleep not known** | The band stays, because the day still has two ends. Text in `onSleep` | Band: "Sleep last night · no data". Only for whoever follows their sleep: a phone that may read it, or a night they once told. Everybody else has no band there, because nothing is missing (the owner, 31 December 2026) | Tapping the band puts "Slept 11 to 6" in the say bar |
 | **No goals** | Goals, Money, Body and Time always stand under the bar. Goals has the frame and one lane, "Add a goal". On Money and Body the lanes wait empty, and one that is tapped asks for its first figure or opens its page. There is no list to choose from (the owner, 31 December 2026) | *No goal yet. Each one gets a column here: how far it is, and its way to the day.* | One tap, one question. Nothing is kept until it is answered. No example that could be taken for a record |
 | **A line with one reading, or none** | One: a dot on its day. None: the frame, "nothing yet" where the figure will stand, and the target if there is one | "Nothing on it yet. The first figure you tell me is its first point." | A tap on an empty lane asks for its first figure |
-| **No tasks** | All and Work, with 0 beside each | *Nothing waiting here.* | |
-| **No notes** | The say bar's hint only: "Write or say a note" | Nothing | |
+| **No tasks** | All and Work, with 0 beside each | *Nothing waiting here.* Under it one sentence to say, such as “Remind me to pay the electricity bill” (the owner, 1 January 2027) | A tap puts it in the field below |
+| **No notes** | One sentence to say, “Note: the blue tiles, not the green”, and the say bar's hint: "Write or say a note" (the owner, 1 January 2027) | Nothing | A tap puts it in the field below |
 | **Bell, empty** | Title "Waiting on you" | "Nothing needs you today." | |
 | **Search finds nothing** | The question as said | *I found nothing about Goa in what you said, your notes or what I know.* | "Try another word", which returns to the say bar |
 
@@ -123,7 +123,7 @@ Then: *Shut out. Your records are here, and complete up to Tuesday at 21:10.*
 
 **On a new phone.** "Continue with Google", with the same account. *You are in. Your records are here.* ([211](../decisions/211-google-is-the-way-in.md))
 
-**With a way in from before Google,** a key on paper for one: a plain page says that nothing was deleted and what to do ([260](../decisions/260-the-older-ways-in-go.md)).
+**With a way in from before Google,** a key on paper for one: a plain page says that nothing was deleted and what to do ([270](../decisions/270-the-older-ways-in-go.md)).
 
 **With nothing.** R2's text, without the address, because this is bad news:
 

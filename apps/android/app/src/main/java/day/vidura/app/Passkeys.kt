@@ -16,7 +16,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
-/** Hands the page's question to Android's Credential Manager and its answer back. Both are the standard's own JSON, and nothing in them is looked at here. None is made any more: one from before Google still opens what it opened (docs/decisions/260). */
+/** Hands the page's question to Android's Credential Manager and its answer back. Both are the standard's own JSON, and nothing in them is looked at here. None is made any more: one from before Google still opens what it opened (docs/decisions/270). */
 @CapacitorPlugin(name = "Passkeys")
 class PasskeysPlugin : Plugin() {
     private val scope = MainScope()

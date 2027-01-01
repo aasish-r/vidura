@@ -1,6 +1,6 @@
 # Moving to vidura.day
 
-**Since 1 January 2027** nobody comes in with a passkey, a key on paper or a code any more ([260](decisions/260-the-older-ways-in-go.md)). What this page says of them holds for accounts from before Google: on a device that is in, their old lock still opens what it opened, so both addresses and the rules below stay.
+**Since 1 January 2027** nobody comes in with a passkey, a key on paper or a code any more ([270](decisions/270-the-older-ways-in-go.md)). What this page says of them holds for accounts from before Google: on a device that is in, their old lock still opens what it opened, so both addresses and the rules below stay.
 
 A passkey belongs to one address, and so do a browser's stored keys. So a move is done with both addresses answering, and the old one is kept for as long as any passkey made there is in use.
 

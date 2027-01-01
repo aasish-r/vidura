@@ -12,7 +12,7 @@ import { nodeSql, onDisk } from './node-sql.ts';
 import { town } from './town.ts';
 
 const D = '2026-12-18', DAY = 86_400_000, T = { by: 'me', via: 'said', made: '2026-12-10T09:00' };
-const NOTE = 'Note: the tiles for the bathroom are 30 by 60, grey', TILES = 'Tiles for the bathroom, 30 by 60, grey', ASKED = 'Delete the note about the tiles', GONE = `Deleted: ${TILES}. After thirty days it is gone for good.`;
+const NOTE = 'Note: the tiles for the bathroom are 30 by 60, grey', TILES = 'Tiles for the bathroom, 30 by 60, grey', ASKED = 'Delete the note about the tiles', GONE = `Deleted: ${TILES}. After a day it is gone for good.`;
 /** What the real AI answered to that sentence on 1 January 2027, as it was saved. */
 const SAVED = (readFileSync(new URL('../../../evals/assistant/recorded/tries.jsonl', import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l)) as { text: string; out: { acts: Says[] } }[]).find((x) => x.text === ASKED)!.out.acts;
 async function life() {
@@ -55,7 +55,7 @@ test('"undo", said after it, brings it back', async () => {
 test('two notes could be meant: nothing goes before the tap, and the one that is tapped goes with Undo', async () => {
   const l = await life(); l.put({ id: 'a', role: 'note', name: 'Tiles for the bathroom', text: 'grey', ...T }, { id: 'b', role: 'note', name: 'Tiles for the kitchen', text: 'white', ...T }); const was = stands(l);
   const t = await l.say(ASKED, ...SAVED); assert.equal(t.state, 'asking'); assert.deepEqual(labels(t).sort(), ['Leave it', 'Tiles for the bathroom', 'Tiles for the kitchen']); assert.equal(stands(l), was);
-  const d = await l.tap(t, 'Tiles for the kitchen'); assert.deepEqual([d.state, d.line], ['done', 'Deleted: Tiles for the kitchen. After thirty days it is gone for good.']); assert.deepEqual(l.e.store.things('note').map((n) => n.id), ['a']); await l.undo(d); assert.equal(stands(l), was);
+  const d = await l.tap(t, 'Tiles for the kitchen'); assert.deepEqual([d.state, d.line], ['done', 'Deleted: Tiles for the kitchen. After a day it is gone for good.']); assert.deepEqual(l.e.store.things('note').map((n) => n.id), ['a']); await l.undo(d); assert.equal(stands(l), was);
   const left = await l.tap(await l.say(ASKED, ...SAVED), 'Leave it'); assert.equal(left.change, undefined); assert.equal(stands(l), was); l.e.stop();
 });
 test('a note that a task came from: the task stays and is named, one tap deletes it too, and one Undo brings back both', async () => {
@@ -66,29 +66,29 @@ test('a note that a task came from: the task stays and is named, one tap deletes
 test('something that repeats asks only this one, or all of them, and each has its Undo; a day that was said is the one that goes', async () => {
   const l = await life(); await l.say('Yoga every Friday at 7 am', { do: 'event', what: 'Yoga', day: D, time: '07:00', every: 'week' }); const was = stands(l), on = async (day: string) => { const v = await l.e.once('day', { day }); return [...v.today, ...v.below].some((r) => /yoga/i.test(r.name)); };
   const ask = () => l.say('Delete yoga', { do: 'forget', of: 'Yoga' }), t = await ask(); assert.deepEqual([t.state, t.question!.text], ['asking', '“Yoga” repeats. Which shall go?']); assert.deepEqual(labels(t), ['Only tomorrow’s', 'All of them', 'Leave it']); assert.equal(stands(l), was);
-  const one = await l.tap(t, /^Only/); assert.match(one.line!, /only tomorrow’s\. The others stay\.$/); assert.doesNotMatch(one.line!, /thirty/); assert.deepEqual([await on(D), await on('2026-12-25')], [false, true]); await l.undo(one); assert.equal(await on(D), true);
-  const all = await l.tap(await ask(), 'All of them'); assert.match(all.line!, /all of them\. After thirty days it is gone for good\.$/); assert.deepEqual([await on(D), await on('2026-12-25')], [false, false]); await l.undo(all); assert.equal(stands(l), was);
+  const one = await l.tap(t, /^Only/); assert.match(one.line!, /only tomorrow’s\. The others stay\.$/); assert.doesNotMatch(one.line!, /for good/); assert.deepEqual([await on(D), await on('2026-12-25')], [false, true]); await l.undo(one); assert.equal(await on(D), true);
+  const all = await l.tap(await ask(), 'All of them'); assert.match(all.line!, /all of them\. After a day it is gone for good\.$/); assert.deepEqual([await on(D), await on('2026-12-25')], [false, false]); await l.undo(all); assert.equal(stands(l), was);
   const day = await l.say('Delete yoga on the 25th', { do: 'forget', of: 'Yoga', day: '2026-12-25' }); await l.tap(day, /^Only the one on .*25/); assert.deepEqual([await on(D), await on('2026-12-25')], [true, false]); l.e.stop();
 });
 test('a task, also one that is done, goes with its hours, and the line says what the bin says', async () => {
   const l = await life(); l.put({ id: 'x', role: 'task', name: 'Fix the tap', state: 'done', closed: '2026-12-16T12:00', ...T }, { id: 'h', act: 'do', thing: 'x', state: 'done', effects: [], when: { day: '2026-12-16', start: '2026-12-16T10:00', minutes: 90 }, ...T }); const was = stands(l);
-  const t = await l.say('Forget fixing the tap', { do: 'forget', what: 'Fix the tap' }); assert.equal(t.line, 'Deleted: Fix the tap. After thirty days it is gone for good. The 1h 30m spent on it went too.'); assert.ok(!l.e.store.get('x') && !l.e.store.get('h')); await l.undo(t); assert.equal(stands(l), was); l.e.stop();
+  const t = await l.say('Forget fixing the tap', { do: 'forget', what: 'Fix the tap' }); assert.equal(t.line, 'Deleted: Fix the tap. After a day it is gone for good. The 1h 30m spent on it went too.'); assert.ok(!l.e.store.get('x') && !l.e.store.get('h')); await l.undo(t); assert.equal(stands(l), was); l.e.stop();
 });
 test('a task written down in the same breath: both are said, and one Undo takes back both', async () => {
   const l = await life(); await l.say(NOTE, { do: 'note', what: TILES }); const was = stands(l), t = await l.say('Add milk to my list and delete the note about the tiles', { do: 'task', what: 'Buy milk' }, ...SAVED);
   assert.match(t.line!, /milk/i); assert.ok(t.line!.endsWith(GONE), t.line); assert.deepEqual([l.e.store.things('task').length, await l.notes()], [1, 0]); await l.undo(t); assert.equal(stands(l), was); l.e.stop();
 });
 
-test('when its thirty days are over, neither the note nor the sentence that named it nor its answer is anywhere, and not before', async () => {
+test('when its day is over, neither the note nor the sentence that named it nor its answer is anywhere, and not before', async () => {
   const l = await life(); await l.say('Note: the crown is porcelain', { do: 'note', what: 'The crown is porcelain' }); const { id } = l.e.store.things('note')[0], t = await l.say('Delete the note about the crown', { do: 'forget', what: 'note about the crown' }); assert.match(t.line!, /^Deleted: The crown is porcelain\./);
-  l.later(20); await l.open(); assert.match(onDisk(l.sql), /porcelain/); await over(l, 12, id); assert.doesNotMatch(onDisk(l.sql), /porcelain|crown/); const now = await l.e.once('turn', { id: t.id }); assert.deepEqual([now.said, now.line, now.change], [L.askedToForget, 'Forgotten.', undefined]); assert.equal((await l.e.run({ do: 'undo', change: t.change! })).ok, false); l.e.stop();
+  l.later(0.9); await l.open(); assert.match(onDisk(l.sql), /porcelain/); await over(l, 1.2, id); assert.doesNotMatch(onDisk(l.sql), /porcelain|crown/); const now = await l.e.once('turn', { id: t.id }); assert.deepEqual([now.said, now.line, now.change], [L.askedToForget, 'Forgotten.', undefined]); assert.equal((await l.e.run({ do: 'undo', change: t.change! })).ok, false); l.e.stop();
 });
-test('a warning in the sentence that deleted something else is heard as a warning, and is still there when the thirty days are over', async () => {
+test('a warning in the sentence that deleted something else is heard as a warning, and is still there when its day is over', async () => {
   const l = await life(); l.put({ id: 'kiran', role: 'person', name: 'Kiran', ...T }); await l.say('Note: the crown is porcelain', { do: 'note', what: 'The crown is porcelain' }); const { id } = l.e.store.things('note')[0], SAID = 'Kiran must not have peanuts, and delete the note about the crown';
   const t = await l.say(SAID, { do: 'forget', what: 'note about the crown' }); assert.match(t.line!, /^Deleted: The crown/); const warned = async () => JSON.stringify(await l.say('Can Kiran have peanuts?', { do: 'choice', what: 'peanuts', who: 'Kiran', kind: 'eat' })); assert.match(await warned(), /Kiran must not have peanuts/);
   await over(l, 32, id); const now = await l.e.once('turn', { id: t.id }); assert.deepEqual([now.said, now.line], [SAID, 'Forgotten.']); assert.match(await warned(), /Kiran must not have peanuts/); assert.doesNotMatch(onDisk(l.sql), /porcelain/); l.e.stop();
 });
-test('a sentence that made something else as well keeps its words when the thirty days are over, and its answer no longer names what went', async () => {
+test('a sentence that made something else as well keeps its words when its day is over, and its answer no longer names what went', async () => {
   const l = await life(); await l.say('Note: the crown is porcelain', { do: 'note', what: 'The crown is porcelain' }); const { id } = l.e.store.things('note')[0], t = await l.say('Buy milk, and delete the note about the crown', { do: 'task', what: 'Buy milk' }, { do: 'forget', what: 'note about the crown' });
   await over(l, 32, id); const now = await l.e.once('turn', { id: t.id }); assert.match(now.said, /^Buy milk/); assert.equal(now.line, 'Forgotten.'); assert.equal(l.e.store.things('task').length, 1); assert.doesNotMatch(onDisk(l.sql), /porcelain/); l.e.stop();
 });
@@ -96,13 +96,15 @@ test('the next sentence does not take the name of the note along to the AI', asy
   const l = await life(); await l.say(NOTE, { do: 'note', what: TILES }); await l.say(ASKED, ...SAVED); l.sent.length = 0; await l.say('Buy milk', { do: 'task', what: 'Buy milk' }); assert.equal(l.sent.length, 1); assert.match(l.sent[0], /Vidura deleted it/); assert.doesNotMatch(l.sent[0], /30 by 60/); l.e.stop();
 });
 
-test('what stays as it is: of a medicine it is asked whether it is stopped or goes with its history, and an allergy, a fact, a goal and what somebody else holds are asked about first', async () => {
+test('what stays as it is: of a medicine it is asked whether it is stopped or goes with its history, and an allergy, a goal and what somebody else holds are asked about first', async () => {
   const l = await life(); await l.say('Thyronorm at 7 am every day', { do: 'task', name: 'Thyronorm', times: ['07:00'], every: 'day', medicine: 'yes' });
   l.put({ id: 'p', role: 'person', name: 'Asha', ...T }, { id: 'nuts', role: 'note', name: 'For the school', text: 'Kiran is allergic to peanuts', ...T }, { id: 'pen', role: 'known', name: 'Divya must not have penicillin', about: 'me', ...T }, { id: 'lily', role: 'known', name: 'Asha likes lilies', about: 'p', ...T }, { id: 'goa', role: 'goal', name: 'Goa trip', state: 'open', ...T }, { id: 'cake', role: 'task', name: 'Order the cake', state: 'open', holder: 'p', with: 'p', ...T });
   const was = stands(l), hours = l.e.store.things('rhythm').length; assert.ok(hours);
   const off = await l.say('Delete Thyronorm', { do: 'forget', of: 'Thyronorm' }); assert.equal(off.question!.text, '“Thyronorm”: stop it, or was it written down by mistake?'); assert.equal(stands(l), was);
   const loose = await l.say('Delete Thyronorm', { do: 'forget', what: 'Thyronorm' }); assert.match(loose.question!.text, /by mistake\?$/, 'by its name alone as well'); assert.equal(stands(l), was);
-  for (const what of ['For the school', 'penicillin', 'lilies', 'Goa trip', 'Order the cake']) { const t = await l.say(`Delete ${what}`, { do: 'forget', what }); assert.equal(t.change, undefined, what); assert.equal(stands(l), was, `${what}: nothing goes before the tap`); if (t.question) assert.match(t.question.text, /^Shall I forget “/, what); else assert.equal(what, 'Order the cake'); }
+  for (const what of ['For the school', 'penicillin', 'Goa trip', 'Order the cake']) { const t = await l.say(`Delete ${what}`, { do: 'forget', what }); assert.equal(t.change, undefined, what); assert.equal(stands(l), was, `${what}: nothing goes before the tap`); if (t.question) assert.match(t.question.text, /^Shall I forget “/, what); else assert.equal(what, 'Order the cake'); }
+  // What Vidura knows and warns of nothing goes like a note (docs/decisions/260), and the line says whose it was.
+  const d = await l.say('Forget that Asha likes lilies', { do: 'forget', what: 'lilies' }); assert.match(d.line!, /^Deleted: Asha likes lilies\./); assert.ok(d.change); assert.equal(d.question, undefined); await l.e.run({ do: 'undo', change: d.change! }); assert.equal(stands(l), was);
   const all = await l.say('Forget everything'); assert.deepEqual([all.leaving, all.change], ['forget', undefined]); assert.equal(stands(l), was); l.e.stop();
 });
 test('a note whose own sentence tells of an allergy is asked about as well', async () => {

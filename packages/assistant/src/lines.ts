@@ -145,7 +145,7 @@ export const LINES = table({
   ringsOff: { en: 'Notifications are off, so I cannot call you then.' },
   /** Behind a medicine that was told in a browser, where the app is on a phone of theirs. */
   phoneRings: { en: 'Your phone app rings for it, and this browser stays quiet.' },
-  phoneLater: { en: 'Your phone app rings for it, once you have opened it there.' },
+  phoneLater: { en: 'Your phone app rings for it, once it has heard of it, at the latest when you open it there.' },
   turned: { en: 'Kept on this device. Our server turned me away. That is ours to mend, and I will try again.' },
   busy: { en: 'Kept on this device. The reader is busy. I will try again by myself.' },
   shut: { en: 'Kept on this device. I could not reach the server that reads, and I try again.' },
@@ -231,7 +231,7 @@ export const LINES = table({
   mayGoAgain: { en: 'More goes to the AI now than when you said yes, so I ask once more.' },
   mayGoGets: { en: 'With each sentence it gets your medicines and their hours, your open things and goals, and what was said in the last half hour. Names I know go as signs, others as you typed them.' },
   mayGoMore: { en: 'What leaves, and when' },
-  mayGoWithout: { en: 'If not, what you say is kept in Notes, and you can still fill in everything by hand.' },
+  mayGoWithout: { en: 'If not, what you say is kept in Notes, and you can make a task of it.' },
   mayGoWho: { en: 'The service is Claude, by Anthropic.' },
   mayGoYes: { en: 'Yes, you may' },
   mayGoNo: { en: 'No, keep it here' },

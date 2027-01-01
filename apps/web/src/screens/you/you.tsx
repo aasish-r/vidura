@@ -21,7 +21,7 @@ import { EARLY, PRIVACY } from '../../privacy.ts';
 import { send } from '../../say/say.ts';
 import { KeptInvite } from '../first/invite.tsx';
 import { GoogleButton } from '../keys/google.tsx';
-import { Group } from './known.tsx';
+import { Group } from '../notes/memory.tsx';
 import { Speaks } from './speaks.tsx';
 import { Counted, TellMakers, WentWrong } from './makers.tsx';
 import { ShareRow } from './share.tsx';
@@ -131,6 +131,7 @@ export function ReadsScreen() {
   );
 }
 
+const Facts = ({ of }: { of: readonly string[] }) => <ul role="list" class="plain facts">{of.map((x) => <li key={x}>{x}</li>)}</ul>;
 export function LeavesScreen() {
   const v = useView('leaves', {}), refused = useRefused();
   // The yes, and taking it back. It is the same answer that the question at the first sentence, or on the day, gets.
@@ -140,7 +141,7 @@ export function LeavesScreen() {
       <BackBar />
       {v && <Title>{v.title}</Title>}
       <Older />
-      {v && <div class="gutter leaves">{v.promises.map((p) => <section key={p.id}><h2>{p.title}</h2><p>{p.text}</p>{p.when && <p class="plan strong">{p.when}</p>}{p.change && <div><Button small onClick={() => void allow(p.id === 'counts' ? 'counts' : 'model', p.change!.on)}>{p.change.label}</Button>{refused.line}</div>}</section>)}{v.google && <section><h2>{COPY.google.leaves.title}</h2><p>{COPY.google.leaves.text}</p><p class="plan strong">{COPY.google.leaves.when}</p></section>}</div>}
+      {v && <div class="gutter leaves"><Voice>{v.now}</Voice>{v.promises.map((p) => <section key={p.id}><h2>{p.title}</h2>{p.when && <p class="plan strong">{p.when}</p>}<Facts of={p.facts} />{p.change && <div><Button small onClick={() => void allow(p.id === 'counts' ? 'counts' : 'model', p.change!.on)}>{p.change.label}</Button>{refused.line}</div>}</section>)}{v.google && <section><h2>{COPY.google.leaves.title}</h2><p class="plan strong">{COPY.google.leaves.when}</p><Facts of={COPY.google.leaves.facts} /></section>}</div>}
       {v && <FootNote>{v.foot}</FootNote>}
       {v?.counts && <Counted v={v.counts} />}
       {v?.tell && <TellMakers v={v.tell} />}

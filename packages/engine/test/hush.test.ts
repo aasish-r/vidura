@@ -32,7 +32,7 @@ const holds = (x: unknown): string[] => { const s = JSON.stringify(x ?? '').toLo
 async function drawn(e: Host, ids: string[]): Promise<{ where: string; out: unknown }[]> {
   const out: { where: string; out: unknown }[] = [], look = async (view: ViewName, input: unknown) => { out.push({ where: `${view} ${JSON.stringify(input)}`, out: await e.once(view, input as In<ViewName>) }); };
   for (const [view, inputs] of ALL) for (const input of inputs) await look(view, input);
-  for (const id of ids) { await look('said', { id }); await look('turn', { id }); await look('used', { answer: id }); await look('fact', { id }); await look('note', { id }); await look('offer', { turn: id, device: {} }); await look('couldSay', { here: { to: 'said', id } }); }
+  for (const id of ids) { await look('said', { id }); await look('turn', { id }); await look('used', { answer: id }); await look('note', { id }); await look('offer', { turn: id, device: {} }); await look('couldSay', { here: { to: 'said', id } }); }
   // A search says back the word that was typed, so there it is the sentence itself that is looked for, by its name in the records.
   for (const w of [...HIDDEN, 'die tonight', 'butterbur']) { const found = JSON.stringify(await e.once('find', { words: w })); out.push({ where: `find ${w}`, out: [...HIDDEN.filter((x) => x !== w && found.toLowerCase().includes(x)), ...ids.filter((id) => found.includes(id)).map(() => HIDDEN[0])] }); }
   await new Promise<void>((yes) => { const stop = e.agenda((a) => { out.push({ where: 'agenda', out: a }); queueMicrotask(() => { stop(); yes(); }); }); }); await new Promise<void>((yes) => { const stop = e.status((s) => { out.push({ where: 'status', out: s }); queueMicrotask(() => { stop(); yes(); }); }); });

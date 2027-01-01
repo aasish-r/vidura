@@ -18,17 +18,7 @@ export interface YouViews {
   you: { in: Record<string, never>; out: { name: Text; address: Text; groups: { title: Text; rows: Row[] }[];
     /** The way out. `say` is the sentence that opens it, from here or from the bar. */
     exits: { id: string; name: Text; note: Text; say: Text }[] } };
-  known: { in: { about?: string }; out: { title: Text; note: Text; always: Row; groups: Row[]; rows: Row[]; before: Row[];
-    places?: { id: Id; name: Text; ask: Text }[];   // the places they said where they are, each with what is asked before it is forgotten. Never where they are
-    kind?: Text;                  // what sort of thing this is about: People
-    worked?: Row[];               // what the days show about somebody. Counted each time and never kept, so there is nothing to correct
-    all?: Text;                   // "All 14", when there are more than a page shows at first
-    foot?: Text } };
   card: { in: Record<string, never>; out: { rows: Row[]; free: number; line: Line; foot: Text } };
-  fact: { in: { id: string }; out: { text: Text; about: Text; from: { text: Text; go?: Go }; since: Text; replaces: Row[]; usedIn: Row[]; always: boolean;
-    source: Text;                 // You told me
-    words: Text;                  // what "Correct it" starts from: `edit` with `name`
-    ask: Text; foot: Text } };    // ask: before it is forgotten, because nothing brings it back
   used: { in: { answer: string }; out: { title: Text; left: Text; card: Row[]; groups: { title: Text; rows: (Row & { ways?: { how: 'untrue' | 'not-for-this'; label: Text }[] })[] }[];
     always?: Row;                 // the card, when it went too
     out?: { title: Text; rows: Row[] };   // what is kept and did not go
@@ -40,7 +30,7 @@ export interface YouViews {
     /** Of mail: nobody has said yes or no to it. */ fresh?: true } & Omit<MailNow, 'note'>)[]; line: Line; foot: Text; leaves: Row } };
   /** For the small window of the extension that counts websites (issue 189): the word of each of these, and today's hours of work. */
   sites: { in: { /** As the records name them, without `app:`. */ ids: string[] }; out: { words: Record<string, 'takes' | 'useful' | 'none'>; work: [from: number, to: number][] } };
-  leaves: { in: Record<string, never>; out: { title: Text; /** A browser read a calendar there. The page has the words. */ google?: true; promises: { id: 'vault' | 'model' | 'counts' | 'makers' | 'never'; title: Text; text: Text; when?: Text; change?: { on: boolean; label: Text } }[]; foot: Text; log: Row[];
+  leaves: { in: Record<string, never>; out: { title: Text; /** What goes at this moment, before anything else. */ now: Line; /** A browser read a calendar there. The page has the words. */ google?: true; promises: { id: 'vault' | 'model' | 'counts' | 'makers' | 'never'; title: Text; /** All of it, one thing in a line. */ facts: Text[]; /** How it stands now: shown first. */ when?: Text; change?: { on: boolean; label: Text } }[]; foot: Text; log: Row[];
     /** One answer a week. `next`: what goes next, and can be held back. `list`: every question there is, with its kind. */
     counts?: { next?: Row; goes: Text; hold: Text; went: Row[]; list: { title: Text; note: Text; rows: Text[] }[] };
     /** The box for a line to the people who make Vidura. */

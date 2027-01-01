@@ -1,4 +1,4 @@
-# 260: The older ways in go
+# 270: The older ways in go
 
 The owner, 1 January 2027, asked whether the ways in from before Google may go (a fingerprint, a key on paper, the older address), if none of their records depends on them: "Yes". [211](211-google-is-the-way-in.md) had switched them off and kept their code. Now the code goes too.
 
@@ -21,8 +21,8 @@ The owner, 1 January 2027, asked whether the ways in from before Google may go (
 ## Open, for the owner
 
 1. **A browser whose records have a lock of their own cannot add Google.** That was so before. The lock would have to be opened on the way back from Google, and no page asks for it there. Now it is said in words, and the records stay. Proposed: build that one touch when somebody is found who needs it. The engine can do it already (`keys.test.ts`, "from before Google goes on").
-2. **An older account on a new device.** At the older address the version online still lets somebody in there. With the next release nobody new comes in at that address ([249](249-the-deep-look.md)), and with this one there is no page for it at all. Their records stay at our server, locked, and their key still fits. A device that is in goes on. Proposed: leave it so, and put the page back for somebody who writes to us.
-3. **Somebody with one browser and no second way in, at the older address.** They can go on there. A key on paper can no longer be made there, and there is no button of Google's. If that browser is cleared, nobody opens their records again. Until the next release such a key still lets a new device in there; from then on no page takes it (question 2), so a key made now would be a promise that we do not keep. The page tells them not to clear the browser. Proposed: before this goes online, ask whether anybody is there. If somebody is, build the way from that address to Google first. The same for a device that came in with a key that nobody confirmed and is now the only one left: it goes on, and can let in nobody.
+2. **An older account on a new device.** Since the release of 1 January nobody new comes in at the older address ([249](249-the-deep-look.md)), and where Google is the way in no address opened those pages before either. With this there is no page for it at all. Their records stay at our server, locked, and their key still fits. A device that is in goes on. Proposed: leave it so, and put the page back for somebody who writes to us.
+3. **Somebody with one browser and no second way in, at the older address.** They can go on there. A key on paper can no longer be made there, and there is no button of Google's. If that browser is cleared, nobody opens their records again. Since the release of 1 January no page took such a key from a new device (question 2), so to go on making them would be a promise that we do not keep. The page tells them not to clear the browser. Proposed: before this goes online, ask whether anybody is there. If somebody is, build the way from that address to Google first. The same for a device that came in with a key that nobody confirmed and is now the only one left: it goes on, and can let in nobody.
 
 ## Weighed
 

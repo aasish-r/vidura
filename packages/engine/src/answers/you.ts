@@ -16,37 +16,11 @@ import type { Ctx, Impl } from '../views/types.ts';
 import { shortDate } from './drawing.ts';
 import { cardLines, cardSent, factRow, factText, facts, live, ON_CARD, usedIn, } from './known.ts';
 import { copied } from './first.ts';
-import { someNames } from './line.ts';
+import { ALL as MEMORIES } from './memory.ts';
 import { atGoogle, came, handed, readable, } from './reads.ts';
 import { goTo, nameOf, outsider } from './rows.ts';
 import { atText } from './said.ts';
 
-
-type Shelf = 'people' | 'goals' | 'money' | 'body' | 'work' | 'you' | 'other';
-const SHELVES: Shelf[] = ['people', 'goals', 'money', 'body', 'work', 'you', 'other'];
-/** Known of somebody who has no name here: a "he" that was never settled, or a person who was forgotten. */
-const UNNAMED = 'unnamed';
-/** Every known line is about something, so it finds its own shelf. */
-function shelf(c: Ctx, t: Thing): Shelf {
-  if (t.page === 'body') return 'body'; if (t.page === 'money') return 'money'; const a = c.s.find(t.about); if (!a && keptForThem(t) && t.about !== c.w.me) return 'people'; if (!a || a.id === c.w.me) return 'you';
-  if (a.role === 'person' || a.role === 'group') return 'people'; if (a.role === 'service' || a.page === 'money' || a.line?.kind === 'account' || a.line?.kind === 'spend') return 'money'; if (a.page === 'body') return 'body';
-  for (const p of upwards(c.s, a)) { if (isWork(p)) return 'work'; if (p.role === 'goal') return 'goals'; } return a.role === 'project' ? 'goals' : 'other';
-}
-const usedBy = (c: Ctx, id: Id): Happening[] => c.s.touching(id).filter((h) => h.act === 'said' && h.effects.some((e) => e.kind === 'uses' && e.thing === id)).sort((a, b) => ((a.when.start ?? a.when.day) < (b.when.start ?? b.when.day) ? 1 : -1));
-/** How many lines a page about one thing shows before "All 14". */
-const MOST = 6, WEEKS = 13;
-/** What the days themselves show about somebody: what is done with them on the same weekday in most of the last thirteen weeks, and how long it takes. */
-function shown(c: Ctx, about: Id): Row[] {
-  const by = new Map<string, Happening[]>(), out: Row[] = [];
-  for (const h of c.s.between(addDays(c.today, -7 * WEEKS), addDays(c.today, -1))) { const t = c.s.find(h.thing), name = nameOf(c.s, h); if (h.act !== 'do' || h.state !== 'done' || !h.when.start || !name || (h.about !== about && t?.about !== about)) continue; by.set(name, [...by.get(name) ?? [], h]); }
-  const middle = <T>(xs: T[]): T => [...xs].sort((a, b) => (a < b ? -1 : 1))[Math.floor(xs.length / 2)];
-  for (const [name, hs] of [...by].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
-    const days = Array.from({ length: 7 }, (_, d) => hs.filter((h) => dow(h.when.day) === d)), most = days.reduce((a, b) => (b.length > a.length ? b : a)), weeks = new Set(most.map((h) => Math.floor((dayNo(c.today) - 1 - dayNo(h.when.day)) / 7))).size; if (weeks <= WEEKS / 2) continue;
-    out.push({ id: `shown:${name}`, name: P.mostDays(name, weekday(most[0].when.day), c.f.clock(middle(most.map((h) => h.when.start!.slice(11))))), note: P.weeksOf(weeks, WEEKS) });
-    const long = most.map((h) => h.when.minutes).filter((x): x is number => !!x); if (long.length > WEEKS / 2) out.push({ id: `length:${name}`, name: P.takesAbout(c.f.minutes(Math.round(middle(long) / 5) * 5).replace(/^(\d+)m$/, '$1 minutes')), note: P.fromDays });
-  }
-  return out;
-}
 
 /** Google is the one way in here (issue 171): nothing speaks of another, and nothing asks for one. */
 export const byGoogle = (c: Ctx): boolean => c.place.own === 'google';
@@ -54,50 +28,17 @@ export const youViews: Omit<Impl<YouViews>, 'reads'> = {
   brought: (c) => ({ rows: brought(c) }),
   sites: (c, { ids }) => toldOfSites(c, ids),
   you(c) {
-    const google = byGoogle(c), here = c.place.kind, n = facts(c).filter(live).length, shut = c.s.things().filter((t) => t.sealed).length, can = readable(c), on = can.filter((k) => came(c, k)).length + (handed(c).length ? 1 : 0);
+    const google = byGoogle(c), here = c.place.kind, n = facts(c).filter((t) => live(t) && !t.quiet).length, shut = c.s.things().filter((t) => t.sealed).length, can = readable(c), on = can.filter((k) => came(c, k)).length + (handed(c).length ? 1 : 0);
     return {
       name: c.s.find(c.w.me)?.name || P.you, address: c.address ? P.callsYou(c.address) : L.noAddress,
-      groups: [{ title: P.aboutYouHead, rows: [{ id: 'known', name: P.aboutYou, right: n ? c.f.count(n, 'thing', 'things') : P.none, go: { to: 'known' } }, { id: 'sealed', name: P.sealed, note: P.sealedNote, right: shut ? c.f.count(shut, 'thing', 'things') : P.none, go: { to: 'sealed' } }] },
+      groups: [{ title: P.aboutYouHead, rows: [{ id: 'memory', name: P.aboutYou, right: n ? c.f.count(n, 'thing', 'things') : P.none, go: { to: 'notes', filter: MEMORIES } }, { id: 'card', name: P.always, note: P.goWithAll(cardSent(c).length), go: { to: 'card' } }, { id: 'sealed', name: P.sealed, note: P.sealedNote, right: shut ? c.f.count(shut, 'thing', 'things') : P.none, go: { to: 'sealed' } }] },
         { title: P.connected, rows: [{ id: 'reads', name: P.whatIRead, right: P.someOn(on, can.length + 1), go: { to: 'reads' } }] },
         { title: here === 'phone' ? P.thisPhone : L.thisDevice, rows: [{ id: 'leaves', name: L.whatLeaves(here), go: { to: 'leaves' } }, { id: 'devices', name: L.keys.yourDevices, note: [c.place.vault && !copied(c) ? L.keys.onlyHere : '', c.place.copy ?? L.copy.none].filter(Boolean).join(' '), go: { to: 'devices' } }] }],
       exits: [{ id: 'forget', name: P.exits.none, note: P.exits.noneNote, say: P.exits.none }],
     };
   },
 
-  known(c, { about }) {
-    const all = facts(c), now = all.filter(live), always: Row = { id: 'card', name: P.always, note: P.goWithAll(cardSent(c).length), go: { to: 'card' } }, before = all.filter((t) => !live(t)).sort((a, b) => ((a.closed ?? a.made ?? '') < (b.closed ?? b.made ?? '') ? 1 : -1));
-    const places = [...c.s.things('place')].filter((t) => !!spotOf(t)).sort((a, b) => (a.name < b.name ? -1 : 1));
-    const base = { always, groups: [] as Row[], rows: [] as Row[], before: [] as Row[] }, byDay = (ts: Thing[]) => [...ts].sort((a, b) => ((a.made ?? '') + a.id < (b.made ?? '') + b.id ? -1 : 1)).map((t) => factRow(c, t));
-    if (about === undefined) {
-      const groups = SHELVES.map((k) => ({ k, ts: now.filter((t) => shelf(c, t) === k) })).filter((x) => x.ts.length).map(({ k, ts }): Row => { const names = [...new Set(ts.map((t) => (t.about === c.w.me ? '' : c.s.find(t.about)?.name ?? '')))].filter(Boolean).sort(); return { id: k, name: P.shelves[k], ...(k !== 'you' && names.length ? { note: someNames(names) } : {}), right: String(ts.length), go: { to: 'known', about: k } }; });
-      return { ...base, title: P.whatIKnow, note: now.length ? P.knownNote(c.f.count(now.length, 'thing', 'things')) : P.knowNothing, groups: [...groups, ...(places.length ? [{ id: 'places', name: P.shelfPlaces, note: someNames(places.map((t) => t.name)), right: String(places.length), go: { to: 'known' as const, about: 'places' } }] : []), ...(before.length ? [{ id: 'before', name: P.notInUse, note: P.replaced, right: String(before.length), go: { to: 'known' as const, about: 'before' } }] : [])] };
-    }
-    if (about === 'places') return { ...base, title: P.shelfPlaces, note: P.placesNote, places: places.map((t) => ({ id: t.id, name: t.name, ask: P.forgetPlace(t.name) })) };
-    if (about === 'before') return { ...base, title: P.notInUse, note: P.replaced, before: before.map((t) => factRow(c, t)) };
-    if (about === 'people') {
-      const who = new Map<Id, number>(); for (const t of now) if (shelf(c, t) === 'people') { const id = c.s.find(t.about) ? t.about! : UNNAMED; who.set(id, (who.get(id) ?? 0) + 1); }
-      return { ...base, title: P.shelves.people, note: P.withSubject, groups: [...who].map(([id, n]) => ({ id, name: c.s.find(id)?.name ?? P.unnamed, ...(c.s.find(id)?.text ? { note: c.s.find(id)!.text! } : {}), right: String(n), go: { to: 'known' as const, about: id } })).sort((a, b) => (a.name < b.name ? -1 : 1)) };
-    }
-    if ((SHELVES as string[]).includes(about)) return { ...base, title: P.shelves[about as Shelf], note: about === 'you' ? P.withYou : P.withSubject, rows: byDay(now.filter((t) => shelf(c, t) === about)), ...(now.filter((t) => shelf(c, t) === about).length > MOST ? { all: P.allOf(now.filter((t) => shelf(c, t) === about).length) } : {}) };
-    const t = c.s.find(about), mine = (x: Thing) => (about === UNNAMED ? shelf(c, x) === 'people' && !c.s.find(x.about) : x.about === about), rows = now.filter(mine), worked = t ? shown(c, t.id) : [];
-    return {
-      ...base, title: t?.name ?? (about === UNNAMED ? P.unnamed : ''), note: [t?.role === 'person' && t.text ? `${upper(/^(a|an|the|my|your) /i.test(t.text) ? t.text : P.yourWho(t.text))}.` : '', `${upper(P.things(rows.length + worked.length))}.`].filter(Boolean).join(' '), rows: byDay(rows), before: before.filter(mine).map((x) => factRow(c, x)),
-      ...(rows[0] ? { kind: P.shelves[shelf(c, rows[0])] } : {}), ...(worked.length ? { worked } : {}), ...(rows.length > MOST ? { all: P.allOf(rows.length) } : {}), ...(t ? { foot: P.comesWith(t.name) } : {}),
-    };
-  },
-
   card(c) { const all = cardLines(c); return { rows: all.map((t) => factRow(c, t)), free: Math.max(0, ON_CARD - all.length), line: P.cardLine(cardSent(c).length, !!all[0] && goesBy(all[0].id, 'address')), foot: P.cardFoot(ON_CARD, all.length) }; },
-
-  fact(c, { id }) {
-    const t = c.s.find(id); if (!keptForThem(t)) return { text: '', about: '', from: { text: '' }, since: '', replaces: [], usedIn: [], always: false, source: '', words: '', ask: '', foot: '' };
-    const src = t.from?.map((x) => c.s.get(x.id)).find((r) => !!r), go = goTo(c, src), was = c.s.find(t.replaces);
-    return {
-      source: t.via === 'worked' ? L.workedOut : L.youToldMe, words: goesBy(t.id, 'address') ? t.text ?? '' : t.name, ask: was ? P.forgetWithOld : P.forgetFact, foot: P.factFoot(c.place.kind, !!c.joined, !!src && isThing(src) && src.role === 'note'),
-      text: factText(c, t), about: t.about === c.w.me ? P.you : c.s.find(t.about)?.name ?? '', always: !!t.always || goesBy(t.id, 'address'), since: t.made ? `${c.f.day(livedOn(c.w, t.made), { long: true }).replace(/^\S+ /, '')} ${livedOn(c.w, t.made).slice(0, 4)}` : P.unknown,
-      from: { text: t.via === 'worked' ? L.workedOut : src ? isThing(src) ? outsider(c, src) ? L.fromShared(src.name) : P.yourNote(src.name) : L.quote(src.text ?? '') : L.youToldMe, ...(go ? { go } : {}) },
-      replaces: was ? [{ id: was.id, name: was.name, note: P.neverUsed }] : [], usedIn: usedBy(c, id).slice(0, 20).map((h) => ({ id: h.id, name: h.text ?? '', lead: shortDate(c, h.when.day), go: { to: 'turn', id: h.id } })),
-    };
-  },
 
   used(c, { answer }) {
     const h = c.s.get(answer), r = h && !isThing(h) ? replyOf(h) : undefined; if (!h || isThing(h) || !r) return { title: '', left: P.nothingSent, card: [], groups: [], when: '' };
@@ -118,7 +59,7 @@ export const youViews: Omit<Impl<YouViews>, 'reads'> = {
 
   leaves(c) {
     const sent = [...c.s.haps()].filter((h) => h.act === 'said' && sentOf(h).length).sort((a, b) => ((a.when.start ?? '') < (b.when.start ?? '') ? 1 : -1)).slice(0, 30);
-    return { title: P.whatLeavesTitle(c.place.kind), promises: P.promises(c.place.kind, !!c.joined, c.model, c.counts?.state), ...(atGoogle(c) ? { google: true as const } : {}), ...(c.counts ? { counts: countsOf(c, c.counts), tell: { title: L.tell.title, note: L.tell.note, max: WORDS_MAX } } : {}), foot: P.leavesFoot(c.place.kind), log: sent.map((h) => ({ id: h.id, name: h.text ?? '', right: atText(c, h), go: { to: 'used', answer: h.id } })) };
+    return { title: P.whatLeavesTitle(c.place.kind), now: P.goesNow(c.place.kind, !!c.joined, c.model === 'yes', c.counts?.state === 'yes'), promises: P.promises(c.place.kind, !!c.joined, c.model, c.counts?.state, c.place.own === 'google'), ...(atGoogle(c) ? { google: true as const } : {}), ...(c.counts ? { counts: countsOf(c, c.counts), tell: { title: L.tell.title, note: L.tell.note, max: WORDS_MAX } } : {}), foot: P.leavesFoot(c.place.kind), log: sent.map((h) => ({ id: h.id, name: h.text ?? '', right: atText(c, h), go: { to: 'used', answer: h.id } })) };
   },
 
   devices(c) {

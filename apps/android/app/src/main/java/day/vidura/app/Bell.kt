@@ -42,35 +42,47 @@ object Bell {
     }
 
     /** A list that another device left for this phone. True: it rings by it from now on, or by one that knows as much. */
-    @Synchronized
     fun hear(ctx: Context, agenda: JSONObject, seen: Map<String, String>): Boolean {
-        val was = read(ctx); val how = if (was.seen.isEmpty()) Rings.Next.NEITHER else was.beside(seen)      // a page from before this says nothing, and nobody knows what it had read
-        if (how == Rings.Next.TAKE) put(ctx, was, was.withOwn(Rings.entries(agenda.getJSONArray("entries"))), seen, agenda); return how != Rings.Next.NEITHER
+        val (how, silent) = synchronized(this) {
+            val was = read(ctx); val how = if (was.seen.isEmpty()) Rings.Next.NEITHER else was.beside(seen)      // a page from before this says nothing, and nobody knows what it had read
+            val rang = ringing(ctx).mapTo(HashSet()) { it.tag }; val gone = if (how == Rings.Next.TAKE) put(ctx, was, was.withOwn(Rings.entries(agenda.getJSONArray("entries"))), seen, agenda) else emptySet()
+            if (gone.isNotEmpty()) Notes.add(ctx) { gone.filter { !it.startsWith("#") }.fold(this) { n, key -> n.with(System.currentTimeMillis(), "elsewhere", key) } }
+            how to gone.any { it in rang }
+        }
+        if (silent) aloud(ctx); return how != Rings.Next.NEITHER
     }
 
-    private fun put(ctx: Context, was: Rings, entries: List<Ring>, seen: Map<String, String>, agenda: JSONObject) {
+    /**
+     * What was settled on another device took its sound along. Of several that ring at one minute Android plays one alone, and that one may have been it: then a tablet that nobody has taken would stand there in silence.
+     * So what still rings begins once more. Nobody waits for the second that Android asks for between two sounds: another ring may come meanwhile.
+     */
+    private fun aloud(ctx: Context) { Thread.sleep(SECOND); synchronized(this) { ringing(ctx).firstOrNull()?.let { n -> notes(ctx).notify(n.tag, TAG_ID, n.notification); heard(); mind(ctx) } } }
+
+    /** What has gone from the screen with it. */
+    private fun put(ctx: Context, was: Rings, entries: List<Ring>, seen: Map<String, String>, agenda: JSONObject): Set<String> {
         val rang = agenda.optJSONObject("rang")
         val over = agenda.getJSONArray("over").strings(); val open = rang?.getJSONArray("open")?.strings().orEmpty()
         val next = was.replaced(entries, System.currentTimeMillis(), seen, over, open, rang?.optJSONObject("last")?.longs().orEmpty())
         write(ctx, next)
         val gone = if (rang == null) emptySet() else next.withdrawn(entries + next.later.values, open, rang.getLong("since"))
+        val stood = notes(ctx).activeNotifications.filter { it.id == TAG_ID }.mapTo(HashSet()) { it.tag }
         for (key in gone + over) notes(ctx).cancel(key, TAG_ID)
-        ring(ctx)
+        ring(ctx); return (gone + over).filterTo(HashSet()) { it in stood }
     }
 
-    /** Shows what is due and sets the next alarms. Safe to call at any time and as often as you like: a ring is shown once. */
+    /** Shows what is due and sets the next alarms. Safe to call at any time and as often as you like: a ring is shown once. True: something was shown. */
     @Synchronized
-    fun ring(ctx: Context) {
+    fun ring(ctx: Context): Boolean {
         val now = System.currentTimeMillis(); val rings = read(ctx)
         // The next alarm first. Should showing one fail, the ones after it still come.
         arm(ctx, rings, now)
         channels(ctx)
         val due = rings.due(now)
-        if (due.isEmpty()) return
-        if (!notes(ctx).areNotificationsEnabled()) { Notes.add(ctx) { shut(now, due) }; return }
+        if (due.isEmpty()) return false
+        if (!notes(ctx).areNotificationsEnabled()) { Notes.add(ctx) { shut(now, due) }; return false }
         show(ctx, due) { notification(ctx, it) }
         write(ctx, rings.shown(due))
-        Notes.add(ctx) { rang(now, due) }
+        Notes.add(ctx) { rang(now, due) }; return true
     }
 
     /**
@@ -254,7 +266,7 @@ class RingReceiver : BroadcastReceiver() {
         val ring = intent.getStringExtra("ring")?.let { Ring.of(JSONObject(it)) }; val again = ring?.buttons?.find { it.key == intent.getStringExtra("button") && it.again != null }
         if (intent.action == Bell.PRESS && again != null) Bell.later(ctx, ring, again)
         else if (intent.action == Bell.PRESS) Bell.answer(ctx, intent.getStringExtra("entry") ?: return, intent.getStringExtra("key") ?: return, intent.getStringExtra("button") ?: return, intent.getBooleanExtra("closes", false))
-        else Bell.ring(ctx)
+        else if (Bell.ring(ctx) && intent.action == Bell.RING) Elsewhere.atRing(ctx)      // it rings already, and nothing that comes of the look is waited for
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) runCatching { Focus.wake(ctx) }
         if (intent.action == Intent.ACTION_LOCKED_BOOT_COMPLETED || intent.action == Intent.ACTION_BOOT_COMPLETED) Notes.add(ctx) { with(woken, "started") }
         // The hours are set. What a place has to say comes after them, and cannot hold them up. Before the first unlock it has nothing to say.

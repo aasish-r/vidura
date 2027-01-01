@@ -3,10 +3,10 @@ import { isMoney } from './currency.ts';
 import { isThing, keptForThem, type Day, type Happening, type Id, type Thing, type Wall } from './schema.ts';
 import { goesBy, type Store } from './store.ts';
 import { isDose } from './dose.ts';
-import { isWork, taggedAs } from './tags.ts';
+import { isWork, linksOf, taggedAs } from './tags.ts';
 import { giveOf, opens, roomOf, unanswered, upwards, weigh, without, type Future, type World } from './futures.ts';
 import { balance, history } from './lines.ts';
-import { search, why, type Block, type Item } from './plan.ts';
+import { price, search, starts, why, type Block, type Item } from './plan.ts';
 import { addDays, dayNo, dayOf, instant, nightOf, offset, span, wall, wallAt } from './time.ts';
 
 const name = (s: Store, h: Happening) => h.text ?? s.find(h.thing)?.name ?? '';
@@ -94,12 +94,27 @@ export function planWeek(w: World, a: Day, b: Day): { does: Happening[]; placed:
   return { does, placed: placed.sort((x, y) => (x.at < y.at ? -1 : 1)), out, unknown: all.filter((t) => !t.minutes) };
 }
 
+/** Kept clear for something whose length nobody has said. It is written nowhere. */
+const ROOM = 60;
+/** "Find it a place": the next free times for one task, each on a day of its own, the best hour of that day by the same taste as a planned week. It moves nothing and places nothing else. Where it has to be done today, both are of today. */
+export function freeTimes(w: World, t: Thing, n = 2, days = 21): string[] {
+  const { s } = w, d0 = today(w), last = addDays(d0, days), from = w.now + 15, z = offset(w.zone, w.now), minutes = t.minutes ?? ROOM, out: { at: number; day: Day }[] = [];
+  const timed = s.between(addDays(d0, -1), last).filter((h) => h.act === 'do' && h.state === 'planned' && h.thing !== t.id && !unanswered(h) && !isDose(s, h)).flatMap((h) => { const x = roomOf(h, w.zone); return x && x[1] > x[0] ? [{ h, a: x[0], b: x[1] }] : []; });
+  const holds = timed.filter((x) => giveOf(s, x.h) === 'hold'), busy: Block[] = timed.filter((x) => !holds.includes(x)).map((x) => ({ id: x.h.id, name: '', from: x.a, to: x.b }));
+  const may = opens(w, t, from, instant(wall(last, '23:59'), w.zone)), item: Item = { id: t.id, name: t.name, minutes, opens: minutes <= 15 || isWork(t) ? may : without(may, holds), ...(t.needs?.energy ? { energy: t.needs.energy } : {}) };
+  const all = starts(item, busy, 15).sort((a, b) => a - b), day = (at: number) => wallAt(at, w.zone).slice(0, 10), best = (xs: number[]) => xs.toSorted((a, b) => price(item, a, w.now, z) - price(item, b, w.now, z) || a - b)[0];
+  for (let i = 0; i < all.length && out.length < n;) { const d = day(all[i]), its = all.slice(i).filter((x) => day(x) === d); i += its.length; out.push({ at: best(its), day: d }); }
+  // One day alone is left: a second hour of it, clear of the first.
+  if (out.length === 1 && n > 1) { const rest = all.filter((x) => Math.abs(x - out[0].at) >= Math.max(minutes, 60)); if (rest.length) out.push({ at: best(rest), day: out[0].day }); }
+  return out.map((x) => x.at).sort((a, b) => a - b).map((x) => wallAt(x, w.zone));
+}
+
 /** Goal: what serves it, and what went into it. No one links these by hand twice: they are effects with kind 'serves'. Money is in the currency they live in; what was paid in others stands beside it, in its own. */
 export function goal(s: Store, id: Id) {
   const under = (t: Thing): boolean => [...upwards(s, t)].some((q) => q.parent === id), gave = [...s.haps()].filter((h) => h.state === 'done' && h.effects.some((e) => e.thing === id && e.kind === 'serves'));
   const home = homeUnit(s) ?? '', other = new Map<string, number>(); for (const h of gave) for (const e of h.effects) if (e.thing === id && e.kind === 'serves' && isMoney(e.unit) && e.unit !== home) other.set(e.unit, (other.get(e.unit) ?? 0) + e.n!);
   const sum = (u: string) => gave.flatMap((h) => h.effects.filter((e) => e.thing === id && e.kind === 'serves' && e.unit === u)).reduce((n, e) => ({ n: n.n + e.n!, times: n.times + 1 }), { n: 0, times: 0 });
-  const own = s.find(id), named = (x: Thing): boolean => !!own && !x.with && (x.role === 'task' || x.role === 'note') && taggedAs(x, own.name);
+  const own = s.find(id), named = (x: Thing): boolean => !!own && !x.with && (x.role === 'task' || x.role === 'note') && (taggedAs(x, own.name) || linksOf(s, x).includes(own));
   const t = s.things().filter((x) => under(x) || named(x)); return { lines: t.filter((x) => x.role === 'line'), tasks: t.filter((x) => x.role === 'task'), notes: t.filter((x) => x.role === 'note' && !keptForThem(x)), money: sum(home), other, time: sum('min') };
 }
 /** Spending by kind. A refund is a negative amount on the same kind. A total is in one currency; what was paid in others is named beside it. */

@@ -194,8 +194,8 @@ export interface Reminders {
   came?(): Promise<void>;
   /** Only a browser has these: a page that is closed cannot ring, so its maker wakes it. `reach`: where it is reached, for the server with this key; null when it may not or cannot. `reached`: the same, if that was done already. */
   reach?(key: Bytes): Promise<Reached | null>; reached?(): Promise<Reached | null>;
-  /** Only a phone has this: where Google wakes it to look whether another device changed something, for the server with this key. An empty `url`: Google does not reach it. */
-  place?(key: Bytes): Promise<Reached>;
+  /** Only a phone has this: what locks a list for it, and where Google wakes it to look whether another device changed something. An empty `url`: Google does not, and it looks by itself. */
+  place?(): Promise<Reached>;
   /** Only a phone has this: with this token it fetches what was left for it, now and then and whenever it is woken. null ends it, and its key goes. */
   look?(token: string | null): Promise<void>;
 }

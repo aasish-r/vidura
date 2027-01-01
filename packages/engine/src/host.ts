@@ -1,5 +1,5 @@
 // The engine itself, wherever it runs: in a worker, in a test, or in the page of a demo. It is given the clock, the chance and the database.
-import { addDays, canon, History, type Day, deviceOf, EVENED, type Id, instant, isThing, type Rec, Store, type Thing, tooLarge, timeOf, today as dayToday, UNDO_DAYS, wallAt, type World, wrong, livedOn } from '@vidura/core';
+import { addDays, canon, History, type Day, deviceOf, EVENED, type Id, instant, isThing, type Rec, Store, type Thing, tooLarge, timeOf, today as dayToday, UNDO_DAYS, wallAt, type World, wrong, livedOn, keptForThem } from '@vidura/core';
 import { settled, VERSIONS } from './apart.ts';
 import { focusesOf, focusHere } from './focus-now.ts';
 import { ASIDE, waiting } from './answers/bell.ts';
@@ -191,7 +191,13 @@ export function createEngine(given: Options): Host {
     if (words.includes('medicines') && life.store.find(READ)) try { change(() => { life.store.commit(me, [{ id: READ, gone: true }]); }); } catch { /* the disk is full: then the old tap stands */ } refresh();
   };
   let askedOpens = -Infinity; const askOpens = async (): Promise<void> => { const now = o.clock(); if (!vault?.account.vault || over || now - askedOpens < 60_000) return; askedOpens = now; try { const r = await vault.account.call('opens', { code: '' }); if (!('no' in r)) heardOpens(r.opens, r.decided); else askedOpens = -Infinity; } catch { askedOpens = -Infinity; /* offline, or a server from before this */ } };
-  const land = (more: Statement[]) => { const gone = life.store.forgotten.size ? depot.forgotten(life.store.forgotten) : []; if (o.sql) { save(o.sql, life, [...more, ...gone]); if (life.store.recs.size) o.saved?.(); } else life.store.drain(); }, reload = () => { if (o.sql) try { life = load(o.sql, clock, tag); ruled(); depot.changed(true); vault?.reopened(); } catch { drift(); } };
+  /** Brought back here while another device forgot it. It is written under its next id as soon as what came in is on the disk, and waits there, or a stop in between would lose it. A file takes its bytes along. */
+  let comesBack = (o.sql && kept<Rec[]>(o.sql, 'back')) ?? [];
+  const sparedNow = (): Statement[] => {
+    if (!life.store.spared.size) return []; const { recs, to } = life.store.anew(); comesBack = [...comesBack, ...recs.map((r) => (isThing(r) && r.role === 'file' ? { ...r, cloud: undefined } as Rec : r))]; const out: Statement[] = [keep('back', comesBack)];
+    for (const [was, id] of to) { const b = depot.bytes(was); if (b) out.push(...stored(id, b)); } return out;
+  };
+  const land = (more: Statement[]) => { more = [...more, ...sparedNow()]; const gone = life.store.forgotten.size ? depot.forgotten(life.store.forgotten) : []; if (o.sql) { save(o.sql, life, [...more, ...gone]); if (life.store.recs.size) o.saved?.(); } else life.store.drain(); }, reload = () => { if (o.sql) try { life = load(o.sql, clock, tag); ruled(); depot.changed(true); vault?.reopened(); } catch { drift(); } };
   /**
    * Every change goes through here: the records in memory, then the disk, in one transaction. If the disk refuses, memory goes back to what the disk
    * holds, so a person is never shown something that will be gone after a restart. If it cannot be read either, this engine is over (`drift`).
@@ -216,7 +222,7 @@ export function createEngine(given: Options): Host {
     // While old changes are still on their way from the disk it waits for them: the opening is not held up for it.
     leaving = life.store.log.waits; if (leaving) return;
     const whose = owners(ctx()); if (whose.length) change(() => life.store.commit('vidura', whose, { say: EVENED }));
-    const led = gaveWay(ctx()), ids = life.store.leavings({ before: History.before(sure()) }).filter((id) => !led.has(id.split('@')[0])).slice(0, TIDY); if (ids.length) { change(() => { goneForGood(ctx(), ids); }); if (ids.length === TIDY) { again(); return; } }
+    const led = gaveWay(ctx()), ids = life.store.leavings({ before: History.before(sure()), now: sure() }).filter((id) => !led.has(id.split('@')[0])).slice(0, TIDY); if (ids.length) { change(() => { goneForGood(ctx(), ids); }); if (ids.length === TIDY) { again(); return; } }
     renew();
   };
   /**
@@ -285,7 +291,7 @@ export function createEngine(given: Options): Host {
   const ringPhones = (): void => { if (over || !vault) return; if (lists) lists.look(); else if (life.store.things('service').some((t) => t.id.startsWith('wakes:') && t.id !== `wakes:${mine()}`)) void wakes().then((x) => { lists ??= x.listing({ vault: () => (over ? undefined : vault), ctx, ready: () => !over && !adrift && vault?.heard() === true, me: mine, rings: x.held(() => (over || adrift ? undefined : life.store), change, me, () => bare().today) }); lists.look(); }).catch(() => { /* with the next change */ }); };
   const ringHere = async (cmd: Extract<Command, { do: 'ringHere' }>): Promise<Done> => {
     if (!o.joins || !(vault || hasPlace())) return { ok: false }; const v = vault ?? await joined(), mine = v.account.vault ? v.account.holders.find((h) => h.me)?.id : undefined; if (!mine) return { ok: false };
-    if (o.place?.().kind === 'phone') return (await wakes()).wakeHere(cmd.at, { v, mine, store: () => life.store, change, me, now: ctx().now, zone: o.zone, locale: o.locale });
+    if (o.place?.().kind === 'phone') return (await wakes()).wakeHere(cmd.at ?? null, { v, mine, store: () => life.store, change, me, now: ctx().now, zone: o.zone, locale: o.locale });
     const { ringsId, newRings } = await import('./browser-rings.ts'), id = ringsId(mine), old = life.store.find(id) as (Thing & { rings?: Rings }) | undefined, before = BEFORE.map((x) => `${x}${mine}`).filter((x) => life.store.find(x)).map((x) => ({ id: x, gone: true as const }));
     if (cmd.at === undefined) { const key = await v.pushKey(); return key ? { ok: true, key } : { ok: false }; }
     const said = (yes: boolean): Statement[] => { stopped = yes; return [keep('ringStopped', yes)]; };
@@ -513,8 +519,8 @@ export function createEngine(given: Options): Host {
       }
       case 'file': {
         if (!cmd.bytes.length || cmd.bytes.length > 25_000_000) return { ok: false, line: L.fileSize };
-        const at = cmd.here?.to === 'note' && life.store.find(cmd.here.id)?.role === 'note' ? cmd.here.id : undefined;
-        if (at || (cmd.here?.to === 'notes' && cmd.type.startsWith('image/'))) {
+        const at = cmd.here?.to === 'note' && life.store.find(cmd.here.id)?.role === 'note' && !keptForThem(life.store.find(cmd.here.id)) ? cmd.here.id : undefined;
+        if (at || ((cmd.here?.to === 'notes' || cmd.here?.to === 'note') && cmd.type.startsWith('image/'))) {
           const id = newId(), note = at ?? newId();
           return change(() => {
             const c = ctx(), base = { by: me, via: 'said' as const, made: c.now }, ch = c.s.commit(me, [...(at ? [] : [{ ...base, id: note, role: 'note' as const, name: cmd.name.replace(/\.[^.]+$/, '') || L.aPicture }]), { ...base, id, role: 'file', name: cmd.name, parent: note, file: { type: cmd.type, size: cmd.bytes.length } }]);
@@ -667,6 +673,7 @@ export function createEngine(given: Options): Host {
   const met = () => {
     if (over || adrift) return; const busyHere = (id: Id) => reads?.busy(id) ?? false;
     for (let i = 0; i < 3 && uneven(ctx(), busyHere).length; i++) { const n = life.store.log.size; try { change(() => { even(ctx(), busyHere); }); } catch (e) { mistake(e); return; } if (life.store.log.size === n) break; }
+    if (comesBack.length) try { const all = comesBack; change(() => { life.store.commit(me, all); }, () => [{ sql: "DELETE FROM kept WHERE k = 'back'" }]); comesBack = []; } catch (e) { mistake(e); }
     if (life.store.upAgain().length) try { change(() => { life.store.takeOffAgain(me); }); } catch (e) { mistake(e); }
     if (lostParts(ctx()).length) try { change(() => { bothParts(ctx()); }); } catch (e) { mistake(e); }
     if (tagsApart(ctx()).length) try { change(() => { allTags(ctx()); }); } catch (e) { mistake(e); }

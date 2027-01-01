@@ -10,6 +10,8 @@ The web app's screens in a Capacitor shell, and the Kotlin for what a page canno
 | `Envelope`, `Inbox` | Facts on their way in, each locked by itself, also on a locked phone |
 | `Rings`, `Bell`, `Reminders` | The agenda: what rings, what was answered, the next alarm |
 | `Notes` | What the bell did, in minutes and ids, for whoever asks why a reminder did not come ([decision 242](../../docs/decisions/242-it-explains-what-went-wrong.md)) |
+| `Elsewhere`, `Look`, `Sealed` | What another device changed while the app is closed: asked for at each ring and about every quarter of an hour ([decision 262](../../docs/decisions/262-a-ring-looks-before-it-goes-on.md)) |
+| `Woken` | Google's wake-up. Switched off: in `src/debug` it is Google's library for messages, and in the app that people install (`src/release`) nothing |
 | `Near`, `Places` | A place that brings a ring forward ([decision 171](../../docs/decisions/171-a-place-only-brings-the-hour-forward.md)): which ring and when, and the circles that Android watches |
 | `Pull`, `Focus`, `Card` | A focus the person started (issue 191): when to ask what pulled them away, the watcher that runs only then, and the question over the other app |
 | `Sources`, `Follow` | Calendar, Health Connect and screen time; reading them with no screen |

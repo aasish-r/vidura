@@ -27,10 +27,10 @@ function Which({ ask, ways, refused, box, onPick, onKeep }: { ask: string; ways:
 export type Later = { key: 'hour' | 'evening' | 'tomorrow' | 'start' | 'another'; label: string };
 const putOff = async (id: string, to: Exclude<Later['key'], 'another'>, refused: Refused, onDone: (d: Done) => void, going?: () => void) => { going?.(); const d = await run({ do: 'snooze', id, to }); if (d.ok) { refused.clear(); onDone(d); } else refused.told(d); };
 /** Snooze: until when, asked where the button was. What it did is said in the same place, with Undo. */
-export function Until({ ways, refused, box, onPick, onKeep }: { ways: Later[]; refused: Refused; box: { current: HTMLElement | null }; onPick: (key: Later['key']) => void; onKeep: () => void }) {
+export function Until<K extends string = Later['key']>({ ways, ask = COPY.snoozeTill, refused, box, onPick, onKeep }: { ways: { key: K; label: string }[]; ask?: string; refused: Refused; box: { current: HTMLElement | null }; onPick: (key: K) => void; onKeep: () => void }) {
   return (
-    <fieldset class="forget which until" aria-label={COPY.snoozeTill} tabIndex={-1} ref={box as { current: HTMLFieldSetElement | null }}>
-      <p>{COPY.snoozeTill}</p>
+    <fieldset class="forget which until" aria-label={ask} tabIndex={-1} ref={box as { current: HTMLFieldSetElement | null }}>
+      <p>{ask}</p>
       <Pair>{ways.map((w) => <Button key={w.key} small onClick={() => { onPick(w.key); }}>{w.label}</Button>)}<Button small look="text" onClick={onKeep}>{COPY.leaveIt}</Button></Pair>
       {refused.line}
     </fieldset>
@@ -58,7 +58,7 @@ export function Gone({ d, page, onBack }: { d: Done; page?: boolean; onBack: () 
 export function Delete({ ways, ask, onGone }: { ways: Way[]; ask: string; onGone: (d: Done) => void }) {
   const asking = useSignal(false), refused = useRefused(), place = useInPlace();
   if (asking.value) return <Which ask={ask} ways={ways} refused={refused} box={place.box} onPick={(id) => void send(id, refused, onGone)} onKeep={() => { asking.value = false; refused.clear(); place.closed(); }} />;
-  return <><Button look="text" class="del" ref={place.button} onClick={() => { if (ways.length === 1) void send(ways[0].id, refused, onGone); else { asking.value = true; place.opened(); } }}><BinIcon />{COPY.del}</Button>{refused.line}</>;
+  return <><Button look="text" class="del" ref={place.button} onClick={() => { if (ways.length === 1 && !ways[0].ask) void send(ways[0].id, refused, onGone); else { asking.value = true; place.opened(); } }}><BinIcon />{COPY.del}</Button>{refused.line}</>;
 }
 
 /** What was deleted on a list since the page was opened, by the id of its row. */
@@ -83,7 +83,7 @@ export function DeletableRow({ id, name, ways, class: look, by, later, another, 
     <li class={`${look} can-del`} ref={row}>
       <div class="row-face">{children}</div>
       {later && <button type="button" class="row-del row-later" ref={clock.button} aria-label={`${COPY.snooze}: ${name}`} title={COPY.snooze} onClick={() => { asking.value = 'snooze'; clock.opened(); }}><LaterIcon /></button>}
-      {ways && <button type="button" class="row-del" ref={place.button} aria-label={`${COPY.del}: ${name}`} title={COPY.del} onClick={() => { if (ways.length === 1) void send(ways[0].id, refused, gone, going); else { asking.value = 'delete'; place.opened(); } }}><BinIcon /></button>}
+      {ways && <button type="button" class="row-del" ref={place.button} aria-label={`${COPY.del}: ${name}`} title={COPY.del} onClick={() => { if (ways.length === 1 && !ways[0].ask) void send(ways[0].id, refused, gone, going); else { asking.value = 'delete'; place.opened(); } }}><BinIcon /></button>}
       {refused.line}
     </li>
   );

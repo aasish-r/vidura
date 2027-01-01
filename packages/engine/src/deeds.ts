@@ -3,7 +3,7 @@
 import { addDays, beforeHour, canon, type Clock, type Day, dayNo, days as daysOf, digitsOf, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isMoney, isThing, isWork, mins, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, spotOf, terms, type Thing, wall, type Window, WORK, goesBy, keptForThem, MEMORY } from '@vidura/core';
 import { tagUnder } from './answers/tags.ts';
 import { type Deed, parseAmount, type When, type Who, whoseIs } from '@vidura/assistant';
-import { balanceOf, Draft, gaveBack, lastTime, moves, owedBy, sharedOut, sort, UNSORTED } from '@vidura/money';
+import { balanceOf, Draft, gaveBack, lastTime, type LineId, LINES, moves, owedBy, sharedOut, sort, UNSORTED } from '@vidura/money';
 import type { Go } from './api.ts';
 import { given } from './apart.ts';
 import { idsFrom } from './made-of.ts';
@@ -64,6 +64,8 @@ export function legsFor(c: Ctx, what: string, n: number, unit: string, from: Id,
 }
 
 const ahead = (x: Deed): { ahead?: number } => (x.ahead === undefined ? {} : { ahead: x.ahead });
+/** The one who speaks is in it. */
+const MY = /(?<!\p{L})(?:i|i[’']m|i[’']ve|i[’']ll|me|my|mine|myself|we|us|our)(?!\p{L})/iu;
 class Filing {
   private readonly c: Ctx; private readonly d: Draft; private readonly from: Id; private readonly here?: Go;
   /** The hours that another deed of this sentence puts a new one in the place of. */
@@ -167,7 +169,7 @@ class Filing {
 
   /** Of two people with that name nobody can say which. Then the name stays in the words, and it is never taken for one's own. */
   private remember(x: Deed): void {
-    const text = x.what.trim(), named = x.who && !x.who.self ? this.person(x.who, true) : undefined, said = this.c.s.get(this.from), whole = said && !isThing(said) ? said.text ?? '' : '';
+    const text = x.what.trim(), at = !x.who && this.here?.to === 'person' ? this.c.s.find(this.here.id) : undefined, hers = at?.role === 'person' && at.id !== this.c.w.me && !MY.test(text) ? at.id : undefined, /* On the page of somebody "she" is her, and what names nobody is about her. */ named = x.who && !x.who.self ? this.person(x.who, true) : hers, said = this.c.s.get(this.from), whole = said && !isThing(said) ? said.text ?? '' : '';
     // "He is allergic to penicillin", and no reader says who. He is somebody else, and what is known of him is nobody's until that is settled. It stands as it was said, and it is about that sentence.
     const he = !x.who && !!whole && !filedFor(this.c, text, whole).some((p) => p === this.c.w.me || p === 'any'), of = named ?? (x.who && !x.who.self ? undefined : he ? undefined : this.c.w.me);
     const own = he && !unsettled(text) ? whole.replace(/^(?:please )?(?:remember|note|yaad rakh\p{L}*)(?: that| ki)?[ ,:]+/iu, '') : text; this.put(this.memory(of ?? he ? upper(own) : `${x.who!.name}: ${upper(text)}`, of ?? this.from));
@@ -409,7 +411,7 @@ class Filing {
   /** Said to be cash: then no account moves, and no line of a bank is ever taken for it. */
   private inCash(): boolean { const h = this.c.s.get(this.from); return !!h && !isThing(h) && /(?<!\p{L})(?:(?:in|by|with|paid) cash|cash (?:for|to|payment|on)|\d cash|naka?d|naqa?d|नकद|bar (?:be)?zahlt|en efectivo|contant|en espèces)(?!\p{L}|back)/iu.test(h.text ?? ''); }
   /** A line of theirs for spending, by its own name and nothing beside it: "food", "a gift", "for the gym". */
-  private spendNamed(what: string, unit: string): Id | undefined { const said = fold(what).replace(/^(?:for |on |under |it was |a |an |the |my )+/, '').trim(); return [...this.d.things('line')].find((t) => t.line!.kind === 'spend' && t.line!.unit === unit && !!t.parent && !t.with && t.state !== 'dropped' && !goesBy(t.id, UNSORTED) && fold(t.name) === said)?.id ?? (said === 'gift' ? this.d.line('gift', unit) : undefined); }
+  private spendNamed(what: string, unit: string): Id | undefined { const said = fold(what).replace(/^(?:for |on |under |it was |a |an |the |my )+/, '').trim(); return [...this.d.things('line')].find((t) => t.line!.kind === 'spend' && t.line!.unit === unit && !!t.parent && !t.with && t.state !== 'dropped' && !goesBy(t.id, UNSORTED) && fold(t.name) === said)?.id ?? ((kind) => (kind && kind !== UNSORTED ? this.d.line(kind, unit) : undefined))((Object.keys(LINES) as LineId[]).find((k) => fold(LINES[k]) === said)); }   // a kind that nothing was filed under yet
   /** Out of an account and into a kind; back from someone who owed; or into what someone owes. What leaves always equals what arrives. */
   legs(x: Deed, n: number, unit: string): Effect[] {
     const acct = this.inCash() ? this.d.line('cash', unit) : this.account(unit), who = this.person(x.who, x.do === 'lend' || x.do === 'borrow'), owed = who ? this.d.thing(owedLine(who, unit, this.d.k.pack.unit)) : undefined, open = owed ? balanceOf(this.d, owed) : 0;
@@ -583,7 +585,7 @@ class Filing {
   private often(x: Deed, t: Thing | undefined, plan: Happening | undefined): void {
     const w = x.when, day = w.day ?? plan?.when.day, at = w.at ?? (plan?.when.start?.slice(11) as Clock | undefined), minutes = t?.minutes ?? plan?.when.minutes, who = t?.about ?? plan?.about;
     const rule = this.rule({ ...x, when: { ...w, ...(day ? { day } : {}), ...(at ? { at } : {}) } });
-    this.put(this.thing('rhythm', x.what ? upper(x.what) : t?.name ?? plan?.text ?? '', { ...(t?.parent ? { parent: t.parent } : {}), ...(t?.tagWords ? { tagWords: t.tagWords } : {}), ...(who ? { about: who } : {}), ...(t?.does ? { does: t.does } : {}), give: t ? 'move' : 'fixed', rule: { ...rule, ...(at && minutes ? { minutes } : {}) } as Rule }));
+    this.put(this.thing('rhythm', x.what ? upper(x.what) : t?.name ?? plan?.text ?? '', { ...(t?.parent ? { parent: t.parent } : {}), ...(t?.tagWords ? { tagWords: t.tagWords } : {}), ...(t?.linkWords ? { linkWords: t.linkWords } : {}), ...(who ? { about: who } : {}), ...(t?.does ? { does: t.does } : {}), give: t ? 'move' : 'fixed', rule: { ...rule, ...(at && minutes ? { minutes } : {}) } as Rule }));
     for (const r of [t, plan]) if (r) this.gone.push({ id: r.id, gone: true });
   }
   /** "No, it was Arjun": the record is about him, his name stands where the other stood, and what was owed is his line. The other person keeps nothing of it. */

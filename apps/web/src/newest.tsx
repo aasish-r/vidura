@@ -20,7 +20,7 @@ import { isIn } from './signed-in.ts';
 
 const W = { here: 'A newer Vidura is here.', open: 'Open it', unsaved: 'What you have typed on this page is not saved yet. Save it or leave it first.' } as const;
 /** Pages that show records and nothing else, so they are the same after a load. Not among them: what is shown once, such as a key on paper, and whatever lets somebody in. A new page is not among them until somebody writes it here. */
-const SAME_AGAIN = new Set<PlaceName>(['today', 'day', 'week', 'night', 'words', 'said', 'turn', 'tasks', 'task', 'track', 'goal', 'line', 'entries', 'haveOwe', 'health', 'notes', 'note', 'bell', 'you', 'known', 'card', 'fact', 'used', 'reads', 'leaves', 'groups', 'group']);
+const SAME_AGAIN = new Set<PlaceName>(['today', 'day', 'week', 'night', 'words', 'said', 'turn', 'tasks', 'task', 'track', 'goal', 'line', 'entries', 'haveOwe', 'health', 'medicines', 'notes', 'note', 'bell', 'you', 'person', 'card', 'used', 'reads', 'leaves', 'groups', 'group']);
 /** Something that was opened on the page and would be shut by a load: a form, a question, a part folded out, or a line with its Undo. */
 const OPEN = 'form, dialog, .forget, .may-go, .gone, .undone, .refused, details[open], [aria-expanded="true"]';
 /** After this long with the page in front somebody is reading it, and it does not change under their eyes. */

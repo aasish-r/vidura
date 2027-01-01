@@ -116,6 +116,9 @@ test('a piece of the copy that does not open: the device says so, goes on withou
   await goes(other, '#/devices'); await expect(other.locator('.title p')).toHaveText(/does not open/, SLOW); await button(other, 'Go on without it').click(); await expect(button(other, 'Go on without it')).toHaveCount(0, SLOW);
   await hasTask(other, 'Feed the birds'); await expect(other.getByText('Water the plants')).toBeVisible();
 });
+test('signed in with Google, also in Safari’s engine: what is said is copied, and nothing stops @anywhere', async ({ context }) => {
+  await account(context); const page = await context.newPage(); await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await inside(page); await say(page, 'Remind me to water the plants'); await goes(page, '#/devices'); await copied(page); await world('google');
+});
 test('a private window says that it keeps nothing, and does not use up the invite @anywhere', async ({ browser, browserName, context }) => {
   test.skip(browserName !== 'webkit', 'the private window of Chromium keeps things until it closes, so it can hold a vault that long');
   const code = await world<string>('invite'), closed = await browser.newContext(), page = await closed.newPage(); await comes(page, THREE, code); await expect(says(page, /^This window keeps nothing after you close it/)).toBeVisible(SLOW); await closed.close();

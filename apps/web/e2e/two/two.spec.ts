@@ -118,7 +118,7 @@ test('what is deleted in the new version is gone on the device that is still old
   await line.click(); for (const p of [page, other]) await has(p, ['Paint the fence', 'Order the cake']); await c.close();
 });
 
-// ---- accounts from before Google (decision 260). Nobody can make one any more, so the version that made them makes them here ----
+// ---- accounts from before Google (decision 270). Nobody can make one any more, so the version that made them makes them here ----
 
 /** A page with a made-up reader for its passkeys. It stays with the page when that goes to another door, as a person's finger does. */
 async function withFinger(c: BrowserContext): Promise<Page> {

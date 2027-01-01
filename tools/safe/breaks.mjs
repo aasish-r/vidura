@@ -86,6 +86,8 @@ const BREAKS = [
   ['a list of planted faults is left out of the quick rules', 'tools/safe/quick.ts', "'workers/count-breaks.mjs', ", '', 'tools/safe/test/quick.test.ts', 'no list of planted faults'],
   ['bank mail is no longer offered in the phone app', 'apps/front/google.json', '"app": true', '"app": false', 'apps/front/test/front.test.ts', 'offers the mail of banks to everybody'],
   ['the switch of the calendar opens the mail too', 'apps/front/build.ts', "[s.mail, '/m', AT_MAIL]", "[s.mail || s.calendar, '/m', AT_MAIL]", 'apps/front/test/front.test.ts', 'one empty setting is the switch'],
+  ['the app that people install asks to be woken by Google', 'apps/android/app/build.gradle.kts', '    debugImplementation("com.google.firebase', '    implementation("com.google.firebase', 'packages/sync/test/google-off.test.ts', 'Google wakes nobody'],
+  ['the page does not say that our server could see the minute of a ring', 'apps/web/privacy.html', ' So our server can see at which minute something rang, and not what.', '', 'apps/web/test/privacy.test.ts', 'a phone that looks'],
   ['a calendar can be read at Google and the page about privacy does not say so', 'apps/front/build.ts', "(id ? inside : '')", "''", 'apps/front/test/front.test.ts'],
   ['a script may stand in the page', 'apps/front/policy.ts', "script-src 'self'", "script-src 'self' 'unsafe-inline'", 'apps/front/test/front.test.ts'],
   ['the page may ask for the camera', 'apps/front/policy.ts', "['microphone=(self)'", "['camera=(self)', 'microphone=(self)'", 'apps/front/test/front.test.ts'],
@@ -142,7 +144,7 @@ const BREAKS = [
   ['vaults that nobody could count are none', 'workers/online.ts', 'if (!r.success || !Array.isArray(r.result)) throw no();', 'if (!Array.isArray(r.result)) return { result: [] };', 'workers/shared/test/online.unit.test.ts', 'before anything is changed'],
   ['a step of the tables is changed after it ran', 'workers/online.ts', 'then.every((s, i) => s === now[i])', 'true', 'workers/shared/test/online.unit.test.ts', 'a comment in the tables'],
   ['older code cannot write into a table that has a column more', 'workers/vault/src/vault.ts', 'INTO log(seq, dev, n, box) VALUES', 'INTO log VALUES', 'workers/shared/test/going-online.unit.test.ts', 'back to this version'],
-  ['a vault of the first tables misses the later ones', 'workers/vault/src/vault.ts', 'for (const s of ALL.slice(from)) this.sql.exec(s);', 'if (!from) for (const s of ALL) this.sql.exec(s);', 'workers/shared/test/going-online.unit.test.ts', 'three people'],
+  ['a vault of the first tables misses the later ones', 'workers/vault/src/vault.ts', 'for (const s of STEPS.slice(from)) this.sql.exec(s);', 'if (!from) for (const s of STEPS) this.sql.exec(s);', 'workers/shared/test/going-online.unit.test.ts', 'three people'],
   ['what the runtime ended is not told', 'workers/usage.ts', "!['success', ", "!['exceededResources', 'success', ", 'workers/shared/test/usage.unit.test.ts'],
   ['a preview that nobody could count is none', 'workers/usage.ts', '!answer.success || !Array.isArray(answer.result)', '!Array.isArray(answer.result)', 'workers/shared/test/usage.unit.test.ts'],
 ];

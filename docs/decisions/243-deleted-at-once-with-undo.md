@@ -1,8 +1,10 @@
 # 243: A task or a note is deleted at once, with Undo, and forgotten when the Undo is over
 
+**Since 1 January 2027 the Undo of a deletion holds for one day and not for thirty, and payments go this way too: see [258](258-what-the-designer-saw.md).** Where thirty days are named below, read one; a medicine keeps its thirty.
+
 **31 December 2026. The owner asked for it:** "Also allow deleting tasks on app and web", and the same for notes.
 
-Held by: `packages/engine/test/delete.test.ts` "from an empty app", "it does not come back", "the ring that is set on the phone", "when the days of the Undo are over", "a done task goes with the hours", "only this one, or all of them", "the goal says what is left", "are never deleted", "comes back whole", "what came from a note stays", "through the locked copy", "every page still opens", "goes at once, with Undo"; `packages/engine/test/delete-said.test.ts` "said from an empty app", "said on one device", "two notes could be meant", "a note that a task came from", "something that repeats asks", "when its thirty days are over", "a warning in the sentence", "does not take the name", "what stays as it is"; `packages/engine/test/beside-online.test.ts` "what ours deletes stays gone"; `apps/web/e2e/delete.spec.ts` "deleted where it stands", "on its own page", "from the list and from its page", "asks once which", "on the day: the same bin", "said in the say bar"
+Held by: `packages/engine/test/delete.test.ts` "from an empty app", "it does not come back", "the ring that is set on the phone", "when the day of the Undo is over", "a done task goes with the hours", "only this one, or all of them", "the goal says what is left", "are never deleted", "comes back whole", "what came from a note stays", "through the locked copy", "every page still opens", "goes at once, with Undo"; `packages/engine/test/delete-said.test.ts` "said from an empty app", "said on one device", "two notes could be meant", "a note that a task came from", "something that repeats asks", "when its day is over", "a warning in the sentence", "does not take the name", "what stays as it is"; `packages/engine/test/beside-online.test.ts` "what ours deletes stays gone"; `apps/web/e2e/delete.spec.ts` "deleted where it stands", "on its own page", "from the list and from its page", "asks once which", "on the day: the same bin", "said in the say bar"
 
 ## The choice
 
@@ -22,7 +24,7 @@ Held by: `packages/engine/test/delete.test.ts` "from an empty app", "it does not
   - **After the thirty days the sentence goes too.** "Delete the note about the tiles" and its answer name what is gone. In their place stands "You asked me to forget something." A sentence that said more than that, a warning or something else that it made, keeps its words, and only its answer goes.
   - **The name of a deleted note goes to no AI** with the next sentences. They hear that something was deleted.
   - **When two could be meant, it is asked which,** and the one that is tapped goes with Undo.
-  - **Asked first, and then gone for good, as before:** facts, goals, payments, readings, what somebody else holds, and any note or task in whose words, or in whose own sentence, an allergy or another warning stands: danger is judged by those. A medicine goes onto its card. In a group it is asked first.
+  - **Asked first, and then gone for good, as before:** facts (since 1 January 2027 only those that warn of something, [260](260-a-tag-opens-a-page.md)), goals, payments, readings, what somebody else holds, and any note or task in whose words, or in whose own sentence, an allergy or another warning stands: danger is judged by those. A medicine goes onto its card. In a group it is asked first.
   - **"Drop" is as it was:** the task is off at once, with Undo.
 
 ## Weighed

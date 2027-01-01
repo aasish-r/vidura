@@ -1,6 +1,6 @@
 import { CLOSED_PHONE } from '@vidura/sync/closed-phone';
 import { runDurableObjectAlarm } from 'cloudflare:test';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { rand } from '@vidura/crypto';
 import { encode } from '@vidura/sync/cbor';
 import { type Call, LIMITS, OPEN, isCall } from '@vidura/sync/protocol';
@@ -168,18 +168,30 @@ describe('reminders', () => {
     expect([f.mock.calls.length, await waiting(l)]).toEqual([3, 0]);
     expect(await call('remind', { set: [{ id: 8, at: at + 300, body }], drop: [] }, l.phone.token)).toEqual({ waits: [8] });
   });
-  if (CLOSED_PHONE) test('a phone is woken with nothing in the message, at once or when it wakes by itself, one that its maker does not know yet is asked for ten minutes, and then no longer', async () => {
-    const l = await newLife(), { dev, token: t } = l.phone; await call('endpoint', { url }, t); const laptop = (await letIn(l, 'paper'), await letIn(l, 'device')).token, mark = rand(8), leave = (soon: boolean) => call('leave', { dev, mark, body, soon }, laptop);
-    const f = pushService(201), headers = (n: number) => { const [to, how] = f.mock.calls[n], h = new Headers(how.headers); return { to, how: how.method, body: how.body, urgency: h.get('urgency'), ttl: h.get('ttl'), topic: h.get('topic'), locked: h.get('content-encoding') }; };
-    await leave(true); await vi.waitFor(() => { expect(f).toHaveBeenCalledTimes(1); }); expect(headers(0)).toEqual({ to: url, how: 'POST', body: undefined, urgency: 'high', ttl: '2419200', topic: 'look', locked: null });
-    await leave(false); await vi.waitFor(() => { expect(f).toHaveBeenCalledTimes(2); }); expect(headers(1).urgency).toBe('normal'); await call('leave', { dev }, laptop); expect(f).toHaveBeenCalledTimes(2);
-    const gone = pushService(410); vi.stubGlobal('setTimeout', (go: () => void) => { queueMicrotask(go); return 0; }); const place = () => inside(t, (_, s) => s.storage.sql.exec('SELECT push FROM device WHERE dev = ?', dev).one().push), from = Date.now(), wakes = () => inside(t, (_, s) => s.storage.getAlarm());
-    await leave(true); await vi.waitFor(async () => { expect(await wakes()).toBe(from + 60_000); }); expect([gone.mock.calls.length, await place()]).toEqual([5, url]);
-    // Its maker knows it a minute later: then it is told, once, and nothing is left to be done.
-    const later = pushService(201); vi.setSystemTime(from + 60_000); await ring(l); expect([later.mock.calls.length, new Headers(later.mock.calls[0][1].headers).get('urgency'), await wakes()]).toEqual([1, 'high', null]);
+  // Google's own door for apps (docs/decisions/262). A key that was made for this run, and a Google that the test plays.
+  const PHONE = 'https://fcm.googleapis.com/app/abcdefghij-klmnop_qr12', wakeKey = async () => { const k = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']) as CryptoKeyPair, pem = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey('pkcs8', k.privateKey) as ArrayBuffer))); return { open: k.publicKey, json: JSON.stringify({ project_id: 'made-up', client_email: `${crypto.randomUUID()}@made-up.example`, private_key: `-----BEGIN PRIVATE KEY-----\n${pem}\n-----END PRIVATE KEY-----\n` }) }; };
+  const google = (status: () => number, leave = () => 200) => { const asked: { assertion: string }[] = [], sent: { to: string; pass: string | null; message: { fid: string; data: object; android: { priority: string } } }[] = []; vi.stubGlobal('fetch', vi.fn(async (to: string, how: RequestInit) => { if (to === 'https://oauth2.googleapis.com/token') { asked.push({ assertion: (how.body as URLSearchParams).get('assertion')! }); return leave() === 200 ? Response.json({ access_token: 'a pass', expires_in: 3600 }) : new Response(null, { status: leave() }); } sent.push({ to, pass: new Headers(how.headers).get('authorization'), ...JSON.parse(how.body as string) as { message: never } }); return new Response(null, { status: status() }); })); return { asked, sent }; };
+  test('a phone is woken with nothing of anybody in the message, at once or when it wakes by itself; one that Google calls gone is asked for ten minutes, and then no longer', async () => {
+    const made = await wakeKey(); E.WAKE_KEY = made.json; onTestFinished(() => { delete E.WAKE_KEY; });
+    const l = await newLife(), { dev, token: t } = l.phone; expect(await call('endpoint', { url: PHONE }, t)).toEqual({}); const laptop = (await letIn(l, 'paper'), await letIn(l, 'device')).token, mark = rand(8), leave = (soon: boolean) => call('leave', { dev, mark, body, soon }, laptop); let code = 200; const g = google(() => code), { sent } = g;
+    await leave(true); await vi.waitFor(() => { expect(sent).toHaveLength(1); }); expect(sent[0]).toEqual({ to: 'https://fcm.googleapis.com/v1/projects/made-up/messages:send', pass: 'Bearer a pass', message: { fid: 'abcdefghij-klmnop_qr12', data: { look: '1' }, android: { priority: 'HIGH', ttl: '2419200s', collapse_key: 'look' } } });
+    await leave(false); await vi.waitFor(() => { expect(sent).toHaveLength(2); }); expect(sent[1].message.android.priority).toBe('NORMAL'); await call('leave', { dev }, laptop); expect([sent.length, g.asked.length]).toEqual([2, 1]);
+    // Google is asked for its leave with our own key, for messages and nothing else.
+    const [head, claims, sig] = g.asked[0].assertion.split('.'), bytes = (s: string) => Uint8Array.from(atob(s.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0)); expect(JSON.parse(atob(claims))).toMatchObject({ scope: 'https://www.googleapis.com/auth/firebase.messaging', aud: 'https://oauth2.googleapis.com/token' }); expect(await crypto.subtle.verify('RSASSA-PKCS1-v1_5', made.open, bytes(sig), new TextEncoder().encode(`${head}.${claims}`))).toBe(true);
+    code = 404; vi.stubGlobal('setTimeout', (go: () => void) => { queueMicrotask(go); return 0; }); const place = () => inside(t, (_, s) => s.storage.sql.exec('SELECT push FROM device WHERE dev = ?', dev).one().push), from = Date.now(), wakes = () => inside(t, (_, s) => s.storage.getAlarm());
+    await leave(true); await vi.waitFor(async () => { expect(await wakes()).toBe(from + 60_000); }); expect([sent.length, await place()]).toEqual([7, PHONE]);
+    // Google knows it a minute later: then it is told, once, and nothing is left to be done.
+    code = 200; vi.setSystemTime(from + 60_000); await ring(l); expect([sent.length, sent.at(-1)!.message.android.priority, await wakes()]).toEqual([8, 'HIGH', null]);
     // Gone for ten minutes: it is believed.
-    const never = pushService(410), at0 = Date.now(); await leave(true); await vi.waitFor(async () => { expect(await wakes()).toBe(at0 + 60_000); }); vi.setSystemTime(at0 + 599_000); await ring(l); expect(await place()).toBe(url); vi.setSystemTime(at0 + 660_000); await ring(l); expect([await place(), await wakes()]).toEqual([null, null]); const n = never.mock.calls.length;
-    await leave(true); expect(never).toHaveBeenCalledTimes(n); expect((await call('left', { after: 0, got: new Uint8Array(0) }, t)).n).toBe(5);      // it looks by itself, and finds it
+    code = 404; const at0 = Date.now(); await leave(true); await vi.waitFor(async () => { expect(await wakes()).toBe(at0 + 60_000); }); vi.setSystemTime(at0 + 599_000); await ring(l); expect(await place()).toBe(PHONE); vi.setSystemTime(at0 + 660_000); await ring(l); expect([await place(), await wakes()]).toEqual([null, null]); const n = sent.length;
+    await leave(true); expect(sent).toHaveLength(n); expect((await call('left', { after: 0, got: new Uint8Array(0) }, t)).n).toBe(5);      // it looks by itself, and finds it
+  });
+  test('without the key for it Google is asked nothing, and the list lies there all the same; with a key that Google does not take it is not told either', async () => {
+    const l = await newLife(), { dev, token: t } = l.phone; await call('endpoint', { url: PHONE }, t); const laptop = (await letIn(l, 'paper'), await letIn(l, 'device')).token, leave = () => call('leave', { dev, mark: rand(8), body, soon: true }, laptop), wakes = () => inside(t, (_, s) => s.storage.getAlarm()); vi.stubGlobal('setTimeout', (go: () => void) => { queueMicrotask(go); return 0; });
+    const g = google(() => 200, () => 401); await leave(); expect((await call('left', { after: 0, got: new Uint8Array(0) }, t)).n).toBe(1); expect([g.asked, g.sent, await wakes()]).toEqual([[], [], null]);
+    E.WAKE_KEY = (await wakeKey()).json; onTestFinished(() => { delete E.WAKE_KEY; }); await leave(); await vi.waitFor(async () => { expect(await wakes()).not.toBeNull(); }); expect([g.asked.length, g.sent]).toEqual([5, []]);
+    // An hour for a browser is never handed to an app's address.
+    await call('remind', { set: [{ id: 7, at, body }], drop: [] }, t); vi.setSystemTime(at * 1000); delete E.WAKE_KEY; await ring(l); expect([g.sent, await waiting(l)]).toEqual([[], 0]);
   });
   test('ring at the hour they were left for, and what cannot be sent holds up no other: neither one of the same minute nor the next one', async () => {
     const l = await ready(), t = l.phone.token, f = vi.fn(async (_u: string, o: RequestInit) => new Response(null, { status: new Uint8Array(o.body as ArrayBuffer)[0] === 9 ? 503 : 201 })); vi.stubGlobal('fetch', f);

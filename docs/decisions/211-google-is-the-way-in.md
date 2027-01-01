@@ -1,6 +1,6 @@
 # 211: Google is the way in
 
-The owner, 27 December 2026: "I only want sign in with google. If google account is compromised then let my app also be compromised." (issue 171). This takes the place of the ways in that anybody sees. The code of those from before was taken out on 1 January 2027 ([260](260-the-older-ways-in-go.md)).
+The owner, 27 December 2026: "I only want sign in with google. If google account is compromised then let my app also be compromised." (issue 171). This takes the place of the ways in that anybody sees. The code of those from before was taken out on 1 January 2027 ([270](270-the-older-ways-in-go.md)).
 
 **What it is.** A key of 32 random bytes, made on the first device. It lies in the hidden folder that this app has in the person's own Google Drive (`drive.appdata`), and in the locked drawer of each device that signed in. It counts as a lock like a fingerprint's, and opens everything, what is sealed too. Our server has never seen it, and Google has never seen the locked records.
 

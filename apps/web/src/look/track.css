@@ -159,6 +159,18 @@
 .entry-asks:has(.button:nth-of-type(3)) > .second { flex-basis: 100%; }
 .entry-asks .button { padding-inline: 16px; }
 .titled { padding-top: 14px; }
+/* Every medicine on one page */
+.meds { margin: 0 16px; }
+.med { padding-block: 10px 12px; }
+.med + .med { border-top: 1px solid var(--rule); }
+.med-in { display: block; min-height: 44px; color: inherit; text-decoration: none; }
+.med-top, .med-more { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; }
+.med-top .name { font: var(--type-body-strong); }
+.med-dose { font-variant-numeric: tabular-nums; }
+.med-more { padding-top: 2px; }
+.med-later { display: block; }
+.med-before { margin: 6px 0 0; padding: 0 0 0 10px; border-inline-start: 2px solid var(--rule); list-style: none; }
+.med-words { margin: 6px 0 0; overflow-wrap: anywhere; }
 .titled > .label { padding: 0 20px 6px; }
 .figures .list-row { min-height: 52px; }
 .figures .list-row .right { font: var(--type-body); color: var(--ink); }

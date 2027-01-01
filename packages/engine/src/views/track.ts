@@ -1,5 +1,6 @@
 import type { FileState } from '../files.ts';
 import type { Go, Line, Row, Text } from '../api.ts';
+import type { Way } from '../deleting.ts';
 import type { CalendarLine } from './day.ts';
 
 export type Page = 'goals' | 'money' | 'body' | 'time';
@@ -63,7 +64,7 @@ export interface TrackViews {
   goal: { in: { id: string }; out: { /** Asked once, of the last bigger task that was ticked off. The answer is `took`. */ took?: import('../took.ts').TookAsk; title: Text; kind?: Text; line?: Line; cards: Card[]; todo: Row[]; given: Row[]; notes: Row[]; /** What will stand in a part that has nothing yet. */ yet?: { cards?: Text; todo?: Text; given?: Text };
     /** Does this goal's fund give way to other spending? `button`: put it in that place, with `edit` and `givesWay`. */
     giving?: { id: string; text: Text; button?: Text } } };
-  line: { in: { id: string }; out: { title: Text; dose?: true; testing?: Line; parent?: { name: Text; go: Go }; text: Text; note?: Text; drawing?: Drawing; list: { when: Text; value: Text }[]; asks?: Row[]; links?: Row[]; /** It can be forgotten here, with this question first. */ forget?: { id: string; ask: Text };
+  line: { in: { id: string }; out: { title: Text; dose?: true; testing?: Line; parent?: { name: Text; go: Go }; text: Text; note?: Text; drawing?: Drawing; list: { when: Text; value: Text }[]; asks?: Row[]; links?: Row[]; /** A payment: deleted at once, with Undo, as a task is. */ del?: Way[]; /** It can be forgotten here, with this question first. */ forget?: { id: string; ask: Text };
     /** The values of a lab: of one test by their days, or of one report by their names. `open`: the paper itself, with the command of that name. */
     values?: Row[]; open?: { id: string; name: Text; /** The paper's own name: `name` is what the button says. */ called: Text; type: string; where?: FileState };
     /** A medicine: its doses of today, and what it repeats by, each of which can be stopped. */

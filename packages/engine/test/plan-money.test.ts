@@ -35,7 +35,7 @@ test('two currencies are never added up, and one in dollars does not make a bare
 test('the page of a plan leads to its entries, and each of them opens and can be forgotten', async () => {
   const l = await life('Website'); await l.say('paid 900 for the website', site('900')); await l.say('paid 50 for fonts for the website', site('50', { what: 'Fonts for the website' })); const g = await l.e.once('goal', { id: 'p0' }); assert.deepEqual(g.given.map((x) => [x.right, x.go]), [['₹950, 2 entries', { to: 'entries', line: 'p0' }]]);
   const rows = (await l.e.once('entries', { line: 'p0' })).groups.flatMap((x) => x.rows); assert.deepEqual(rows.map((x) => x.right).sort(), ['₹50', '₹900']); const at = rows.find((x) => x.right === '₹50')!.go as { to: 'line'; id: string }; assert.equal(at.to, 'line');
-  const own = await l.e.once('line', { id: at.id }); assert.match(own.text, /^₹50/); assert.ok((await l.e.run({ do: 'forget', id: own.forget!.id })).ok); assert.deepEqual(await l.page(), ['₹900, 1 entry']);
+  const own = await l.e.once('line', { id: at.id }); assert.match(own.text, /^₹50/); assert.ok((await l.e.run({ do: 'delete', id: own.del![0].id })).ok); assert.deepEqual(await l.page(), ['₹900, 1 entry']);
 });
 test('a sum that belongs to no plan is an entry and hangs on none, and what was paid for a plan was spent too', async () => {
   for (const a of [spend('Lunch', '400'), A('receive', { what: 'Salary', sum: '50000' }), A('lend', { who: 'Ravi', sum: '500', kind: 'owed' })]) { const l = await life('Amma’s birthday dinner'); await l.say(a.what ?? 'Ravi owes me 500', a); assert.deepEqual([l.notes(), l.money(), await l.page()], [[], 1, []], JSON.stringify(a)); }

@@ -16,7 +16,7 @@ export const L = {
     here: 'It does not ring here. Please keep the alarm you have for it.', noRing: 'It does not ring here.', open: 'Medicines are open for you now.' },
   tooLong: 'That is more than I can take in at once, so nothing was changed. A statement for half the time will do.',
   inCalendar: 'That stands in your calendar, and I change nothing there. Change it there, and I follow.',
-  tooOld: 'I can no longer undo that. What was there before is kept for thirty days.',
+  tooOld: 'I can no longer undo that. What was there before is kept for thirty days, and what was deleted for one.',
   andMore: (name: string, n: number) => `${name.replace(/\.$/, '')} and ${n} more`,
   leftAlone: (names: string[]) => `I put it back, except ${names.length > 2 ? `${names.length} things` : names.join(' and ')}, changed since then.`,
   forgetAgain: (kind: 'phone' | 'web', joined: boolean, guest = false) => guest ? `Everything goes from this ${kind === 'phone' ? 'phone' : 'device'}. The key you came in with was never confirmed, so the locked copy and the other devices keep theirs. Shall I?` : joined ? 'Everything goes, from every device of yours and from the locked copy. Nobody can bring it back. Shall I?' : `Everything goes from this ${kind === 'phone' ? 'phone' : 'device'}, and nobody can bring it back. Shall I?`,
@@ -37,7 +37,8 @@ export const L = {
   hoursGo: (time: string) => `The ${time} spent on it went too.`, paidStays: 'What was paid stays among your entries.',
   planLeft: (plan: string, n: number) => (n ? `“${plan}” has ${inWords(n)} ${n === 1 ? 'task' : 'tasks'} left.` : `“${plan}” has no task left.`),
   /** Said aloud: nobody knows whether the word was "delete" or "forget", so the line says when it is gone for good. */
-  forGood: 'After thirty days it is gone for good.',
+  aPayment: 'A payment',
+  forGood: 'After a day it is gone for good.', forGoodPill: 'After thirty days it is gone for good.',
   madeStays: (made: string[]) => `${made.slice(0, 3).map((x) => `“${x}”`).join(made.length > 3 ? ', ' : ' and ')}${made.length > 3 ? ` and ${made.length - 3} more` : ''} came from it and ${made.length === 1 ? 'stays' : 'stay'}.`,
   cardFull: (n: number) => `The card holds ${inWords(n)} lines, and it is full. Take one off first.`,
   // the day

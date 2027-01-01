@@ -20,6 +20,8 @@ export interface Me extends Known {
   open: Named[];                 // open tasks, events and rhythms
   medicines?: Medicine[];        // what the records say is a medicine. Never leaves the phone, and is never offered to a model to choose from
   noMedicines?: true;             // medicines are not open for this person: none is taken in, and none is marked (not-ready.ts)
+  /** The page of one payment is open. What is put right there, and names nothing else, is this payment. It stays on the device. `in`: its currency. */
+  page?: { id: Id; name: string; in: string };
   last?: Named & { /** The last sentence set up this one medicine, and no other. */ fresh?: true; /** It is a medicine itself, and not one dose of it. */ medicine?: true; text: string; rings?: 'hour' | 'day'; once?: Id; in?: string; plan?: true };   // what the last sentence changed, and how it was confirmed. `in`: the currency of a payment, which a correction without one keeps. `plan`: it hangs on one. `once`: today's dose alone, where the medicine itself is as it was. `rings`: it has an hour before which one can be reminded, or only a day
   inCare?: true;                 // the care page is showing
   noting?: true;                 // said on Notes or on an open note: it is a note as it stands, and no model reads it

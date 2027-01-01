@@ -9,7 +9,7 @@ export const M = {
   first: 'Tell me what you spend, and I keep it here.', noneIn: (month: string) => `nothing in ${month}`, withGoals: (names: string) => `with ${names}`, putAway: 'Put away', spending: 'Spending',
   everything: 'Every entry, balances and loans',
   itsEntries: 'Every entry on it',
-  moneySpent: 'Money spent',
+  moneySpent: 'Money spent', putRight: 'Something wrong? Say it here: “it was 480”, “it was yesterday” or “it was travel”.',
   everyEntry: 'Every entry',
   payment: 'Payment',
   saved: 'Saved',

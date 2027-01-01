@@ -53,9 +53,9 @@ function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
   const last = h.me.last, pill = last?.medicine ? [...on.is].find(([k, x]) => k[0] === 'M' && (x.ids.includes(last.id) || x.name === last.name))?.[0] : undefined;
   // The 15th and the 30th of every month are two of them, each with its own days, and neither is lost.
   for (const raw of got.acts.flatMap((x) => (x.every === 'month' && (x.on?.length ?? 0) > 1 ? x.on!.map((d) => ({ ...x, on: [d] })) : [x]))) {
-    const a = raw.do === 'correct' && !raw.id && pill ? plainly({ ...raw, id: pill }) : raw; if (a.do === 'correct' && !a.id && last?.medicine) { lose(); continue; }
+    const a = raw.do === 'correct' && !raw.id && pill ? plainly({ ...raw, id: pill }) : raw; if (a.do === 'correct' && !a.id && last?.medicine && !h.me.page) { lose(); continue; }
     const what = (a.what ?? '').trim(), of = a.id ? on.is.get(a.id) : undefined, w = who(a.who ?? a.whose), whose = w ? { who: w } : {}, ahead = a.remind === undefined ? {} : { ahead: a.remind };
-    const sum = a.sum === undefined ? undefined : worked(a.sum), currency = a.currency ?? /* a payment that is put right stays in its own money */ (a.do === 'correct' && !a.id ? h.me.last?.in : undefined) ?? h.me.currency, money = sum === undefined ? {} : { money: { minor: Math.round(sum * 10 ** decimals(currency)), currency } }, measured = a.n === undefined ? undefined : parseMeasure(`${a.n} ${a.unit ?? ''}`.trim()), measure = measured ? { measure: measured } : {}, long = measured?.unit === 'min' ? { work: measured } : {}, deep = a.kind === 'work' ? { concentrate: true as const } : {};
+    const sum = a.sum === undefined ? undefined : worked(a.sum), currency = a.currency ?? /* a payment that is put right stays in its own money */ (a.do === 'correct' && !a.id ? h.me.page?.in ?? h.me.last?.in : undefined) ?? h.me.currency, money = sum === undefined ? {} : { money: { minor: Math.round(sum * 10 ** decimals(currency)), currency } }, measured = a.n === undefined ? undefined : parseMeasure(`${a.n} ${a.unit ?? ''}`.trim()), measure = measured ? { measure: measured } : {}, long = measured?.unit === 'min' ? { work: measured } : {}, deep = a.kind === 'work' ? { concentrate: true as const } : {};
     if (a.id && !of) { lose(); continue; }
     if (MONEY.has(a.do)) {
       // Their own share of what somebody else paid was never handed to them, and somebody else's share of what came in is not theirs to keep: both are owed, and no account gets that sum.
@@ -94,7 +94,7 @@ function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
       case 'correct': {
         // The thing it is about is named and nothing of it changes: the money that was told just now is for that one.
         if (of && a.id![0] !== 'M' && h.me.last?.in && !of.ids.includes(h.me.last.id) && !w && sum === undefined && a.n === undefined && !a.day && !a.time && (!what || fold(what) === fold(of.name))) { out.deeds.push({ do: 'correct', what: '', id: h.me.last.id, on: { id: of.ids[0], name: of.name }, when: {} }); break; }
-        const id = of?.ids[0] ?? h.me.last?.id; if (id) out.deeds.push({ do: 'correct', what, id, ...whose, ...money, ...measure, ...deep, when, ...rhythm(a) }); else lose(); break; }
+        const page = of ? undefined : h.me.page, id = of?.ids[0] ?? page?.id ?? h.me.last?.id; if (id) out.deeds.push({ do: 'correct', what: /* "Swiggy was 480": its name says which one, and is nothing new */ page && fold(what) === fold(page.name) ? '' : what, id, ...whose, ...money, ...measure, ...deep, when, ...rhythm(a) }); else lose(); break; }
       case 'plan_day': case 'plan_week': out.deeds.push({ do: a.do, what, when: { day: a.day ?? h.me.today } }); break;
       case 'cannot': { const n = a.kind === 'medical' && what ? h.never?.({ do: 'choice', what, ...whose, when: {}, said }) : undefined; if (n?.warn.length) out.lines.push(mustNot(n.warn, quiet)); } out.lines.push(say(LINE[a.kind as keyof typeof LINE] ?? 'notMine', {}, quiet)); break;
       default: break;                                                          // undo, forget, plan_now, help, foreign and care are no deeds: see `oneRoad`

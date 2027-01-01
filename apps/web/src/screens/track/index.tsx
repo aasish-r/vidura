@@ -6,6 +6,7 @@ import { COPY, NAMES, PAGES } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
 import { announce } from '../../parts/announce.tsx';
 import { back } from '../../router.ts';
+import { Delete, Gone } from '../../parts/delete.tsx';
 import { AddLane, Bars, Chart, Lane, Lanes, LineSpark, Weeks } from '../../parts/drawing.tsx';
 import { BackBar, Page, SubWords, TopBar } from '../../parts/frame.tsx';
 import { Chevron, PlusIcon } from '../../parts/icons.tsx';
@@ -225,7 +226,9 @@ function Hours({ hours = [] }: { hours?: Out<'line'>['hours'] }) {
   );
 }
 export function LineScreen({ at }: { at: Extract<Go, { to: 'line' }> }) {
-  const v = useView('line', { id: at.id }); useMarks(at.id);
+  const v = useView('line', { id: at.id }), gone = useSignal<{ id: string; d: Done } | undefined>(undefined); useMarks(at.id);
+  // What was just deleted, in the place of the page, with the way back.
+  if (gone.value?.id === at.id) return <Page ready><BackBar /><div class="gutter-card"><Gone page d={gone.value.d} onBack={() => { gone.value = undefined; }} /></div></Page>;
   return (
     <Page ready={!!v} look={aboutDose(v)}>
       <BackBar above={v?.parent?.name} right={v?.parent && <To place={v.parent.go}>{v.parent.name}</To>} />
@@ -248,6 +251,7 @@ export function LineScreen({ at }: { at: Extract<Go, { to: 'line' }> }) {
           <Hours key={`${at.id} hours`} hours={v.hours} />
           {v.testing && <StillTested line={v.testing} />}
           {v.links && <div class="gutter quiet-links"><Rows>{v.links.map((r) => <ListRow key={r.id} row={r} />)}</Rows></div>}
+          {v.del && <div class="gutter under note-under"><Delete key={at.id} ask="" ways={v.del} onGone={(d) => { gone.value = { id: at.id, d }; }} /></div>}
           {v.forget && <div class="gutter under note-under"><Forget key={at.id} look="text" ask={v.forget.ask} onYes={async () => { const d = await run({ do: 'forget', id: v.forget!.id }); if (d.ok) back(); return d; }} /></div>}
         </>
       )}

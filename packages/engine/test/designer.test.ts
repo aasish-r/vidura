@@ -23,6 +23,6 @@ test('only what is open and one\'s own is asked for a day: not what is done, and
 });
 test('one payment has one sum, in the list and on its own page, also where it came from two accounts', async () => {
   const e = demoEngine(), month = await e.once('entries', { month: '2026-12' }), rows = month.groups.flatMap((g) => g.rows).filter((r) => r.go?.to === 'line'); let judged = 0;
-  for (const r of rows) { const sum = /₹[\d,]+/.exec(r.right ?? '')?.[0], page = await e.once('line', { id: r.id }); if (!sum || !page.forget) continue; judged++; assert.ok(page.text?.includes(sum), `${r.name}: ${sum} in the list, and on its page "${page.text}"`); }
+  for (const r of rows) { const sum = /₹[\d,]+/.exec(r.right ?? '')?.[0], page = await e.once('line', { id: r.id }); if (!sum || !(page.del ?? page.forget)) continue; judged++; assert.ok(page.text?.includes(sum), `${r.name}: ${sum} in the list, and on its page "${page.text}"`); }
   assert.ok(judged > 5, `${judged} payments were looked at`);
 });

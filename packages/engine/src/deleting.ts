@@ -1,9 +1,9 @@
 // "Delete" (docs/decisions/243): a task, something that repeats, an appointment or a note goes at once, on every device, with one Undo that brings all of it back.
 // It is taken off and marked as deleted, and not forgotten yet: forgetting cannot be undone. When the days of the Undo are over, it is forgotten as anything else is (`leavings` in the core).
 // What stands in a calendar and what somebody else holds are never deleted here. A medicine goes with all its hours and the line that counts its doses.
-import { addDays, type Happening, type Id, isDose, isNight, isThing, planOf, pulls, type Rec, type Thing } from '@vidura/core';
+import { addDays, type Happening, type Id, isDose, isMoney, isNight, isThing, planOf, pulls, type Rec, type Thing } from '@vidura/core';
 import type { Done } from './api.ts';
-import { ends, inCalendar, nameOf, turnNow } from './answers/rows.ts';
+import { ends, inCalendar, nameOf, spent as sumOf, turnNow } from './answers/rows.ts';
 import { goesWith, happening, stillSaid, wordsBehind } from './commands.ts';
 import { spoken } from './format.ts';
 import { L } from './lines.ts';
@@ -23,12 +23,14 @@ function open(c: Ctx, t: Thing): boolean {
 }
 /** An appointment that is nothing but itself: no payment, no reading, no night, and not from a calendar. */
 export const alone = (c: Ctx, h: Happening | undefined): boolean => !!h && h.act === 'do' && !h.thing && !h.focus && h.via !== 'read' && h.via !== 'measured' && !inCalendar(h) && !isDose(c.s, h) && !isNight(c.s, h) && !h.effects.some((e) => e.kind === 'moves' || e.kind === 'reads');
+/** One payment or one sum that came in, as it was kept: what has moved, and nothing that is only planned. What somebody else holds is not ours to delete, and what somebody owes is asked about first, as ever: with it a debt would go. */
+export const payment = (c: Ctx, h: Happening | undefined): boolean => !!h && h.act === 'do' && h.state === 'done' && !h.with && !h.lab && !inCalendar(h) && !isDose(c.s, h) && !isNight(c.s, h) && h.effects.some((e) => e.kind === 'moves' && isMoney(e.unit)) && !h.effects.some((e) => e.thing?.startsWith('owed:'));
 const STOP = 'stop:';
 /** Every hour of this medicine that is still on. */
 const takes = (c: Ctx, t: Thing): Thing[] => [...c.s.things('rhythm')].filter((x) => x.state !== 'dropped' && isDose(c.s, x) && (t.serves ? x.serves === t.serves : x.id === t.id) && (x.rule?.until ?? '9') >= c.today);
 /** How it can be deleted, for whoever draws it. `turn`: the one it was opened from. */
 export function ways(c: Ctx, id: Id, turn?: Id): Way[] | undefined {
-  const t = c.s.find(id); if (!t) return alone(c, happening(c, id)) ? [{ id, label: L.del }] : undefined; if (!open(c, t)) return undefined;
+  const t = c.s.find(id), own = t ? undefined : happening(c, id); if (!t) return alone(c, own) || payment(c, own) ? [{ id, label: L.del }] : undefined; if (!open(c, t)) return undefined;
   // A medicine that is no longer taken is stopped, and stays in the history. Deleting is for one that was written down by mistake, and says what goes.
   if (isDose(c.s, t)) return [...(takes(c, t).length ? [{ id: `${STOP}${id}`, label: L.stopKeep, ask: L.pillDel }] : []), { id, label: L.delHistory }];
   const from = turn ? happening(c, turn) : undefined, h = t.role !== 'rhythm' || t.state === 'dropped' ? undefined : from?.thing === id && from.state === 'planned' ? from : turnNow(c, t, true);
@@ -58,6 +60,8 @@ export function deleted(c: Ctx, id: Id, also?: Id[], by?: Id): Done {
   if (also) { const ids = also.filter((x) => among(c, x)), d = ids.length ? take([...new Set(ids.flatMap((x) => withIt(c, x, true, by)))]) : { ok: false }; return d.ok ? { ...d, line: L.deletedToo(ids.length) } : d; }
   if (id.startsWith(STOP)) { const t = c.s.find(id.slice(STOP.length)), all = t ? takes(c, t) : [], ids = new Set(all.map((x) => x.id)), d = save([...all.map((x) => ({ ...x, state: 'dropped' as const, closed: c.now })), ...c.s.between(c.today, addDays(c.today, 400)).filter((x) => ids.has(x.thing ?? '') && x.state === 'planned' && !!x.moves?.length).map((x) => ({ ...x, state: 'skipped' as const }))]); return d.ok ? { ...d, line: L.rings.off(t!.name) } : d; }
   const h = happening(c, id), of = c.s.find(h ? h.thing : id); if (inCalendar(h)) return { ok: false, line: L.inCalendar };
+  // The task or the bill that it paid stays as it is: only the money is taken out of the sums.
+  if (h && payment(c, h)) { const sum = sumOf(h), d = take(withIt(c, h.id, true, by)); return d.ok ? { ...d, line: [L.deleted([nameOf(c.s, h) || L.aPayment, sum && c.f.money(sum.n, sum.unit)].filter(Boolean).join(', ')), end].filter(Boolean).join(' ') } : d; }
   if (h && alone(c, h)) { const name = nameOf(c.s, h), who = untold(c, [h]), d = take(withIt(c, h.id, true, by)); return d.ok ? { ...d, line: [L.deleted(name), end, who !== undefined && L.untold(who)].filter(Boolean).join(' ') } : d; }
   if (!of || !open(c, of)) return { ok: false };
   const hours = isDose(c.s, of) && of.serves ? c.s.things('rhythm').filter((t) => t.serves === of.serves) : [of], list = hours.flatMap((t) => c.s.touching(t.id).filter((x) => x.thing === t.id && x.act === 'do'));
@@ -71,7 +75,7 @@ export function deleted(c: Ctx, id: Id, also?: Id[], by?: Id): Done {
   }
   const done = list.filter((x) => x.state === 'done'), spent = done.filter((x) => !paid(x)), minutes = spent.reduce((n, x) => n + (x.when.minutes ?? 0), 0), stays = done.filter(paid);
   // A payment that stays keeps the name it had from the task, or it would stand in the entries without one.
-  const pill = isDose(c.s, of), plan = planOf(c.s, of), who = untold(c, list.filter((x) => x.state === 'planned')), d = take(withIt(c, of.id, false), stays.filter((x) => !x.text).map((x) => ({ ...x, text: of.name }))); if (!d.ok) return d;
+  const pill = isDose(c.s, of), last = by && pill ? L.forGoodPill : end, plan = planOf(c.s, of), who = untold(c, list.filter((x) => x.state === 'planned')), d = take(withIt(c, of.id, false), stays.filter((x) => !x.text).map((x) => ({ ...x, text: of.name }))); if (!d.ok) return d;
   const rest = plan ? c.s.things('task').filter((t) => t.state !== 'done' && t.state !== 'dropped' && planOf(c.s, t)?.id === plan.id).length : 0;
-  return { ...d, line: [pill ? L.deleted(of.name) : of.role === 'rhythm' ? L.deletedAll(of.name, spent.length) : L.deleted(of.name), pill ? L.historyToo : '', end, minutes && of.role === 'task' ? L.hoursGo(c.f.minutes(minutes)) : '', stays.length ? L.paidStays : '', plan ? L.planLeft(plan.name, rest) : '', who !== undefined && L.untold(who)].filter(Boolean).join(' ') };
+  return { ...d, line: [pill ? L.deleted(of.name) : of.role === 'rhythm' ? L.deletedAll(of.name, spent.length) : L.deleted(of.name), pill ? L.historyToo : '', last, minutes && of.role === 'task' ? L.hoursGo(c.f.minutes(minutes)) : '', stays.length ? L.paidStays : '', plan ? L.planLeft(plan.name, rest) : '', who !== undefined && L.untold(who)].filter(Boolean).join(' ') };
 }

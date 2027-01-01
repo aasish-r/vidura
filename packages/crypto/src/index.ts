@@ -1,7 +1,7 @@
 // What a device uses. The server's half is '@vidura/crypto/server'.
 export { type Bytes, Offline, b64, concat, derive, equal, hash, hex, lp, rand, text, u32, unb64, unhex, utf8 } from './bytes.ts'
 export { LOCK_BYTES, type Place, epochOf, paddedLength } from './envelope.ts'
-export { type LockedSeed, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, databaseKey, deviceId, lockSeed, newDeviceSeed, openSeed, paperHolder, passkeyHolder } from './holders.ts'
+export { PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, deviceId, newDeviceSeed, paperHolder, passkeyHolder } from './holders.ts'
 export { type Holder, holder, kem, known } from './identity.ts'
 export { type Note, commitment, digits, kept, mailboxName, newLinkSecret, openNote, sealNote } from './link.ts'
 export { newRecoverySecret, parseRecovery, recoveryText } from './recovery.ts'

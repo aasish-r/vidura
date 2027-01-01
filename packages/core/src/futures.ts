@@ -237,5 +237,3 @@ export function ways(w: World, p: Proposal, o: { flexible?: boolean; tries?: num
   }
   return [...out, stay(p, undefined, w.s)];
 }
-/** Choosing writes one change. */
-export const choose = (s: Store, by: Id, f: Future, from?: Id) => s.commit(by, f.does, { ...(from ? { from } : {}), say: f.label });

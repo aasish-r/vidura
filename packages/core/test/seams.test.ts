@@ -5,7 +5,7 @@ import { at, H, meera, pay, rs, T, TODAY, world } from '../src/meera.ts';
 import { stay, weigh } from '../src/futures.ts';
 import { balance } from '../src/lines.ts';
 import { currencyOf, facts, pick } from '../src/facts.ts';
-import { join, rescale, trust, witness } from '../src/proof.ts';
+import { rescale, trust } from '../src/proof.ts';
 import { history } from '../src/lines.ts';
 import { search } from '../src/plan.ts';
 import { Store } from '../src/store.ts';
@@ -53,12 +53,6 @@ test('undoing a creation leaves the thing alone if someone has worked on it sinc
   const s = meera(), a = new Store('arjun', () => Date.UTC(2026, 11, 17, 12)); const c = s.commit('meera', [T('plumber', 'task', 'Plumber visit', { with: 'arjun', holder: 'meera' }), T('tap', 'task', 'Buy a tap', { with: 'arjun' })]); a.receive(c); const his = a.commit('arjun', [{ ...a.thing('plumber'), holder: 'arjun' }]); s.receive(his);
   const u = s.undo(c.at, 'meera'); assert.deepEqual([...new Set(u.kept.map((o) => o.id))], ['plumber']); assert.equal(s.thing('plumber').holder, 'arjun'); assert.equal(s.get('tap'), undefined);
 });
-test('proof, field by field: she says 600 for dinner with Asha, the bank says 612.40', () => {
-  const said = H({ day: TODAY }, { id: 'd', state: 'done', text: 'Dinner', effects: pay('account', 'outings', 600, { thing: 'goa', kind: 'serves', n: rs(600), unit: 'INR' }), from: [{ id: 's', as: 'said', n: rs(600) }] }), r = witness(said, { src: { id: 'm', as: 'bank mail', n: 61_240 }, account: 'card', unit: 'INR' });
-  assert.ok(r.changed); assert.deepEqual(r.next.effects.map((e) => [e.thing, e.n]), [['card', -61_240], ['outings', 61_240], ['goa', 61_240]]); assert.equal(r.next.text, 'Dinner'); assert.equal(r.next.from!.length, 2);
-  assert.equal(witness(r.next, { src: { id: 's2', as: 'said', n: rs(650) }, unit: 'INR' }).next.effects[0].n, -61_240, 'saying it again does not beat the bank');
-  const s = meera(), before = (s.commit('meera', [said, H({ day: TODAY }, { id: 'm', state: 'done', text: 'UPI', effects: pay('card', 'shopping', 612), from: [{ id: 'mail', as: 'bank mail', n: rs(612) }] })]), s.face()), c = s.commit('vidura', join(s.get('d') as Happening, s.get('m') as Happening)); assert.equal(s.get('m'), undefined); assert.equal((s.get('d') as Happening).effects[1].thing, 'outings'); s.undo(c.at, 'meera'); assert.equal(s.face(), before);
-});
 test('proof: a corrected amount always balances, however it was split', async () => {
   await fc.assert(fc.property(fc.array(fc.integer({ min: 1, max: 1e6 }), { minLength: 1, maxLength: 6 }), fc.integer({ min: 100, max: 1e8 }), (shares, total) => { const sum = shares.reduce((a, b) => a + b, 0), e = rescale([{ thing: 'account', kind: 'moves', n: -sum, unit: 'INR' }, ...shares.map((n, i) => ({ thing: 'c' + i, kind: 'moves' as const, n, unit: 'INR' }))], total, 'INR'); assert.equal(e.reduce((a, x) => a + x.n!, 0), 0); assert.equal(-e[0].n!, total); }), { numRuns: 2000 });
 });
@@ -78,9 +72,6 @@ test('money: a balance printed on a statement replaces the sum, for a line drawn
 test('a stamp that is no time does not spoil the clock: what is written after it still wins', () => {
   for (const at of ['~~~~~~~~~~~other1', 'zzzzzzzzzzzother1', '']) { const s = new Store('a', () => 5); s.receive({ at, by: 'm', ops: [{ id: 'x', f: 'name', v: 'odd' }] }); const c = s.commit('m', [T('y', 'note', 'Mine')]); assert.match(c.at, /^[0-9a-z]{11}a$/); assert.ok(s.commit('m', [T('y', 'note', 'Later')]).at > c.at); }
 });
-test('a kind of witness that a later version added is trusted least, and a statement still corrects it', () => {
-  const photo = 'photo' as 'said', at600 = (as: 'said'): Happening => ({ ...H({ day: TODAY }, {}), state: 'done', effects: pay('account', 'food', 600), from: [{ id: 'w', as, n: rs(600), unit: 'INR' }] }), paid = (h: Happening) => h.effects.find((e) => e.thing === 'food')!.n;
-  for (const known of ['statement', 'bank mail', 'app', 'shop mail', 'device', 'note', 'said', 'helper'] as const) assert.ok(trust(known) > trust(photo), known);
-  assert.equal(paid(witness(at600(photo), { src: { id: 'st', as: 'statement', n: 61_240, unit: 'INR' }, unit: 'INR' }).next), 61_240);
-  assert.equal(paid(witness(at600('said'), { src: { id: 'ph', as: photo, n: 1, unit: 'INR' }, unit: 'INR' }).next), rs(600), 'and it corrects nobody');
+test('a kind of witness that a later version added is trusted least', () => {
+  for (const known of ['statement', 'bank mail', 'app', 'shop mail', 'device', 'note', 'said', 'helper'] as const) assert.ok(trust(known) > trust('photo' as 'said'), known);
 });

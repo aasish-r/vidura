@@ -5,7 +5,7 @@ import * as fc from 'fast-check'
 import { b64, equal, lp, rand, text, unb64, utf8 } from '../src/bytes.ts'
 import { LOCK_BYTES, type Place, boxKey, openWith, pad, paddedLength, sealWith, unpad } from '../src/envelope.ts'
 import { TooNew } from '../src/rules.ts'
-import { PRF_INPUT, databaseKey, lockSeed, newDeviceSeed, openSeed, paperHolder, passkeyHolder } from '../src/holders.ts'
+import { PRF_INPUT, newDeviceSeed, paperHolder, passkeyHolder } from '../src/holders.ts'
 import { type Holder, holder, sign, unwrap, wrapTo } from '../src/identity.ts'
 import { commitment, digits, kept, mailboxName, newLinkSecret, openNote, sealNote } from '../src/link.ts'
 import { BECH32M, hrpValues, newRecoverySecret, parseRecovery, polymod, recoveryText } from '../src/recovery.ts'
@@ -203,11 +203,8 @@ test('11 a sealed value has no text form, and an open vault does not open it', a
   for (const leak of [() => String(v), () => `${v as unknown as string}`, () => JSON.stringify({ a: [v] }), () => (v as unknown as string) + 'x', () => Number(v)]) assert.throws(leak, /no text form/)
   assert.ok(!inspect(v, { showHidden: true, depth: 9 }).includes('ABCDE')); assert.deepEqual(Object.keys(v), [])
 })
-test('seeds: a browser keeps its own locked, and every use of one gives a different key', async () => {
-  const seed = newDeviceSeed(), l = await lockSeed(seed)
-  assert.ok(equal(await openSeed(l), seed)); assert.equal(l.key.extractable, false)
-  await assert.rejects(crypto.subtle.exportKey('raw', l.key))
-  assert.ok(!equal(databaseKey(seed), seed)); assert.ok(!equal(PRF_INPUT.vault, PRF_INPUT.sealed))
+test('seeds: every use of one gives a different key', async () => {
+  assert.ok(!equal(PRF_INPUT.vault, PRF_INPUT.sealed))
   const p = newRecoverySecret(); assert.ok(!equal((await paperHolder(p, 'vault')).signPub, (await paperHolder(p, 'sealed')).signPub))
 })
 

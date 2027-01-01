@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { b64, derive, hash, hex, lp, text, unb64, unhex, utf8 } from '../src/bytes.ts'
 import { type Place, boxKey, openWith, paddedLength, sealWith } from '../src/envelope.ts'
-import { databaseKey, paperHolder, passkeyHolder } from '../src/holders.ts'
+import { paperHolder, passkeyHolder } from '../src/holders.ts'
 import { type Holder, holder } from '../src/identity.ts'
 import { digits, mailboxName } from '../src/link.ts'
 import { parseRecovery, recoveryText } from '../src/recovery.ts'
@@ -27,7 +27,7 @@ test('fixed vectors', async () => {
   }
   for (const k of v.recovery) { assert.equal(recoveryText(unhex(k.secret)), k.text); assert.equal(hex(parseRecovery(k.text)!), k.secret); assert.equal(hex(paperName(unhex(k.secret))), k.name) }
   const h = v.holders, prf = { vault: unhex(h.passkey.prfVault), sealed: unhex(h.passkey.prfSealed) }
-  same(await holder(unhex(h.seed.secret)), h.seed); assert.equal(hex(databaseKey(unhex(h.seed.secret))), h.seed.databaseKey)
+  same(await holder(unhex(h.seed.secret)), h.seed)
   for (const w of ['vault', 'sealed'] as const) { same(await paperHolder(unhex(h.paper.secret), w), h.paper[w]); same(await passkeyHolder(prf, w), h.passkey[w]) }
   const s = v.link.said, secret = unhex(v.link.secret)
   assert.equal(hex(mailboxName(secret)), v.link.mailbox)

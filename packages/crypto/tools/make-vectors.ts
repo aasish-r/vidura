@@ -2,7 +2,7 @@
 // history, because key wraps are randomised. Regenerate only when a format changes on purpose.
 import { b64, derive, hash, hex, lp, u32, utf8 } from '../src/bytes.ts'
 import { type Place, boxKey, paddedLength, sealWith } from '../src/envelope.ts'
-import { databaseKey, paperHolder, passkeyHolder } from '../src/holders.ts'
+import { paperHolder, passkeyHolder } from '../src/holders.ts'
 import { type Holder, holder } from '../src/identity.ts'
 import { commitment, digits, mailboxName } from '../src/link.ts'
 import { recoveryText } from '../src/recovery.ts'
@@ -41,7 +41,7 @@ console.log(JSON.stringify({
   },
   recovery: [new Uint8Array(16), seq(16), new Uint8Array(16).fill(255)].map((b) => ({ secret: hex(b), text: recoveryText(b), name: hex(paperName(b)) })),
   holders: {
-    seed: { secret: hex(seq(32)), ...pub(await holder(seq(32))), databaseKey: hex(databaseKey(seq(32))) },
+    seed: { secret: hex(seq(32)), ...pub(await holder(seq(32))) },
     paper: { secret: hex(seq(16)), vault: pub(await paperHolder(seq(16), 'vault')), sealed: pub(await paperHolder(seq(16), 'sealed')) },
     passkey: { prfVault: hex(seq(32, 1)), prfSealed: hex(seq(32, 2)), vault: pub(await passkeyHolder({ vault: seq(32, 1), sealed: seq(32, 2) }, 'vault')), sealed: pub(await passkeyHolder({ vault: seq(32, 1), sealed: seq(32, 2) }, 'sealed')) },
   },

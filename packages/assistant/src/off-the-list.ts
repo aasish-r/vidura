@@ -17,8 +17,8 @@ export async function tappedOff(o: Option, h: Hands, v: Voice, a: Answer): Promi
   const ways = await h.bin?.(ids[0], o.deeds![0].when.day); return ways ? byWays(ways, o.label, h, v, a) : { ...a, line: say('notChanged', {}, v) };
 }
 /** As the bin does it: at once, and only of what repeats it is asked which, this one or all of them. */
-async function byWays(ways: { id: Id; label: string }[], thing: string, h: Hands, v: Voice, a: Answer): Promise<Answer> {
-  return ways.length === 1 ? taken([ways[0].id], h, v, a) : { ...a, state: 'asking', question: { text: `“${thing}” repeats. Which shall go?`, options: [...ways.map((w, i): Option => ({ key: i ? 'all' : 'one', label: w.label, deeds: [off(w.id)] })), LEAVE] } };
+async function byWays(ways: { id: Id; label: string; ask?: string }[], thing: string, h: Hands, v: Voice, a: Answer): Promise<Answer> {
+  return ways.length === 1 ? taken([ways[0].id], h, v, a) : { ...a, state: 'asking', question: { text: ways[0].ask ? `“${thing}”: ${ways[0].ask.charAt(0).toLowerCase()}${ways[0].ask.slice(1)}` : `“${thing}” repeats. Which shall go?`, options: [...ways.map((w, i): Option => ({ key: i ? 'all' : 'one', label: w.label, deeds: [off(w.id)] })), LEAVE] } };
 }
 /** It is gone, and the line says so. What came from it still stands, is named there, and goes with one button. */
 async function taken(ids: Id[], h: Hands, v: Voice, a: Answer, also = false): Promise<Answer> {

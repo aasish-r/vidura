@@ -1,6 +1,7 @@
 // One sentence, from the moment it is said to the answer that stays with it. The assistant decides what is meant; everything it needs is given here, and every write is made here.
 // Few writes, each whole: the words at once, what goes to a model right before it goes, then the one change they caused, then the answer. A stop between any two loses nothing and does nothing twice.
 import { onRecord, ringsNow } from './medicines.ts';
+import { takenIn } from './medicine-past.ts';
 import { askedAbout } from './called.ts';
 import { mustNot } from './must-not.ts';
 import { ruleText, inCalendar } from './answers/rows.ts';
@@ -61,6 +62,8 @@ export interface Told {
   weighs?(): boolean;
   /** Whether a value that is told is written down: see `Options`. */
   labs?: true;
+  /** Whether hours that are named for some days hold for those only: see `Options`. */
+  someDays?: true;
   /** Work on a sentence has ended. What another device wrote about it meanwhile is looked at now. */
   met(): void;
 }
@@ -145,6 +148,7 @@ export function turnsOf(o: Told): Turns {
       /** Fetched when somebody says it. What is not there is then looked for as anything else. */
       async brought(words) { return (await import('./brought.ts').catch(() => undefined))?.whereOut(o.ctx(at), words); },
       async find(words, among) { const c = o.ctx(at); return named(listed(c), words, among).map((n) => ({ ...n, ...(inCalendar(happening(c, n.id)) ? { theirs: true as const } : {}), ...(isDose(c.s, c.s.get(n.id) ?? happening(c, n.id)) ? { dose: true as const } : {}) })); },
+      takenIn: (from, to, who) => takenIn(o.ctx(at), from, to, who),
       async bin(x, day) { const { spokenWays } = await import('./delete-said.ts').catch(() => { throw new NotRead('what may go did not come'); }); return spokenWays(o.ctx(at), x, day); },
       async remove(ids, also) { return o.change((c) => { if (!get(id)) throw new Error('forgotten'); return deleted(c, ids[0], also ? ids : undefined, id); }); },
       pays(d) { return paysNow(o.ctx(at), id, d); },
@@ -191,6 +195,10 @@ export function turnsOf(o: Told): Turns {
       apps: () => appsNow(o.ctx(at)), async appIs(x) { return o.change((c) => c.s.commit(c.w.me, x.ids.flatMap((i) => wordFor(c, i, x.as)), { from: id }).at); },
       async focus(all) { const m = await import('./focus-told.ts').catch(() => { throw new NotRead('the focus did not come'); }); return o.change((c) => { const ids = idsFrom(c, id), { recs, line, other } = m.focusTold(c, all, () => ids('do')); return { ...(recs.length ? { change: c.s.commit(c.w.me, recs, { from: id }).at } : {}), line, ...(other ? { other } : {}) }; }); },
       async worksAt(w, most) { const m = await import('./hours-record.ts').catch(() => { throw new NotRead('the hours of work did not come'); }); return m.goodWorks(w) ? o.change((c) => c.s.commit(c.w.me, [...m.workRecs(c, w), ...(most ? m.limitRecs(c, { day: most }) : [])], { from: id }).at) : ''; },
+      ...(o.someDays ? { async hoursFor(all, usual, most) {
+        const m = await import('./hours-record.ts').catch(() => { throw new NotRead('the hours of work did not come'); }); if (usual && !m.goodWorks(usual)) return undefined;
+        return o.change((c) => { const s = m.stretchRecs(c, all, id, usual); if (!s) return undefined; const change = c.s.commit(c.w.me, [...(usual ? m.workRecs(c, usual) : []), ...s.recs, ...(most ? m.limitRecs(c, { day: most }) : [])], { from: id }).at, last = all.map((x) => x.until).sort().at(-1), back = last && m.backOn(c, last), stays = last ? undefined : m.lastOnly(c); return { change, told: s.told, ...(back ? { back } : {}), ...(stays ? { stays } : {}) }; });
+      } } satisfies Pick<Hands, 'hoursFor'> : {}),
       async atMost(minutes) { const m = await import('./hours-record.ts').catch(() => { throw new NotRead('the hours of work did not come'); }), wrong = m.limitWrong(o.ctx(), { day: minutes }); if (wrong) return { line: wrong === 'no' ? L.dayHas24 : L.usualIsLonger(m.usualDay(o.ctx())) }; const recs = m.limitRecs(o.ctx(), { day: minutes }), change = recs.length ? o.change((c) => c.s.commit(c.w.me, recs, { from: id }).at) : undefined; return { ...(change ? { change } : {}), line: `${m.limitName('day', minutes)}.` }; },
       async ahead(asks, question) { const m = await aheadOf(), l = m.begin(listed(o.ctx(at)), id, asks, own ?? '', here?.to === 'turn' ? here.id : undefined, question); if (l) kept.look = l; return !!l; },
       async due(until) { return (await choices()).dueBy(listed(o.ctx(at)), until); },
@@ -428,7 +436,7 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
   const changed = prev && r?.change && prev.when.day === c.today && !undone(c, r.change) ? causes(c, prev.id) : undefined, touched = changed && [...changed.made.map((x) => x.id), ...changed.changed.flatMap((x) => x.ops.map((q) => q.id))].map((x) => s.get(x)).filter((x): x is Rec => !!x && !(isThing(x) && ['person', 'line'].includes(x.role) && !(x.role === 'line' && x.target)));
   // A task and its day are two records and one thing to a person: the task is what "it" means.
   // The last answer goes along with the next sentence. Of a note it says only that there is one: its words are the person's own, and were not asked to leave.
-  const same = r?.same && prev!.when.day === c.today ? s.get(r.same) : undefined, stands = same && !same.gone ? same : undefined, it = touched?.find((x) => isThing(x)) ?? touched?.[0] ?? stands, last = it && nameFor(c, it.id), paid = it && !isThing(it) ? it.effects : [], onPlan = paid.some((e) => e.kind === 'serves' && isMoney(e.unit)), paidIn = paid.find((e) => e.kind === 'moves' && isMoney(e.unit))?.unit, on = here && 'id' in here ? nameFor(c, here.id) : undefined, hoursOf = things.find((t) => t.role === 'rhythm' && t.give === 'hold' && t.rule?.at && t.state !== 'dropped'), hours = hoursOf?.rule;
+  const same = r?.same && prev!.when.day === c.today ? s.get(r.same) : undefined, stands = same && !same.gone ? same : undefined, it = touched?.find((x) => isThing(x)) ?? touched?.[0] ?? stands, last = it && nameFor(c, it.id), paid = it && !isThing(it) ? it.effects : [], onPlan = paid.some((e) => e.kind === 'serves' && isMoney(e.unit)), paidIn = paid.find((e) => e.kind === 'moves' && isMoney(e.unit))?.unit, on = here && 'id' in here ? nameFor(c, here.id) : undefined, hoursOf = things.find((t) => t.role === 'rhythm' && t.give === 'hold' && !t.forDays && t.rule?.at && t.state !== 'dropped' && (t.rule.until ?? '9') >= c.today), hours = hoursOf?.rule;
   // "Only today": the hour that this sentence had given a medicine was put back, and what it left is one dose. "No, 23:30" is said of that one, and of no other day (#86, row 39).
   const wrote = it && isThing(it) && it.role === 'rhythm' && isDose(s, it) ? (changed?.changed ?? []).flatMap((x) => x.ops.filter((q) => q.id === it.id && q.f === 'rule')) : [], once = wrote.length && !wrote.some((q) => canon(q.v) === canon((it as Thing).rule)) ? touched!.find((x) => !isThing(x) && x.thing === it!.id && x.slot === c.today && x.state === 'planned')?.id : undefined;
   // The last sentence set up one medicine and no other: whose it is can be put right (#147).
@@ -453,7 +461,7 @@ const known: ReadonlySet<string> = new Set<Exclude<keyof Option, (typeof DOES)[n
 /** A button that does nothing this version knows, and something that it does not. */
 const DEEDS: ReadonlySet<string> = new Set([...WRITES, 'plan_day', 'plan_week', 'delete'] satisfies Deed['do'][]);
 /** Everything a deed can say here. A new meaning comes as a new field, so the types ask for each one, and a deed with any other is not done by halves (#97, proposal 047). */
-const FIELDS: Record<keyof Deed, true> = { as: true, on: true, do: true, what: true, gloss: true, who: true, money: true, measure: true, job: true, when: true, concentrate: true, work: true, repeat: true, days: true, id: true, dose: true, many: true, turn: true, turns: true, from: true, times: true, now: true, needed: true, amount: true, but: true, note: true, another: true, replaces: true, beside: true, was: true, anyDay: true, part: true, owes: true, back: true, share: true, flow: true, left: true, byPlace: true, sure: true, ahead: true };
+const FIELDS: Record<keyof Deed, true> = { as: true, on: true, do: true, what: true, gloss: true, who: true, money: true, measure: true, job: true, when: true, concentrate: true, work: true, repeat: true, days: true, id: true, dose: true, many: true, turn: true, turns: true, from: true, times: true, now: true, needed: true, amount: true, but: true, note: true, another: true, replaces: true, beside: true, was: true, anyDay: true, part: true, owes: true, back: true, share: true, flow: true, left: true, byPlace: true, sure: true, ahead: true, past: true };
 const WHEN: Record<keyof Deed['when'], true> = { day: true, week: true, month: true, at: true, part: true, untilDay: true, untilAt: true }, OFTEN: Record<keyof NonNullable<Deed['days']>, true> = { on: true, every: true, weeks: true, months: true, monthDay: true };
 const only = (o: object | undefined, known: object): boolean => Object.keys(o ?? {}).every((f) => Object.hasOwn(known, f));
 const newerDeed = (d: Deed): boolean => !DEEDS.has(d.do) || !only(d, FIELDS) || !only(d.when, WHEN) || !only(d.days, OFTEN);

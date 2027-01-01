@@ -30,7 +30,7 @@ test('a medicine has no act of its own: what is about one is a task, a move, a d
   const is = (a: Done) => { const p = plainly(a); return [p.do, p.medicine, p.kind, p.from].filter((x) => x !== undefined).join(' '); };
   for (const [a, want] of [
     [{ do: 'task', medicine: 'yes', what: 'Telma' }, 'task yes'], [{ do: 'event', medicine: 'unsure', what: 'Telma' }, 'task unsure'], [{ do: 'task', medicine: 'no', what: 'Milk' }, 'task no'], [{ do: 'spend', medicine: 'yes', sum: '60' }, 'spend yes'],
-    [{ do: 'task', id: 'M1' }, 'move yes'], [{ do: 'correct', id: 'M1' }, 'move yes'], [{ do: 'move', id: 'M1' }, 'move yes'], [{ do: 'drop', id: 'M1' }, 'drop yes'], [{ do: 'forget', id: 'M1' }, 'drop yes'], [{ do: 'done', id: 'M1' }, 'done yes'], [{ do: 'done', id: 'T1' }, 'done'],
+    [{ do: 'task', id: 'M1' }, 'move yes'], [{ do: 'correct', id: 'M1' }, 'move yes'], [{ do: 'move', id: 'M1' }, 'move yes'], [{ do: 'drop', id: 'M1' }, 'drop yes'], [{ do: 'forget', id: 'M1' }, 'forget yes'], [{ do: 'done', id: 'M1' }, 'done yes'], [{ do: 'done', id: 'T1' }, 'done'],
     ...(['log', 'remember', 'put_in', 'take_out'] as const).map((d) => [{ do: d, id: 'M1' }, 'done yes doubt'] as [Done, string]),
   ] as [Done, string][]) assert.equal(is(a), want, JSON.stringify(a));
 });

@@ -12,6 +12,8 @@ import { forWords, fresh, neverLine, speak } from './shared.ts';
 export async function answersTo(all: Query[], asked: string, medicine: string[], listed: OnRecord['medicines'], h: Hands, v: Voice, a: Answer): Promise<Answer> {
   const quiet = plainVoice(v), mask = new Mask(h.me), send = forWords(h, a.sent), done: Answer = { ...a, state: 'done' }, [q] = all;
   // What stands on the list is told whole, with whose it is, and nobody words it.
+  // Of days that are over it is what was taken then, from the history on this device.
+  if (q.about === 'medicines' && q.when.day && q.when.day < h.me.today && h.takenIn) { const all = h.takenIn(q.when.day, q.when.untilDay ?? q.when.day, q.who?.name); return { ...done, line: all.length ? say('tookThen', { list: all.join('; ') }, quiet) : say('noneThen', {}, quiet) }; }
   if (q.about === 'medicines') { const name = q.who?.name.toLowerCase(), mine = listed.filter((m) => (medicine.length ? medicine.some((n) => n.includes(m.name.split(',')[0])) : !name || m.whose?.toLowerCase() === name)); return { ...done, line: mine.length ? say('myMedicines', { list: mine.map((m) => `${m.whose ? `${m.whose}: ` : ''}${[m.name, m.times.map((t) => h.f.clock(t)).join(' and '), ...(m.once ? [h.f.day(m.until!, { from: h.me.today }), 'once'] : [m.days ?? 'every day']), m.until && !m.once ? `until ${h.f.day(m.until, { from: h.me.today })}` : ''].filter(Boolean).join(', ')}`).join('; ') }, quiet) : name ? say('noSuch', { thing: `medicine for ${q.who!.name}` }, quiet) : say('noMedicines', {}, quiet) }; }
   if (q.about === 'stock') return { ...done, line: say('noStock', {}, quiet) };
   if (q.about === 'dose') {

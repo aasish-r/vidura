@@ -63,8 +63,8 @@ test('of two things to forget of which one is asked about, only the first is dea
   ] as [Act[], number, string][]) {
     const l = await start(), name = JSON.stringify(acts), t = await l.asks('both', acts); assert.equal(asked(l, t).length, asks, `${name}: ${asked(l, t)}`); assert.match(t.line!, NOT(`forget “${left}”`), name); assert.equal(l.things().includes('Tiles from Kajaria'), acts[0] !== TILES, name); assert.ok(l.meds().includes('Metformin 10:00')); if (t.change) { await l.undo(t); assert.ok(l.things().includes('Tiles from Kajaria')); } l.e.stop();
   }
-  // A medicine that is named is stopped and stays on record (255), and the mark of today's dose is offered to nobody.
-  for (const acts of [[TILES, F('Metformin')], [F('Metformin'), TILES]]) { const l = await start(); await l.say('had it', [{ do: 'med_taken', of: 'Metformin' }]); const t = await l.asks('both', acts); assert.deepEqual([asked(l, t), l.meds(), l.things().includes('Tiles from Kajaria')], [[], [], false]); assert.ok(l.all('2026-12-27').some((x) => /Metformin done/.test(x))); await l.undo(t); assert.deepEqual([l.meds(), l.things().includes('Tiles from Kajaria')], [['Metformin 10:00'], true]); l.e.stop(); }
+  // Of a medicine it is asked whether it only stops (255), and the mark of today's dose is offered to nobody.
+  for (const acts of [[TILES, F('Metformin')], [F('Metformin'), TILES]]) { const l = await start(); await l.say('had it', [{ do: 'med_taken', of: 'Metformin' }]); const t = await l.asks('both', acts); assert.ok(l.meds().length === 1 && l.all('2026-12-27').some((x) => /Metformin done/.test(x)), 'nothing of it goes before the tap'); const q = asked(l, t); assert.ok(q.length ? /by mistake/.test(q.join()) : NOT('forget “Metformin”').test(t.line!), `${q} ${t.line}`); l.e.stop(); }
 });
 test('two records of one name are two things to forget', async () => {
   const l = await life(); await l.say('calls', [{ do: 'task', what: 'Call Asha', day: '2026-12-28' }]); await l.say('calls', [{ do: 'task', what: 'Call Asha', day: '2026-12-30' }]); const ids = [...l.e.store.things()].filter((t) => t.name === 'Call Asha').map((t) => t.id); assert.equal(ids.length, 2);

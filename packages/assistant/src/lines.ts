@@ -107,6 +107,8 @@ export const LINES = table({
   takeItBack: { en: 'Take it back' },
   undoForgotten: { en: 'What was forgotten does not come back, so nothing was changed.' },
   myMedicines: { en: 'On record: {list}.' },
+  tookThen: { en: 'As you told me: {list}.' },
+  noneThen: { en: 'I know of no medicine from those days.' },
   noMedicines: { en: 'No medicine with an hour is on record.' },
   nothingToUndo: { en: 'There is nothing to take back.' },
   wrongFact: { en: 'Noted. I will not use that line again.' },

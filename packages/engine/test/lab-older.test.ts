@@ -1,13 +1,12 @@
 // A lab's report on two devices of one life, one with the version that people have and one with ours. The older one knows no figure with a point in it, so it shows none of them: not a hundred times too much, and not "425 mIU/Ls".
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { FORMAT } from '@vidura/core';
 import { BIG } from '@vidura/money/fixtures';
 import { readFileSync } from 'node:fs';
 import { nodeSql } from './node-sql.ts';
 import { online, type Version, version } from './version.ts';
 
-const old = await version(online()), ours: Version = { engine: await import('../src/host.ts'), core: await import('@vidura/core'), at: '' }, knows = +/^export const FORMAT = (\d+);/m.exec(readFileSync(`${old.at}/packages/core/src/schema.ts`, 'utf8'))![1] >= FORMAT;
+const old = await version(online()), ours: Version = { engine: await import('../src/host.ts'), core: await import('@vidura/core'), at: '' }, knows = +/^export const FORMAT = (\d+);/m.exec(readFileSync(`${old.at}/packages/core/src/schema.ts`, 'utf8'))![1] >= 2;   // the values of a lab came with format 2
 let now = Date.UTC(2026, 11, 23, 5, 12);
 const make = (v: Version, sql = nodeSql()) => v.engine.createEngine({ clock: () => ++now, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, labs: true, papers: { thread: () => 'here' } });
 const seen = async (e: ReturnType<typeof make>) => JSON.stringify([await e.once('track', { page: 'body' }), await e.once('find', { words: 'haemoglobin tsh cholesterol' }), await e.once('day', { day: '2026-12-19' }), await e.once('health', {}), await e.say('What was my haemoglobin?')]);

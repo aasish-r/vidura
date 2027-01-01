@@ -13,6 +13,7 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import org.json.JSONArray
@@ -143,10 +144,24 @@ object Bell {
      */
     fun mind(ctx: Context) {
         if (ringing(ctx).isEmpty() && SystemClock.elapsedRealtime() - heard > SECOND) return
-        if (ctx.getSystemService(AudioManager::class.java).mode != AudioManager.MODE_NORMAL) hush(ctx, "")      // and looked at once more: a notice that was shown this moment is not on Android's list yet
+        if (ctx.getSystemService(AudioManager::class.java).mode != AudioManager.MODE_NORMAL) hush(ctx, "") else unbroken(ctx)      // and looked at once more: a notice that was shown this moment is not on Android's list yet
         val alarms = ctx.getSystemService(AlarmManager::class.java); val look = PendingIntent.getBroadcast(ctx, 5, Intent(ctx, RingReceiver::class.java).setAction(MIND), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         if (alarms.canScheduleExactAlarms()) alarms.setExact(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + 5000, look)
     }
+
+    /**
+     * Android plays the sound of one notice at a time, of all apps together: a message that comes in while a tablet rings takes the place of the tone, and the tone does not come back (docs/decisions/272).
+     * So where no alarm is heard any more although one should be, it begins again (`Rings.beginsAgain` says when). One that the person gave another sound is left alone: that sound may be short, and over.
+     */
+    @Synchronized
+    private fun unbroken(ctx: Context) {
+        val n = ringing(ctx).firstOrNull() ?: return; val audio = ctx.getSystemService(AudioManager::class.java); val now = System.currentTimeMillis(); val had = n.notification.extras; val first = had.getLong(FIRST, n.postTime); val tries = had.getInt(TRIES)
+        val heard = audio.activePlaybackConfigurations.any { it.audioAttributes.usage == AudioAttributes.USAGE_ALARM }
+        val may = audio.getStreamVolume(AudioManager.STREAM_ALARM) > 0 && notes(ctx).currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_NONE && notes(ctx).getNotificationChannel(n.notification.channelId)?.let { it.sound == tone(ctx) && it.importance >= NotificationManager.IMPORTANCE_DEFAULT } == true
+        if (!Rings.beginsAgain(heard, may, ctx.getSystemService(PowerManager::class.java).isInteractive, now - n.postTime, now - first, tries)) return
+        notes(ctx).notify(n.tag, TAG_ID, Notification.Builder.recoverBuilder(ctx, n.notification).setOnlyAlertOnce(false).addExtras(Bundle().apply { putLong(FIRST, first); putInt(TRIES, tries + 1) }).build()); heard()
+    }
+    private fun tone(ctx: Context) = Uri.parse("android.resource://${ctx.packageName}/raw/reminder")
 
     /** The app was opened by a tap on this one. Any app can say so of any name, so one that did not ring here hushes nothing. */
     fun opened(ctx: Context, entry: String) { read(ctx).shown[entry]?.let { hush(ctx, it.key) } }
@@ -191,7 +206,7 @@ object Bell {
      * It counts as an alarm, so Android plays it at the alarm's loudness, also on silent, and keeps it back where the person keeps alarms back. By its name and not its number, which another version may give to another file.
      */
     private fun channels(ctx: Context) {
-        val all = notes(ctx); val tone = Uri.parse("android.resource://${ctx.packageName}/raw/reminder"); val alarm = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+        val all = notes(ctx); val tone = tone(ctx); val alarm = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
         for ((c, name) in listOf(Channel.TABLETS to R.string.channel_tablets, Channel.TASKS to R.string.channel_tasks)) {
             val old = if (all.getNotificationChannel(c.id) == null) all.getNotificationChannel(c.from) else null; val sounds = old == null || old.sound != null
             all.createNotificationChannel(NotificationChannel(c.id, ctx.getString(name), c.importance(old?.importance)).apply {
@@ -249,6 +264,8 @@ object Bell {
     const val AWAY = "day.vidura.app.AWAY"
     const val MIND = "day.vidura.app.MIND"
     private const val HUSHED = "hushed"
+    private const val FIRST = "day.vidura.first"
+    private const val TRIES = "day.vidura.tries"
     private val LOUD = setOf(Channel.TABLETS.id, Channel.TASKS.id)
     private const val LASTS = 70_000L
     private const val SECOND = 1_200L

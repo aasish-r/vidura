@@ -101,6 +101,13 @@ class RingsTest {
         assertEquals(listOf("task", "pill", "note"), ids(Rings.loudFirst(listOf(note, task, pill))))
     }
 
+    @Test fun `a tone that another app cut off begins again, and only then`() {
+        fun again(heard: Boolean = false, may: Boolean = true, lit: Boolean = false, since: Long = 5000, first: Long = 5000, tries: Int = 0) = Rings.beginsAgain(heard, may, lit, since, first, tries)
+        assertTrue(again()); assertTrue("and once more", again(first = 30_000, tries = 3))
+        assertFalse("it is heard", again(heard = true)); assertFalse("the alarm is turned down, or nothing may ring", again(may = false)); assertFalse("somebody may be looking at it", again(lit = true))
+        assertFalse("Android is only about to play it", again(since = 1000)); assertFalse("its minute is as good as over", again(since = 56_000, first = 56_000)); assertFalse("not on and on", again(first = 30_000, tries = 6))
+    }
+
     @Test fun `whoever had turned the old sound down is not rung at, and whoever had not hears the new one`() {
         for (c in listOf(Channel.TABLETS, Channel.TASKS)) { assertEquals("nothing was there before", 4, c.importance(null)); assertEquals("switched off stays off", 0, c.importance(0)); assertEquals("silent stays silent", 2, c.importance(2)); assertEquals("turned up is no reason for less", 4, c.importance(5)) }
         assertEquals("untouched: a tablet was loud", 4, Channel.TABLETS.importance(4)); assertEquals("a tablet that was made smaller", 3, Channel.TABLETS.importance(3)); assertEquals("untouched: a thing on the list had the middle one", 4, Channel.TASKS.importance(3))

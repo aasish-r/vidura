@@ -220,7 +220,7 @@ class OnTheEmulatorTest {
             another("two"); sounds("and once more", true, 9000); Bell.answer(ctx, "pill", "pill", "taken", closes = false); sounds("answered", false, 2000); Thread.sleep(7000); assertFalse("answered is answered", sounding()); shows("and gone")
         } finally { shell("input keyevent 224"); shell("wm dismiss-keyguard") }
     }
-    @Test fun whoeverHasThePhoneOpenInTheirHandIsNotRungAtAnew() {
+    @Test fun whoeverLooksAtThePhoneIsNotRungAtAnew() {
         if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS"); shell("input keyevent 224"); shell("wm dismiss-keyguard"); Thread.sleep(1500)
         rings(due("seen")); Thread.sleep(1500); another("three"); Thread.sleep(8000); assertFalse("it stays quiet", sounding()); shows("and stands there", "seen"); forget("seen")
     }

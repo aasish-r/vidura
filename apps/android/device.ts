@@ -804,6 +804,20 @@ if (!byHand) await check('At the moment of a ring a phone in its deepest sleep a
     const c = await watch(msOf(third), ['Water the plants'], 15); must(c.came.get('Water the plants')! < 5 && !c.went.size, said.join('; ')); on.step = 'no connection'; internet(false); const d = await watch(msOf(fourth), ['Call the bank'], 12); must(d.came.get('Call the bank')! < 5 && !d.went.size, said.join('; ')); return said.join('; ');
   } catch (e) { await picture(`look-${on.step.replaceAll(' ', '-')}`); for (const l of trySh("logcat -d -v time | grep -iE 'vidura' | grep -v ' V/' | tail -40").split('\n')) line(`note  ${l.slice(0, 260)}`); throw new Error(`${on.step}: ${(e as Error).message}`); } finally { mute.close(); trySh('dumpsys deviceidle unforce'); trySh('dumpsys battery reset'); await over(); }
 });
+/** How often a phone that lies still looks by itself, how long that takes, and what Android counts for it. Asked for by name, with NIGHT: for so many minutes. */
+begins('night');
+if (!byHand && process.env.NIGHT) await check('A night on the table: how often the closed app looks', async () => {
+  const on = { step: '' }, { s, end: over } = await withComputer(on), many = Number(process.env.NIGHT), log = () => s.told.filter((l) => /"route":"left"/.test(l)).length, at: number[] = [], states: string[] = [];
+  try {
+    await end(); await lock(); sh('dumpsys battery unplug'); sh('dumpsys batterystats --reset'); trySh('logcat -c'); const from = now(); let had = log(), state = '';
+    while (now() < from + many * 60_000) {
+      await wait(5000); const n = log(), min = (now() - from) / 60_000; for (; had < n; had++) at.push(min);
+      if (Math.round(min * 12) % 12 === 0) { const is = trySh('dumpsys deviceidle get deep') + '/' + trySh('dumpsys deviceidle get light'); if (is !== state) { state = is; states.push(`${min.toFixed(0)}: ${is}`); } }
+    }
+    writeFileSync(join(folder, 'night-battery.txt'), trySh(`dumpsys batterystats --charged ${APP}`)); writeFileSync(join(folder, 'night-jobs.txt'), trySh(`dumpsys jobscheduler ${APP}`)); writeFileSync(join(folder, 'night-log.txt'), trySh("logcat -d -v time | grep -iE 'vidura|WM-' | tail -400"));
+    line(`note  sleep: ${states.join(', ')}`); line(`note  looks at minute ${at.map((m) => m.toFixed(1)).join(', ')}`); return `${at.length} looks in ${many} minutes`;
+  } finally { trySh('dumpsys battery reset'); await over(); }
+});
 begins('lab', opened);
 await check('A lab report shared from another app is read, asked about in the bell, kept after a yes, shown under Body, each value on its own line, and gone when it is forgotten', async () => {
   await start(); await example(); share('vidura-try-lab.pdf', BIG.pdf); await until('the paper in the inbox', 15, async () => (await inbox()).some((x) => x.kind === 'file')); await toRecords('vidura-try-lab.pdf');

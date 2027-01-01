@@ -86,6 +86,8 @@ const BREAKS = [
   ['a list of planted faults is left out of the quick rules', 'tools/safe/quick.ts', "'workers/count-breaks.mjs', ", '', 'tools/safe/test/quick.test.ts', 'no list of planted faults'],
   ['bank mail is no longer offered in the phone app', 'apps/front/google.json', '"app": true', '"app": false', 'apps/front/test/front.test.ts', 'offers the mail of banks to everybody'],
   ['the switch of the calendar opens the mail too', 'apps/front/build.ts', "[s.mail, '/m', AT_MAIL]", "[s.mail || s.calendar, '/m', AT_MAIL]", 'apps/front/test/front.test.ts', 'one empty setting is the switch'],
+  ['the app that people install asks to be woken by Google', 'apps/android/app/build.gradle.kts', '    debugImplementation("com.google.firebase', '    implementation("com.google.firebase', 'packages/sync/test/google-off.test.ts', 'Google wakes nobody'],
+  ['the page does not say that our server could see the minute of a ring', 'apps/web/privacy.html', ' So our server can see at which minute something rang, and not what.', '', 'apps/web/test/privacy.test.ts', 'a phone that looks'],
   ['the page about privacy speaks of a key on paper where Google is the way in', 'apps/front/build.ts', "on.way ? '' : before + after", 'before + after', 'apps/front/test/front.test.ts'],
   ['a calendar can be read at Google and the page about privacy does not say so', 'apps/front/build.ts', "(id ? inside : '')", "''", 'apps/front/test/front.test.ts'],
   ['a script may stand in the page', 'apps/front/policy.ts', "script-src 'self'", "script-src 'self' 'unsafe-inline'", 'apps/front/test/front.test.ts'],

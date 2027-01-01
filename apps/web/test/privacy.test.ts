@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { Message, Words } from '@vidura/assistant/counting';
 import { DAYS_KEPT } from '@vidura/engine/diary';
+import { CLOSED_PHONE } from '@vidura/engine/closed-phone';
 import { ON as GROUPS } from '@vidura/engine/shelves';
 import { LINES } from '@vidura/assistant/lines';
 import { TO_THE_MINUTE } from '@vidura/sync/to-the-minute';
@@ -25,6 +26,11 @@ test('and each part of a line to the people who make Vidura', () => {
 test('and what our server and a browser’s maker learn of a ring: the hour to its minute, or to five minutes when that is turned off. The page, the question and the answer say the same', () => {
   for (const words of [/only that browser opens them/, /It sees when something rings, and not what/, /can hint at a habit/]) assert.match(page.replace(/\s+/g, ' '), words);
   for (const words of [page.replace(/\s+/g, ' ').split('if you let a browser ring:')[1].slice(0, 120), COPY.cannotRing.ask, String(LINES.askNotifyPage.en)]) { assert.match(words, /the hours that are waiting/); assert.equal(words.includes('to five minutes'), !TO_THE_MINUTE, words); }
+});
+test('what our server learns of a phone that looks while its app is closed stands on the page: every part of it, that it asks at each ring, and nothing of Google, which wakes nobody yet (248, 257)', () => {
+  const all = page.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+  for (const words of [/one locked list of what is to ring on the phone and roughly how long it is/, /the same as an earlier one/, /by which of your devices/, /whether the change is about the next eight hours/, /when your phone asked for it, from which network address/, /about every quarter of an hour, also at night/, /it asks each time something begins to ring/, /see at which minute something rang, and not what/, /Without a connection it rings by what it last knew/]) if (CLOSED_PHONE) assert.match(all, words); else assert.doesNotMatch(all, words);
+  assert.doesNotMatch(all, /Google to wake|wakes? (?:the|your) phone/, 'switched off. Whoever switches it on writes here what Google learns');
 });
 test('the page says where a file lies, and it is so: with the switch on, also what our server learns of it, and neither its name nor its contents (decisions 087, 191)', () => {
   const all = page.replace(/<[^>]+>/g, '').replace(/\s+/g, ' '), here = /A file you hand over, such as a bank statement, stays on the device you gave it to/, there = [/how many files you keep there, how large they are, roughly, and when they came\. It cannot see their names or what is in them/, /it is then locked there and kept on our server/, /Without signing in it stays on that one device/];

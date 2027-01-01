@@ -28,11 +28,11 @@ export const APP_AT_GOOGLE = 'https://fcm.googleapis.com/app/';
 /** "Wake up and look", to a phone whose app is closed. It carries nothing of anybody. Google keeps it for a phone without a connection, and only the last one. `soon`: also a phone that sleeps is woken for it.
  *  THE SWITCH for Google's wake-up: without the secret WAKE_KEY nothing is sent, and Google is asked nothing. */
 export async function wakePhone(env: Env, endpoint: string, soon: boolean, now: number): Promise<Sent> {
-  if (!env.WAKE_KEY || !endpoint.startsWith(APP_AT_GOOGLE)) return 'no';
-  let key: { project_id: string; client_email: string; private_key: string }; try { key = JSON.parse(env.WAKE_KEY) as typeof key; } catch { return 'no'; }
+  if (!endpoint.startsWith(APP_AT_GOOGLE)) return 'no';
+  let key: { project_id: string; client_email: string; private_key: string }; try { key = JSON.parse(env.WAKE_KEY ?? '') as typeof key; } catch { return 'no'; }
   if (!/^[a-z0-9-]{4,40}$/.test(key.project_id)) return 'no';
   const pass = await passOf(key, now); if (!pass) return 'later';
-  const message = { token: endpoint.slice(APP_AT_GOOGLE.length), data: { look: '1' }, android: { priority: soon ? 'HIGH' : 'NORMAL', ttl: `${28 * 86_400}s`, collapse_key: 'look' } };
+  const message = { fid: endpoint.slice(APP_AT_GOOGLE.length), data: { look: '1' }, android: { priority: soon ? 'HIGH' : 'NORMAL', ttl: `${28 * 86_400}s`, collapse_key: 'look' } };
   const how = await ask(`https://fcm.googleapis.com/v1/projects/${key.project_id}/messages:send`, JSON.stringify({ message }), { authorization: `Bearer ${pass}`, 'content-type': 'application/json' });
   if (how === 'no') passes.delete(key.client_email);      // it may have been taken back
   return how;

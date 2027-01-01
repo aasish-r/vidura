@@ -1,9 +1,11 @@
 package day.vidura.app
 
 import android.content.Context
+import com.google.android.gms.tasks.Task
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
+import com.google.firebase.installations.FirebaseInstallations
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
@@ -25,14 +27,15 @@ object Woken {
         return true
     }
 
-    /** null where there is no project, no Google, no connection, or no answer. */
-    fun place(ctx: Context): String? = if (!begin(ctx)) null else runCatching { Tasks.await(FirebaseMessaging.getInstance().token, 15, TimeUnit.SECONDS) }.getOrNull()?.takeIf { Regex("[\\w:.-]{20,900}").matches(it) }?.let { AT + it }
+    /** null where there is no project, no Google, no connection, or no answer. What Google reaches is this installation of the app, by a number that Google makes for it. */
+    fun place(ctx: Context): String? = if (!begin(ctx)) null else runCatching { wait(FirebaseMessaging.getInstance().register()); wait(FirebaseInstallations.getInstance().id) }.getOrNull()?.takeIf { Regex("[\\w-]{20,40}").matches(it) }?.let { AT + it }
 
-    /** This phone is not to be woken any more: Google forgets its address too. */
-    fun end(ctx: Context) { if (begin(ctx)) runCatching { Tasks.await(FirebaseMessaging.getInstance().deleteToken(), 15, TimeUnit.SECONDS) } }
+    /** This phone is not to be woken any more: Google forgets the number too, and all that hangs on it. */
+    fun end(ctx: Context) { if (begin(ctx)) { runCatching { wait(FirebaseMessaging.getInstance().unregister()) }; runCatching { wait(FirebaseInstallations.getInstance().delete()) } } }
+    private fun <T> wait(task: Task<T>): T = Tasks.await(task, 15, TimeUnit.SECONDS)
 }
 
-/** "Wake up and look." It carries nothing, and whatever stood in it would not be read. A new address is told to our server when the app is next opened; until then the phone looks by itself. */
+/** "Wake up and look." It carries nothing, and whatever stood in it would not be read. A new number is told to our server when the app is next opened; until then the phone looks by itself. */
 class WakeService : FirebaseMessagingService() {
     override fun onCreate() { Woken.begin(this); super.onCreate() }
     override fun onMessageReceived(m: RemoteMessage) = Elsewhere.woken(applicationContext)

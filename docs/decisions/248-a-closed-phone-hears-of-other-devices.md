@@ -1,8 +1,8 @@
 # 248: A phone whose app is closed hears of what was changed elsewhere
 
-**31 December 2026.** Built on 28 December for [#67](https://github.com/aasish-r/vidura/issues/67), finished and joined **switched off** (`CLOSED_PHONE`). More leaves the devices with it than before. **The owner has said yes to that on 31 December. It stays off all the same, because Google's wake-up has not worked yet.**
+**31 December 2026, changed on 1 January 2027.** The list and the phone's own look are **switched on** (`CLOSED_PHONE`): about every quarter of an hour, and at each ring. That, and Google's wake-up, which is built anew and **switched off**, stand in [257](257-a-ring-looks-before-it-goes-on.md). **Where this record speaks of Google, 257 takes its place.**
 
-Held by: `packages/engine/test/phone-rings.test.ts` "is left for the phone, just as its own page would have it", "wakes the phone only then", "a phone that knows more by itself", "only when the phone has shown that it opened the list", "gets no list, until it may again"; `packages/sync/test/closed-phone-off.test.ts` "switched off, nobody knows the two calls"; `workers/vault/test/rules.workerd.test.ts` "a phone is woken with nothing in the message"
+Held by: `packages/engine/test/phone-rings.test.ts` "is left for the phone, just as its own page would have it", "wakes the phone only then", "a phone that knows more by itself", "only when the phone has shown that it opened the list", "gets no list, until it may again"; `packages/sync/test/google-off.test.ts` "a closed phone looks by itself, and Google wakes nobody"; `workers/vault/test/rules.workerd.test.ts` "a phone is woken with nothing of anybody in the message"; `apps/web/test/privacy.test.ts` "what our server learns of a phone that looks"
 
 **The question.** The Android app sets its alarms from a list that its page writes. While the app is closed it hears nothing. So a tablet that was marked on a computer still rings on the phone, and one that was set there does not.
 
@@ -33,16 +33,14 @@ Held by: `packages/engine/test/phone-rings.test.ts` "is left for the phone, just
 - **What stops them?** Nobody can make a list without the word in the locked records. The phone does not take an older list than its own. The receiver in the app accepts only Google's service, reads nothing from the message, and the token goes to our own address alone.
 - **What happens when that fails?** The phone rings by the last list it had, as it does today.
 
-## What the switch holds back
+## The switch
 
-With it off, our server has no table for lists and does not know the two calls. The app that people install does not ask for the new right (`com.google.android.c2dm.permission.RECEIVE`) and has no receiver for it: both stand in the debug app alone. No phone says where it is reached, so no other device leaves anything.
-
-**To switch it on:** the server first, with the table at the end of its steps; the two parts of the manifest; and the page about privacy, which then has to say what stands in the table above.
+Until 1 January 2027 our server had no table for lists and did not know the two calls. **The order now:** the server first, then the page with what it says about privacy, then the Android app. A page before its server asks for calls that the server refuses. It loses nothing by that, and tries again. Turned to false, the calls are refused again; the table stays.
 
 ## Weighed
 
 - *Only the phone's own look every half hour, without Google.* Nothing goes to Google. But a tablet that was marked ten minutes before its hour rings all the same, and a sleeping phone may look only once in some hours. It is the smaller step if the owner does not want Google in it.
-- *Google's library for messages.* A new package, a project and an identifier of the app at Google. The phone's service can be asked without all that.
+- *Google's library for messages.* A new package, a project and an identifier of the app at Google. The phone's service can be asked without all that, and that way was taken first. It did not work, and Google describes it nowhere, so 257 takes the library.
 - *The words in the message to Google, locked.* One step less on the phone. Google would then keep locked words, and learn how long they are.
 
 ## What was tried, and what does not work yet

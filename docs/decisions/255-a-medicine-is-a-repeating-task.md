@@ -53,7 +53,19 @@ The owner, the same day: "we might need to store all medicines user ever took fo
 - **The list for the AI does not grow by any of it.** A question about earlier days is answered on the device.
 - **Deleting is for a mistake.** It takes the history along, says so, and has its Undo for thirty days.
 
-No new kind of record and no new field. In the health record the earlier ones stand below the present ones, with their dates. Held by: `packages/engine/test/medicine-past.test.ts` "what stood before stays with its dates", "one that is stopped is kept", "unknown and not guessed", "what was taken in certain days", "deleting is for a mistake", "what stood before is there once"
+No new kind of record and no new field. Held by: `packages/engine/test/medicine-past.test.ts` "what stood before stays with its dates", "one that is stopped is kept", "unknown and not guessed", "what was taken in certain days", "deleting is for a mistake", "what stood before is there once"
+
+## One page for all of them
+
+Under Body, in the health record, one row leads to the page with every medicine. It stands in place of the list that was there. The owner saw the drawing first: "Medicines page looks good. other people behind a tap is better" (1 January 2027).
+
+- **One's own first:** what is taken now, with how it was before under it, and then what was taken earlier, each with its dates. What nobody said is called unknown.
+- **Each other person behind a tap with their name,** and on no page but theirs. What somebody must not have stands on their own page, in the words in which it was told.
+- It counts and lists, and says nothing about whether a medicine is right. It cannot be printed, sent or shared.
+- **One that is taken when it is needed has "I took it" on its page.** A second tap in the same minute is the same dose. Opened again it is gone, and not a dose that waits for its mark: it was never due.
+- **Where nothing can ring, that stands under the question for the hour,** before one is given: "Please keep your usual alarm."
+
+Nothing new can be read by anybody: the page shows on this device what was on record. Held by: `packages/engine/test/medicines-page.test.ts` "with how it was before under it", "behind a tap with their name", "twice in a minute is once"
 
 ## What was said last holds
 

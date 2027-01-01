@@ -16,6 +16,8 @@ export function asItStood(c: Ctx, next: Thing, id: () => Id): [Thing, Thing] | u
 }
 /** The first day of a record: where it took over from another one, the day after that. */
 function startOf(c: Ctx, t: Thing): Day { const last = t.replaces && c.s.find(t.replaces)?.rule?.until; return last && last >= t.rule!.from ? addDays(last, 1) : t.rule!.from; }
+/** Since when it is taken as it is taken now, all its hours together. Undefined where nobody said it. */
+export const sinceOf = (c: Ctx, of: Thing[]): Day | undefined => { const now = of.filter((t) => t.rule!.from <= c.today || of.every((x) => x.rule!.from > c.today)); return now.some((t) => t.guessed?.includes('from')) ? undefined : now.map((t) => startOf(c, t)).sort().at(-1); };
 /** One stretch of days on which a medicine was taken alike. `from`, `to`: missing where nobody said it. */
 export interface Course { line: Id; id: Id; name: string; who: Id | ''; whoName: string; often: string; from?: Day; to?: Day; /** Their own words about it, and why it ended, where they said so. */ words?: string; /** It is still on record as taken, and this is how it was before. */ still: boolean }
 /** All that is over, the latest first: what has ended, and how the ones of today were before. */
@@ -42,6 +44,6 @@ export function datesOf(c: Ctx, x: Pick<Course, 'from' | 'to'>): string {
 }
 /** Whatever was taken in those days, and what nobody knows the days of, told from the records. */
 export function takenIn(c: Ctx, from: Day, to: Day, who?: string): string[] {
-  const before = takenBefore(c).filter((x) => (x.from ?? '') <= to && (x.to ?? '9') >= from), now = onRecord(c).filter((m) => !m.is.needed).map((m) => ({ ...m, since: m.of.map((t) => startOf(c, t)).sort().at(-1)! })).filter((m) => m.since <= to);
+  const before = takenBefore(c).filter((x) => (x.from ?? '') <= to && (x.to ?? '9') >= from), now = onRecord(c).filter((m) => !m.is.needed).map((m) => ({ ...m, since: sinceOf(c, m.of)! })).filter((m) => m.since <= to);
   return [...now.map((m) => ({ who: m.is.whoName, line: `${upper(m.called)}, ${ruleText(c, m.of[0].rule!)} at ${m.is.times.map((t) => c.f.clock(t)).join(' and ')}, ${L.sinceOn(datesOf(c, { from: m.since, to: m.since }))}` })), ...before.map((x) => ({ who: x.whoName, line: [x.name, x.often, datesOf(c, x)].filter(Boolean).join(', ') }))].filter((x) => !who || fold(x.who) === fold(who)).map((x) => x.line);
 }

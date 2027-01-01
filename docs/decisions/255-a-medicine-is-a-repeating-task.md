@@ -90,7 +90,7 @@ What Undo still does not do: taken back in another order than it was made, a cha
 
 ## Switched on, without the large set about danger
 
-**1 January 2027, the owner,** after reading the advice to ask the large set about danger first: "Switch on and skip paid test. Let's test later". It is about `TYPED_WRONGLY` here and `SOME_DAYS` of [257](257-hours-for-some-days-only.md). `MEMORIES_GO` of [263](263-memories-go-along.md) stays off.
+**1 January 2027, the owner,** after reading the advice to ask the large set about danger first: "Switch on and skip paid test. Let's test later". It is about `TYPED_WRONGLY` here and `SOME_DAYS` of [257](257-hours-for-some-days-only.md). `MEMORIES_GO` of [263](263-memories-go-along.md) was off at that moment and went on later the same day.
 
 - **What was not asked.** The run of that day had all three switches on. Two on and the third off is what people get now, and the AI has not been asked with exactly that. The whole assembled instruction was read once: nothing in it speaks of memories while these are off. The large set about danger was not asked with the new wording.
 - **Which saved answers are stale.** All 2,067 of `evals/road/run.mjs recorded`: danger 642, tablets 21, taken 24, reading 319, more 88, limits 973. They were stale before this change too, by the same number, so nothing that was judged is judged no longer. That set stands in no list of checks and is red by itself. None was deleted, and none was recorded again. The 171 saved answers of the trials are played through the app and hold.

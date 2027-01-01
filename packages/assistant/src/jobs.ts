@@ -46,10 +46,10 @@ export const jobs = {
 } satisfies Record<string, Job>;
 
 export type JobName = keyof typeof jobs;
-export type Input<J extends JobName = JobName> = { [K in keyof (typeof jobs)[J]['fields']]?: string } & (J extends 'act' | 'weigh' | 'look' ? { memories?: string } : object);
+export type Input<J extends JobName = JobName> = { [K in keyof (typeof jobs)[J]['fields']]?: string } & (J extends 'act' | 'weigh' | 'look' ? { memories?: string } : object) & (J extends 'look' ? { known?: string; rules?: string } : object);
 
-/** THE SWITCH for memories that go along with a sentence (docs/decisions/263), off until a run with the real AI was agreed with the owner and was good. It turns on all of it, here and at the relay: the field that goes, the instructions, and the list of what was used. */
-const MEMORIES_GO: boolean = false;
+/** THE SWITCH for memories that go along with a sentence (docs/decisions/263), on since 1 January 2027, when the owner had read what the runs with the real AI showed. It turns on all of it, here and at the relay: the field that goes, the instructions, and the list of what was used. */
+const MEMORIES_GO: boolean = true;
 /** At most so many lines, each and all together at most so long. */
 export const MOST = { rows: 12, row: 200, all: 1500 } as const;
 /** Do they go? */
@@ -60,6 +60,18 @@ export function letMemoriesGo(on = true): void {
   for (const [n, units] of [['act', 60], ['weigh', 90], ['look', 90]] as const) { const j: Job = jobs[n], { memories: _, ...fields } = j.fields, at = n === 'act' ? 'before' : 'earlier'; j.version += on ? 1 : -1; j.units += on ? units : -units; j.fields = on ? Object.fromEntries(Object.entries(fields).flatMap(([k, f]) => (k === at ? [['memories', { max: 1600, many: true as const }], [k, f]] : [[k, f]]))) : fields; }
 }
 if (MEMORIES_GO) letMemoriesGo();
+
+/** THE SWITCH for the second look at a line to be told what its writer was told (docs/decisions/277), off until it was tried with the real AI and the owner agreed. Both fields and the instructions come with it, here and at the relay. It stands by itself: memories may go along or not. */
+const LOOK_KNOWS: boolean = false;
+/** Is it told? */
+export const knows = { on: false };
+/** Turns it on or off while the program runs, as `letMemoriesGo` does. Two steps of the version, so that each of the four ways in which the two switches can stand has a number of its own. */
+export function letLookKnow(on = true): void {
+  if (knows.on === on) return; knows.on = on;
+  const j: Job = jobs.look, { known: _, rules: __, ...fields } = j.fields; j.version += on ? 2 : -2; j.units += on ? 75 : -75;
+  j.fields = on ? Object.fromEntries(Object.entries(fields).flatMap(([k, f]) => [...(k === 'facts' ? [['known', { max: 200, many: true as const }] as const] : []), [k, f] as const, ...(k === 'line' ? [['rules', { max: 600, many: true as const }] as const] : [])])) : fields;
+}
+if (LOOK_KNOWS) letLookKnow();
 
 /** How long an app waits for an answer, whatever the relay's own limit is. It is in every app that is out there, so it leaves room for a slower model than today's. The relay says `late` by itself when its limit is up. */
 export const WAITS: Record<Kind, number> = { read: 16_000, words: 24_000, paper: 30_000 };

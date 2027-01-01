@@ -38,7 +38,7 @@ export type Go =
   | { to: 'notes'; filter?: string } | { to: 'note'; id: Id } | { to: 'bell' }
   | { to: 'you' } | { to: 'person'; id: Id } | { to: 'card' } | { to: 'used'; answer: Id } | { to: 'sealed' } | { to: 'reads' } | { to: 'leaves' }
   | { to: 'devices' } | { to: 'device'; id: string }
-  | { to: 'groups' } | { to: 'group'; id: string } | { to: 'groupInvite'; id: string; /** The sentence that named somebody who is not in it yet. */ turn?: Id } | { to: 'groupOut'; id: string; who: string } | { to: 'join' };   // link: let another device in, or come in from one. enter: "I have used Vidura before"
+  | { to: 'groups' } | { to: 'group'; id: string } | { to: 'groupInvite'; id: string; /** The sentence that named somebody who is not in it yet. */ turn?: Id } | { to: 'groupOut'; id: string; who: string } | { to: 'join'; /** A link they said yes to already (`coming` in the list of groups). */ on?: string };   // link: let another device in, or come in from one. enter: "I have used Vidura before"
 
 /** One row that stands for a record, wherever it is listed. */
 export interface Row {

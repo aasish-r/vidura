@@ -3,7 +3,7 @@ import type { Look } from './count.ts';
 import { siteOf } from './site.ts';
 
 interface Heard<A extends unknown[]> { addListener(f: (...a: A) => unknown): void }
-interface Tab { id?: number; windowId?: number; index: number; active: boolean; lastAccessed?: number; url?: string; audible?: boolean; incognito: boolean }
+interface Tab { id?: number; windowId?: number; index: number; active: boolean; lastAccessed?: number; url?: string; audible?: boolean; status?: string; incognito: boolean }
 interface Going { tabId: number; url: string; frameId: number; documentLifecycle?: string }
 /** Only what is used here. */
 interface Chrome {
@@ -74,7 +74,10 @@ export function going(wants: (site: string) => Promise<boolean>): void {
 export async function goBack(tab: number, wants: (site: string) => Promise<boolean>): Promise<void> {
   const url = async () => (await c.tabs.get(tab)).url ?? '';
   for (let steps = 0; steps < 4; steps++) {
-    const from = await url(); try { await c.tabs.goBack(tab); } catch { break; } let now = from; for (let i = 0; i < 20 && now === from; i++) { await new Promise((y) => { setTimeout(y, 50); }); now = await url(); }
+    const from = await url(); try { await c.tabs.goBack(tab); } catch { break; } let now = from, loads = false;
+    // A page that is slow to come is still a page: as long as the browser loads it, it is waited for, and the tab is never closed over it.
+    for (let i = 0; now === from && (i < 20 || (loads && i < 600)); i++) { await new Promise((y) => { setTimeout(y, 50); }); const t = await c.tabs.get(tab); now = t.url ?? ''; loads = t.status === 'loading'; }
+    if (now === from && loads) return;
     const site = siteOf(now); if (now === from || now === '' || now === 'about:blank') break; if (!now.startsWith(page()) && !(site && await wants(site))) return;
   }
   await away(tab, undefined, wants); await c.tabs.remove(tab);

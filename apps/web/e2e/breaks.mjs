@@ -19,6 +19,7 @@ const BREAKS = [
   ['a question without an answer keeps the site shut', '../extension/src/ask.ts', 'await on(); })();', '})();', 'it stands in nobody'],
   ['Time says that only the phone can see it, beside an extension that counts', 'src/screens/track/time.tsx', "counts.value ? { sites:", "false ? { sites:", 'and gone from the extension'],
   ['a tab in the background counts', '../extension/src/browser.ts', '{ active: true, windowId: w.id }', '{ windowId: w.id }', 'only the active tab of the one in front'],
+  ['a tab is closed because the page before is slow', '../extension/src/browser.ts', "loads = t.status === 'loading';", 'loads = false;', 'the page before is slow to answer', 'chromium-light'],
   ['a day that is in the records stays in the extension', '../../packages/phone/src/computer.ts', 'if (!ids.includes(d.id)) break;', 'break;', 'and gone from the extension'],
   ['the phone app is offered on an iPhone', 'src/phone-app.ts', '/iPhone|iPad|iPod/.test(n.userAgent)', 'false', 'under You and where the phone app is spoken of'],
   ['a newer app is said at every opening', 'src/newer-app.ts', 'read(TOLD) < newest', 'true', 'a newer one is said once on the day'],
@@ -402,6 +403,8 @@ const BREAKS = [
   ['no connection sends somebody away who is signed in', 'src/signed-in.ts', "if (s && (s.sync !== 'none' || s.opening))", "if (s && s.sync !== 'none' && s.sync !== 'offline')", 'whoever is signed in gets in without a connection', 'world'],
   ['a second key goes into a folder that opens other records', 'src/google-flow.ts', "return d.ok ? { ok: false, line: G.others, other: true } : said(d);", 'break;', 'gets no second key beside them', 'world'],
   ['whoever has a vault is asked about an invite', 'src/screens/first/invite.tsx', 'if (has) void use();', '', 'an invite is used by the yes on its page', 'world'],
+  ['what another device does at night is heard of only in the morning', '../../packages/sync/src/loop.ts', '&& this.#misses === 0) void this.#go(); }', '&& this.#misses === 0 && new Date(this.#clock.now() + 19_800_000).getUTCHours() >= 4) void this.#go(); }', 'at 03:59, what is said', 'world'],
+  ['nobody hears of what another device does', '../../packages/engine/src/vault.ts', 'loop?.heard(head, ', 'void (head, ', 'at 04:01, what is said', 'world'],
   ['the browser is never asked to keep the records', 'src/engine.ts', 'void (ASKS_ALOUD ?', 'void (true ?', 'asked to keep the records', 'world'],
   ['the invite stays in the address', 'src/arrival.ts', "  history.replaceState(null, '',", "  void (null, '',", 'its code is out of the address'],
   ['the button always says fingerprint', 'src/own.ts', 'own(line, OWN)', 'own(line)', 'has the word for the device it is on'],
@@ -446,6 +449,7 @@ const BREAKS = [
   ["nobody who listens hears which day it is", "src/screens/day/day.tsx", "announce([`${v.title}, ${v.away ?? COPY.today}.`", "void ([`${v.title}, ${v.away ?? COPY.today}.`", "the arrow keys go from day to day", "chromium-laptop"],
   ["the day moves also for whoever asked for less", "src/look/wide.css", "@media (prefers-reduced-motion: no-preference) {\n  .one-day", "@media all {\n  .one-day", "one short movement", "chromium-laptop"],
   ['Escape goes to today although the bar is open', 'src/keys.ts', 'if (over.value) uncover();\n      else if (place.value.to', 'if (over.value) uncover();\n      if (place.value.to', 'Escape first closes', 'chromium-laptop'],
+  ['Escape leaves no page but a day', 'src/keys.ts', "      else if (wide.value && place.value.to !== wordOf(place.value) && place.value.to !== 'today') go(parentOf(place.value));\n", '', 'the laptop’s keys', 'chromium-laptop'],
   ['the browser drags the link of the day and not the block', 'src/parts/timetable.tsx', ' draggable={false}>', '>', 'pulled quickly comes along', 'chromium-laptop'],
 ];
 

@@ -1,5 +1,5 @@
 // The page's side of letting somebody into a group. A link and six digits are for the eyes once: they stand in a page's memory, not in the address or the history. One exception (decision 244): whoever is not signed in
-// goes to Google first, and the page is loaded anew on the way. Then the link waits in this device's locked drawer, for as long as a link is good at all, and is taken out when it is read.
+// goes to Google first, and the page is loaded anew on the way. Then the link waits in this device's locked drawer, for ten minutes and no longer, also where the link itself is good for a day: whoever needs longer opens it once more from the message. It is taken out when it is read, and an old one at the next start.
 import type { GroupBack, GroupStep } from '@vidura/engine';
 import { arrived } from './arrival.ts';
 import { COPY } from './copy.ts';

@@ -19,6 +19,8 @@ import { follow, phone } from './phone.ts';
 /** This person's records. `?demo` opens Meera's life instead, kept in memory and gone when the window closes; `?demo=2026-12-18T07:10` opens it at that moment, and `?demo=new` is somebody's first minute. */
 export async function start(): Promise<Engine> {
   const at = demoAt;
+  // A link to a group that somebody put away before they went to Google, and never came back to, does not lie here for longer than it is wanted.
+  if (groupsOn) setTimeout(() => { void import('./groups.ts').then((m) => m.waited()).catch(() => {}); }, 15_000);
   const way = joins(), { locale, timeZone } = Intl.DateTimeFormat().resolvedOptions();
   const open = (key?: Uint8Array, shell?: Phone['keys']) => openEngine(thread, { locale: navigator.language || locale, zone: timeZone, papers, ...(mailClient || byPhone ? { mail: true as const } : {}), made: MADE, own: OWN, ...(groupsOn ? { shelves: true as const } : {}), labs: true, ...(SOME_DAYS ? { someDays: true as const } : {}), ...(NAMES_ON ? { names: true as const } : {}), ...(at === null ? { sqlite: true as const } : {}), ...(key ? { key } : {}), ...(way ? { joins: way } : {}), ...(FILES_GO ? { files: true as const } : {}) }, shell, at === null ? forgetting : undefined, mistake);
   // In a browser the thread needs nothing from the page, so it is told to open at once and does its part while the page is drawn. In the phone's shell it waits for the key.

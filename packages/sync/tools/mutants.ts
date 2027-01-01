@@ -3,12 +3,12 @@
 import { CLOSED_PHONE } from '../src/closed-phone.ts';
 
 export interface Mutant { rule: string; file: string; find: string; put: string; tests: Suite }
-export type Suite = 'merge' | 'story' | 'account' | 'edges' | 'crypto' | 'server' | 'going' | 'stops' | 'asked' | 'sizes' | 'strict';
+export type Suite = 'merge' | 'story' | 'account' | 'edges' | 'crypto' | 'server' | 'going' | 'stops' | 'asked' | 'sizes' | 'strict' | 'day' | 'gate';
 export const SUITES: Record<Suite, string> = {
   merge: 'packages/core/test/merge.test.ts',
   story: 'packages/sync/test/sync.test.ts', account: 'packages/sync/test/account.test.ts', edges: 'packages/sync/test/edges.test.ts',
   crypto: 'packages/crypto/test/crypto.test.ts', server: 'packages/crypto/test/server.test.ts',
-  going: 'packages/sync/test/going-on.test.ts', stops: 'packages/sync/test/stops.test.ts', asked: 'packages/sync/test/server.test.ts', sizes: 'packages/crypto/test/sizes.test.ts', strict: 'packages/sync/test/strict.test.ts',
+  going: 'packages/sync/test/going-on.test.ts', stops: 'packages/sync/test/stops.test.ts', asked: 'packages/sync/test/server.test.ts', sizes: 'packages/crypto/test/sizes.test.ts', strict: 'packages/sync/test/strict.test.ts', day: 'packages/sync/test/day-suite.test.ts', gate: 'packages/sync/test/gate.test.ts',
 };
 const STORE = 'packages/core/src/store.ts', CORE = STORE, MERGE = 'packages/core/src/merge.ts', SYNC = 'packages/sync/src/sync.ts', TAKE = 'packages/sync/src/server.ts',
   ACCOUNT = 'packages/sync/src/account.ts', MEMORY = 'packages/sync/src/memory.ts', LOCK = 'packages/crypto/src/envelope.ts', RULES = 'packages/crypto/src/rules.ts',
@@ -16,6 +16,13 @@ const STORE = 'packages/core/src/store.ts', CORE = STORE, MERGE = 'packages/core
 const m = (tests: Suite, file: string, rule: string, find: string, put: string): Mutant => ({ tests, file, rule, find, put });
 
 export const MUTANTS: Mutant[] = [
+  // ---- a link into a group that waits for a day (docs/decisions/279) ----
+  m('gate', ACCOUNT, 'whoever answered a link of a day comes in past the gate', 'const leave = await this.#gate(), [vault, ring, sealedRing]', 'const leave = new Leave(), [vault, ring, sealedRing]'),
+  m('day', MEMORY, 'only a group gets a link for a day', "if (day && !s.opens?.includes(SHELF)) return { no: 'bad' };", ''),
+  m('day', MEMORY, 'a link for a day costs twice as much of the day', 'day ? LIMITS.dayLink : 1', '1'),
+  m('day', MEMORY, 'a link of ten minutes is not ended by that call', "if (this.#mailbox(name)?.day) this.boxes", 'this.boxes'),
+  m('day', TAKE, 'the notes of such a link are small', 'size <= (DAY_NOTE[slot] ?? 0)', 'size > 0'),
+  m('asked', PROTOCOL, 'while the switch is off the longer wait is refused', '(DAY_LINK && day(v))', 'day(v)'),
   // ---- the merge, in the core ----
   m('story', CORE, 'the newest write wins, not the last to arrive', "if (!isWords(o.f)) { if (!cur || cur.at < at) {", 'if (!isWords(o.f)) { if (at) {'),
   m('strict', CORE, 'the clock is later than anything seen', 'this.last = Math.max(this.last, this.heard(c.at));\n    if (this.log.has(c.at)', 'if (this.log.has(c.at)'),
@@ -255,7 +262,7 @@ export const MUTANTS: Mutant[] = [
   m('account', ACCOUNT, 'the sealed values change keys with the vault', "if (s) await s.takeOut([...s.ring.members.keys()].filter((id) => !v.ring.members.has(ownerId(id))));", ''),
   m('account', ACCOUNT, 'nothing is sealed while a browser still has a key to it', 'if (write) await s.takeOut([...s.ring.members.keys()].filter(isBare));', ''),
   m('account', ACCOUNT, "a browser's own key never opens a sealed value", 'if (this.#s.seeds.drop && !open.opener) throw new Shut();', ''),
-  m('account', ACCOUNT, 'a browser that is linked gets no key to them', '|| !sealed || isBare(entry.id)) return;', '|| !sealed) return;'),
+  m('account', ACCOUNT, 'a browser that is linked gets no key to them', 'if (s && sealed && !isBare(entry.id)) {', 'if (s && sealed) {'),
   m('account', ACCOUNT, 'nor one that comes in by itself', 'if (!x || this.#s.seeds.drop) return;', 'if (!x) return;'),
   m('account', ACCOUNT, 'a new way in does not wait for a lock that has gone', "if (said === 'yes') return new Leave(); none", 'none'),
   m('account', ACCOUNT, 'a phone that has a lock again uses it', "    this.#lost = false;\n    const g = await create", '    const g = await create'),

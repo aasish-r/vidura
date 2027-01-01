@@ -11,7 +11,7 @@
 3. **A mail that names no number goes to the one account of that kind at that bank,** and nobody is asked. It is not marked "please check": the payment is certain, and that mark asks whether the payment is right.
 4. **Asked is what is open:** several accounts at that bank; a mail that means the card or the account and does not say which; an account that the person told of without its bank or its number. An account of another bank is never offered. Three payments that are written on one account already answer it, as with a statement.
 5. **The question shows what it is about:** to whom, how much and which day, three of them and the others behind a tap, and each answer says what it does.
-6. **One answer holds for all later mails of that bank without a number,** and the question says so. The page of the account has "Ask me again": the payments stay until the new answer, and then they move.
+6. **One answer holds for all later mails of that bank without a number,** and the question says so. The page of the account has "Choose again": the payments stay until the new answer, and then they move.
 7. **While a reading goes on nothing is asked** that a later mail may answer.
 
 **Weighed.**

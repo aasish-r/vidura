@@ -23,7 +23,7 @@ test('with two accounts at the bank the question shows the payments and only acc
   await asks.getByText('Show 2 more').click(); await expect(asks.getByText(/₹310 to Book Sample/)).toBeVisible(); expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   await page.goto('/#/bell'); await expect(page.getByRole('heading', { name: 'Which of your accounts at HDFC do these 5 payments belong to?' })).toBeVisible(); await page.screenshot({ path: `pictures/${info.project.name}-question-4-bell.png`, fullPage: true });
   await page.getByRole('button', { name: 'HDFC account ending 7788' }).click(); await page.goto('/#/track/money'); await expect(card).toContainText('8 entries'); await expect(asks).toHaveCount(0);
-  await page.locator('.entry').filter({ hasText: 'Zomato Sample' }).getByRole('link').click(); await page.getByRole('link', { name: /Left HDFC account ending 7788/ }).click(); await page.getByRole('button', { name: 'Ask me again' }).click(); await page.getByRole('button', { name: 'HDFC account ending 1234' }).click(); await page.goto('/#/track/money');
+  await page.locator('.entry').filter({ hasText: 'Zomato Sample' }).getByRole('link').click(); await page.getByRole('link', { name: /Left HDFC account ending 7788/ }).click(); await page.getByRole('button', { name: 'Choose again' }).click(); await page.getByRole('button', { name: 'HDFC account ending 1234' }).click(); await page.goto('/#/track/money');
   await page.locator('.entry').filter({ hasText: 'Zomato Sample' }).getByRole('link').click(); await expect(page.getByRole('link', { name: /Left HDFC account ending 1234/ })).toBeVisible();
 });
 /** As the bank writes them: the name stands beside the address. */

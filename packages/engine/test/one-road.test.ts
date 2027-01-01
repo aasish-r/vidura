@@ -38,6 +38,12 @@ test('a dose is marked only when the model says that it was taken, and doubt mar
   const marks = () => l.haps().filter((h) => h.slot === '2026-12-27' && h.state === 'done').length, d = await l.say('half of it came up', [{ do: 'med_doubt', id: 'M1', what: 'Half of it came up' }]); assert.equal(marks(), 0); assert.match(d.line ?? '', /pharmacist/);
   await l.say('had it', [{ do: 'med_taken', id: 'M1' }]); assert.equal(marks(), 1);
 });
+test('taken and doubted in one sentence: that dose stays open, in either order, and only another medicine that was surely taken is marked', async () => {
+  const both = async () => { const l = await life(), t = await l.say('two', [{ do: 'med_set', name: 'Telma', times: ['16:00'] }, { do: 'med_set', name: 'Ecosprin', times: ['16:10'] }]); await l.e.run({ do: 'medicines', turn: t.id, rows: [{ key: 'm1' }, { key: 'm2' }] }); l.wait(50); return { ...l, id: (n: string) => ({ id: onRecord(l.e.ctx()).find((m) => m.called === n)!.sign }), marks: () => l.haps().filter((h) => h.slot === '2026-12-27' && h.state !== 'planned').map((h) => l.e.store.find(h.thing)!.name) }; };
+  const ways = (said: 'med_taken' | 'med_missed', T: { id: string }): Partial<Done>[][] => [[{ do: said, ...T }, { do: 'med_doubt', ...T }], [{ do: 'med_doubt', ...T }, { do: said, ...T }], [{ do: said, ...T }, { do: 'med_doubt', what: 'Or did I?' }], [{ do: said, name: 'Telma' }, { do: 'med_doubt', ...T }]];
+  for (const said of ['med_taken', 'med_missed'] as const) for (let i = 0; i < 4; i++) { const l = await both(), t = await l.say('I took my Telma, or did I?', ways(said, l.id('Telma'))[i]); assert.deepEqual(l.marks(), [], `${said} ${i}`); assert.match(t.line!, /^I marked nothing\..*pharmacist/); }
+  const l = await both(), t = await l.say('Ecosprin yes, Telma I do not know', [{ do: 'med_taken', ...l.id('Ecosprin') }, { do: 'med_doubt', ...l.id('Telma') }]); assert.deepEqual(l.marks(), ['Ecosprin']); assert.match(t.line!, /Ecosprin.*taken.*Of Telma I marked nothing\./); assert.doesNotMatch(t.line!, /\. I marked nothing/);
+});
 test('people on record go under signs, and their names stand in what comes back', async () => {
   const l = await life(), t = await l.say('Call Amma about the sofa', [{ do: 'task', what: 'Call P1 about the sofa', who: 'P1' }]); assert.ok(!JSON.stringify(l.asked).includes('Amma')); assert.equal(l.asked[0].input.said, 'Call P1 about the sofa'); assert.equal(t.state, 'done', t.line); assert.ok(l.things().includes('Call Amma about the sofa'), l.things().join());
 });

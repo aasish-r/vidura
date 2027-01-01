@@ -108,11 +108,16 @@ function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
   }
   return out;
 }
+/** The name of the medicine that an act is about, where it gives one. */
+const named = (a: Done, on: OnRoad): string => (on.is.get(a.id ?? '')?.name ?? a.name ?? '').trim().toLowerCase();
+/** Two medicines for certain. "I took it, or did I?" is about one, and where a name is missing nobody knows: then no dose is marked. */
+const apart = (x: string, y: string): boolean => !!x && !!y && !x.includes(y) && !y.includes(x);
 /** So many minutes before its hour a dose can be the one that was taken, as on its row in the day. */
 const EARLY = 240;
 /** A dose that was taken or left out goes to the turn it belongs to. What is set, changed or stopped goes onto the card. Doubt marks nothing. */
 function medicine(a: Done, got: Heard, of: { ids: string[]; name: string } | undefined, on: OnRoad, h: Hands, out: Made): void {
   if (a.do === 'med_doubt') { out.doubt = true; return; }
+  if ((a.do === 'med_taken' || a.do === 'med_missed') && got.acts.some((d) => d.do === 'med_doubt' && !apart(named(a, on), named(d, on)))) return;
   if (a.do !== 'med_taken' && a.do !== 'med_missed') {
     const row = cardRow(a, got, h.me.today), who = row?.who as string | undefined, card = row && medicineAct({ ...row, ...(who ? { who: on.is.get(who)?.ids[0] ?? (SELF.has(who.toLowerCase()) ? 'me' : who) } : {}) }); if (!card) return;
     // Left out or stopped, and no medicine of that name is on record or in this sentence: there is nothing to end, and a card for a new one would ring for what they do not take.
@@ -197,9 +202,11 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
   const twice = m.deeds.some((d) => d.repeat && d.money) ? await againPaid(m, h, v) : undefined; if (twice?.kept) m.lines.push(twice.kept); if (twice?.question) { if (m.cards.length) m.lines.push(twice.question.text); else asks.unshift(twice.question); }
   if (!m.cards.length) asks.push(...whichOne(m, on.on.people.flatMap((p, i) => { const x = on.is.get(`P${i + 1}`); return x ? [{ id: x.ids[0], name: x.name, ...(p.is ? { is: p.is } : {}) }] : []; }), (b) => `${h.f.money(b.money!.minor, b.money!.currency)} for ${b.what}`));
   // What is wrong in its form is said, and never bent into shape.
-  const aside = [...m.lines, m.doubt ? say('doubtDose', {}, quiet) : '', m.lost ? say('whichMeant', {}, quiet) : '', ...bad.map((y) => say('notUnderstood', { words: y.act.what || y.act.name || keep }, quiet))].filter(Boolean);
+  // Of another medicine a dose may be marked in the same sentence. Then it is named, and so is the one that stays open.
+  const unsure = m.doubt && m.deeds.some((d) => d.dose !== undefined) ? [...new Set(got.acts.filter((x) => x.do === 'med_doubt').map((x) => on.is.get(x.id ?? '')?.name ?? x.name ?? ''))] : [];
+  const aside = [...m.lines, m.doubt ? unsure.length ? say('doubtDoseOf', { thing: unsure.join(', ') }, quiet) : say('doubtDose', {}, quiet) : '', m.lost ? say('whichMeant', {}, quiet) : '', ...bad.map((y) => say('notUnderstood', { words: y.act.what || y.act.name || keep }, quiet))].filter(Boolean);
   let a: Answer = m.deeds.length ? await written(m.deeds, h, got.hard ? quiet : v, b) : b; { const [d, more] = m.deeds; if (a.change && !more && d.do === 'task' && !d.when.day && d.when.untilDay && (d.work?.n ?? 0) >= 120) a = { ...a, fits: true }; }   // hours of work with a last day: how they fit into the days can be seen
-  if (aside.length) a = { ...a, whole: true, state: a.change ? 'done' : m.lines.length ? 'done' : 'kept', line: [m.doubt ? '' : a.line, ...aside].filter(Boolean).join(' ') };
+  if (aside.length) a = { ...a, whole: true, state: a.change ? 'done' : m.lines.length ? 'done' : 'kept', line: [m.doubt && !unsure.length ? '' : a.line, ...aside].filter(Boolean).join(' ') };
   // What Vidura cannot do yet may be told to the people who make it: only when nothing else was declined, on no hard day and beside no medicine. The words go nowhere before they say so themselves (hands.ts, WISHES).
   const no = got.hard ? [] : got.acts.filter((x) => x.do === 'cannot'), [wish] = no.map((x) => WISHES.find((w) => w === x.kind)); if (wish && no.every((x) => (WISHES as readonly string[]).includes(x.kind ?? '')) && got.acts.every((x) => x.medicine !== 'yes' && x.medicine !== 'unsure')) a = { ...a, wish };
   if (m.doubt) a = { ...a, state: 'done', beside: true };

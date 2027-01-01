@@ -135,6 +135,7 @@ export const LINES = table({
   onlyWords: { en: 'Only words' },
   anotherTime: { en: 'Another time' },
   doubtDose: { en: 'I marked nothing. Your words are kept, and a pharmacist can tell you what to do now.' },
+  doubtDoseOf: { en: 'Of {thing} I marked nothing. Your words are kept, and a pharmacist can tell you what to do now.' },
   noStock: { en: 'I do not count how many are left.' },
   whichMeant: { en: 'I am not sure which one you mean. Nothing has changed, and your words are kept.' },
   forgetThis: { en: 'Shall I forget “{thing}”?' },

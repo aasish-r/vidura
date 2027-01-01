@@ -36,6 +36,8 @@ export const L = {
   deletedAll: (name: string, times: number) => `Deleted: ${name}, all of them${times ? `, also the ${times === 1 ? 'one' : inWords(times)} that ${times === 1 ? 'was' : 'were'} done` : ''}.`,
   hoursGo: (time: string) => `The ${time} spent on it went too.`, paidStays: 'What was paid stays among your entries.',
   planLeft: (plan: string, n: number) => (n ? `“${plan}” has ${inWords(n)} ${n === 1 ? 'task' : 'tasks'} left.` : `“${plan}” has no task left.`),
+  /** Said aloud: nobody knows whether the word was "delete" or "forget", so the line says when it is gone for good. */
+  forGood: 'After thirty days it is gone for good.',
   madeStays: (made: string[]) => `${made.slice(0, 3).map((x) => `“${x}”`).join(made.length > 3 ? ', ' : ' and ')}${made.length > 3 ? ` and ${made.length - 3} more` : ''} came from it and ${made.length === 1 ? 'stays' : 'stay'}.`,
   cardFull: (n: number) => `The card holds ${inWords(n)} lines, and it is full. Take one off first.`,
   // the day

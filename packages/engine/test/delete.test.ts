@@ -140,7 +140,7 @@ test('through the locked copy: one device has no connection while the other dele
   }
 });
 
-test('said: "Delete the dentist task" goes at once, with Undo; understood as "forget" it is asked first, because then nothing brings it back', async () => {
+test('said: "Delete the dentist task" goes at once, with Undo, whether the AI hears it as "drop" or as "forget"', async () => {
   const one = await life(); await dentist(one); const t = await one.say('Delete the dentist task', { do: 'drop', of: 'Call the dentist' }); assert.equal(t.state, 'done'); assert.deepEqual(await one.tasks(), []); assert.doesNotMatch(await one.rings(), /dentist/i); await one.e.run({ do: 'undo', change: t.change! }); assert.equal((await one.tasks()).length, 1); assert.match(await one.rings(), /dentist/i); one.e.stop();
-  const two = await life(); await dentist(two); const q = await two.say('Delete the dentist task', { do: 'forget', of: 'Call the dentist' }); assert.equal(q.state, 'asking'); assert.equal((await two.tasks()).length, 1, 'nothing goes before the tap'); await two.e.run({ do: 'choose', turn: q.id, key: q.question!.options[0].key }); assert.deepEqual(await two.tasks(), []); assert.doesNotMatch(await two.rings(), /dentist/i); two.e.stop();
+  const two = await life(), id = await dentist(two), was = stands(two), q = await two.say('Delete the dentist task', { do: 'forget', of: 'Call the dentist' }); assert.deepEqual([q.state, q.question], ['done', undefined]); assert.deepEqual(await two.tasks(), []); assert.doesNotMatch(await two.rings(), /dentist/i); await two.e.run({ do: 'undo', change: q.change! }); assert.ok(two.e.store.find(id)); assert.equal(stands(two), was); assert.match(await two.rings(), /dentist/i); two.e.stop();
 });

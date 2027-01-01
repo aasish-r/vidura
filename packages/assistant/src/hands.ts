@@ -109,6 +109,10 @@ export interface Hands {
   f: { money(minor: number, currency: string): string; minutes(n: number): string; amount(n: number, unit: string): string; day(d: Day, o?: { from?: Day; long?: boolean }): string; clock(c: Clock | Wall): string };
   send<J extends JobName>(job: J, input: Input<J>, took?: Took[]): Promise<Reply>;                       // through the relay, with one more try when an answer was garbled
   find(words: string, among: 'open' | 'entry' | 'known'): Promise<Named[]>;               // none, one, or several that fit equally well
+  /** How the bin could delete this, for something that was named aloud: one way, or only this turn and all of them. Undefined where it cannot, or must not without being asked. */
+  bin?(id: Id, day?: Day): Promise<{ id: Id; label: string }[] | undefined>;
+  /** Deletes as the bin does, with one Undo. `also`: what came from it, all of these. `too`: what still stands, as `line` says. */
+  remove?(ids: Id[], also?: boolean): Promise<{ ok: boolean; change?: string; line?: string; too?: { label: string; ids: Id[] } }>;
   /** What is on record under the name of this payment, goes the same way, in the same currency, and still comes. Never what this very sentence has filed. */
   pays?(d: Deed): Paying[];
   /** `cannot`: which of these the records would not hold as asked. Then nothing was written, none of the others either. `now` and `rest`: a correction reached the one, and not the others of the same sentence. */

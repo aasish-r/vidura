@@ -13,6 +13,7 @@ import { goesWithPaper, goesWithPerson } from './answers/lab-records.ts';
 import { L } from './lines.ts';
 import { AGAIN, AGREES, agrees, replyOf, WENT, wentMark } from './reply.ts';
 import { bothParts, partsBack } from './both-parts.ts';
+import { warns } from './warning.ts';
 import { asItWas, asLeft, madeAnew, putBack, stillReplaced, together } from './twins.ts';
 import { asPlanned, untold } from './untold.ts';
 import { sentOf } from './went.ts';
@@ -177,15 +178,27 @@ function clearable(c: Ctx, h: Happening): boolean {
  * of that stays: such a sentence is forgotten as well, and under its name stands only that something was to be forgotten (`Store.next`).
  */
 export function forget(c: Ctx, asked: Id[], by?: Id): Happening[] {
-  const { itself, left } = wordsBehind(c, asked, by), ids = [...asked, ...itself], all = new Set(ids), said = (h: Happening) => h.act === 'said' && h.text !== L.askedToForget;
-  const names = (q: Asks | undefined): boolean => !!q && (q.options.some((o) => o.deeds?.some((d) => d.do === 'forget' && d.id !== undefined && all.has(d.id))) || !!q.next?.some(names));
-  const requests = [...c.s.haps()].filter((h) => said(h) && !all.has(h.id) && names(replyOf(h)?.question));
+  const { itself, left } = wordsBehind(c, asked, by), ids = [...asked, ...itself], requests = askedFor(c, ids);
   const went = [...ids, ...requests.map((h) => h.id)].some((id) => { return sentOf(c.s.get(id)).length > 0; });
   // The mails that told of a payment are forgotten with it, by their ids: else the next reading, here or on another device, would write it down again.
   const mails = ids.flatMap((id) => { const r = c.s.get(id); return r && !isThing(r) ? (r.from ?? []).filter((s) => s.id.startsWith('mail:')).map((s) => s.id) : []; });
   c.s.forget([...ids, ...requests.map((h) => h.id), ...new Set(mails)], c.w.me); if (went && !c.s.find(WENT)) c.s.commit('vidura', [wentMark()]);
-  if (requests.length) c.s.commit(c.w.me, requests.map((h): Happening => ({ id: h.id, act: 'said', seed: c.id(), by: h.by, via: 'said', text: L.askedToForget, state: 'done', effects: [], when: h.when, reply: { state: 'done', line: L.forgotten(!!c.joined) } })));
+  onlyAsked(c, requests, L.forgotten(!!c.joined));
   return left.filter((h) => !requests.includes(h));
+}
+/** The sentences that asked for these to go, and so have named them: with a question that nobody has answered, or (`did`) at once, with an Undo that is over by now. */
+function askedFor(c: Ctx, ids: Id[], did?: Set<Id>): Happening[] {
+  const all = new Set(ids), names = (q: Asks | undefined): boolean => !!q && (q.options.some((o) => o.deeds?.some((d) => (d.do === 'forget' || d.do === 'delete') && d.id !== undefined && all.has(d.id))) || !!q.next?.some(names));
+  return [...c.s.haps()].filter((h) => h.act === 'said' && h.text !== L.askedToForget && !all.has(h.id) && (did?.has(h.id) || names(replyOf(h)?.question)));
+}
+/** Under the name of such a sentence, which is forgotten, stands only that something was to go. */
+const onlyAsked = (c: Ctx, requests: Happening[], line: string): void => { if (requests.length) c.s.commit(c.w.me, requests.map((h): Happening => ({ id: h.id, act: 'said', seed: c.id(), by: h.by, via: 'said', text: L.askedToForget, state: 'done', effects: [], when: h.when, reply: { state: 'done', line } }))); };
+/** What was deleted or taken back, and can come back no more. A sentence that had asked for it goes with it, or the name would stand there for good. One that said more than that is not lost for it:
+ *  it warns of something, or made something that still stands. Then only its answer goes, which had the name. */
+export function goneForGood(c: Ctx, ids: Id[]): void {
+  const of = ids.filter((id) => c.s.asWritten(id)?.deleted), all = new Set(of), did = new Set([...c.s.history.values()].flatMap((x) => (x.from && x.ops.some((o) => o.f === 'deleted' && all.has(o.id)) ? [x.from] : [])));
+  const asked = of.length ? askedFor(c, of, did) : [], more = asked.filter((h) => warns(h.text ?? '') || madeElse(c, h, all).length > 0), only = asked.filter((h) => !more.includes(h)), line = L.forgotten(false);
+  c.s.forget([...ids, ...only.map((h) => h.id)], 'vidura'); onlyAsked(c, only, line); if (more.length) c.s.commit(c.w.me, more.map((h) => ({ ...h, reply: { ...h.reply, state: 'done', line, of: undefined, deeds: undefined, question: undefined } })));
 }
 /** The sentences these records came from, and those that changed them since. `itself`: all they ever did is in a note that goes. `left`: what still stands among somebody's words. */
 export function wordsBehind(c: Ctx, ids: Id[], by?: Id): { itself: Id[]; left: Happening[] } {

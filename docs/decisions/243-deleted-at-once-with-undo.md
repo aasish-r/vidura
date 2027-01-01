@@ -2,7 +2,7 @@
 
 **31 December 2026. The owner asked for it:** "Also allow deleting tasks on app and web", and the same for notes.
 
-Held by: `packages/engine/test/delete.test.ts` "from an empty app", "it does not come back", "the ring that is set on the phone", "when the days of the Undo are over", "a done task goes with the hours", "only this one, or all of them", "the goal says what is left", "are never deleted", "comes back whole", "what came from a note stays", "through the locked copy", "every page still opens", "goes at once, with Undo"; `packages/engine/test/beside-online.test.ts` "what ours deletes stays gone"; `apps/web/e2e/delete.spec.ts` "deleted where it stands", "on its own page", "from the list and from its page", "asks once which", "on the day: the same bin"
+Held by: `packages/engine/test/delete.test.ts` "from an empty app", "it does not come back", "the ring that is set on the phone", "when the days of the Undo are over", "a done task goes with the hours", "only this one, or all of them", "the goal says what is left", "are never deleted", "comes back whole", "what came from a note stays", "through the locked copy", "every page still opens", "goes at once, with Undo"; `packages/engine/test/delete-said.test.ts` "said from an empty app", "said on one device", "two notes could be meant", "a note that a task came from", "something that repeats asks", "when its thirty days are over", "a warning in the sentence", "does not take the name", "what stays as it is"; `packages/engine/test/beside-online.test.ts` "what ours deletes stays gone"; `apps/web/e2e/delete.spec.ts` "deleted where it stands", "on its own page", "from the list and from its page", "asks once which", "on the day: the same bin", "said in the say bar"
 
 ## The choice
 
@@ -17,7 +17,13 @@ Held by: `packages/engine/test/delete.test.ts` "from an empty app", "it does not
 - **An appointment now has a page,** the same one as a task, with its hour, "Move" and "Delete". It had none, so there was no place to delete it.
 - **Not offered:** a medicine, its hours, what stands in a calendar, the hours of work, a step of the coach, what somebody else holds.
 - **In a group nothing changes but the word:** anyone there may delete, for everybody, and it is asked first, because there no Undo brings it back.
-- **Said, it works as before.** Where the AI hears "drop", a task is off at once, with Undo. Where it hears "forget", Vidura asks once and then it is gone for good, words and all: whoever says "forget it" is promised that, and the act does not say which of the two words was used. To tell them apart its instructions would have to change, and only a paid run shows what that does.
+- **Said or typed, it goes the same way** (1 January 2027). The owner was asked "Should deleting a note by voice go through at once with Undo, like the bin does?" and answered: **"Yes let voice also take the same path".** Until then Vidura asked once and erased for good. Now what the bin can delete goes at once, with the bin's own line and Undo; what repeats asks which; what came from a note is named, with one button. Undo takes back all that the sentence did.
+  - **The act does not say whether the word was "delete" or "forget",** so both take this way, and the line says: "After thirty days it is gone for good." What the AI is told, the form of its acts and what is sent are as they were. Whoever wants something gone sooner has "Forget it" where it stood before, on the page of a fact or an entry, and "Forget everything".
+  - **After the thirty days the sentence goes too.** "Delete the note about the tiles" and its answer name what is gone. In their place stands "You asked me to forget something." A sentence that said more than that, a warning or something else that it made, keeps its words, and only its answer goes.
+  - **The name of a deleted note goes to no AI** with the next sentences. They hear that something was deleted.
+  - **When two could be meant, it is asked which,** and the one that is tapped goes with Undo.
+  - **Asked first, and then gone for good, as before:** facts, goals, payments, readings, what somebody else holds, and any note or task in whose words, or in whose own sentence, an allergy or another warning stands: danger is judged by those. A medicine goes onto its card. In a group it is asked first.
+  - **"Drop" is as it was:** the task is off at once, with Undo.
 
 ## Weighed
 
@@ -28,8 +34,8 @@ Held by: `packages/engine/test/delete.test.ts` "from an empty app", "it does not
 
 ## Four questions
 
-What new can be read, and by whom: nothing. Deleted words lie on the person's own devices and in their locked copy for up to thirty days more, where "Forget it" on a note took them at once. Who could misuse it: somebody holding the unlocked phone can delete, as they could forget before, and now it can be undone. What stops a medicine from going: the engine refuses it, whichever way it is asked. What happens when that fails: Undo.
+What new can be read, and by whom: nothing. Deleted words lie on the person's own devices and in their locked copy for up to thirty days more, where "Forget it" on a note took them at once; since 1 January 2027 that holds for what is said as well. Who could misuse it: somebody holding the unlocked phone can delete, as they could forget before, and now it can be undone. What stops a medicine from going: the engine refuses it, whichever way it is asked. What happens when that fails: Undo.
 
 ## What would change our mind
 
-People who delete by mistake because the bin is so near, or who expect a deleted note to be out of the locked copy the same day.
+People who delete by mistake because the bin is so near, or who say "forget" and expect a note to be out of the locked copy the same day. Then the AI would have to tell the two words apart, which takes a paid run.

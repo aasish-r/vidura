@@ -140,7 +140,6 @@ export const LINES = table({
   doubtDose: { en: 'I marked nothing. Your words are kept, and a pharmacist can tell you what to do now.' },
   noStock: { en: 'I do not count how many are left.' },
   whichMeant: { en: 'I am not sure which one you mean. Nothing has changed, and your words are kept.' },
-  forgetThis: { en: 'Shall I forget “{thing}”?' },
   cutAt: { en: 'This was long, and I read it only as far as “{words}”. Tell me the rest by itself.' },
   whichSum: { en: 'Is it {one} or {two}? Nothing is written down yet.' },
   notUnderstood: { en: 'I did not understand “{words}”.' },

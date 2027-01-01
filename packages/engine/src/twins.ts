@@ -46,11 +46,13 @@ function piecesWith(c: Ctx, at: Stamp): Stamp[] {
  *  And what a sentence did at once beside the card of its medicine goes with that card: "undone", and the medicine rang on, or stayed silent. */
 export function together(c: Ctx, at: Stamp): Stamp[] {
   const along = piecesWith(c, at); if (along.length > 1) return along;
-  const id = c.s.history.get(at)?.from, same = (x: Stamp) => timeIn(x) === timeIn(at);
+  const id = c.s.history.get(at)?.from, same = (x: Stamp) => timeIn(x) === timeIn(at), all = (r: Reply, off?: true) => [at, ...causedBy(c, id!).map((x) => x.at).filter((x) => !same(x) && !c.s.undone(x) && (c.s.holds(x) || (off && c.s.removes(x))) && r.counts?.some((y) => timeIn(y) === timeIn(x)))];
   for (const k of id ? c.s.writes(id) : []) for (const o of c.s.history.get(k)?.ops ?? []) {
     const r = o.id === id && o.f === 'reply' ? o.v as Reply | undefined : undefined; const was = o.was as Reply | undefined, card = !!was?.medicines && !!was.change && !r?.medicines && !!r?.change && same(r.change); if (!r?.change || (!card && (!same(r.change) || !was?.question?.options.some((x) => x.key === 'stands')))) continue;
-    return [at, ...causedBy(c, id!).map((x) => x.at).filter((x) => !same(x) && !c.s.undone(x) && c.s.holds(x) && r.counts?.some((y) => timeIn(y) === timeIn(x)))];
+    return all(r);
   }
+  // A note that was deleted by saying it, and then what came from it with a tap, or a task that was written down in the same breath: one answer, and one Undo.
+  const r = id ? replyOf(c.s.get(id) as Happening | undefined) : undefined; if (r?.change && same(r.change) && r.deeds?.some((d) => d.do === 'delete')) return all(r, true);
   return [at];
 }
 

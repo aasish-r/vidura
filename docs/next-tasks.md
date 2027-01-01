@@ -63,7 +63,7 @@ For whoever goes on building without having been there. Every task is small enou
 - [x] F10. "Keep this plan", "not now" and "I can do 2 more hours a day this week", said on that page, do what the buttons do (`look-said.ts`).
 - [ ] F12. Hours of work with an end, "this week I work until 7", said anywhere else than on the page of a plan, become the usual hours for good: the act has `until` and nothing reads it (`settings()` in `one-road.ts`). The answer names the hours and has Undo. What they should become is not decided: the record knows one usual week.
 - [ ] F13. On the page of a plan the AI hears of it for half an hour, as the description says. After that "it takes 20 hours" is asked "What takes 20 hours?".
-- [ ] F14. Deleting by voice. "Delete the dentist task" takes it off at once, with Undo. "Delete the note about the tiles" is `forget`: it asks once and cannot be undone, while the button on the page has Undo. Whether a note deleted by voice should have Undo too is the lead's to decide; it needs a way for the AI to tell "delete" from "forget for good" (`off1`, `off2`).
+- [x] F14. Deleting by voice goes the way of the bin: at once, with Undo (the owner, 1 January 2027; [243](decisions/243-deleted-at-once-with-undo.md)).
 - [x] F11. "Can I say yes to forty costumes?", with the costumes on the list by a last day only, opens the page of the plan, which asks how long it takes (`way5`).
 
 **Waits for the owner:** everything on a real phone, going online.

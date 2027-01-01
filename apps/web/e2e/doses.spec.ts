@@ -61,6 +61,20 @@ test('a tablet is taken before its hour: said on its own page and on the page of
   await its('Undo: Metformin').click(); await expect(its('I took it already: Metformin, 20:00')).toBeVisible();
 });
 
+test('today\'s medicines stand under Body and not on Goals, and a dose is marked from the Day without going to Track', async ({ page, browserName, look }, info) => {
+  if (look === 'large' || look === 'zoomed') await grow(page, look);
+  const at = await clock(page, '2026-12-17T10:00'), main = page.locator('main'), card = page.locator('.row-card').filter({ has: page.getByRole('heading', { name: 'Medicines today' }) }), picture = (name: string) => page.screenshot({ path: `pictures/${info.project.name}/${name}.png` }), to = (at: string) => page.evaluate((at) => { location.hash = at; }, at);
+  await page.goto('/'); await button(page, 'Madam').click(); await set(page, 'Metformin at 8 am every day'); await at('2026-12-18T09:40'); if (browserName === 'chromium') await page.reload();
+  // A medicine and no goal: Track opens on Body, and Goals is the page that everybody without a goal has.
+  await to('#/track'); await expect(card).toContainText('Metformin'); await expect(card).toContainText('not marked');
+  await to('#/track/goals'); await expect(main).toContainText('No goal yet.'); await expect(page.getByRole('link', { name: 'Add a goal' })).toBeVisible(); await expect(page.locator('.lane-scale .is-now')).toBeVisible(); await expect(main).not.toContainText(/Medicine|Metformin/); await fits(page); await picture('GoalsNoneMedicine');
+  await day(page, '2026-12-18'); await button(page, 'Taken: Metformin, 08:00').click(); await expect(page.locator('.day-row').filter({ hasText: 'Metformin' })).toContainText('taken 09:4');
+  await to('#/track/body'); await expect(card).toContainText('taken 09:4'); await expect(card).not.toContainText('not marked');
+  // With a goal beside it Track opens on Goals, and there stands the goal alone.
+  await to('#/track/goals'); await page.getByRole('link', { name: 'Add a goal' }).click(); await button(page, 'Savings').click(); await page.getByRole('textbox', { name: 'For what' }).fill('trip'); await page.getByRole('textbox', { name: 'How much you need' }).fill('60,000'); await page.getByRole('combobox', { name: 'By when' }).selectOption({ index: 3 }); await button(page, 'Keep').click(); await expect(main).toContainText('Trip, ₹60,000 by');
+  await to('#/track'); await expect(page.locator('.lane', { hasText: 'Trip' })).toHaveCount(1); await expect(main).not.toContainText(/Medicine|Metformin/); await fits(page); await picture('GoalsMedicine');
+});
+
 /** The contrast of every word that can be seen in these, with the grounds as they lie over each other. */
 const contrasts = (of: Locator) => of.evaluateAll((all) => {
   const parts = (c: string) => { const n = c.match(/[\d.]+/g)!.map(Number), k = c.startsWith('color(') ? 255 : 1; return [n[0] * k, n[1] * k, n[2] * k, n[3] ?? 1]; }, over = (top: number[], under: number[]) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);

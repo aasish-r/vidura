@@ -166,7 +166,7 @@ export function comingBody(c: Ctx, days = 400): Row[] {
   return [...tasks, ...checks].filter((x) => x.key <= until).sort((a, b) => (`${a.key} ${a.row.id}` < `${b.key} ${b.row.id}` ? -1 : 1)).map((x) => x.row);
 }
 
-/** The card "Medicines today", for somebody who has one due. A medicine with an hour is asked about today. The ones for when they are needed stand beside it, and never alone: nothing waits for them. */
+/** The card "Medicines today", under Body alone (the owner, 1 January 2027), for somebody who has one due. A medicine with an hour is asked about today. The ones for when they are needed stand beside it, and never alone: nothing waits for them. */
 function medicineCard(c: Ctx): Row[] {
   const today = medicinesToday(c); if (!today.length) return [];
   const loose = c.s.things('line').filter((t) => t.page === 'body' && mineAlone(t) && t.line!.unit === 'dose' && t.state !== 'dropped' && !c.s.things('rhythm').some((r) => r.serves === t.id && r.state !== 'dropped'));
@@ -178,7 +178,7 @@ const PAGES: Page[] = ['goals', 'money', 'body', 'time'];
 export const trackViews: Pick<Impl<TrackViews>, 'track'> = {
   track(c, { page }) {
     const all = new Map(PAGES.map((p) => { const t = trackPage(c, p), mine = pinned(c, p); return [p, mine.length ? { ...t, groups: [...t.groups, { name: M.keptCards, cards: mine }] } : t]; }));
-    // The four words always stand there. It opens where today's medicines are, or on the first page with something on it.
+    // The four words always stand there. Without a goal it opens on Body when a medicine is due today, and otherwise on the first page with something on it.
     const filled = PAGES.filter((p) => { const t = all.get(p)!; return t.groups.some((g) => g.cards.some((k) => !k.empty)) || (p === 'goals' && t.groups.length) || t.rows.some((r) => r.id === 'health' && r.note !== P.yetThere) || (p === 'time' && c.s.between(addDays(c.today, -7), c.today).some((h) => h.act === 'reading' && h.id.startsWith('apps:'))) || t.coming.length || (p === 'body' && t.medicines?.length) || !!t.labs; }), at = page ?? (!filled.includes('goals') && medicinesToday(c).length ? 'body' : filled[0]) ?? 'goals';
     return { ...all.get(at)!, page: at, pages: PAGES, frame: frame(c), asks: { weight: c.country === 'US' ? 'lb' : 'kg', money: signOf(c), months: monthsAhead(c) } };
   },
@@ -216,7 +216,7 @@ function trackPage(c: Ctx, page: Page): Omit<Track, 'asks' | 'frame'> {
     const bare = c.s.things('goal').filter((g) => g.state !== 'dropped' && g.state !== 'done' && mineAlone(g) && !drawn.has(g.name)).map((g) => ({ name: g.name, go: goTo(c, g)!, cards: [{ id: `none:${g.id}`, name: P.itsLine, value: P.yet, empty: true as const, drawing: frame(c, undefined, over), go: goTo(c, g)! }] }));
     // A line with an aim of its own stands here as well. Everything else is watched on its own page (the owner, 27 December).
     const aims = c.s.things('line').filter((t) => t.target && t.state !== 'dropped' && mineAlone(t) && !aimed.has(t) && !isLabLine(t)).flatMap((t) => cards([t]).map((k) => ({ name: k.name, go: k.go, cards: [k] })));
-    const line = own.length + aims.length ? courseLine(c, [...goals.flatMap((x) => x.lines), ...c.s.things('line').filter((t) => aims.some((g) => g.cards[0].id === t.id))]) : undefined; return { ...empty, groups: [...own, ...aims, ...bare], ...(line ? { line } : {}), medicines: medicineCard(c) };
+    const line = own.length + aims.length ? courseLine(c, [...goals.flatMap((x) => x.lines), ...c.s.things('line').filter((t) => aims.some((g) => g.cards[0].id === t.id))]) : undefined; return { ...empty, groups: [...own, ...aims, ...bare], ...(line ? { line } : {}) };
   }
   if (page === 'money') {
     const text = spendingText(c), bars = whereItWent(c, monthStart(c.today), c.today), line = monthLine(c), funds = c.s.things('line').filter((t) => t.line!.kind === 'fund' && mineAlone(t) && !aimed.has(t)), forGoals = goals.filter((g) => g.lines.some((t) => t.line!.kind === 'fund')).map((g) => g.g.name);

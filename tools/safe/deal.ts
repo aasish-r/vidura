@@ -19,5 +19,8 @@ export function deal(names: string[], took: Times, of: number): string[][] {
 /** The share `3/8`: the third of eight. */
 export function dealt(kind: string, names: string[], part: string): string[] {
   const m = /^([1-9]\d*)\/([1-9]\d*)$/.exec(part); if (!m || +m[1] > +m[2]) throw new Error(`"${part}" is no share. It is said like this: 3/8`);
-  return deal(names, times(kind), +m[2])[+m[1] - 1];
+  const took = times(kind), of = +m[2], even = names.reduce((n, x) => n + (took[x] ?? 0), 0) / of;
+  // A machine plays three test files at a time. One that alone takes longer than a third of an even share decides when its machine is through, so it gets little beside it.
+  const counts = kind === 'tests' ? Object.fromEntries(Object.entries(took).map(([n, s]) => [n, s > even / 3 ? Math.min(even, s * 2) : s])) : took;
+  return deal(names, counts, of)[+m[1] - 1];
 }

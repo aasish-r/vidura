@@ -287,6 +287,11 @@ jobs:
       - name: From the one app to the other
         env: { PACKAGE: day.vidura.app, THEIRS: old/app-release.apk, SAME: same/app-release.apk, FINAL: final/app-release.apk, ONLY: From the old test build }
         run: adb install --user 0 same/app-release.apk && node apps/android/device.ts emulator pictures | tee checks.txt && ! grep -q '^fail' checks.txt
+      # The test edition has a name of its own, and stands beside the app for people until that one has everything.
+      - name: From the test edition to the other, side by side
+        if: always()
+        env: { THEIRS: old/app-debug.apk, SAME: same/app-debug.apk, FINAL: final/app-release.apk, ONLY: From the old test build }
+        run: adb uninstall day.vidura.app; adb install --user 0 same/app-debug.apk && node apps/android/device.ts emulator pictures/beside | tee checks.txt && ! grep -q '^fail' checks.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: move, path: pictures, if-no-files-found: ignore, retention-days: 14 }

@@ -18,7 +18,9 @@ import { type Held, type OurServer, ourServer } from './our-server.ts';
 const [mode, given] = process.argv.slice(2), byHand = mode === 'phone';
 if (mode !== 'phone' && mode !== 'emulator') { process.stderr.write('node device.ts phone | emulator <folder>\n'); process.exit(2); }
 /** PACKAGE=day.vidura.app: the finished app, which only an Android for developers lets anybody look into (way.sh). */
-const APP = process.env.PACKAGE ?? 'day.vidura.app.debug', SCREEN = `${APP}/day.vidura.app.MainActivity`, PIN = '1470';
+let APP = process.env.PACKAGE ?? 'day.vidura.app.debug', SCREEN = `${APP}/day.vidura.app.MainActivity`; const PIN = '1470';
+/** From here on everything is done to this app: only where two of ours stand side by side. */
+const turnTo = (app: string) => { APP = app; SCREEN = `${app}/day.vidura.app.MainActivity`; };
 const folder = given ?? mkdtempSync(join(tmpdir(), 'vidura-device-')); mkdirSync(folder, { recursive: true });
 if (!given) process.stdout.write(`Pictures and notes go to ${folder}\n`);
 
@@ -1043,7 +1045,9 @@ if (!byHand && OVER) {
  *  So first all of it has to lie in the account. `android.yml` with `way`, `app` and `from`. Google, its folder and the page where an account is picked are invented; the three apps, the browser, the link back and our server are real. */
 const { THEIRS, SAME, FINAL } = process.env;
 begins('move');
-if (!byHand && THEIRS && SAME && FINAL) for (const never of [true, false]) await check(`From the old test build to the app with the final key, ${never ? 'with records that were never in an account' : 'signed in, with words that were not copied yet'}: nothing is lost`, async () => {
+/** The test edition is called `day.vidura.app.debug` and the app for people `day.vidura.app`: those two stand side by side, and the old one goes only when the new one has everything. A test build with the same name has to go first. */
+const PEOPLES = 'day.vidura.app', OLD_ONE = APP, beside = APP !== PEOPLES;
+if (!byHand && THEIRS && SAME && FINAL) for (const never of [true, false]) await check(`From the old test build to the app with the final key, ${never ? 'with records that were never in an account' : 'signed in, with words that were not copied yet'}${beside ? ', both side by side' : ''}: nothing is lost`, async () => {
   const host = ourHost(), s = await ourServer(host, never ? 4600 : 4700), g = await inventedGoogle(host), code = () => Number(sh(`dumpsys package ${APP}`).match(/versionCode=(\d+)/)?.[1]); let line_ = true, step = 'the old app';
   const serve = (h: Held) => (line_ ? s.answer(h) : Promise.reject(new Error('no connection'))), leave = () => trySh(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`), links = (on: boolean) => { sh(`pm set-app-links-allowed --user cur --package ${APP} true`); sh(`pm set-app-links-user-selection --user cur --package ${APP} ${on} ${host}`); };
   const inBar = () => page<boolean>("document.querySelector('.say textarea') !== null"), all = () => page<string>('document.body.innerText'), run = async (c: object) => { const d = await told<{ ok: boolean; line?: string; id?: string }>({ k: 'run', c }); must(d.ok, `${JSON.stringify(c)}: ${d.line}`); return d; };
@@ -1067,7 +1071,9 @@ if (!byHand && THEIRS && SAME && FINAL) for (const never of [true, false]) await
   const there = async (what: string) => { let lost: string[] = []; await until(what, 90, async () => { await s.other.wake(); lost = await lacks(async (v) => JSON.stringify(await s.other.once(v as never, {} as never))); return !lost.length; }).catch(() => { throw new Error(`${what}, not there: ${lost.join(', ')}`); }); };
   const write = async () => { await run({ do: 'write', text: 'The spare key is with Kiran' }); if (!never) { ai = { s, host }; await run({ do: 'connect', source: 'model', on: true }); await say('Close the window', { do: 'task', what: 'Close the window' }); return; } const t = await told<Turn>({ k: 'say', text: 'Close the window' }); await run({ do: 'choose', turn: t.id, key: 'task' }); };
   const BILL = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc((1 << 20) + 5000, 7)]);
-  const second = async () => { await run({ do: 'write', text: 'Ask Divya about the cake' }); share('vidura-try-statement.pdf', accountPdf(month().account)); await until('the paper in the inbox or in the records', 30, async () => (await inbox()).some((x) => x.kind === 'file') || (await records('haveOwe')).includes('48,200')); await toRecords('vidura-try-statement.pdf');
+  const second = async () => { await run({ do: 'write', text: 'Ask Divya about the cake' }); share('vidura-try-statement.pdf', accountPdf(month().account)); sh('input keyevent 224'); await connect();
+    // The page is not loaded anew meanwhile: a paper in whose reading the app ended is not tried again, and waits in the bell as a file.
+    await until('the statement is read', 60, async () => (await records('haveOwe')).includes('48,200')).catch(async (e: Error) => { throw new Error(`${e.message}; the bell: ${(await records('bell')).slice(0, 500)}`); }); sh('rm /sdcard/Download/vidura-try-statement.pdf');
     // And one that nobody can read: it is kept as it is, in two parts.
     share('vidura-try-bill.pdf', BILL); await wait(4000); await until('the bill is taken over', 60, async () => { await connect(); return !(await inbox()).length; }); sh('rm /sdcard/Download/vidura-try-bill.pdf'); };
   try {
@@ -1085,7 +1091,7 @@ if (!byHand && THEIRS && SAME && FINAL) for (const never of [true, false]) await
       line_ = false; await second();
     }
     await holds('the old app'); await picture(`40-old-${never}`);
-    step = 'the app with the final key over it'; await end(); let no = ''; try { adb('install', '-r', '--user', '0', FINAL); } catch (e) { const x = e as { stderr?: string; stdout?: string }; no = `${x.stderr ?? ''}${x.stdout ?? ''}`; } must(/INSTALL_FAILED_UPDATE_INCOMPATIBLE/.test(no), `Android let it over the old one, or refused it for another reason: ${no.slice(0, 200)}`); must(code() === was, 'the old app is not there any more');
+    step = 'the app with the final key over it'; await end(); let no = ''; if (!beside) { try { adb('install', '-r', '--user', '0', FINAL); } catch (e) { const x = e as { stderr?: string; stdout?: string }; no = `${x.stderr ?? ''}${x.stdout ?? ''}`; } must(/INSTALL_FAILED_UPDATE_INCOMPATIBLE/.test(no), `Android let it over the old one, or refused it for another reason: ${no.slice(0, 200)}`); must(code() === was, 'the old app is not there any more'); }
     step = 'our app with the same key over it'; adb('install', '-r', '--user', '0', SAME); const is = code(); must(is > was, `the number went from ${was} to ${is}`); links(false); if (never) line_ = true; await start(); await through(host);
     if (never) {
       await until('the one button', 60, () => page<boolean>(byGoogle)); must((await all()).includes('There are records on this device that are not in your account yet'), 'nothing says that there are records'); await picture('41-not-in-account'); await page(HER_FOLDER); await tapWords('Continue with Google'); await until('what to do in the settings', 30, async () => (await all()).includes(`tick ${host}`)); await picture('41-link');
@@ -1098,12 +1104,27 @@ if (!byHand && THEIRS && SAME && FINAL) for (const never of [true, false]) await
     await until('the contents of every file at the server', 120, async () => { await s.other.wake(); return theirs().some((f) => /bill/.test(f.name)) && theirs().every((f) => f.cloud); }).catch((e: Error) => { throw new Error(`${e.message}: ${list() || 'no file is known there'}`); });
     for (const f of theirs()) { const whole = await s.other.run({ do: 'open', id: f.id }); must(whole.file?.bytes.length === f.file?.size && (!/bill/.test(f.name) || Buffer.from(whole.file!.bytes).equals(BILL)), `${f.name}: ${whole.line ?? 'it is not the same'}`); }
     line(`note  files with the records: ${atOnce}; all of them ${Math.round((Date.now() - since) / 1000)} s later`);
-    step = 'the old app goes, the final one comes'; stop(); adb('uninstall', APP); must(!trySh(`pm path ${APP}`), 'it is still there'); adb('install', '--user', '0', FINAL); leave(); links(true); await start(); await until('the one button', 60, () => page<boolean>(byGoogle)); await through(host); must(!(await all()).includes('There are records on this device'), 'records are there that nobody brought'); await picture('43-final');
+    step = beside ? 'the final app beside it' : 'the old app goes, the final one comes'; let due = 0;
+    if (beside) {
+      // One reminder that both know. The old app is asked to be silent, as its owner does in the phone's settings, or it would ring twice.
+      const named = (x: unknown): string | undefined => { if (!x || typeof x !== 'object') return undefined; const { id, name } = x as { id?: string; name?: string }; return name === 'Close the window' && id ? id : Object.values(x).map(named).find(Boolean); };
+      const id = named(await told({ k: 'once', view: 'tasks', input: { side: 'personal' } })), { day, time } = await inMinutes(6); must(id, 'the task is not on the page'); await run({ do: 'move', id, day, at: time }); due = (await planned('Close the window')).at; await copied(); await until('the old app has its alarm', 15, () => toRing(sh('dumpsys alarm'), APP) > 0);
+      await end(); adb('install', '--user', '0', FINAL); must(trySh(`pm path ${OLD_ONE}`) && trySh(`pm path ${PEOPLES}`), 'they do not stand side by side'); trySh(`pm revoke ${OLD_ONE} android.permission.POST_NOTIFICATIONS`);
+      // The site names the final app, and the old one was let open the same links by hand: Google's answer has to come to the one that is named.
+      turnTo(PEOPLES); leave(); sh(`pm set-app-links --package ${APP} 2 ${host}`); const to = () => { const said = sh(`am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'https://${host}/ga'`); return said.match(/Activity: (\S+)/)?.[1] ?? said.replace(/\s+/g, ' ').slice(0, 200); }, ours = (x: string) => x.startsWith(`${PEOPLES}/`);
+      const first = to(); line(`note  with the links of both apps open, Google's answer goes to ${first}`); if (!ours(first)) { sh(`pm set-app-links-user-selection --user cur --package ${OLD_ONE} false ${host}`); sh(`pm set-app-links-allowed --user cur --package ${OLD_ONE} false`); await wait(1000); } must(ours(to()), `Google's answer would go to ${to()}: ${trySh(`pm get-app-links --user cur ${PEOPLES}`).replace(/\s+/g, ' ')}`);
+    } else { stop(); adb('uninstall', APP); must(!trySh(`pm path ${APP}`), 'it is still there'); adb('install', '--user', '0', FINAL); leave(); links(true); }
+    await start(); await until('the one button', 60, () => page<boolean>(byGoogle)); await through(host); must(!(await all()).includes('There are records on this device'), 'records are there that nobody brought'); await picture('43-final');
     await page(`localStorage.setItem('invented-folder', ${JSON.stringify(JSON.stringify(files))}); 1`); await page(HER_FOLDER); await tapWords('Continue with Google'); await through_(); await connect(); await through(host); await holds('the app with the final key'); await picture(`44-final-in-${never}`);
+    if (beside) {
+      step = 'the reminder'; must(now() < due - 3000, 'its minute was there too soon'); await until('the final app has its alarm', 20, () => toRing(sh('dumpsys alarm'), APP) > 0); await end(); await until('the final app rings', 420, () => ringing().some((x) => x.title === 'Close the window' || x.title === 'A reminder')); const late = (now() - due) / 1000; must(late < 60, `${late} s late`); await wait(5000);
+      turnTo(OLD_ONE); const twice = ringing().length; turnTo(PEOPLES); must(!twice, 'the old app rang as well'); line(`note  the final app rang ${late.toFixed(1)} s after the minute, and the old one not`);
+      step = 'the old app goes'; adb('uninstall', OLD_ONE); must(!trySh(`pm path ${OLD_ONE}`), 'it is still there'); await start(); await through(host); await until('the bar', 60, inBar); await holds('the final app alone');
+    }
     step = 'afterwards'; await run({ do: 'write', text: 'Written in the new app' }); await copied(); await until('the new words on the other device', 60, async () => { await s.other.wake(); return JSON.stringify(await s.other.once('notes', {} as never)).includes('Written in the new app'); });
-    return `from ${was} to ${is}, and then ${code()} with the other key`;
+    return `from ${was} to ${is}, and then ${code()} with the other key${beside ? ', first beside it' : ''}`;
   } catch (e) { await picture(`49-${step.replaceAll(/\W+/g, '-')}-${never}`); throw new Error(`${step}: ${(e as Error).message}. The page shows: ${await page<string>("location.pathname + location.hash + ' ' + document.body.innerText.slice(0, 300).replace(/\\s+/g, ' ')", 5).catch(() => 'nothing that answers')}`); }
-  finally { g.end(); s.end(); ai = undefined; answers = undefined; stop(); internet(true); trySh('rm /data/local/tmp/chrome-command-line'); trySh('am clear-debug-app'); trySh(`am force-stop ${CHROME}`); try { adb('reverse', '--remove-all'); } catch { /* it was not there */ } trySh(`pm uninstall ${APP}`); adb('install', '--user', '0', SAME); }
+  finally { g.end(); s.end(); ai = undefined; answers = undefined; stop(); internet(true); trySh('rm /data/local/tmp/chrome-command-line'); trySh('am clear-debug-app'); trySh(`am force-stop ${CHROME}`); try { adb('reverse', '--remove-all'); } catch { /* it was not there */ } if (beside) { trySh(`pm uninstall ${PEOPLES}`); turnTo(OLD_ONE); } trySh(`pm uninstall ${APP}`); adb('install', '--user', '0', SAME); }
 });
 
 ends(); input?.close(); socket?.close(); trySh(`pm clear --user 0 ${APP}`);

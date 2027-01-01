@@ -562,7 +562,8 @@ await check('Somebody with records who is not signed in sees the one button, als
     const r = await until('the ring', 330, () => ringing().find((x) => x.key === about)), late = (now() - at) / 1000; must(late < 5, `${late.toFixed(1)} s late`); sh('cmd statusbar expand-notifications'); await wait(1200); await press(r.title); await gate(); await only('after the tap'); return `${late.toFixed(1)} s after the minute`;
   } finally { trySh('cmd statusbar collapse'); await start(); await ownDay(); must((await records('tasks')).includes('Close the window'), 'the task is gone'); await told({ k: 'run', c: { do: 'forget', id } }).catch(() => {}); }
 });
-begins('restart');
+// The places stand in this group too, because they need the restart before them: once a check has switched the phone's connection off, Google's service takes no circle there any more (1000, "not available") until the phone has started anew. Seen on eight phones of eight on 1 January 2027.
+begins('restart', opened);
 await check('After a restart it rings before the phone is opened once', async () => {
   await start(); await example(); await setAgenda([ring('boot', now() + 100_000, 'boot')]); if (byHand) await please('The phone will restart. Do NOT unlock it until this asks you to.');
   sh('sync'); trySh('reboot'); await wait(15_000); adb('wait-for-device'); await until('the phone is up', 240, () => sh('getprop sys.boot_completed') === '1');
@@ -584,7 +585,7 @@ if (!byHand) {
   const GIVES = ['ACCESS_FINE_LOCATION', 'ACCESS_COARSE_LOCATION', 'ACCESS_BACKGROUND_LOCATION'].map((p) => `android.permission.${p}`), HOUR = 40 * 60_000;
 
   // As on most phones in use: Google's own page asks for this once, and without it the service takes no circle. What it says of ours is written down when a check fails.
-  begins('places', async () => { trySh('content insert --uri content://com.google.settings/partner --bind name:s:network_location_opt_in --bind value:s:1'); trySh('settings put secure location_mode 3'); trySh('cmd location set-location-enabled true'); await opened(); });
+  const receives = () => { trySh('content insert --uri content://com.google.settings/partner --bind name:s:network_location_opt_in --bind value:s:1'); trySh('settings put secure location_mode 3'); trySh('cmd location set-location-enabled true'); };
   const circles = () => trySh(`run-as ${APP} cat shared_prefs/shell.xml`).match(/name="circles">([^<]*)/)?.[1] ?? 'nothing said';
   const why = async <T>(work: Promise<T>): Promise<T> => { try { return await work; } catch (e) { writeFileSync(join(folder, `places-${Date.now()}.txt`), `${trySh("dumpsys activity broadcasts history | grep -E -B1 -A14 'vidura.app.(CROSSED|LOOK|RING)|BOOT_COMPLETED.*vidura' | head -400")}\n${trySh(`dumpsys alarm | grep -E -A6 '${APP}' | head -80`)}\n${trySh('dumpsys location')}\n${trySh('dumpsys activity service com.google.android.gms/com.google.android.location.internal.GoogleLocationManagerService')}`.slice(0, 900_000)); throw new Error(`${(e as Error).message}, and Google's service said of the circle: ${circles()}`); } };
   // The AI gives no place with a reminder yet, so nobody can say one (docs/next-tasks.md, "Left over"). With its field in the form of `act` this is played again, by itself.
@@ -602,21 +603,21 @@ if (!byHand) {
   /** On a phone that lies still Google looks every five minutes. Where the app itself asks, Google hears it too. */
   const looked = async () => { for (let n = 0; n < 4; n++) { await kotlin('Places', 'now', {}, 40).catch(() => {}); await wait(8000); } };
   await check('Places: whoever is there already is told long before the hour, and only once', async () => {
-    for (const p of GIVES) sh(`pm grant ${APP} ${p}`); stand(HOME); await start(); await example(); await stands('there', 'there'); const t = Date.now(); await looked();
+    receives(); for (const p of GIVES) sh(`pm grant ${APP} ${p}`); stand(HOME); await start(); await example(); await stands('there', 'there'); const t = Date.now(); await looked();
     const r = await why(until('the ring by the place', 360, () => ringing().find((x) => x.key === 'there'))); must(r.text === 'For when you are back.', `it says "${r.text}"`); must(!knows(), 'the circle stayed after its ring'); return `${Math.round((Date.now() - t) / 1000)} s after the circle stood`;
   });
   // A quarter of an hour, so only where somebody asked for the places.
   if (process.env.ONLY) await check('Places: after a restart the circle stands again, and coming back rings with the app closed', async () => {
-    for (const p of GIVES) sh(`pm grant ${APP} ${p}`); stand(FAR); await start(); await example(); await why(stands('come', 'come')); await looked(); sh('sync'); trySh('reboot'); await wait(15_000); adb('wait-for-device'); await until('the phone is up', 240, () => sh('getprop sys.boot_completed') === '1');
+    receives(); for (const p of GIVES) sh(`pm grant ${APP} ${p}`); stand(FAR); await start(); await example(); await why(stands('come', 'come')); await looked(); sh('sync'); trySh('reboot'); await wait(15_000); adb('wait-for-device'); await until('the phone is up', 240, () => sh('getprop sys.boot_completed') === '1');
     stand(FAR); await unlock(); await wait(60_000); must(!ringing().some((x) => x.key === 'come'), 'it rang far from the place'); stand(HOME); const t = Date.now(); await lock();
     const r = await why(until('the ring by the place', 900, () => ringing().find((x) => x.key === 'come'))), s = Math.round((Date.now() - t) / 1000); must(r.title === 'A reminder' && !r.text, `a locked phone says "${r.title}" and "${r.text}"`); must(s >= 110, `only ${s} s inside: passing by would ring`); await unlock(); return `${s} s after coming back, two minutes of them on purpose`;
   });
   await check('Places: when the leave is taken away the hour still rings, and once', async () => {
-    for (const p of GIVES) sh(`pm grant ${APP} ${p}`); stand(FAR); await start(); await example(); const at = now() + 45_000; await nearby('hour', at, 'come'); must(knows(), 'no circle stood'); sh(`pm revoke ${APP} ${GIVES[2]}`); stand(HOME);
+    receives(); for (const p of GIVES) sh(`pm grant ${APP} ${p}`); stand(FAR); await start(); await example(); const at = now() + 45_000; await nearby('hour', at, 'come'); must(knows(), 'no circle stood'); sh(`pm revoke ${APP} ${GIVES[2]}`); stand(HOME);
     const r = await until('the ring by the hour', 90, () => ringing().find((x) => x.key === 'hour')); must(r.text === 'It is time.', `it says "${r.text}"`); return `${((now() - at) / 1000).toFixed(1)} s after the minute`;
   });
   await check('Places: no other app can say that somebody came, and no position of ours stands in the phone’s log', async () => {
-    for (const p of GIVES) sh(`pm grant ${APP} ${p}`); stand(FAR); await start(); await example(); await nearby('fake', now() + HOUR, 'come'); for (const a of ['CROSSED', 'LOOK']) trySh(`am broadcast -n ${APP}/day.vidura.app.PlaceReceiver -a day.vidura.app.${a}`);
+    receives(); for (const p of GIVES) sh(`pm grant ${APP} ${p}`); stand(FAR); await start(); await example(); await nearby('fake', now() + HOUR, 'come'); for (const a of ['CROSSED', 'LOOK']) trySh(`am broadcast -n ${APP}/day.vidura.app.PlaceReceiver -a day.vidura.app.${a}`);
     // That the receiver is closed to other apps is looked up in the installed app by PhoneSafeTest. Here: what comes from outside rings nothing.
     await wait(3000); must(!ringing().some((x) => x.key === 'fake'), 'it rang');
     // Its number is asked for once. Asked for anew at each line of the log, as until 1 January 2027, this took eight minutes.

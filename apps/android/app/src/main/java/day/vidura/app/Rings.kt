@@ -126,7 +126,7 @@ data class Rings(val entries: List<Ring> = emptyList(), val shown: Map<String, S
 
     /** The core's new agenda. An answer it has not filed yet still holds, or a tablet that was taken would ring again. */
     fun replaced(by: List<Ring>, now: Long, seen: Map<String, String> = emptyMap(), over: Collection<String> = emptyList(), open: Collection<String> = emptyList(), last: Map<String, Long> = emptyMap()): Rings {
-        val waits = answers.filterValues { !it.filed }; val unfiled = waits.values.mapTo(HashSet()) { it.key }
+        val waits: Map<String, Answer> = answers.filterValues { !it.filed }; val unfiled = waits.values.mapTo(HashSet()) { it.key }
         // What was put off here goes on until the core knows of it. Of a tablet the core hears nothing: that one stands as long as it is still to be taken, and comes no later than the next one allows.
         val stays = later.filter { (key, r) -> key !in over && (key in unfiled || (r.id.startsWith("$key/again@") && key in open)) }
             .mapValues { (key, r) -> last[key]?.let { end -> if (r.at > end) r.copy(at = maxOf(end, now)) else r } ?: r }

@@ -14,6 +14,7 @@ Everything here is taken back by reverting the commit that its row names.
 | --- | --- |
 | "Park at P2" stays "P2" | Our signs for people look the same, so a parking level came back as somebody's name |
 | José and Jose in one sentence are two people | The name without its accent was also what the spelling was kept under |
+| A dose that was taken and doubted in one sentence is not marked. Of two medicines only the doubted one stays open, and the answer names it | It said "I marked nothing" and had marked it |
 | "Dad's car ... I can't ... yet" is weighed like any choice | A pattern took it for a death. Now it counts only where the AI heard something painful too |
 | One stale saved answer no longer switches off the judging of 167 others | It is named and left out. Above one in twenty the set is red, as before |
 | The set of the one reader sends names under signs, as the app does, and the saved real answers are played on GitHub too | It measured an easier question than the one that is asked |
@@ -55,7 +56,6 @@ About 5,000 lines, and nobody who uses Vidura sees a difference.
 | The first plan for sharing, eleven first drafts of pages, forms of the old reader, the machinery for pages that are not built, and the "try it" ways behind switches that are on | Nothing called them, or another part does the same. The rules of who may open records are untouched |
 | The answers of December's trials of other models | The results stand in [120](120-the-exam-for-a-cheaper-answer.md) |
 | The word in the deployment that could delete all vaults | The vaults are people's since today |
-| What looked whether a commit was tested before, `npm run tested`, and four scripts that nobody started | The runs that they served no longer start by themselves |
 
 ## Rules of our own that only slowed the work
 
@@ -63,6 +63,7 @@ About 5,000 lines, and nobody who uses Vidura sees a difference.
 | --- | --- |
 | Three limits of size are red instead of some fifty, with about 5% room; the others are printed | The first release stood still for 76 bytes. The time to open is measured as before |
 | A planted fault counts as noticed only when a test found something, and not when it ran out of time | On a busy machine blind tests looked good |
+| The planted faults that need the server have other ports | One of their servers stood at 4190, a port that every `fetch` refuses. A third of these faults were "noticed" by that alone |
 | Three tests about a moment hold the answer back instead of hoping to be quick enough | Their faults are noticed ten times of ten now |
 | Page tests have a minute, and those between midnight and four in India have eleven o'clock | They fell by the clock and not by the app |
 | 31 decisions that no longer hold say so in their first line, and a check asks for it | Everybody is told to read the decision that explains what looks odd |

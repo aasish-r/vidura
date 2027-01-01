@@ -26,7 +26,7 @@ export interface Who { name: string; id?: Id; unsure?: true; /** The person who 
 export interface Deed {
   /** Its hour is certain: every word of it was understood, or it was tapped. Then the answer may promise that it rings. */
   sure?: true;
-  do: Write | 'plan_day' | 'plan_week';
+  do: Write | 'plan_day' | 'plan_week' | 'delete';     // delete: what the bin does, at once and with Undo. No model writes it
   what: string;
   gloss?: string;
   who?: Who;

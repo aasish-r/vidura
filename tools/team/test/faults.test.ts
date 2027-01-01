@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { careful } from '../../safe/changed.ts';
-import { fits, green, LISTS, touchesApp } from '../faults.ts';
+import { covers, green, LISTS, touchesApp } from '../faults.ts';
 import { RULES } from '../../safe/quick.ts';
 
 const real = path.resolve(import.meta.dirname, '../../..');
@@ -16,11 +16,6 @@ test('tests, tools and words are no part of the app, and one file of the app amo
 test('only green, only this commit, only against this main or one before it', () => {
   const l = { commit: 'c', base: 'm1', list: 'engine', green: true }, older = (a: string, b: string) => a === b || (a === 'm1' && b === 'm2');
   assert.ok(green([l], 'engine', 'c', 'm1', older)); assert.ok(green([l], 'engine', 'c', 'm2', older)); assert.ok(!green([l], 'engine', 'c', 'm0', older)); assert.ok(!green([l], 'engine', 'd', 'm1', older)); assert.ok(!green([l], 'pages', 'c', 'm1', older)); assert.ok(!green([{ ...l, green: false }], 'engine', 'c', 'm1', older));
-});
-test('the packages here are taken for the copy only when they are the ones that the lock names', () => {
-  const of = (packages: object) => JSON.stringify({ packages }), A = { version: '1.0.0', integrity: 'x' }, lock = of({ '': {}, 'apps/web': {}, 'node_modules/a': A, 'node_modules/mac': { ...A, optional: true } });
-  assert.ok(fits(lock, of({ 'apps/web': {}, 'node_modules/a': A })));
-  for (const not of [of({ 'node_modules/a': { ...A, version: '1.0.1' } }), of({ 'node_modules/a': { ...A, integrity: 'y' } }), of({}), of({ 'node_modules/a': A, 'node_modules/b': A }), 'half a fi']) assert.ok(!fits(lock, not), not);
 });
 test('the careful ones alone are not all', () => { const l = { commit: 'c', base: 'm', list: 'engine', green: true, careful: true }, same = (a: string, b: string) => a === b; assert.ok(green([l], 'engine', 'c', 'm', same)); assert.ok(!green([l], 'engine', 'c', 'm', same, true)); });
 test('danger, medicines, keys and what leaves the device are careful, and a day, a sum or a page is not', () => {
@@ -48,10 +43,10 @@ function place(github = '{"workflow_runs":[]}') {
   git(dir, 'init', '-q', '--bare', '-b', 'main', bare); git(dir, 'clone', '-q', bare, here); for (const l of LISTS) { mkdirSync(path.dirname(path.join(here, l.script)), { recursive: true }); writeFileSync(path.join(here, l.script), SCRIPT); }
   const first = put('packages/engine/src/a.ts', 'one'); git(here, 'push', '-q', 'origin', 'HEAD:refs/heads/main'); git(here, 'switch', '-qc', 'mine');
   // The board is empty; what is asked about runs gets the answer of this test, with the commit that was asked for.
-  writeFileSync(path.join(dir, 'gh'), `#!/bin/sh\necho "$*" >> '${dir}/asked'\ncase "$2" in *workflows/engine.yml*status=success*) cat '${dir}/earlier' 2>/dev/null || echo '{}';; *workflows/engine.yml*) sha=$(echo "$2" | sed 's/.*head_sha=\\([0-9a-f]*\\).*/\\1/'); echo '${github}' | sed "s/SHA/$sha/";; *workflows*) echo '{}';; *) echo '[]';; esac\n`); chmodSync(path.join(dir, 'gh'), 0o755);
+  writeFileSync(path.join(dir, 'gh'), `#!/bin/sh\necho "$*" >> '${dir}/asked'\ncase "$2" in *workflows/long.yml*status=success*) cat '${dir}/earlier' 2>/dev/null || echo '{}';; *workflows/long.yml*|*workflows/engine.yml*) sha=$(echo "$2" | sed 's/.*head_sha=\\([0-9a-f]*\\).*/\\1/'); echo '${github}' | sed "s/SHA/$sha/";; *workflows*) echo '{}';; *) echo '[]';; esac\n`); chmodSync(path.join(dir, 'gh'), 0o755);
   const run = (tool: string, ...a: string[]) => { const r = spawnSync(path.join(real, 'tools/team', tool), a, { cwd: here, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 'T', GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 'T', GIT_COMMITTER_EMAIL: 't@example.invalid', PATH: `${dir}:${process.env.PATH}`, BOARD: 'owner/repo' } }); return { code: r.status, said: r.stdout }; };
   const started = () => (existsSync(path.join(dir, 'asked')) ? readFileSync(path.join(dir, 'asked'), 'utf8') : '').split('\n').filter((l) => l.includes('POST')).map((l) => /workflows\/([\w.]+)\/dispatches -f ref=main$/.exec(l)?.[1] ?? l);
-  const earlier = (...shas: string[]) => { writeFileSync(path.join(dir, 'earlier'), JSON.stringify({ workflow_runs: shas.map((head_sha) => ({ head_sha, conclusion: 'success', display_title: 'Engine' })) })); };
+  const earlier = (...shas: string[]) => { writeFileSync(path.join(dir, 'earlier'), JSON.stringify({ workflow_runs: shas.map((head_sha) => ({ head_sha, conclusion: 'success', display_title: 'Long run' })) })); };
   return { dir, head: () => git(here, 'rev-parse', 'HEAD'), put, run, started, earlier, first, onMain: () => git(bare, 'rev-parse', 'main'), gone: () => rmSync(dir, { recursive: true, force: true }) };
 }
 const inside = (f: (p: ReturnType<typeof place>) => void, github?: string) => { const p = place(github); try { f(p); } finally { p.gone(); } };
@@ -80,15 +75,21 @@ test('a list that ends early without a word is not green, and one that cannot co
   p.put('packages/engine/src/a.ts', 'mute'); assert.equal(p.run('push').code, 2); assert.equal(p.onMain(), p.first);
 }));
 test('tests, tools and words alone go through', () => inside((p) => { p.put('docs/a.md', 'word'); const last = p.put('packages/engine/test/a.test.ts', 'test'); const yes = p.run('push'); assert.equal(yes.code, 0, yes.said); assert.equal(p.onMain(), last); }));
-const RUN = (o: object) => JSON.stringify({ workflow_runs: [{ head_sha: 'SHA', conclusion: 'success', display_title: 'Engine', ...o }] });
+const RUN = (o: object) => JSON.stringify({ workflow_runs: [{ head_sha: 'SHA', conclusion: 'success', display_title: 'Long run', ...o }] });
 test('a whole green run on GitHub for this commit counts, and a part, a red one or one of another commit does not', () => {
   inside((p) => { const c = p.put('packages/engine/src/a.ts', 'two'); assert.equal(p.run('push').code, 0); assert.equal(p.onMain(), c); }, RUN({}));
-  for (const o of [{ conclusion: 'failure' }, { head_sha: 'another' }, { display_title: 'Web app, only speed' }]) inside((p) => { p.put('packages/engine/src/a.ts', 'two'); assert.equal(p.run('push').code, 4, JSON.stringify(o)); }, RUN(o));
+  for (const o of [{ conclusion: 'failure' }, { head_sha: 'another' }, { display_title: 'Long run, only world' }, { display_title: 'Long run, only syncing + servers + lives' }]) inside((p) => { p.put('packages/engine/src/a.ts', 'two'); assert.equal(p.run('push').code, 4, JSON.stringify(o)); }, RUN(o));
 });
 test('a planted fault about something else holds no push, and is played when somebody asks for all', () => inside((p) => {
   const c = p.put('packages/engine/src/a.ts', 'plain'); assert.match(p.run('faults').said, /no careful planted fault/); assert.match(p.run('faults', '--all').said, /green engine: 2 of 2/); assert.match(p.run('faults', '--all').said, /Nothing to play/);
   const yes = p.run('push'); assert.equal(yes.code, 0, yes.said); assert.equal(p.onMain(), c); assert.deepEqual(p.started(), []);
 }));
+test('what GitHub passes over because of [skip ci] is started by the push: only what was touched, and not what was green', () => {
+  const FLOW = (paths: string) => `name: X\non:\n  push:\n    branches: [main]\n${paths}  workflow_dispatch:\npermissions: { contents: read }\n`, flows = (p: ReturnType<typeof place>) => { p.put('.github/workflows/check.yml', FLOW('')); p.put('.github/workflows/engine.yml', FLOW("    paths: ['packages/**']\n")); p.put('.github/workflows/android.yml', FLOW("    paths: ['apps/**']\n")); p.put('.github/workflows/tidy.yml', FLOW('')); };
+  inside((p) => { flows(p); p.put('packages/engine/src/a.ts', 'plain'); p.put('docs/a [skip ci].md', 'x'); const yes = p.run('push'); assert.equal(yes.code, 0, yes.said); assert.deepEqual(p.started(), ['check.yml', 'engine.yml']); assert.match(yes.said, /engine\.yml: started on main/); });
+  inside((p) => { flows(p); p.put('packages/engine/src/a.ts', 'plain'); assert.equal(p.run('push').code, 0); assert.deepEqual(p.started(), [], 'GitHub starts them itself'); });
+  inside((p) => { flows(p); p.put('packages/engine/src/a.ts', 'plain'); p.put('docs/a [skip ci].md', 'x'); assert.equal(p.run('push').code, 0); assert.deepEqual(p.started(), ['check.yml']); }, RUN({}));
+});
 test('green at GitHub a few commits ago counts, while nothing has come near a planted fault since', () => inside((p) => {
   const c = p.put('packages/engine/src/a.ts', 'two'); p.earlier('0'.repeat(40)); p.put('docs/a.md', 'x'); assert.equal(p.run('push').code, 4, 'a commit that is not in this branch says nothing');
   p.earlier('0'.repeat(40), c); const last = p.put('docs/b.md', 'x'); assert.equal(p.run('push').code, 0); assert.equal(p.onMain(), last);
@@ -98,13 +99,23 @@ test('one command takes main in and goes on when main moves in between, and a cl
   const ready = (p: ReturnType<typeof place>, lines = 'true', more = {}) => { p.put('package.json', JSON.stringify({ scripts: { types: 'true', lint: 'true', lines, ...more } })); for (const f of ['push', 'faults', 'join']) p.put(`tools/team/${f}`, `#!/bin/sh\nexec '${path.join(real, 'tools/team', f)}' "$@"\n`, 0o755); };
   /** Somebody else pushes this file to main. */
   const other = (p: ReturnType<typeof place>, f: string, s: string) => { const d = path.join(p.dir, `other-${Math.random()}`), git = (...a: string[]) => execFileSync('git', ['-c', 'user.name=O', '-c', 'user.email=o@example.invalid', '-c', 'commit.gpgsign=false', ...a], { cwd: d, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); execFileSync('git', ['clone', '-q', path.join(p.dir, 'main.git'), d]); mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); writeFileSync(path.join(d, f), s); git('add', '-A'); git('commit', '-qm', f); git('push', '-q', 'origin', 'HEAD:main'); };
+  for (const more of [{ lint: 'false' }, { types: 'false' }]) inside((p) => { ready(p, 'true', more); p.put('docs/mine.md', 'x'); const no = p.run('join'); assert.equal(no.code, 5, no.said); assert.equal(p.onMain(), p.first); });
+  // Whoever names tests here would take them for played.
+  inside((p) => { ready(p); p.put('docs/mine.md', 'x'); const no = p.run('join', 'packages/core/test/time.test.ts'); assert.equal(no.code, 2); assert.match(no.said, /Play your tests before it/); assert.equal(p.onMain(), p.first); });
   inside((p) => { ready(p); p.put('docs/mine.md', 'x'); other(p, 'docs/theirs.md', 'y'); const yes = p.run('join'); assert.equal(yes.code, 0, yes.said); assert.match(yes.said, /main taken in/); assert.equal(p.onMain(), p.head()); assert.ok(existsSync(path.join(p.dir, 'here/docs/theirs.md'))); });
   // The first look at the lists is slow, and somebody gets in meanwhile.
   inside((p) => { ready(p, `test -e ../once || { touch ../once; cd ../late && git push -q origin HEAD:main; }`); p.put('docs/mine.md', 'x'); const late = path.join(p.dir, 'late'); execFileSync('git', ['clone', '-q', path.join(p.dir, 'main.git'), late]); writeFileSync(path.join(late, 'late.md'), 'z'); for (const a of [['add', '-A'], ['commit', '-qm', 'late']]) execFileSync('git', ['-c', 'user.name=O', '-c', 'user.email=o@example.invalid', '-c', 'commit.gpgsign=false', ...a], { cwd: late });
     const yes = p.run('join'); assert.equal(yes.code, 0, yes.said); assert.match(yes.said, /main has moved on[\s\S]*main taken in/); assert.equal(p.onMain(), p.head()); });
   inside((p) => { ready(p); p.put('docs/same.md', 'mine'); other(p, 'docs/same.md', 'theirs'); const was = p.head(), no = p.run('join'); assert.equal(no.code, 3, no.said); assert.match(no.said, /docs\/same\.md/); assert.equal(p.head(), was); assert.notEqual(p.onMain(), was); });
   inside((p) => { ready(p, 'false'); p.put('docs/mine.md', 'x'); assert.equal(p.run('join').code, 5); assert.equal(p.onMain(), p.first); });
-  for (const more of [{ lint: 'false' }, { types: 'false' }]) inside((p) => { ready(p, 'true', more); p.put('docs/mine.md', 'x'); const no = p.run('join'); assert.equal(no.code, 5, no.said); assert.equal(p.onMain(), p.first); });
-  // Whoever names tests here would take them for played.
-  inside((p) => { ready(p); p.put('docs/mine.md', 'x'); const no = p.run('join', 'packages/core/test/time.test.ts'); assert.equal(no.code, 2); assert.match(no.said, /Play your tests before it/); assert.equal(p.onMain(), p.first); });
+});
+test('a run of one list counts for that list and for no other', () => {
+  for (const l of LISTS) { assert.ok(covers('Long run', l.name)); assert.ok(covers(`Long run, only ${l.name}`, l.name)); for (const o of LISTS) if (o !== l) assert.ok(!covers(`Long run, only ${o.name}`, l.name), `${o.name} for ${l.name}`); }
+  assert.ok(covers('Long run, only syncing + servers + lives', 'servers')); assert.ok(!covers('Long run, only syncing + servers + lives', 'engine')); assert.ok(!covers('Long run, only ', 'engine'));
+});
+test('the long run plays every list that tools/team/faults sends to it, all shares of it, and can be asked for one', () => {
+  const yml = readFileSync(path.join(real, '.github/workflows/long.yml'), 'utf8'), options = /options: \[([^\]]*)\]/.exec(yml)![1].split(', ');
+  for (const l of LISTS.filter((x) => x.run === 'long.yml')) { assert.ok(options.includes(l.name), l.name); const job = yml.split(/^(?= {2}[\w-]+:$)/m).filter((j) => j.includes(`inputs.only == '${l.name}'`)); assert.equal(job.length, 1, l.name); assert.ok(job[0].includes(`node ${l.script}${l.place ? ` ${l.place}` : ''}`), l.name); }
+  for (const m of yml.matchAll(/share: \[([^\]]*)\]/g)) { const s = m[1].split(', ').map((x) => x.split('/').map(Number)); assert.deepEqual(s, s.map((_, i) => [i, s.length])); }
+  assert.match(yml, /- cron|cron: '/); assert.equal([...yml.matchAll(/^ {2}[\w-]+:\n {4}if: /gm)].length, yml.split(/^jobs:$/m)[1].match(/^ {2}[\w-]+:$/gm)!.length, 'a job plays whatever was asked for');
 });

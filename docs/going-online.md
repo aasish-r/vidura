@@ -4,12 +4,20 @@ One page for the owner, for the first opening and for every version after it. Th
 
 ## The first time
 
-1. **Secrets, by name** ([server.md](server.md), "Secrets"). Vault: `ID_KEY`, `TICKET_KEY`, `OWNER_KEY`, `VAPID`. Relay: `TICKET_KEY`, the same one. GitHub environment `production`: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `OWNER_KEY`. GitHub environment `reading`: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_READ_TOKEN`. The repository itself holds none. `MODEL_KEY` may come later.
+1. **Secrets, by name** ([server.md](server.md), "Secrets"). Vault: `ID_KEY`, `TICKET_KEY`, `OWNER_KEY`, `VAPID`. Relay: `TICKET_KEY`, the same one. GitHub environment `production`: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`. GitHub environment `reading`: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_READ_TOKEN`. The repository itself holds none. `MODEL_KEY` may come later.
 2. **Actions, Deploy, `look`.** Nothing is changed. Do this a day before, so that a token that may do too little shows itself in time.
 3. **Actions, Deploy, `go`.**
 4. **Your own account,** in a browser and on the phone: an invite, a sentence, a key on paper, a second device.
 5. **Go back once** ("A bad version is out" in [when-it-goes-wrong.md](when-it-goes-wrong.md)), as long as the only account is yours, and then `go` again.
 6. **`MODEL_KEY`,** after a spending limit at the provider: `npx wrangler secret put MODEL_KEY --config workers/relay/wrangler.jsonc`. Nothing is deployed for it. Words that waited are read within an hour.
+
+## Before your click
+
+Deploy first asks whether **exactly this commit** was checked already: whole, green, in this repository, started by hand, on `main` or on the branch that `tools/team/six` makes for this one commit (`tools/safe/green.ts`). Then it takes that result, and its summary names the run. Otherwise, or when GitHub gives no answer, it plays the check itself, on eight machines side by side. The page is built anew each time, beside that. **Without a green check of exactly this commit the job that waits for your click never begins.** So it is about one minute when the check was played before, and under five when it was not. `tools/team/six <commit>` plays it with the others.
+
+**One click.** The vault, the relay and the page go online with it, and the look at the live site follows by itself ([252](decisions/252-one-click-and-no-owner-key.md)).
+
+**The phone app** is signed after its build, its tests, lint and a green check of exactly its commit. The simulated phones are a run of their own, by hand before a major release. When one part is red for a reason that is not ours, *Re-run failed jobs* plays only that part. A run that waits for the click keeps its files for 30 days and holds up nobody: what is signed is the very file that was tested, and nothing is played again. Another commit, or a run without `release`, cannot be signed that way.
 
 ## What the script does
 
@@ -26,7 +34,7 @@ One page for the owner, for the first opening and for every version after it. Th
 | The vault | its version, the key for reminders, a name nobody has, a made-up vault | an answer is not right three times running within two minutes |
 | The relay | its version, and a made-up ticket through the front | the same |
 | The page | at both addresses: the very page that was built, its rules, its script, the two well-known files; and both Workers once more | the same |
-| After | the walk of [`live.ts`](../workers/live.ts) as a made-up person, who leaves an hour for a made-up browser and is forgotten at the end; once at the old address and once at the new one. First every file of the site is held against what was built, byte for byte, at both. Last the app itself comes in at each address with an invite and is told one sentence that only the model can read | any step fails, the sentence is not read,  or something was added to a file on the way |
+| After | the walk of [`live.ts`](../workers/live.ts) as a made-up person, who comes in without an invite like anybody new, leaves an hour for a made-up browser and is forgotten at the end; at the old address and at the new one, side by side. It begins by itself, holds no secret and waits for no click. While the door is closed it says that no person was looked at, and is red. First every file of the site is held against what was built, byte for byte, at both. Last the app itself comes in at each address with an invite and is told one sentence that only the model can read | any step fails, the sentence is not read,  or something was added to a file on the way |
 
 **The servers always go before the page,** and the script stops before the page when the vault or the relay is not right. The page may need a call that only the new vault knows, and the new servers still answer the page from before. So a page that is newer than its server exists only after going back, or on a phone whose app came early. When it stops in the middle, what is new works with what is older. Mend it and start `go` again: what is there already is put there once more, and nothing is lost by that.
 

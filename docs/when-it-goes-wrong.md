@@ -16,7 +16,7 @@ New random keys: `openssl rand -base64 32 | tr '+/' '-_' | tr -d '='`. Set one w
 
 | Key | What a thief could do | Do this, in this order | What it costs people |
 | --- | --- | --- | --- |
-| `OWNER_KEY` | Make invites, and so vaults that cost us storage. Not enter anybody's | Set a new one in the vault. Put the same one into the GitHub environment `production`. Use it for new invites | Nothing. Invites that are out still open |
+| `OWNER_KEY` | Make invites, and so vaults that cost us storage. Not enter anybody's | Set a new one in the vault, and use it for new invites | Nothing. Invites that are out still open |
 | `TICKET_KEY` | Spend our day's money for the model. Not learn anything | Set the same new one in the relay and then in the vault, one right after the other | Sentences wait for a minute or two and are then read |
 | `MODEL_KEY` | Spend money at the provider. Read nothing of ours, since no answers are kept | **Revoke it at the provider first.** Look at the spending there. Make a new one with a limit, and set it in the relay | Until the new one is there, Vidura reads by itself and says that the rest waits |
 | `VAPID` | Send a browser a reminder it cannot open | Set a new one in the vault ([how](server.md#the-key-for-reminders)) | Each browser is silent until Vidura is opened in it once. Phones ring by themselves and notice nothing |
@@ -45,7 +45,7 @@ It costs people the phone's passkey between step 1 and the update. The app itsel
 
 1. From a trusted device: new password, look at the second factor and the recovery codes, end all other sessions, remove unknown keys, tokens and apps (Settings, Applications).
 2. Look at the last commits on `main`, the last runs of **Deploy** and **Android**, and the repository's collaborators and environments.
-3. Replace every secret that GitHub holds: the Cloudflare tokens, `OWNER_KEY`, the model key for the tests, the signing key (above).
+3. Replace every secret that GitHub holds: the Cloudflare tokens, the model key for the tests, the signing key (above).
 4. If something foreign was deployed: "A bad version is out", and then step 3 of the next part.
 
 **The Cloudflare account.** You notice it by a mail about a sign-in, a deployment you did not start, or the live check failing. This is the worst case: whoever controls what a browser is served can read what that browser opens, while it is open. The phone app carries its own files and is not touched.

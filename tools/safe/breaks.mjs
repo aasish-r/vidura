@@ -34,14 +34,22 @@ const BREAKS = [
   ['a branch that is never to be deleted is tidied away', '.github/workflows/tidy.yml', 'in kept/*|main|', 'in main|', 'tools/safe/test/workflows.test.ts'],
   ['the whole of Android runs at every join again', '.github/workflows/android.yml', '\non:\n', '\non:\n  push: { branches: [main] }\n', 'tools/safe/test/workflows.test.ts'],
   ["Safari's engine runs though nobody asked", '.github/workflows/engine.yml', String.raw`|| '[\"chromium\"]')`, String.raw`|| '[\"chromium\",\"webkit\"]')`, 'tools/safe/test/workflows.test.ts', 'only when somebody asks'],
-  ['old packages are taken for the copy in which the faults are played', 'tools/team/faults.ts', 'has[k].version === want[k].version && has[k].integrity === want[k].integrity', 'true', 'tools/team/test/faults.test.ts', 'the ones that the lock names'],
   ['a join goes in with a red lint', 'tools/team/join', 'wait $lint || red=1', 'wait $lint', 'tools/team/test/faults.test.ts', 'one command takes main in'],
   ['tests that are named to a join are passed over without a word', 'tools/team/join', '[ $# = 0 ] ||', 'true ||', 'tools/team/test/faults.test.ts', 'one command takes main in'],
   ['a test that ran out of time has noticed its fault', 'tools/safe/noticed.ts', "all.find((l) => l.startsWith('AssertionError') || !FELL.test(l))", 'all[0]', 'tools/safe/test/noticed.test.ts', 'are no notice'],
   ['what a server says is taken for the reason of a red test', 'tools/safe/noticed.ts', 'text.slice(Math.max(0, from))', 'text', 'tools/safe/test/noticed.test.ts', 'says to the console'],
   ['a list that ended early counts as played', 'tools/team/faults.ts', 'code === 0 && played >= n', 'code === 0', 'tools/team/test/faults.test.ts', 'a list that ends early'],
   ['a list that cannot count has no faults', 'tools/team/faults.ts', "throw new Error(`${list.script} does not say", "return { list, n: 0 }; if (!list) throw new Error(`${list.script} does not say", 'tools/team/test/faults.test.ts', 'one that cannot count stops the push'],
-  ['a part of a run on GitHub counts as the whole', 'tools/team/faults.ts', " && !/, only /.test(r.display_title)", '', 'tools/team/test/faults.test.ts', 'a whole green run on GitHub'],
+  ['a check of another branch lets a version go online', 'tools/safe/green.ts', " && (r.head_branch === 'main' || r.head_branch === `six/${sha.slice(0, 10)}`)", '', 'tools/safe/test/green.test.ts', 'it does not count'],
+  ['a check of another commit lets a version go online', 'tools/safe/green.ts', 'r.head_sha === sha && ', '', 'tools/safe/test/green.test.ts', 'it does not count'],
+  ["a stranger's pull request lets a version go online", 'tools/safe/green.ts', " && r.event === 'workflow_dispatch'", '', 'tools/safe/test/green.test.ts', 'it does not count'],
+  ["a check in somebody else's copy lets a version go online", 'tools/safe/green.ts', ' && r.head_repository?.full_name === repo', '', 'tools/safe/test/green.test.ts', 'it does not count'],
+  ['a check of which a part was passed over lets a version go online', 'tools/safe/green.ts', 'JOBS.every((n) => jobs.some((j) => j.name === n && ', 'JOBS.some((n) => jobs.some((j) => j.name === n && ', 'tools/safe/test/green.test.ts', 'every job of the check'],
+  ['a share of the check that Deploy does not ask for', '.github/workflows/check.yml', '4/5, 5/5]', '4/5, 5/5, 6/6]', 'tools/safe/test/workflows.test.ts', 'all that there are'],
+  ['a job beside a secret waits for nothing any more', 'tools/safe/workflows.ts', '!== AFTER[key]) say(', '=== AFTER) say(', 'tools/safe/test/workflows.test.ts', 'it is found'],
+  ['a piece that is new is dealt to nobody', 'tools/safe/deal.ts', 'for (const n of [...names]', 'for (const n of names.filter((x) => took[x])', 'tools/safe/test/deal.test.ts', 'exactly one machine'],
+  ['a group of phone checks is played on no phone', 'apps/android/groups.ts', "'gone', 'two tablets'", "'two tablets'", 'apps/android/test/groups.test.ts', 'each group is played in one place'],
+  ['a part of a run on GitHub counts as the whole', 'tools/team/faults.ts', " && covers(r.display_title, list.name)", '', 'tools/team/test/faults.test.ts', 'a whole green run on GitHub'],
   ['work the owner took out goes to main in the history of a branch', 'tools/safe/kept.ts', '.filter((c) => mine.has(c))', '.filter((c) => !c)', 'tools/safe/test/kept.test.ts', 'on its way to main'],
   ['a set that a branch turned red is only a line', 'tools/safe/sets.ts', 'return { stop: true,', 'return { stop: false,', 'tools/safe/test/sets.test.ts', 'turned red stops the push'],
   ['a set of the workflow is not played, and nobody says so', 'tools/safe/sets.ts', '!plain.includes(l)', '!l', 'tools/safe/test/sets.test.ts', 'those of the workflow'],
@@ -57,7 +65,7 @@ const BREAKS = [
   ['the methods of a class are not asked about', 'tools/safe/called.ts', "if (d.type === 'ClassDeclaration') methods(v, name); }", '}', 'tools/safe/test/called.test.ts', 'a method that only a test calls'],
   ['a line in the list of what nobody calls stays when it is no longer true', 'tools/safe/called.ts', 'if (!now.has(k)) out.push', 'if (!k) out.push', 'tools/safe/test/called.test.ts', 'the list'],
   ['an action goes by its version', '.github/workflows/check.yml', /@[0-9a-f]{40} # v[\d.]+/, '@v5', 'tools/safe/test/workflows.test.ts'],
-  ['the build gets the signing key', '.github/workflows/android.yml', "env: { BUILD_NUMBER: '${{ github.run_number }}' }", "env: { KEY: '${{ secrets.ANDROID_KEYSTORE }}' }", 'tools/safe/test/workflows.test.ts'],
+  ['the build gets the signing key', '.github/workflows/android.yml', "env: { BUILD_NUMBER: '${{ github.run_number }}', KIND", "env: { KEY: '${{ secrets.ANDROID_KEYSTORE }}', KIND", 'tools/safe/test/workflows.test.ts'],
   ['the pictures are drawn with the right to write', '.github/workflows/shots.yml', 'permissions: { contents: read }', 'permissions: { contents: write }', 'tools/safe/test/workflows.test.ts'],
   ['a secret is taken from any branch', '.github/workflows/look.yml', '    environment: reading\n', '', 'tools/safe/test/workflows.test.ts'],
   ['the site names the app that is signed with the test key', 'apps/front/build.ts', 's.android.certs.includes(TEST_CERTIFICATE)', 'false', 'apps/front/test/front.test.ts', 'refuses the certificate of the test key'],
@@ -109,6 +117,7 @@ const BREAKS = [
   ['what is needed for this is asked about again', 'apps/extension/src/pull.ts', 'needs ? f.last : clock() + FIVE', 'clock() + FIVE', 'apps/extension/test/pull.test.ts', 'five minutes are five minutes'],
   ['one pull is told of twice', 'apps/extension/src/pull.ts', '!ids.includes(p.id)', '!!p.id', 'apps/extension/test/pull.test.ts', 'handed over once'],
   ['a question that still stands there is handed over as unanswered', 'apps/extension/src/pull.ts', '!p.open || !tabs.includes(p.tab)', 'p.id', 'apps/extension/test/pull.test.ts', 'handed over once'],
+  ['a closed door is taken for a good look at the live site', 'workers/live.ts', 'SHUT = 3', 'SHUT = 0', 'workers/shared/test/online.unit.test.ts', 'the script puts the vault'],
   ['nobody notices that no sentence is read', 'workers/live.ts', "['done', 'asking', 'choosing'].includes(read.state) && !read.unread", 'read.id', 'workers/shared/test/online.unit.test.ts', 'the script puts the vault'],
   ['a closed sheet opens one for the other address', 'packages/phone/src/passkeys.ts', 'known ? [known] : ', '', 'packages/phone/test/phone.test.ts', 'a passkey made at another address'],
   ['a file that found no room is called saved', 'packages/phone/src/android.ts', "code === 'stopped' ? code :", "code === 'stopped' ? 'saved' :", 'packages/phone/test/phone.test.ts', 'a file goes out whole and in order, and one that breaks off '],
@@ -142,7 +151,9 @@ if (process.argv[2] === '--lines') {
 }
 // --since origin/main: only those near what has changed. Any other words: only the faults with these in their name.
 const words = process.argv.slice(2).filter((a, i, all) => !a.startsWith('--') && all[i - 1] !== '--since').join(' ');
-const mine = (pick(root, BREAKS, (b) => [b[1], b[4]], (b) => b[2]) ?? BREAKS).filter(([what]) => what.includes(words));
+// SHARE=0/2: a half of them, for two machines.
+const [nth, of] = (process.env.SHARE ?? '0/1').split('/').map(Number); if (!(nth >= 0 && nth < of)) { say(`"${process.env.SHARE}" is no share. It is said like this: 0/2`); process.exit(1); }
+const mine = (pick(root, BREAKS, (b) => [b[1], b[4]], (b) => b[2]) ?? BREAKS).filter(([what]) => what.includes(words)).filter((_, i) => i % of === nth);
 if (!mine.length) { say(words ? `No fault here has "${words}" in its name, so nothing is proven` : 'No fault stands near what has changed'); process.exit(words ? 1 : 0); }
 // Each lane breaks a copy of its own, so nothing here is changed. It was once done in place: a run that was cut off left its fault in the files, and a commit took it along (27 December).
 const lanes = Math.min(4, mine.length, Math.max(1, availableParallelism() - 1)), home = mkdtempSync(path.join(tmpdir(), 'gates-'));

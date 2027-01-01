@@ -81,6 +81,7 @@ const PARTS: Part[] = [
   { what: 'a payment that is on record already', when: 'when one that comes again is said', is: /^said-again-/, about: 3_000, without: [PAPER] },
   { what: 'what "undo" means', when: 'when it is said', is: /^take-back-/, about: 3_500 },
   { what: 'how long a task took, and what has gone into a project', when: 'when the page of a goal or project is opened, or the question is answered', is: /^took(?:-told)?-/, about: 10_000 },
+  { what: 'deleting by saying it', when: 'when it is said', is: /^off-the-list-/, about: 2_000 }, { what: 'what may be deleted by saying it', when: 'with that', is: /^delete-said-/, about: 1_000 },
   { what: 'taking out what statements brought', when: 'when "Take out" is tapped under them', is: /^paper-out-/, about: 2_500 },
   { what: 'the records of a focus', when: 'when one is begun or ended', is: /^focus-record-/, about: 6_500 },
   { what: 'a focus that is said', when: 'when a sentence begins or ends one, or tells of hours', is: /^focus-told-/, about: 9_500 },

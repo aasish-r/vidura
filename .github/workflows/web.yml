@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       sealed: { description: 'Sealed facts, twenty times over', type: boolean, default: false }
-      only: { description: 'One part and not all machines. The name of the run says so, and it does not count as the whole', type: choice, options: [all, speed, world, pictures, breaks, chrome], default: all }
+      only: { description: 'One part and not all machines. The name of the run says so, and it does not count as the whole', type: choice, options: [all, speed, world, pictures, chrome], default: all }
       walk: { description: 'With chrome: one of its walks, because the longest takes an hour', type: choice, options: [all, tasks, medicines, groups, open, minutes], default: all }
       safari: { description: "Safari's engine too. We build for Android and Chrome, so it runs only when somebody asks (27 December)", type: boolean, default: false }
       strict: { description: 'Speed as before going online: every limit is taken for a fair machine, and a red is measured on two more', type: boolean, default: false }
@@ -13,12 +13,20 @@ permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
 concurrency: { group: "web-${{ github.ref }}${{ inputs.only != 'all' && inputs.only || '' }}${{ inputs.walk != 'all' && inputs.walk || '' }}", cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
 jobs:
+  # A commit that its team has tested whole is not tested again when it comes to main.
+  seen:
+    if: github.event_name == 'push'
+    permissions: { contents: read, actions: read }
+    uses: ./.github/workflows/seen.yml
+    with: { file: web.yml }
   # Each browser on a machine of its own.
   pictures:
-    if: ${{ !inputs.only || inputs.only == 'all' || inputs.only == 'pictures' }}
+    needs: seen
+    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && (!inputs.only || inputs.only == 'all' || inputs.only == 'pictures') }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
-    strategy: { fail-fast: false, matrix: { browser: "${{ fromJSON(inputs.safari && '[\"chromium\",\"webkit\"]' || '[\"chromium\"]') }}", half: [1, 2] } }
+    # Chromium on five machines, dealt out by the time each file took in each look (tools/safe/pages.ts).
+    strategy: { fail-fast: false, matrix: { browser: [chromium], part: [1/5, 2/5, 3/5, 4/5, 5/5], include: "${{ fromJSON(inputs.safari && '[{\"browser\":\"webkit\",\"part\":\"1/2\"},{\"browser\":\"webkit\",\"part\":\"2/2\"}]' || '[]') }}" } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -31,23 +39,29 @@ jobs:
         with: { names: '${{ matrix.browser }}' }
         timeout-minutes: 17
       - name: Pictures, behaviour and accessibility
+        if: matrix.browser == 'chromium'
+        run: node tools/safe/pages.ts pages "$PART"
+        env: { PART: '${{ matrix.part }}' }
+      - name: The same in another browser
+        if: matrix.browser != 'chromium'
         working-directory: apps/web
-        run: npm run pictures -- --project '${{ matrix.browser }}-*' --shard '${{ matrix.half }}/2'
+        run: npm run pictures -- --project "$BROWSER-*" --shard "$PART"
+        env: { PART: '${{ matrix.part }}', BROWSER: '${{ matrix.browser }}' }
       # Last, and red all the same: before the pictures it kept all four machines from taking any (three runs on 23 December).
       - name: Weigh the first screen
-        if: ${{ !cancelled() && matrix.half == 1 }}
+        if: ${{ !cancelled() && matrix.browser == 'chromium' && matrix.part == '1/5' }}
         working-directory: apps/web
         run: npx vite build && npm run size
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
-        with: { name: 'pictures-${{ matrix.browser }}-${{ matrix.half }}', path: apps/web/pictures, retention-days: 3, if-no-files-found: ignore }
+        with: { name: 'pictures-${{ matrix.browser }}-${{ strategy.job-index }}', path: apps/web/pictures, retention-days: 3, if-no-files-found: ignore }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
-        with: { name: 'traces-${{ matrix.browser }}-${{ matrix.half }}', path: apps/web/test-results, retention-days: 7, if-no-files-found: ignore }
+        with: { name: 'traces-${{ matrix.browser }}-${{ strategy.job-index }}', path: apps/web/test-results, retention-days: 7, if-no-files-found: ignore }
   # Both browsers' pictures together, and beside the drawn ones, also when a test was red.
   sheets:
-    if: ${{ !cancelled() && (!inputs.only || inputs.only == 'all' || inputs.only == 'pictures') }}
-    needs: pictures
+    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && (!inputs.only || inputs.only == 'all' || inputs.only == 'pictures') }}
+    needs: [seen, pictures]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -65,7 +79,8 @@ jobs:
         with: { name: pictures, path: apps/web/pictures, retention-days: 14 }
   # A life of 50,000 records on a slowed processor: opening, a tick, the first sentence, and what the engine holds. Alone on its machine.
   speed:
-    if: ${{ !inputs.only || inputs.only == 'all' || inputs.only == 'speed' }}
+    needs: seen
+    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && (!inputs.only || inputs.only == 'all' || inputs.only == 'speed') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs: { slow: '${{ steps.measure.outputs.slow }}', over: '${{ steps.measure.outputs.over }}' }
@@ -135,29 +150,14 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { pattern: 'speed-*', merge-multiple: true, path: figures }
       - run: node apps/web/e2e/speed/three.ts figures
-  # Breaks one rule at a time and expects its test to fail.
-  breaks:
-    if: ${{ !inputs.only || inputs.only == 'all' || inputs.only == 'breaks' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    strategy: { fail-fast: false, matrix: { include: [{ place: usual, share: 0/2 }, { place: usual, share: 1/2 }, { place: world, share: 0/2 }, { place: world, share: 1/2 }] } }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - uses: ./.github/actions/packages
-      - uses: ./.github/actions/browsers
-        with: { names: 'chromium' }
-        timeout-minutes: 17
-      - run: node e2e/breaks.mjs ${{ matrix.place }}
-        env: { SHARE: '${{ matrix.share }}' }
-        working-directory: apps/web
   # The whole way, from an invite to a lost phone, against our own server in Cloudflare's local runtime.
   world:
-    if: ${{ !inputs.only || inputs.only == 'all' || inputs.only == 'world' }}
+    needs: seen
+    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && (!inputs.only || inputs.only == 'all' || inputs.only == 'world') }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    # In three parts, each with a server of its own: some walks look through all that the server has on its disk, and with eighty walks behind them that took minutes and then the whole time there was (31 December 2026).
-    strategy: { fail-fast: false, matrix: { part: [1, 2, 3] } }
+    # In five parts, dealt out by the time each walk took, each with a server of its own: some walks look through all that the server has on its disk, and with eighty walks behind them that took minutes and then the whole time there was (31 December 2026).
+    strategy: { fail-fast: false, matrix: { part: [1/5, 2/5, 3/5, 4/5, 5/5] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -165,19 +165,26 @@ jobs:
       - uses: ./.github/actions/browsers
         with: { names: "chromium${{ inputs.safari && ' webkit' || '' }}" }
         timeout-minutes: 17
-      - run: npx vite build && npm run world -- --project chromium ${SAFARI:+--project webkit} --fully-parallel --shard=${{ matrix.part }}/3
+      - run: npx vite build
+        working-directory: apps/web
+      - run: node tools/safe/pages.ts world "$PART"
+        env: { PART: '${{ matrix.part }}' }
+      - name: The walks of Safari's engine
+        if: ${{ !cancelled() && inputs.safari && matrix.part == '1/5' }}
+        run: npm run world -- --project "$SAFARI"
         working-directory: apps/web
         env: { SAFARI: "${{ inputs.safari && 'webkit' || '' }}" }
       - name: Nothing from outside runs or is reached, on the page as Pages serves it
-        if: matrix.part == 1
+        if: matrix.part == '1/5'
         run: npm run build -w @vidura/web && npm run build -w @vidura/front && node apps/front/test/outside.mjs chromium $SAFARI
         env: { SAFARI: "${{ inputs.safari && 'webkit' || '' }}" }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
-        with: { name: "world-traces-${{ matrix.part }}", path: apps/web/test-results, retention-days: 7, if-no-files-found: ignore }
+        with: { name: "world-traces-${{ strategy.job-index }}", path: apps/web/test-results, retention-days: 7, if-no-files-found: ignore }
   # A real Chrome, its real maker and a desktop that writes down what it is shown. It waits for real minutes and hangs on Google's service, so it runs only when somebody asks for it.
   chrome:
-    if: ${{ inputs.only == 'chrome' }}
+    needs: seen
+    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && inputs.only == 'chrome' }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy: { fail-fast: false, matrix: { walk: "${{ fromJSON(inputs.walk == 'all' && '[\"tasks\",\"medicines\",\"groups\",\"open\",\"minutes\"]' || format('[\"{0}\"]', inputs.walk)) }}" } }
@@ -195,10 +202,11 @@ jobs:
         working-directory: apps/web
       - if: always() && matrix.walk == 'minutes'
         run: node workers/maker.mjs
-  # Sealed facts, twenty times over: when asked for by hand. Five servers of their own, because each look through
+  # Sealed facts, twenty times over: when asked for by hand, or in the commit message. Five servers of their own, because each look through
   # everything a server keeps takes longer the more tests it has seen.
   sealed:
-    if: ${{ inputs.sealed }}
+    needs: seen
+    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && (inputs.sealed || contains(github.event.head_commit.message, '[sealed twenty times]')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy: { fail-fast: false, matrix: { share: [1, 2, 3, 4, 5] } }

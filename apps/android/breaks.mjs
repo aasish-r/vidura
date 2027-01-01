@@ -103,7 +103,9 @@ if (process.argv[2] === '--lines') {
   process.stdout.write(gone.length ? `${gone.length} of ${BREAKS.length} prove nothing\n` : `All ${BREAKS.length} of the Android app are there\n`); process.exit(gone.length ? 1 : 0);
 }
 // --since origin/main: only those near what has changed. Any change to the Kotlin tests is near to all of them.
-const TESTS = globSync('apps/android/app/src/test/**/*.kt', { cwd: join(here, '../..') }), mine = pick(join(here, '../..'), BREAKS, (b) => [`apps/android/app/src/main/java/day/vidura/app/${b[1]}`, ...TESTS], (b) => b[2], undefined, (b) => careful(b[1])) ?? BREAKS;
+// SHARE=0/2: a half of them, for two machines.
+const [nth, of] = (process.env.SHARE ?? '0/1').split('/').map(Number); if (!(nth >= 0 && nth < of)) { process.stdout.write(`"${process.env.SHARE}" is no share. It is said like this: 0/2\n`); process.exit(1); }
+const TESTS = globSync('apps/android/app/src/test/**/*.kt', { cwd: join(here, '../..') }), mine = (pick(join(here, '../..'), BREAKS, (b) => [`apps/android/app/src/main/java/day/vidura/app/${b[1]}`, ...TESTS], (b) => b[2], undefined, (b) => careful(b[1])) ?? BREAKS).filter((_, i) => i % of === nth);
 const run = () => spawnSync('./gradlew', ['testDebugUnitTest', '--console=plain', '-q'], { cwd: here, encoding: 'utf8' });
 const say = (s) => process.stdout.write(`${s}\n`);
 // Cut off in the middle, it first puts back the file it has just broken: while Gradle runs nothing else is heard here, and the line after it restores.

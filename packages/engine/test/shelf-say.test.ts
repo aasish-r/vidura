@@ -26,6 +26,9 @@ test('a name that nobody in the group has is asked once, stays with whoever said
   for (const x of t.asked) assert.doesNotMatch(x.replace(/Assign it to sister|Ask my sister to take the milk/g, ''), /sister|The family|Kiran|Arjun/); const k = hers.all()[0].people.find((p) => p.own === 'Kiran')!; assert.equal(k.name, 'sister');
   assert.equal((await meera.e.run({ do: 'personName', group: sid, who: k.id, as: '' })).ok, true); assert.equal(hers.all()[0].people.find((p) => p.id === k.id)!.name, 'Kiran'); assert.equal((await meera.e.run({ do: 'personName', group: sid, who: hers.all()[0].people.find((p) => p.me)!.id, as: 'me' })).ok, false, 'one does not rename oneself here');
 });
+test('"delete", said of what stands in a group, takes nothing away there: it is asked on its page, because no Undo brings it back (243)', async () => {
+  const { t, meera, arjun, all } = await family(); await t.say(meera, 'Add milk, eggs and bread to our list'); await t.round(...all); t.acts['Delete the milk'] = [{ do: 'forget', what: 'Milk' }]; const a = await t.say(meera, 'Delete the milk'); assert.ok(!a.change, a.line); await t.round(...all); for (const d of [meera, arjun]) assert.deepEqual(await items(d), ['Bread', 'Eggs', 'Milk']);
+});
 test('with nobody else in the group it says so, and a group is made without a name of one\'s own', async () => {
   const t = new Town(), meera = await t.person(), made = await meera.e.groups({ step: 'make', name: 'The family', from: '' }); assert.ok(made.ok, JSON.stringify(made)); await t.say(meera, 'Add milk to our list'); const a = await t.say(meera, 'Assign it to sister'); assert.equal(a.state, 'done'); assert.match(a.line!, /^Nobody but you is in The family yet/); assert.ok(!a.change); assert.deepEqual([...meera.e.store.things('task')].filter((x) => !x.gone), []);
 });

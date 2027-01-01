@@ -8,11 +8,12 @@
   "scripts": {
     "types": "tsc --noEmit && tsc --noEmit -p workers",
     "lint": "node apps/web/tools/colours.ts && biome lint .",
-    "test": "node --test ${SHARD:+--test-shard=$SHARD} 'packages/*/test/**/*.test.ts' 'workers/*/test/**/*.unit.test.ts' 'apps/*/test/**/*.test.ts' 'tools/*/test/**/*.test.ts'",
+    "test": "node tools/safe/tests.ts",
     "test:workers": "vitest run --root workers",
     "lines": "node tools/safe/quick.ts lines",
     "check": "npm run types && npm run lint && npm run lines && npm test && npm run test:workers && npm run opening -w @vidura/web && node tools/safe/sets.ts",
-    "quick": "node tools/safe/quick.ts"
+    "quick": "node tools/safe/quick.ts",
+    "tested": "node tools/tested.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

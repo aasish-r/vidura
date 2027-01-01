@@ -12,14 +12,46 @@ on:
       from: { description: 'The number of the run that built the app people have: ours is put over it. With only: The app that people have', type: string, default: '' }
       again: { description: 'Only this Kotlin test on the emulator, forty times, and the seconds of rest after each install. Or: cuts 20', type: string, default: '' }
       new_key: { description: 'A new test key, when the old one is lost. Google has to be told its fingerprint afterwards', type: boolean, default: false }
-      release: { description: 'On main: the app that people install, and nothing else. After the build, its tests and lint it waits for the approval of the environment signing. The simulated phones are a run of their own, before a major release', type: boolean, default: false }
+      release: { description: 'On main: the app that people install, and nothing else. After the build, its tests, lint and a green check it waits for the approval of the environment signing. The simulated phones are a run of their own, before a major release', type: boolean, default: false }
       way: { description: 'The whole way of the app to people, with a key that is made in the run and thrown away. With app and from: only the move of a phone from the test build of the run `from` to an app with another key', type: boolean, default: false }
 permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
-concurrency: { group: 'phone-${{ github.ref }}${{ inputs.again }}', cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
+# A run that is to be signed waits for the owner, for days if need be, and holds nobody else up meanwhile. What it has tested stays the very file that is signed.
+concurrency: { group: "phone-${{ github.ref }}${{ inputs.again }}${{ inputs.release && format('-release-{0}', github.run_id) || '' }}", cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
 jobs:
+  # A commit that its team has tested whole is not tested again when it comes to main.
+  seen:
+    if: github.event_name == 'push'
+    permissions: { contents: read, actions: read }
+    uses: ./.github/workflows/seen.yml
+    with: { file: android.yml }
   build:
-    if: ${{ !inputs.app }}
+    needs: seen
+    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && !inputs.app }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The app that is tried from outside, and the one for people, on a machine each: one after the other they took four minutes. The Kotlin tests and lint play beside them, in `tests`.
+    strategy: { fail-fast: false, matrix: { kind: [debug, release] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - uses: ./.github/actions/gradle
+      - run: npm run build -w @vidura/web && node apps/android/build.ts
+
+      - name: Build
+        working-directory: apps/android
+        env: { BUILD_NUMBER: '${{ github.run_number }}', KIND: '${{ matrix.kind }}' }
+        run: |
+          if [ "$KIND" = release ]; then set -- assembleRelease; else set -- assembleDebug assembleDebugAndroidTest; fi
+          ../../tools/again.sh ./gradlew "$@" --console=plain && mkdir -p ../../out && find app/build/outputs/apk -name '*.apk' -exec cp {} ../../out/ \; && ls -l ../../out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: 'unsigned-${{ matrix.kind }}', path: out/*.apk, if-no-files-found: error, retention-days: 30 }
+
+  # The tests that need no phone, and lint. Nothing is signed for people while they are red.
+  tests:
+    needs: seen
+    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && !inputs.app }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -28,32 +60,30 @@ jobs:
       - uses: ./.github/actions/packages
       - uses: ./.github/actions/gradle
       - run: npm run build -w @vidura/web && node apps/android/build.ts
-
-      - name: Test, look over, and build
+      - name: Test, and look over
         working-directory: apps/android
-        env: { BUILD_NUMBER: '${{ github.run_number }}' }
-        run: ../../tools/again.sh ./gradlew testDebugUnitTest lintRelease assembleDebug assembleRelease assembleDebugAndroidTest --console=plain
-      # An update has to be tried with two versions, and the number stands inside the app. Of its own, so that nothing after this takes it for the app of this run.
-      - name: The version after this one, for the way of the app to people
-        if: inputs.way
-        working-directory: apps/android
-        run: cp app/build/outputs/apk/release/app-release.apk this.apk && BUILD_NUMBER=$((GITHUB_RUN_NUMBER + 1)) ../../tools/again.sh ./gradlew assembleRelease --console=plain && mkdir -p next && mv app/build/outputs/apk/release/app-release.apk next/next.apk && mv this.apk app/build/outputs/apk/release/app-release.apk
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: inputs.way
-        with: { name: next, path: apps/android/next/next.apk, retention-days: 3 }
-      - name: What came out
-        if: always()
-        working-directory: apps/android/app/build
-        run: |
-          mkdir -p "$GITHUB_WORKSPACE/out"
-          cp outputs/apk/debug/app-debug.apk outputs/apk/release/app-release.apk outputs/apk/androidTest/debug/app-debug-androidTest.apk "$GITHUB_WORKSPACE/out/" || true
-          find reports test-results -name '*.xml' -o -name '*.txt' 2>/dev/null | head -50
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with: { name: unsigned, path: out/*.apk, retention-days: 3 }
+        run: ../../tools/again.sh ./gradlew testDebugUnitTest lintRelease --console=plain
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with: { name: reports, path: apps/android/app/build/reports, retention-days: 7 }
+
+  # An update has to be tried with two versions, and the number stands inside the app. Of its own, so that nothing takes it for the app of this run, and no phone waits for it.
+  next:
+    needs: seen
+    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && !inputs.app && inputs.way && !inputs.release }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - uses: ./.github/actions/gradle
+      - run: npm run build -w @vidura/web && node apps/android/build.ts
+      - name: The version after this one, for the way of the app to people
+        working-directory: apps/android
+        run: BUILD_NUMBER=$((GITHUB_RUN_NUMBER + 1)) ../../tools/again.sh ./gradlew assembleRelease --console=plain && mkdir -p next && mv app/build/outputs/apk/release/app-release.apk next/next.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: next, path: apps/android/next/next.apk, retention-days: 3 }
 
   # The test key lies in the cache, so that a build installs over the last one. It is not a secret and proves nothing about who built the app.
   # Google knows the app by it (#171), so a build without it, or with another, is red. A new one is made only when somebody asks for it by hand: then `signed-by.txt` changes, and so do the two clients at Google.
@@ -66,7 +96,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: unsigned, path: out }
+        with: { pattern: 'unsigned-*', merge-multiple: true, path: out }
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with: { path: ~/test.keystore, key: android-test-key-1 }
       - name: A new test key, asked for by hand
@@ -86,8 +116,8 @@ jobs:
 
   # The whole way of the app to people but for the owner's key and the publishing: signed, held against the certificate, put into the site, installed, updated. The key is made here, lies on this machine only, and ends with it.
   way:
-    needs: build
-    if: ${{ !cancelled() && needs.build.result == 'success' && inputs.way && !inputs.release || inputs.app && inputs.way && !inputs.from }}
+    needs: [build, next]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.next.result == 'success' || inputs.app && inputs.way && !inputs.from }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -95,7 +125,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: ./.github/actions/packages
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: unsigned, path: way, run-id: '${{ inputs.app || github.run_id }}', github-token: '${{ github.token }}' }
+        with: { name: unsigned-release, path: way, run-id: '${{ inputs.app || github.run_id }}', github-token: '${{ github.token }}' }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: next, path: way, run-id: '${{ inputs.app || github.run_id }}', github-token: '${{ github.token }}' }
       - name: Signed, looked at, and put into the site
@@ -116,12 +146,31 @@ jobs:
         if: always()
         with: { name: way, path: pictures, if-no-files-found: ignore, retention-days: 14 }
 
+  # The quick tests of everything that the app carries, those about danger, medicines, keys and what leaves the device among them: a green check of exactly this commit, as for Deploy (tools/safe/green.ts).
+  green:
+    needs: seen
+    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && inputs.release && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs: { green: '${{ steps.look.outputs.green }}' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - id: look
+        run: node tools/safe/green.ts
+        env: { GH_TOKEN: '${{ github.token }}', AT: '${{ github.repository }}', SHA: '${{ github.sha }}' }
+  check:
+    needs: green
+    if: ${{ !cancelled() && needs.green.outputs.green != 'yes' && inputs.release && github.ref == 'refs/heads/main' }}
+    uses: ./.github/workflows/check.yml
+
   # The app that people install. The real key is in the environment `signing`, which lets in `main` only, and beside it runs Android's own signing tool and nothing else.
-  # The owner, 1 January 2027: "Yes, the phone app may be signed without the heavy phone tests. We run those by hand before a major release." So it waits for the build, the Kotlin tests and lint, which are one job, and for the approval.
-  # Asked for by hand: a run that waits for that approval keeps every later one of `main` waiting behind it. On 25 December eight were thrown out so.
+  # The owner, 1 January 2027: "Yes, the phone app may be signed without the heavy phone tests. We run those by hand before a major release." So it waits for the build, the Kotlin tests and lint, a green check of exactly this commit, and the approval.
   release:
-    if: ${{ !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/main' && inputs.release }}
-    needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.tests.result == 'success' && (needs.green.result == 'success' && needs.green.outputs.green == 'yes' || needs.check.result == 'success') && github.ref == 'refs/heads/main' && inputs.release }}
+    needs: [build, tests, green, check]
     runs-on: ubuntu-latest
     environment: signing
     timeout-minutes: 10
@@ -129,11 +178,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: unsigned, path: out }
+        with: { name: unsigned-release, path: out }
       - name: Sign with the real key
         env: { KEYSTORE: '${{ secrets.ANDROID_KEYSTORE }}', KEYSTORE_PASSWORD: '${{ secrets.ANDROID_KEYSTORE_PASSWORD }}', ALIAS: '${{ secrets.ANDROID_KEY_ALIAS }}' }
         run: |
-          rm -f out/app-debug*.apk
           [ -n "$KEYSTORE" ] || { rm -f out/*.apk; echo "::notice::There is no real key yet, so there is no app for people."; exit 0; }
           key=$(mktemp); trap 'rm -f "$key"' EXIT
           echo "$KEYSTORE" | base64 -d > "$key"
@@ -144,34 +192,20 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: release, path: out/*.apk, if-no-files-found: ignore, retention-days: 90 }
 
-  # Breaks one rule at a time and expects a Kotlin test to fail.
-  breaks:
-    if: ${{ !inputs.only && !inputs.app && !inputs.release }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - uses: ./.github/actions/packages
-      - uses: ./.github/actions/gradle
-      # Fetched first, so that a download that is refused is not taken for a test that fails.
-      - run: ../../tools/again.sh ./gradlew compileDebugUnitTestKotlin --console=plain
-        working-directory: apps/android
-      - run: node apps/android/breaks.mjs
-
-  # Once. Ten times, each on a phone that was never started before, when asked for by hand: for a check that fails at random.
+  # Once. Ten times, each on a phone that was never started before, when asked for by hand or in the commit message: for a check that fails at random.
   emulator:
     needs: sign
     if: ${{ !cancelled() && needs.sign.result == 'success' && !inputs.release || inputs.app && !inputs.way }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
-    # Two phones side by side, each with half of the checks, because every join waits for this job. One phone where only one thing was asked for.
+    timeout-minutes: ${{ (inputs.only || inputs.again || inputs.full) && 45 || 25 }}
+    # Eight phones side by side, each with its groups of checks, dealt out by the minutes they took (apps/android/groups.ts). One phone where only one thing was asked for.
+    # Not more: the longest group takes seven minutes, and GitHub gives us 20 machines at once for everything.
     strategy:
       fail-fast: false
-      max-parallel: 6
+      max-parallel: 8
       matrix:
-        time: "${{ fromJSON(inputs.ten && '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]' || '[1]') }}"
-        half: "${{ fromJSON((inputs.again || inputs.only) && '[\"\"]' || '[\"1\", \"2\"]') }}"
+        time: "${{ fromJSON((inputs.ten || contains(github.event.head_commit.message, '[emulator ten times]')) && '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]' || '[1]') }}"
+        part: "${{ fromJSON((inputs.again || inputs.only) && '[\"\"]' || '[\"1/8\", \"2/8\", \"3/8\", \"4/8\", \"5/8\", \"6/8\", \"7/8\", \"8/8\"]') }}"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -191,13 +225,13 @@ jobs:
       - name: The phone starts (nothing of ours has run yet)
         run: apps/android/phone.sh 'system-images;android-37.0;google_apis_playstore;x86_64' pixel_7 hw.cpu.ncore=4 hw.ramSize=4096M
       - name: Everything that is tried on the phone
-        env: { AGAIN: '${{ inputs.again }}', FULL: '${{ inputs.full }}', ONLY: '${{ inputs.only }}', HALF: '${{ matrix.half }}', FROM: "${{ inputs.from && 'before/app-debug.apk' || '' }}", OURS: out/app-debug.apk }
+        env: { AGAIN: '${{ inputs.again }}', FULL: '${{ inputs.full }}', ONLY: '${{ inputs.only }}', PART: '${{ matrix.part }}', FROM: "${{ inputs.from && 'before/app-debug.apk' || '' }}", OURS: out/app-debug.apk }
         run: apps/android/emulator.sh out pictures
       - if: always()
         run: '{ echo ''```''; cat pictures/checks.txt; echo ''```''; } >> "$GITHUB_STEP_SUMMARY"'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
-        with: { name: "pictures${{ matrix.half && format('-half-{0}', matrix.half) }}${{ matrix.time != 1 && format('-{0}', matrix.time) || '' }}", path: pictures, retention-days: 14 }
+        with: { name: "pictures${{ matrix.part && format('-{0}', strategy.job-index) }}${{ matrix.time != 1 && format('-{0}', matrix.time) || '' }}", path: pictures, retention-days: 14 }
 
   # Android 12, with the web view it came with.
   oldest:
@@ -225,7 +259,8 @@ jobs:
 
   # A phone that has a test build gets the app with another key, and nothing is lost: once with records that were never in an account, once with words that were not copied yet. The other key is made here and thrown away.
   move:
-    if: ${{ inputs.way && inputs.app && inputs.from }}
+    needs: seen
+    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && inputs.way && inputs.app && inputs.from }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

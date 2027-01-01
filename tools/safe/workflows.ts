@@ -3,18 +3,23 @@
 /** The jobs that may hold a secret, and which. A new line here is a decision, so say in the commit why the job needs it. */
 export const SECRETS: Record<string, string[]> = {
   'deploy.yml/deploy': ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN'],
-  'deploy.yml/live': ['OWNER_KEY'],
   'look.yml/look': ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_READ_TOKEN'],
   'usage.yml/usage': ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_READ_TOKEN'],
   'android.yml/release': ['ANDROID_KEYSTORE', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS'],
   'paid.yml/ask': ['ANTHROPIC_API_KEY', 'DEEPSEEK_API_KEY', 'GEMINI_API_KEY'],
 };
 /** The GitHub environment that holds the secrets of each job, and says from which branch they may be taken. What stands in the workflow itself says nothing: a branch can change it. */
-export const PLACES: Record<string, string> = { 'look.yml/look': 'reading', 'usage.yml/usage': 'reading', 'deploy.yml/deploy': 'production', 'deploy.yml/live': 'production', 'android.yml/release': 'signing', 'paid.yml/ask': 'paid-tests' };
-/** The jobs that ask for more than to read the code, and for what. `keep`, `tidy` and `bring` run nothing but git and gh, `publish` also Android's tool that reads a signature, `scan` hands in what a scan found. */
-export const RIGHTS: Record<string, string> = { 'shots.yml/keep': '{ contents: write }', 'bring.yml/bring': '{ contents: write, actions: read }', 'app.yml/publish': '{ contents: write, actions: read }', 'tidy.yml/tidy': '{ contents: write }', 'codeql.yml/scan': '{ contents: read, security-events: write }' };
+export const PLACES: Record<string, string> = { 'look.yml/look': 'reading', 'usage.yml/usage': 'reading', 'deploy.yml/deploy': 'production', 'android.yml/release': 'signing', 'paid.yml/ask': 'paid-tests' };
+/** The jobs that ask for more than to read the code, and for what. `seen` reads which runs were green and nothing else. `keep`, `tidy` and `bring` run nothing but git and gh, `publish` also Android's tool that reads a signature, `scan` hands in what a scan found. */
+export const RIGHTS: Record<string, string> = { 'seen.yml/look': '{ actions: read }', ...Object.fromEntries(['check', 'web', 'engine', 'android', 'sync', 'evals'].map((f) => [`${f}.yml/seen`, '{ contents: read, actions: read }'])), 'shots.yml/keep': '{ contents: write }', 'bring.yml/bring': '{ contents: write, actions: read }', 'app.yml/publish': '{ contents: write, actions: read }', 'tidy.yml/tidy': '{ contents: write }', 'codeql.yml/scan': '{ contents: read, security-events: write }' };
 /** Jobs that take no secret and wait for the approval of an environment all the same. Without it they would do at once what somebody has to say yes to. */
 export const ASKED: Record<string, string> = { 'app.yml/publish': 'signing' };
+/** What has to be green before a job with a secret, word for word. GitHub passes over a job whose forerunner was passed over, so these say it themselves, and then nothing else holds them back. */
+export const AFTER: Record<string, string> = {
+  'deploy.yml/deploy': "!cancelled() && github.ref == 'refs/heads/main' && needs.build.result == 'success' && (needs.green.result == 'success' && needs.green.outputs.green == 'yes' || needs.check.result == 'success')",
+  'deploy.yml/live': "!cancelled() && needs.deploy.result == 'success' && inputs.what == 'go'",
+  'android.yml/release': "!cancelled() && needs.build.result == 'success' && needs.tests.result == 'success' && (needs.green.result == 'success' && needs.green.outputs.green == 'yes' || needs.check.result == 'success') && github.ref == 'refs/heads/main' && inputs.release",
+};
 /** What `npx` may start: programs that package-lock.json holds, so that nothing is fetched by name. */
 const PROGRAMS = ['playwright', 'vite', 'wrangler'];
 /** Beside a secret no build and no test runs: they bring in many packages, and each could read what the job holds. */
@@ -63,8 +68,9 @@ export function faults(name: string, yaml: string): string[] {
   // Every team pushes to main. A run there that the next push cuts off never ends, and nobody learns whether main is sound.
   if (/^\s+push:/m.test(head) && /^concurrency:.*cancel-in-progress: *['"]?true\b/m.test(head)) say("is cut off on main by the next push. Say cancel-in-progress: \"${{ github.ref != 'refs/heads/main' }}\"");
   // A branch comes and goes, and a rule that names it goes on without a word: a run on `main` was cut off by every push, because the rule that spares a run named two branches that were gone.
+  // `six/` is no branch but how tools/team/six names the one it makes for a commit.
   const named = [...text.matchAll(/\bref_name\s*[!=]=\s*'([^']+)'|(?<![\w/])(?:refs\/(?:heads|remotes\/origin)|origin)\/([\w./*-]+)|(?<=[\s|'"[,])((?:build|trial)\/[\w-]+)(?=[|)'",\]])/g)].map((m) => m[1] ?? m[2] ?? m[3]).concat([...text.matchAll(/\bbranches:\s*\[([^\]]*)\]/g)].flatMap((m) => m[1].split(',').map((x) => x.trim().replace(/^['"]|['"]$/g, ''))));
-  for (const b of new Set(named)) if (b && b !== 'main' && !b.includes('*') && !NOTEBOOKS.includes(b)) say(`names the branch ${b}. Only main and the notebooks stay`);
+  for (const b of new Set(named)) if (b && b !== 'main' && b !== 'six/' && !b.includes('*') && !NOTEBOOKS.includes(b)) say(`names the branch ${b}. Only main and the notebooks stay`);
   // What stands in a cache of main is read by every branch, so one workflow fills it, on main, and everybody else only reads. The one exception is the key that test builds are signed with.
   if (name !== 'caches.yml') for (const step of text.split(/^(?=\s+- )/m)) if (/uses: actions\/cache(\/save)?@/.test(step) && !/key: android-test-key-1\b/.test(step)) say('fills a cache, which only caches.yml may do');
   if (/^[^\n]*(^|[\s{,])cache:/m.test(text)) say('lets a setup action fill a cache, which only caches.yml may do');
@@ -76,6 +82,7 @@ export function faults(name: string, yaml: string): string[] {
   if (name === 'caches.yml') for (const { name: job, text: t } of jobs) if (!/^ {4}if: github\.ref == 'refs\/heads\/main'$/m.test(t)) say('may fill a cache from another branch than main', job);
   for (const { name: job, text: t } of jobs) {
     const key = `${name}/${job}`, asks = [...t.matchAll(/^\s+permissions:\s*(.*?)\s*$/gm)].map((m) => m[1]), writes = RIGHTS[key]?.includes('contents: write');
+    if (AFTER[key] && /^ {4}if: \$\{\{ (.*) \}\}$/m.exec(t)?.[1] !== AFTER[key]) say('does not wait for what has to be green before it', job);
     if (ASKED[key] && /^ {4}environment: (\S+)$/m.exec(t)?.[1] !== ASKED[key]) say(`does not wait for the approval of ${ASKED[key]}`, job);
     if (asks.some((a) => a !== RIGHTS[key])) say('asks for more rights', job);
     if (writes && runs(t).some((r) => /\b(npm|npx|node)\b/.test(r))) say('may write, and runs more than git', job);

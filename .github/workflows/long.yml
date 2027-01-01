@@ -1,0 +1,111 @@
+name: Long run
+# What is slow and seldom finds anything: every planted fault of every list, and lives with medicines thrown for twenty minutes. Started by hand on the version that is to go online, and for one list on a branch.
+#   tools/team/six <commit> --long                           all of it, behind the six kinds
+#   gh workflow run long.yml --ref <branch> -f only=engine     one list. Its name in `only` is the one that tools/team/faults says
+# None of it is waited for at a join. What decides about danger, medicines, keys, the loss of records or what leaves the device is played before a join all the same, where it was touched (tools/team/faults).
+run-name: "Long run${{ github.event_name == 'schedule' && ', only syncing + servers + lives' || inputs.only && inputs.only != 'all' && format(', only {0}', inputs.only) || '' }}"
+on:
+  schedule: [{ cron: '40 4 * * *' }]                                    # once a day on main, as before: syncing, the servers and the many lives
+  workflow_dispatch:
+    inputs: { only: { description: 'One list and not all. The name of the run says so', type: choice, options: [all, pages, world, engine, syncing, servers, Android app, lives], default: all } }
+permissions: { contents: read }
+concurrency: { group: "long-${{ github.ref }}${{ inputs.only != 'all' && inputs.only || '' }}", cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
+# Each job breaks one rule at a time and expects its test to fail. GitHub gives us 20 machines at once for everything, and together these are 23: started alone they are through in about twenty minutes.
+jobs:
+  pages:
+    if: ${{ github.event_name != 'schedule' && (!inputs.only || inputs.only == 'all' || inputs.only == 'pages') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy: { fail-fast: false, matrix: { share: [0/6, 1/6, 2/6, 3/6, 4/6, 5/6] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - uses: ./.github/actions/browsers
+        with: { names: 'chromium' }
+        timeout-minutes: 17
+      - run: node apps/web/e2e/breaks.mjs usual
+        env: { SHARE: '${{ matrix.share }}' }
+  world:
+    if: ${{ github.event_name != 'schedule' && (!inputs.only || inputs.only == 'all' || inputs.only == 'world') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy: { fail-fast: false, matrix: { share: [0/4, 1/4, 2/4, 3/4] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - uses: ./.github/actions/browsers
+        with: { names: 'chromium' }
+        timeout-minutes: 17
+      - run: node apps/web/e2e/breaks.mjs world
+        env: { SHARE: '${{ matrix.share }}' }
+  engine:
+    if: ${{ github.event_name != 'schedule' && (!inputs.only || inputs.only == 'all' || inputs.only == 'engine') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy: { fail-fast: false, matrix: { share: [0/3, 1/3, 2/3] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - uses: ./.github/actions/browsers
+        with: { names: 'chromium', fonts: 'no' }
+        timeout-minutes: 17
+      - run: node packages/engine/tools/breaks.mjs
+        env: { SHARE: '${{ matrix.share }}' }
+  syncing:
+    if: ${{ (!inputs.only || inputs.only == 'all' || inputs.only == 'syncing') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy: { fail-fast: false, matrix: { share: [0/5, 1/5, 2/5, 3/5, 4/5] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - run: node packages/sync/tools/mutate.ts
+        env: { SHARE: '${{ matrix.share }}' }
+  servers:
+    if: ${{ (!inputs.only || inputs.only == 'all' || inputs.only == 'servers') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - run: node workers/breaks.mjs
+  android:
+    if: ${{ github.event_name != 'schedule' && (!inputs.only || inputs.only == 'all' || inputs.only == 'Android app') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy: { fail-fast: false, matrix: { share: [0/2, 1/2] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - uses: ./.github/actions/gradle
+      # Fetched first, so that a download that is refused is not taken for a test that fails.
+      - run: ../../tools/again.sh ./gradlew compileDebugUnitTestKotlin --console=plain
+        working-directory: apps/android
+      - run: node apps/android/breaks.mjs
+        env: { SHARE: '${{ matrix.share }}' }
+  # Medicines on two and three devices, thrown until twenty minutes are over. Each check throws a dozen; a fault of 26 December had been lucky with that for days.
+  lives:
+    if: ${{ (!inputs.only || inputs.only == 'all' || inputs.only == 'lives') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy: { fail-fast: false, matrix: { hand: [1, 2] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - run: node tools/safe/lives.ts 20
+  orders:
+    if: ${{ (!inputs.only || inputs.only == 'all' || inputs.only == 'lives') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - run: node tools/safe/lives.ts orders 7

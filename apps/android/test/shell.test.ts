@@ -97,8 +97,8 @@ test('the app for people: signed with the one certificate that the site names, w
 });
 test('the app for people is looked at after it is signed and before it is kept, and is made only on main, after the build, its tests and lint, and with the approval of its environment', () => {
   const flow = read('../../.github/workflows/android.yml'), release = flow.slice(flow.indexOf('\n  release:'), flow.indexOf('\n  breaks:')), way = flow.slice(flow.indexOf('\n  way:'), flow.indexOf('\n  release:'));
-  assert.ok(release.indexOf('sign.sh') < release.indexOf('final.sh') && release.indexOf('final.sh') < release.indexOf('upload-artifact')); assert.match(release, /^ {4}needs: build$/m); assert.match(release, /^ {4}if: \$\{\{ !cancelled\(\) && needs\.build\.result == 'success' && github\.ref == 'refs\/heads\/main' && inputs\.release \}\}$/m); assert.match(release, /^ {4}environment: signing$/m);
-  const build = flow.slice(flow.indexOf('\n  build:'), flow.indexOf('\n  sign:')); assert.match(build, /gradlew testDebugUnitTest lintRelease /);
+  assert.ok(release.indexOf('sign.sh') < release.indexOf('final.sh') && release.indexOf('final.sh') < release.indexOf('upload-artifact')); assert.match(release, /^ {4}needs: \[build, tests, green, check\]$/m); for (const j of ['build', 'tests']) assert.match(release, new RegExp(`if: .*&& needs\\.${j}\\.result == 'success' &&`), j); assert.match(release, /^ {4}environment: signing$/m);
+  const quick = flow.slice(flow.indexOf('\n  tests:'), flow.indexOf('\n  next:')); assert.match(quick, /gradlew testDebugUnitTest lintRelease /);
   assert.doesNotMatch(way, /secrets\.|environment:/); assert.match(way, /path: pictures/); assert.equal(way.split('upload-artifact').length, 2, 'neither the key nor an app that is signed with it is kept');
 });
 test('the app installs nothing by itself: it asks Android for no leave to, and the browser gets the file', () => { assert.doesNotMatch(manifest, /INSTALL_PACKAGES|UPDATE_PACKAGES|DOWNLOAD_WITHOUT/); });

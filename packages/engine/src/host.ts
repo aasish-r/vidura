@@ -9,7 +9,7 @@ import { calmly } from './calm.ts';
 import { comes, mustCome, viewOf } from './answers/index.ts';
 import { labsCome, labsLack, onLabs } from './answers/lab-here.ts';
 import type { Command, Done, Engine, Go, In, Out, Status, Turn, ViewName } from './api.ts';
-import { run } from './commands.ts';
+import { goneForGood, run } from './commands.ts';
 import { createFormat, type Format, spoken, spokenAt } from './format.ts';
 import { L, SEALS } from './lines.ts';
 import { COACH, endOf, type Ends, type Heard, isOpen, liveOnes, marksOne, type Medicines, medicinesAre, newMedicine, READ, readIt, type Word } from './opens.ts';
@@ -213,7 +213,7 @@ export function createEngine(given: Options): Host {
     // While old changes are still on their way from the disk it waits for them: the opening is not held up for it.
     leaving = life.store.log.waits; if (leaving) return;
     const whose = owners(ctx()); if (whose.length) change(() => life.store.commit('vidura', whose, { say: EVENED }));
-    const led = gaveWay(ctx()), ids = life.store.leavings({ before: History.before(sure()) }).filter((id) => !led.has(id.split('@')[0])).slice(0, TIDY); if (ids.length) { change(() => life.store.forget(ids, 'vidura')); if (ids.length === TIDY) { again(); return; } }
+    const led = gaveWay(ctx()), ids = life.store.leavings({ before: History.before(sure()) }).filter((id) => !led.has(id.split('@')[0])).slice(0, TIDY); if (ids.length) { change(() => { goneForGood(ctx(), ids); }); if (ids.length === TIDY) { again(); return; } }
     renew();
   };
   /**

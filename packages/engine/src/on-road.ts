@@ -38,5 +38,7 @@ function told(c: Ctx, h: Happening): string[] {
   if (r.from?.length || (typeof r.change === 'string' && r.change.startsWith('shelf:')) || r.question?.options.some((x) => 'shares' in x)) return [`They said: ${h.text}. Vidura ${r.question ? 'asked something, and nothing of it is written down yet' : 'did it'}`];
   // A plan that is on the screen and not kept: what comes next may be about it ("it takes 20 hours"). It stands before their words, because a long line is cut at its end.
   if (r.look && !r.look.kept && !r.look.left) return [`They are looking at a plan, which shows what this does to their days, and Vidura asked whether to keep it. ${r.look.task ? 'It is on their list without its hours' : 'Nothing of it is written down yet'}. They said: ${h.text}`];
+  // A note is never told on by its name, and the answer names what was deleted.
+  if (/"delete"/.test(JSON.stringify(r))) return [`They said: ${h.text}. Vidura ${r.change ? c.s.undone(r.change as never) ? 'put it back' : 'deleted it' : 'asked'}`];
   return [`They said: ${h.text}${r.change && !c.s.undone(r.change as never) ? '' : r.state === 'asking' ? '. Nothing of it is written down yet' : ''}. Vidura ${r.question ? `asked: ${r.question.text}` : `answered: ${r.line ?? 'done'}`}`];
 }

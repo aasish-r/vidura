@@ -32,7 +32,7 @@ test('how often something comes stands on record as it was said', async () => {
 test('a measure, a payment that comes again and a debt are each forgotten once that was asked, and nothing else is; a tablet is not forgotten by a loose word', async () => {
   for (const [act, what, left] of [[{ do: 'log', what: 'Weight', n: 64.1, unit: 'kg' }, 'weight', /Weight/], [{ do: 'spend', what: 'Rent', sum: '22000', every: 'month', day: '2027-01-01' }, 'rent', /Rent/], [{ do: 'lend', who: 'Ravi', sum: '500', kind: 'owed' }, 'Ravi owes', /Ravi/]] as [Said, string, RegExp][]) {
     const l = await life(), all = () => JSON.stringify([...l.e.store.haps()].filter((x) => x.act !== 'said').map((x) => x.text).concat(l.things('rhythm').map((r) => r.name))); await l.say(act); await l.say({ do: 'spend', what: 'Dinner', sum: '600' }); assert.match(all(), left); const t = await l.say({ do: 'forget', what }); assert.equal(t.state, 'asking', `${what}: ${t.line}`); assert.match(all(), left, 'nothing goes before the tap');
-    await l.e.run({ do: 'choose', turn: t.id, key: 'f1' }); assert.doesNotMatch(all(), left, `${what}: gone`); assert.match(all(), /Dinner/, 'and nothing else is'); l.e.stop();
+    await l.e.run({ do: 'choose', turn: t.id, key: t.question!.options.at(-2)!.key }); assert.doesNotMatch(all(), left, `${what}: gone`); assert.match(all(), /Dinner/, 'and nothing else is'); l.e.stop();
   }
   const p = await life(), c = await p.say({ do: 'med_set', name: 'Metformin', times: ['20:00'] }); await p.e.run({ do: 'medicines', turn: c.id, rows: [{ key: 'm1' }] }); const t = await p.say({ do: 'forget', what: 'Metformin' }); if (t.question) await p.e.run({ do: 'choose', turn: t.id, key: t.question.options[0].key }); assert.equal(p.things('rhythm').length, 1);
 });

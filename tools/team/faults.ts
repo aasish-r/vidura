@@ -13,14 +13,14 @@ import { changed } from '../safe/changed.ts';
 export interface List { name: string; script: string; place?: string; run: string; here: boolean; parts?: number }
 /** Every list there is: which script plays it, and which workflow plays all of it. A new list is written in here, and a test says so when it is not. */
 export const LISTS: List[] = [
-  { name: 'engine', script: 'packages/engine/tools/breaks.mjs', run: 'engine.yml', here: true },
-  { name: 'syncing', script: 'packages/sync/tools/mutate.ts', run: 'sync.yml', here: true, parts: 4 },       // plays one after the other by itself: 143 took over half an hour
-  { name: 'servers', script: 'workers/breaks.mjs', run: 'sync.yml', here: true },
-  { name: 'counting', script: 'workers/count-breaks.mjs', run: 'sync.yml', here: true },
+  { name: 'engine', script: 'packages/engine/tools/breaks.mjs', run: 'long.yml', here: true },
+  { name: 'syncing', script: 'packages/sync/tools/mutate.ts', run: 'long.yml', here: true, parts: 4 },       // plays one after the other by itself: 143 took over half an hour
+  { name: 'servers', script: 'workers/breaks.mjs', run: 'long.yml', here: true },
+  { name: 'counting', script: 'workers/count-breaks.mjs', run: '', here: true },
   { name: 'gates', script: 'tools/safe/breaks.mjs', run: 'check.yml', here: true },
-  { name: 'pages', script: 'apps/web/e2e/breaks.mjs', run: 'web.yml', here: true },
-  { name: 'world', script: 'apps/web/e2e/breaks.mjs', place: 'world', run: 'web.yml', here: true },
-  { name: 'Android app', script: 'apps/android/breaks.mjs', run: 'android.yml', here: !!process.env.ANDROID_HOME },       // needs Gradle and the Android tools. Where a machine has them they are played there, and otherwise only at GitHub
+  { name: 'pages', script: 'apps/web/e2e/breaks.mjs', run: 'long.yml', here: true },
+  { name: 'world', script: 'apps/web/e2e/breaks.mjs', place: 'world', run: 'long.yml', here: true },
+  { name: 'Android app', script: 'apps/android/breaks.mjs', run: 'long.yml', here: !!process.env.ANDROID_HOME },       // needs Gradle and the Android tools. Where a machine has them they are played there, and otherwise only at GitHub
 ];
 export interface Line { commit: string; base: string; list: string; green: boolean; careful?: boolean }
 
@@ -42,13 +42,15 @@ function count(root: string, list: List, from: string, all: boolean): number {
 function near(root: string, main: string, all: boolean): { list: List; n: number }[] {
   return LISTS.map((list) => ({ list, n: count(root, list, main, all) })).filter((x) => x.n > 0);
 }
+/** Did this run play the whole of that list? One whose name says "only" played what stands behind it, and nothing else. */
+export const covers = (title: string, list: string): boolean => { const only = /, only (.*)$/.exec(title)?.[1]; return only === undefined || only.split(' + ').includes(list); };
 /** The commits on which GitHub played the whole list lately, green, the newest first. No answer is none. */
-function greenRuns(repo: string, file: string, ask: string): string[] {
-  if (!file) return []; const said = out('.', 'gh', 'api', `repos/${repo}/actions/workflows/${file}/runs?${ask}`);
-  try { return ((JSON.parse(said ?? '{}') as { workflow_runs?: { head_sha: string; conclusion: string; display_title: string }[] }).workflow_runs ?? []).filter((r) => r.conclusion === 'success' && !/, only /.test(r.display_title)).map((r) => r.head_sha); } catch { return []; }
+function greenRuns(repo: string, list: Pick<List, 'name' | 'run'>, ask: string): string[] {
+  const file = list.run; if (!file) return []; const said = out('.', 'gh', 'api', `repos/${repo}/actions/workflows/${file}/runs?${ask}`);
+  try { return ((JSON.parse(said ?? '{}') as { workflow_runs?: { head_sha: string; conclusion: string; display_title: string }[] }).workflow_runs ?? []).filter((r) => r.conclusion === 'success' && covers(r.display_title, list.name)).map((r) => r.head_sha); } catch { return []; }
 }
 /** Did GitHub play the whole list on this commit, and was it green? */
-export const onGitHub = (repo: string, file: string, commit: string): boolean => greenRuns(repo, file, `head_sha=${commit}&per_page=30`).includes(commit);
+export const onGitHub = (repo: string, list: Pick<List, 'name' | 'run'>, commit: string): boolean => greenRuns(repo, list, `head_sha=${commit}&per_page=30`).includes(commit);
 /** `since`: the commit of this branch on which the list was green last. Only what has come near a planted fault after it is still to be played. */
 export interface Missing { list: List; n: number; red: boolean; since?: string }
 /** What has still to be shown for this commit before it may go into `main`. */
@@ -60,25 +62,10 @@ export function missing(root: string, repo: string, commit: string, main: string
   const before = (list: List): { from: string; n: number } | undefined => lines.filter((l) => l.green && l.list === list.name && !(all && l.careful) && l.commit !== commit && older(l.commit, commit) && older(l.base, main)).map((l) => ({ from: l.commit, n: count(root, list, l.commit, all) })).sort((a, b) => a.n - b.n)[0];
   const still = (list: List): boolean => before(list)?.n === 0
     // The list of the Android app is played at GitHub only, and takes half an hour: `main` has moved on by then (PL1). GitHub plays all of a list, so it does not matter which `main` that was.
-    || [...new Set(greenRuns(repo, list.run, 'status=success&per_page=60'))].filter((c) => c !== commit && older(c, commit)).slice(0, 5).some((c) => count(root, list, c, all) === 0);
-  return near(root, main, all).filter(({ list }) => !green(lines, list.name, commit, main, older, all) && !still(list) && !onGitHub(repo, list.run, commit)).map((x) => { const b = before(x.list); return b && b.n < x.n ? { ...x, n: b.n, since: b.from } : x; }).map((x) => ({ ...x, red: lines.some((l) => !l.green && l.commit === commit && l.list === x.list.name) }));
+    || [...new Set(greenRuns(repo, list, 'status=success&per_page=60'))].filter((c) => c !== commit && older(c, commit)).slice(0, 5).some((c) => count(root, list, c, all) === 0);
+  return near(root, main, all).filter(({ list }) => !green(lines, list.name, commit, main, older, all) && !still(list) && !onGitHub(repo, list, commit)).map((x) => { const b = before(x.list); return b && b.n < x.n ? { ...x, n: b.n, since: b.from } : x; }).map((x) => ({ ...x, red: lines.some((l) => !l.green && l.commit === commit && l.list === x.list.name) }));
 }
 export const repoOf = (root: string): string | undefined => process.env.BOARD ?? /[:/]([^/:]+\/[^/]+?)(?:\.git)?$/.exec(out(root, 'git', 'remote', 'get-url', 'origin') ?? '')?.[1];
-
-/** Are the packages here exactly those that `lock` names? npm writes down what it has put there. One that is optional may be missing: it is for another machine. */
-export function fits(lock: string, there: string): boolean {
-  interface Lock { packages: Record<string, { version?: string; integrity?: string; optional?: true }> }
-  try {
-    const want = (JSON.parse(lock) as Lock).packages, has = (JSON.parse(there) as Lock).packages, names = Object.keys(want).filter((k) => k.startsWith('node_modules/'));
-    return names.every((k) => (has[k] ? has[k].version === want[k].version && has[k].integrity === want[k].integrity : !!want[k].optional)) && Object.keys(has).every((k) => want[k]);
-  } catch { return false; }
-}
-/** The packages for the copy: links to the ones here when they are the right ones, which takes a second, and otherwise a fetch. Nothing that plays writes into a package. */
-function packages(root: string, at: string): boolean {
-  const lock = path.join(at, 'package-lock.json'), here = path.join(root, 'node_modules'), mine = path.join(here, '.package-lock.json'); if (!existsSync(lock)) return true;
-  if (existsSync(mine) && fits(readFileSync(lock, 'utf8'), readFileSync(mine, 'utf8')) && out(at, 'cp', '-al', here, at) !== undefined) return true;
-  rmSync(path.join(at, 'node_modules'), { recursive: true, force: true }); return out(at, 'npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund', '--silent') !== undefined;
-}
 
 async function main(root: string, all: boolean): Promise<number> {
   const say = (s: string) => process.stdout.write(`${s}\n`);
@@ -90,10 +77,10 @@ async function main(root: string, all: boolean): Promise<number> {
   const home = mkdtempSync(path.join(tmpdir(), 'faults-')), at = path.join(home, 'tree'), browsers = path.join(homedir(), '.cache/vidura-browsers'), env = { ...process.env, ...(!process.env.PLAYWRIGHT_BROWSERS_PATH && existsSync(browsers) ? { PLAYWRIGHT_BROWSERS_PATH: browsers } : {}) };
   const children = new Set<ReturnType<typeof spawn>>(), tidy = () => { for (const c of children) if (c.pid) try { process.kill(-c.pid, 'SIGTERM'); } catch { /* it has ended */ } out(root, 'git', 'worktree', 'remove', '--force', at); rmSync(home, { recursive: true, force: true }); };
   process.on('exit', tidy); for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(s, () => process.exit(1));
-  if (out(root, 'git', 'worktree', 'add', '--detach', '--quiet', at, commit) === undefined || !packages(root, at)) { say('A copy of the commit could not be made ready. Nothing was played.'); return 2; }
+  if (out(root, 'git', 'worktree', 'add', '--detach', '--quiet', at, commit) === undefined || (existsSync(path.join(at, 'package-lock.json')) && out(at, 'npm', 'ci', '--ignore-scripts', '--no-audit', '--no-fund', '--silent') === undefined)) { say('A copy of the commit could not be made ready. Nothing was played.'); return 2; }
   const logs = path.join(tmpdir(), `faults-${commit.slice(0, 9)}`); mkdirSync(logs, { recursive: true }); let bad = 0;
   for (const { list, n, since } of todo) {
-    if (!list.here) { say(`${list.name}: ${n}, only on GitHub: gh workflow run ${list.run} --ref <your branch>, and push when that run is green`); bad++; continue; }
+    if (!list.here) { say(`${list.name}: ${n}, only on GitHub: gh workflow run ${list.run} --ref <your branch> -f only='${list.name}', and push when that run is green`); bad++; continue; }
     const began = Date.now(), log = path.join(logs, `${list.name.replaceAll(' ', '-')}.txt`); let text = '';
     // Never more parts than faults: a part with nothing in it says that nothing is proven.
     const of = Math.min(list.parts ?? 1, availableParallelism(), n), codes = await Promise.all(Array.from({ length: of }, (_, i) => new Promise<number | null>((done) => {

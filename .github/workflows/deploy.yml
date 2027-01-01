@@ -1,5 +1,5 @@
 # Puts main on vidura.day and vidura-app.pages.dev, which are one project. Started by hand, and only main can be deployed. docs/going-online.md goes through it step by step.
-# Secrets, in the `production` environment: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, OWNER_KEY. docs/server.md lists what the token may do.
+# Secrets, in the `production` environment: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID. docs/server.md lists what the token may do.
 name: Deploy
 on:
   workflow_dispatch:
@@ -9,18 +9,36 @@ permissions: { contents: read }
 concurrency: { group: deploy, cancel-in-progress: false }
 env: { WRANGLER_SEND_METRICS: 'false' }
 jobs:
-  # Everything that needs many packages happens here, where no secret is.
+  # Was exactly this commit checked already? What may count as that is in tools/safe/green.ts, and the summary names the run.
+  green:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs: { green: '${{ steps.look.outputs.green }}' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - id: look
+        run: node tools/safe/green.ts
+        env: { GH_TOKEN: '${{ github.token }}', AT: '${{ github.repository }}', SHA: '${{ github.sha }}' }
+  # Nobody has, or nobody can say so: then it is checked here, in parts side by side.
+  check:
+    needs: green
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.green.outputs.green != 'yes' }}
+    uses: ./.github/workflows/check.yml
+  # The page is built beside that, from nothing. Everything that needs many packages happens here, where no secret is.
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 40   # the unit tests alone take 13 minutes on one machine (27 December 2026), and the whole check has to end
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24 }
       - run: npm ci --ignore-scripts
-      - run: npm run check
       - run: npm run build --workspace apps/web
       # The phone app that the settings name lies beside the page, at one address of ours. Without it, or with another file, nothing goes online.
       - run: apps/front/fetch-app.sh
@@ -30,7 +48,9 @@ jobs:
         with: { name: site, path: apps/front/dist, include-hidden-files: true, if-no-files-found: error, retention-days: 7 }
   # Beside the token run only wrangler and what it brings, and our own script, which starts it.
   deploy:
-    needs: build
+    needs: [green, check, build]
+    # Never without a green check of exactly this commit: the one that was found, or the one that was played here. One of them has always been passed over, so GitHub's own rule would pass this over too.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.build.result == 'success' && (needs.green.result == 'success' && needs.green.outputs.green == 'yes' || needs.check.result == 'success') }}
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 20
@@ -65,13 +85,14 @@ jobs:
       - name: There is no preview deployment
         env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}' }
         run: npx wrangler pages deployment list --project-name vidura-app --environment preview --json | jq -e 'length == 0'
-  # Beside the owner's key run our own files and what they use for keys and signatures.
+  # It begins by itself once the version is online, and holds no secret: a made-up person comes in as anybody new does, and is forgotten at the end (the owner, 1 January 2027: one click).
+  # Both addresses at once, each with people of its own. Whoever has the phone app from before the move calls the old one.
   live:
     needs: deploy
-    if: inputs.what == 'go'
+    if: ${{ !cancelled() && needs.deploy.result == 'success' && inputs.what == 'go' }}
     runs-on: ubuntu-latest
-    environment: production
     timeout-minutes: 10
+    strategy: { fail-fast: false, matrix: { address: [vidura-app.pages.dev, vidura.day] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -80,10 +101,5 @@ jobs:
       - run: npm ci --ignore-scripts
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: site, path: apps/front/dist }
-      - name: Live check
-        env: { OWNER_KEY: '${{ secrets.OWNER_KEY }}' }
-        run: node workers/live.ts https://vidura-app.pages.dev apps/front/dist
-      # The old address first: whoever has the phone app from before the move calls that one.
-      - name: Live check at the new address
-        env: { OWNER_KEY: '${{ secrets.OWNER_KEY }}' }
-        run: node workers/live.ts https://vidura.day apps/front/dist
+      - run: node workers/live.ts "https://$ADDRESS" apps/front/dist
+        env: { ADDRESS: '${{ matrix.address }}' }

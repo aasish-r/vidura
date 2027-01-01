@@ -6,13 +6,13 @@ import { ID, expect, honest, names, type Row, test, wait } from './extension-rig
 declare const chrome: { windows: { getAll(): Promise<{ id: number }[]>; update(id: number, o: object): Promise<unknown> }; storage: { local: { get(k: null): Promise<Record<string, unknown>> } } };
 
 test('two tabs and two windows: only the active tab of the one in front counts, music behind it does not, and nothing but the name of a site is kept', async ({ rig }) => {
-  const music = await rig.page('http://music.example/film'); expect(await rig.open(), 'nobody has connected anything yet').toBeUndefined(); await rig.ask({ ask: 'begin' });
+  const began = rig.passed(), music = await rig.page('http://music.example/film'); expect(await rig.open(), 'nobody has connected anything yet').toBeUndefined(); await rig.ask({ ask: 'begin' });
   await music.getByRole('button').click(); await expect.poll(rig.open).toBe('music.example'); await wait(1500);
-  const read = await rig.page('http://www.reading.example/secret/path?q=secret#secret'); await expect.poll(rig.open).toBe('reading.example'); await wait(3000);
+  const read = await rig.page('http://www.reading.example/secret/path?q=secret#secret'); await expect.poll(rig.open).toBe('reading.example'); const left = rig.passed() - began; await wait(3000);
   const [other] = await Promise.all([rig.c.waitForEvent('page'), read.evaluate(() => { globalThis.open('http://second.example/', '_blank', 'width=500,height=400'); })]); await other.waitForLoadState(); await expect.poll(rig.open).toBe('second.example'); await wait(1500);
   await read.goto('http://later.example/'); await wait(500); expect(await rig.open(), 'a page that loads in the window behind').toBe('second.example');
   await other.close(); await read.bringToFront(); await expect.poll(rig.open).toBe('later.example'); await wait(1200); await rig.home.bringToFront(); await expect.poll(rig.open).toBeUndefined();
-  const rows = await rig.rows(); expect(names(rows)).toEqual(['later.example', 'music.example', 'reading.example', 'second.example']); honest(rig, rows); const of = (n: string) => rows.filter((r) => r[0] === n).reduce((s, r) => s + r[2] - r[1], 0); expect(of('music.example'), 'it plays on behind the others').toBeLessThan(3000); expect(of('reading.example')).toBeGreaterThan(2500);
+  const rows = await rig.rows(); expect(names(rows)).toEqual(['later.example', 'music.example', 'reading.example', 'second.example']); honest(rig, rows); const of = (n: string) => rows.filter((r) => r[0] === n).reduce((s, r) => s + r[2] - r[1], 0); expect(of('music.example'), 'it plays on behind the others, and counts only until they came').toBeLessThanOrEqual(left); expect(of('reading.example')).toBeGreaterThan(2500);
   expect(JSON.stringify(await (await rig.sw()).evaluate(() => chrome.storage.local.get(null)))).not.toMatch(/secret|path|www/);
 });
 

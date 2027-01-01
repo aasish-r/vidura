@@ -10,7 +10,7 @@ import { FAIR, judge, middle, MOST_SLOWER } from './judge.ts';
 const PORT = 4175, AT = `http://localhost:${PORT}`, TIMES = 5, SLOWER = Number(process.env.SLOWER ?? 4), RECORDS = Number(process.env.RECORDS ?? 50_000);
 const LOOK = { viewport: { width: 390, height: 844 }, hasTouch: true, locale: 'en-IN', timezoneId: 'Asia/Kolkata', reducedMotion: 'reduce', serviceWorkers: 'block' };
 /** What is promised, for the slowest of five, and for the first day after an opening also for the middle one. Where each comes from, and what changed when: docs/decisions/073-how-speed-is-measured.md. */
-const MOST = { opening: 1000, oneOfFive: 1500, small: 1000, tick: 100, sentence: 250, cold: 600, answer: 1000, early: 3000, earlyOne: 4500, memory: 250 };
+const MOST = { opening: 1000, oneOfFive: 1500, small: 1000, tick: 100, sentence: 250, cold: 600, answer: 1000, early: 3000, earlyOne: 4500, memory: 250, minute: 15_000 };
 /** The fixed work that every figure is judged beside (judge.ts): a sum, and SQLite as delivered over a table that never changes. Nothing of Vidura is in it.
  *  It was our own opening with 300 records once, and then a slower opening made every machine look slow. If the SQLite in packages/engine/vendor is replaced, the number in judge.ts is measured again. */
 const YARD = path.resolve(import.meta.dirname, '../../../../packages/engine/vendor');
@@ -103,6 +103,12 @@ try {
     const e = await chromium.launchPersistentContext(d, LOOK), page = e.pages()[0] ?? await e.newPage(); await page.addInitScript(seeDay); const slow = await slowed(e.browser()); await page.goto(AT, { waitUntil: 'commit' }); await page.waitForFunction(() => window.dayAt, undefined, { timeout: 120_000 }); alone.push(await page.evaluate(() => window.dayAt)); await slow.stop(); await e.close(); rmSync(d, { recursive: true, force: true }); yard.push(await yardstick());
   }
   say(`Chromium, ${SLOWER} times slower: the same opening with 300 records`, alone, 'ms', MOST.small); say(`Chromium, ${SLOWER} times slower: a fixed piece of work, nothing of ours`, yard, 'ms');
+  // The first minute of somebody new, from the opening to the first thing in its place: the app's own share of it.
+  const minute = []; for (let i = 0; i < 3; i++) {
+    const d = mkdtempSync(path.join(tmpdir(), 'speed-')), c = await chromium.launchPersistentContext(d, LOOK), page = c.pages()[0] ?? await c.newPage(), slow = await slowed(c.browser()), began = performance.now();
+    await page.goto(AT, { waitUntil: 'commit' }); await page.getByRole('button', { name: 'Madam', exact: true }).click({ timeout: 60_000 }); await page.getByText('Madam, then.').first().waitFor({ timeout: 60_000 }); await first(page, 'Lunch 400'); minute.push(performance.now() - began); await slow.stop(); await c.close(); rmSync(d, { recursive: true, force: true });
+  }
+  say(`Chromium, ${SLOWER} times slower: the first minute of somebody new`, minute, 'ms', MOST.minute);
   // Nobody opened the app for years, or the records came from elsewhere: no old value has left the history, and that is done now, for the only time.
   // Five openings, each on a fresh copy of the same records: one and the same version differs by a quarter from one to the next. The middle one is judged, and the slowest has a limit of its own, because it is the one that a person remembers.
   const away = mkdtempSync(path.join(tmpdir(), 'speed-')); await write(away, '&away'); const days = [], early1 = [], later = [], held1 = [], when = [];

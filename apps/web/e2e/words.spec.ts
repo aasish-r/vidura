@@ -383,6 +383,19 @@ test('an account from before Google in a browser without passkeys: only its key 
   await wire(page, { views: { sealed: { rows: [{ kind: 'pan', name: 'PAN', use: '', set: true }] } }, keys: { ask: { ok: true, ask: { user: new Uint8Array(32), input: {}, first: true } }, hear: { ok: true }, show: { ok: false, need: 'finger' } } });
   await page.goto('/?demo#/sealed'); await button(page, 'Show PAN').click(); await expect(page.getByLabel('Your key on paper')).toBeVisible(); await expect(page.getByRole('button', { name: /^Use / })).toHaveCount(0);
 });
+test('an account from before Google: whoever has only a key on paper is asked for that one first, and the lock of the device stands below it', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'WebKit on this machine has no passkeys'); await wire(page, { views: { status: { lock: 'paper' }, sealed: { rows: [{ kind: 'pan', name: 'PAN', use: '', set: true }] } }, keys: { ask: { ok: true, ask: { user: new Uint8Array(32), input: {}, first: true } }, hear: { ok: true }, show: { ok: false, need: 'finger' } } });
+  await page.goto('/?demo#/sealed'); await button(page, 'Show PAN').click(); const field = page.getByLabel('Your key on paper'), lock = button(page, 'Use this computer’s lock'); await expect(field).toBeVisible(); await expect(button(page, 'Use my key on paper')).toHaveCount(0); expect((await field.boundingBox())!.y).toBeLessThan((await lock.boundingBox())!.y);
+});
+test('a new key on paper that was asked for by an older version is said on every page, and one tap ends it', async ({ page }) => {
+  const LINE = 'A new key on paper was asked for on Chrome. If that was not you, stop it.'; await wire(page, { views: { status: { asked: LINE } }, keys: { stop: { ok: false, line: 'That needs a connection. Nothing was changed.' } } });
+  for (const at of ['', '#/notes', '#/you']) { await page.goto('about:blank'); await page.goto(`/?demo${at}`); await expect(page.locator('main').getByText(LINE), at).toBeVisible(); }
+  await button(page, 'Stop it').click(); await expect(page.locator('main').getByText('That needs a connection. Nothing was changed.')).toBeVisible(); await expect(page.locator('main').getByText(LINE)).toBeVisible(); await button(page, 'It was me').click(); await expect(page.getByText(LINE)).toHaveCount(0);
+});
+test('a copy of the link that did not happen is said, and the address stands there to be taken by hand', async ({ page }) => {
+  await page.addInitScript(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => { throw new DOMException('no', 'NotAllowedError'); } } }); Object.defineProperty(navigator, 'share', { value: undefined }); });
+  await page.goto('/?demo#/you'); const row = page.getByRole('button', { name: /^Share Vidura/ }); await row.click(); await expect(row).toContainText('http://localhost'); await expect(told(page)).toContainText('http://localhost');
+});
 test('closing Vidura on this device: the page names the device that is relied on, and closes nothing before that is answered', async ({ page }) => {
   await wire(page, { views: { device: { name: 'Phone', note: 'This one', thisOne: true, is: 'device', lost: [] } }, run: { leaveHere: { ok: false, still: 'x', line: 'Your records stay on Kiran’s laptop. Do you still have it? Nothing is closed yet.' } } });
   await page.goto('/?demo#/device/x'); await expect(button(page, 'Yes, close this one')).toHaveCount(0); await button(page, 'Close Vidura here').click(); await expect(page.locator('main').getByText('Your records stay on Kiran’s laptop.')).toBeVisible(); await expect(button(page, 'Yes, close this one')).toBeEnabled(); await expect(button(page, 'Close Vidura here')).toHaveCount(0); await expect(button(page, 'Not now')).toBeVisible(); await picture(page, 'CloseHere');

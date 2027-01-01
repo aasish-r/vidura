@@ -161,6 +161,10 @@ test('the field for a new tag closes with its note', async ({ page }) => {
 // ---- Turning the phone, and unfolding it
 
 const UPRIGHT = { width: 390, height: 844 }, SIDE = { width: 915, height: 412 };
+test('what is typed into the lock stays when the phone is turned', async ({ page, look }) => {
+  on(look, 'light'); await open(page, '#/sealed'); const field = page.getByLabel('Type it here'); await page.locator('.to-lock select').selectOption({ label: 'PAN' }); await field.fill('ABCPE1234F');
+  for (const size of [SIDE, UPRIGHT]) { await page.setViewportSize(size); await expect(page.locator('.day-side')).toHaveCount(size === SIDE ? 1 : 0); await expect(field).toHaveValue('ABCPE1234F'); }
+});
 test('words that are being typed stay, with the place in them, when the phone is turned', async ({ page, look }) => {
   on(look, 'light');
   await open(page, '#/note/places');

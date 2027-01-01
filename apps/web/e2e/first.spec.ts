@@ -192,7 +192,7 @@ test('the first page with the line: the story one tap away and shut, the three b
   await page.goto('/?demo=new'); await expect(page.getByRole('heading', { level: 1 })).toHaveText('You rule your day. Vidura counsels.'); const story = page.getByText('In the Mahabharata', { exact: false }), last = button(page, 'By my name'); await expect(story).toBeHidden();
   const top = (await page.locator('.say').boundingBox())!.y, b = (await last.boundingBox())!; expect(b.y + b.height).toBeLessThan(top); await expect(page.getByText('Your records are locked, and we can’t open them. Nothing goes to an AI before you say yes.', { exact: false })).toBeVisible();
   for (const gone of ['software that uses AI', '18 and over', 'early version', 'I keep track of things']) await expect(page.locator('main')).not.toContainText(gone);
-  await page.getByText('Why this name?').click(); await expect(story).toBeVisible(); await page.getByText('Why this name?').click(); await expect(story).toBeHidden(); await expect(page.getByRole('link', { name: 'Privacy, in plain words' })).toHaveAttribute('href', './privacy'); await expect(button(page, 'I have used Vidura before')).toBeVisible();
+  await page.getByText('Why this name?').click(); await expect(story).toBeVisible(); await page.getByText('Why this name?').click(); await expect(story).toBeHidden(); await expect(page.getByRole('link', { name: 'Privacy, in plain words' })).toHaveAttribute('href', './privacy'); await expect(page.getByText('I have used Vidura before')).toHaveCount(0);
   await last.click(); await expect(bar(page)).toBeFocused();
 });
 test('in a window that keeps nothing the first page does not say that anything is locked', async ({ page, browserName }) => {

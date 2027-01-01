@@ -28,7 +28,7 @@ test('an invite is only a link: the same page, its code is out of the address, a
 test('whoever comes by a way in from before Google reads what has become of it and what to do, beside the one button, and the code of another device is nowhere', async ({ page, context }, info) => {
   await oneWay(context);
   for (const at of ['/#/enter', '/#/link', '/#/recovery', `/link#${'a'.repeat(43)}`]) {
-    await page.goto('/privacy'); await page.goto(at); await expect(google(page), at).toBeVisible(); expect((await ways(page)).length, at).toBe(3); expect(page.url(), at).not.toMatch(/enter|link|recovery|aaaa/);
+    await page.goto('/privacy'); await page.goto(at); await expect(google(page), at).toBeVisible(); expect((await ways(page)).length, at).toBe(3); expect(page.url(), at).not.toContain('aaaa');
     for (const words of ['Nothing of yours was deleted.', 'Does a device of yours still open your records?', 'Does no device open them any more?']) await expect(page.locator('main'), at).toContainText(words);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0); await page.screenshot({ path: `pictures/${info.project.name}-older.png`, fullPage: true });

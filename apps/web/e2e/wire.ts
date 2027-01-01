@@ -1,7 +1,7 @@
 // What crosses between the page and its engine, seen and played. For what no example life can be made to do: a refusal, a change from another device, a phone.
 import type { Page } from './errors.ts';
 
-/** `run` and `keys`: what is answered to a command or a step in place of the engine; 'never' for no answer. `views`: what is laid over the answer of a view. */
+/** `run` and `keys`: what is answered to a command or a step in place of the engine; 'never' for no answer. `views`: what is laid over the answer of a view, and under `status` over how things stand. */
 export interface Played { run?: Record<string, object | 'never'>; keys?: Record<string, object | 'never'>; views?: Record<string, object> }
 /** `said`: the sentences that went to the engine, by id. The same id twice is one sentence. `ran`: the commands. */
 export interface Went { said: Map<string, string>; ran: string[] }
@@ -25,7 +25,7 @@ export async function wire(page: Page, played: Played = {}): Promise<Went> {
         });
       }
       override postMessage(m: { k: string; n: number; view?: string; id?: string; text?: string; c?: { do: string }; s?: { step: string } }) {
-        if (m.k === 'watch') viewOf.set(m.n, m.view!);
+        if (m.k === 'watch') viewOf.set(m.n, m.view!); if (m.k === 'status') viewOf.set(m.n, 'status');
         if (m.k === 'say') tell({ say: [m.id!, m.text!] });
         if (m.k === 'run') tell({ run: m.c!.do });
         const out = m.k === 'run' ? played.run?.[m.c!.do] : m.k === 'keys' ? played.keys?.[m.s!.step] : undefined;

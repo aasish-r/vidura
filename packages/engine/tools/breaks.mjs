@@ -1534,7 +1534,7 @@ const BREAKS = [
   ["a guest does not know its number", "packages/engine/src/vault.ts", ": me ? { line:", ": false ? { line:", "keys", "names can be written by anybody"],
   ["a key on paper that finds nothing any more is taken for a good one", "packages/sync/src/account.ts", "() => false), was = this.hollow;", "() => true), was = this.hollow;", "../sync/gate", "leaves out only the passkey and the key on paper"],
   ["and nobody is told", "packages/engine/src/host.ts", ": vault?.account.hollow ? L.copy.hollow(", ": false ? L.copy.hollow(", "keys", "leaves out the key on paper"],
-  ["the page that asks for the number shows it", "packages/engine/src/vault.ts", "...(d.number && (d.thisOne || !d.guest) ?", "...(d.number ?", "keys", "somebody came in with the new key"],
+  ["the page that asks for the number shows it", "packages/engine/src/vault.ts", "...(d.number && (d.thisOne || !d.guest) ?", "...(d.number ?", "keys", "a device that came in with a key nobody confirmed"],
   ["not mine leaves the others in who came with that key", "packages/sync/src/account.ts", "return key ? [key, ...cameWith(v.ring, [key])] : [];", "return key ? [key] : [];", "../sync/gate", "not mine: everybody who came in with that key"],
   ["a device that was vouched for leaves the key behind", "packages/crypto/src/rules.ts", "const key = r.guests.get(id) ?? r.vouched.get(id);", "const key = r.guests.get(id);", "../sync/server", "vouched for by mistake"],
   ["a stranger uses up the day", "packages/sync/src/server.ts", "strange = true;", "strange = false;", "../sync/server", "cannot use up the day"],

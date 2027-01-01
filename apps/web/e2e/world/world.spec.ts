@@ -84,6 +84,7 @@ test('two browsers, one life: what is said in one is in the other, and the serve
   const one = await context.newPage(); await one.goto(at(ONE)); await say(one, 'Remind me to call the bank'); await hasTask(page, 'Call the bank'); await say(page, 'Remind me to oil the door'); await hasTask(one, 'Oil the door');
   await goes(one, '#/devices'); await expect(one.getByRole('heading', { name: 'Devices', exact: true })).toBeVisible(); await expect(one.locator('.list-row')).toHaveCount(2);
   await onlyLocked('Water the plants', 'Call the bank', 'Oil the door');
+  await goes(one, '#/bell'); await expect(one.getByRole('heading', { name: 'Who can open your records' })).toBeVisible(SLOW); await expect(says(one, /came in$/)).toBeVisible();
 });
 test('one is offline: its words are kept there and said to be waiting, and arrive when it is back', async ({ context }) => {
   const page = await signedIn(context); await comeIn(page, TWO); const one = await context.newPage(); await one.goto(at(ONE));

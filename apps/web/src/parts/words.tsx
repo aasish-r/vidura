@@ -28,7 +28,7 @@ type ButtonProps = { look?: 'main' | 'plain' | 'firm' | 'text'; small?: boolean;
 /** `main` once on a page at most. `firm` is a plain button with a dark edge, for two ways of equal weight. */
 export const Button = ({ look = 'plain', small, class: more, children, ...rest }: ButtonProps) => <button type="button" {...rest} class={['button', look, small && 'small', more].filter(Boolean).join(' ')}>{children}</button>;
 /** `beside`: they stay in one row, however large the text. For a yes and a no of few words, so that nobody sees the one without the other. */
-export const Pair = ({ children, beside }: { children: ComponentChildren; beside?: true }) => <div class={beside ? 'pair beside' : 'pair'}>{children}</div>;
+export const Pair = ({ children }: { children: ComponentChildren }) => <div class="pair">{children}</div>;
 
 const nobodyHasFocus = () => !document.activeElement || document.activeElement === document.body;
 /** What came of a press, told once. Where the pressed button is gone, the line that took its place gets the focus and is read for that. Otherwise it is announced. */

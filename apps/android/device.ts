@@ -330,7 +330,10 @@ else await check('Keys: without a fingerprint on the phone, sealing says what is
 await check('Keys: the phone’s own lock says yes to its code, and no when the prompt is closed', async () => {
   const ask = () => kotlin<{ lock: string }>('Keys', 'prove', {}, 60), there = () => /Biometric|ConfirmDevice|ConfirmLock/i.test(sh('dumpsys window').split('\n').filter((l) => /mCurrentFocus|mFocusedApp|mFocusedWindow/.test(l)).join());
   if (byHand) { line('  >>  Close the prompt, and then open it.'); must((await ask()).lock === 'no', 'closed, and not a no'); must((await ask()).lock === 'yes', 'opened, and not a yes'); return undefined; }
-  const closed = ask(); closed.catch(() => {}); await until('the prompt', 20, there); await wait(1000); sh('input keyevent 4'); await wait(700); if (there()) sh('input keyevent 4'); must((await closed).lock === 'no', 'closed, and not a no');
+  const closed = ask(); closed.catch(() => {}); await until('the prompt', 20, there); await wait(1000);
+  // A phone that has just started takes no press while the prompt is still coming up: on 1 January 2027 two went by in the first second, and nobody closed it.
+  let presses = 0; await until('the prompt goes after Back', 30, async () => { if (!there()) return true; sh('input keyevent 4'); presses++; await wait(1500); return !there(); }); if (presses > 1) line(`note  the prompt was gone after ${presses} presses on Back`);
+  must((await closed).lock === 'no', 'closed, and not a no');
   const open = ask(); open.catch(() => {}); await until('the prompt', 20, there); await wait(1000); sh(`input text ${PIN}`); sh('input keyevent 66'); must((await open).lock === 'yes', 'the code was right, and it was no yes'); return undefined;
 });
 
@@ -950,7 +953,8 @@ if (!byHand && process.env.ONLY) await check('Focus: the phone starts anew in th
   } finally { await start(); await kotlin('Focus', 'set').catch(() => {}); await kotlin('Inbox', 'done', { ids: (await inbox()).filter((x) => x.source === 'focus').map((x) => x.id) }).catch(() => {}); for (const o of leaves) trySh(`appops set ${APP} ${o} default`); }
 });
 // Late, because a phone without room makes other apps stumble too. FULL=5 does it five times.
-begins('no room');
+// The app has been used, and Android's sheet has been open before. One that was emptied a moment ago writes some megabytes while it opens, and took the last room from the sheet itself, which then said nothing and stayed open (1 January 2027).
+begins('no room', async () => { await onExample(); const how = await large('vidura-before.html', 1 << 20, 30); must(how === 'saved', `a small file before: ${how}`); trySh('rm -f /sdcard/Download/vidura-before.html'); await wait(5000); });
 if (!byHand) for (let n = 1, of = Number(process.env.FULL || 1); n <= of; n++) await check(`With no room left it says so, stays open, and leaves no half of a file${of > 1 ? `, ${n}` : ''}`, async () => {
   stop(); await start(); await example(); const room = () => Number(sh('df -k /data').trim().split('\n').at(-1)!.split(/\s+/)[3]) * 1024, before = pid();
   // Android keeps some room back for itself and may let a file into it, so this one is larger than that. "full" is the phone's own error number, so the phone was full.

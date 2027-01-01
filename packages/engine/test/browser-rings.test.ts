@@ -112,7 +112,7 @@ test('a page does not promise a medicine that nobody would wake it for: no leave
 test('beside the app on a phone the tablet rings there and not in the browser, once that phone knows of it. Before that, and where the phone may not ring, the browser does', async () => {
   const l = await pill(['web', 'phone']), { a, b, go, s, t } = l, quiet = 'Your phone app rings for it, and this browser stays quiet.', first = async () => (await l.waits(s)).slice(0, 1).map((r) => r.at);
   // The phone has said nothing, as one that is from before this: it may ring, so the browser does not.
-  assert.deepEqual(await first(), []); assert.match(await line(a, l.said.id), /Your phone app rings for it, once you have opened it there\.$/);
+  assert.deepEqual(await first(), []); assert.match(await line(a, l.said.id), /Your phone app rings for it, once it has heard of it, at the latest when you open it there\.$/);
   await b.e.run({ do: 'ringing', ring: 'no' }); await go(b, a); assert.deepEqual(await first(), ['12-18T07:00'], 'its notifications are off'); assert.doesNotMatch(await line(a, l.said.id), /phone app/);
   await b.e.run({ do: 'ringing', ring: 'yes' }); await go(b); assert.deepEqual(await first(), [], 'and on again, while the browser is closed'); await go(a); assert.ok((await line(a, l.said.id)).endsWith(quiet));
   // A second medicine, told in the browser while the phone is closed: nobody else knows of it.
@@ -123,7 +123,7 @@ test('beside the app on a phone the tablet rings there and not in the browser, o
   for (let i = 0; i < 100 && !(await first()).length; i++) await new Promise((r) => { setTimeout(r, 50); }); assert.equal((await first()).length, 1);
 });
 test('a change to a medicine that the phone rings for: the answer does not say that the phone rings for it before it was opened there', async () => {
-  const later = /Your phone app rings for it, once you have opened it there\.$/, D = '2026-12-17', M = { name: 'Metformin', times: ['20:00'] };
+  const later = /Your phone app rings for it, once it has heard of it, at the latest when you open it there\.$/, D = '2026-12-17', M = { name: 'Metformin', times: ['20:00'] };
   for (const [what, first, then] of [['for today', {}, { times: ['21:30'], one: true, day: D, until: D }], ['from Sundays to every day', { every: 'week', on: [0] }, { every: 'day' }], ['a later end', { until: '2026-12-19' }, { every: 'day', until: '2027-02-19' }]] as const) {
     const { a, b, go } = await town(['web', 'phone']), s = await subscription(); await b.e.run({ do: 'ringing', ring: 'yes' }); await a.e.run({ do: 'ringing', ring: 'yes' }); await allowed(a, s); const said = await b.med('Metformin', { ...M, ...first }); await go(b, a, b, a);
     assert.match((await a.e.once('turn', { id: said.id }))!.line!, /and this browser stays quiet\.$/, `${what}: the phone names it, so it has heard of it`); b.d.cut = true; let r = await a.med(what, { id: 'M1', ...then }); if (r.state === 'asking') { assert.equal(r.question?.options[0].key, 'daily', what); await a.e.run({ do: 'choose', turn: r.id, key: 'daily' }); r = await a.e.once('turn', { id: r.id }) as typeof r; } assert.equal(r.state, 'done', what); assert.match(r.line!, later, what); await go(a); assert.match((await a.e.once('turn', { id: r.id }))!.line!, later, what);

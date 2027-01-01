@@ -143,7 +143,7 @@ export const LINES = table({
   ringsOff: { en: 'Notifications are off, so I cannot call you then.' },
   /** Behind a medicine that was told in a browser, where the app is on a phone of theirs. */
   phoneRings: { en: 'Your phone app rings for it, and this browser stays quiet.' },
-  phoneLater: { en: 'Your phone app rings for it, once you have opened it there.' },
+  phoneLater: { en: 'Your phone app rings for it, once it has heard of it, at the latest when you open it there.' },
   turned: { en: 'Kept on this device. Our server turned me away. That is ours to mend, and I will try again.' },
   busy: { en: 'Kept on this device. The reader is busy. I will try again by myself.' },
   shut: { en: 'Kept on this device. I could not reach the server that reads, and I try again.' },

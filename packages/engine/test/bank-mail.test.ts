@@ -271,3 +271,17 @@ test('no entry, and the numbers say what became of every mail; where an older ve
   e.stop(); const { opened: _, ...old } = kept<Record<string, unknown>>(sql, 'mail')!; sql.transaction([keep('mail', old)]); const f = engine(undefined, { records: undefined, sql }); await f.idle(); await f.run({ do: 'mail' });
   assert.equal((await row(f))!.nothing, 'I looked at 5 mails and made no new entry. 1 from your bank I could not read for certain. 1 is from a payment app alone, and I wait for the bank’s word. 1 was written to another address, so I left it closed. What became of the other 2 I did not count then.');
 });
+test('the reader has learned: what an older one looked at is read once more by itself, nothing stands twice, what was taken out stays out, and the page says how many more there are', async () => {
+  const sql = nodeSql(), e = engine(meera(), { sql }), mails = [card('50.00', 'TEA SAMPLE'), card('70.00', 'B SAMPLE'), card('90.00', 'C SAMPLE')]; await on(e); const was = spent(e); await reads(e, mails.slice(0, 2));
+  const gone = [...e.store.haps()].find((h) => h.text === 'B Sample')!; await e.run({ do: 'forget', id: gone.id }); assert.equal(spent(e) - was, 5_000); e.stop();
+  // As the version before left it: it had looked at all three and not understood the third.
+  const { eyes: _, ...old } = kept<Record<string, unknown>>(sql, 'mail')!; sql.transaction([keep('mail', { ...old, have: mails.map((m) => m.id.slice(5)), unread: 1 })]);
+  const f = engine(undefined, { records: undefined, sql }); await f.idle(); const { since } = await f.run({ do: 'mail' }); assert.deepEqual([since!.have, since!.after], [[], undefined], 'nothing is left out, and it begins 90 days back'); assert.equal((await row(f))!.news, 'I can read more of your bank’s mail now. The next reading looks at all of it once more.');
+  const d = await reads(f, mails); assert.match(d.line!, /^I can read more of your bank’s mail now, so I looked at all of it once more: 1 new entry\./); assert.equal(spent(f) - was, 14_000); assert.equal([...f.store.haps()].filter((h) => h.text === 'Tea Sample').length, 1); assert.equal([...f.store.haps()].filter((h) => h.text === 'B Sample').length, 0);
+  assert.match((await row(f))!.news!, /: 1 new entry\.$/); assert.equal(kept<{ unread: number }>(sql, 'mail')!.unread, 0, 'counted anew'); f.stop();
+  const g = engine(undefined, { records: undefined, sql }); await g.idle(); assert.equal((await g.run({ do: 'mail' })).since!.have!.length, 3, 'only once');
+});
+test('"What went wrong?" says for each bank at which step a mail was not understood, in numbers and with no word of it', async () => {
+  const e = engine(); await on(e); await reads(e, [mail('hdfc', 'Rs.420.00 and Rs.560.00 were debited from account 1234 on 17-12-26.'), mail('hdfc', 'Rs.421.00 debited from your account 1234 to KIRAN SAMPLE on 17-12-26 is disputed.'), mail('axis', 'Rs.1.50 lakh has been debited from your account 1234 on 17-12-26.')]);
+  const more = (await e.once('wrong', { what: 'mail' })).more!.join(' '); assert.match(more, /Mails I could not read: HDFC 2 \((?:more than one sum 1, taken back, on its way or told twice 1|taken back, on its way or told twice 1, more than one sum 1)\); Axis 1 \(no clear sum 1\)\./); assert.doesNotMatch(more, /KIRAN|420|421|1234/i);
+});

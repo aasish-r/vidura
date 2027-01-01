@@ -102,6 +102,9 @@ test('a search that Google refuses is asked again in smaller parts: only whose m
     assert.deepEqual([r.end, r.why, r.failed, r.left], ['all', undefined, undefined, { [bad]: NOW - 90 * 86_400 }], `${status} ${bad}`); assert.ok(r.facts.length >= 12 || bad === 'hdfcbank.net'); assert.ok(took < 1, `${took}`); assert.ok(r.said![`${status}.badRequest`] > 4); assert.match(mailLog(r)!, new RegExp(`^Mail search \\d+/\\d+ ${status}\\.badRequest:\\d+$`));
   }
 });
+test('a search that finds nothing is no refusal, also when Google answers it with 204 and no body: nobody is left out, and it is asked once', async () => {
+  for (const bare of [true as const, undefined]) { const g = playGmail({ me: ME, mails: some() }, bare ? { bare } : {}), r = (await readBox(gmailReader({ now: NOW, left: { 'cred.club': NOW - 5 } }), g.ask, async () => {}))!; assert.deepEqual([r.end, r.left, r.said, r.facts.length], ['all', undefined, undefined, 15]); const lists = g.asked.filter(isList); assert.equal(new Set(lists).size, lists.length); assert.ok(lists.length < 8, `${lists.length}`); assert.ok(lists.every((p) => p.includes('resultSizeEstimate'))); }
+});
 test('a search that is only too long, or whose words Google does not like, leaves nobody out, and every mail is read once', async () => {
   const mails = some();
   for (const trouble of [(p: string) => (isList(p) && namesOf(p).length > 6 ? no(400, 'badRequest') : undefined), (p: string) => (isList(p) && q(p).includes('subject') ? no(400) : undefined), (() => { let n = 0; return (p: string) => (isList(p) && n++ < 4 ? no(400, 'failedPrecondition') : undefined); })()]) {

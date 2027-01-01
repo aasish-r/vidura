@@ -1,6 +1,6 @@
 # 170 · Bank mail is read on the device, and counts only when it is plain
 
-Holds in part: the Android app reads mail too, by Google's own sheet, see [247](247-the-app-signs-in-through-the-browser-and-reads-mail.md).
+Holds in part: how a mail is understood stands in [266](266-a-payment-is-proven-and-not-the-whole-mail.md), instead of the two strict rules of point 3. The Android app reads mail too, by Google's own sheet, see [247](247-the-app-signs-in-through-the-browser-and-reads-mail.md).
 
 23 December 2026 · team P1 · [issue 78](https://github.com/aasish-r/vidura/issues/78) · the code is in `packages/money/src/{signed,posts,alert,gmail,gmail-pace,mail,mail-file,plain-words}.ts`, `packages/engine/src/bank-mail.ts`, `apps/web/src/mail.ts` and `apps/android/.../Mail.kt`
 
@@ -135,6 +135,18 @@ Held by: `packages/engine/test/bank-mail.test.ts` "nothing was entered"
 Held by: `packages/engine/test/wrong.test.ts` "a search for mail that Google refused"
 Held by: `packages/engine/test/bank-mail.test.ts` "read, stop, connect again, read on", "the numbers say what became of every mail"
 
+## Google had refused nothing (1 January 2027)
+
+On the owner's phone 26 senders were "refused", down to one name each: all that stand in the third and fourth of the four searches, and none of the first two. A query that Google does not like would not be so tidy. **They simply had no mail in that time.** When only some fields of an answer are asked for, and none of them has anything in it, Gmail answers with 204 and no body, and not with 200 and an empty list. That is in no page of Google's; it is in [a log of somebody else's](https://github.com/googleapis/google-api-ruby-client/issues/864), with the very form of our question. Our reader took everything but 200 for a no, asked again in halves, and left each of them out. In a browser the empty body was taken for a broken line.
+
+**Choice.** A search also asks for Google's estimate of how many there are, which is always there. And 204 is an empty answer. What was "left out" on a phone is asked for once more by the next reading and is then no longer owed. The halves of the chapter above stay for a real refusal.
+
+**Weighed.** *One list of the whole mailbox by date, with our own list of signers deciding on the device:* it cannot be refused for its words, but it would look at the head of every private mail (20 units each, so 250 a minute, some twenty minutes for a mailbox of 5,000), and the promise is that we look at banks. Not needed.
+
+**Not known:** the number that Google gave on that phone. "What went wrong?" shows it there.
+
+Held by: `packages/money/test/mail-pace.test.ts` "a search that finds nothing is no refusal"
+
 ## Counted
 
 Invented mails, one set to practise on and the others written by somebody who had not seen the rules. The first look at each is the clean figure; after that the rules were mended because of it, and the set is practice.
@@ -152,9 +164,9 @@ Invented mails, one set to practise on and the others written by somebody who ha
 
 The twenty turned rule 3 round, from "what is known to be wrong is left out" to "only what is plain counts". The nine brought "every word must be known": a list of what is suspicious is never finished, a list of what is understood can be. The three were cents set small beside the dollars, a second telling of an old payment, and money between two own accounts; each is closed as a kind and not as a mail.
 
-**Two first looks in a row, 320 mails, had nothing wrong. The price is reading very little of what is new.** After `unseen6` common sentences of advice are set aside whole, unless they say what became of this very payment; with that 39 of its 55 plain payments are read, and in `unseen7`, with other small print again, 2 of 56 plain payments were read. So a bank whose small print nobody has seen is mostly unread, and it says so. All sets now: practice 125 of 186, `unseen` 86 of 129, `unseen2` 39 of 129, `unseen3` 77 of 159, `unseen4` 19 of 159, `unseen5` 46 of 159, `unseen6` 51 of 160, `unseen7` 7 of 160, none wrong. After `unseen7` one thing was changed: more of what is not understood is counted as unread and not passed over. It made no new entry in any set. The way to read more is the banks' real small print, seen once each, or a sentence that comes back word for word under many mails of one bank; not a looser rule. `node evals/mail/count.mjs <set> --show` counts again, and a test holds that none is wrong on the sets we know. In all sets together 38 of some 790 payments are passed over without being counted as unread, mostly where a mail names no word for how money moved, or is taken for a failed one; that is a known gap. **No real mail has ever been read.**
+**Two first looks in a row, 320 mails, had nothing wrong. The price is reading very little of what is new.** After `unseen6` common sentences of advice are set aside whole, unless they say what became of this very payment; with that 39 of its 55 plain payments are read, and in `unseen7`, with other small print again, 2 of 56 plain payments were read. So a bank whose small print nobody has seen is mostly unread, and it says so. All sets now: practice 125 of 186, `unseen` 86 of 129, `unseen2` 39 of 129, `unseen3` 77 of 159, `unseen4` 19 of 159, `unseen5` 46 of 159, `unseen6` 51 of 160, `unseen7` 7 of 160, none wrong. After `unseen7` one thing was changed: more of what is not understood is counted as unread and not passed over. It made no new entry in any set. The way to read more is the banks' real small print, seen once each, or a sentence that comes back word for word under many mails of one bank; not a looser rule. `node evals/mail/tally.mjs <set> missed` counts again, and a test holds that none is wrong on the sets we know. In all sets together 38 of some 790 payments are passed over without being counted as unread, mostly where a mail names no word for how money moved, or is taken for a failed one; that is a known gap. **No real mail has ever been read.**
 
-Held by: `packages/money/test/mail-sets.test.ts` "no payment, sum, sign, currency or day that a mail does not say"
+Held by: `packages/money/test/mail-sets.test.ts` "goes in for certain"
 Held by: `packages/money/test/mail.test.ts` "money goes the way the sentence says or it is left unread"
 Held by: `packages/money/test/mail.test.ts` "small print is set aside only where it speaks in general"
 Held by: `packages/money/test/mail.test.ts` "only the signature Google checked is believed"

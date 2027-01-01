@@ -1,5 +1,7 @@
 // Every rule that keeps a life safe, and the smallest edit that breaks it. mutate.ts makes each edit in turn and expects a test to fail.
 // `find` must stand exactly once in the file, so a rule that is rewritten has to be looked at again here.
+import { CLOSED_PHONE } from '../src/closed-phone.ts';
+
 export interface Mutant { rule: string; file: string; find: string; put: string; tests: Suite }
 export type Suite = 'merge' | 'story' | 'account' | 'edges' | 'crypto' | 'server' | 'going' | 'stops' | 'asked' | 'sizes' | 'strict';
 export const SUITES: Record<Suite, string> = {
@@ -182,7 +184,8 @@ export const MUTANTS: Mutant[] = [
   m('asked', SESSION, 'and for one session', "vault, utf8(call), keep, body)", "vault, utf8(call), body)"),
   m('asked', SESSION, 'and for the very bytes that are sent', "vault, utf8(call), keep, body)", "vault, utf8(call), keep)"),
   m('asked', PROTOCOL, 'only reading goes without a signature', "'part', 'ring', 'fileGet', ...", "'part', 'ring', 'fileGet', 'fileDrop', ..."),
-  m('asked', PROTOCOL, 'what the owner has not said yes to is not taken by the server', "new Set(CLOSED_PHONE ? [] : ['leave', 'left'])", 'new Set()'),
+  // Only while that switch is off (closed-phone.ts). On, both sides of it are the same, and nobody can notice.
+  ...(CLOSED_PHONE ? [] : [m('asked', PROTOCOL, 'what the owner has not said yes to is not taken by the server', "new Set(CLOSED_PHONE ? [] : ['leave', 'left'])", 'new Set()')]),
   m('asked', MEMORY, "a made-up token does not use up the owner's minute", "if (!t) throw new SignedOut('not ours');", ''),
   m('asked', MEMORY, 'a refused token counts where it comes from', "if (e instanceof SignedOut) this.#notTooFast('address', o.address ?? '');", ''),
   // ---- the rings, on the server ----

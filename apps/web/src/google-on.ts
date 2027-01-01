@@ -37,5 +37,7 @@ const mail = meta('mail'), mailId = mail?.content ?? '', mailAt = mail?.dataset.
 export const mailClient: string = !inApp && mailAt && hereToo ? mailId : '';
 /** Google comes back to one address and no other. At any other of ours the page says where that is, and offers nothing. */
 export const elsewhere: string = !inApp && mailId && !hereToo ? mailAt : '';
+/** Where mail can be read when this page or this app cannot. */
+export const mailSite: string = mailId ? mailAt : '';
 /** In the phone's app, once Google knows it. There the phone reads by itself, and the page only shows it. */
 export const byPhone = inApp && mailId === 'app';

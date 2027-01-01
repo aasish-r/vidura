@@ -45,7 +45,7 @@ const PARTS: Part[] = [
   { what: 'what a locked paper needs', when: 'when one is locked', is: /^locked-pdf-/, most: 4_000, without: [PAPER] },
   { what: 'how the banks of a country print', when: 'with the row above', is: /^bank-papers-/, most: 12_000, without: [PAPER] },
   // 33 KB of the rules are the files that a statement needs too. The size counts them for whoever has read no statement yet.
-  { what: 'what is done with a mailbox', when: 'where mail is offered and was read, or is stopped', is: /^bank-mail-/, most: 13_000 },   // 1 KB more since a long reading is kept in pieces that are said and undone as one, and says what stopped it (docs/decisions/170)
+  { what: 'what is done with a mailbox', when: 'where mail is offered and was read, or is stopped', is: /^bank-mail-/, most: 13_500 },   // Half a KB more for how far a reading is and why it stopped, said on the page of money too. 1 KB more since a long reading is kept in pieces that are said and undone as one, and says what stopped it (docs/decisions/170)
   { what: 'the rules for a bank mail', when: 'when mails were read', is: /^mail-rules-/, most: 43_500 },   // half a KB more for the words of Google's that the log may hold
   { what: CHOICE, when: 'when one is asked, or the records are', is: /^speak-/, most: 83_000, without: [PAPER] },
   { what: 'what a written line may not say', when: 'with the row above', is: /^check-/, most: 8_000, bare: true },

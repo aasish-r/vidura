@@ -23,6 +23,7 @@ What is done is not listed here any more. The open ones were left by the switch 
 - [ ] F13. On the page of a plan the AI hears of it for half an hour, as the description says. After that "it takes 20 hours" is asked "What takes 20 hours?".
 - [ ] F14. **Paid, so only after the owner was asked:** the large set about danger with today's wording (`node evals/road/run.mjs live --part danger`, 642 sentences). Since 1 January 2027 two new pieces of wording are on, and the owner decided to ask this set later ([255](decisions/255-a-medicine-is-a-repeating-task.md#switched-on-without-the-large-set-about-danger)). Its saved answers are stale, so until then it judges nothing.
 - [ ] F15. **Needs a few paid answers, so only after the owner was asked:** the second look at a line about a choice (`look`) is told now what its writer was told, that the day has room among it. It is built and switched off (`LOOK_KNOWS`, [277](decisions/277-the-second-look-knows-what-the-writer-knew.md)). To ask: `node evals/road/run.mjs live --part tries --of room`, and the choices of `memories` with it.
+- [ ] F16. **A dose told, taken back and told again on two devices that were apart can stand twice.** One device tells 08:10, both meet, it is taken back there; the second tells 08:10 and takes it back; the first tells it again; they meet, and there are two marks in about half of the tries (49 of 93 on `main`, 1 January 2027). Found by the dice in `packages/engine/test/one-dose.test.ts`, which is red now and then because of it.
 
 **Waits for the owner:** everything on a real phone.
 

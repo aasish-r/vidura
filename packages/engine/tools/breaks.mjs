@@ -20,6 +20,9 @@ async function main(only, since) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['on the page of tasks the medicine of two people is one row', 'packages/engine/src/answers/tasks.ts', "|${t.about ?? c.s.find(t.serves)?.about ?? c.w.me}`", '`', 'comes-again', 'of two people is two'],
+  ['a tick on the page of tasks is for the medicine and not for the dose that the row names', 'packages/engine/src/answers/rows.ts', "tick: 'open' as const, of: now.id", "tick: 'open' as const, of: t.id", 'comes-again', 'of two people is two'],
+  ['a dose that was missed yesterday is offered as one of today', 'packages/engine/src/answers/rows.ts', "all.flatMap((t) => (dose ? dueDose(c, t) :", "all.flatMap((t) => (dose ? c.s.between(addDays(c.today, -1), c.today).find((h) => h.thing === t.id) :", 'comes-again', 'missed yesterday'],
   ['a word stands in the diary of the device', 'packages/engine/src/diary.ts', "(WHYS[(m as Mark).is] as readonly string[]).includes((m as Mark).why ?? '')", 'true', 'wrong', 'nothing of a person'],
   ['a word passes for the id of a record in the diary', 'packages/engine/src/diary.ts', '(m.id === undefined || known(thingOf(m.id)))', 'true', 'wrong', 'nothing of a person'],
   ['a diary that cannot be written stops what rings', 'packages/engine/src/diary.ts', 'try { work(); } catch { /* it is only a diary */ }', 'work();', 'wrong', 'damaged, missing or full'],
@@ -561,6 +564,8 @@ const BREAKS = [
   ['a medicine is confirmed by a button beside no card', 'packages/engine/src/turns.ts', "if (r.medicines) return key === 'leave' ? medicines(id, null) : { ok: false, line: L.medicineRight };", "if (r.medicines) return key === 'leave' ? medicines(id, null) : medicines(id, r.medicines.map((x) => ({ key: x.key })));", 'medicine-card', 'the card stands with its sentence'],
   ["the one road: more than care is done beside the page", "packages/assistant/src/one-road.ts", "(x as { do?: unknown } | null)?.do === 'care')) return", "false && (x as { do?: unknown } | null)?.do === 'care')) return", "one-road", "care opens the page"],
   ['the one road: a dose that is taken and doubted in one sentence is marked', 'packages/assistant/src/one-road.ts', "d.do === 'med_doubt' && !apart(", "d.do === 'med_doubt' && false && !apart(", 'one-road', 'taken and doubted in one sentence'],
+  ['an undo of a later tap opens a dose again that was marked before the question', 'packages/engine/src/twins.ts', '!(off && !c.s.removes(x) && asked(x))', 'true', 'one-road', 'is not opened again by an'],
+  ['an undo that holds a dose too neither names it nor asks', 'packages/engine/src/take-back.ts', 'along = pill(x) ? [] : together(', 'along = pill(x) || true ? [] : together(', 'one-road', 'marked in the breath of a deletion'],
   ['the one road: doubt about a dose marks it', 'packages/assistant/src/one-road.ts', "if (a.do === 'med_doubt') { out.doubt = true; return; }", "if (a.do === 'med_doubt') a.do = 'med_taken';", 'one-road', 'a dose is marked only'],
   ['the one road: what is under the lock leaves', 'packages/assistant/src/one-road.ts', "if (sealed(said).length && said !== h.me.cleared)", "if (sealed(said).length > 9)", 'one-road', 'under the lock never leaves'],
   ['the one road: names of people go to the model', 'packages/assistant/src/one-road.ts', "answers?.with ?? keep, true)", "answers?.with ?? keep, false)", 'one-road', 'people on record go under signs'],
@@ -1068,7 +1073,7 @@ const BREAKS = [
   ['a proposal moves a dose', 'packages/core/src/futures.ts', 'move: asked.move.filter((m) => own(m.id))', 'move: asked.move', 'medicine', 'a second door'],
   ["the assistant is not told what is a medicine: a dose has any name", "packages/engine/src/turns.ts", "medicines: medicinesOf(c),", "", "held", "one that was taken stays as it was taken"],
   ['a cleared day silences a dose', 'packages/engine/src/commands.ts', '&& !isDose(c.s, h) && (t?.holder', '&& (t?.holder', 'medicine', 'by its brand alone'],
-  ['"undo" reaches back to a medicine', 'packages/engine/src/take-back.ts', 'const medicine = since.length > 0 &&', 'const medicine = false &&', 'medicine', 'reaches past it to a medicine only with a yes'],
+  ['"undo" reaches back to a medicine', 'packages/engine/src/take-back.ts', 'const medicine = (since.length > 0 && pill(x))', 'const medicine = false', 'medicine', 'reaches past it to a medicine only with a yes'],
   ['a reading marks a dose', 'packages/engine/src/deeds.ts', '&& !!c.s.find(h.thing) && !isDose(c.s, h) &&', '&& !!c.s.find(h.thing) &&', 'medicine', 'a reading, a test or an illness'],
   ['a run from the phone marks a dose', 'packages/engine/src/inbox.ts', '&& !isDose(c.s, h) && (h.state', '&& (h.state', 'medicine', 'a reading, a test or an illness'],
   ["a dose that was left out counts as taken", "packages/engine/src/deeds.ts", "x.left ? [{ ...it, state: 'skipped' }] :", "", "medicine", "taken and left out are plain records of the dose that is meant"],

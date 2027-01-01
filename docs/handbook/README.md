@@ -47,7 +47,7 @@ Each of these let a fault through on the night of 26 December, with every test g
 
 ## Say what you do
 
-- On your **ticket**, for the owner, in plain words: when you start, when something changed, when you stop.
+- On your **ticket**, for the owner, in plain words: a step is ticked the minute it is true, and a line follows each piece ([when](tickets.md)).
 - On the **board**, for the other teams: when you start, when you decide something others depend on, when you close. "It is in `main`" is written after the answer to the push was read, and never in the same step. Begin with your team's name. Never write an @name. If this machine cannot post, put the text in your final answer.
 - Stuck for more than fifteen minutes on something outside your task? A line that begins `Blocked:`, with what you need and from whom, and go on with something else meanwhile.
 - When something surprised you or held you up twice, a line that begins `Learned:`.

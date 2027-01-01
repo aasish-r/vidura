@@ -69,7 +69,7 @@ const BREAKS = [
   ['somebody new begins at an address of ours that no other device will ever see', 'src/signed-in.ts', 'if (livesAt) return', 'if (false) return', 'at another address of ours nobody new begins'],
   ['the old address does not say where mail can be read', 'src/screens/you/you.tsx', '{v && elsewhere && ', '{v && false && ', 'at another address of ours'],
   ['a tick waits for the engine', 'src/parts/rows.tsx', "ask(to); const back", 'const back', 'before the engine has answered'],
-  ['a tick the engine refused stays', 'src/parts/rows.tsx', '.then(back, back)', '.then(() => {}, back)', 'before the engine has answered'],
+  ['a tick the engine refused stays', 'src/parts/rows.tsx', '} back(); }, back);', '} }, back);', 'before the engine has answered'],
   ['a note is forgotten, and the page is silent about the sentence that stays', 'src/parts/delete.tsx', '{d.too && !too.value &&', '{false &&', 'a note is deleted and what came from it still stands'],
   ['a line is forgotten, and the page is silent about the sentence that stays', 'src/screens/you/known.tsx', 'if (d.too) still.value = { id: at.id, d }; else back();', 'back();', 'still stands: that is said'],
   ['a half-written sentence is not kept', 'src/say/draft.ts', 'return keep(HERE, text ?', 'return Promise.resolve(void text ?', 'half-written sentence'],

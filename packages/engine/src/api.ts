@@ -48,6 +48,7 @@ export interface Row {
   tags?: Text[];                                                 // on the page of tasks: its tags, without the one the page is open on and the goal it stands under
   under?: Text;                                                  // the title of an invitation that nobody has answered: a stranger's words, shown after a tap
   tick?: 'open' | 'done';                                        // present only when it can be ticked
+  of?: Id;                                                       // that very turn, for a row that stands for something that repeats: `tick` is sent with it
   mark?: Text;                                                   // the word on that control, where it is not a plain ring: "Taken". On a row of tone 'plan' it is said before its hour, and quietly
   time?: { from: Clock; to?: Clock };
   lead?: Text;                                                   // a day in front, where a clock would stand: 2 May

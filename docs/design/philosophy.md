@@ -452,7 +452,7 @@ Encryption turns readable text into a scramble that only the matching key can tu
 
 *Figure: what stays, what is stored, what is sent*
 
-Two things leave the phone as she uses it. Locked records go to the vault, and masked requests go through the relay to the model. Once helpers ship, a brief for one task is a third, and it goes only after her yes.
+Four things leave the phone as she uses it. Records and files go to the vault, locked before they are copied. Masked requests go through the relay to the model. The key goes to her own Google account. And the vault can learn at which minute something rings, in a browser or on the phone, and never what it is. Once helpers ship, a brief for one task is a fifth, and it goes only after her yes.
 
 ### Sealed things
 
@@ -499,7 +499,7 @@ Vidura is built to improve with use. By default, what it learns from a person st
 - **A correction is a lesson, kept on your device.** When Meera fixes a wrong category or undoes a move, Vidura keeps the fix and what produced the mistake.
 - **The sealed guess is a running test.** It scores Vidura on each kind of question, in the open, before Vidura is trusted with it.
 - **“Can’t do that yet” is written down.** When someone asks for something Vidura cannot do, the request is logged. It is sent on only if that person agrees.
-- **Sharing is a choice, seen first.** The first testers get a “share this turn” button that shows exactly what would be sent, for fixing faults. Sharing usage to improve Vidura, for a lower price, is designed for and not switched on. Mail and calendar content is left out of any shared training.
+- **Sharing is a choice, seen first.** Sharing usage to improve Vidura, for a lower price, is designed for and not switched on. Mail and calendar content is left out of any shared training.
 
 The design also assumes that models will keep getting better, and separates what a better model will replace from what it will not. Reading a receipt, remembering context and choosing words will improve without any work from us. The raw records, the rules about who may see what, and the arithmetic will not, so those are built to last.
 

@@ -4,7 +4,7 @@
 
 **Switched off,** until a run with the real AI was agreed with the owner and was good. `MEMORIES_GO` in `packages/assistant/src/jobs.ts` turns on all of it at once, on the device and at the relay: the field that goes, the instructions, the list of what was used, and what the page "What leaves" says.
 
-Held by: `packages/engine/test/go-along.test.ts` "and no other", "bring theirs", "never: what is not", "whoever is named in a memory", "also when its memory was written anew", "a fixed most", "beside its record", "holds only what the answer rests on", "one that was rewritten", "an AI that obeys a memory", "is not ticked off, stopped or moved", "writes a sum, an hour or a day", "done and not asked about", "said in the sentence itself", "look like another field", "a memory may", "switched off"; `packages/assistant/test/jobs.test.ts` "with memories going along"; `apps/web/e2e/remembers.spec.ts` "from an empty app", "names none of those", "the privacy page says"
+Held by: `packages/engine/test/go-along.test.ts` "and no other", "bring theirs", "never: what is not", "whoever is named in a memory", "also when its memory was written anew", "a fixed most", "beside its record", "holds only what the answer rests on", "one that was rewritten", "an AI that obeys a memory", "is not ticked off, stopped or moved", "writes a sum, an hour or a day", "done and not asked about", "said in the sentence itself", "look like another field", "a memory may", "switched off"; `packages/assistant/test/jobs.test.ts` "with memories going along"; `apps/web/e2e/remembers.spec.ts` "from an empty app", "names none of those", "what leaves says"; `apps/web/test/privacy.test.ts` "exactly when they do"
 
 ## The choice
 

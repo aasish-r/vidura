@@ -9,13 +9,15 @@ import { ownScript } from './trusted.ts';
 /** The app on the phone. Its files come with the app, and so does a newer version. */
 export const inShell = location.protocol === 'https:' && location.hostname === 'localhost';
 
+/** What tells this window of a newer version. In the moment in which a newer one takes over, the file for it can be refused. Without it this window would never hear of any, so it is asked for again until it comes. */
+const follows = (again = 1000): void => { void import('./newest.tsx').then((n) => { n.follow(navigator.serviceWorker); }, () => { setTimeout(follows, again, Math.min(again * 2, 60_000)); }); };
 /** In a browser the app's files are kept for when there is no connection. The phone's shell has them already. They are for a later day, so
  *  they wait until the records have answered or will not open: until then the line belongs to the first screen. */
 export function keepFiles() {
   if (!import.meta.env.PROD || inShell || !('serviceWorker' in navigator)) return;
   const stop = effect(() => {
     if (!failed.value && !status.value?.ready && !status.value?.trouble) return;
-    void navigator.serviceWorker.register(ownScript('./sw.js')).then(() => import('./newest.tsx')).then((n) => { n.follow(navigator.serviceWorker); }).catch(() => {});   // refused: the app still works, with a connection
+    void navigator.serviceWorker.register(ownScript('./sw.js')).then(() => { follows(); }).catch(() => {});   // refused: the app still works, with a connection
     queueMicrotask(() => { stop(); });
   });
 }

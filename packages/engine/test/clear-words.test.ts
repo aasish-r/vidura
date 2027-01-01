@@ -21,7 +21,7 @@ test('the question about the AI promises only what can be done without it', () =
 
 test('the page about what leaves begins with what goes at this moment, in each state', () => {
   const now = (...x: Parameters<typeof P.goesNow>) => P.goesNow(...x); assert.equal(now('phone', false, false, false), 'Right now nothing you say or keep goes from this phone.'); assert.equal(now('web', true, false, false), 'Right now a locked copy of your records goes to our server.');
-  assert.equal(now('web', true, true, false), 'Right now a locked copy of your records goes to our server, and what you say goes to the AI.'); assert.match(now('phone', true, true, true), /^Right now a locked copy .*, what you say goes to the AI, and one small answer a week goes to us\.$/);
+  assert.equal(now('web', true, true, false), `Right now a locked copy of your records goes to our server, and what you say goes to the AI${along.on ? ', with what I remember about it' : ''}.`); assert.match(now('phone', true, true, true), /^Right now a locked copy .*, what you say goes to the AI(, with what I remember about it)?, and one small answer a week goes to us\.$/);
   for (const m of ['yes', 'ask', 'no', undefined] as const) for (const k of ['yes', 'ask', 'elsewhere', 'no'] as const) for (const p of P.promises('phone', true, m, k)) assert.ok(p.id === 'never' || p.when, `${p.id} says how it stands`);
 });
 /** What one person reads there, in every state that there is. */
@@ -46,6 +46,9 @@ test('an empty page of tasks or notes offers one sentence, and none once somethi
   const e = life(true); assert.equal((await e.once('tasks', {})).example, 'Remind me to pay the electricity bill'); assert.equal((await e.once('notes', {})).example, 'Note: the blue tiles, not the green'); e.stop();
   const has = life(true, { id: 't', role: 'task', name: 'Order milk', state: 'open', ...T }, { id: 'n', role: 'note', name: 'Tiles', text: 'grey', ...T }); for (const v of ['tasks', 'notes'] as const) assert.equal((await has.once(v, {})).example, undefined, v); has.stop();
   const none = life(false); for (const v of ['tasks', 'notes'] as const) assert.equal((await none.once(v, {})).example, undefined, v); none.stop();
+});
+test('a memory is no note: whoever has told only that, or how they are called, is still offered the sentence on the empty page, and with a note no more', async () => {
+  const e = life(true); await e.run({ do: 'address', as: 'madam' } as never); const v = await e.once('notes', {}); assert.ok(v.kept, 'something is remembered'); assert.deepEqual([v.items.length, v.example], [0, 'Note: the blue tiles, not the green']); e.stop();
 });
 test('what is for today stands together on top of Tasks, each with its goal, and nothing stands twice', async () => {
   const D = '2026-12-17', t = (id: string, name: string, day?: string, more: object = {}) => ({ id, role: 'task', name, state: 'open', ...(day ? { due: { day } } : {}), ...T, ...more }), goa = { id: 'goa', role: 'goal', name: 'Goa trip', state: 'open', ...T };

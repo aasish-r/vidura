@@ -56,6 +56,8 @@ async function run(start: Start): Promise<void> {
   let lost = false, last = -Infinity, whole = false, slow: ReturnType<typeof setTimeout> | undefined;
   /** Not said of a moment that nobody notices. The pages stand meanwhile as they were drawn, and what is asked waits. */
   const back = () => { clearTimeout(slow); slow = undefined; clearTimeout(saying); };
+  /** The first day is on its way to the page. What only a sentence or another page needs is fetched now, bit by bit, also in a private window, where no file is kept: whoever loses the connection a minute later can open Notes all the same. What is asked for before that fetches for itself what it needs. */
+  const comesAhead = (shown = () => {}) => { setTimeout(() => { shown(); void host?.ready(breath).catch(() => { /* the sentence that needs it fetches it again, and says so if it does not come */ }); }, 500); };
 
   // On the phone the shell keeps the seeds, in the hardware. In a browser they stay here, where no script of the page can read them.
   const { joins } = start, seedsOf = (k: Beside) => (joins?.keeps ? page.shell : k.seeds) as Joins['seeds'], roads: Omit<Joins, 'seeds'> | undefined = joins && {
@@ -106,8 +108,7 @@ async function run(start: Start): Promise<void> {
     lost = false; try { host = createEngine({ ...life, shown: day, ...(way ? { joins: way } : {}), sql: db.sql, rows: () => { const r = rows; rows = undefined; return r; }, about, saved, lost: (why) => { lost = true; whole ||= why === 'old'; letGo?.(); }, wipe: (line) => new Promise<boolean>((gone) => { wipe = { line, gone }; letGo?.(); }) }); }
     catch (e) { try { db.close(); } catch { /* the words below are said all the same */ } page.say(nothingYet(start, { trouble: e instanceof Newer ? 'newer' : 'unreadable' })); throw e; }
     ever = true; page.attach(host); at('engine'); word('have');
-    // The first day is on its way to the page. What only a sentence needs is made now, bit by bit. A sentence that comes before the end makes for itself what it needs.
-    setTimeout(() => { shown(); void host?.ready(breath).catch(() => { /* the sentence that needs it fetches it again, and says so if it does not come */ }); }, 500);
+    comesAhead(shown);
     await new Promise<void>((done) => { letGo = done; if (asked || wipe || lost) done(); });
     if (lost && !wipe) slow = setTimeout(() => { page.say(nothingYet(start, { trouble: 'broken' })); }, 1500);
     letGo = undefined; asked = false; page.detach(); host.stop(); shown();
@@ -138,7 +139,7 @@ async function run(start: Start): Promise<void> {
     const end = await (first ?? turn()); first = undefined;
     if (end === 'over') return;
     // A private window keeps nothing after it closes. It works, and says so.
-    if (end === 'alone') { back(); host = createEngine({ ...life, place: () => ({ ...life.place(), forgets: true }), about: () => ({ forgets: true }) }); page.attach(host); return; }
+    if (end === 'alone') { back(); host = createEngine({ ...life, place: () => ({ ...life.place(), forgets: true }), about: () => ({ forgets: true }) }); page.attach(host); comesAhead(); return; }
   }
 }
 // No origin to ask for: only the page that started this thread holds the other end, and it can start none but our own (trusted.ts).

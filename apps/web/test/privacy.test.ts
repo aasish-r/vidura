@@ -6,7 +6,7 @@ import type { Message, Words } from '@vidura/assistant/counting';
 import { DAYS_KEPT } from '@vidura/engine/diary';
 import { CLOSED_PHONE } from '@vidura/engine/closed-phone';
 import { ON as GROUPS } from '@vidura/engine/shelves';
-import { along } from '@vidura/assistant/jobs';
+import { along, MOST } from '@vidura/assistant/jobs';
 import { LINES } from '@vidura/assistant/lines';
 import { TO_THE_MINUTE } from '@vidura/sync/to-the-minute';
 import { COPY } from '../src/copy.ts';
@@ -46,4 +46,8 @@ test('the page says that a diary of what Vidura did is kept on the device, and f
   const all = page.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
   assert.match(all, new RegExp(`keeps a diary of what Vidura itself did there[^.]*none of your words, stays on that device, and each entry goes ${DAYS_KEPT} days after`));
 });
-test('the page speaks of memories that go along exactly when they do: whoever switches them on writes it there first (docs/decisions/263)', () => { assert.equal(/tag Memory/.test(page), along.on); });
+test('the page speaks of memories that go along exactly when they do: whoever switches them on writes it there first (docs/decisions/263)', () => {
+  // The short page in the app says only that they go (e2e/remembers.spec.ts). How many at most, which ones and which stay is said here, in the words that lie ready beside the switch.
+  const all = page.replace(/<[^>]+>/g, '').replace(/\s+/g, ' '), ready = readFileSync(`${import.meta.dirname}/../../../docs/decisions/263-memories-go-along.md`, 'utf8').split('## When it is switched on')[1];
+  for (const words of [/tag Memory/, new RegExp(`\\b${MOST.rows} lines at most`), /Always with Vidura/, /Don.t bring up[^.]*stays on your devices/]) { assert.match(ready, words, 'the words that lie ready'); assert.equal(words.test(all), along.on, String(words)); }
+});

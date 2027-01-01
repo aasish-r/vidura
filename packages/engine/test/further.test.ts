@@ -28,11 +28,20 @@ test('when it does not come, whoever asked is told, nothing else stops, and the 
   const { lunch } = await app(), e = lunch(); gone.add('further'); const drawn: unknown[] = []; let told = 0; e.watch('track', { page: 'money' }, (t) => drawn.push(t), () => { told++; }); await settled(); assert.deepEqual([drawn.length, told], [0, 1]); await assert.rejects(e.once('week', { day: TODAY }), /Failed to fetch/);
   assert.equal((await e.say('Lunch 400')).state, 'done'); gone.clear(); e.watch('track', { page: 'money' }, (t) => drawn.push(t)); for (let i = 0; i < 40 && !drawn.length; i++) await settled(); assert.equal(drawn.length, 1); e.stop();
 });
+test('a page opened without a connection is drawn by itself when there is one, is told of once, and is not asked for again by somebody who left it', async () => {
+  const { demoEngine, tries } = await app(), e = demoEngine(), drawn: unknown[] = []; let told = 0; gone.add('further'); e.watch('notes', {}, (d) => drawn.push(d), () => { told++; }); const leave = e.watch('week', { day: TODAY }, () => { assert.fail('it was left'); }); await settled(); leave(); assert.deepEqual([drawn.length, told], [0, 1]);
+  const until = async (is: () => boolean) => { for (let i = 0; i < 300 && !is(); i++) await settled(); assert.ok(is()); }, n = tries('further'); await until(() => tries('further') > n); await settled(); assert.deepEqual([drawn.length, told], [0, 1], 'still none, and said once');
+  gone.clear(); await until(() => drawn.length > 0); assert.equal(told, 1); e.stop();
+});
 test('it comes in the quiet after the first day, before anybody opens a page, and again on waking when it did not: a lost connection takes no page away', async () => {
   const { demoEngine, mustCome, tries } = await app(), n = () => tries('further'); gone.add('further');
   const e = demoEngine() as unknown as Host; assert.equal(n(), 0, 'not before the first day stands'); await e.ready(settled); await settled(); assert.equal(n(), 1); assert.equal(mustCome('devices'), true);
   gone.clear(); await e.wake(); for (let i = 0; i < 40 && mustCome('devices'); i++) await settled(); assert.equal(n(), 2); assert.equal(mustCome('devices'), false);
   gone.add('further'); let told = 0; const drawn: unknown[] = []; e.watch('devices', {}, (d) => drawn.push(d), () => { told++; }); await settled(); assert.deepEqual([drawn.length, told, n()], [1, 0, 2]); await e.wake(); await settled(); assert.equal(n(), 2, 'once here it is not fetched again'); e.stop();
+});
+test('it comes while a sentence is still being read, so what was noted in the first second can be seen without a connection', async () => {
+  const { demoEngine, mustCome } = await app(); let answer = () => {}; const slow = new Promise<void>((yes) => { answer = yes; }), e = demoEngine({ relay: (async () => { await slow; return { ok: false, why: 'late' }; }) as never }) as unknown as Host;
+  const said = e.say('Lunch 400'), begun = e.ready(settled); for (let i = 0; i < 40 && mustCome('notes'); i++) await settled(); assert.equal(mustCome('notes'), false); let over = false; void said.then(() => { over = true; }); await settled(); assert.equal(over, false, 'the sentence is still being read'); answer(); await said; await begun; e.stop();
 });
 test('asked for once it is fetched too, and it says the same as with the file at hand', async () => {
   const at = demoEngine(), track = await at.once('track', { page: 'body' }), week = await at.once('week', { day: TODAY }); at.stop();

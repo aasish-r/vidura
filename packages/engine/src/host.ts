@@ -483,7 +483,7 @@ export function createEngine(given: Options): Host {
     drawAll();
   };
   /** How many questions to a model are out. Fetching a file of our own is no such wait: it is over in a moment, and drawing in it made every first answer later. After `AWHILE` the pages are drawn whatever it waits for. */
-  let asking = 0; const AWHILE = 2500;
+  let asking = 0; const AWHILE = 2500, FETCH_AGAIN = 3000;
   let soon: ReturnType<typeof setTimeout> | undefined; const drawn = () => { if (soon !== undefined) drawAll(); };
   const drawAll = () => {
     clearTimeout(soon); soon = undefined; if (adrift) return; if (!indexed) remake();
@@ -705,8 +705,10 @@ export function createEngine(given: Options): Host {
     if (code) await (await theKeys()).step({ step: 'invite', code });
     if (vault || joining || hasPlace()) await joined().finally(() => { if (!looked) { looked = true; refresh(); } }).then((v) => v.go()).then(askOpens).catch(() => { /* said in Status */ });
   };
+  /** The other pages, Notes among them, do not wait until nobody is speaking: whoever says something in the first second and then loses the connection is told "Noted", and has to find it there. */
+  const pagesCome = async (): Promise<void> => { if (!over && mustCome('week')) await comes().catch(() => { /* asked for again on waking, or by the page */ }); };
   /** The other pages, and what looks things up, come in the quiet after the first day, so that whoever loses the connection a minute later can open them all the same. What did not come is asked for again when the app wakes, or when a page needs it. */
-  const ahead = async (): Promise<void> => { if (over) return; await Promise.allSettled([mustCome('week') ? comes() : undefined, labsLack('track', ctx()) ? labsCome() : undefined, import('./look-up.ts')]); };
+  const ahead = async (pages = true): Promise<void> => { if (over) return; await Promise.allSettled([pages ? pagesCome() : undefined, labsLack('track', ctx()) ? labsCome() : undefined, import('./look-up.ts')]); };
   /** The files that a page needs and that are not here: its own, those for the values of a lab where there are any, and for every entry the question about one that the bank told of. Without that last one it is drawn and asks nothing. */
   const lacks = (view: Parameters<typeof mustCome>[0]): Promise<unknown> | undefined => { const all = [...(mustCome(view) ? [comes(view)] : []), ...(labsLack(view, ctx()) ? [labsCome()] : []), ...(view === 'entries' && !bank && toldByBank(ctx()) ? [bankTold().catch(() => undefined)] : [])]; return all.length ? Promise.all(all) : undefined; }; const labsIn = () => { if (!over) later(refresh); }; onLabs.add(labsIn);
   const host: Host = {
@@ -714,7 +716,7 @@ export function createEngine(given: Options): Host {
       // A sentence that is being read needs the thread more than this does.
       const quiet = async () => { await breath(); await calmed(); };
       if (over) return;                                                                  // a window that is closing fetches nothing, and nobody would hear that it did not come
-      const rules = read(); rules.catch(() => { /* said below, once there is quiet */ }); await quiet(); void ahead(); if (!over) await rules;
+      const rules = read(); rules.catch(() => { /* said below, once there is quiet */ }); await breath(); void pagesCome(); await quiet(); void ahead(false); if (!over) await rules;
       // Three times, with a pause for a disk that is only busy. After that no undo and no forgetting would work here, and nobody would know why.
       for (let failed = 0; !over && !adrift;) try { if (life.store.log.step()) { if (leaving && !tidying) again(); paceLater(); return; } await quiet(); } catch { if (++failed === 3) { drift('old'); return; } await new Promise((r) => { setTimeout(r, 250); }); }
     },
@@ -728,8 +730,10 @@ export function createEngine(given: Options): Host {
     watch(view, input, draw, failed) {
       used++;
       const begin = () => watching((c) => answer(c, view, input), draw as never, failed, view === 'offer' || view === 'different'); const wants = lacks(view); if (!wants) return begin();
-      // Its page is fetched first. Whoever has left it by then gets nothing drawn.
-      let stop: (() => void) | undefined, left = false; wants.then(() => { if (!left && !over) stop = begin(); }, (e) => { if (left || over) return; mistake(e); failed?.(); }); return () => { left = true; stop?.(); };
+      // Its page is fetched first. Whoever has left it by then gets nothing drawn. What does not come is said once and asked for again while somebody looks at it, so a page that was opened without a connection is drawn when there is one.
+      let stop: (() => void) | undefined, left = false, told = false; const fetched = (files: Promise<unknown>): void => { files.then(() => { if (!left && !over) stop = begin(); }, (e) => {
+        if (left || over) return; if (!told) { told = true; mistake(e); failed?.(); } setTimeout(() => { if (left || over) return; const still = lacks(view); if (still) fetched(still); else stop = begin(); }, FETCH_AGAIN);
+      }); }; fetched(wants); return () => { left = true; stop?.(); };
     },
     // A phone is told what this list knows of: by that it sees which of two is the newer one, its own or one that another device left (248).
     agenda: (draw: (a: Agenda) => void) => watching((c) => { const a = withFocus(c, agendaOf(listed(c))); return o.joins && c.place.kind === 'phone' && vault?.account.holders.some((h) => h.me && c.s.find(`wakes:${h.id}`)) ? { ...a, seen: Object.fromEntries(c.s.seen) } : a; }, ((a: Agenda) => { ringing = a; draw(a); }) as never),

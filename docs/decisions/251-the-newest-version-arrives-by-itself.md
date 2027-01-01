@@ -2,7 +2,7 @@
 
 **1 January 2027. The owner saw the version from before on a phone,** hours after the newer one was online, and after loading the page again. It looked as if the devices did not match.
 
-Held by: `apps/web/e2e/newest.spec.ts` "one window: half a sentence stays", "two windows: each goes on whole", "with no connection the old one opens", "a mail reading goes on to its end", "whoever opens it gets the next one", "whoever comes back to a window gets it", "with a form open, or a key on the page", "under their eyes", "a mail reading is not broken off", "loaded once and not again and again", "the one behind keeps its files"
+Held by: `apps/web/e2e/newest.spec.ts` "one window: half a sentence stays", "two windows: each goes on whole", "with no connection the old one opens", "a mail reading goes on to its end", "whoever opens it gets the next one", "whoever comes back to a window gets it", "with a form open, or a key on the page", "under their eyes", "a mail reading is not broken off", "loaded once and not again and again", "the one behind keeps its files", "asks for it again"
 
 ## What was wrong
 

@@ -23,7 +23,7 @@ const later: Plugin = {
     if (wrong === 'online') {
       if (id.endsWith('/apps/web/src/sw.ts')) { found = true; return readFileSync(`${import.meta.dirname}/online-sw.txt`, 'utf8'); }
       if (!id.endsWith('/apps/web/src/offline.ts')) return undefined;
-      const FOLLOWS = ".then(() => import('./newest.tsx')).then((n) => { n.follow(navigator.serviceWorker); })"; if (!code.includes(FOLLOWS)) throw new Error('that line is not where it was');
+      const FOLLOWS = ".then(() => { follows(); })"; if (!code.includes(FOLLOWS)) throw new Error('that line is not where it was');
       return code.replace(FOLLOWS, '');
     }
     if (wrong) {

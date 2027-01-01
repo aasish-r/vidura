@@ -39,7 +39,7 @@ export const noteViews: Impl<NoteViews> = {
     // Sorted first and drawn afterwards, so that ten years of notes cost no more than the ones that are shown.
     const list = [...(filter === 'words' ? [] : all.filter((n) => !filter || shelves(c, n).some((x) => x.key === filter))).map((n) => ({ at: n.made ?? '', id: n.id, draw: () => noted(n) })), ...(filter && filter !== 'words' ? [] : words).map((h) => ({ at: h.when.start ?? h.when.day, id: h.id, draw: () => own(h) }))];
     return {
-      ...(!all.length && !words.length && !some && !filter ? { example: suggest(c, [EXAMPLES.note])[0] } : {}),
+      ...(!all.length && !words.length && !filter ? { example: suggest(c, [EXAMPLES.note])[0] } : {}),
       filters: all.length || words.length || some ? [{ key: '', name: L.all }, ...(words.length ? [{ key: 'words', name: L.yourWordsTab }] : []), ...(some ? [{ key: MEMORIES, name: MEMORY }] : []), ...[...under].map(([key, name]) => ({ key, name })).sort((a, b) => (a.name < b.name ? -1 : 1))] : [],
       items: list.sort((a, b) => (a.at + a.id < b.at + b.id ? 1 : -1)).slice(0, MOST).map((x) => x.draw()), ...((kept) => (kept ? { kept } : {}))(filter ? undefined : keptRow(c)), ...(filter && filter !== 'words' ? underFilter(c, filter) : {}),
     };

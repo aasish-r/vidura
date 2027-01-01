@@ -175,7 +175,7 @@ export const LINES = table({
   plainRecord: { en: '{day}: {text}' },                                                 // the record itself, when nobody words it
   firstFigure: { en: '{value}. {covers}.' },
   gapToo: { en: 'I do not know about {days}.' },
-  // Somebody else may be in danger (danger.ts). The other careful sentences are in careful-lines.ts. No native speaker has read the Hindi.
+  // Somebody else may be in danger (danger.ts). The other careful sentences are in careful-lines.ts.
   notWeighed: { en: 'I do not help with choices yet.' },
   nothingToWeigh: { en: 'Nothing you have told me bears on this, so I have no cost to show.' },
   chosen: { en: 'Done. {thing} is {when}.' },
@@ -260,7 +260,6 @@ export const LINES = table({
   failed: { en: 'That one did not work. Your words are kept.' },
 
   // ---- Answers from records, when no model words them
-  figureAlone: { en: '{value}.' },
   notTold: { en: 'You have not told me that.' },
   gap: { en: 'I do not know about {days}, so I cannot say.' },
   noneSeen: { en: 'I see no allergy among what you told me about {who}, but I may not know the words. Look through it:' },
@@ -293,8 +292,6 @@ export const LINES = table({
   theseEntries: { en: '{amount} is these {n} entries.' },
   /** The same beside a weighty word: such a sentence stands in no list that somebody else could open (hush.ts). */
   englishKept: { en: 'I work in English for now. Your words are kept.' },
-  /** When nobody can be sure which language it is: a wrong name is worse than none. */
-  /** The answer itself is in Hindi, so the note may not say English. */
 
   // ---- Care. The owner has to read these before friends use the product
   care: { en: 'I am glad you said it. I am only a program, and this needs a person.' },
@@ -352,9 +349,9 @@ type Every = typeof LINES & typeof CHOICE;
 export type LineKey = keyof Every;
 type Slot<S extends string> = S extends `${string}{${infer K}}${infer R}` ? (K extends `${string}ddress${string}` ? never : K) | Slot<R> : never;
 export type Slots<K extends LineKey> = Slot<Every[K]['en']>;
-/** `lang`: English, or Hindi in Latin letters. `other`: another language, and then every line is in it. `reads`: they wrote in a language that Vidura reads and does not speak. The answer is English then, and says so. */
-export interface Voice { address: string; lang?: 'en' | 'hi'; other?: string; reads?: string }
-export const voiceFor = (address: string, _said?: string): Voice => ({ address, lang: 'en' });
+/** How they are spoken to. Every line is in English (decision 214), and `lang` is read by nobody. */
+export interface Voice { address: string; lang?: 'en' }
+export const voiceFor = (address: string): Voice => ({ address });
 const upper = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
 /** Fill the address. Empty leaves a clean sentence. A second one in the same text is dropped. */
 export function fillAddress(line: string, address: string): string {
@@ -372,6 +369,6 @@ export function spoken(text: string, slots: { [s: string]: string }, me: Voice):
   return upper(filled.replace(/\{(\w+)\}/g, (_, k) => (slots as Record<string, string>)[k] ?? '')).replace(/([.?])\.$/, '$1');
 }
 
-const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'], HINDI = ['', 'Ek', 'Do', 'Teen', 'Chaar', 'Paanch', 'Chhe', 'Saat', 'Aath', 'Nau', 'Das', 'Gyarah', 'Barah'];
+const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 /** Small counts are words in Vidura's mouth: "Three things". In a language it has no words for, they are digits. */
-export const count = (n: number, lang = 'en'): string => (lang === 'hi' ? HINDI : lang === 'en' ? WORDS : [])[n] || String(n);
+export const count = (n: number): string => WORDS[n] || String(n);

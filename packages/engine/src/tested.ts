@@ -5,6 +5,6 @@ import { say, type Voice } from '@vidura/assistant/lines';
 const TESTED: boolean = false;
 /** The line, in the language of the sentence it stands under, or in English on a page. It carries no name and no "madam". `first`: the first medicine was just set up, and the usual alarm is what a person has if ours does not come. */
 export function stillTested(about: boolean, v?: Voice, first = false): { testing?: string } {
-  if (TESTED || !about) return {}; const own: Voice = { ...(v ?? { lang: 'en' as const }), address: '' };
+  if (TESTED || !about) return {}; const own: Voice = { ...v, address: '' };
   return { testing: first ? `${say('testing', {}, own)} ${say('usualAlarm', {}, own)}` : say('testing', {}, own) };
 }

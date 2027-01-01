@@ -30,7 +30,7 @@ export async function words(): Promise<Table | undefined> {
   let late: ReturnType<typeof setTimeout> | undefined;
   try { return await Promise.race([import('./careful-lines.ts'), new Promise<undefined>((no) => { late = setTimeout(no, 4000, undefined); })]); } catch { return undefined; } finally { clearTimeout(late); }
 }
-/** Our sentence for a kind. Without the file it is the short care line of every opening, in the person's language, and never silence. */
+/** Our sentence for a kind. Without the file it is the short care line of every opening, and never silence. */
 export function ours(k: Careful, v: Voice, table: Table | undefined): string {
   const quiet = { ...v, address: '' }; if (k in HERE) return say(HERE[k as keyof typeof HERE], {}, quiet);
   if (!table) return say('care', {}, quiet); return table.CAREFUL[FETCHED[k as keyof typeof FETCHED]];

@@ -246,8 +246,8 @@ test('"you two" counts nobody, and an order somebody gave themselves is not ours
 });
 
 test('a line in another language than the question is not shown', () => {
-  for (const l of ['Nahi to subah ki bus roz neend leti rahegi.', 'El turno es a la misma hora que la cresima.']) assert.ok(strays(l, 'en'), l);
-  for (const l of ['The film takes {F1} from the Goa fund.', 'As I said, "kal nahi aana hai", and so it was.']) assert.ok(!strays(l, 'en'), l);
+  for (const l of ['Nahi to subah ki bus roz neend leti rahegi.', 'El turno es a la misma hora que la cresima.']) assert.ok(strays(l), l);
+  for (const l of ['The film takes {F1} from the Goa fund.', 'As I said, "kal nahi aana hai", and so it was.']) assert.ok(!strays(l), l);
 });
 
 // ---- The sealed guess

@@ -18,18 +18,19 @@ const account = { id: 'account', role: 'line', name: 'Salary account', ends: ['1
 const paper = (txs: Tx[], more: Partial<Account> = {}): Uint8Array => accountPdf({ opening: 10_000_000, ends: '1234', from: '2026-12-01', to: '2026-12-17', txs, ...more });
 const hand = (e: Host, bytes: Uint8Array): Promise<Done> => e.run({ do: 'file', name: 'december.pdf', type: 'application/pdf', bytes }), out = (e: Host) => e.run({ do: 'takeOut', of: 'statement' });
 const face = (e: Host) => JSON.stringify([...e.store.recs.values()].filter((r) => !r.gone).map((r) => Object.fromEntries(Object.entries(r).filter(([, v]) => v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1)))).sort((a, b) => ((a.id as string) < (b.id as string) ? -1 : 1)));
+const came = async (e: Host) => (await e.once('brought', {})).rows.find((r) => r.of === 'statement')?.line;
 const money = async (e: Host) => (await e.once('track', { page: 'money' })).past, paid = (e: Host, text: RegExp) => [...e.store.haps()].find((h) => h.act === 'do' && text.test(h.text ?? ''));
 const TXS: Tx[] = [{ day: '2026-12-02', n: 9_000_000, words: 'NEFT SALARY SAMPLE LTD' }, { day: '2026-12-03', n: -45_000, words: 'UPI-SWIGGY-swiggy@okbank' }, { day: '2026-12-09', n: -128_000, words: 'POS SAMPLE BOOKS' }, { day: '2026-12-15', n: -30_000, words: 'UPI-RAPIDO-rapido@okbank' }];
 
-test('Money says from which statement and from when to when, and "Take out" leaves the records as they were before', async () => {
+test('What Vidura reads says from which statement and from when to when, and "Take out" leaves the records as they were before', async () => {
   using l = life(); const { e, put } = l; put(account); const before = face(e); assert.equal((await money(e))!.ask!.yes, 'Choose a statement'); const d = await hand(e, paper(TXS)); assert.ok(d.change, d.line); const after = face(e);
-  assert.deepEqual(await money(e), { of: 'statement', line: 'From a statement, 2 Dec to 15 Dec', out: 'Take out' });
+  assert.equal(await money(e), undefined, 'Money says nothing of it'); assert.equal(await came(e), 'From a statement, 2 Dec to 15 Dec');
   const o = await out(e); assert.ok(o.ok && o.change); assert.match(o.line!, /You can hand a statement over again/); assert.equal(face(e), before); assert.equal((await money(e))!.ask!.yes, 'Choose a statement', 'it is asked for again');
   await e.run({ do: 'undo', change: o.change! }); assert.equal(face(e), after, 'one Undo brings all of it back');
   await out(e); const again = await hand(e, paper(TXS)); assert.equal(again.line, '4 entries. All are new.'); assert.equal((await out(e)).ok, true); assert.equal((await out(e)).ok, false, 'there is nothing more to take out');
 });
 test('two statements that overlap are one line, and go together, with an account that one of them made', async () => {
-  using l = life(); const { e } = l, before = face(e); await hand(e, paper(TXS)); await hand(e, paper([{ day: '2026-11-20', n: -70_000, words: 'POS SAMPLE SHOES' }], { from: '2026-11-01', to: '2026-11-30', opening: 10_070_000 })); assert.equal((await money(e))!.line, 'From 2 statements, 20 Nov to 15 Dec');
+  using l = life(); const { e } = l, before = face(e); await hand(e, paper(TXS)); await hand(e, paper([{ day: '2026-11-20', n: -70_000, words: 'POS SAMPLE SHOES' }], { from: '2026-11-01', to: '2026-11-30', opening: 10_070_000 })); assert.equal(await came(e), 'From 2 statements, 20 Nov to 15 Dec');
   await out(e); assert.equal(face(e), before);
 });
 test('what they said stays, with the figure they gave: the paper had corrected it', async () => {
@@ -53,7 +54,7 @@ test('a rent that the paper showed paid is a plan again, and the task of a bill 
 });
 test('what a mail of the bank told too stays, and only the paper behind it goes', async () => {
   using l = life(); const { e, put } = l; put(account, food); await hand(e, paper(TXS)); const h = paid(e, /swiggy/i)!, mail = { id: 'mail:x1', as: 'bank mail', n: 45_000, at: '2026-12-03 20:10', words: 'Rs 450 debited' }; put({ ...h, from: [...h.from!, mail] });
-  await out(e); const left = [...e.store.haps()]; assert.deepEqual(left.map((x) => x.id), [h.id]); assert.deepEqual(left[0].from, [mail]); assert.deepEqual(left[0].effects, h.effects); assert.equal(await money(e).then((p) => p?.line), undefined);
+  await out(e); const left = [...e.store.haps()]; assert.deepEqual(left.map((x) => x.id), [h.id]); assert.deepEqual(left[0].from, [mail]); assert.deepEqual(left[0].effects, h.effects); assert.equal(await came(e), undefined);
 });
 test('a payment that a mail had only announced is a plan again, and one whose paper was forgotten goes too', async () => {
   using l = life(); const { e, put } = l; put(account, food); put({ id: 'coming', act: 'do', via: 'read', state: 'planned', text: 'Sample Books', when: { day: '2026-12-08' }, from: [{ id: 'mail:x2', as: 'bank mail', n: 128_000, words: 'will be debited' }], effects: [{ thing: 'account', kind: 'moves', n: -128_000, unit: 'INR' }, { thing: 'food', kind: 'moves', n: 128_000, unit: 'INR' }] }); const before = face(e);

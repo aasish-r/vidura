@@ -92,8 +92,13 @@ broken.describe('a version with a mistake of ours in it', () => {
         await page.goto(`${s.at}/#/tasks`); await expect(ladder(page)).toBeVisible(); await expect(says).toHaveCount(0);
         await page.goto(`${s.at}/#/today`); await expect(says).toBeVisible();
       }
-      s.put(mended); await page.reload(); await expect(says, 'a reload alone brings the same version').toBeVisible();
-      await page.getByRole('main').getByRole('button', { name: 'Try again' }).click(); await expect(page.locator('.day')).toBeVisible({ timeout: 30_000 }); await expect(says).toHaveCount(0);
+      // A page that opens looks for a newer version by itself (251), so the load after that would bring the mended one without the button. In one of the three walks that look is over before the mended one is there: then only the button can bring it.
+      const looks = () => s.asked.filter((f) => f.endsWith('/sw.js')).length, n = looks();
+      if (wrong !== 'start') s.put(mended);
+      await page.reload(); await expect(says, 'a reload alone brings the same version').toBeVisible();
+      if (wrong === 'start') { let was = -1; await expect.poll(() => { const now = looks(), still = now > n && now === was; was = now; return still; }, { intervals: [1500], timeout: 20_000 }).toBe(true); s.put(mended); }
+      let loads = 0; page.on('load', () => { loads++; });
+      await page.getByRole('main').getByRole('button', { name: 'Try again' }).click(); await expect(page.locator('.day')).toBeVisible({ timeout: 30_000 }); await expect(says).toHaveCount(0); if (wrong === 'start') expect(loads, 'the button brings it with its first load, and not the broken one once more').toBe(1);
       await page.goto(`${s.at}/#/tasks`); await expect(ladder(page)).toBeVisible();
       await page.goto(`${s.at}/#/leaves`); const version = /version (\w{7})\./.exec(await page.getByText('This is version', { exact: false }).innerText())![1];
       // What the page had in its drawer goes to the records after they have opened, and is found there at the next start.

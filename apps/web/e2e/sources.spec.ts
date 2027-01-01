@@ -27,7 +27,7 @@ async function phone(page: Page, more: Partial<Played> = {}) {
   await page.goto('/'); await expect(page.getByRole('button', { name: 'By my name' })).toBeVisible({ timeout: 15_000 });
   await page.evaluate(() => { location.hash = '#/reads'; }); await expect(row(page, 'Health hub')).toBeVisible();
 }
-const row = (page: Page, name: string) => page.getByRole('listitem').filter({ hasText: name }), connect = (page: Page) => row(page, 'Health hub').getByRole('button', { name: 'Connect' }), health = (page: Page) => row(page, 'Health hub');
+const row = (page: Page, name: string) => page.getByRole('listitem').filter({ hasText: name }), connect = (page: Page) => row(page, 'Health hub').getByRole('button', { name: 'Connect', exact: true }), health = (page: Page) => row(page, 'Health hub');
 const now = (page: Page, more: Partial<Played>) => page.evaluate((more) => { Object.assign((globalThis as unknown as { played: Played }).played, more); }, more), played = (page: Page) => page.evaluate(() => (globalThis as unknown as { played: Played }).played);
 const come = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 

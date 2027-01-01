@@ -7,7 +7,7 @@ export const M = {
   firstMoney: (what: string) => `${what}. I will say where the month went once there is a month.`,
   past: { bring: 'Bring in the past months?', text: 'From a statement of your bank, as a PDF or a table. It is read on this device.', yes: 'Choose a statement', mailed: (a: string, b: string) => `From your bank’s mail, ${a === b ? a : `${a} to ${b}`}`, from: (n: number, a: string, b: string) => `From ${n === 1 ? 'a statement' : `${n} statements`}, ${a === b ? a : `${a} to ${b}`}` },
   first: 'Tell me what you spend, and I keep it here.', noneIn: (month: string) => `nothing in ${month}`, withGoals: (names: string) => `with ${names}`, putAway: 'Put away', spending: 'Spending',
-  everything: 'Every entry, balances and loans',
+  everything: 'Every entry, balances and loans', haveOwe: 'What you have and what you owe',
   itsEntries: 'Every entry on it',
   moneySpent: 'Money spent', putRight: 'Something wrong? Say it here: “it was 480”, “it was yesterday” or “it was travel”.',
   everyEntry: 'Every entry', lastEntries: 'Last entries', wentLately: 'Where the last 30 days went',

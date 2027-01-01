@@ -6,6 +6,7 @@ import { addDays, Draft, gap, leg, moves, total, type PaperKnown } from './draft
 import { type Answers, bill, empty, fileLines, type Filing, oneEach } from './file.ts';
 import type { MailFact } from './mail.ts';
 import { answered, cardBills, ownMoves, unanswered } from './own.ts';
+import { sortNames } from './names.ts';
 import { POSTS } from './posts.ts';
 import { nameOf } from './match.ts';
 import { noise } from './noise.ts';
@@ -54,7 +55,7 @@ export function proposeMail(all: MailFact[], known: PaperKnown, answers: Answers
   }
   for (const x of o.again ?? []) changed(d, x, { answers, out });
   const place = o.place && d.thing(o.place.id), said = place && (o.place!.is === 'again' ? unanswered(place) : answered(d, place, o.place!.is)); if (said) d.set(said);
-  ownMoves(d); cardBills(d);
+  ownMoves(d); cardBills(d); sortNames(d);
   out.made = out.accounts.flatMap((x) => (x.isNew ? [x.id] : []));
   out.counts.unread = fresh.filter((f) => f.is === 'unread' || odd(f)).length;
   const records = d.records(); return { ...out, records, maybe: records.filter((r) => !isThing(r) && toCheck(r)).length };

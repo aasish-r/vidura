@@ -1,8 +1,10 @@
 import type { FileState } from '../files.ts';
-import type { Go, Line, Row, Text } from '../api.ts';
+import type { Asks, Go, Line, Row, Text } from '../api.ts';
 import type { Way } from '../deleting.ts';
 import type { CalendarLine } from './day.ts';
 
+/** A question about everybody who is paid under one name. The answer goes back with `paper`. `skip`: what the way past it is called, with the option `skip`. `now`: an answer stands, and this leads to the question again. */
+export interface NameNow { asks: Asks; skip?: Text; now?: { text: Text; label: Text } }
 export type Page = 'goals' | 'money' | 'body' | 'time';
 /** A dated thing on a line. `y` is where the line stands then, and is absent when it had no figure. `text` is the whole of it in words; `when`, `name` and `note` are the same in the parts that are drawn. */
 export interface Mark { x: number; text: Text; y?: number; when?: Text; name?: Text; note?: Text; ahead?: true; plan?: true; strong?: true }   // ahead: it is still to come. plan: a step that is in play
@@ -64,11 +66,11 @@ export interface Med { id: string; name: Text; dose: true; amount?: Text; often:
 export type EntryRow = Row & { /** The sentence of the bank's mail that it was read from. */ why?: Text; asks?: { text: Text; options: { key: string; label: Text }[]; /** It is asked whether this payment is right. The answer is `check`. */ check?: true } };
 export interface TrackViews {
   /** Without a page: the first that has a card. `page` says which it is, and `pages` which have one. */
-  track: { in: { page?: Page }; out: { page?: Page; pages?: Page[]; line?: Line; groups: { name?: Text; go?: Go; cards: Card[] }[]; rows: Row[]; coming: Row[]; /** Of Body alone: those of today. */ medicines?: Row[]; past?: Past; /** Of money: where it went lately, and the newest payments. */ went?: { title: Text; bars: Bar[]; note?: Text }; last?: { title: Text; rows: EntryRow[] }; /** What labs measured, on a scale of time of its own. */ labs?: { cards: Card[]; row?: Row }; /** The months and now, for lanes that nobody has filled. */ frame: Drawing; /** What the questions of "Track something" need: the unit of a weight, and the sign of the money. */ asks: { weight: 'kg' | 'lb'; money: Text; /** The next eighteen, for "by when". */ months: Text[] } } };
+  track: { in: { page?: Page }; out: { /** Of money: the one name worth a question. */ name?: NameNow; page?: Page; pages?: Page[]; line?: Line; groups: { name?: Text; go?: Go; cards: Card[] }[]; rows: Row[]; coming: Row[]; /** Of Body alone: those of today. */ medicines?: Row[]; past?: Past; /** Of money: where it went lately, and the newest payments. */ went?: { title: Text; bars: Bar[]; note?: Text }; last?: { title: Text; rows: EntryRow[] }; /** What labs measured, on a scale of time of its own. */ labs?: { cards: Card[]; row?: Row }; /** The months and now, for lanes that nobody has filled. */ frame: Drawing; /** What the questions of "Track something" need: the unit of a weight, and the sign of the money. */ asks: { weight: 'kg' | 'lb'; money: Text; /** The next eighteen, for "by when". */ months: Text[] } } };
   goal: { in: { id: string }; out: { /** Asked once, of the last bigger task that was ticked off. The answer is `took`. */ took?: import('../took.ts').TookAsk; title: Text; kind?: Text; line?: Line; cards: Card[]; todo: Row[]; given: Row[]; notes: Row[]; /** What Vidura knows about it. */ memories?: import('./notes.ts').Memories; /** What will stand in a part that has nothing yet. */ yet?: { cards?: Text; todo?: Text; given?: Text };
     /** Does this goal's fund give way to other spending? `button`: put it in that place, with `edit` and `givesWay`. */
     giving?: { id: string; text: Text; button?: Text } } };
-  line: { in: { id: string }; out: { title: Text; dose?: true; testing?: Line; parent?: { name: Text; go: Go }; text: Text; note?: Text; drawing?: Drawing; list: { when: Text; value: Text }[]; asks?: Row[]; links?: Row[]; /** A payment: deleted at once, with Undo, as a task is. */ del?: Way[]; /** It can be forgotten here, with this question first. */ forget?: { id: string; ask: Text };
+  line: { in: { id: string }; out: { /** Of a payment: what its name was sorted under, or the question. */ name?: NameNow; title: Text; dose?: true; testing?: Line; parent?: { name: Text; go: Go }; text: Text; note?: Text; drawing?: Drawing; list: { when: Text; value: Text }[]; asks?: Row[]; links?: Row[]; /** A payment: deleted at once, with Undo, as a task is. */ del?: Way[]; /** It can be forgotten here, with this question first. */ forget?: { id: string; ask: Text };
     /** The values of a lab: of one test by their days, or of one report by their names. `open`: the paper itself, with the command of that name. */
     values?: Row[]; open?: { id: string; name: Text; /** The paper's own name: `name` is what the button says. */ called: Text; type: string; where?: FileState };
     /** A medicine: its doses of today, and what it repeats by, each of which can be stopped. */

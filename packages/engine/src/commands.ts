@@ -1,6 +1,7 @@
 // Everything a person can do without saying it. Each is one change, so each is one undo.
 import { roomOf, isThing, addDays, canon, type Day, doseName, type Effect, EVENED, fold, type Future, type Happening, type Id, isDose, isMoney, isNight, LIMIT_IDS, planWeek, pulls, type Rec, sameDose, spotOf, type Thing, TIMED, wall, goesBy, MEMORY, isMemory, keptForThem, FORMAT } from '@vidura/core';
 import type { Asks } from '@vidura/assistant';
+import { byHand } from '@vidura/money/payee-id';
 import type { Command, Done } from './api.ts';
 import { guessed, lapsing, record, waysOf, waysToPlace } from './answers/bell.ts';
 import { canTag, renamedTags, tagged } from './answers/tags.ts';
@@ -164,7 +165,7 @@ export function edited(c: Ctx, id: Id, set: Record<string, unknown>): (Rec | { i
   // What an entry was for, tapped. One of the bank's teaches the shop as well (#128). Any other is found again by its name, the next time (lastTime in packages/money).
   if (into && c.bank && h.via === 'read' && Object.keys(set).length === 1) { const unit = spent(h)?.unit, next = unit ? c.bank.taught(c, h, unit, into) : []; return next.length ? next : undefined; }
   if (into && !c.s.find(into)) return undefined;
-  if (into) { const from = spent(h)?.into; if (!from) return undefined; effects = effects.map((e) => e.thing === from ? { ...e, thing: into } : e); }
+  if (into) { const from = spent(h)?.into; if (!from) return undefined; effects = byHand(effects).map((e) => e.thing === from ? { ...e, thing: into } : e); }
   const at = h.when.start?.slice(11); return [{ ...h, ...words, effects, when: { ...h.when, ...(day ? { day, ...(at ? { start: wall(day, at) } : {}) } : {}), ...(minutes ? { minutes } : {}) } }];
 }
 /** A medicine is a line and its hours, and all of them carry one name: under another name on one of them, "did I take it?" and the ring would speak of two things. */

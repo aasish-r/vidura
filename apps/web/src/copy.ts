@@ -11,7 +11,7 @@ export const PAGES = { goals: 'Goals', money: 'Money', body: 'Body', time: 'Time
 /** What each place is called beside the back arrow and in the window's title. */
 export const NAMES: Record<PlaceName, string> = {
   today: 'Day', day: 'Day', week: 'Timetable', night: 'Day', words: 'What you said', said: 'What you said', turn: 'Answer', care: 'Day',
-  tasks: 'Tasks', task: 'Task', track: 'Track', goal: 'Goal', line: 'Line', entries: 'Entries', haveOwe: 'Have and owe', health: 'Health', medicines: 'Medicines',
+  tasks: 'Tasks', task: 'Task', track: 'Track', goal: 'Goal', line: 'Line', entries: 'Entries', haveOwe: 'What you have and what you owe', health: 'Health', medicines: 'Medicines',
   notes: 'Notes', note: 'Note', bell: 'Waiting on you', you: 'You', person: 'Person', card: 'Always with Vidura',
   used: 'What I used', sealed: 'Sealed', reads: 'What Vidura reads', leaves: 'What leaves', devices: 'Your devices', device: 'Device', older: 'The older ways in',
   groups: 'Your groups', group: 'Group', groupInvite: 'Invite', groupOut: 'Group', join: 'A group',
@@ -19,7 +19,7 @@ export const NAMES: Record<PlaceName, string> = {
 
 export const COPY = {
   ask: 'Tell Vidura, or ask', speak: 'Speak', stop: 'Stop listening', send: 'Send', close: 'Close', youCouldSay: 'You could say', tapOne: 'Tap one to change it, or say your own.',
-  now: 'now', today: 'today', anyTime: 'any time', inCalendar: 'in your calendar', done: 'done', taken: 'taken', undo: 'Undo', undone: 'Back as it was.', tookBack: (what?: string) => (what ? `Back as it was: ${what.replace(/[.?!]$/, '')}.` : 'Back as it was.'),
+  now: 'now', today: 'today', anyTime: 'any time', inCalendar: 'in your calendar', done: 'done', taken: 'taken', undo: 'Undo', undoSorting: 'Undo this sorting', undoMail: 'Undo, take these entries out', nextName: 'Ask me about another one', undone: 'Back as it was.', tookBack: (what?: string) => (what ? `Back as it was: ${what.replace(/[.?!]$/, '')}.` : 'Back as it was.'),
   restOfWeek: 'The rest of the week', timetable: 'Timetable', weekBefore: 'The week before', weekAfter: 'The week after',
   different: 'What was different', whatItIs: 'What', thatWeek: 'That week', usual: 'Usually', openWeek: 'Open that week',
   whatChanges: 'What changes', another: 'Show another way', used: 'What I used', allThatWent: 'All that went to the AI',

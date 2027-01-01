@@ -5,7 +5,6 @@ import path from 'node:path';
 import { demoEngine } from '@vidura/engine/demo';
 import { test as base, expect, leaveApp, type Locator, type Page } from './errors.ts';
 import { playedClock } from './clock.ts';
-import { medicinesOpen } from './opens.ts';
 import { accountPdf, month } from '@vidura/money/fixtures';
 import type { Look } from './playwright.config.ts';
 import { grow, isBig, say } from './screens.ts';
@@ -258,7 +257,7 @@ const DOSE = 'Metformin at 8 pm every day', ASHA = 'Call Asha tomorrow at 5 pm';
 for (const file of ['one-road', 'on-road']) test(`when what reads a sentence cannot be fetched (${file}), that is said, and nothing is filed`, async ({ page, look }) => {
   small(look); const s = await site(path.resolve(import.meta.dirname, '../dist'));
   try {
-    await medicinesOpen(page); await page.route(`**/assets/${file}-*`, (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click();
+    await page.route(`**/assets/${file}-*`, (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click();
     for (const said of [DOSE, ASHA]) { await bar(page).fill(said); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toContainText(/I could not read that yet|I will read it again shortly/); }
     await page.goto(`${s.at}/#/track`); await expect(page.getByRole('main')).not.toContainText('Metformin'); await page.goto(`${s.at}/#/tasks`); await expect(page.getByRole('main')).not.toContainText('Call Asha');
   } finally { await s.close(); }

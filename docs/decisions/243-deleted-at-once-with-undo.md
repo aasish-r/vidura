@@ -24,7 +24,7 @@ Held by: `packages/engine/test/delete.test.ts` "from an empty app", "it does not
   - **After the thirty days the sentence goes too.** "Delete the note about the tiles" and its answer name what is gone. In their place stands "You asked me to forget something." A sentence that said more than that, a warning or something else that it made, keeps its words, and only its answer goes.
   - **The name of a deleted note goes to no AI** with the next sentences. They hear that something was deleted.
   - **When two could be meant, it is asked which,** and the one that is tapped goes with Undo.
-  - **Asked first, and then gone for good, as before:** facts, goals, payments, readings, what somebody else holds, and any note or task in whose words, or in whose own sentence, an allergy or another warning stands: danger is judged by those. A medicine goes onto its card. In a group it is asked first.
+  - **Asked first, and then gone for good, as before:** facts (since 1 January 2027 only those that warn of something, [260](260-a-tag-opens-a-page.md)), goals, payments, readings, what somebody else holds, and any note or task in whose words, or in whose own sentence, an allergy or another warning stands: danger is judged by those. A medicine goes onto its card. In a group it is asked first.
   - **"Drop" is as it was:** the task is off at once, with Undo.
 
 ## Weighed

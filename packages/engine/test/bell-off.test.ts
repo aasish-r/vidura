@@ -52,11 +52,6 @@ test('the line on top is taken off here alone, stays off after a restart, and co
   e.stop(); e = make(); await count(e); await e.idle(); assert.equal(await line(), undefined, 'after a restart'); assert.ok((await e.run({ do: 'undo', change: d.change! })).ok); assert.ok(await line()); await e.run({ do: 'dismiss', keys: (await line())!.off }); assert.equal(await line(), undefined);
   notice = undefined; e.tick(); await count(e); await e.idle(); notice = 'No copy since Monday.'; e.tick(); assert.ok(await line(), 'it happened again'); e.stop();
 });
-test('that medicines end here can be taken off: they ring on until it was read, and the day still says it', async () => {
-  const before = await full(), e = createEngine({ clock: () => Date.parse('2026-12-28T09:00:00+05:30'), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', medicines: false }); e.change(() => { e.store.join(before.e.store.snapshot()); }); await e.run({ do: 'ringing', ring: 'yes' });
-  const v = await e.once('bell', {}), rings = (await rung(e)).filter((x) => x.startsWith('dose@')); assert.match(v.notice!.text, /I go on ringing until you tap here/); assert.ok(rings.length); await e.run({ do: 'dismiss', keys: v.notice!.off }); assert.equal((await e.once('bell', {})).notice, undefined); assert.deepEqual((await rung(e)).filter((x) => x.startsWith('dose@')), rings);
-  assert.ok((await e.once('day', { day: '2026-12-28' })).asks?.some((a) => a.id === 'stops:medicines')); e.stop();
-});
 test('what was cleared on one device is cleared on the other, and does not come back with the next copying', async () => {
   const t = await town(2); await t.link(); const [a, b] = t.e, me = a.ctx().w.me; a.change(() => a.store.commit(me, [{ id: 'bill', role: 'task', name: 'Gas bill', by: me, via: 'said', state: 'open', due: { day: '2026-12-18' } } as Rec])); await t.meet(); assert.equal((await b.once('bell', {})).tasks.length, 1);
   await a.run({ do: 'dismiss', keys: (await a.once('bell', {})).tasks[0].off! }); await t.meet(); await t.meet(); for (const e of t.e) assert.deepEqual((await e.once('bell', {})).tasks, []); t.stop();

@@ -1,6 +1,5 @@
 // Words are what a person trusts us with, and every press has an answer. Tested in a real browser.
 import { test as base, expect, type Page, usualWindow } from './errors.ts';
-import { medicinesOpen } from './opens.ts';
 import type { Look } from './playwright.config.ts';
 import { playShell, type Shell, wire } from './wire.ts';
 
@@ -51,7 +50,7 @@ for (const says of ['added', 'no'] as const) test(`"Say it" is offered after the
 });
 
 for (const [says, line] of [['yes', 'Good. I will ring you.'], ['no', 'Then I will not ring. It waits in your day.']] as const) test(`leave to ring is asked under the first thing with an hour, and when the phone answers "${says}" that is what is said`, async ({ page }) => {
-  await medicinesOpen(page); await onPhone(page); await page.evaluate((x) => { (globalThis as unknown as { shell: Shell }).shell.ringSays = x; }, says);
+  await onPhone(page); await page.evaluate((x) => { (globalThis as unknown as { shell: Shell }).shell.ringSays = x; }, says);
   await tell(page, 'Remind me to take my BP tablet at 8 every night'); const offer = page.locator('.offer'); await expect(offer).toContainText('I need your phone'); await offer.getByRole('button', { name: 'Allow' }).click();
   await expect(offer).toHaveText(line);
 });
@@ -111,10 +110,10 @@ test('an answer that opens a page leaves the bar to whoever writes in it', async
   await page.goto('/?demo#/tasks'); await expect(page.locator('.rows').first()).toBeVisible();
   await bar(page).fill('What do you know about me?');
   await bar(page).evaluate((t: HTMLTextAreaElement) => { t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); t.focus(); });
-  await expect(page).toHaveURL(/known$/); await page.waitForTimeout(100);
+  await expect(page).toHaveURL(/notes\/tag%3Amemory$/); await page.waitForTimeout(100);
   await page.keyboard.type('milk'); await expect(bar(page)).toHaveValue('milk');
   await bar(page).fill(''); await expect(page.locator('.say.open')).toBeVisible();
-  await page.goBack(); await expect(page.locator('.say.open')).toHaveCount(0); await expect(page).toHaveURL(/known$/);
+  await page.goBack(); await expect(page.locator('.say.open')).toHaveCount(0); await expect(page).toHaveURL(/notes\/tag%3Amemory$/);
   await page.goBack(); await expect(page).toHaveURL(/tasks$/);
 });
 
@@ -309,8 +308,8 @@ for (const [what, at, field] of [['half a sentence', '/?demo', bar], ['a rewrite
 // ---- answers that can be seen ----
 
 test('what is refused is said where it was pressed, and a note that was not written keeps its form', async ({ page }) => {
-  await wire(page, { run: { always: { ok: false, line: 'The card holds twenty lines, and it is full. Take one off first.' }, write: { ok: false }, delete: { ok: false } }, views: { fact: { always: false } } });
-  await page.goto('/?demo#/fact/garden'); await button(page, 'Put it on the card that goes with every answer').click();
+  await wire(page, { run: { always: { ok: false, line: 'The card holds twenty lines, and it is full. Take one off first.' }, write: { ok: false }, delete: { ok: false } } });
+  await page.goto('/?demo#/note/garden'); await button(page, 'Put it on the card that goes with every answer').click();
   await expect(page.getByRole('main').getByText('The card holds twenty lines')).toBeVisible(); await expect(told(page)).toContainText('The card holds twenty lines'); await picture(page, 'FactRefused');
   await page.goto(RASAM); await button(page, 'Change it').click(); await page.keyboard.type(' Salt.'); await button(page, 'Save').click();
   await expect(page.locator('form .refused')).toHaveText('That did not work. Nothing was changed.'); await expect(note(page)).toHaveValue(/ Salt\.$/);
@@ -318,12 +317,6 @@ test('what is refused is said where it was pressed, and a note that was not writ
   await expect(page.getByRole('main').getByText('That did not work. Nothing was changed.')).toBeVisible(); await expect(button(page, 'Delete')).toBeVisible();
 });
 
-test('something is forgotten and the sentence it came from still stands: that is said in its place, and one button takes it as well', async ({ page }) => {
-  const line = 'Forgotten. What you said on Monday also made “Buy a vase”, which stays. The sentence itself still stands among your words.', went = await wire(page, { run: { forget: { ok: true, line, too: { label: 'Forget that too', ids: ['one', 'two'] } } } });
-  await page.goto('/?demo#/notes'); await page.goto('/?demo#/fact/garden'); await button(page, 'Forget it').click(); await page.getByRole('group').getByRole('button', { name: 'Forget it' }).click(); went.ran.length = 0;
-  await expect(page.getByRole('heading', { name: line })).toBeFocused(); await expect(button(page, 'Forget it')).toHaveCount(0); await picture(page, 'StillSaid');
-  await button(page, 'Forget that too').click(); await expect(page.getByRole('heading', { name: line })).toHaveCount(0); expect(went.ran.filter((x) => x === 'forget')).toHaveLength(2);
-});
 test('a note is deleted and what came from it still stands: that is said in its place, one button takes it as well, and one Undo brings both back', async ({ page }) => {
   const line = 'Deleted: Rasam. “Buy tamarind” came from it and stays.', went = await wire(page, { run: { delete: { ok: true, change: 'c1', line, too: { label: 'Delete that too', ids: ['one'] } }, undo: { ok: true } } });
   await page.goto('/?demo#/notes'); await page.goto(RASAM); await button(page, 'Delete').click(); await expect(page.getByRole('heading', { name: line })).toBeFocused(); await picture(page, 'NoteDeleted'); await button(page, 'Delete that too').click(); await expect(button(page, 'Delete that too')).toHaveCount(0); expect(went.ran.filter((x) => x === 'delete')).toHaveLength(2);
@@ -360,11 +353,11 @@ test('a task is moved to 17:40', async ({ page }) => {
 });
 
 test('a question or a form that takes the place of its button gets the focus, and gives it back', async ({ page }) => {
-  await page.goto('/?demo#/fact/garden'); await button(page, 'Forget it').click();
+  await page.goto('/?demo#/line/weight'); await button(page, 'Forget it').click();
   await expect(page.getByRole('group').filter({ has: button(page, 'Keep it') })).toBeFocused();      // the question, and never the button that forgets
   await button(page, 'Keep it').click(); await expect(button(page, 'Forget it')).toBeFocused();
-  await page.goto('/?demo#/fact/garden'); await button(page, 'Correct it').click(); await expect(page.getByRole('textbox', { name: 'The line' })).toBeFocused();
-  await button(page, 'Leave it').click(); await expect(button(page, 'Correct it')).toBeFocused();
+  await page.goto('/?demo#/note/garden'); await button(page, 'Change it').click(); await expect(page.getByRole('textbox', { name: 'The line' })).toBeFocused();
+  await button(page, 'Leave it').click(); await expect(button(page, 'Change it')).toBeFocused();
   await page.goto('/?demo#/task/flights'); await button(page, 'Move').click(); await expect(page.locator('.moving form')).toBeFocused();   // not the day: a phone would open its calendar
   await page.getByLabel('Day').fill('2026-12-19'); await button(page, 'Move it').click(); await expect(button(page, 'Move')).toBeFocused();
 });

@@ -2,9 +2,10 @@
 import { createExecutionContext, runInDurableObject } from 'cloudflare:test';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { create, holder } from '@vidura/crypto';
+import { inviteCodeHash, newInviteCode } from '@vidura/crypto/server';
 import { decode, encode } from '@vidura/sync/cbor';
 import { stepOf, stepsFrom } from '@vidura/server';
-import { forAll } from '../src/env.ts';
+import { doorOf, forAll } from '../src/env.ts';
 import { People } from '../src/people.ts';
 import { E, type Life, call, door, inside, invite, newLife, raw, session } from './client.ts';
 
@@ -69,18 +70,22 @@ describe('coming and going', () => {
     expect(await call('erase', { sure: true }, token)).toEqual({}); vi.setSystemTime(JUNE + 40 * DAY); await come('forum'); expect((await sums()).map((m) => [m.month, m.cameInAll, m.leftInAll])).toEqual([['2037-06', 1, 0], ['2037-07', 2, 0]]);
     expect((await raw('invites', encode({ count: 1, days: 1, how: 'shelf' }), { headers: { 'x-owner': E.OWNER_KEY } })).status).toBe(200); expect(await invited('shelf').catch(() => 'refused')).toBe('refused');
   });
-  test('both words of an invite open, in whichever order they were given', async () => {
-    for (const both of [['choices', 'medicines'], ['medicines', 'choices']]) { const l = await newLife(), [code] = await invite(1, 1, both), got = await call('opens', { code }, l.phone.token) as { opens: string[] }; expect([...got.opens].sort()).toEqual(['choices', 'medicines']); await inside(l.phone.token, (_, s) => { expect([...s.storage.kv.get<string[]>('opens')!].sort()).toEqual(['choices', 'medicines']); }); }
-  });
   test('an invite opens only what there is to open, and only by the key of the owner', async () => {
     const ask = async (opens: unknown, key = E.OWNER_KEY) => { const r = await raw('invites', encode({ count: 1, days: 1, opens }), { headers: { 'x-owner': key } }); return r.status === 200 ? decode(new Uint8Array(await r.arrayBuffer())) as { no?: string; codes?: string[] } : r.status; };
-    for (const bad of ['medicines', ['everything'], ['medicines', 7], [['medicines']]]) expect(await ask(bad)).toEqual({ no: 'bad' }); expect(await ask(['medicines'], 'x'.repeat(40))).toBe(404); expect((await ask(['medicines']) as { codes: string[] }).codes).toHaveLength(1);
+    for (const bad of ['choices', ['everything'], ['medicines'], ['choices', 7], [['choices']]]) expect(await ask(bad)).toEqual({ no: 'bad' }); expect(await ask(['choices'], 'x'.repeat(40))).toBe(404); expect((await ask(['choices']) as { codes: string[] }).codes).toHaveLength(1);
+  });
+  // There is one word today. The next one may not get lost beside it.
+  test('both words of an invite open, in whichever order they were given', async () => {
+    for (const both of [['choices', 'next'], ['next', 'choices']]) { const l = await newLife(), code = newInviteCode(); await doorOf(E).invite([inviteCodeHash(code)], Date.now() + DAY, '', both); expect((await call('opens', { code }, l.phone.token) as { opens: string[] }).opens).toEqual(expect.arrayContaining(both)); }
   });
   test('nobody has decided on a vault from before the switch, and that is no "no"; a new one is decided from its first day', async () => {
     const l = await newLife(); expect(await call('opens', { code: '' }, l.phone.token)).toEqual({ opens: ['choices', 'medicines'], decided: true }); await inside(l.phone.token, (_, s) => { s.storage.kv.delete('opens'); }); expect(await call('opens', { code: '' }, l.phone.token)).toEqual({ opens: ['choices', 'medicines'], decided: false });
-    const r = await raw('invites', encode({ count: 1, days: 1, opens: ['medicines'] }), { headers: { 'x-owner': E.OWNER_KEY } }), [code] = (decode(new Uint8Array(await r.arrayBuffer())) as { codes: string[] }).codes; expect(await call('opens', { code }, l.phone.token)).toEqual({ opens: ['medicines', 'choices'], decided: true });
-    // What is open for everybody is written nowhere in a vault, so it closes when the setting goes, for whoever has no invite for it. Medicines are among it since 31 December 2026, by the owner's word; a slip in the setting opens nothing.
-    await inside(l.phone.token, (_, s) => { expect(s.storage.kv.get('opens')).toEqual(['medicines']); }); expect(E.OPEN_FOR_ALL).toBe('choices medicines'); expect(forAll({ ...E, OPEN_FOR_ALL: 'medicines choices everything' } as never)).toEqual(['medicines', 'choices']); expect(forAll({ ...E, OPEN_FOR_ALL: 'choices' } as never)).toEqual(['choices']); expect(forAll({ ...E, OPEN_FOR_ALL: 'Medicines medicine medicines,choices' } as never)).toEqual([]); expect(forAll({ ...E, OPEN_FOR_ALL: undefined } as never)).toEqual([]);
+    const [code] = await invite(1, 1, ['choices']); expect(await call('opens', { code }, l.phone.token)).toEqual({ opens: ['choices', 'medicines'], decided: true });
+    // What is open for everybody is written nowhere in a vault, so it closes when the setting goes, for whoever has no invite for it. A slip in the setting opens nothing.
+    await inside(l.phone.token, (_, s) => { expect(s.storage.kv.get('opens')).toEqual(['choices']); }); expect(E.OPEN_FOR_ALL).toBe('choices'); for (const [set, open] of [['choices everything', ['choices']], ['Choices choice choices,medicines', []], ['medicines', []], [undefined, []]] as const) expect(forAll({ ...E, OPEN_FOR_ALL: set } as never)).toEqual(open);
+  });
+  test('an app from before 1 January 2027 is told that medicines are open, whatever is set, or it would take none in and end the ones it has', async () => {
+    const was = E.OPEN_FOR_ALL; try { for (const set of ['', 'choices', 'nothing']) { E.OPEN_FOR_ALL = set; const l = await newLife(); for (const kept of [undefined, [], ['choices']]) { await inside(l.phone.token, (_, s) => { if (kept) s.storage.kv.put('opens', kept); else s.storage.kv.delete('opens'); }); const { opens } = await call('opens', { code: '' }, l.phone.token) as { opens: string[] }; expect(opens).toContain('medicines'); } } } finally { E.OPEN_FOR_ALL = was; }
   });
   test('takes only a plain word for a batch', async () => {
     for (const how of ['Asha', 'a b', 'x'.repeat(21), 7]) expect(decode(new Uint8Array(await (await raw('invites', encode({ count: 1, days: 1, how }), { headers: { 'x-owner': E.OWNER_KEY } })).arrayBuffer()))).toEqual({ no: 'bad' });

@@ -29,7 +29,7 @@ One or two sentences, three at most: **what is new, what it means, what comes ne
 
 ## The columns
 
-`planned` · `doing` (somebody works on it now) · `testing` (built, not online) · `done` (**online, or finished**). Only the LEAD moves a ticket to `done`, after it was tried online.
+`planned` · `doing` (somebody works on it now) · `testing` (built, and somebody still has to try something) · `ready` ("Waiting for release": tested and in the common version, not online yet) · `done` (**online, or finished**). Whoever built a piece moves its ticket to `ready`. Only the LEAD moves one to `done`, when it is online.
 
 ## How to write it
 

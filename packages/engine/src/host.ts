@@ -1,5 +1,5 @@
 // The engine itself, wherever it runs: in a worker, in a test, or in the page of a demo. It is given the clock, the chance and the database.
-import { addDays, canon, History, type Day, deviceOf, EVENED, type Id, instant, isThing, type Rec, Store, type Thing, tooLarge, timeOf, today as dayToday, UNDO_DAYS, wallAt, type World, wrong, livedOn } from '@vidura/core';
+import { addDays, canon, History, type Day, deviceOf, EVENED, type Id, instant, isDoseId, isThing, type Rec, Store, type Thing, tooLarge, timeOf, today as dayToday, UNDO_DAYS, wallAt, type World, wrong, livedOn, keptForThem } from '@vidura/core';
 import { VERSIONS } from './apart.ts';
 import { focusesOf, focusHere } from './focus-now.ts';
 import { ASIDE, bellCount } from './answers/bell.ts';
@@ -13,7 +13,7 @@ import type { Command, Done, Engine, Go, In, Out, Status, Turn, ViewName } from 
 import { goneForGood, run } from './commands.ts';
 import { createFormat, type Format, spoken, spokenAt } from './format.ts';
 import { L, SEALS } from './lines.ts';
-import { COACH, endOf, type Ends, type Heard, isOpen, liveOnes, marksOne, type Medicines, medicinesAre, newMedicine, READ, readIt, type Word } from './opens.ts';
+import { COACH, type Heard, isOpen, liveOnes, type Word } from './opens.ts';
 import { own as called } from './own-lock.ts';
 import type { MailKept, mailOf, MailRead, Post } from './bank-mail.ts';
 import { agendaOf, DAYS } from './agenda.ts';
@@ -96,8 +96,6 @@ export interface Options {
   relay?: Relay;
   /** Whether there is a way to a model at this moment, such as an account that may ask. Left out: there is one if there is a relay. */
   reach?(): boolean;
-  /** Are medicines open here, whatever a server says? Left out: the server says it, and without a server they are (opens.ts). */
-  medicines?: boolean;
   /** Whether the invite of this person opens help with choices. Left out: yes on a device that stays alone or in a test, and with `joins` no, until the vault has said yes. */
   weighs?(): boolean;
   /** The way for one answer about use, or a line to the makers. It carries nothing that says who. Left out: the one that comes with `joins`. */
@@ -181,15 +179,14 @@ export function createEngine(given: Options): Host {
    * A device alone has only its own. What is shown goes by the best clock there is at the moment, and shows again when that one is put right.
    */
   const sure = (): number => !hasVault() ? o.clock() : vault?.heard() ? clock() : Math.min(vault?.copied() ?? (o.sql ? kept<number>(o.sql, 'copied') : undefined) ?? 0, o.clock());
-  /** What the server opened for this person's vault, and when it said so. It is kept, so that a lost connection silences nobody (opens.ts). */
-  let heard = o.sql ? kept<Heard>(o.sql, 'opens') : undefined; const said0 = () => ({ server: !!o.joins, get now() { return clock(); }, ...(heard ? { heard } : {}) }), medicines = (today: Day): { is: Medicines; ends?: Ends } => medicinesAre(Object.assign(said0(), o.medicines === undefined ? {} : { fixed: o.medicines }), () => endOf(life.store, today), today);
-  const ruled = () => { life.store.history.open = o.open ?? o.clock; life.store.rule = (r, get) => { const { today, medicines: shut } = ctx(), out = wrong(r, get, addDays(today, 1)), no = !shut ? undefined : newMedicine(r, life.store); return no ? [...out, no] : out; }; };
+  /** What the server opened for this person's vault, and when it said so. It is kept, so that a lost connection closes nothing (opens.ts). */
+  let heard = o.sql ? kept<Heard>(o.sql, 'opens') : undefined; const said0 = () => ({ server: !!o.joins, get now() { return clock(); }, ...(heard ? { heard } : {}) });
+  const ruled = () => { life.store.history.open = o.open ?? o.clock; life.store.rule = (r, get) => wrong(r, get, addDays(ctx().today, 1)); };
   /** Asked with a code: whoever has a vault already was given one that opens something. Asked without: what is open now. Nothing that it could not find out changes anything. */
   const heardOpens = (words: readonly string[], decided: boolean): void => {
     const next: Heard = { words: [...words], at: clock(), decided }, same = !!heard && canon([heard.words, heard.decided]) === canon([next.words, decided]); if (same && Math.abs(next.at - heard!.at) < 864e5) return;
     heard = next; try { o.sql?.transaction([keep('opens', next)]); } catch { /* it is asked again */ }
-    // Open again, so what they had read is over. If it ever ends once more they are told once more.
-    if (words.includes('medicines') && life.store.find(READ)) try { change(() => { life.store.commit(me, [{ id: READ, gone: true }]); }); } catch { /* the disk is full: then the old tap stands */ } refresh();
+    refresh();
   };
   let askedOpens = -Infinity; const askOpens = async (): Promise<void> => { const now = o.clock(); if (!vault?.account.vault || over || now - askedOpens < 60_000) return; askedOpens = now; try { const r = await vault.account.call('opens', { code: '' }); if (!('no' in r)) heardOpens(r.opens, r.decided); else askedOpens = -Infinity; } catch { askedOpens = -Infinity; /* offline, or a server from before this */ } };
   /** Brought back here while another device forgot it. It is written under its next id as soon as what came in is on the disk, and waits there, or a stop in between would lose it. A file takes its bytes along. */
@@ -326,7 +323,6 @@ export function createEngine(given: Options): Host {
     const asked = model(), store = life.store, w: World = { s: store, now: at ? instant(at.now, o.zone) : Math.floor(o.clock() / 60_000), zone: o.zone, me };
     const c: Ctx = { s: store, w, f, offHere: isOffHere, place: { ...(o.place?.() ?? { kind: 'web' }), ...around(store), ...(leave ? { ring: leave } : {}), ...(where ? { where } : {}) }, ...(o.sql && indexed ? { sql: o.sql } : {}), address: store.find('address')?.text ?? '', country: countryOf(o.locale, o.zone), unit: currencyOf(store, o.locale, o.zone), today: at?.day ?? dayToday(w), now: wallAt(w.now, w.zone), id: newId, ...(hasVault() || o.place?.().vault ? { joined: true as const } : {}), ...(asked === 'alone' ? {} : { model: asked }) };
     if (o.joins || vault) c.fileAt = (t) => depot.state(t);
-    const { is, ends } = medicines(c.today); if (is !== 'open') { c.medicines = is; if (ends) c.ends = ends; }
     if (o.shelves ?? SHELVES) c.groups = { all: () => groups?.now()?.all() ?? [], coming: () => !groups?.now() && shares(), from: (refs) => groups?.from(c, refs) ?? [] };
     if (coach) c.coach = coach; if (bank) c.bank = bank; if (soFar) c.soFar = soFar;
     const now = countsNow(); if (now) c.counts = now; if (telling) c.telling = telling;
@@ -375,7 +371,7 @@ export function createEngine(given: Options): Host {
   /** A notice that is over is forgotten here, so that the next one of its kind is said again. Before the server has answered nobody knows that it is over. */
   const noticesOver = (c: Ctx): void => {
     if (!offHere.length) return; const known = !(o.joins || vault) || !hasPlace() || !!vault?.heard();
-    busy(import('./bell-clear.ts').then(({ overNow }) => { const next = (had: OffHere) => overNow(had, c.place.notice, known, !!c.ends); if (!over && !adrift && next(offHere).length < offHere.length) offTogether(() => {}, next); }).catch(() => { /* at the next look */ }));
+    busy(import('./bell-clear.ts').then(({ overNow }) => { const next = (had: OffHere) => overNow(had, c.place.notice, known); if (!over && !adrift && next(offHere).length < offHere.length) offTogether(() => {}, next); }).catch(() => { /* at the next look */ }));
   };
   /** Who else holds the records, as the ring says it, with the names this person's own records give them. */
   const around = (s: Store): Partial<Place> => {
@@ -534,8 +530,8 @@ export function createEngine(given: Options): Host {
       }
       case 'file': {
         if (!cmd.bytes.length || cmd.bytes.length > 25_000_000) return { ok: false, line: L.fileSize };
-        const at = cmd.here?.to === 'note' && life.store.find(cmd.here.id)?.role === 'note' ? cmd.here.id : undefined;
-        if (at || (cmd.here?.to === 'notes' && cmd.type.startsWith('image/'))) {
+        const at = cmd.here?.to === 'note' && life.store.find(cmd.here.id)?.role === 'note' && !keptForThem(life.store.find(cmd.here.id)) ? cmd.here.id : undefined;
+        if (at || ((cmd.here?.to === 'notes' || cmd.here?.to === 'note') && cmd.type.startsWith('image/'))) {
           const id = newId(), note = at ?? newId();
           return change(() => {
             const c = ctx(), base = { by: me, via: 'said' as const, made: c.now }, ch = c.s.commit(me, [...(at ? [] : [{ ...base, id: note, role: 'note' as const, name: cmd.name.replace(/\.[^.]+$/, '') || L.aPicture }]), { ...base, id, role: 'file', name: cmd.name, parent: note, file: { type: cmd.type, size: cmd.bytes.length } }]);
@@ -565,7 +561,6 @@ export function createEngine(given: Options): Host {
       case 'answer': if (!cmd.id.startsWith('step:') && !/^(?:smaller|kept|missed)$/.test(cmd.key)) { const done = change(() => run(ctx(), cmd)); busy(pace()); return done; }
       { if (!mayCoach()) return { ok: false }; const m = await import('./coaching.ts').catch(() => { throw new NotRead('the coach did not come'); }), step = life.store.find(cmd.id), done = change(() => (step && (cmd.key === 'kept' || cmd.key === 'missed') ? m.stepDay(ctx(), step, cmd.key === 'kept') : cmd.key === 'smaller' ? step?.by === 'vidura' && step.state === 'open' ? m.smaller(ctx(), step) : { ok: false } : m.answerOffer(ctx(), cmd.id, cmd.key))); busy(pace()); return done; }
       case 'choose': if ((cmd.key === 'kept' || cmd.key === 'missed') && life.store.find(cmd.turn)?.by === 'vidura') return perform({ do: 'answer', id: cmd.turn, key: cmd.key });
-        if (cmd.turn === READ) return change(() => { const c = ctx(); if (!c.ends || c.ends.read) return { ok: false }; const ch = life.store.commit(me, [readIt(life.store, c.today, me, c.now)]), { ends } = ctx(); return { ok: true, change: ch.at, line: L.medicines.ended(f.day(ends!.day, { long: true })) }; });
       { onShow.add(cmd.turn); const done = await (await read()).turns.choose(cmd.turn, cmd.key, undefined, open); if (!hushed(life.store.get(cmd.turn))) onShow.delete(cmd.turn);   // an ordinary answer
         return done; }
       case 'forgetEverything': {
@@ -640,9 +635,9 @@ export function createEngine(given: Options): Host {
       case 'offered': return change(() => { const c = ctx(), rs = cmd.key === 'wish' ? wished(c, cmd.turn, cmd.how) : noted(c, cmd.key, cmd.how); if (rs.length) c.s.commit(me, rs); return { ok: true }; });
       case 'putAway': onShow.delete(cmd.turn); refresh(); return { ok: true };
       case 'readOlder': (await read()).turns.release(); readWaiting(); return { ok: true };
-      default: if (ctx().medicines === 'still' && marksOne(life.store, cmd)) return { ok: false, line: L.medicines.still };
+      default:
         // A bill that is ticked may be a payment that the bank told of before. A tick is never lost over that, and a tablet does not wait for it.
-        if (cmd.do === 'tick' && !bank && !marksOne(life.store, cmd) && toldByBank(ctx(), true)) await bankTold().catch(() => undefined);
+        if (cmd.do === 'tick' && !bank && !isDoseId(life.store, cmd.id) && toldByBank(ctx(), true)) await bankTold().catch(() => undefined);
         return change(() => { const c = ctx(); if (cmd.do === 'undo' && o.mail && o.sql) { const all = kept<MailKept>(o.sql, 'mail')?.reading; if (all) c.along = all; } return run(c, cmd); });
     }
   };

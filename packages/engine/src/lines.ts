@@ -10,12 +10,6 @@ const things = (n: number) => (n === 1 ? '1 thing' : `${n} things`);
 const forToday = (today: string[]): string => { const [a, b] = today, more = today.length - 2; return !a ? 'None is for today.' : !b ? `Only ${a} is for today.` : more > 0 ? `${upper(a)}, ${b} and ${inWords(more)} more are for today.` : `${upper(a)} and ${b} are for today.`; };
 export const L = {
   notWritten: 'I could not write that down. Nothing was changed.',
-  /** An early version is not ready for medicines (opens.ts). `silent`: for whoever has one on record. */
-  medicines: { still: 'I am not ready for medicines yet, so nothing was changed. Please keep the alarm you have for them.', silent: 'Your medicines do not ring here any more: I am not ready for them yet. Please use another reminder. What you told me about them is all still there.',
-    /** Said before anything ends, and until it has been read. `day`: from when. */
-    ends: (day: string) => `I am not ready for medicines yet, so from ${day} I will not ring for yours. Please set another reminder for them first. I go on ringing until you tap here.`, read: 'I have read it',
-    ended: (day: string) => `Read. From ${day} I will not ring for your medicines. Please have another reminder by then.`,
-    here: 'It does not ring here. Please keep the alarm you have for it.', noRing: 'It does not ring here.', open: 'Medicines are open for you now.' },
   tooLong: 'That is more than I can take in at once, so nothing was changed. A statement for half the time will do.',
   inCalendar: 'That stands in your calendar, and I change nothing there. Change it there, and I follow.',
   tooOld: 'I can no longer undo that. What was there before is kept for thirty days, and what was deleted for one.',
@@ -92,6 +86,7 @@ export const L = {
   /** In the phone's app there is no page to load again. */
   copyNeedsApp: 'A newer Vidura is needed before anything is copied. Update the app on this phone.',
   notEmptied: 'This browser would not let go of the records, so they are still here. Clear this site’s data in its settings, and they are gone.',
+  whichOne: (name: string) => `Which ${name} do you mean?`, warnDel: 'This warns of something somebody must not have. Delete it all the same?', warnStays: 'This warns of something, so it stays where I can say it. If it is not so, delete it or write what is right.', rightNow: 'Noted. It stays.', quietNow: 'I will not bring it up, and it goes along with no answer.', loudNow: 'It may come up again.',
   notUsedAgain: 'Noted. I will not use it again.', notForSuch: 'Noted. I will leave it out when you ask this again.',
   // a future, and what it costs
   cost: {
@@ -160,7 +155,7 @@ export const L = {
   isSealed: 'Sealed. No AI sees it.', sealOffer: 'I would use it to open what it locks, and for nothing else. No AI would see it.', sealedAlready: (name: string) => `${name}: one is sealed already, and for now there is room for one of each kind. This would take its place.`, takePlace: 'Put it in its place', numberGone: 'Gone. I kept nothing of it.', sayAgain: 'I no longer hold that number. Type it on the Sealed page.',
   careFoot: 'I have told nobody. I will not bring this up again unless you do.',
   laneEmpty: 'Nothing on it yet.', takenOut: 'Taken out, and not read any more. What you said or changed yourself is still here.',
-  hint: { track: 'Or say it in your own words', promised: 'Ravi’s draft, 4 hours, by Thursday', moreTold: 'Anything else you have promised?', look: 'Or say what should stay where it is', any: 'Tell Vidura, or ask', note: 'Write or say a note', notes: 'Write it, or say it', addNote: 'Add to this note', begin: 'Say it in your own words', week: 'Move my run to evenings on Fridays' },
+  hint: { track: 'Or say it in your own words', promised: 'Ravi’s draft, 4 hours, by Thursday', moreTold: 'Anything else you have promised?', look: 'Or say what should stay where it is', any: 'Tell Vidura, or ask', note: 'Write or say a note', notes: 'Write it, or say it', addNote: 'Add to this note', putRight: 'Or say what is right', about: (name: string) => (name ? `Tell me something about ${name}` : 'Tell Vidura, or ask'), begin: 'Say it in your own words', week: 'Move my run to evenings on Fridays' },
   // the first minute and the first days
   first: {
     madam: 'Madam', sir: 'Sir', byName: 'By my name',
@@ -294,6 +289,7 @@ export const L = {
   notReadYet: 'I could not read that yet, because a part of the app did not load. Try once more.',
  fromShared: (name: string) => `From “${name}”, shared with you`,
   saidOn: (day: string) => `You said so ${/^(today|yesterday)$/.test(day) ? day : `on ${day}`}.`, noAddress: 'Vidura uses no form of address.', iCallYou: (as: string) => `I call you ${as}.`,
+  said: (day: string) => `You said, ${day}`, wrote: (day: string) => `You wrote, ${day}`, concluded: (n: number) => `I concluded this from ${n === 1 ? 'one thing' : `${n} things`} you said`,
   workedOut: 'Worked out from your days', fromNote: (name: string) => `From your note “${name}”`, youToldMe: 'You told me', goneSince: 'Something you have since forgotten',
   reads: { calendar: { name: 'Calendar', note: 'Meetings and appointments' }, health: { name: 'Health Connect', note: 'Sleep, steps, weight, cycle' }, mail: { name: 'Mail', note: 'Bills and receipts only' }, screen: { name: 'Screen time', note: 'Which apps, and for how long' }, files: { name: 'Statements', note: 'Files you hand over' } },
   readAt: (day: string, at: string) => `Read ${day} at ${at}`, calendarRead: (day: string, at: string) => `Calendar read${day === 'today' ? '' : ` ${day}`} at ${at}`,
@@ -314,5 +310,5 @@ export const EXAMPLES = {
   // On Track they stand where records will stand, so none carries a figure that could be this person's own: two of six people took "Weight 64.1" for theirs (#182).
   goals: ['I want to save for a trip by March', 'Count my headaches', 'Track my weight'], money: ['Paid 600 for dinner', 'Rent is 22,000 on the 1st'], body: ['Count my headaches', 'Track my weight', 'Track my sleep'], time: ['Two hours of deep work this morning'],
   note: 'Note: the blue tiles, not the green',
-  /** Not shown to somebody for whom medicines are not open. */ dose: 'Remind me to take my tablet every morning at eight',
+  dose: 'Remind me to take my tablet every morning at eight',
 };

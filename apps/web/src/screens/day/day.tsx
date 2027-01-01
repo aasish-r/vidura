@@ -56,7 +56,7 @@ function RestOfWeek({ rest, day, calendar }: { rest: NonNullable<Day['rest']>; d
 const kept = { open: false };
 
 /** One question, its buttons, and why one of them could not be followed here. */
-const HourAsked = ({ q }: { q: NonNullable<Day['asks']>[number] }) => { const refused = useRefused(), press = (key: string) => { if (key === 'look') go({ to: 'turn', id: q.id }); else void (q.stays ? run({ do: 'choose', turn: q.id, key }).then((d) => { if (d.ok && d.line) announce(d.line); return d; }) : answerHour(q.id, key, q.notice)).then((d) => { if (!d.ok && d.line) refused.say(d.line); }); }; return (
+const HourAsked = ({ q }: { q: NonNullable<Day['asks']>[number] }) => { const refused = useRefused(), press = (key: string) => { if (key === 'look') go({ to: 'turn', id: q.id }); else void (q.stays ? run({ do: 'choose', turn: q.id, key }).then((d) => { if (d.ok && d.line) announce(d.line); return d; }) : answerHour(q.id, key)).then((d) => { if (!d.ok && d.line) refused.say(d.line); }); }; return (
   <div><p class="label" dir="auto">{q.said}</p><Voice>{q.text}</Voice><Pair>{q.options.map((o) => <Button key={o.key} small onClick={() => press(o.key)}>{o.label}</Button>)}</Pair>{refused.line}</div>
 ); };
 /** What waits for an answer stands on top of today until it has one. With the card of a medicine nothing counts as taken or missed before that. */
@@ -67,7 +67,7 @@ const Asks = ({ asks }: { asks: NonNullable<Day['asks']> }) => { useAsks(); retu
   </section>
 ); };
 /** The answer has its page, with what was done and its Undo: a dose that begins tomorrow is nowhere on today. */
-const answerHour = async (turn: string, key: string, notice?: true) => { const d = await run({ do: 'choose', turn, key }); if (d.ok && d.line) announce(d.line); if (d.ok) go(notice ? { to: 'bell' } : { to: 'turn', id: turn }); return d; };
+const answerHour = async (turn: string, key: string) => { const d = await run({ do: 'choose', turn, key }); if (d.ok && d.line) announce(d.line); if (d.ok) go({ to: 'turn', id: turn }); return d; };
 
 /** The card of a focus, and its offer. Fetched for whoever has one, so that no opening pays for it. */
 type FocusOf = Pick<Day, 'focus' | 'begin'>;

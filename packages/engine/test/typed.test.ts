@@ -5,9 +5,9 @@ import type { Typed } from '../src/api.ts';
 import { createEngine } from '../src/host.ts';
 
 const START = Date.parse('2026-12-17T10:00:00+05:30');
-function person(model: boolean | undefined, medicines = false) {
+function person(model: boolean | undefined) {
   const asked: string[] = []; let now = START;
-  const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', medicines, relay: async (job) => { asked.push(job); return { ok: false, why: 'resting' }; } });
+  const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async (job) => { asked.push(job); return { ok: false, why: 'resting' }; } });
   return { e, asked, ready: model === undefined ? Promise.resolve() : e.run({ do: 'connect', source: 'model', on: model }), later: () => { now += 60_000; } };
 }
 const say = (e: ReturnType<typeof person>['e'], text: string, typed: Typed) => e.say(text, { to: 'track', add: typed.is === 'count' ? 'headaches' : typed.is }, undefined, undefined, typed);
@@ -28,7 +28,7 @@ test('a month is counted on over the end of a year, to its last day', async () =
 test('after a no the sentences of our own buttons do what they say, and any other one is kept unread', async () => {
   const { e, asked, ready } = person(false); await ready;
   for (const x of ['What can you do?', 'What now?', 'Plan my week.', 'What do you know about me?']) { const t = await e.say(x); assert.equal(t.unread, undefined, x); assert.notEqual(t.state, 'kept', x); }
-  assert.deepEqual((await e.say('What do you know about me?')).go, { to: 'known' });
+  assert.deepEqual((await e.say('What do you know about me?')).go, { to: 'notes', filter: 'tag:memory' });
   const t = await e.say('Buy milk'); assert.equal(t.unread, 'held'); assert.deepEqual(asked, []); e.stop();
 });
 test('only what can be done is suggested: after a no that is what our buttons say, and before it was asked everything', async () => {

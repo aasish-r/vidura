@@ -3,11 +3,10 @@ import { isRepeat } from '../bank.ts';
 import { count } from '@vidura/assistant/lines';
 import type { TaskViews } from '../views/tasks.ts';
 import type { Asks } from '../api.ts';
-import { ENDS, HERE, isOff, noticeKey, sign } from '../bell-off.ts';
+import { HERE, isOff, noticeKey, sign } from '../bell-off.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { spoken, upper } from '../format.ts';
 import { L, SEALS } from '../lines.ts';
-import { READ } from '../opens.ts';
 import { paysOf } from '../pays.ts';
 import { sealedValues } from '../sealed.ts';
 import { askApart } from '../apart.ts';
@@ -39,8 +38,7 @@ const both = (c: Ctx) => notes(c).filter((q) => q.state === 'open' && !(q.questi
 const freshOf = (c: Ctx): number => c.place.told?.filter((t) => t.fresh).length ?? 0;
 /** Everything that stands in the bell can be taken off it, by a key that names it as it stands now: a task whose last day moves asks again, and so does a paper that asks something else. */
 const KEY = { task: (t: Thing) => `task:${t.id}:${t.due?.day ?? ''}`, look: (x: OpenLook) => `look:${x.id}`, step: (id: string) => `step:${id}`, ask: (q: Thing) => `ask:${q.id}`, decided: (q: Thing) => `decided:${q.id}:${q.closed}`,
-  sealed: (c: Ctx, k: string) => `apart:${k}:${sign(...sealedValues(c.s, k).map((v) => v.at).sort())}`, eight: (c: Ctx) => `${HERE}eight:${c.place.ways?.find((w) => w.unsure)?.id ?? ''}`,
-  /** The day of an end that nobody has read moves with today, and is no news. */ ends: (c: Ctx, e: NonNullable<Ctx['ends']>) => `${ENDS}${e.read ? e.day : 'open'}:${c.medicines ?? ''}:${sign(...e.names)}` };
+  sealed: (c: Ctx, k: string) => `apart:${k}:${sign(...sealedValues(c.s, k).map((v) => v.at).sort())}`, eight: (c: Ctx) => `${HERE}eight:${c.place.ways?.find((w) => w.unsure)?.id ?? ''}` };
 type PaperRow = { id: string; title: string; asks: Asks; key: string };
 /** All papers and doubts that ask something. Those that only this device has are remembered here. */
 function papersOf(c: Ctx): PaperRow[] {
@@ -61,13 +59,10 @@ export function waiting(c: Ctx): { questions: Thing[]; tasks: Thing[]; papers: P
   const looks = openLooks(c).filter((x) => !isOff(c, KEY.look(x))), step = c.coach?.line && !isOff(c, KEY.step(c.coach.line.id)) ? c.coach.line : undefined;
   return { questions, tasks, papers, away: { papers: every.filter((p) => isOff(c, p.key)), questions: open.filter((t) => isOff(c, KEY.ask(t))) }, eight, apart, looks, ...(step ? { step } : {}), count: (step ? 1 : 0) + looks.length + questions.length + tasks.length + papers.length + apart.length + (eight ? 1 : 0) + freshOf(c) };
 }
-/** The one line on top: about the medicines here, or else about the locked copy. Put away, the next one has its place. */
-function noticeOf(c: Ctx): (NonNullable<TaskViews['bell']['out']['notice']> & { unread?: true }) | undefined {
-  if (c.ends && !isOff(c, KEY.ends(c, c.ends))) return { off: [KEY.ends(c, c.ends)], text: c.medicines === 'still' ? L.medicines.silent : c.ends.read ? L.medicines.ended(c.f.day(c.ends.day, { long: true })) : L.medicines.ends(c.f.day(c.ends.day, { long: true })), ...(c.ends.read ? { go: { to: 'health' as const } } : { unread: true as const, tap: { turn: READ, key: 'read', label: L.medicines.read } }) };
-  const text = c.place.notice; return text && !isOff(c, noticeKey(text)) ? { off: [noticeKey(text)], text, go: { to: 'devices' as const } } : undefined;
-}
+/** The one line on top, about the locked copy. */
+function noticeOf(c: Ctx): TaskViews['bell']['out']['notice'] { const text = c.place.notice; return text && !isOff(c, noticeKey(text)) ? { off: [noticeKey(text)], text, go: { to: 'devices' } } : undefined; }
 /** What the number on the bell says. */
-export const bellCount = (c: Ctx): number => waiting(c).count + (noticeOf(c)?.unread ? 1 : 0);
+export const bellCount = (c: Ctx): number => waiting(c).count;
 /** The ways of a question, weighed against life as it is now and not as it was when the question was made. */
 export function waysOf(c: Ctx, q: Thing): { key: string; f: Future }[] {
   const of = q.question!.of, name = c.s.find(c.s.between(c.today, addDays(c.today, 60)).find((h) => h.id === of)?.thing)?.name ?? c.s.find(of)?.name;
@@ -95,13 +90,13 @@ function lapsed(c: Ctx, q: Thing): string | undefined {
 const renewal = (q: Thing) => q.question!.kind.startsWith('renewal');
 export const bellViews: Pick<Impl<TaskViews>, 'bell'> = {
   bell(c) {
-    const { questions, tasks, papers, away, eight, apart, looks, step } = waiting(c), notice = noticeOf(c), n = (step ? 1 : 0) + looks.length + questions.length + tasks.length + papers.length + apart.length + (eight ? 1 : 0) + (notice?.unread ? 1 : 0), news = freshOf(c), told = c.place.told ?? [];
+    const { questions, tasks, papers, away, eight, apart, looks, step } = waiting(c), notice = noticeOf(c), n = (step ? 1 : 0) + looks.length + questions.length + tasks.length + papers.length + apart.length + (eight ? 1 : 0), news = freshOf(c), told = c.place.told ?? [];
     const decided = c.s.things('question').filter((t) => t.state === 'done' && !!t.question!.ways.length && !!t.closed && livedOn(c.w, t.closed) === c.today && !isOff(c, KEY.decided(t)));
     const days = (q: Thing) => { const e = q.question?.expires?.slice(0, 10); return !e ? undefined : e <= addDays(c.today, 1) ? L.decideToday : `${L.decideBy} ${c.f.day(e, { from: c.today })}`; };
     const asked = (q: Thing) => ({ id: q.id, ...(days(q) ? { when: days(q)! } : {}), title: q.name, ...(guessed(q) ? { guess: L.guessSealed } : {}), ...c.coach?.why(c, q),
       futures: waysOf(c, q).map(({ key, f }) => futureCard(c, f, key, { ...(renewal(q) ? { next: f.costs.some((x) => x.k === 'without') ? L.cancelYourself : L.renewsItself } : {}) })) }), paper = ({ key: _, ...p }: PaperRow) => ({ ...p, futures: [] });
     return {
-      ...(notice ? { notice: { text: notice.text, off: notice.off, ...(notice.go ? { go: notice.go } : {}), ...(notice.tap ? { tap: notice.tap } : {}) } } : {}),
+      ...(notice ? { notice } : {}),
       ...(told.length ? { told: { rows: told.map(({ fresh: _, ...row }) => row), foot: L.keys.told.foot } } : {}),
       ...(away.papers.length || away.questions.length ? { away: [...away.papers.map(paper), ...away.questions.map(asked)] } : {}),
       line: !n && news ? L.bellNew(news) : !n ? decided.length ? L.nothingMore : L.bellEmpty : L.bell(n, !!decided.length), tasks: [...(eight ? [{ off: [KEY.eight(c)], id: 'eight', name: L.recoveryKey, note: L.keys.eightAsk, go: { to: 'recovery' as const } }] : []), ...apart.map((k) => ({ off: [KEY.sealed(c, k)], id: `apart:${k}`, name: L.keys.twoSealed(SEALS[k]), note: L.keys.twoWhich, go: { to: 'sealed' as const } })), ...(step ? [{ ...c.coach!.row(step), off: [KEY.step(step.id)] }] : []), ...tasks.map((t) => ({ ...taskRow(c, t), off: [KEY.task(t)] })), ...looks.map((x) => ({ id: `look:${x.id}`, name: x.name, note: L.notInPlan, right: x.due === c.today ? L.todayLast : x.due < c.today ? L.wasDue(c.f.day(x.due, { from: c.today })) : L.byDay(c.f.day(x.due, { from: c.today })), ...(x.due <= c.today ? { tone: 'attention' as const } : {}), off: [KEY.look(x)], go: { to: 'turn' as const, id: x.id } }))],

@@ -12,7 +12,7 @@ export const PAGES = { goals: 'Goals', money: 'Money', body: 'Body', time: 'Time
 export const NAMES: Record<PlaceName, string> = {
   today: 'Day', day: 'Day', week: 'Timetable', night: 'Day', words: 'What you said', said: 'What you said', turn: 'Answer', care: 'Day',
   tasks: 'Tasks', task: 'Task', track: 'Track', goal: 'Goal', line: 'Line', entries: 'Entries', haveOwe: 'Have and owe', health: 'Health', medicines: 'Medicines',
-  notes: 'Notes', note: 'Note', bell: 'Waiting on you', you: 'You', known: 'What Vidura knows', card: 'Always with Vidura', fact: 'Known',
+  notes: 'Notes', note: 'Note', bell: 'Waiting on you', you: 'You', person: 'Person', card: 'Always with Vidura',
   used: 'What I used', sealed: 'Sealed', reads: 'What Vidura reads', leaves: 'What leaves', recovery: 'Recovery key', devices: 'Your devices', device: 'Device', link: 'A second device', enter: 'I have used Vidura before',
   groups: 'Your groups', group: 'Group', groupInvite: 'Invite', groupOut: 'Group', join: 'A group',
 };
@@ -51,10 +51,10 @@ export const COPY = {
   tileThere: 'It is there. Swipe down from the top of your phone to find it.', noTile: 'Then not. The microphone here stays where it is.', tileFailed: 'Your phone did not add it.',
   first: { title: 'Welcome', yourName: 'Your name', before: 'I have used Vidura before' },
   mayGo: { older: 'Read them', task: 'Make it a task' },
-  allNotes: 'Notes', tags: 'Tags', addTag: 'Add a tag', newTag: 'A tag, in your own words', putTag: 'Add', isGoal: 'goal', isProject: 'project', dismiss: 'Dismiss', dismissed: 'Off the list', clearAll: 'Clear all', offOnly: '“Dismiss” only takes a line off this list. Your records and reminders stay as they are.', offKeys: 'Who can open your records also stands under You, Your devices.', things: (n: number) => `${n} things`, stillOpen: (n: number) => `Dismissed, without an answer: ${n}`, changeIt: 'Change it', saveIt: 'Save', leaveIt: 'Leave it', del: 'Delete', forgetIt: 'Forget it', keepIt: 'Keep it', theNote: 'The note', theLine: 'The line',
+  allNotes: 'Notes', tags: 'Tags', addTag: 'Add a tag', newTag: 'A tag, in your own words', putTag: 'Add', takeOff: 'Take off', isGoal: 'goal', isProject: 'project', isPerson: 'person', memories: 'What Vidura knows', searchKnown: 'Search what Vidura knows', whatIRemember: 'What I remember', yourNotes: 'Your notes', coming: 'Coming', places: 'Places', right: 'Right', wrong: 'Wrong', dontBringUp: 'Don’t bring up', bringUp: 'You may bring it up again', dismiss: 'Dismiss', dismissed: 'Off the list', clearAll: 'Clear all', offOnly: '“Dismiss” only takes a line off this list. Your records and reminders stay as they are.', offKeys: 'Who can open your records also stands under You, Your devices.', things: (n: number) => `${n} things`, stillOpen: (n: number) => `Dismissed, without an answer: ${n}`, changeIt: 'Change it', saveIt: 'Save', leaveIt: 'Leave it', del: 'Delete', forgetIt: 'Forget it', keepIt: 'Keep it', theNote: 'The note', theLine: 'The line',
   noWords: 'There are no words to save.', changedSince: 'This was changed after you began. Both are here, and Save puts this one in its place.',
-  correctIt: 'Correct it', putOnCard: 'Put it on the card that goes with every answer', offCard: 'Take it off the card', about: 'About', cameFrom: 'Came from', beforeThat: 'Before that', whereUsed: 'Where it was used',
-  searchKnown: 'Search what Vidura knows', restComes: 'The rest comes only with its subject', toldMe: 'You told me', workedAfresh: 'Worked out afresh from your days',
+  putOnCard: 'Put it on the card that goes with every answer', offCard: 'Take it off the card', beforeThat: 'Before that', whereUsed: 'Where it was used',
+  
   wordForWordSent: 'What went, word for word', openIt: 'Open it', connect: 'Connect', turnOff: (name: string) => `${name} is on. Turn it off`,
   /** The calendar in a browser (decision 200). `asks` is said before Google's page opens. */
   google: {

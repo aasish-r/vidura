@@ -36,14 +36,14 @@ const open = new Set<Host>(); after(() => { for (const e of open) e.stop(); });
 class Town {
   time = NOON; server = new MemoryServer(() => this.time); sent: string[] = []; constructor() { this.server.tickets = () => ['one', 'two']; } asked: unknown[] = []; told: [string, string][] = []; answer: () => unknown = () => ({ out: { acts: [], sure: true } }); ai = mind();
   /** `bare`: what is said goes the way that it goes in the app, by the ticket and the post, and only after the yes. Else the acts come from `ai`. */
-  device(name: string, o: { medicines?: true; bare?: true; files?: boolean; off?: number; web?: boolean; phone?: boolean; sql?: NodeSql; seeds?: ReturnType<typeof wallet>; wipe?: (line: string) => Promise<boolean>; own?: 'finger' | 'face' | 'computer' | 'google' } = {}) {
+  device(name: string, o: { bare?: true; files?: boolean; off?: number; web?: boolean; phone?: boolean; sql?: NodeSql; seeds?: ReturnType<typeof wallet>; wipe?: (line: string) => Promise<boolean>; own?: 'finger' | 'face' | 'computer' | 'google' } = {}) {
     const d: { cut: boolean; no?: string; lines: number } = { cut: false, lines: 0 }, sql = o.sql ?? nodeSql(), seeds = o.seeds ?? wallet(o.web ?? true);
     const real = this.server.transport((_, b) => { this.sent.push(Buffer.from(b).toString('latin1')); if (d.cut) throw new Offline('cut'); });
     // `no`: a call that the server does not take, as one does that is older than the page.
     const transport: typeof real = { ...real, call: ((c, b, as) => (c === d.no ? Promise.resolve({ no: 'bad' }) : real.call(c, b, as))) as typeof real.call, ...(real.listen ? { listen: (...a: Parameters<NonNullable<typeof real.listen>>) => { d.lines++; return real.listen!(...a); } } : {}) };
     const joins: Joins & { transport: typeof transport } = { base: 'https://app.example', host: 'app.example', name, seeds, transport, wait: async (ms) => { await new Promise((r) => { setTimeout(r, ms / 1000); }); }, clockwork: { now: () => this.time + (o.off ?? 0), random: () => 0.5, after: () => 0, cancel: () => {} },
       post: async (body) => { if (d.cut) throw new Error('cut'); this.asked.push(body); return this.answer(); }, send: async (to, body) => { if (d.cut) throw new Error('cut'); this.told.push([to, body]); return { ok: true }; } };
-    const e = (o.bare ? bare : createEngine)({ ...(o.bare ? {} : { relay: this.ai.relay }), clock: () => { this.time += 1000; return this.time + (o.off ?? 0); }, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, joins, ...(o.files ? { files: true } : {}), ...(o.medicines ? { medicines: true } : {}), papers: { thread: () => 'here' }, ...(o.wipe ? { wipe: o.wipe } : {}), ...(o.phone || o.own ? { place: () => ({ kind: o.phone ? 'phone' as const : 'web' as const, ...(o.own ? { own: o.own } : {}) }) } : {}) });
+    const e = (o.bare ? bare : createEngine)({ ...(o.bare ? {} : { relay: this.ai.relay }), clock: () => { this.time += 1000; return this.time + (o.off ?? 0); }, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', sql, joins, ...(o.files ? { files: true } : {}), papers: { thread: () => 'here' }, ...(o.wipe ? { wipe: o.wipe } : {}), ...(o.phone || o.own ? { place: () => ({ kind: o.phone ? 'phone' as const : 'web' as const, ...(o.own ? { own: o.own } : {}) }) } : {}) });
     open.add(e); return { e, d, sql, seeds, joins };
   }
 }
@@ -119,7 +119,7 @@ test('a link with choices opens them for records that are here already, says so 
   const { t, a } = await begun({ bare: true }), costumes = 'Can I say yes to forty costumes?', closed = /I do not help with choices yet/; t.answer = () => ({ out: { acts: [{ do: 'choice', what: 'forty costumes', kind: 'go' }], sure: true } });
   await a.e.run({ do: 'connect', source: 'model', on: true }); assert.match((await a.e.say(costumes)).line!, closed); assert.equal((await ok(a, { step: 'invite', code: t.server.invite() })).line, undefined); assert.match((await a.e.say(costumes)).line!, closed, 'an ordinary link');
   const code = t.server.invite(30, ['choices']); assert.match((await ok(a, { step: 'invite', code })).line!, /^You can ask me about choices now/); assert.doesNotMatch((await a.e.say(costumes)).line ?? '', closed); assert.equal((await ok(a, { step: 'invite', code })).line, undefined, 'nothing new the second time');
-  assert.equal(a.e.ctx().medicines, 'closed'); const f = new Finger(); await lockIt(a, f); await round(a); const b = t.device('Laptop', { bare: true }); await ok(b, { step: 'enter', with: f.touch((await ok(b, { step: 'ask' })).ask!) }); await round(b); await b.e.idle(); assert.doesNotMatch((await b.e.say(costumes)).line ?? '', closed);
+  const f = new Finger(); await lockIt(a, f); await round(a); const b = t.device('Laptop', { bare: true }); await ok(b, { step: 'enter', with: f.touch((await ok(b, { step: 'ask' })).ask!) }); await round(b); await b.e.idle(); assert.doesNotMatch((await b.e.say(costumes)).line ?? '', closed);
 });
 test('the device that began the records never says that they are on their way: not with a key at Google, and not before the first copy', async () => {
   const t = new Town(), f = new Finger(), a = t.device('Chrome', { own: 'google' }), call = a.joins.transport.call.bind(a.joins.transport); a.joins.transport.call = (async (name: 'pull', body: never, token?: string) => { if (name === 'pull') throw new Offline('late'); return call(name, body, token); }) as never;
@@ -219,7 +219,7 @@ test('what was sealed can be forgotten, and the same kind sealed again: on this 
   for (const value of ['ABCPE1234F', 'ABCPE9999F', 'ABCPE5555F']) { assert.ok((await seal(value)).ok); await round(a, b); assert.equal(await seen(a), value); assert.equal(await seen(b), value); assert.ok((await a.e.run({ do: 'forget', id: (await row(a)).id! })).ok); await round(a, b); assert.deepEqual([(await row(a)).set, (await row(b)).set], [false, false]); }
 });
 test('the devices are not among the things Vidura knows about a person', async () => {
-  const { a } = await begun(); for (const about of [undefined, 'people', 'you', 'before', 'money', 'body', 'home']) assert.doesNotMatch(JSON.stringify(await a.e.once('known', about ? { about } : {})), /Chrome on Linux|holder:/); assert.doesNotMatch(JSON.stringify(await a.e.once('find', { words: 'Chrome' })), /holder:/);
+  const { a } = await begun(); for (const filter of ['tag:memory', 'memory:ended', 'memory:quiet', 'tag:home']) assert.doesNotMatch(JSON.stringify(await a.e.once('notes', { filter })), /Chrome on Linux|holder:/); assert.doesNotMatch(JSON.stringify(await a.e.once('find', { words: 'Chrome' })), /holder:/);
 });
 test('a locked statement opens with what is sealed, after a touch; the password goes nowhere', async () => {
   const { t, a, f } = await begun(); await lockIt(a, f); for (const [kind, value] of [['name', 'Meera Sample'], ['born', '1991-03-07']] as const) { await touch(a, f); assert.ok((await a.e.run({ do: 'seal', kind, value })).ok); }
@@ -759,7 +759,7 @@ const says = async (t: Town, x: Dev, words: string, as: Says[]) => { await x.e.r
 const enters = async (x: Dev, f: Finger) => ok(x, { step: 'enter', with: f.touch((await ok(x, { step: 'ask' })).ask!) }), comesBack = async (x: Dev, f: Finger) => step(x, { step: 'back', with: f.touch((await ok(x, { step: 'ask' })).ask!) });
 /** Two devices in one vault, and the second is shut out by the first. */
 async function shutOut(pill = false) {
-  const { t, a, f } = await begun(); await lockIt(a, f); const b = t.device('Old phone', { medicines: true }); if (pill) await says(t, b, 'Remind me to take Thyronorm at 7 am every day', [PILL]); await enters(b, f); await round(a, b, a);
+  const { t, a, f } = await begun(); await lockIt(a, f); const b = t.device('Old phone'); if (pill) await says(t, b, 'Remind me to take Thyronorm at 7 am every day', [PILL]); await enters(b, f); await round(a, b, a);
   const id = (await a.e.once('devices', {})).devices.find((d) => d.name === 'Old phone')!.id; await touch(a, f); await ok(a, { step: 'remove', id }); await round(a, b); assert.equal((await status(b)).stopped, 'removed'); return { t, a, b, f };
 }
 test('two devices that each wrote tasks apart end with the same list once the second signs in: nothing of either is lost, and what was ticked, moved and forgotten before stays so', async () => {
@@ -771,7 +771,7 @@ test('two devices that each wrote tasks apart end with the same list once the se
   await says(t, b, 'Water the plants', [TASK('Water the plants')]); await round(b, a); assert.ok((await tasks(a)).includes('Water the plants'), 'and from then on by itself');
 });
 test('medicines ring on a device that is in no account, and on one that was shut out, as they did before; and once, not twice, when it is in again', async () => {
-  const t = new Town(), x = t.device('Phone', { phone: true, web: false, medicines: true }); await says(t, x, 'Remind me to take Thyronorm at 7 am every day', [PILL]); const own = await ringsOf(x); assert.ok(own.some((r) => r.startsWith('dose@'))); await x.e.wake(); assert.equal((await status(x)).sync, 'none'); assert.deepEqual(await ringsOf(x), own);
+  const t = new Town(), x = t.device('Phone', { phone: true, web: false }); await says(t, x, 'Remind me to take Thyronorm at 7 am every day', [PILL]); const own = await ringsOf(x); assert.ok(own.some((r) => r.startsWith('dose@'))); await x.e.wake(); assert.equal((await status(x)).sync, 'none'); assert.deepEqual(await ringsOf(x), own);
   const { a, b, f } = await shutOut(true), was = await ringsOf(b); assert.ok(was.some((r) => r.startsWith('dose@')), 'it rings though it is shut out'); await b.e.wake(); assert.deepEqual(await ringsOf(b), was);
   assert.ok((await comesBack(b, f)).ok); await round(b, a); assert.deepEqual((await ringsOf(b)).map((r) => r.split('#')[0]), was.map((r) => r.split('#')[0])); assert.deepEqual(new Set((await ringsOf(b)).map((r) => r.split(' ')[1])).size, new Set(was.map((r) => r.split(' ')[1])).size);
 });

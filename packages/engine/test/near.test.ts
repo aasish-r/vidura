@@ -108,9 +108,9 @@ test('no coordinate and no name of a network is in a request, an answer, a notic
   assert.ok([...l.e.store.recs.values()].filter((r) => JSON.stringify(r).includes(String(SPOT.lat))).every((r) => isThing(r) && r.role === 'place'));
 });
 
-test('the places stand on a shelf of what Vidura knows, without where they are, and each can be forgotten', async () => {
-  const l = await life(); await l.remind(DINNER); assert.ok(!(await l.e.once('known', {})).groups.some((g) => g.id === 'places'), 'named, and not known yet'); await l.learn(); assert.deepEqual((await l.e.once('known', {})).groups.filter((g) => g.id === 'places').map((g) => [g.name, g.note, g.right]), [['Places', 'Room', '1']]);
-  const v = await l.e.once('known', { about: 'places' }); assert.deepEqual(v.places?.map((p) => [p.name, p.ask]), [['Room', 'Forget where Room is? Its reminders ring by their hour.']]); assert.ok(!JSON.stringify(v).includes(String(SPOT.lat))); await l.e.run({ do: 'forget', id: v.places![0].id }); await l.open(); assert.equal((await l.e.once('known', { about: 'places' })).places?.length, 0); assert.equal(l.agenda.places, undefined); assert.equal(clock(l.agenda.entries[0].at), '22:30');
+test('the places stand under what Vidura knows, without where they are, and each can be forgotten', async () => {
+  const l = await life(); await l.remind(DINNER); const list = () => l.e.once('notes', { filter: 'tag:memory' }); assert.equal((await list()).places, undefined, 'named, and not known yet'); await l.learn(); assert.ok((await l.e.once('notes', {})).filters.some((f) => f.key === 'tag:memory'));
+  const v = await list(); assert.deepEqual(v.places?.map((p) => [p.name, p.ask]), [['Room', 'Forget where Room is? Its reminders ring by their hour.']]); assert.ok(!JSON.stringify(v).includes(String(SPOT.lat))); await l.e.run({ do: 'forget', id: v.places![0].id }); await l.open(); assert.equal((await list()).places, undefined); assert.equal(l.agenda.places, undefined); assert.equal(clock(l.agenda.entries[0].at), '22:30');
 });
 // ---- a thousand made-up days
 const dice = (seed: number) => () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };

@@ -25,7 +25,7 @@ export function medicinesPage(c: Ctx, about?: Id): TrackViews['medicines']['out'
   // Each other person behind a tap with their name. Whoever has none is not named.
   const others = who ? [] : [...new Set([...all.map((m) => m.is.who), ...past.map((x) => x.who)])].filter((id): id is Id => !!id).map((id) => ({ id, name: c.s.find(id)?.name ?? '', right: countOf(c, id) })).filter((r) => r.name).sort((a, b) => (a.name < b.name ? -1 : 1)).map((r) => ({ ...r, go: { to: 'medicines' as const, about: r.id } }));
   const warn = warningsFor(c, who || me).map((x) => ({ id: x.id, name: x.text }));
-  return { title: who ? P.theirs(person) : P.title, ...(!who && mine ? { name: mine } : {}), now: own.map((m) => present(c, m, past)), earlier, warn, others, ...(c.medicines === 'still' && own.length ? { note: L.medicines.noRing } : {}), ...(own.length || earlier.length ? { foot: P.foot } : { line: who ? P.noneTheirs(person) : P.none }) };
+  return { title: who ? P.theirs(person) : P.title, ...(!who && mine ? { name: mine } : {}), now: own.map((m) => present(c, m, past)), earlier, warn, others, ...(own.length || earlier.length ? { foot: P.foot } : { line: who ? P.noneTheirs(person) : P.none }) };
 }
 /** "3 now, 2 earlier", for the row that leads here. */
 export function countOf(c: Ctx, who: Id | ''): string { const now = onRecord(c).filter((m) => m.is.who === who).length, old = new Set(takenBefore(c).filter((x) => !x.still && x.who === who).map((x) => x.line)).size; return P.count(now, old); }

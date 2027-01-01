@@ -78,12 +78,7 @@ const Decided = ({ q, d }: { q: Question; d: NonNullable<Question['decided']> })
 };
 
 /** One line about this device. One that has to be read has its button here too, because on a wide screen the day is not where they look. */
-function Told({ notice: { text, go, tap, off } }: { notice: NonNullable<Out<'bell'>['notice']> }) {
-  const refused = useRefused(); return (
-    <div class="gutter"><p class="second notice">{go ? <To place={go}>{text}</To> : text}</p>
-      {tap && <Pair><Button small onClick={() => void run({ do: 'choose', turn: tap.turn, key: tap.key }).then((d) => { refused.told(d); })}>{tap.label}</Button></Pair>}<Off keys={off} title={text} />{refused.line}</div>
-  );
-}
+const Told = ({ notice: { text, go, off } }: { notice: NonNullable<Out<'bell'>['notice']> }) => <div class="gutter"><p class="second notice">{go ? <To place={go}>{text}</To> : text}</p><Off keys={off} title={text} /></div>;
 const Card = ({ q }: { q: Question }) => (q.decided ? <Decided q={q} d={q.decided} /> : q.asks ? <Paper title={q.title} asks={q.asks} onAnswer={(option, key) => settle(q.title, q.asks!, option, key)} end={q.off && <Off keys={q.off} title={q.title} />} /> : <Asked q={q} />);
 
 export function BellScreen() {

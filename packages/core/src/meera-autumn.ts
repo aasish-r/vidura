@@ -70,7 +70,7 @@ export function autumn(s: Store): Rec[] {
 
   // Health that is written down: what is going on, what is taken, what is coming, and papers.
   const body = { about: 'meera', page: 'body' as const };
-  out.push(T('asthma', 'note', 'Asthma, mild', { ...body, tagWords: [MEMORY], text: 'since 2019' }), T('inhaler', 'line', 'Inhaler', { ...body, text: 'when needed', line: { unit: 'dose', shape: 'sum', kind: 'body' } }), T('vitamin', 'line', 'Vitamin D', { ...body, line: { unit: 'dose', shape: 'sum', kind: 'body' } }),
+  out.push(T('asthma', 'note', 'Asthma, mild', { ...body, tagWords: [MEMORY, 'Health'], text: 'since 2019' }), T('inhaler', 'line', 'Inhaler', { ...body, text: 'when needed', line: { unit: 'dose', shape: 'sum', kind: 'body' } }), T('vitamin', 'line', 'Vitamin D', { ...body, line: { unit: 'dose', shape: 'sum', kind: 'body' } }),
     T('vitaminday', 'rhythm', 'Vitamin D', { serves: 'vitamin', give: 'skip', rule: { freq: 'week', on: [0], from: '2026-10-04', at: '09:00' }, does: [reads('vitamin', 1, 'dose')] }),
     T('bloodtest', 'rhythm', 'Blood test', { ...body, rule: { freq: 'month', every: 12, monthDay: 12, from: '2027-08-12' } }),
     T('bloodreport', 'file', 'Blood report', { ...body, made: '2026-08-12T10:00', file: { type: 'application/pdf', size: 184_000 } }), T('prescription', 'file', 'Prescription, Dr Rao', { ...body, made: '2026-08-12T10:05', file: { type: 'image/jpeg', size: 910_000 } }));

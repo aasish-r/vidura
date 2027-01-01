@@ -2,7 +2,7 @@
 // `of` names what is on record where the model would give its sign: "Telma", or "Amma's Telma". 
 import { type Day, kindName } from '@vidura/core';
 import type { Done } from '../../assistant/src/acting.ts';
-import type { Turn } from '../src/api.ts';
+import type { Go, Turn } from '../src/api.ts';
 import type { Agenda, Entry } from '../src/phone.ts';
 import type { Options } from '../src/host.ts';
 import { onRecord } from '../src/medicines.ts';
@@ -28,6 +28,8 @@ export async function life(from: string, o: Partial<Options> & { /** Nobody has 
     to: (at: string) => { t.now = ms(at.length === 5 ? `${clockOf(t.now).slice(0, 10)}T${at}` : at); },
     asks,
     say: asks,
+    /** Said while this page is open. */
+    on: async (here: Go, words: string, acts: Act[]): Promise<Turn> => { next = { acts, more: {} }; const x = await e.say(words, here); await e.idle(); next = undefined; return e.once('turn', { id: x.id }) as Promise<Turn>; },
     async tap(x: Turn, key: string, acts?: Act[], more: object = {}) { if (acts) next = { acts, more: {} }; const d = await e.run({ do: 'choose', turn: x.id, key, ...more } as never); await e.idle(); next = undefined; return d; },
     undo: async (x: { change?: string }) => { const d = await e.run({ do: 'undo', change: x.change! }); await e.idle(); return d; },
     turn: (id: string) => e.once('turn', { id }) as Promise<Turn>,

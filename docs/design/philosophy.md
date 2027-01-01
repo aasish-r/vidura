@@ -237,7 +237,7 @@ Some of what a person says becomes nothing else. On Thursday night Meera says, �
 
 Her words show on the day they were said, and they come back at the next choice like it. On 8 January, when team drinks would push out her guitar practice, the two futures carry that sentence with its date.
 
-Vidura keeps the whole sentence, not a summary of it. Nobody knows at the time which words will matter later, a summary is Vidura’s wording and not hers, and the text is tiny. Writing meant only for herself goes in Notes, which Vidura reads only when she asks about it.
+Vidura keeps the whole sentence, not a summary of it. Nobody knows at the time which words will matter later, a summary is Vidura’s wording and not hers, and the text is tiny. Writing meant only for herself goes in Notes, which Vidura reads only when she asks about it. The one exception she makes herself: a note to which she gives the tag Memory may go along with an answer, and when she takes the tag off, it is private again.
 
 ## What Vidura remembers
 
@@ -249,7 +249,7 @@ After a few months Vidura knows a few hundred things about Meera and holds tens 
 | --- | --- | --- | --- |
 | Records | What happened: tasks, money entries, sleep, runs | By date and kind. Exact, never guessed | Tens of thousands. Nothing reads them all, so size does not matter |
 | What you said | Everything you said and wrote, word for word | Searched by word, date and subject | A few lines a day |
-| What Vidura knows | Lines about you, told or worked out | A short card goes with every answer. The rest comes with its subject | Hundreds. This is the shelf the rules below keep small |
+| What Vidura knows | Notes with the tag Memory: lines about you, told or worked out, each with its source | A short card goes with every answer. The rest comes with its subject | Hundreds. This is the shelf the rules below keep small |
 | Sealed | The facts that open your statements | Never by a model. Only the phone uses them | A handful |
 
 ### A short card goes with every answer
@@ -283,7 +283,9 @@ The job on the phone reads three shelves by its list and sends on only what it p
 
 Any answer can show what it used and what it left out. For Thursday’s film question the page lists three rows of her day, the Goa fund, two lines from her card and one sentence of her own. Her health, her notes and everything about her husband, Arjun, were left out.
 
-This is also where memory gets corrected. She taps a line to say it is wrong, or right but not for this kind of question. The page also counts what left the phone: fifteen lines, which are the five it picked for this question and her card of ten.
+This is also where memory gets corrected. She taps a line to say it is wrong, or right but not for this kind of question.
+
+The same lines stand in Notes under the tag Memory, where she reads, rewrites, searches and deletes them like any other note. What she rewrites is hers, and Vidura no longer changes it. What she marks “Don’t bring up” stays there and goes along with no answer. The page also counts what left the phone: fifteen lines, which are the five it picked for this question and her card of ten.
 
 ### Six rules
 
@@ -294,7 +296,7 @@ This is also where memory gets corrected. She taps a line to say it is wrong, or
 5. **Nothing is rewritten behind your back.** When two lines say the same thing, Vidura offers to merge them and you decide. What it knows is never tidied or summarised on its own.
 6. **Reading is not learning.** Nothing in mail, on the web or from a helper becomes a fact about you or a rule. Only your words, your records and your corrections do.
 
-Forgetting is hers to do, line by line. A forgotten line is removed from the phone and from the locked copy on the server. The note or sentence it came from stays, and Vidura does not learn it again from there.
+Forgetting is hers to do, line by line. A deleted line goes at once, and Undo brings it back for as long as it does for a note. After that it is removed from the phone and from the locked copy on the server. A line that warns of something, such as an allergy, is asked about first. The note or sentence it came from stays, and Vidura does not learn it again from there.
 
 ### Search
 
@@ -450,7 +452,7 @@ Encryption turns readable text into a scramble that only the matching key can tu
 
 *Figure: what stays, what is stored, what is sent*
 
-Two things leave the phone as she uses it. Locked records go to the vault, and masked requests go through the relay to the model. Once helpers ship, a brief for one task is a third, and it goes only after her yes.
+Four things leave the phone as she uses it. Records and files go to the vault, locked before they are copied. Masked requests go through the relay to the model. The key goes to her own Google account. And the vault can learn at which minute something rings, in a browser or on the phone, and never what it is. Once helpers ship, a brief for one task is a fifth, and it goes only after her yes.
 
 ### Sealed things
 
@@ -497,7 +499,7 @@ Vidura is built to improve with use. By default, what it learns from a person st
 - **A correction is a lesson, kept on your device.** When Meera fixes a wrong category or undoes a move, Vidura keeps the fix and what produced the mistake.
 - **The sealed guess is a running test.** It scores Vidura on each kind of question, in the open, before Vidura is trusted with it.
 - **“Can’t do that yet” is written down.** When someone asks for something Vidura cannot do, the request is logged. It is sent on only if that person agrees.
-- **Sharing is a choice, seen first.** The first testers get a “share this turn” button that shows exactly what would be sent, for fixing faults. Sharing usage to improve Vidura, for a lower price, is designed for and not switched on. Mail and calendar content is left out of any shared training.
+- **Sharing is a choice, seen first.** Sharing usage to improve Vidura, for a lower price, is designed for and not switched on. Mail and calendar content is left out of any shared training.
 
 The design also assumes that models will keep getting better, and separates what a better model will replace from what it will not. Reading a receipt, remembering context and choosing words will improve without any work from us. The raw records, the rules about who may see what, and the arithmetic will not, so those are built to last.
 
@@ -536,15 +538,15 @@ Vidura uses few nouns on purpose. These are the ones this document relies on.
 | Card | One block on a page. A line is a card, and so is a kept answer. |
 | Goals, Money, Body, Time | The four words on the Track page. Goals shows each goal with its lines. The others show what is tracked there. |
 | Project | A thing with tasks under it, under a goal or on its own |
-| Tag | A person’s own word on a task or a note. Work is there from the start, and only what has it is planned into the working hours |
+| Tag | A word on a task or a note. One that names a person, a goal, a project or a note opens its page; a plain word lists everything that has it. Work is there from the start, and only what has it is planned into the working hours. Vidura puts tags on its own memories too |
 | Shared | What is shared with others, beside the tags on the Tasks page |
 | Holder | The one person a shared task is with now. A task can have none. |
 | Group | The people one thing is shared with |
 | Keeper | Someone who keeps a record for another person, after that person’s one yes |
 | Say bar | The bar at the bottom of every screen where you type or speak |
 | Your words | What you said that became nothing else, kept word for word |
-| Known line | One thing Vidura knows about you, told or worked out, with what it is about |
-| Always with Vidura | The short card of known lines that goes with every answer |
+| Memory | One thing Vidura knows about you, told or worked out: a note with the tag Memory, with its source and what it is about |
+| Always with Vidura | The short card of memories that goes with every answer |
 | Sealed thing | A fact locked on the phone that no model reads |
 | Future | One way a choice can go, with what it costs |
 | Bell | The short list of things waiting for your answer |

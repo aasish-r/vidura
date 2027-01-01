@@ -2,7 +2,7 @@
 import type { Id, Thing } from '@vidura/core';
 import type { Done } from './api.ts';
 import { bellViews } from './answers/bell.ts';
-import { ENDS, isHere, NOTICE, noticeKey, offAt, type OffHere } from './bell-off.ts';
+import { isHere, NOTICE, noticeKey, offAt, type OffHere } from './bell-off.ts';
 import { run } from './commands.ts';
 import { L } from './lines.ts';
 import type { TaskViews } from './views/tasks.ts';
@@ -13,8 +13,9 @@ const MOST = 1000;
 const withOff = (had: OffHere, keys: string[], press: string): OffHere => [...had.filter(([k]) => !keys.includes(k)), ...keys.map((k): [string, string] => [k, press])].slice(-MOST);
 
 const offBell = (c: Ctx, key: string): Thing => ({ id: offAt(key), role: 'service', name: 'bell', by: c.w.me, via: 'said', made: c.now, state: 'done' });
-/** What this was about is over: another notice stands there or none, and medicines ring again. If the same thing happens once more, it is said once more. `known`: that no notice stands there is sure. */
-export const overNow = (had: OffHere, now: string | undefined, known: boolean, ends: boolean): OffHere => had.filter(([k]) => (k.startsWith(NOTICE) ? (now === undefined ? !known : k === noticeKey(now)) : ends || !k.startsWith(ENDS)));
+/** What this was about is over: another notice stands there, or none. If the same thing happens once more, it is said once more. `known`: that none stands there is sure. */
+export const overNow = (had: OffHere, now: string | undefined, known: boolean): OffHere => had.filter(([k]) => !k.startsWith(NOTICE) || (now === undefined ? !known : k === noticeKey(now)));
+
 
 /** All that can be taken off as it stands there now, and nothing else. */
 const bellKeys = (c: Ctx): Set<string> => { const v = bellViews.bell(c, {}) as TaskViews['bell']['out']; return new Set([...v.notice?.off ?? [], ...v.told?.rows.flatMap((r) => r.off ?? []) ?? [], ...v.tasks.flatMap((r) => r.off ?? []), ...v.questions.flatMap((q) => q.off ?? [])]); };

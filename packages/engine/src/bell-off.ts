@@ -17,4 +17,3 @@ export const isOff = (c: Pick<Ctx, 's' | 'offHere'>, key: string): boolean => (i
 export const sign = (...words: string[]): string => digest(canon(words));
 export const NOTICE = `${HERE}notice:`;
 export const noticeKey = (text: string): string => `${NOTICE}${sign(text)}`;
-export const ENDS = `${HERE}ends:`;

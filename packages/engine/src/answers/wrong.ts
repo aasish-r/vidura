@@ -79,7 +79,6 @@ function reminder(c: Ctx, here: Here, noted: Mark[], x: Rang): Said {
     const open: { fix?: Fix } = t?.role === 'task' ? { fix: { label: R.openIt, do: 'go', go: { to: 'task', id: t.id } } } : {};
     if (inCalendar(h)) return { line: R.calendar }; if (moved?.by === 'vidura') return { line: R.mine, ...open }; if (leadOf(c, h) === undefined && t?.role !== 'task') return { line: R.appointment };
   }
-  if (dose && c.medicines) return { line: R.notReady };
   // Nothing could be shown.
   const off = ring !== undefined && ring !== 'yes', now = good([off ? !allow && R.browserSwitch : R.onNow]), mend = off && allow ? { fix: allow } : {};
   if (shut) return { line: R.shut(due), ...now, ...mend };

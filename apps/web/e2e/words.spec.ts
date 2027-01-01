@@ -318,12 +318,6 @@ test('what is refused is said where it was pressed, and a note that was not writ
   await expect(page.getByRole('main').getByText('That did not work. Nothing was changed.')).toBeVisible(); await expect(button(page, 'Delete')).toBeVisible();
 });
 
-test('something is forgotten and the sentence it came from still stands: that is said in its place, and one button takes it as well', async ({ page }) => {
-  const line = 'Forgotten. What you said on Monday also made “Buy a vase”, which stays. The sentence itself still stands among your words.', went = await wire(page, { run: { forget: { ok: true, line, too: { label: 'Forget that too', ids: ['one', 'two'] } } } });
-  await page.goto('/?demo#/notes'); await page.goto('/?demo#/fact/garden'); await button(page, 'Forget it').click(); await page.getByRole('group').getByRole('button', { name: 'Forget it' }).click(); went.ran.length = 0;
-  await expect(page.getByRole('heading', { name: line })).toBeFocused(); await expect(button(page, 'Forget it')).toHaveCount(0); await picture(page, 'StillSaid');
-  await button(page, 'Forget that too').click(); await expect(page.getByRole('heading', { name: line })).toHaveCount(0); expect(went.ran.filter((x) => x === 'forget')).toHaveLength(2);
-});
 test('a note is deleted and what came from it still stands: that is said in its place, one button takes it as well, and one Undo brings both back', async ({ page }) => {
   const line = 'Deleted: Rasam. “Buy tamarind” came from it and stays.', went = await wire(page, { run: { delete: { ok: true, change: 'c1', line, too: { label: 'Delete that too', ids: ['one'] } }, undo: { ok: true } } });
   await page.goto('/?demo#/notes'); await page.goto(RASAM); await button(page, 'Delete').click(); await expect(page.getByRole('heading', { name: line })).toBeFocused(); await picture(page, 'NoteDeleted'); await button(page, 'Delete that too').click(); await expect(button(page, 'Delete that too')).toHaveCount(0); expect(went.ran.filter((x) => x === 'delete')).toHaveLength(2);

@@ -72,7 +72,7 @@ test('a note of their own with the tag Memory stays among their notes, and the p
 });
 test('said on her page: "She" is her, and "I" is still oneself', async () => {
   const l = await life(TEN); await tell(l, 'Amma likes lilies', 'Likes lilies', 'Amma'); const amma = named(l, 'Amma'), here = { to: 'person' as const, id: amma.id };
-  await l.on(here, 'She is up by five', [{ do: 'remember', what: 'She is up by five' }]); await l.on(here, 'I call her on Sundays', [{ do: 'remember', what: 'I call her on Sundays' }]); assert.equal(know(l, /up by five/).about, amma.id); assert.equal(know(l, /Sundays/).about, l.e.ctx().w.me);
+  await l.on(here, 'She is up by five', [{ do: 'remember', what: 'She is up by five' }]); await l.on(here, 'I have a key to the house', [{ do: 'remember', what: 'I have a key to the house' }]); assert.equal(know(l, /up by five/).about, amma.id); assert.equal(know(l, /key to/).about, l.e.ctx().w.me);
 });
 test('two devices put a person on one task apart: both stand, and one that is taken off stays off', async () => {
   const t = await town(); await t.link(); await t.say(0, 'Mend the gate', { do: 'task', what: 'Mend the gate' }); await t.say(0, 'Asha is kind', { do: 'remember', what: 'Is kind', who: 'Asha' }); await t.say(0, 'Divya is kind', { do: 'remember', what: 'Is kind', who: 'Divya' }); await t.meet(); const [a, b] = t.e, gate = (e: typeof a) => e.store.things('task').find((x) => x.name === 'Mend the gate')!, on = (e: typeof a) => linksOf(e.store, gate(e)).map((x) => x.name).sort();

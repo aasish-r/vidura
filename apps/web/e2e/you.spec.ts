@@ -52,12 +52,12 @@ test('a file handed over on a note stands on that note', async ({ page }) => {
 });
 
 test('a wrong line is corrected on its page, and the old one stays as what was before', async ({ page }) => {
-  await page.goto('/?demo#/fact/garden');
-  await page.getByRole('button', { name: 'Correct it' }).click();
+  await page.goto('/?demo#/note/garden');
+  await page.getByRole('button', { name: 'Change it' }).click();
   await page.getByRole('textbox', { name: 'The line' }).fill('She gardens on the terrace.');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('heading', { name: 'She gardens on the terrace.' })).toBeVisible();
-  await expect(page.getByText('“She gardens in pots on her balcony.”', { exact: false })).toBeVisible();
+  await expect(page.getByRole('link', { name: /She gardens in pots on her balcony\./ })).toBeVisible(); await expect(page.getByText('You wrote, today')).toBeVisible();
 });
 
 test('a line that was used can be left out of the next answer', async ({ page }) => {

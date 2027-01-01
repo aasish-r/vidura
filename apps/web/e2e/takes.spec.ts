@@ -28,7 +28,7 @@ test('Work is put on a task by a tap on its page, and the list under Work has it
 
 // ---- The page of tasks by tags (docs/decisions/233)
 const show = (page: Page, name: RegExp) => page.getByRole('navigation', { name: 'Show' }).getByRole('link', { name }), tasks = async (page: Page, at = '') => { await page.goto(`/#/tasks${at}`); await expect(show(page, /^All/)).toBeVisible(); };
-const chip = (page: Page, name: string) => page.locator('.tags').getByRole('button', { name, exact: true, pressed: true });
+const chip = (page: Page, name: string) => page.locator('.tags').getByRole('link', { name, exact: true });
 const tag = async (page: Page, ...names: string[]) => { for (const n of names) { await page.getByRole('button', { name: 'Add a tag' }).click(); await page.getByRole('textbox', { name: 'A tag, in your own words' }).fill(n); await page.keyboard.press('Enter'); await expect(chip(page, n)).toBeVisible(); } };
 const fits = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'nothing is wider than the screen').toBeLessThanOrEqual(0);
 const picture = async (page: Page, project: string, name: string) => { await page.evaluate(() => document.fonts.ready); await page.screenshot({ path: `pictures/${project}/${name}.png` }); };

@@ -1,13 +1,13 @@
 // "Ability to remove notifications I asked for but does not seem to exist" (the owner, 1 January 2027). Everything behind the bell has one and the same button, and one more clears it all.
 import { playedClock } from './clock.ts';
-import { expect, type Page, test as base } from './errors.ts';
+import { expect, type Page, test as base, usualWindow } from './errors.ts';
 import { fullBell } from './full-bell.ts';
 import { medicinesOpen } from './opens.ts';
 import type { Look } from './playwright.config.ts';
 import { grow } from './screens.ts';
 import { stands } from './track.ts';
 
-const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
+const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] }).extend(usualWindow);
 test.use({ timezoneId: 'Asia/Kolkata', serviceWorkers: 'block' });
 test.afterEach(({ page }) => page.unrouteAll({ behavior: 'wait' }));
 const button = (page: Page, name: string | RegExp) => page.getByRole('main').getByRole('button', { name, exact: true });

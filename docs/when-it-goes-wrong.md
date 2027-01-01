@@ -71,7 +71,7 @@ You notice it by: **Deploy** that stops, its live check, a red **Usage**, people
 5. **The phone app** cannot go back: Android takes no lower number. Revert the change on `main`, and the next build is the old code with a higher number. Where there is no way back, the old code refuses the records on the phone too: then step 1 holds here as well.
 6. Revert the bad part on `main` in any case. Otherwise the next deployment brings the fault back.
 
-It costs people this: a browser that has the bad version keeps it until all windows of Vidura are closed once. Say so when you write to them. Records are kept on each device, so nobody loses words because of going back.
+It costs people this: a browser that has the bad version fetches the mended one the next time Vidura is opened or come back to, and shows it then or at the load after that ([251](decisions/251-the-newest-version-arrives-by-itself.md)). Say so when you write to them. Records are kept on each device, so nobody loses words because of going back.
 
 **So that there is always a way back:** a step for the tables, or a raised number, goes out alone, one release before the code that needs it.
 

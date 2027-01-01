@@ -1,6 +1,7 @@
 // Keeps the app's own files on the device, so that it opens with no connection. Files only: never a record, never an answer
-// from the server. A new version waits until the old one's windows are closed, so no window ever mixes the two. It comes in earlier
-// only when a window asks for it (newer.ts), because the old version can no longer open the records or reach the vault.
+// from the server. A new version comes in as soon as all its files are here, also while windows are open (docs/decisions/251): on a phone
+// hardly anybody closes one. From then on every load of the page is the new version. A window that is open stays what it is until it is
+// loaded, and goes on with its own files, so none mixes the two. This file never loads a window by itself: it cannot see what somebody does in it.
 import { FILES, VERSION } from 'virtual:files';
 import { noteRang } from './noted.ts';
 
@@ -13,19 +14,26 @@ const SAME = ['./i', './link', './with'];
 /** Where Google comes back with a leave behind the `#`, which this file may see in the address it is asked for. It does nothing there: no answer, nothing kept, and the site itself gives the page, with the policy that belongs to it. */
 const NEVER = ['./calendar', './g', './ga'];
 
+/** Files of versions before this one go when no window can need them any more: `most` windows are open, and those are of this version. */
+async function tidy(most: number) {
+  const old = (await caches.keys()).filter((k) => k.startsWith('files-') && k !== SHELF);
+  if ((await here.clients.matchAll({ includeUncontrolled: true, type: 'window' })).length > most) return;
+  // A version that is being fetched this moment fills a shelf of its own, and that is no old one.
+  if (here.registration.installing || here.registration.waiting) return;
+  await Promise.all(old.map((k) => caches.delete(k)));
+}
 here.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(SHELF).then((shelf) => shelf.addAll([new Request(PAGE, { cache: 'reload' }), ...FILES])));
+  e.waitUntil(caches.open(SHELF).then((shelf) => shelf.addAll([new Request(PAGE, { cache: 'reload' }), ...FILES])).then(() => here.skipWaiting()));
 });
-// The word that lets this version in now. The window that says it is of an older version, so every later version has to listen for the same word.
-here.addEventListener('message', (e) => { if (e.data === 'come in') void here.skipWaiting(); });
-here.addEventListener('activate', (e) => {
-  e.waitUntil((async () => {
-    const old = (await caches.keys()).filter((k) => k.startsWith('files-') && k !== SHELF);
-    // Let in early, there are windows of the version before. They go on with their own files, which the site no longer has. The next version tidies up.
-    if (!(await here.clients.matchAll({ includeUncontrolled: true, type: 'window' })).length) await Promise.all(old.map((k) => caches.delete(k)));
-    await here.clients.claim();
-  })());
+here.addEventListener('message', (e) => {
+  // The word of the versions up to 1 January 2027, whose files waited until somebody said it.
+  if (e.data === 'come in') { void here.skipWaiting(); return; }
+  // A window names the files it was loaded with, and hears whether they are this version's. Nobody else can tell: an older window does not know what came after it.
+  const files = (e.data as { files?: unknown } | null)?.files; if (!Array.isArray(files) || !e.ports[0]) return;
+  const same = files.every((f) => FILES.includes(f as string)); e.ports[0].postMessage({ version: VERSION, same });
+  if (same) e.waitUntil(tidy(1));
 });
+here.addEventListener('activate', (e) => { e.waitUntil(tidy(0).then(() => here.clients.claim())); });
 // An hour of theirs. The text came locked, and the browser has opened it: here it is only shown. Something is shown whatever came, or the browser takes its leave back.
 interface Ring { notification?: { title?: string; lang?: string; tag?: string; navigate?: string; data?: { until?: unknown; late?: { after?: number; words?: string } } } }
 here.addEventListener('push', (e) => {

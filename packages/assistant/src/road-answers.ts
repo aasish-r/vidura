@@ -41,9 +41,9 @@ function doses(seen: DoseSeen, of: string[], days: Day[], h: Hands, v: Voice, wh
   const open = seen.open.filter((x) => !x.words).slice(-3).map((x) => say(x.asked === 'open' ? 'saidOpen' : x.asked ? 'saidOnly' : 'saidUnread', { time: x.day && x.day !== h.me.today ? `${h.f.clock(x.at)} (${on(x.day)})` : h.f.clock(x.at), words: x.text }, v));
   if (!names.length) return [...open, say('noMedicines', {}, v)].join(' '); let gap = false;
   const lines = names.flatMap((name) => {
-    const mine = seen.doses.filter((d) => d.name === name && (seen.last || days.includes(d.day))); if (seen.last) { const x = mine.filter((d) => d.state === 'done').at(-1); if (x) return [say('lastDose', { thing: name, day: `${on(x.day)}${x.took ? `, ${when(x.took, x.day)}` : ''}` }, v)]; gap = true; return [say('neverMarked', { thing: name }, v)]; }
+    const mine = seen.doses.filter((d) => d.name === name && (seen.last || days.includes(d.day))); if (seen.last) { const x = mine.filter((d) => d.state === 'done').at(-1); if (x) return [say('lastDose', { thing: x.was ?? name, day: `${on(x.day)}${x.took ? `, ${when(x.took, x.day)}` : ''}` }, v)]; gap = true; return [say('neverMarked', { thing: name }, v)]; }
     if (!mine.length) { gap = true; return [say('noDose', { dose: name }, v)]; }
-    return mine.map((d) => { const dose = `${name}, ${on(d.day)}${d.at ? `, ${when(d.at, day)}` : ''}`; if (d.state === 'done') return say(d.took ? 'marked' : 'markedOnly', { dose, time: when(d.took, day) }, v); if (d.state === 'skipped') return `${dose}: left out.`; gap = true; return `${dose}: nothing is marked.`; });
+    return mine.map((d) => { const dose = `${d.was ?? name}, ${on(d.day)}${d.at ? `, ${when(d.at, day)}` : ''}`; if (d.state === 'done') return say(d.took ? 'marked' : 'markedOnly', { dose, time: when(d.took, day) }, v); if (d.state === 'skipped') return `${dose}: left out.`; gap = true; return `${dose}: nothing is marked.`; });
   });
   return [...open, ...lines, ...(gap ? [say(/* somebody else's was not for them to take */ names.every((n) => whose.some((w) => n.startsWith(w))) ? 'cannotTellTheirs' : 'cannotTell', {}, v)] : [])].join(' ');
 }

@@ -18,8 +18,8 @@ const SAID: Record<string, object[]> = {
   'Paint the fence': [{ do: 'task', what: 'Paint the fence' }], 'Post the letter': [{ do: 'task', what: 'Post the letter' }], 'Oil the gate': [{ do: 'task', what: 'Oil the gate' }], 'Order the cake': [{ do: 'task', what: 'Order the cake' }], 'Call the bank': [{ do: 'task', what: 'Call the bank' }],
   'Dentist tomorrow at 5 pm': [{ do: 'event', what: 'Dentist', day: TOMORROW, time: '17:00' }],
   'Paid 500 for petrol': [{ do: 'spend', what: 'Petrol', sum: '500' }], 'Paid 80 for tea': [{ do: 'spend', what: 'Tea', sum: '80' }], 'Lent Asha 2000': [{ do: 'lend', who: 'Asha', sum: '2000' }],
-  'Metformin 500 mg every day at 8 am': [{ do: 'med_set', name: 'Metformin', dose: '500 mg', times: ['08:00'], every: 'day', medicine: 'yes' }],
-  'Thyronorm every day at 7 am': [{ do: 'med_set', name: 'Thyronorm', times: ['07:00'], every: 'day', medicine: 'yes' }],
+  'Metformin 500 mg every day at 8 am': [{ do: 'task', name: 'Metformin', dose: '500 mg', times: ['08:00'], every: 'day', medicine: 'yes' }],
+  'Thyronorm every day at 7 am': [{ do: 'task', name: 'Thyronorm', times: ['07:00'], every: 'day', medicine: 'yes' }],
   'The spare key is with Kiran': [{ do: 'note', what: 'The spare key is with Kiran' }], 'Yoga every Friday at 7 am': [{ do: 'event', what: 'Yoga', time: '07:00', every: 'week', on: [5] }],
   'My weight is 71.5 kg': [{ do: 'log', kind: 'figure', what: 'Weight', n: 71.5, unit: 'kg' }],
 };

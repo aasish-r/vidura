@@ -14,11 +14,11 @@ import { nodeSql, type NodeSql } from './node-sql.ts';
 
 const NOON = Date.UTC(2026, 11, 17, 6, 30), DAY = 864e5;
 type Act = Partial<Done>;
-const daily = (name: string, at: string): Act[] => [{ do: 'med_set', name, times: [at as never] }], M1 = { id: 'M1' };
+const daily = (name: string, at: string): Act[] => [{ do: 'task', medicine: 'yes', name, times: [at as never] }], M1 = { id: 'M1' };
 /** What the AI gives back for each sentence that is said here. */
 const ACTS: Record<string, Act[]> = {
   'Metformin at 8 pm every day': daily('Metformin', '20:00'), 'Dolo at 9 pm every day': daily('Dolo', '21:00'), 'Water the plants every day at 7 pm': [{ do: 'task', what: 'Water the plants', time: '19:00', every: 'day', medicine: 'no' }],
-  'I took my Metformin': [{ do: 'med_taken', ...M1 }], 'Move Metformin to 9 pm': [{ do: 'med_set', times: ['21:00'], ...M1 }], 'Stop Metformin': [{ do: 'med_stop', ...M1 }], 'Should I go to the film tonight at 7:30?': [{ do: 'choice', what: 'The film', day: '2026-12-17', time: '19:30', kind: 'go' }],
+  'I took my Metformin': [{ do: 'done', medicine: 'yes', ...M1 }], 'Move Metformin to 9 pm': [{ do: 'move', medicine: 'yes', times: ['21:00'], ...M1 }], 'Stop Metformin': [{ do: 'drop', medicine: 'yes', ...M1 }], 'Should I go to the film tonight at 7:30?': [{ do: 'choice', what: 'The film', day: '2026-12-17', time: '19:30', kind: 'go' }],
 };
 const reads = async (job: string, i: unknown) => { const acts = job === 'act' ? ACTS[(i as { said: string }).said] : undefined; return acts ? { ok: true as const, out: { acts, sure: true } } : { ok: false as const, why: 'offline' as const }; };
 const createEngine = (o: Parameters<typeof createOwn>[0]) => createOwn({ relay: reads as never, ...o });

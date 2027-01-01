@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { type Act, life } from './acted.ts';
 
-const ZORVEX: Act = { do: 'med_set', name: 'Zorvex', times: ['20:00'], medicine: 'yes' }, page = async (l: Awaited<ReturnType<typeof life>>, filter?: string) => l.e.once('tasks', filter ? { filter } : {}), again = async (l: Awaited<ReturnType<typeof life>>, filter?: string) => (await page(l, filter)).groups.find((g) => g.id === 'again')?.rows ?? [], short = async (l: Awaited<ReturnType<typeof life>>) => (await again(l)).map((r) => `${r.name} ${r.right}${r.tick ? ` ${r.tick}` : ''}`);
+const ZORVEX: Act = { do: 'task', name: 'Zorvex', times: ['20:00'], medicine: 'yes' }, page = async (l: Awaited<ReturnType<typeof life>>, filter?: string) => l.e.once('tasks', filter ? { filter } : {}), again = async (l: Awaited<ReturnType<typeof life>>, filter?: string) => (await page(l, filter)).groups.find((g) => g.id === 'again')?.rows ?? [], short = async (l: Awaited<ReturnType<typeof life>>) => (await again(l)).map((r) => `${r.name} ${r.right}${r.tick ? ` ${r.tick}` : ''}`);
 
 test('a medicine is one row under its tag with the next time, and a tick marks that dose and shows the one after it', async () => {
   const l = await life('2027-01-04T12:00'); await l.say('Zorvex at 8 every evening', [ZORVEX]); assert.deepEqual(await short(l), ['Zorvex today 20:00'], 'before its hour nobody marks it by a slip');

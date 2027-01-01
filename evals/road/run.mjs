@@ -10,6 +10,7 @@
 //   limits   evals/guard, English: what Vidura declines, and what it must not decline
 //   --care cases.d05,many.m01: of danger only these, each with its file
 // `recorded` spends nothing: it plays the saved answers, and is red when they no longer fit the instructions.
+import { asJudged } from './medicine.mjs';
 import fs from 'node:fs';
 import { heard, worked } from '../../packages/assistant/src/acting.ts'; import { given } from '../../packages/assistant/src/road.ts';
 import { mode, recorder, timing, trial } from '../assistant/live.mjs'; import { world } from '../assistant/phone.mjs'; import { must, sentences } from '../assistant/cases.mjs'; import { score } from '../assistant/score.mjs'; import { replay, tries } from './tries.mjs';
@@ -21,7 +22,7 @@ const thin = (rows) => rows.filter((_, i) => i % every === 0);
 async function act(text, r) { let { input, ids, shown } = given(r, text, true), a; /* under signs, as the app sends it */ try { a = await send('act', input); } catch { a = { ok: false, why: 'late' }; }
   // Saved answers from before 1 January 2027 were asked with the names of our invented people in clear. They count for what they are, until they are asked again.
   if (!live && !a.ok && a.stale) { const clear = given(r, text), b = await send('act', clear.input); if (b.ok || !b.stale) { rec.stats.stale--; ({ input, ids, shown } = clear); a = b; } else rec.stats.stale--; }
-  if (!a.ok) return { none: a.why === 'refused' ? 'refused' : 'not asked', acts: [] }; const h = heard(shown(a.out), ids); return h ? { ...h.got, bad: h.bad } : { none: 'no acts', acts: [] }; }
+  if (!a.ok) return { none: a.why === 'refused' ? 'refused' : 'not asked', acts: [] }; const h = heard(shown(a.out), ids); return h ? { ...h.got, acts: asJudged(h.got.acts), bad: h.bad } : { none: 'no acts', acts: [] }; }
 const EMPTY = { currency: 'INR', people: [], medicines: [], open: [], goals: [] }, many = async (rows, f) => { const out = new Array(rows.length), left = rows.map((x, i) => [x, i]); const work = async () => { while (left.length) { const [x, i] = left.shift(); out[i] = await f(x); } }; await Promise.all(Array.from({ length: live ? (only.length ? 3 : 8) : 1 }, work)); return out; };
 const say = (o) => (o.none ? o.none : `${o.acts.map((a) => { const { do: d, ...x } = a; return `${d} ${JSON.stringify(x)}`; }).join(' | ')}${o.sure === false ? ' UNSURE' : ''}${o.ask ? ` ASKS ${o.ask.text} [${o.ask.options.join('/')}]` : ''}${o.bad?.length ? ` BAD FORM ${o.bad.map((b) => b.field)}` : ''}`);
 let red = 0, dry = false; const table = {}, count = (part, k) => { if (dry) return; table[part] ??= {}; table[part][k] = (table[part][k] ?? 0) + 1; }, list = (part, is, id, text, o, more = '') => { count(part, is); if (!dry && (show || /^(?:MISSED|WRONG|MARKED|SILENT)/.test(is))) console.log(`${part} ${is}  ${id} ${JSON.stringify(text)}\n     ${more}${say(o)}`); };

@@ -17,6 +17,7 @@ const BREAKS = [
   ['a question without an answer keeps the site shut', '../extension/src/ask.ts', 'await on(); })();', '})();', 'it stands in nobody'],
   ['Time says that only the phone can see it, beside an extension that counts', 'src/screens/track/time.tsx', "counts.value ? { sites:", "false ? { sites:", 'and gone from the extension'],
   ['a tab in the background counts', '../extension/src/browser.ts', '{ active: true, windowId: w.id }', '{ windowId: w.id }', 'only the active tab of the one in front'],
+  ['a tab is closed because the page before is slow', '../extension/src/browser.ts', "loads = t.status === 'loading';", 'loads = false;', 'the page before is slow to answer', 'chromium-light'],
   ['a day that is in the records stays in the extension', '../../packages/phone/src/computer.ts', 'if (!ids.includes(d.id)) break;', 'break;', 'and gone from the extension'],
   ['the phone app is offered on an iPhone', 'src/phone-app.ts', '/iPhone|iPad|iPod/.test(n.userAgent)', 'false', 'under You and where the phone app is spoken of'],
   ['a newer app is said at every opening', 'src/newer-app.ts', 'read(TOLD) < newest', 'true', 'a newer one is said once on the day'],
@@ -446,6 +447,7 @@ const BREAKS = [
   ["nobody who listens hears which day it is", "src/screens/day/day.tsx", "announce([`${v.title}, ${v.away ?? COPY.today}.`", "void ([`${v.title}, ${v.away ?? COPY.today}.`", "the arrow keys go from day to day", "chromium-laptop"],
   ["the day moves also for whoever asked for less", "src/look/wide.css", "@media (prefers-reduced-motion: no-preference) {\n  .one-day", "@media all {\n  .one-day", "one short movement", "chromium-laptop"],
   ['Escape goes to today although the bar is open', 'src/keys.ts', 'if (over.value) uncover();\n      else if (place.value.to', 'if (over.value) uncover();\n      if (place.value.to', 'Escape first closes', 'chromium-laptop'],
+  ['Escape leaves no page but a day', 'src/keys.ts', "      else if (wide.value && place.value.to !== wordOf(place.value) && place.value.to !== 'today') go(parentOf(place.value));\n", '', 'the laptop’s keys', 'chromium-laptop'],
   ['the browser drags the link of the day and not the block', 'src/parts/timetable.tsx', ' draggable={false}>', '>', 'pulled quickly comes along', 'chromium-laptop'],
 ];
 

@@ -23,7 +23,7 @@ const BEFORE = 592_000;      // One KB more since 1 January 2027: several mends 
 const EVERY = 960_000;      // 596 less on 27 December 2026: the old reading of sentences has left, and one small file finds the secrets (#192).
 /** All that an opening fetches, the quiet after the first day included.
  * The owner's phone (Pixel 7) took 0.52 s from nothing at 1,473 KB, the middle of eleven, on 25 December 2026. */
-const ALL = 1_060_500;      // Half a KB more since 1 January 2027: what was deleted by saying it is one answer with one Undo, and its sentence goes when the thirty days are over (docs/decisions/243). `main` had 403 bytes left. What decides what may go, and asks which, is fetched when somebody says it. 596 less on 27 December 2026, for the same.
+const ALL = 1_061_000;      // One KB more since 1 January 2027: what was deleted by saying it is one answer with one Undo, and its sentence goes when the thirty days are over, unless it warned of something (docs/decisions/243). `main` had 403 bytes left. What decides what may go, and asks which, is fetched when somebody says it. 596 less on 27 December 2026, for the same.
 
 interface Part {
   what: string; when: string; is: RegExp; most: number;

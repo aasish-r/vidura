@@ -141,6 +141,10 @@ test('more hours than the server takes for one browser: the nearest wait there, 
   const { a, go, space, waits } = await town(), s = await subscription(); await allowed(a, s); for (const [i, n] of ['Telma', 'Pan', 'Ecosprin', 'Metformin', 'Folic'].entries()) await a.med(n, { name: n, times: [`0${i + 5}:10`, `1${i + 5}:10`] }); await go(a);
   const all = await waits(s); assert.ok(space.reminders.get(0)!.size <= 200, `${space.reminders.get(0)!.size}`); assert.ok(all.length > 180, `${all.length}`); assert.match(all.at(-1)!.title, /^Open Vidura/);
 });
+test('a page knows whether another device holds the records: only without one may it speak of a tablet while it is out of touch', async () => {
+  const l = await town(), { a, b, go } = l, only = async (d: Town['a']) => { let x: unknown; const stop = d.e.status((s) => { x = s.only; }); await new Promise((r) => { setTimeout(r, 20); }); stop(); return x; };
+  assert.deepEqual([await only(a), await only(b)], [undefined, undefined]); assert.ok(await a.v.account.unlock(l.paper)); await a.v.account.remove([b.v.account.holders.find((h) => h.me)!.id]); await go(a); assert.equal(await only(a), true); a.d.cut = true; await go(a); assert.equal(await only(a), true); await go(b); assert.equal(await only(b), undefined, 'one that was taken out knows that there is another');
+});
 // Seen on an emulator on 28 December 2026: the phone wrote down that it rings while the medicine itself was still being written. The card said "I could not write that down", and the medicine was not on the disk.
 test('a medicine that is told on the phone is written whole, and then the phone says that it rings for it', async () => {
   const { a, go, quiet } = await town(['phone', 'web']); await a.e.run({ do: 'ringing', ring: 'yes' }); await go(a);

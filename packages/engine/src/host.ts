@@ -463,7 +463,7 @@ export function createEngine(given: Options): Host {
   /** Whoever has just been answered may well say the next thing. What is only made ready for later waits a second after an answer, or it stood in the way of that next sentence. Where nobody spoke it waits for nothing. */
   let resting: Promise<void> | undefined; const REST = 1000, rested = () => { const mine: Promise<void> = new Promise<void>((yes) => { const t = setTimeout(yes, REST); (t as { unref?(): void }).unref?.(); }).then(() => { if (resting === mine) resting = undefined; }); resting = mine; };
   const calmed = async (): Promise<void> => { while (said.size || resting) { await Promise.allSettled(said); await resting; } };
-  const told = { doubts, ctx, change: <T>(work: (c: Ctx) => T) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, ...(o.zoneNow ? { zoneNow: () => o.zoneNow!() } : {}), relay, may: () => model() === 'yes', weighs: () => o.weighs?.() ?? isOpen('choices', said0()), seal: lockIt, canSeal: () => !!o.seal || (!!o.joins && lockHere() !== 'none'), ...(o.labs ? { labs: o.labs } : {}), ...(o.someDays ? { someDays: o.someDays } : {}), met: () => { met(); }, shelves: () => groups?.now(), sharing: (at: () => Ctx) => groups?.sharing(at) } satisfies Told, said = new Set<Promise<unknown>>();
+  const told = { doubts, ctx, change: <T>(work: (c: Ctx) => T) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, ...(o.zoneNow ? { zoneNow: () => o.zoneNow!() } : {}), relay, may: () => model() === 'yes', soon: () => taking, weighs: () => o.weighs?.() ?? isOpen('choices', said0()), seal: lockIt, canSeal: () => !!o.seal || (!!o.joins && lockHere() !== 'none'), ...(o.labs ? { labs: o.labs } : {}), ...(o.someDays ? { someDays: o.someDays } : {}), met: () => { met(); }, shelves: () => groups?.now(), sharing: (at: () => Ctx) => groups?.sharing(at) } satisfies Told, said = new Set<Promise<unknown>>();
   /** The same sum as in `change`, on a store that is thrown away. */
   const tooLong = (rs: Rec[]): boolean => {
     const t = new Store(life.store.device, clock); t.restore({ recs: rs.flatMap((r) => life.store.recs.get(r.id) ?? []), regs: [], forgotten: [], seen: [] }); return tooLarge(t.commit(me, rs));
@@ -672,7 +672,8 @@ export function createEngine(given: Options): Host {
     if (!some || (last !== undefined && Math.abs(o.clock() - last) < 20_000)) return undefined;
     catching ??= Promise.race([(async () => { await (vault ?? await joined()).go(); })().catch(() => { /* said in Status */ }), new Promise((go) => { setTimeout(go, CATCH_UP); })]).finally(() => { catching = undefined; }); return catching;
   };
-  const takeUp = (now?: true): Promise<void> => { const first = caughtUp(), go = () => (over ? Promise.resolve() : reads!.again(now)); return first ? first.then(go) : go(); };
+  let taking: Promise<void> | undefined;
+  const takeUp = (now?: true): Promise<void> => { const first = caughtUp(), go = () => (over ? Promise.resolve() : reads!.again(now)), p = (first ? first.then(go) : go()).finally(() => { if (taking === p) taking = undefined; }); taking = p; return p; };
   /** Something came in from another device, or the work on a sentence has ended: every sentence has one answer again. */
   const met = () => {
     if (over || adrift) return; const busyHere = (id: Id) => reads?.busy(id) ?? false;

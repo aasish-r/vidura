@@ -6,7 +6,8 @@ type Group = Out<'tasks'>['groups'][number];
  *  makes the next tap a wrong one. The engine's list has already let it go, so it is put back in its old place here. */
 export function withTicked(before: Group[], now: Group[], ticked: ReadonlySet<string>, gone: { has(id: string): boolean } = new Set<string>()): Group[] {
   const listed = new Set(now.flatMap((g) => g.rows.map((r) => r.id)));
-  const out = now.map((g) => ({ ...g, rows: [...g.rows] }));
+  // What repeats stays listed after its tick, with its next time, and so it stays in its place too.
+  const out = now.map((g) => { const old = before.find((x) => x.id === g.id && x.rows.some((r) => r.of))?.rows.map((r) => r.id) ?? [], at = (id: string) => (old.includes(id) ? old.indexOf(id) : old.length); return { ...g, rows: [...g.rows].sort((a, b) => (a.id !== b.id && old.length ? at(a.id) - at(b.id) : 0)) }; });
   for (const [i, g] of before.entries()) {
     const missing = g.rows.map((row, at) => ({ row, at })).filter(({ row }) => (ticked.has(row.id) || gone.has(row.id)) && !listed.has(row.id));
     if (!missing.length) continue;

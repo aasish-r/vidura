@@ -4,7 +4,8 @@ import { inWords, upper } from './format.ts';
 /** "HDFC, ICICI and SBI". */
 const inList = (all: string[], last = 'and'): string => all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} ${last} ${all.at(-1)}`;
 
-const ENDED = 'Google no longer lets me read it. That happens after a new password, for one.';
+/** Only where there was a leave on this device. Google does not say why it ended, so a new password is one reason among others. */
+const ENDED = 'Google no longer lets me read it here. Google does not say why: a new password can be the reason, or a leave that was taken back there.';
 
 export const M = {
   filed: (added: number, here: number, unread: number, apart: number, by: [string, number][] = []) => [added ? `${added} ${added === 1 ? 'entry' : 'entries'} from your mail.` : '', here ? `${upper(inWords(here))} ${here === 1 ? 'was' : 'were'} here already.` : '',
@@ -19,7 +20,8 @@ export const M = {
   nothingOlder: 'I found nothing more from your bank in the past year.', restLater: 'I have not read the whole year yet. The rest comes when you ask for it again.',
   wrote: (bank: string) => `${bank || 'A bank'} wrote to you.`, notYours: 'Then nothing of it counts.',
   stopped: 'I no longer read your mail, here or on your other devices.', whatOf: 'What shall become of the entries I read there?', keepThem: 'Keep them', takeOut: 'Take them out', tookOut: (n: number) => `${n} ${n === 1 ? 'entry is' : 'entries are'} out. What a statement or you yourself told stays. If I read your mail again later, these do not come back. A statement can bring them.`,
-  ended: (when: string) => `Mail stopped ${when}.`, endedWhy: ENDED, endedHow: `${ENDED} You can connect it again under “What Vidura reads”.`, endedOk: 'Good to know',
+  ended: (when: string) => `Mail stopped on this phone ${when}.`, endedWhy: ENDED, endedHow: `${ENDED} You can connect it again under “What Vidura reads”.`, endedOk: 'Good to know',
+  noneNote: 'Not connected on this phone yet', offer: (too: boolean) => `I can read your bank’s mail on this phone${too ? ' too' : ''}. Google asks you once for that, and then I read it here by myself.`,
   partNote: (n: number, when: string) => `${n ? `${n} ${n === 1 ? 'entry' : 'entries'}, last` : 'Last'} read ${when}, and not to the end yet`,
   readOn: (n: number, when: string) => `${n} ${n === 1 ? 'entry' : 'entries'}, last read ${when}`, lastRead: (when: string) => `Last read ${when}. Nothing from your bank yet`, lastSeen: (when: string) => `Last read ${when}. No payment found yet`, endedNote: (when: string) => `Stopped ${when}. Connect it again`,
 };

@@ -16,15 +16,15 @@ after();
 /** The phone is reading the year before, and for that the app has to stay open. */
 const inYear = signal(false);
 /** An account waited for its answer when this was last drawn. What came of the reading said so, and is old once it is answered. */
-let waited = false;
+let waited = '';
 
 /** What can be done with it, and how it stands. `from`: where the person is, and comes back to after Google's page. */
 export function useMail(r: MailNow, from: From) {
   // The phone asks Google itself as soon as mail is switched on, reads by itself from then on, and gives the leave back when it is switched off.
   const is = byPhone && r.on ? rowState('mail')?.is : undefined, unknown = is === 'cannot', shut = byPhone && r.on && (is === 'ask' || is === 'no');
   const asking = useSignal(false), left = useSignal<Asks | undefined>(undefined), refused = useRefused();
-  useEffect(() => { if (waited && !r.waits) came.value = undefined; waited = !!r.waits; }, [!!r.waits]);
-  const read = async () => { if (!byPhone) { await toGoogle('read', from); return; } if (shut) { await askPhone('mail'); return; } if (r.on) { reading.value = true; try { await lookAgain(true); } finally { reading.value = false; } return; } refused.told(await run({ do: 'connect', source: 'mail', on: true })); asking.value = false; }, end = async () => { if (!byPhone) await toGoogle('stop', from); };
+  useEffect(() => { if (waited && !r.waits && came.value?.line.includes(waited)) came.value = undefined; waited = r.waits ?? ''; }, [!!r.waits]);
+  const read = async () => { came.value = undefined; if (!byPhone) { await toGoogle('read', from); return; } if (shut) { asking.value = false; await askPhone('mail'); return; } if (r.on) { reading.value = true; try { await lookAgain(true); } finally { reading.value = false; } return; } refused.told(await run({ do: 'connect', source: 'mail', on: true })); asking.value = false; }, end = async () => { if (!byPhone) await toGoogle('stop', from); };
   const stop = async () => { came.value = undefined; const d = refused.told(await run({ do: 'connect', source: 'mail', on: false })); if (!d.ok) return; left.value = d.asks; if (!d.asks) await end(); };
   const settle = async (option: string) => { const d = refused.told(await run({ do: 'paper', paper: left.value!.paper, key: left.value!.key, option })); left.value = undefined; if (d.ok) await end(); return d; };
   const year = async () => { if (!byPhone) { await toGoogle('year', from); return; } const p = await phone; came.value = undefined; inYear.value = reading.value = true; try { const d = await yearByPhone(run, (since) => p.sources.past?.(since) ?? Promise.resolve({})); came.value = { line: d.line ?? M.failed, ...(d.change ? { change: d.change } : {}) }; } catch { came.value = { line: M.failed }; } finally { inYear.value = reading.value = false; } };

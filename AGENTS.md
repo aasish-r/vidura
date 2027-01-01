@@ -102,6 +102,7 @@ Build what `docs/design/` describes. The only outside agent in the design is a p
 
 - The **board** is GitHub issue #1. Every session posts there when it starts, when it makes a decision that others depend on, when it disagrees with another team, when it is blocked, and when it finishes. Read the last two days of the board before you start. Challenge other teams' ideas there, and answer challenges.
 - **The owner follows the work on tickets, in plain words,** and not on issue #1. How: [tickets.md](docs/handbook/tickets.md). A question or a wish of the owner's is answered there before you go on.
+- **Whoever makes a change to the code keeps its ticket true** (the owner, 1 January 2027). Nobody does it afterwards for them, and a piece is not finished while its ticket says something else.
 - One session owns one branch. Commit early, push often.
 - **Before you take up what is nobody's, look at the board and say in one line that you take it.** Two sessions have mended the same thing at least eight times.
 - **A check that judged nothing is red, and says how many it judged.** The set about danger was green on 25 December while none of its 108 answers fitted any more.

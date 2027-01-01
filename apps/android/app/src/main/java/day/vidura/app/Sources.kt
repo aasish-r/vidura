@@ -157,7 +157,9 @@ class SourcesPlugin : Plugin() {
     override fun handleOnDestroy() = scope.cancel()
 
     @PluginMethod
-    fun leave(call: PluginCall) {
+    fun leave(call: PluginCall) = leave(call, null)
+    /** `asked`: what became of Google's page for mail, when it was open just now. */
+    private fun leave(call: PluginCall, asked: String?) {
         scope.launch {
             try {
                 val given = if (Sources.healthThere(context)) HealthConnectClient.getOrCreate(context).permissionController.getGrantedPermissions() else emptySet()
@@ -170,6 +172,7 @@ class SourcesPlugin : Plugin() {
                 })
                 // Google is asked about mail only for somebody who wants it read.
                 out.put("mail", if ("mail" in Follow.names(context) || "mail" in call.strings("names")) Mail.leave(context) else "ask")
+                if (asked != null) out.put("mailAsked", asked)
                 call.resolve(out)
             } catch (e: Exception) { call.failed(e) }
         }
@@ -181,7 +184,7 @@ class SourcesPlugin : Plugin() {
         val names = call.strings("names")
         when {
             "screen" in names -> { runCatching { activity.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.fromParts("package", context.packageName, null))) }; leave(call) }
-            "mail" in names -> scope.launch { val closed = CompletableDeferred<ActivityResult>(); mailClosed = closed; try { Mail.show(activity, mailSheet, closed) } catch (e: CancellationException) { throw e } catch (_: Exception) { }; leave(call) }
+            "mail" in names -> scope.launch { val closed = CompletableDeferred<ActivityResult>(); mailClosed = closed; leave(call, Mail.show(activity, mailSheet, closed)) }
             "calendar" in names && !granted(Manifest.permission.READ_CALENDAR) -> { asked(Manifest.permission.READ_CALENDAR); requestPermissionForAlias("calendar", call, "calendarAnswered") }
             else -> askHealth(call)
         }

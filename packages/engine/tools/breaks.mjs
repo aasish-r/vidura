@@ -20,6 +20,9 @@ async function main(only, since) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['on the page of tasks the medicine of two people is one row', 'packages/engine/src/answers/tasks.ts', "|${t.about ?? c.s.find(t.serves)?.about ?? c.w.me}`", '`', 'comes-again', 'of two people is two'],
+  ['a tick on the page of tasks is for the medicine and not for the dose that the row names', 'packages/engine/src/answers/rows.ts', "tick: 'open' as const, of: now.id", "tick: 'open' as const, of: t.id", 'comes-again', 'of two people is two'],
+  ['a dose that was missed yesterday is offered as one of today', 'packages/engine/src/answers/rows.ts', "all.flatMap((t) => (dose ? dueDose(c, t) :", "all.flatMap((t) => (dose ? c.s.between(addDays(c.today, -1), c.today).find((h) => h.thing === t.id) :", 'comes-again', 'missed yesterday'],
   ['a word stands in the diary of the device', 'packages/engine/src/diary.ts', "(WHYS[(m as Mark).is] as readonly string[]).includes((m as Mark).why ?? '')", 'true', 'wrong', 'nothing of a person'],
   ['a word passes for the id of a record in the diary', 'packages/engine/src/diary.ts', '(m.id === undefined || known(thingOf(m.id)))', 'true', 'wrong', 'nothing of a person'],
   ['a diary that cannot be written stops what rings', 'packages/engine/src/diary.ts', 'try { work(); } catch { /* it is only a diary */ }', 'work();', 'wrong', 'damaged, missing or full'],
@@ -566,6 +569,8 @@ const BREAKS = [
   ["of two questions the first answer is lost", "packages/assistant/src/one-road.ts", "a = told(a, await answersTo([q],", "a = told({ ...a, line: '' }, await answersTo([q],", "two-in-one", "beside each other one"],
   ["what was ruled out is asked all the same", "packages/assistant/src/one-road.ts", "if (!reads) for (const g of gone) {", "for (const g of gone) {", "two-in-one", "ruled out is not asked"],
   ['an undo of something else opens a dose again that was marked in the same sentence', 'packages/engine/src/take-back.ts', 'const pill = (y: Change): boolean => y.ops.some((o) => isDoseId(c.s, o.id)), along = pill(x) ?', 'const pill = (y: Change): boolean => y.ops.some((o) => isDoseId(c.s, o.id)), along = true ?', 'one-road', 'not opened again by an'],
+  ['an undo of a later tap opens a dose again that was marked before the question', 'packages/engine/src/twins.ts', '!(off && !c.s.removes(x) && asked(x))', 'true', 'one-road', 'is not opened again by an'],
+  ['an undo that holds a dose too neither names it nor asks', 'packages/engine/src/take-back.ts', 'along = pill(x) ? [] : together(', 'along = pill(x) || true ? [] : together(', 'one-road', 'marked in the breath of a deletion'],
   ['the one road: doubt about a dose marks it', 'packages/assistant/src/one-road.ts', "if (a.do === 'med_doubt') { out.doubt = true; return; }", "if (a.do === 'med_doubt') a.do = 'med_taken';", 'one-road', 'a dose is marked only'],
   ['the one road: what is under the lock leaves', 'packages/assistant/src/one-road.ts', "if (sealed(said).length && said !== h.me.cleared)", "if (sealed(said).length > 9)", 'one-road', 'under the lock never leaves'],
   ['the one road: names of people go to the model', 'packages/assistant/src/one-road.ts', "answers?.with ?? keep, true)", "answers?.with ?? keep, false)", 'one-road', 'people on record go under signs'],
@@ -1237,7 +1242,12 @@ const BREAKS = [
   ['mail: the log takes a reason that nobody knows', 'packages/money/src/gmail-pace.ts', 'r.why && WHYS.includes(r.why as Why) ? r.why', 'r.why ? r.why', '../money/mail-pace', 'the line for the log'],
   ['mail: the refusals push our own mistakes out of the log', 'packages/engine/src/host.ts', 'if (old.length > 2) mistakes', 'if (old.length > 20) mistakes', 'bank-mail', 'three readings at most'],
   ['mail: an Undo takes back the last piece of a reading', 'packages/engine/src/twins.ts', 'if (along.length > 1) return along;', '', 'bank-mail', 'a long reading in pieces'],
-  ['mail: half a reading counts as the whole', 'packages/engine/src/bank-mail.ts', "r.end === 'later' ? { part: at,", 'false ? { part: at,', 'bank-mail', 'closed in the middle'],
+  ['mail: half a reading counts as the whole', 'packages/engine/src/bank-mail.ts', '!gone ? { part: at,', 'false ? { part: at,', 'bank-mail', 'closed in the middle'],
+  ['mail: never given is called ended', 'packages/engine/src/bank-mail.ts', "if (!r.why && (r.end === 'none' ||", "if (false && (r.end === 'none' ||", 'bank-mail', 'nobody has said yes on this phone'],
+  ['mail: a wrong end that stands already is believed', 'packages/engine/src/bank-mail.ts', 'mended(o.kept() ?? EMPTY())', 'o.kept() ?? EMPTY()', 'bank-mail', 'comes right by itself'],
+  ['mail: a phone without a leave switches mail off for all devices', 'packages/engine/src/bank-mail.ts', "save({ ...rest, none: true })]); return", "save({ ...rest, none: true })]); o.change(() => { const c = o.ctx(), t = c.s.find('reads:mail'); if (t) c.s.commit(c.w.me, [{ ...t, state: 'dropped' }]); }); return", 'mail-two-devices', 'says so about itself alone'],
+  ['mail: a leave that ran out in the middle is called an end', 'packages/engine/src/bank-mail.ts', "const gone = r.end === 'ended' && !r.why", "const gone = r.end === 'ended'", 'bank-mail', 'each reason has its own'],
+  ['mail: what went wrong repeats the reason that was none', 'packages/engine/src/answers/wrong.ts', 'if (k.none) return', 'if (false) return', 'wrong', 'does not repeat the reason'],
   ['mail: why a reading stopped is forgotten', 'packages/engine/src/bank-mail.ts', '...(r.why ? { why: r.why } : {})', '', 'bank-mail', 'the row says how far a reading is'],
   ['mail: a reading that is over still counts', 'packages/engine/src/bank-mail.ts', 'far = r.more && r.read', 'far = r.read', 'bank-mail', 'the row says how far a reading is'],
   ['mail: whoever stopped it is asked again', 'packages/engine/src/answers/reads.ts', "!c.s.find('reads:mail') && ", '', 'bank-mail', 'mail is fresh until somebody says'],

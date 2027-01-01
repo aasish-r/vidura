@@ -44,7 +44,7 @@ object Mail {
     private const val LEAVE = "https://www.googleapis.com/auth/gmail.readonly"
     private const val GMAIL = "https://gmail.googleapis.com/gmail/v1/users/me/"
     private const val LARGEST = 600_000; private const val REFUSAL = 16_384
-    private const val AFTER = "mail.after"; private const val HAVE = "mail.have"; private const val READ = "mail.read"; private const val HARD = "mail.hard"; private const val LEFT = "mail.left"
+    private const val AFTER = "mail.after"; private const val HAVE = "mail.have"; private const val READ = "mail.read"; private const val HARD = "mail.hard"; private const val LEFT = "mail.left"; private const val HAD = "mail.had"
     private const val IDS = 3000
     private const val SOON = 15 * 60_000L
     /** Mails in one piece, as in a browser (`PIECE` in packages/money): about a minute, so that is the most that has to be read again when Android ends the app without a word. */
@@ -58,28 +58,44 @@ object Mail {
     /** An invented mailbox for our own tests on an emulator, where no Google account is. Only the debug build looks at it, and only code of the app itself can set it. */
     @Volatile internal var played: ((String) -> JSONObject)? = null
     private fun played() = if (BuildConfig.DEBUG) played else null
+    /** And an invented Google beside it. `leave`: yes, ask, cannot or offline. `page`: what becomes of its page, which may change `leave`. */
+    internal class Invented(@Volatile var leave: String, val page: Invented.() -> String = { "closed" })
+    @Volatile internal var invented: Invented? = null
 
     private fun ask(ctx: Context): AuthorizationResult = try { Tasks.await(Identity.getAuthorizationClient(ctx).authorize(AuthorizationRequest.builder().setRequestedScopes(listOf(Scope(LEAVE))).build()), 30, TimeUnit.SECONDS) } catch (e: ExecutionException) { throw e.cause ?: e }
 
     /** The leave, if there is one and it is one for mail. One of another project is thrown away, or Google's library would hand it out for an hour after the app was moved. */
-    private fun token(ctx: Context): String? {
-        if (played() != null) return "invented"
+    private fun token(ctx: Context, again: Boolean = true): String? {
+        if (played() != null) return when (invented?.leave ?: "yes") { "yes" -> "invented".also { given(ctx) }; "cannot" -> throw Unknown(); "offline" -> throw IOException("no line"); else -> null }
         val t = ask(ctx).let { if (it.hasResolution()) null else it.accessToken } ?: return null
-        return when (google.whose(t)) { MailLeave.Whose.MAIL -> t; MailLeave.Whose.GONE -> { forget(ctx, t); null }; MailLeave.Whose.OTHER -> { forget(ctx, t); throw Unknown() } }
+        // One that is over may only have lain in Google's library for too long. With it thrown away the library asks Google itself, and only what that says is a yes or an end.
+        return when (google.whose(t)) { MailLeave.Whose.MAIL -> t.also { given(ctx) }; MailLeave.Whose.GONE -> { forget(ctx, t); if (again) token(ctx, false) else null }; MailLeave.Whose.OTHER -> { forget(ctx, t); throw Unknown() } }
     }
+    /** Google gave a leave for mail on this phone at least once since mail was switched on here. Only then can one end. A version before this one wrote no such line, but it remembered the mails that it had looked at. */
+    private fun had(ctx: Context) = Kept.of(ctx).run { getBoolean(HAD, false) || contains(HAVE) }
+    private fun given(ctx: Context) { if (!Kept.of(ctx).getBoolean(HAD, false)) Kept.of(ctx).edit().putBoolean(HAD, true).commit() }
     private fun forget(ctx: Context, t: String) { try { GoogleAuthUtil.clearToken(ctx, t) } catch (_: Exception) { /* it ends within the hour */ } }
     /** Google does not know this app for mail: it stands in no project of ours, or in the one of the way in. */
     private class Unknown : Exception()
 
-    /** yes, ask, or cannot: no Google on this phone, or an app that Google does not know for mail. Asked only of somebody who wants mail read. */
-    fun leave(ctx: Context): String = try { if (token(ctx) == null) "ask" else "yes" } catch (_: ApiException) { "cannot" } catch (_: Unknown) { "cannot" } catch (_: Exception) { "ask" }
+    /** yes, ask, or cannot: no Google on this phone, or an app that Google does not know for mail. Without a line nobody knows, and what was given counts as given. Asked only of somebody who wants mail read. */
+    fun leave(ctx: Context): String = try { if (token(ctx) == null) "ask" else "yes" } catch (_: Unknown) { "cannot" } catch (e: ApiException) { if (!MailSays.soon(e.statusCode)) "cannot" else unsure(ctx) } catch (_: Exception) { unsure(ctx) }
+    private fun unsure(ctx: Context) = if (had(ctx)) "yes" else "ask"
 
-    /** Google's own page. What the person says there is learned by asking once more, and not from the answer that comes back. */
-    suspend fun show(activity: Activity, sheet: ActivityResultLauncher<IntentSenderRequest>, closed: CompletableDeferred<ActivityResult>) {
-        val got = withContext(Dispatchers.IO) { ask(activity) }; val page = got.pendingIntent
-        if (!got.hasResolution() || page == null) return
-        withContext(Dispatchers.Main) { sheet.launch(IntentSenderRequest.Builder(page.intentSender).build()) }
-        closed.await()
+    /** Google's own page, and what became of it (`MailSays.asked`). Whether it was a yes is learned by asking once more, and not from the answer that comes back. */
+    suspend fun show(activity: Activity, sheet: ActivityResultLauncher<IntentSenderRequest>, closed: CompletableDeferred<ActivityResult>): String {
+        var code: Int? = null; var back = false
+        try {
+            if (played() != null) { val g = invented; if (g != null && g.leave == "ask") return g.page(g) } else {
+                val got = withContext(Dispatchers.IO) { ask(activity) }; val page = got.pendingIntent
+                if (got.hasResolution() && page != null) {
+                    withContext(Dispatchers.Main) { sheet.launch(IntentSenderRequest.Builder(page.intentSender).build()) }
+                    val r = closed.await(); back = r.resultCode == Activity.RESULT_OK
+                    if (r.data != null) try { Identity.getAuthorizationClient(activity).getAuthorizationResultFromIntent(r.data) } catch (e: ApiException) { code = e.statusCode }
+                }
+            }
+            return MailSays.asked(if (withContext(Dispatchers.IO) { token(activity) } == null) "ask" else "yes", back, code)
+        } catch (e: CancellationException) { throw e } catch (_: Unknown) { return "cannot" } catch (e: ApiException) { return MailSays.asked("ask", false, e.statusCode) } catch (_: Exception) { return "failed" }
     }
 
     /** One reading, as the fact's body. null: nothing can be said, because the phone has no line or no engine to read with. `now`: also when the last one was a moment ago. */
@@ -87,15 +103,16 @@ object Mail {
         val kept = Kept.of(ctx); val from = System.currentTimeMillis()
         if (!now && from - kept.getLong(READ, 0) in 0 until SOON) return@withContext nothing(from, "all")
         if (!JavaScriptSandbox.isSupported()) return@withContext null
-        // An app that Google does not know for mail is no end of the leave: nothing is said of it here, and the row says it (`leave`).
-        val token = try { token(ctx) } catch (e: Exception) { unfinished(ctx, e !is ApiException && e !is Unknown); return@withContext null }
-        if (token == null) { unfinished(ctx, false); return@withContext nothing(from, "ended") }
+        // An app that Google does not know for mail is no end of the leave, and neither is a line that is gone: nothing is said of it here, and the row says it (`leave`).
+        val token = try { token(ctx) } catch (e: Exception) { unfinished(ctx, if (e is ApiException) MailSays.soon(e.statusCode) && had(ctx) else e !is Unknown); return@withContext null }
+        // Mail is one switch for all devices, and a leave is one phone's own. So "switched on, and no leave" is an end only where there was one.
+        if (token == null) { unfinished(ctx, false); return@withContext nothing(from, MailSays.none(had(ctx))) }
         unfinished(ctx, true)
         var have: List<String> = kept.getStringSet(HAVE, null).orEmpty().toList()
         val since = JSONObject().put("have", JSONArray(have)).put("hard", JSONArray(kept.getStringSet(HARD, null).orEmpty())).put("piece", PIECE).apply { kept.getLong(AFTER, 0).let { if (it > 0) put("after", it) } }
         fun keep(body: JSONObject) = kept.edit().apply {
             // One that did not come to its end goes on as soon as somebody looks again, and by itself when there is a line (`Follow.goOn`).
-            val left = body.getString("end") == "later" && body.optString("why") != "some"
+            val left = body.getString("end") == "later" && body.optString("why") != "some" || body.optString("why") == "leave"
             have = (body.getJSONArray("seen").strings() + have).take(IDS); putBoolean(LEFT, left); putLong(READ, if (left) 0 else from); putStringSet(HAVE, have.toSet()); putStringSet(HARD, body.optJSONArray("failed")?.strings().orEmpty().toSet())
             // A day over: a mail may be on its way for hours.
             if (body.getString("end") == "all") putLong(AFTER, from / 1000 - 86_400)
@@ -167,7 +184,8 @@ object Mail {
 
     /** The person stopped it. Google takes the leave back, and what was kept about the mailbox goes. false: Google did not say so. null: Google does not know this app for mail, so there was none to take back. */
     suspend fun stop(ctx: Context): Boolean? = one.withLock { withContext(Dispatchers.IO) {
-        Kept.of(ctx).edit().remove(AFTER).remove(HAVE).remove(HARD).remove(READ).remove(LEFT).commit()
+        Kept.of(ctx).edit().remove(AFTER).remove(HAVE).remove(HARD).remove(READ).remove(LEFT).remove(HAD).commit()
+        if (played() != null) return@withContext true
         try { val t = ask(ctx).let { if (it.hasResolution()) null else it.accessToken } ?: return@withContext true; google.giveBack(t).also { forget(ctx, t) } }
         catch (_: ApiException) { null } catch (_: Exception) { false }
     } }

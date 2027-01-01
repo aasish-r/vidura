@@ -4,7 +4,7 @@
 
 Nine readers brought 100 findings. Each one that led to a change was first tried by somebody who had not found it: a test that was red for the reason given, or the code read again. What did not hold was dropped. What the owner decides stands as a question on the ticket and was not touched.
 
-Held by: `packages/assistant/test/road.test.ts` "a long list of people", "looks like a sign of ours"; `packages/assistant/test/jobs.test.ts` "differ only by an accent"; `packages/assistant/test/kinds.test.ts` "are no death"; `tools/safe/test/sets.test.ts` "with one stale answer"; `packages/engine/test/shelf.test.ts` "has one Undo"; `apps/web/e2e/world/groups.spec.ts` "same six digits"; `apps/web/e2e/world/world.spec.ts` "sealed: typed into the lock"; `apps/web/e2e/one-way.spec.ts` "at another address of ours"; `apps/front/test/front.test.ts` "as long as the relay takes".
+Held by: `packages/engine/test/phone.test.ts` "more than three weeks away rings as well"; `packages/engine/test/bank-and-bill.test.ts`; `packages/assistant/test/road.test.ts` "a long list of people", "looks like a sign of ours"; `packages/assistant/test/jobs.test.ts` "differ only by an accent"; `packages/assistant/test/kinds.test.ts` "are no death"; `tools/safe/test/sets.test.ts` "with one stale answer"; `packages/engine/test/shelf.test.ts` "has one Undo"; `apps/web/e2e/world/groups.spec.ts` "same six digits"; `apps/web/e2e/world/world.spec.ts` "sealed: typed into the lock"; `apps/web/e2e/one-way.spec.ts` "at another address of ours"; `apps/front/test/front.test.ts` "as long as the relay takes".
 
 Everything here is taken back by reverting the commit that its row names.
 
@@ -22,5 +22,50 @@ Everything here is taken back by reverting the commit that its row names.
 | "Forget it" under a sealed number asks first | It was the only "Forget it" that did not, and nothing brings such a number back |
 | At an older address of ours nobody new can begin; one line leads to vidura.day | What somebody wrote there reached no other device (240). Whoever has records there goes on |
 | Two private findings, both small | The details are with the lead, as [security.md](../security.md) says |
+
+## Reminders
+
+Somebody who had not written it attacked this piece: 5,902 made-up lives, old and new side by side. Every ring of before is there, at the same minute, and none comes twice.
+
+| What | Why |
+| --- | --- |
+| The phone also rings for what lies more than three weeks ahead: the next ring of each thing, up to a year | Its list held 21 days. An injection each month, or "call the bank" in 25 days, stayed silent if nobody opened the app. A browser keeps its 21 days, because its hours lie at our server: that is the owner's question |
+| "Open Vidura once" comes after whatever goes on, also after a task that repeats, and no longer after a course that has ended | It came only after medicines |
+| Between midnight and four, a tablet whose hour is just over can be set | The card was refused, with the reason "two rows", which was not true |
+| After a change to a medicine on a computer the answer says "once you have opened it there" | It said that the phone rings for it, and the phone may not have heard of the change. Who rings is unchanged and the owner's question |
+| A page that is open on the only device rings for a tablet without a connection too | It kept silent because the tablet might have been marked elsewhere, and there is no elsewhere |
+
+## Money
+
+| What | Why |
+| --- | --- |
+| A bill that the bank told of under another name counts once when it is ticked or said | It was counted twice |
+| A payment in another currency stands among the entries, in its own currency | One that came by mail stood on no page |
+| A bill that is late and open is not counted as free money | "Not promised yet" jumped up on the day after it was due |
+| Paying somebody back, as the bank tells it, ends the debt | It counted as spending once more, and the debt stayed |
+| A card's bill is not taken for a deposit of the same sum | The kinds contradict each other |
+
+## Taken away
+
+About 5,000 lines, and nobody who uses Vidura sees a difference.
+
+| What | Why |
+| --- | --- |
+| The code that worded answers in some twenty other languages | English only since 27 December. 5,085 saved answers came out the same, letter for letter |
+| The first plan for sharing, eleven first drafts of pages, forms of the old reader, the machinery for pages that are not built, and the "try it" ways behind switches that are on | Nothing called them, or another part does the same. The rules of who may open records are untouched |
+| The answers of December's trials of other models | The results stand in [120](120-the-exam-for-a-cheaper-answer.md) |
+| The word in the deployment that could delete all vaults | The vaults are people's since today |
+| What looked whether a commit was tested before, `npm run tested`, and four scripts that nobody started | The runs that they served no longer start by themselves |
+
+## Rules of our own that only slowed the work
+
+| What | Why |
+| --- | --- |
+| Three limits of size are red instead of some fifty, with about 5% room; the others are printed | The first release stood still for 76 bytes. The time to open is measured as before |
+| A planted fault counts as noticed only when a test found something, and not when it ran out of time | On a busy machine blind tests looked good |
+| Three tests about a moment hold the answer back instead of hoping to be quick enough | Their faults are noticed ten times of ten now |
+| Page tests have a minute, and those between midnight and four in India have eleven o'clock | They fell by the clock and not by the app |
+| 31 decisions that no longer hold say so in their first line, and a check asks for it | Everybody is told to read the decision that explains what looks odd |
+| The pages about how we build and work say what is true today | They sent people to teams and hourly rounds that are gone |
 
 **What would change our mind.** For the older address: somebody new who has to begin there. For the 1 in 20: a set in which the few stale rows are the ones that matter.

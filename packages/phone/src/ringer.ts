@@ -29,7 +29,7 @@ export function ringer(make: () => AudioContext = () => new AudioContext({ sampl
     });
   };
   return {
-    async start(tag) { tags.add(tag); if (!plays) return begins ??= play().catch(() => false).finally(() => { begins = undefined; if (!plays) tags = new Set(); }); if (Date.now() - plays.since >= JOINS * 1000) plays.anew(); return true; },
+    async start(tag) { tags.add(tag); if (!plays) { begins ??= play().catch(() => false).finally(() => { begins = undefined; if (!plays) tags = new Set(); }); return begins; } if (Date.now() - plays.since >= JOINS * 1000) plays.anew(); return true; },
     stop(tag) { if (!tags.has(tag)) return; tags = new Set(); plays?.end(); },
   };
 }

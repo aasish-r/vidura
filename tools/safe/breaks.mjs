@@ -120,7 +120,7 @@ const BREAKS = [
   ['the tone in an open page never stops', 'packages/phone/src/ringer.ts', 's.stop(t + LASTS);', '', 'packages/phone/test/tone.test.ts', 'it ends by itself within the minute'],
   ['an answer does not stop the tone', 'packages/phone/src/ringer.ts', 'tags = new Set(); plays?.end(); }', 'tags = new Set(); }', 'packages/phone/test/tone.test.ts', 'it ends at any answer'],
   ['the open page stays silent', 'packages/phone/src/ringer.ts', 's.connect(g).connect(c.destination); s.start(t);', '', 'packages/phone/test/tone.test.ts', 'it ends at any answer'],
-  ['two at one minute are two sounds', 'packages/phone/src/ringer.ts', 'return begins ??= play()', 'return play()', 'packages/phone/test/tone.test.ts', 'come in one moment'],
+  ['two at one minute are two sounds', 'packages/phone/src/ringer.ts', 'begins ??= play()', 'begins = play()', 'packages/phone/test/tone.test.ts', 'come in one moment'],
   ['the tone is as loud at first as at the end', 'packages/phone/src/tone.ts', 'SOFT * (1 / SOFT) ** Math.min(1, t / FULL)', '1', 'packages/phone/test/tone.test.ts', 'begins softly, grows'],
   ['the tone on the phone lasts longer than a minute', 'packages/phone/src/tone.ts', 'export const LASTS = 58;', 'export const LASTS = 90;', 'packages/phone/test/tone.test.ts'],
   ['the last day of a thing has the tone of a reminder', 'packages/phone/src/open-rings.ts', '!e.exact || !!e.quiet', 'false', 'packages/phone/test/open-rings.test.ts', 'a reminder stands until it is answered'],

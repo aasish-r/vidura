@@ -2,7 +2,7 @@
 // and no record had to be left out for it. "Slept 7 hours", without the hours of the night, once took the whole app with it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { type Act, VERBS } from '@vidura/assistant';
+import { type Act, VERBS } from './old-act.ts';
 import { createEngine } from './ai.ts';
 import type { Host } from '../src/host.ts';
 import { ALL } from './every-view.ts';

@@ -1,7 +1,7 @@
 // What the pages show with an hour ahead of it is what the phone is told to ring, no less and no more. Whole lives by dice: said, tapped, moved, ticked, taken back, with hours and days going by.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Act } from '@vidura/assistant';
+import type { Act } from './old-act.ts';
 import { addDays, type Happening, type Id, isDose, isThing } from '@vidura/core';
 import { createEngine } from './ai.ts';
 import type { Host } from '../src/host.ts';

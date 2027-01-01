@@ -184,7 +184,6 @@ export interface Answer {
   sent: Sent[];                                                                           // word for word what left this phone, as far as the turn knows. The engine keeps its own list
   uses: Id[];                    // records whose words went with it
   wish?: Wish;                   // something Vidura cannot do yet and would be right to do one day. It may be offered to the people who make it
-  provisional?: true;            // filed as heard
   asksDose?: true;               // a question about a tablet that was not read. Nothing offers to make a task of it
   whole?: true;                  // the line says something beside what was filed, so no other line may take its place on the page
   beside?: true;                 // taken twice, or it came up again: the sentence stands before every later answer about that tablet

@@ -75,7 +75,7 @@ test('a no ends what waited before it: after a later yes it is offered, and does
   for (const road of roads) {
     let up = false; const sent: string[] = [], relay: Relay = async (job, input) => { if (!up) return { ok: false, why: 'offline' }; sent.push(JSON.stringify(input)); return job === 'act' ? { ok: true, out: { acts: [task], sure: true } } : { ok: false, why: 'late' }; };
     const { e } = made({ relay }), { e: other } = made(), first = await model(e, true), t = await e.say(HARD), l = await e.say('Lunch 400'); await road(e, first.change!, other); up = true; e.tick(); await e.idle();
-    assert.deepEqual(sent, []); assert.equal((await status(e)).older, 'Two older sentences are waiting. Shall I read them too?'); assert.deepEqual([(await turn(e, t.id)).unread, (await turn(e, t.id)).line], ['held', 'I wrote that down under Notes. I did not understand it, so I have done nothing else.']); assert.equal((await turn(e, l.id)).provisional, undefined);
+    assert.deepEqual(sent, []); assert.equal((await status(e)).older, 'Two older sentences are waiting. Shall I read them too?'); assert.deepEqual([(await turn(e, t.id)).unread, (await turn(e, t.id)).line], ['held', 'I wrote that down under Notes. I did not understand it, so I have done nothing else.']);
     await e.say(HARD); assert.equal(sent.length, 1, 'a new one is covered'); assert.doesNotMatch(sent[0], /Lunch/); await e.run({ do: 'readOlder' }); await e.idle(); assert.equal(sent.length, 3); assert.equal((await status(e)).older, undefined);
   }
 });

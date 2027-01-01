@@ -84,8 +84,6 @@ export const LINES = table({
   leftOut: { en: 'Noted. {thing}, left out {day}.' },
   droppedFrom: { en: '{thing} is off from {day} on.' },
   butNot: { en: 'Except {days}.' },
-  firstLast: { en: 'First {a}, last {b}.' },
-  firstAll: { en: 'First {a}, and all after it.' },
   notThere: { en: '{thing} is not in your day {day}.' },
   inCalendar: { en: '{thing} stands in your calendar, and I change nothing there. Change it there, and I follow.' },
   droppedDay: { en: '{thing} is off {day}.' },
@@ -104,7 +102,6 @@ export const LINES = table({
   goalNoDay: { en: '{thing}, {amount}. By when?' },
   goalNoAmount: { en: '{thing}. How much would it take?' },
   remembered: { en: 'I will remember that{, address}.' },
-  addressed: { en: 'As you like.' },
 
   // ---- Put right, taken back
   correctedSelf: { en: 'That was wrong. It is about you, and I have changed it.' },
@@ -211,7 +208,6 @@ export const LINES = table({
   couldSay: { en: 'Here are a few things worth saying.' },
 
   // ---- Who somebody is, where that decides between care and watching
-  whoNoted: { en: 'Noted. I will go by that for {name} from now on.' },
 
   // ---- A number that must not travel
   sealedCaught: { en: 'That looks like {kind}, so it has not left this device. It belongs under Sealed.' },
@@ -229,9 +225,6 @@ export const LINES = table({
   showIt: { en: 'Show it' },
 
   // ---- No model, for whatever reason. Each is said once, on the turn where it matters
-  heardMoney: { en: '{amount}, {kind}. As heard, and I will check it later.' },
-  heard: { en: '{thing}. As heard, and I will check it later.' },
-  heardSeveral: { en: '{n} things, as heard. I will check them later.' },
   offline: { en: 'I keep your words and read them when I can ask the AI.' },
   slow: { en: 'Kept. That took too long, so I will read it again shortly.' },
   unasked: { en: 'I wrote that down under Notes. I do not understand it without help.' },

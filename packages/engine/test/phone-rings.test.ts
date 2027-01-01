@@ -3,7 +3,7 @@ import './closed-phone-on.ts';
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { inflateRawSync } from 'node:zlib';
-import type { Act } from '@vidura/assistant';
+import type { Act } from './old-act.ts';
 import type { Thing } from '@vidura/core';
 import { Offline, type Seeds } from '@vidura/sync';
 import { MemoryServer } from '@vidura/sync/memory';

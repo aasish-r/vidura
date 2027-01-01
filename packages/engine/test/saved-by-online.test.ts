@@ -2,7 +2,7 @@
 // Here everything on the older disk has to be read, and not only what a person sees: a device that forgets what it has taken in gives no error.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Act } from '@vidura/assistant';
+import type { Act } from './old-act.ts';
 import { load, reading } from '../src/saved.ts';
 import { createOwn } from './ai.ts';
 import { nodeSql } from './node-sql.ts';

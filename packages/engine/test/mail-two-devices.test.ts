@@ -28,7 +28,7 @@ const paid = (e: Host) => [...e.store.haps()].filter((h) => h.from?.some((s) => 
 
 test('two devices that read the same mailbox write each payment once, also when both read it out of reach of each other', async () => {
   const { phone, browser, meet, now } = await two(), first = card('50.00', 'TEA SAMPLE'); await phone.run({ do: 'connect', source: 'mail', on: true }); const d = await reads(phone, [first], now());
-  const asks = (await phone.once('bell', {})).questions.find((q) => q.asks?.paper === 'mail')!.asks!; assert.ok(d.ok); await phone.run({ do: 'paper', paper: asks.paper, key: asks.key, option: asks.options[0].key }); assert.equal(paid(phone).length, 1); await meet(); assert.equal(paid(browser).length, 1);
+  assert.ok(d.ok); assert.equal(paid(phone).length, 1); await meet(); assert.equal(paid(browser).length, 1);
   const all = [first, card('75.00', 'BOOK SAMPLE'), card('90.00', 'RICE SAMPLE')]; await reads(phone, all, now()); await reads(browser, all, now()); assert.equal(paid(phone).length, 3); assert.equal(paid(browser).length, 3); await meet();
   for (const e of [phone, browser]) assert.equal(paid(e).length, 3, `each once: ${paid(e).join(', ')}`);
   await reads(phone, all, now()); await reads(browser, all, now()); await meet(); assert.equal(paid(phone).length, 3, 'and read once more');
@@ -38,7 +38,7 @@ test('stopping on one device stops the others, and it is said', async () => {
 });
 test('a new phone without a leave says so about itself alone: the browser reads on, and the phone shows what it brings', async () => {
   const { phone, browser, meet, now } = await two(), none = (end: 'none' | 'ended') => phone.run({ do: 'mail', read: { from: now(), facts: [], seen: [], opened: 0, others: 0, end } }), bell = async (e: Host) => (await e.once('bell', {})).questions.filter((q) => q.asks?.paper === 'mail');
-  await browser.run({ do: 'connect', source: 'mail', on: true }); await reads(browser, [card('50.00', 'TEA SAMPLE')], now()); const asks = (await bell(browser))[0].asks!; await browser.run({ do: 'paper', paper: asks.paper, key: asks.key, option: asks.options[0].key }); await meet(); const was = await row(browser);
+  await browser.run({ do: 'connect', source: 'mail', on: true }); await reads(browser, [card('50.00', 'TEA SAMPLE')], now()); await meet(); const was = await row(browser);
   for (const end of ['none', 'ended'] as const) {
     await none(end); await meet(); assert.deepEqual(await row(browser), was, 'nothing changed for the browser'); assert.deepEqual(await bell(browser), []); assert.deepEqual(await bell(phone), []); const r = await row(phone); assert.equal(r.on, true); assert.match(r.offer!, /on this phone too\./); assert.doesNotMatch(JSON.stringify(r), /no longer|password|topped/); assert.equal(paid(phone).length, 1);
   }

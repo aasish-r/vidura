@@ -73,6 +73,7 @@ export interface TrackViews {
     values?: Row[]; open?: { id: string; name: Text; /** The paper's own name: `name` is what the button says. */ called: Text; type: string; where?: FileState };
     /** A medicine: its doses of today, and what it repeats by, each of which can be stopped. */
     doses?: Row[]; /** Taken when it is needed: `tick` with its id says that it was taken now. */ needed?: Text; hours?: { id: string; name: Text; stop: Text }[];
+    /** An account that mails tell of: what is counted there, and the way out. */ mailed?: import('./you.ts').MailAt;
     step?: { text: Text; before: Text; since: Text; line: Line; id: string; buttons: { key: string; label: Text }[]; /** Not said yet for today: the evening's question can be answered here as well. */ today?: { text: Text; options: { key: string; label: Text }[] } };
     /** Something to try, for the one line that gets a step, or in the place of one that did not do it. The answer goes to `answer`: `take:` with the name, `own:` with their words, `rest`. */
     offer?: { id: string; line: Line; ideas: { key: string; name: Text; why: Text }[]; take: Text; own: { label: Text; button: Text }; rest?: Text };

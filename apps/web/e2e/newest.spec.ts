@@ -108,7 +108,7 @@ for (let i = 0; i < online.length; i++) test.describe(`a browser that stands on 
       withMail(old, s.at); withMail(now, s.at);
       const g = await google(context, s.at, () => at); await begun(page, s.at); await reads(page, s.at); s.put(now); at = now; const n = loads(page);
       await looks(page); await inCharge(page, now); await page.waitForTimeout(1500); expect(n.n, 'it is not broken off').toBe(0); g.go();
-      await expect(mailRow(page)).toContainText('One account I do not know yet', { timeout: 30_000 }); expect(await is(page, old, now)).toBe('new');
+      await expect(mailRow(page)).toContainText('I added this account', { timeout: 30_000 }); expect(await is(page, old, now)).toBe('new');
     } finally { await s.close(); }
   });
 });
@@ -151,7 +151,7 @@ test.describe('from this version to the next', () => {
       withMail(old, s.at); withMail(now, s.at);
       const g = await google(context, s.at, () => at); await begun(page, s.at); await reads(page, s.at); await away(page); s.put(now); at = now; const n = loads(page);
       await looks(page); await inCharge(page, now); await back(page); await page.waitForTimeout(2500); expect(n.n).toBe(0); await expect(line(page)).toHaveCount(0); g.go();
-      await expect(mailRow(page)).toContainText('One account I do not know yet', { timeout: 30_000 }); expect(await is(page, old, now)).toBe('new');
+      await expect(mailRow(page)).toContainText('I added this account', { timeout: 30_000 }); expect(await is(page, old, now)).toBe('new');
     } finally { await s.close(); }
   });
 

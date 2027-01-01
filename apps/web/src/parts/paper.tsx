@@ -4,6 +4,7 @@ import { useLock } from '../screens/keys/gate.tsx';
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { COPY } from '../copy.ts';
+import { AskedAbout } from './asked-about.tsx';
 import { Button, Field } from './words.tsx';
 
 type RowOf = NonNullable<Asks['rows']>[number];
@@ -37,8 +38,10 @@ export function Paper({ title, asks, onAnswer, end }: { title: string; asks: Ask
     <>
       <section class={asks.rows ? 'card question with-rows' : 'card question'}>
         <header><h2>{title}</h2><p>{asks.text}</p></header>
+        <AskedAbout asks={asks} />
         {asks.rows && <ul role="list" class="rows ruled read-values" aria-label={COPY.whatIRead}>{asks.rows.map((r) => <Value key={r.key} row={r} onFix={(key, option) => onAnswer(option, key)} />)}</ul>}
         {asks.options.length > 0 && <div class="stack">{asks.options.map((o) => <Button key={o.key} look="firm" onClick={() => void pick(o.key)}>{o.label}</Button>)}</div>}
+        {asks.note && <p class="second">{asks.note}</p>}
         {end}
       </section>
       {lock.gate}

@@ -330,7 +330,7 @@ export function createEngine(given: Options): Host {
       const w = wallAt(Math.floor(timeOf(at) / 60_000_000), o.zone), id = deviceOf(at) === store.device ? 'me' : vault?.account.holderOf(deviceOf(at)), where = id === 'me' ? L.thisDevice.toLowerCase() : id && store.find(`holder:${id}`)?.name;
       return { where: where ?? L.keys.aDevice, when: `${spokenAt(f, w, c.now)} at ${f.clock(w)}` };
     };
-    c.doubts = () => doubts.all().filter((d) => !store.recs.has(d.id)); if (o.papers || o.mail) c.papers = () => [...papers?.open(c) ?? [], ...mail?.open(c) ?? []]; if (o.mail) c.mail = (on) => mail?.row(c, on) ?? { note: L.mailNote }; return c;
+    c.doubts = () => doubts.all().filter((d) => !store.recs.has(d.id)); if (o.papers || o.mail) c.papers = () => [...papers?.open(c) ?? [], ...mail?.open(c) ?? []]; if (o.mail) { c.mail = (on) => mail?.row(c, on) ?? { note: L.mailNote }; c.mailAt = (t) => mail?.at(c, t); } return c;
   };
   const doubts: Doubts = doubtsOf({ read: (k) => o.sql && kept(o.sql, k), keep(k, v) { o.sql?.transaction([keep(k, v)]); }, clock: o.clock, unlock: (open) => unlock(open), changed: () => refresh() });
   // ---- the vault: opened when there is one, or when the page first asks for something about keys
@@ -693,7 +693,7 @@ export function createEngine(given: Options): Host {
   };
   /** So is a paper that was shared and not filed. */
   /** Mail may have a question in the bell, or a line about its last reading. Where it was never read, nothing is fetched. */
-  const wakeMail = () => { if (o.mail && o.sql && kept(o.sql, 'mail')) busy(theMail().then(() => { if (!over) refresh(); }, () => { /* it is asked for again at the next opening */ })); };
+  const wakeMail = () => { if (o.mail && o.sql && kept(o.sql, 'mail')) busy(theMail().then((m) => m.settle()).then(() => { if (!over) refresh(); }, () => { /* it is asked for again at the next opening */ })); };
   const wakeAll = () => { for (const p of papers?.wake() ?? []) busy(p); }, readShared = () => { if (papers) wakeAll(); else if (o.papers && o.sql && kept<Shared[]>(o.sql, 'shared')?.length) busy(paperwork().then(() => { if (!over) { wakeAll(); refresh(); } }, () => { /* it is asked for again at the next opening */ })); };
   ruled(); if (o.shown) void o.shown.then(() => { if (!over) { tidy(); openShelves(); } }); else { tidy(); later(openShelves); } busy(new Promise<void>((yes) => { later(() => { readWaiting(); yes(); }); })); later(readShared); later(wakeMail); later(() => { if (!over && !bank && repeatWaits(ctx())) busy(bankTold().then(() => { if (!over) refresh(); }).catch(() => { /* the next opening asks again */ })); }); later(met); later(settleFocus);
   const hasPlace = (): boolean => hasSlot('me');

@@ -8,6 +8,7 @@ import { after, type From, toGoogle, yearByPhone } from '../mail.ts';
 import { M } from '../mail-copy.ts';
 import { came, far, reading } from '../mail-said.ts';
 import { askPhone, lookAgain, phone, rowState } from '../phone.ts';
+import { To } from './link.tsx';
 import { Button, Pair, Undo, useRefused, Voice } from './words.tsx';
 
 export type MailNow = Out<'reads'>['rows'][number];
@@ -37,5 +38,7 @@ export function useMail(r: MailNow, from: From) {
 export const MailAsks = ({ yes, no }: { yes: () => void; no: () => void }) => <div class="mail-asks"><h2>{M.next}</h2><p>{M.warns}</p><p>{M.wide}</p><p>{M.keeps}</p><p>{M.without}</p><Pair><Button look="firm" onClick={yes}>{M.on}</Button><Button look="firm" onClick={no}>{M.no}</Button></Pair></div>;
 /** What came of the last reading, with its Undo. */
 export const MailSaid = () => (came.value ? <div class="mail-said" role="status"><Voice>{came.value.line}</Voice>{came.value.change && <Undo key={came.value.change} change={came.value.change} />}{came.value.revoke && <a class="used" href="https://myaccount.google.com/connections" rel="noreferrer">{M.atGoogle}</a>}</div> : null);
+/** Accounts that the mails were the first to tell of. Each leads to its page, where "Not mine" stands. */
+export const MailMade = ({ of }: { of?: MailNow['made'] }) => (of ? <div class="mailed-row"><p class="second">{of.text}</p>{of.accounts.map((x) => <To key={x.id} place={{ to: 'line', id: x.id }} class="used">{x.name}</To>)}</div> : null);
 /** A bank is missing, and what helps, the first way first. */
 export const MailMissing = ({ of }: { of: NonNullable<MailNow['missing']> }) => <div class="mail-missing">{!came.value?.line.includes(of.line) && <Voice>{of.line}</Voice>}<p>{of.ways[0].text}</p>{of.ways.length > 1 && <details><summary>{M.more}</summary>{of.ways.slice(1).map((w) => <p key={w.key}>{w.text}</p>)}</details>}</div>;

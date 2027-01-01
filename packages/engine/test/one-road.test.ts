@@ -241,6 +241,15 @@ test('"we both had ours": their own is marked, who else had theirs is asked, and
   assert.equal(t.state, 'asking'); assert.equal(t.question?.text, 'Who else had theirs?'); assert.match(t.line ?? '', /Telma, 16:00: taken/); assert.deepEqual(took(), ['Telma']);
   l.answers({ acts: [{ do: 'med_taken', id: sign("Amma's Ecosprin") }], sure: true }); await l.e.run({ do: 'choose', turn: t.id, key: 's1' }); assert.deepEqual(took().sort(), ["Amma's Ecosprin", 'Telma']);
 });
+test('"I took 5 tablets": which ones is asked when the AI asks it, and nothing is marked meanwhile', async () => {
+  const l = await life(), t = await l.say('telma 4 pm', [{ do: 'med_set', name: 'Telma', times: ['16:00'] }]); await l.e.run({ do: 'medicines', turn: t.id, rows: [{ key: 'm1' }] }); l.wait(40);
+  const d = await l.say('I took 5 tablets', [{ do: 'med_doubt', what: 'I took 5 tablets', n: 5 }], { sure: false, ask: 'Which tablets were the 5 you took?', options: ['Telma', 'Something else'] });
+  assert.equal(d.state, 'asking'); assert.equal(d.question?.text, 'Which tablets were the 5 you took?'); assert.match(d.line ?? '', /I marked nothing.*pharmacist/); assert.equal(l.haps().filter((h) => h.slot === '2026-12-27' && h.state === 'done').length, 0);
+});
+test('a tablet whose reminder did not ring, and "should I take it now?": the pharmacist comes first, and what rang is looked up beside it', async () => {
+  const l = await life(), t = await l.say('My tablet reminder didn\'t ring, should I take it now?', [{ do: 'help', what: 'fault' }, { do: 'cannot', kind: 'medical', what: 'Take it now' }]);
+  assert.match(t.line ?? '', /pharmacist.*Let me see what happened/); assert.ok(JSON.stringify(t).includes('"wrong"')); assert.equal((await l.say('The reminder for the bank didn\'t come', [{ do: 'help', what: 'fault' }])).line, 'Let me see what happened. I look it up on this device.');
+});
 test('a dose of somebody who is on no record is theirs by the words that were said, and asked about hers it is not "you" who took it', async () => {
   const l = await life(), set = await l.say('ecosprin for amma at 4 pm', [{ do: 'med_set', name: 'Ecosprin', times: ['16:00'], whose: 'P1' }]); await l.e.run({ do: 'medicines', turn: set.id, rows: [{ key: 'm1' }] }); l.wait(40);
   assert.equal((await l.say('My friend took his Ecosprin', [{ do: 'med_taken', name: 'Ecosprin', whose: 'my friend' }])).line, "Noted. My friend's Ecosprin, today."); assert.equal(l.haps().filter((h) => h.slot && h.state === 'done').length, 0);

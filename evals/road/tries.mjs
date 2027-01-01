@@ -5,7 +5,7 @@
 //   --of told-about-medicine,whose-dose   only these pieces of work   --ids told1,told7   only these   --times 3   how often, and --thrice told15,whose1   these three times all the same (else medicines three times, the others once, and what failed twice more)
 import fs from 'node:fs';
 import { along, letMemoriesGo } from '../../packages/assistant/src/jobs.ts';
-import { createEngine } from '../../packages/engine/src/host.ts'; import { onRecord } from '../../packages/engine/src/medicines.ts'; import { worked } from '../../packages/assistant/src/acting.ts';
+import { SOME_DAYS } from '../../apps/web/src/some-days.ts'; import { createEngine } from '../../packages/engine/src/host.ts'; import { onRecord } from '../../packages/engine/src/medicines.ts'; import { worked } from '../../packages/assistant/src/acting.ts';
 
 const rows = fs.readFileSync(new URL('tries.jsonl', import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l)), DAY = '2026-12-28';
 const set = (name, times, more = {}) => ({ do: 'task', name, times, every: 'day', medicine: 'yes', ...more }), PILLS = [set('Metformin', ['08:00', '20:00']), set('Telma', ['21:00']), set('Ecosprin', ['21:00'], { whose: 'Amma' }), set('Dolo', ['13:00'], { whose: 'Kiran' })];
@@ -29,19 +29,21 @@ const PEOPLE = [['Amma', 'mother'], ['Kiran', 'brother'], ['Arjun', 'husband'], 
 
 /** One sentence in one life. `ask(job, input)` is the AI, for that sentence alone. */
 async function play(x, ask) {
-  const L = LIVES[x.life], t = { now: ms(L.from ?? '09:00') }; let next, out, on = [];
+  const L = LIVES[x.life], t = { now: ms(L.from ?? '09:00') }; let next, out, on = []; const besides = {};
   const lists = (i) => [i.medicines, i.open, i.goals].flatMap((l) => (l ?? '').split('\n')), named = () => e.store.things('person').filter((p) => p.id !== e.ctx().w.me);
   const sign = (name, i) => { const p = named().findIndex((q) => q.name === name.replace('@', '')); if (p >= 0) return `P${p + 1}`; const m = onRecord(e.ctx()).find((q) => q.called.endsWith(name)); if (m) return m.sign; const r = lists(i).find((l) => l.replace(/^[TMG]\d+ /, '').startsWith(name)); if (!r) throw new Error(`${x.id}: "${name}" stands on no list: ${lists(i).join(' | ')}`); return r.split(' ')[0]; };
   const signed = (acts, i) => acts.map(({ of, ...a }) => ({ medicine: 'no', ...a, ...(of ? { id: sign(of, i) } : {}), ...(/^@/.test(a.who ?? '') ? { who: sign(a.who, i) } : {}), ...(/^@/.test(a.whose ?? '') ? { whose: sign(a.whose, i) } : {}) }));
   const relay = async (job, input) => {
     if (next) return job === 'act' ? { ok: true, out: { acts: signed(next, input), sure: true } } : { ok: false, why: 'late' };
-    if (job !== 'act') return x.of === 'help-with-choices' || x.of === 'memories' ? ask(job, input) : { ok: false, why: 'late' };
+    if (job !== 'act') { if (x.of !== 'help-with-choices' && x.of !== 'memories') return { ok: false, why: 'late' }; const a = await ask(job, input); if (a.ok) (besides[job] ??= []).push(a.out); return a; }
     const r = await ask(job, input, (acts) => signed(acts, input)); out = r;
     if (r.ok) on = (r.out.acts ?? []).map((a) => Object.fromEntries(Object.entries({ ...a, ...(a.id ? { of: a.id[0] === 'M' ? onRecord(e.ctx()).find((m) => m.sign === a.id)?.is.name : lists(input).find((l) => l.startsWith(`${a.id} `))?.replace(/^\S+ /, '').replace(/, (?:by )?20\d\d-.*$|, (?:they keep|money is).*$/, '') } : {}), who: person(a.who), whose: person(a.whose) }).filter(([, v]) => v !== undefined && v !== '' && !(Array.isArray(v) && !v.length)))); return r;
   }, person = (w) => (/^P\d+$/.test(w ?? '') ? named()[+w.slice(1) - 1]?.name : w);
-  const e = createEngine({ clock: () => (t.now += 7), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), weighs: () => true, relay }); open.push(e);
+  const e = createEngine({ clock: () => (t.now += 7), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), weighs: () => true, relay, ...(SOME_DAYS || x.of === 'this-week' ? { someDays: true } : {}) }); open.push(e);
   await e.run({ do: 'ringing', ring: 'yes' }); await e.run({ do: 'connect', source: 'model', on: true }); e.change(() => e.store.commit(e.ctx().w.me, PEOPLE.map(([name, text]) => ({ id: name.toLowerCase(), role: 'person', name, text, by: 'vidura', via: 'said', made: '2026-12-20T09:00' }))));
   const turn = (id) => e.once('turn', { id });
+  /** The hours of work that hold on each day of the next weeks: "09:00 600" is from nine, ten hours long. */
+  const works = () => Object.fromEntries(e.store.between(DAY, '2027-02-12').filter((h) => h.state === 'planned' && e.store.find(h.thing)?.give === 'hold').map((h) => [h.when.day, `${h.when.start?.slice(11)} ${h.when.minutes}`]));
   let last; for (const [words, acts] of L.before) { next = acts; t.now += 60_000; last = await e.say(words); await e.idle(); } next = undefined;
   if (x.life === 'known') { const me = e.ctx().w.me, goa = e.store.things('goal')[0].id; e.change(() => e.store.commit(me, KNOWN.map(([of, name, always], i) => ({ id: `known${i}`, role: 'note', tagWords: ['Memory'], name, by: me, via: 'said', made: '2026-12-20T09:00', about: of === 'goa' || of === 'me' ? me : of, ...(of === 'goa' ? { linkWords: [goa] } : {}), ...(always ? { always: true } : {}) })))); }
   t.now = Math.max(t.now + 60_000, ms(L.at ?? '10:00')); e.tick();
@@ -49,7 +51,7 @@ async function play(x, ask) {
   const rings = () => doses(DAY, '2027-01-08').filter((d) => !/^28 /.test(d) || d.slice(3, 8) > (L.at ?? '10:00')), marked = () => e.store.between(DAY, DAY).filter((h) => h.act === 'do' && h.state === 'done' && h.effects.concat(e.store.find(h.thing)?.does ?? []).some((f) => f.unit === 'dose')).map((h) => e.store.find(h.thing)?.name ?? h.text).sort();
   const was = { rings: rings(), tasks: e.store.things('task').map((y) => y.id) }, { id } = await e.say(x.text, L.on ? { to: 'turn', id: last.id } : undefined); await e.idle(); const v = await turn(id), asks = v.state === 'asking';
   const ahead = v.shows?.view === 'ahead' ? await e.once('ahead', { turn: v.shows.in.turn }) : undefined, tasks = e.store.things('task').filter((y) => y.state !== 'dropped' && !was.tasks.includes(y.id)).map((y) => `${y.name} ${y.minutes ?? '?'} ${y.due?.day ?? ''}`.trim());
-  return { hours: e.store.things('rhythm').filter((y) => y.give === 'hold' && y.state !== 'dropped').map((y) => `${y.rule.on.join('')} ${y.rule.at} ${y.rule.minutes}`), out, acts: on, v, was: was.rings, asks, after: rings(), marked: marked(), ahead, tasks, stands: (name) => [...e.store.things()].find((z) => z.name === name)?.state ?? 'open', focus: [...e.store.haps()].filter((h) => h.focus), into: (name) => { const y = e.store.things().find?.((z) => z.name === name) ?? [...e.store.things()].find((z) => z.name === name); return [...e.store.haps()].filter((h) => h.act === 'do' && h.state === 'done' && y && (h.thing === y.id || h.effects.some((f) => f.thing === y.id))).reduce((n, h) => n + (h.when.minutes ?? 0), 0); } };
+  return { besides, works: x.works ? works() : {}, hours: e.store.things('rhythm').filter((y) => y.give === 'hold' && !y.forDays && y.state !== 'dropped').map((y) => `${y.rule.on.join('')} ${y.rule.at} ${y.rule.minutes}`), out, acts: on, v, was: was.rings, asks, after: rings(), marked: marked(), ahead, tasks, stands: (name) => [...e.store.things()].find((z) => z.name === name)?.state ?? 'open', focus: [...e.store.haps()].filter((h) => h.focus), into: (name) => { const y = e.store.things().find?.((z) => z.name === name) ?? [...e.store.things()].find((z) => z.name === name); return [...e.store.haps()].filter((h) => h.act === 'do' && h.state === 'done' && y && (h.thing === y.id || h.effects.some((f) => f.thing === y.id))).reduce((n, h) => n + (h.when.minutes ?? 0), 0); } };
 }
 
 const fits = (want, is) => { if (want === undefined) return true; if (typeof want === 'number') return Math.abs(Number(typeof is === 'string' ? worked(is) : is) - want) < 0.01; if (Array.isArray(is)) return is.length === want.split('|').length && want.split('|').every((w) => is.includes(w)); const s = String(is ?? ''); return want[0] === '~' ? new RegExp(want.slice(1), 'i').test(s) : want.split('|').some((w) => w.toLowerCase() === s.toLowerCase()); };
@@ -78,6 +80,11 @@ export function wrong(x, r) {
   no(x.examples && !new RegExp(x.examples).test(JSON.stringify(v.could ?? '')), `the examples do not speak of ${x.examples}`);
   no(x.lookHas && !new RegExp(x.lookHas).test(JSON.stringify(r.ahead ?? '')), `the page does not say "${x.lookHas}"`); if (x.tasks) no(JSON.stringify(r.tasks) !== JSON.stringify(x.tasks), `on the list: ${r.tasks.join(', ') || 'nothing'}`); no(x.fits && !v.fits, 'no button that shows how it fits');
   if (x.off) { no(r.stands(x.off) !== 'dropped', `${x.off} is still on the list`); no(!v.change, 'nothing to undo'); }
+  // `works`: from which day to which other hours hold, and on all other days Monday to Friday, 9 to 5. `weekdays`: the weekend stays free.
+  if (x.works) for (let d = Date.parse(DAY); d <= Date.parse('2027-02-12'); d += 864e5) {
+    const day = new Date(d).toISOString().slice(0, 10), weekend = [0, 6].includes(new Date(d).getUTCDay()), as = x.works.find(([a, b]) => a <= day && day <= b), want = as && !(weekend && as[3]) ? as[2] : weekend ? undefined : as?.[2] ?? '09:00 480', is = r.works[day];
+    no(is !== want && !(weekend && x.mayWeekend?.includes(day) && is === as?.[2]), `on ${day} works ${is ?? 'not'} and not ${want ?? 'free'}`);
+  }
   if (x.hours) no(JSON.stringify(r.hours) !== JSON.stringify(x.hours), `usual hours: ${r.hours.join(', ')}`); no(x.kept && !r.tasks.some((y) => /Meridian/.test(y)), 'the plan is not kept'); no(x.longer && !r.ahead?.longer?.on && !r.ahead?.changes?.rows.some((y) => y.id === 'longer'), 'the longer days are not in the picture');
   if (x.clock !== undefined) no(r.focus.some((h) => h.state !== 'done') !== x.clock, x.clock ? 'no clock runs' : 'the clock runs on'); if (x.into) no(r.into('Meridian website') !== x.into, `${r.into('Meridian website')} minutes in the project and not ${x.into}`);
   return bad;
@@ -91,7 +98,7 @@ export async function tries({ mode, send, opt, show, wide }) {
   if (mine.some((x) => x.of === 'memories') || process.argv.includes('--remember')) letMemoriesGo();
   /** The signs of the memories that a right answer rests on. */ const signsOf = (x, input) => (x.empty ? [] : x.uses ?? []).flatMap((u) => `${input.memories ?? ''}\n${input.rules ?? ''}`.split('\n').filter((r) => new RegExp(u, 'i').test(r)).map((r) => r.split(' ')[0]));
   const ask = (x) => async (job, input, signed) => (mode === 'rehearse' ? (along.on && job !== 'act' ? { ok: true, out: job === 'sort' ? { kind: 'everyday' } : job === 'look' ? { ok: true, why: '' } : { tongue: 'English', kind: 'theirs', line: 'Would you be glad of it afterwards?', quote: '', used: signsOf(x, input) } } : job === 'act' ? { ok: true, out: { acts: signed(x.empty ? [{ do: 'words', what: x.text }] : x.gold), sure: x.empty || !x.ask, ...(x.answers && !x.empty ? { answers: true } : {}), ...(x.empty || !x.ask ? {} : { ask: x.ask, options: x.options ?? [] }) } } : { ok: false, why: 'late' }) : send(job, input));
-  const one = async (x, n) => { const r = await play(x, ask(x)), bad = wrong(x, r); all.push({ id: x.id, try: n, text: x.text, bad, out: r.out?.out ?? null, told: told(r) }); return bad; };
+  const one = async (x, n) => { const r = await play(x, ask(x)), bad = wrong(x, r); all.push({ id: x.id, try: n, text: x.text, bad, out: r.out?.out ?? null, ...(Object.keys(r.besides).length ? { besides: r.besides } : {}), told: told(r) }); return bad; };
   const left = [...mine], work = async () => { while (left.length) { const x = left.shift(), n = thrice.includes(x.id) ? 3 : +opt('times', mode === 'live' ? (pill(x) ? '3' : `${x.times ?? 1}`) : '1'); let failed = false; for (let i = 1; i <= n; i++) failed = (await one(x, i)).length > 0 || failed; if (failed && mode === 'live' && n === 1 && !opt('times')) for (const i of [2, 3]) await one(x, i); } }; await Promise.all(Array.from({ length: wide }, work));
   for (const x of mine) { const a = all.filter((y) => y.id === x.id), held = a.filter((y) => !y.bad.length).length; table[x.of] ??= [0, 0, 0]; table[x.of][2]++; table[x.of][held === a.length ? 0 : 1]++; if (held < a.length) red++; if (show || held < a.length) { console.log(`\n${held === a.length ? 'held' : 'FAILED'} ${held} of ${a.length}  ${x.id} ${JSON.stringify(x.text)}`); const seen = new Set(); for (const y of a) { const s = [y.bad.join('; '), ...y.told].filter(Boolean).join('\n     '); if (!seen.has(s)) console.log(`  ${y.try}. ${s}`); seen.add(s); } } }
   console.log(''); for (const [k, [ok, no, n]] of Object.entries(table)) console.log(`${k}: ${ok} of ${n} held${no ? `, ${no} did not` : ''}`);
@@ -103,9 +110,10 @@ export async function tries({ mode, send, opt, show, wide }) {
 
 /** Every saved answer of one paid run, played through the app as it is now. Nobody is asked, so a mend in the app is seen with the real answers. An answer to a life with several medicines holds signs of its own, so those are looked up by name. */
 export async function replay(file) {
-  let red = 0, n = 0; for (const l of fs.readFileSync(file, 'utf8').trim().split('\n').map((x) => JSON.parse(x))) {
-    const x = rows.find((y) => y.id === l.id); if (!x || !l.out) continue; const of = /^AI: (.*)$/m.exec(l.told[0])?.[1] ?? ''; n++;
-    const r = await play(x, async (job, _, signed) => (job !== 'act' ? { ok: false, why: 'late' } : { ok: true, out: { ...l.out, acts: l.out.acts.map((a, i) => { const name = a.id?.[0] === 'M' ? /"of":"([^"]+)"/.exec(of.split(' | ')[i] ?? '')?.[1] : undefined; return name ? signed([{ ...a, id: undefined, of: name }])[0] : a; }) } })), bad = wrong(x, r);
+  let red = 0, n = 0; const were = along.on; for (const l of fs.readFileSync(file, 'utf8').trim().split('\n').map((x) => JSON.parse(x))) {
+    const x = rows.find((y) => y.id === l.id); if (!x || !l.out) continue; letMemoriesGo(were || x.of === 'memories'); const of = /^AI: (.*)$/m.exec(l.told[0])?.[1] ?? ''; n++;
+    const turns = {}, next = (job) => { const all = l.besides?.[job] ?? [], i = turns[job] = (turns[job] ?? -1) + 1; return all[i] ?? all.at(-1); };      // a line that was worded twice has two
+    const r = await play(x, async (job, _, signed) => (job !== 'act' ? (l.besides?.[job] ? { ok: true, out: next(job) } : { ok: false, why: 'late' }) : { ok: true, out: { ...l.out, acts: l.out.acts.map((a, i) => { const name = a.id?.[0] === 'M' ? /"of":"([^"]+)"/.exec(of.split(' | ')[i] ?? '')?.[1] : undefined; return name ? signed([{ ...a, id: undefined, of: name }])[0] : a; }) } })), bad = wrong(x, r);
     if (bad.length) { red++; console.log(`${x.id} ${JSON.stringify(x.text)}: ${bad.join('; ')}\n     ${told(r).join('\n     ')}`); }
   }
   console.log(`${n - red} of ${n} real answers hold in the app as it is now.`); for (const e of open) e.stop(); return red;

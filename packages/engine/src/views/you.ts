@@ -37,6 +37,6 @@ export interface YouViews {
     /** The box for a line to the people who make Vidura. */
     tell?: { title: Text; note: Text; max: number } } };
   /** Who can open these records. `ways`: Google's key, and what an account from before Google still has. */
-  devices: { in: Record<string, never>; out: { line?: Line; copy: Text; devices: Row[]; ways: Row[]; /** Google keeps a key that opens the records. */ google: boolean } };
+  devices: { in: Record<string, never>; out: { line?: Line; copy: Text; devices: Row[]; ways: Row[]; /** Who came and who went, all of it, also what was taken off the bell. */ told?: (Row & { rows?: Row[] })[]; /** Google keeps a key that opens the records. */ google: boolean } };
   device: { in: { id: string }; out: { name: Text; note: Text; thisOne: boolean; is: 'device' | 'passkey' | 'paper' | 'gone'; lost: Text[]; /** It knows the key on paper: asked before it is shut out (`remove`, with `key`). */ key?: Text; /** The number of this device, for a person who has two of one name. Never that of a guest: it is asked for, and has to be read on the other screen. */ number?: Text; /** It is a guest here, and that is said. */ guest?: Text; /** Why this device cannot shut anybody out yet. */ wait?: Text } };
 }

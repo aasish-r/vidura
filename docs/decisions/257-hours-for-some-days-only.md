@@ -56,3 +56,7 @@ Usual hours that begin on a later day ("from February") begin today, as before.
 ## What would change our mind
 
 If many take a stretch back right after they said it, it is heard too often, and then it is asked.
+
+## What the run with the real AI showed, 1 January 2027
+
+Nine of the ten held. "Normally I work 9 to 5, but this week until 7" gave only this week, because the usual hours were on record already. The instructions now say that this is two acts, and the sentence then held. The others were not asked again after that change. The ten stand as `week1` to `week10` in `evals/road/tries.jsonl`. Both switches are still off.

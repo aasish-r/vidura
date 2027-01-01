@@ -57,6 +57,18 @@ What the days themselves show ("You call Amma most Thursdays at nine") is counte
 
 `apps/web/privacy.html` has to say it as well, or `apps/web/test/privacy.test.ts` is red.
 
+These words are ready for it, under "What goes to the AI", right after "With each sentence you say, the AI also gets". They go in together with the switch and not before, because the page tells what is so:
+
+> What Vidura remembers of a person, a goal or a tag goes along when you name it or speak on its page, and so does what you marked "Always with Vidura": 12 lines at most, each with the names in it swapped for signs. Those are notes with the tag Memory. You find them in Notes, where you can change or delete each one. What you marked "Don't bring up" stays on your devices, and so does what is under Sealed, what came from your mail, your calendar or a statement, and what somebody else wrote. Your other notes go only when you ask about your past.
+
 ## What would change our mind
 
 If the question "I only remember it from before" comes often, the reading takes too much from memories, and then the first job gets only names and who they are.
+
+## What the run with the real AI showed, 1 January 2027
+
+Fifteen of the sixteen held three times of three. The haircut did not: the line brought up that Asha cannot stand loud places. The instructions now say when a memory bears on a choice, and that sentence then held three times. The others were not asked again after that change.
+
+**Open, before the switch:** the job `look`, which reads a line once more, is not given the memories (`speak.ts`). In all nine answers on the concert, the beach and the message to Amma it called the memory invented, so the line was worded a second time. It has to be given them, and that needs a run of its own. A choice asks the AI up to five times because of it.
+
+What the three switches tell the AI was tried with all of them on. The large sets about danger were not asked with it.

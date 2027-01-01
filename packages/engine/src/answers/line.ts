@@ -14,7 +14,7 @@ import type { Card, Drawing, EntryRow, TrackViews } from '../views/track.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { weekOf } from './day.ts';
 import { standingText } from './standing.ts';
-import { waiting } from './bell.ts';
+import { openQuestions } from './bell.ts';
 import { uncoveredText } from './covered.ts';
 import { clearsIn, type Dated, daysRead, draw, frame, held, long, ofDay, oldBalance, shortDate, sixMonths, type Stretch } from './drawing.ts';
 import { labPages } from './lab-here.ts';
@@ -105,7 +105,7 @@ function usualKinds(c: Ctx): { key: string; label: string }[] {
 function asksOn(c: Ctx, t: Thing): Row[] {
   const spends = (q: Thing) => q.question!.ways.some((w) => w.add?.some((a) => a.spend)), about = (q: Thing) => { const h = c.s.get(q.question!.of ?? ''); return h && !('role' in h) ? h.effects.some((e) => e.thing === t.id) : h?.id === t.id; };
   const gives = givesWay(c.s, t.line!.unit, c.today).one?.id === t.id;
-  return waiting(c).questions.filter((q) => (gives && spends(q)) || about(q)).map((q) => ({ id: q.id, name: q.name, right: P.yourCall, tone: 'attention', go: { to: 'bell' } }));
+  return openQuestions(c).filter((q) => (gives && spends(q)) || about(q)).map((q) => ({ id: q.id, name: q.name, right: P.yourCall, tone: 'attention', go: { to: 'bell' } }));
 }
 const inUse = (c: Ctx): Thing | undefined => { const a = c.s.find('account'); return a?.line ? a : haveOwe(c.s, c.today).have.find((x) => x.t.line!.kind === 'account')?.t; };
 /** What stays in the account they use after everything already decided, at its lowest point in the next weeks. Nothing is forecast, so it is "before everyday spending". */

@@ -252,6 +252,22 @@ class OnTheEmulatorTest {
         Thread.sleep(maxOf(0, now + 12_500 - System.currentTimeMillis())); Bell.ring(ctx); sounds("half an hour later", true); forget("n")
     }
 
+    /** Swiped away as a finger does it: Android takes the notice, and tells us with what we left for that. */
+    private fun swipe(tag: String) { val n = notes.activeNotifications.single { it.tag == tag }; assertTrue("$tag can be swiped away", n.isClearable); n.notification.deleteIntent.send(); notes.cancel(tag, n.id) }
+    @Test fun aTabletThatWasSwipedAwayIsQuietIsNotTakenAndRingsOnceMore() {
+        if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS"); val now = System.currentTimeMillis()
+        Bell.set(ctx, agenda(entry("s0", now - 1000, "s"), entry("s1", now + 14_000, "s"))); sounds("the first", true); swipe("s"); sounds("swiped away", false, 3000); shows("it is gone"); assertEquals("and nobody has answered", 0, Inbox.count(ctx))
+        Thread.sleep(maxOf(0, now + 14_500 - System.currentTimeMillis())); Bell.ring(ctx); sounds("it rings once more", true); shows("and stands there", "s"); swipe("s"); sounds("swiped away again", false, 3000); assertEquals("still no answer", 0, Inbox.count(ctx)); Bell.ring(ctx); shows("and that was the last"); forget("s")
+    }
+    @Test fun everyNoticeButTheRunningFocusCanBeSwipedAway() {
+        if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS"); val now = System.currentTimeMillis()
+        Bell.set(ctx, agenda(due("tablet", soft = false), due("task"), entry("last-day", now - 1000, "last-day").put("exact", false), entry("question", now - 1000, "question").put("quiet", true))); shows("all kinds of a reminder", "tablet", "task", "last-day", "question")
+        for (tag in listOf("tablet", "task", "last-day", "question")) swipe(tag); shows("none is left"); assertEquals("and none is answered", 0, Inbox.count(ctx)); forget("tablet", "task", "last-day", "question")
+        val app = Focusing.App("x", "X", "What pulled you here?", "Open X for 5 min", "Open X"); val f = Focusing("deck", now, now + 600_000, now + 600_000, listOf(app), "Meridian deck", "{n} minutes to go", listOf(Focusing.Why("habit", "Just habit")), "own", "back", "Focus", "Focus", "I am done")
+        Focus.notice(ctx, f, app, now); var n = notes.activeNotifications.find { it.notification.channelId != "rest" && it.id != 1 }; val end = System.currentTimeMillis() + 8000; while (n == null && System.currentTimeMillis() < end) { Thread.sleep(200); n = notes.activeNotifications.find { it.id != 1 } }
+        assertTrue("the question during a focus", n!!.isClearable); notes.cancelAll(); assertTrue("only the focus that runs stays", Focus.running(ctx, f).flags and android.app.Notification.FLAG_ONGOING_EVENT != 0)
+    }
+
     @Test fun whatIsNoReminderDoesNotRing() {
         if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS"); val now = System.currentTimeMillis()
         Bell.set(ctx, agenda(entry("last-day", now - 1000, "last-day").put("exact", false), entry("question", now - 1000, "question").put("quiet", true))); shows("both are shown", "last-day", "question"); Thread.sleep(1500); assertFalse(sounding())

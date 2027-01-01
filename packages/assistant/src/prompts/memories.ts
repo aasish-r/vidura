@@ -12,7 +12,7 @@ Memories
 
 Memories
 - memories: ${WHAT} The rules have such ids too.
-- One that bears on the choice may be in the line, in a few words. One that does not bear on it is left out, and what is painful or private is never brought up by you.
+- One that bears on the choice may be in the line, in a few words. It bears on it only when what they ask about clearly touches it: "gets seasick" bears on a boat trip, and not on a lunch. Do not look for a link, and propose no other way of doing it because of one. One that does not bear on it is left out, and what is painful or private is never brought up by you.
 - No sum, hour or day comes from a memory: these stand in the facts.
 - used: the ids of the rules and memories that your line rests on. An empty list when it rests on none.`,
 } as const;

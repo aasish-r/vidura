@@ -428,10 +428,21 @@ if (!byHand) {
   await check('"Taken" on the locked phone stops the sound at once', async () => {
     await start(); await setAgenda([ring('pill', now() + 8000, 'pill')], ['long']); await lock(); await until('the sound', 30, () => sounds() === 1); sh('input keyevent 224'); await wait(2500); must(sounds() === 1, 'the light of the screen alone made it quiet'); await press('Expand'); await wait(600); const opened = sounds(); await press('Taken'); await quietIn(4, '"Taken"'); return opened ? undefined : 'it was quiet already once the notice was unfolded';
   });
+  /** A finger that swipes a notice away. A simulated phone that is still busy with its start loses a quick one, as it did on 1 January: then the finger comes again, and that is noted. */
+  const swipeAway = async (words: string, gone: () => boolean) => {
+    for (let n = 1; ; n++) {
+      sh('uiautomator dump /data/local/tmp/window.xml'); const b = sh('cat /data/local/tmp/window.xml').match(new RegExp(`text="${words}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`)); if (!b && gone()) return; must(b, `"${words}" is not on the screen`); const y = (Number(b[2]) + Number(b[4])) / 2; sh(`input swipe 250 ${y} 1050 ${y} 150`);
+      try { await until('the notice goes', 4, gone); if (n > 1) line(`note  the notice went with swipe ${n}`); return; } catch (e) { if (n === 3) throw e; }
+    }
+  };
   await check('Swiped away on the locked phone it is quiet, and a tap on it too', async () => {
     await start(); await setAgenda([thing('swipe', now() + 8000)], ['pill']); await lock(); await until('the sound', 30, () => sounds() === 1); sh('input keyevent 224'); await wait(1500);
-    sh('uiautomator dump /data/local/tmp/window.xml'); const b = sh('cat /data/local/tmp/window.xml').match(/text="A reminder, 18:00"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/); must(b, 'the notice is not on the locked screen'); const y = (Number(b[2]) + Number(b[4])) / 2; sh(`input swipe 250 ${y} 1050 ${y} 150`);
-    await until('the notice goes', 8, () => !ringing().length); await quietIn(3, 'the swipe'); await unlock(); await start(); await setAgenda([thing('tap', now() + 8000)], ['swipe']); sh('input keyevent 3'); await until('the sound', 30, () => sounds() === 1); sh('cmd statusbar expand-notifications'); await wait(1200); await press('Call Asha'); await until('the app', 15, () => inFrontNow(APP)); await quietIn(4, 'the tap'); await setAgenda([], ['tap']); return undefined;
+    await swipeAway('A reminder, 18:00', () => !ringing().length); await quietIn(3, 'the swipe'); await unlock(); await start(); await setAgenda([thing('tap', now() + 8000)], ['swipe']); sh('input keyevent 3'); await until('the sound', 30, () => sounds() === 1); sh('cmd statusbar expand-notifications'); await wait(1200); await press('Call Asha'); await until('the app', 15, () => inFrontNow(APP)); await quietIn(4, 'the tap'); await setAgenda([], ['tap']); return undefined;
+  });
+  await check('A tablet that was swiped away is quiet and not marked as taken, and rings once more', async () => {
+    if (locked()) await unlock(); await start(); await connect(); const had = (await inbox()).filter((x) => x.source === 'reminder').length, at = now() + 10_000, one = (id: string, when: number) => ({ ...thing(id, when), soft: false, about: 'twice' }), stands = () => ringing().some((x) => x.key === 'twice'); await setAgenda([one('twice/0', at), one('twice/1', at + 45_000)]); sh('input keyevent 3'); await until('the sound', 30, () => sounds() === 1); sh('cmd statusbar expand-notifications'); await wait(1500);
+    await swipeAway('Call Asha', () => !stands()); await quietIn(3, 'the swipe'); trySh('cmd statusbar collapse'); must(now() < at + 40_000, 'the phone was too slow for this to say anything');
+    await until('the second ring', 60, () => stands() && sounds() === 1); await start(); await connect(); const f = (await inbox()).filter((x) => x.source === 'reminder').length; must(f === had, `${f - had} answers, and nobody gave one`); await setAgenda([], ['twice']); return undefined;
   });
   await check('On silent it is heard; in Do not disturb only where alarms are let through, and the notice stands there either way', async () => {
     await start(); const said: string[] = []; try {

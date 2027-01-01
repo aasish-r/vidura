@@ -16,7 +16,7 @@ import { mind, type Says } from './hears.ts';
 import type { KeyBack, KeyStep, Status } from '../src/api.ts';
 import { Finger } from './finger.ts';
 import { STEPS } from '../src/keys.ts';
-import { deviceName } from '../src/told.ts';
+import { deviceName } from '../src/device-name.ts';
 import { nodeSql, type NodeSql, whole } from './node-sql.ts';
 import { accountPdf } from '../../money/test/make/index.ts';
 import { month } from '../../money/test/make/month.ts';
@@ -357,6 +357,21 @@ test('devices that came in on one day are one line in the bell, with the list be
   await come('Firefox on Windows'); assert.deepEqual((await rows()).map((r) => [r.name, r.rows]), [['Firefox on Windows came in', undefined]]); assert.equal((await status(a)).bell, 1);
   t.time += DAYS; await come('Safari on iPhone'); await come('Edge on Windows'); await come('Chrome on Mac'); const [many, one, ...more] = await rows(); assert.deepEqual(more, []); assert.equal(many.name, '3 new devices came in'); assert.equal(many.right, 'today'); assert.equal(many.go, undefined); assert.equal(one.name, 'Firefox on Windows came in');
   assert.deepEqual(many.rows!.map((r) => r.name), ['Chrome on Mac came in', 'Edge on Windows came in', 'Safari on iPhone came in']); assert.ok(many.rows!.every((r) => r.go?.to === 'device' && !('fresh' in r)), 'each can be looked at, and closed'); assert.equal((await status(a)).bell, 2, 'one for each line that is news'); t.time += 2 * DAYS; await round(a); assert.equal((await status(a)).bell, 0);
+});
+const tops = async (x: Dev) => (await x.e.once('bell', {})).told?.rows ?? [], clears = async (x: Dev) => x.e.run({ do: 'dismiss', keys: (await tops(x)).flatMap((r) => r.off ?? []) });
+/** Somebody with Google as the way in, and how another device comes in with it. */
+const house = async () => { const t = new Town(), a = t.device('Chrome', { own: 'google' }), f = new Finger(); await ok(a, { step: 'invite', code: t.server.invite() }); await ok(a, { step: 'passkey', made: f.touch((await ok(a, { step: 'ask' })).ask!) }); await round(a); return { t, a, come: async (name: string, ...also: Dev[]) => { const x = t.device(name, { own: 'google' }); await ok(x, { step: 'enter', with: f.touch((await ok(x, { step: 'ask' })).ask!) }); await round(x, a, ...also); return x; } }; };
+test('who came in can be cleared from the bell, and a device that comes in afterwards always has its line: the same day, after a restart, and with the keys of a page that is older than it', async () => {
+  const { t, a, come } = await house(); await come('Firefox on Windows'); const old = (await tops(a)).flatMap((r) => r.off!), d = await clears(a); assert.ok(d.ok); assert.deepEqual([await tops(a), (await status(a)).bell], [[], 0]);
+  const list = async (x: Dev) => ((await x.e.once('devices', {})).told ?? []).flatMap((r) => r.rows ?? [r]).map((r) => r.name); assert.ok((await list(a)).includes('Firefox on Windows came in'), 'under Your devices it stays'); await round(a); assert.deepEqual(await tops(a), [], 'copying brings nothing back');
+  await come('Safari on iPhone'); assert.deepEqual((await tops(a)).map((r) => r.name), ['Safari on iPhone came in']); assert.equal((await status(a)).bell, 1); await a.e.run({ do: 'dismiss', keys: old }); assert.equal((await tops(a)).length, 1, 'a press on an old page takes off only what it showed');
+  a.e.stop(); const again = t.device('Chrome', { own: 'google', sql: a.sql, seeds: a.seeds }); await again.e.idle(); await round(again); assert.deepEqual((await tops(again)).map((r) => r.name), ['Safari on iPhone came in'], 'and after a restart'); assert.deepEqual((await list(again)).slice(0, 2), ['Safari on iPhone came in', 'Firefox on Windows came in']);
+  await clears(again); assert.ok((await again.e.run({ do: 'undo', change: (await (async () => { await come('Edge on Windows', again); return clears(again); })()).change! })).ok); assert.deepEqual((await tops(again)).map((r) => r.name), ['Edge on Windows came in'], 'Undo brings back what went with that press');
+});
+test('no other device can clear here that it came in: not by clearing its own bell, and not by writing the mark into the records', async () => {
+  const { a, come } = await house(), b = await come('Firefox on Windows'), keys = (await tops(a)).flatMap((r) => r.off!); assert.ok(keys.length); assert.ok((await clears(b)).ok); await round(b, a); assert.deepEqual(await tops(b), []); assert.ok((await tops(a)).some((r) => r.name === 'Firefox on Windows came in'));
+  const me = b.e.ctx().w.me; b.e.change(() => b.e.store.commit(me, keys.map((k) => ({ id: `off:${k}`, role: 'service' as const, name: 'bell', by: me, via: 'said' as const, state: 'done' as const })))); await round(b, a); assert.ok(a.e.store.find(`off:${keys[0]}`), 'the mark has arrived, or this proves nothing');
+  assert.ok((await tops(a)).some((r) => r.name === 'Firefox on Windows came in')); assert.ok((await status(a)).bell >= 1)
 });
 test('a key on paper that nobody has confirmed: listed at once on every device with its day and its end, in the bell, and so is its first use', async () => {
   const { t, a, b, paper } = await two(); await touchPaper(a, paper); const next = (await older.paper(a)), Q = 900_000, ends = new Date(Math.floor(t.time / Q) * Q + 5.5 * 3_600_000).toISOString().slice(11, 16); await round(a, b);      // the played clock goes on with every look at it, so the quarter of an hour is taken from it

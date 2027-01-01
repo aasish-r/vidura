@@ -85,3 +85,5 @@ What Undo still does not do: taken back in another order than it was made, a cha
 2. **Everything at once, and nothing asked.** Shorter, and the three questions above are the cases in which an Undo comes too late.
 
 **What would change our mind.** Medicines that are set wrongly and noticed only by a wrong ring.
+
+**The run of 1 January 2027, with `TYPED_WRONGLY` on:** "Delete Telma, I typed that in by mistake" was read as a deletion and asked about first, and "I don't take Telma any more" stayed a stop, each asked once. The switch is still off until the owner has decided.

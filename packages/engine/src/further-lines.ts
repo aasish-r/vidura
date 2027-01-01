@@ -65,7 +65,7 @@ export const P = {
     other: 'It is kept, and the line has not moved. Another step may do more.',
     rest: 'It did not take, even at its smallest. I would leave it for four weeks.',
   },
-  courseOver: (day: string) => `over, the last day was ${day}`, yesterday: 'yesterday',
+  yesterday: 'yesterday',
   stopStep: 'Stop this step',
   leftToArrange: (n: number) => `${upper(inWords(n))} ${n === 1 ? 'thing' : 'things'} left to arrange.`, allArranged: 'Everything on the list is done.', timeGiven: 'Time given',
   // the health record

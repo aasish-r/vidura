@@ -112,6 +112,8 @@ export interface Options {
   files?: boolean;
   /** Whether what a lab measured is written down, from a report or a sentence. Off, unless it is said: these records carry the later format, and a version from before that one could never read them again (docs/decisions/162). What another device wrote is read and shown either way. */
   labs?: true;
+  /** Whether hours of work that are named for some days hold for those days only. Off, unless it is said: then they become the usual ones, and the answer says so. These records carry a later format, which the version before sets aside (docs/decisions/257). What another device wrote counts either way. */
+  someDays?: true;
   /** What it takes to read a statement: another thread for each file, and the sealed facts that passwords are made of. Left out: a paper is kept and not read. */
   papers?: Pick<Reader, 'thread' | 'secrets' | 'rules'>;
   /** Whether bank mail can be read here at all, and how its rules are fetched. Left out: mail is not offered. */
@@ -454,7 +456,7 @@ export function createEngine(given: Options): Host {
   /** Whoever has just been answered may well say the next thing. What is only made ready for later waits a second after an answer, or it stood in the way of that next sentence. Where nobody spoke it waits for nothing. */
   let resting: Promise<void> | undefined; const REST = 1000, rested = () => { const mine: Promise<void> = new Promise<void>((yes) => { const t = setTimeout(yes, REST); (t as { unref?(): void }).unref?.(); }).then(() => { if (resting === mine) resting = undefined; }); resting = mine; };
   const calmed = async (): Promise<void> => { while (said.size || resting) { await Promise.allSettled(said); await resting; } };
-  const told = { doubts, ctx, change: <T>(work: (c: Ctx) => T) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, ...(o.zoneNow ? { zoneNow: () => o.zoneNow!() } : {}), relay, may: () => model() === 'yes', weighs: () => o.weighs?.() ?? isOpen('choices', said0()), seal: lockIt, canSeal: () => !!o.seal || (!!o.joins && lockHere() !== 'none'), ...(o.labs ? { labs: o.labs } : {}), met: () => { met(); }, shelves: () => groups?.now(), sharing: (at: () => Ctx) => groups?.sharing(at) } satisfies Told, said = new Set<Promise<unknown>>();
+  const told = { doubts, ctx, change: <T>(work: (c: Ctx) => T) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, ...(o.zoneNow ? { zoneNow: () => o.zoneNow!() } : {}), relay, may: () => model() === 'yes', weighs: () => o.weighs?.() ?? isOpen('choices', said0()), seal: lockIt, canSeal: () => !!o.seal || (!!o.joins && lockHere() !== 'none'), ...(o.labs ? { labs: o.labs } : {}), ...(o.someDays ? { someDays: o.someDays } : {}), met: () => { met(); }, shelves: () => groups?.now(), sharing: (at: () => Ctx) => groups?.sharing(at) } satisfies Told, said = new Set<Promise<unknown>>();
   /** The same sum as in `change`, on a store that is thrown away. */
   const tooLong = (rs: Rec[]): boolean => {
     const t = new Store(life.store.device, clock); t.restore({ recs: rs.flatMap((r) => life.store.recs.get(r.id) ?? []), regs: [], forgotten: [], seen: [] }); return tooLarge(t.commit(me, rs));
@@ -531,7 +533,7 @@ export function createEngine(given: Options): Host {
         const t = life.store.find(cmd.id), was = forgets, bytes = t?.role === 'file' && t.file ? await depot.open(cmd.id) : undefined; if (typeof bytes === 'string') return { ok: false, line: bytes }; const paper = await paperwork().catch(() => undefined); if (was !== forgets) return { ok: false }; if (!paper || !bytes || !t?.file) return { ok: false, line: L.paper.noReader };
         return paper.hand({ bytes, type: t.file.type, name: t.name, from: [t.id] });
       }
-      case 'mail': { if (!o.mail) return { ok: false }; const m = await theMail(); if (cmd.read) { const d = await m.take(cmd.read as MailRead); readMail(cmd.read as MailRead); return d; } if (m.on()) diary.mail('begun', Math.floor(o.clock() / 60_000)); const since = cmd.older ? m.older() : m.since(); return { ok: m.on(), ...(since ? { since } : {}) }; }
+      case 'mail': { if (!o.mail) return { ok: false }; const m = await theMail(); if (cmd.read) { const d = await m.take(cmd.read as MailRead); readMail(cmd.read as MailRead); return d; } if (m.on() && !cmd.look) diary.mail('begun', Math.floor(o.clock() / 60_000)); const since = cmd.older ? m.older() : m.since(); return { ok: m.on(), ...(since ? { since } : {}) }; }
       case 'paper': if (cmd.key === ASIDE && life.store.newer(cmd.paper)) return { ok: false, line: L.asideNewer() };
         if (cmd.key === BOTH) return change(() => answerBoth(ctx(), cmd.paper, cmd.option));
         if (cmd.key === REPEATS) { const { answerRepeat } = await bankTold(); return change(() => answerRepeat(ctx(), cmd.paper, cmd.option)); }

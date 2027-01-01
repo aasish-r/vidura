@@ -15,4 +15,6 @@ grep -qE 'Capacitor|chromium: \[INFO:CONSOLE' "$2/release-log.txt" && say fail "
 adb logcat -d | grep -A20 'FATAL EXCEPTION' | head -40
 adb shell run-as $app ls >/dev/null 2>&1 && say fail "Its files cannot be opened over USB" || say pass "Its files cannot be opened over USB"
 adb install -r --user 0 "$1" >/dev/null && adb shell pidof $app >/dev/null; adb shell am start -W -n $app/.MainActivity | grep -q 'Status: ok' && say pass "An update installs over it" || say fail "An update installs over it"
+# The sound of a reminder is named by its address alone, and the build leaves out what it thinks nobody names.
+aapt=$(ls "${ANDROID_HOME:-/none}"/build-tools/*/aapt2 2>/dev/null | tail -1); if [ -z "$aapt" ]; then say "?   " "The sound of a reminder is in the release: no aapt2 here"; elif "$aapt" dump resources "$1" | grep -q "raw/reminder" && [ "$(unzip -l "$1" | grep -cE '[0-9]{6} .*\.ogg$')" -ge 1 ]; then say pass "The sound of a reminder is in the release"; else say fail "The sound of a reminder is in the release"; fi
 exit $bad

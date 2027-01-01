@@ -11,6 +11,7 @@ import { cardLines, ON_CARD } from './answers/known.ts';
 import { spoken, weekday } from './format.ts';
 import { goesWithPaper, goesWithPerson } from './answers/lab-records.ts';
 import { L } from './lines.ts';
+import { asItStood } from './medicine-past.ts';
 import { AGAIN, AGREES, agrees, replyOf, WENT, wentMark } from './reply.ts';
 import { bothParts, partsBack } from './both-parts.ts';
 import { warns } from './warning.ts';
@@ -163,7 +164,7 @@ export function edited(c: Ctx, id: Id, set: Record<string, unknown>): (Rec | { i
 /** A medicine is a line and its hours, and all of them carry one name: under another name on one of them, "did I take it?" and the ring would speak of two things. */
 function renamed(c: Ctx, next: Thing, was: Thing): Thing[] {
   const name = next.name.trim(), same = [...c.s.things()].filter((t) => t.id !== was.id && t.state !== 'dropped' && isDose(c.s, t) && (t.serves === was.id || t.id === was.serves || (!!was.serves && t.serves === was.serves) || sameDose(t.name, was.name)));
-  return [{ ...next, name }, ...same.map((t) => ({ ...t, name }))];
+  const all = [{ ...next, name }, ...same.map((t) => ({ ...t, name }))]; return all.flatMap((t) => asItStood(c, t, c.id) ?? [t]);
 }
 /** What a day can lose. A medicine never goes with the rest, money that is due is still due, and what is over or belongs to somebody else is left alone. */
 function clearable(c: Ctx, h: Happening): boolean {

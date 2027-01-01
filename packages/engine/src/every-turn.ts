@@ -21,7 +21,7 @@ function pieces(all: Thing[]): Thing[][] {
   const out: Thing[][] = []; let end = ''; for (const t of [...all].sort((a, b) => (a.rule!.from < b.rule!.from ? -1 : 1))) { if (!out.length || t.rule!.from > end) out.push([t]); else out.at(-1)!.push(t); const u = t.rule!.until ?? '9'; if (u > end) end = u; } return out;
 }
 /** A task that repeats, with what goes before and after it under the same name: changed from a later day on, it stands in two pieces and is one thing. */
-export const oneThing = (c: Ctx, t: Thing): Thing[] => (!t.rule ? [t] : c.s.things('rhythm').filter((x) => x.id === t.id || (!!x.rule && x.state !== 'dropped' && x.name === t.name && x.about === t.about && x.give === t.give && x.with === t.with && (x.rule.from > (t.rule!.until ?? '9') || (x.rule.until ?? '9') < t.rule!.from))));
+export const oneThing = (c: Ctx, t: Thing): Thing[] => (!t.rule ? [t] : c.s.things('rhythm').filter((x) => x.id === t.id || (!!x.rule && x.state !== 'dropped' && x.name === t.name && x.about === t.about && x.give === t.give && x.forDays === t.forDays && x.with === t.with && (x.rule.from > (t.rule!.until ?? '9') || (x.rule.until ?? '9') < t.rule!.from))));
 /** The hour a turn is due at, also when it was done at another one. */
 const due = (of: Thing[], h: Happening): Clock => ((h.state === 'done' && !h.moves?.length ? undefined : h.when.start?.slice(11, 16)) ?? of.find((t) => t.id === h.thing)!.rule!.at ?? '00:00') as Clock;
 const turns = (c: Ctx, of: Thing[], d: Day): Happening[] => c.s.between(d, d).filter((h) => h.act === 'do' && !!h.slot && of.some((t) => t.id === h.thing));

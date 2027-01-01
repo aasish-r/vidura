@@ -92,6 +92,8 @@ export interface FocusSaid { do: 'begin' | 'end' | 'more' | 'spent'; name?: stri
 export interface Standing { names: string[]; repeats: boolean; first?: Day; last?: Day; now?: string; turns: { id: Id; day: Day; at?: Wall; over?: true }[] }
 /** An act with its length in minutes, 0 for none, and the records behind its sign. */
 export type SaidOnLook = Done & { long: number; ids?: Id[] };
+/** Hours that hold on these days only. `whole`: all that is left of this week of work, or the next one. `starts`: they begin when work usually does. `off`: a day off before, which stays one. */
+export interface HoursTold { days: Day[]; at: Clock; minutes: number; whole?: 'this' | 'next'; starts?: true; off?: Day[] }
 export interface Hands {
   /** Only on the page of a look ahead that is still open: is what was said about that plan itself? `answers`: it answers what was asked last. */
   onLook?(acts: SaidOnLook[], answers: boolean): Promise<Answer['onPlan']>;
@@ -108,7 +110,9 @@ export interface Hands {
   brought?(words: string): Promise<string | undefined>;
   find(words: string, among: 'open' | 'entry' | 'known'): Promise<Named[]>;               // none, one, or several that fit equally well
   /** How the bin could delete this, for something that was named aloud: one way, or only this turn and all of them. Undefined where it cannot, or must not without being asked. */
-  bin?(id: Id, day?: Day): Promise<{ id: Id; label: string }[] | undefined>;
+  /** What was taken in those days, as one would tell it: "Zorvex, 20 mg, every day at 08:00, 12 Sep to 2 Nov 2026". */
+  takenIn?(from: Day, to: Day, who?: string): string[];
+  bin?(id: Id, day?: Day): Promise<{ id: Id; label: string; ask?: string }[] | undefined>;
   /** Deletes as the bin does, with one Undo. `also`: what came from it, all of these. `too`: what still stands, as `line` says. */
   remove?(ids: Id[], also?: boolean): Promise<{ ok: boolean; change?: string; line?: string; too?: { label: string; ids: Id[] } }>;
   /** What is on record under the name of this payment, goes the same way, in the same currency, and still comes. Never what this very sentence has filed. */
@@ -135,6 +139,9 @@ export interface Hands {
   focus?(all: FocusSaid[]): Promise<{ change?: string; line: string; other?: Id }>;
   /** When they work, as they said it: a record of its own, one change with one Undo. */
   worksAt?(rule: { on: number[]; at: Clock; minutes: number; more?: { at: Clock; minutes: number } }, most?: number): Promise<string>;
+  /** Hours for some days only, and usual ones of the same sentence, all as one change (docs/decisions/257). Not there: switched off, and then such hours become the usual ones. Undefined: nothing of it can be.
+   *  `back`: from that day on it is as it was before. `stays`: new usual hours were told, and up to this day other hours were named before, which stay. */
+  hoursFor?(all: { from: Day; until: Day; on?: number[]; at: Clock; minutes: number }[], usual?: { on: number[]; at: Clock; minutes: number; more?: { at: Clock; minutes: number } }, most?: number): Promise<{ change: string; told: HoursTold[]; back?: Day; stays?: Day } | undefined>;
   /** The longest day of work that they allow themselves, in minutes. A line that says why, where it cannot be. */
   atMost?(minutes: number): Promise<{ change?: string; line: string }>;
   ahead?(asks: { name: string; minutes?: number; due?: Day; at?: { start: Wall; minutes: number }[]; about?: Id; /** It stands on their list, with a last day and no hours in the plan yet. */ listed?: Id; /** Whole days off work. Their hours are the hours of work on record. */ off?: Day[] }[], question?: true): Promise<boolean>;

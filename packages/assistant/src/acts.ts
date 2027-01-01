@@ -50,7 +50,7 @@ export interface Deed {
   from?: Day;                    // drop, move of something that repeats: from this day on, and not before
   times?: Clock[];               // move: every hour that it has afterwards. drop: only these hours of it
   now?: { name?: string; amount?: string; who?: Who };   // move of a medicine: what it is called from now on, how much of it is taken, and by whom
-  needed?: true; amount?: string;   // task, a medicine: only when it is needed, so it never rings. How much of it is taken each time
+  needed?: true; /** A medicine of earlier days. It is written down with the days that were said, and never rings. */ past?: true; amount?: string;   // task, a medicine: only when it is needed, so it never rings. How much of it is taken each time
   but?: [Day, Day][];            // something that comes again: not on these days
   note?: string;                 // something that comes again: a reason or a place, in the person's words. It limits nothing
   many?: number;                 // log of a dose: how many of it, where the person said more than one. It stands with the mark

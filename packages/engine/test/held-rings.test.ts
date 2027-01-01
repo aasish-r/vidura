@@ -15,7 +15,7 @@ const rings = async (e: Host) => (await agenda(e)).entries.filter((x) => !x.afte
 const HELD = 'Remind me to take Metformin at 9 pm, the wifi password is purple kettle', local = (ms: number) => new Date(ms + 5.5 * 3_600_000).toISOString().slice(0, 16);
 
 test('a sentence that is held back rings once, and the notice says nothing of it', async () => {
-  const { t, make, e } = life(), a = await e.say(HELD); assert.equal(a.line, 'Is there a secret in this?'); const [r, ...more] = await rings(e); assert.deepEqual(more, []);
+  const { t, make, e } = life(), a = await e.say(HELD); assert.equal(a.line, 'Is there a secret in this?'); const [r, ...more] = await rings(e); assert.deepEqual(more, []); assert.ok(r.quiet, 'a question that waits is no alarm');
   assert.deepEqual([local(r.at), r.title, r.locked, r.buttons], ['2026-12-23T18:00', 'One thing needs an answer', 'One thing needs an answer', []]); assert.match(JSON.stringify(r.go), new RegExp(a.id)); assert.doesNotMatch(JSON.stringify(await agenda(e)), /metformin|purple|wifi|21:00|secret/i);
   // Also after the app was closed, at the same minute, and once it has rung it does not begin again.
   e.stop(); const b = make(); assert.deepEqual((await rings(b)).map((x) => x.id), [r.id]); t.now = at('2026-12-23T18:01'); b.tick(); assert.deepEqual((await rings(b)).map((x) => x.id), [r.id], 'it still stands there'); t.now = at('2026-12-24T09:00'); b.tick(); assert.deepEqual((await rings(b)).filter((x) => x.at > t.now), []); b.stop();

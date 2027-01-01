@@ -13,7 +13,7 @@ test('"Which medicines do I take?" is answered with what is on record, and a cou
   assert.match((await (await life('10:00')).say('Which medicines do I take?', [{ do: 'ask_records', kind: 'medicines' }])).line!, /No medicine/);
 });
 test('in Health a course that is over says so, and two hours are both there', async () => {
-  const l = await life('10:00', ...TWICE, ...OVER); assert.deepEqual((await l.e.once('health', {})).medicines.map((x) => `${x.name}: ${x.note}`).sort(), ['Azithral: over, the last day was Thu 10 Dec', 'Metformin: every day, 08:00; every day, 20:00']);
+  const l = await life('10:00', ...TWICE, ...OVER); assert.deepEqual((await l.e.once('health', {})).medicines.map((x) => `${x.name}: ${x.note}`).sort(), ['Azithral: earlier, 1 Dec to 10 Dec 2026', 'Metformin: every day, 08:00; every day, 20:00']);
 });
 test('one medicine that two devices wrote down is one: a minute after "taken" the answer says so', async () => {
   const l = await life('07:05', ...medicine('Thyronorm', '07:00'), ...medicine('Thyronorm', '08:00', {}, 'other')); await l.say('took it', [{ do: 'med_taken', of: 'Thyronorm' }]); l.to('07:06'); const ask = async () => (await l.say('Did I take Thyronorm today?', [{ do: 'ask_records', kind: 'dose', of: 'Thyronorm', day: D }])).line!; assert.match(await ask(), /07:00: marked at 07:05/); l.to('08:05'); assert.match(await ask(), /08:00: nothing is marked/, 'the one of 08:00 is due now');

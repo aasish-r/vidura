@@ -108,7 +108,9 @@ export interface Hands {
   brought?(words: string): Promise<string | undefined>;
   find(words: string, among: 'open' | 'entry' | 'known'): Promise<Named[]>;               // none, one, or several that fit equally well
   /** How the bin could delete this, for something that was named aloud: one way, or only this turn and all of them. Undefined where it cannot, or must not without being asked. */
-  bin?(id: Id, day?: Day): Promise<{ id: Id; label: string }[] | undefined>;
+  /** What was taken in those days, as one would tell it: "Zorvex, 20 mg, every day at 08:00, 12 Sep to 2 Nov 2026". */
+  takenIn?(from: Day, to: Day, who?: string): string[];
+  bin?(id: Id, day?: Day): Promise<{ id: Id; label: string; ask?: string }[] | undefined>;
   /** Deletes as the bin does, with one Undo. `also`: what came from it, all of these. `too`: what still stands, as `line` says. */
   remove?(ids: Id[], also?: boolean): Promise<{ ok: boolean; change?: string; line?: string; too?: { label: string; ids: Id[] } }>;
   /** What is on record under the name of this payment, goes the same way, in the same currency, and still comes. Never what this very sentence has filed. */

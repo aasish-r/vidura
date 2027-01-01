@@ -14,6 +14,7 @@ import { called, mine, renamed } from './called.ts';
 import { changed, oneThing } from './every-turn.ts';
 import { piecesOf, edited, happening, moved, ticked, title, withAmount, ownTurn } from './commands.ts';
 import { inCalendar, nameOf } from './answers/rows.ts';
+import { asItStood } from './medicine-past.ts';
 import { dosesOf, hourOf, turnsOf, twice } from './doses.ts';
 import { upper } from './format.ts';
 import { L } from './lines.ts';
@@ -74,7 +75,7 @@ class Filing {
   medicineOf(x: Deed): string | undefined { const r = x.id ? this.c.s.get(x.id) : undefined, name = isDose(this.c.s, r) ? doseName(this.c.s, r!) : x.dose; return name && fold(name.trim()); }
   /** The same for a medicine: no two doses at one minute, and an hour that was said is there. */
   private keepsDose(x: Deed, name: string): boolean {
-    const { c } = this, w = x.when, until = addDays(c.today, 60), gone = new Set(this.gone.map((r) => r.id)), of = (all: Iterable<Thing>, put: Rec[], off: Set<Id>) => dosesOf(c.s, name, [...all], put, off)(c.today, until); if (!['task', 'event', 'move'].includes(x.do) || x.needed) return true;
+    const { c } = this, w = x.when, until = addDays(c.today, 60), gone = new Set(this.gone.map((r) => r.id)), of = (all: Iterable<Thing>, put: Rec[], off: Set<Id>) => dosesOf(c.s, name, [...all], put, off)(c.today, until); if (!['task', 'event', 'move'].includes(x.do) || x.needed || x.past) return true;
     const now = of(this.d.things('rhythm'), this.d.records(), gone); if (twice(now) > twice(of(c.s.things('rhythm'), [], new Set()))) return false;
     const said = x.times ?? (w.at ? [w.at] : []); return said.every((at) => now.some((t) => t.slice(11) === at) || (!!w.untilDay && w.untilDay <= c.today) || (!!w.day && w.day > until));
   }
@@ -119,7 +120,9 @@ class Filing {
     if (x.do === 'correct' && x.who) { const who = x.who.self ? this.c.w.me : this.person(x.who); return !!who && recs.some((r) => r.about === who); }
     return true;
   }
-  out(): Filed { return { recs: [...this.d.records(), ...this.gone], forget: this.forget, ...(this.placed !== undefined ? { placed: this.placed, left: this.left ?? 0, ...(this.unknown ? { unknown: this.unknown } : {}) } : {}), ...(this.rest.length ? { now: this.now ?? '', rest: this.rest } : {}), ...(this.same ? { same: true as const } : {}), ...(this.told ? { told: this.told } : {}), ...(this.settled ? { settled: this.settled } : {}) }; }
+  /** What a medicine was before this stays beside it, with its dates: nothing that somebody took is written over. */
+  private past(): void { for (const r of this.d.records()) if (isThing(r) && r.role === 'rhythm') for (const t of asItStood(this.c, r, () => this.own('before')) ?? []) this.d.set(t); }
+  out(): Filed { this.past(); return { recs: [...this.d.records(), ...this.gone], forget: this.forget, ...(this.placed !== undefined ? { placed: this.placed, left: this.left ?? 0, ...(this.unknown ? { unknown: this.unknown } : {}) } : {}), ...(this.rest.length ? { now: this.now ?? '', rest: this.rest } : {}), ...(this.same ? { same: true as const } : {}), ...(this.told ? { told: this.told } : {}), ...(this.settled ? { settled: this.settled } : {}) }; }
   private rest: string[] = []; private now: string | undefined;
 
   /** Every new record names the sentence it came from. One that was there already gains it as one more witness. */
@@ -137,7 +140,7 @@ class Filing {
     if (x.replaces && x.money && x.repeat && !x.dose && this.payInstead(x)) return;
     switch (x.do) {
       case 'spend': case 'receive': case 'lend': case 'borrow': this.money(x); break;
-      case 'task': this.task(x); if (x.dose && !x.needed) this.oneNight(x); break;
+      case 'task': this.task(x); if (x.dose && !x.needed && !x.past) this.oneNight(x); break;
       case 'event': if (x.when.at && x.dose) this.medicine(x); else if (x.when.day || x.repeat) this.event(x); else this.task(x); break;
       case 'move': this.move(x); if (x.dose) this.oneNight(x); break;
       case 'done': this.done(x); break;
@@ -208,6 +211,7 @@ class Filing {
   // ---- things to do
   private task(x: Deed): void {
     // One without an hour would never ring, and no hour is made up here: it is asked for before it comes this far.
+    if (x.past) { this.before(x); return; }
     if (x.dose && (x.when.at || x.needed)) { if (x.needed) this.medicine(x); else for (const at of x.times ?? [x.when.at!]) this.medicine({ ...x, when: { ...x.when, at } }); return; }
     const w = x.when, who = this.person(x.who), base = { ...this.under(x.what), ...(who ? { about: who } : {}) };
     const does = x.money ? { does: this.legs(x, x.money.minor, x.money.currency) } : {};
@@ -241,9 +245,16 @@ class Filing {
     const due = once ? this.nearest(this.waiting(name, day), x.when.at) : undefined; if (due) { this.change(moved(c, due.id, day, x.when.at)); return; }
     this.put(open); this.again(this.thing('rhythm', line.name, { ...about, ...(x.note ? { text: x.note } : {}), serves: line.id, give: 'skip', rule, does: [{ thing: line.id, kind: 'reads', n: 1, unit: 'dose' }] }), x);
   }
+  /** One of earlier days: a line that has ended, and what was said of its days and hours. What was not said is marked as unknown, for a record of something that repeats needs a day. */
+  private before(x: Deed): void {
+    const { c } = this, name = (x.dose || x.what).trim(), own = whoseIs(name), who = this.person(x.who ?? (own ? { name: upper(own) } : undefined), true), about = who && who !== c.w.me ? { about: who } : {}, yesterday = addDays(c.today, -1);
+    const line = [...this.d.things()].find((t) => t.role === 'line' && t.line?.unit === 'dose' && sameDose(t.name, name)) ?? this.thing('line', upper(name), { ...about, page: 'body', line: { unit: 'dose', shape: 'sum', kind: 'body' } }), to = x.when.untilDay ?? yesterday, from = x.when.day && x.when.day <= to ? x.when.day : to;
+    const guessed = [...(x.when.day ? [] : ['from']), ...(x.when.untilDay ? [] : ['until']), ...(x.repeat || x.times ? [] : ['rule'])], rule = { ...this.rule({ ...x, repeat: x.repeat ?? 'daily', when: { day: from } }), until: to };
+    this.put({ ...line, ...(x.amount && !line.text ? { text: x.amount } : {}) }); for (const at of x.times ?? [undefined]) this.put(this.thing('rhythm', upper(name), { ...about, ...(x.note ? { text: x.note } : {}), serves: line.id, give: 'skip', state: 'dropped', closed: wall(addDays(to, 1), '00:00'), ...(guessed.length ? { guessed } : {}), rule: { ...rule, ...(at ? { at } : {}) }, does: [{ thing: line.id, kind: 'reads', n: 1, unit: 'dose' }] }));
+  }
   /** The days that a medicine of this name had last, stopped or over, or with its strength behind it: a tablet of Sundays does not begin again as one of every day, because nobody said the days. */
   private lastDays(name: string): Rule | undefined {
-    const mine = ` ${name} `.toLowerCase(), near = (x: string) => { const y = ` ${x} `.toLowerCase(); return y.startsWith(mine) || mine.startsWith(y); }, last = [...this.c.s.things('rhythm')].filter((t) => t.rule?.at && t.rule.until !== t.rule.from && isDose(this.c.s, t) && (near(t.name) || near(doseName(this.c.s, t)))).sort((a, b) => ((a.made ?? '') < (b.made ?? '') ? -1 : 1)).at(-1)?.rule;
+    const mine = ` ${name} `.toLowerCase(), near = (x: string) => { const y = ` ${x} `.toLowerCase(); return y.startsWith(mine) || mine.startsWith(y); }, last = [...this.c.s.things('rhythm')].filter((t) => t.rule?.at && t.rule.until !== t.rule.from && isDose(this.c.s, t) && (near(t.name) || near(doseName(this.c.s, t)))).sort((a, b) => (`${a.made ?? ''} ${a.rule!.until ?? '9'}` < `${b.made ?? ''} ${b.rule!.until ?? '9'}` ? -1 : 1)).at(-1)?.rule;
     if (!last || (last.freq === 'day' && (last.every ?? 1) === 1)) return undefined; const { until: _, ...on } = last; return on;
   }
   /** All hours of one medicine, or the one record of anything else that repeats. */
@@ -344,7 +355,7 @@ class Filing {
     }
     if (x.dose) {
       const line = c.s.find(x.id)?.line ? c.s.find(x.id) : this.d.thing(all[0]?.serves ?? '');
-      this.change([...all.map((r) => ({ ...r, state: 'dropped' as const, closed: c.now })), ...c.s.between(c.today, addDays(c.today, 400)).filter((o) => ids.has(o.thing!) && o.state === 'planned' && !!o.moves?.length).map((o) => ({ id: o.id, gone: true as const })), ...(line?.state === 'open' ? [{ ...line, state: 'done' as const, closed: c.now }] : [])]); return;
+      const words = (r: Thing) => (x.note ? { text: [r.text, x.note].filter(Boolean).join(' · ') } : {}); this.change([...all.map((r) => ({ ...r, ...words(r), state: 'dropped' as const, closed: c.now })), ...c.s.between(c.today, addDays(c.today, 400)).filter((o) => ids.has(o.thing!) && o.state === 'planned' && !!o.moves?.length).map((o) => ({ id: o.id, gone: true as const })), ...(line?.state === 'open' ? [{ ...line, state: 'done' as const, closed: c.now }] : [])]); return;
     }
     if (h) { this.change([{ ...h, state: 'skipped' }]); return; } if (!t) return;
     if (t.role === 'rhythm' && x.when.day) { const o = this.turnOf(t, x.when.day, 0); if (o) this.change([{ ...o, state: 'skipped' }]); return; }

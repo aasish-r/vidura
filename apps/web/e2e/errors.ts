@@ -28,9 +28,9 @@ export function opensAgain(context: BrowserContext, after = 8000): void {
   context.pages().forEach(watch); context.on('page', watch);
 }
 /** Who stands in for the AI on the pages of a test (stand-in.ts). `yes`: the person let it long ago. `asks`: they are still asked. `nobody`: there is no way to one, as on a device with no account, and in the tests with a whole service, which bring their own. */
-export type Ear = 'yes' | 'asks' | 'nobody';
+export type Ear = 'yes' | 'asks' | 'nobody' | 'remembers';
 export const withEar = (context: BrowserContext, ear: Ear): Promise<unknown> => (ear === 'nobody' ? Promise.resolve() : context.addInitScript((how) => {
-  const W = globalThis.Worker; globalThis.Worker = class extends W { constructor(at: string | URL, o?: WorkerOptions) { super(at, o?.name === 'engine' ? { ...o, name: how === 'asks' ? 'engine ear?' : 'engine ear' } : o); } };
+  const W = globalThis.Worker; globalThis.Worker = class extends W { constructor(at: string | URL, o?: WorkerOptions) { super(at, o?.name === 'engine' ? { ...o, name: how === 'asks' ? 'engine ear?' : how === 'remembers' ? 'engine ear+' : 'engine ear' } : o); } };
 }, ear));
 export const test = base.extend<{ uncaught: undefined; heard: undefined; day: undefined; ear: Ear }>({
   ear: ['yes', { option: true }],

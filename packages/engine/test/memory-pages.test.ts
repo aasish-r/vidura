@@ -89,3 +89,24 @@ test('two devices put a person on one task apart: both stand, and one that is ta
   t.cut(); await a.run({ do: 'tag', id: gate(a).id, name: 'Asha', on: true }); await b.run({ do: 'tag', id: gate(b).id, name: 'Divya', on: true }); await t.meet(); await t.meet(); for (const e of t.e) assert.deepEqual(on(e), ['Asha', 'Divya']);
   await a.run({ do: 'tag', id: gate(a).id, name: 'Asha', on: false }); await t.meet(); await t.meet(); for (const e of t.e) assert.deepEqual(on(e), ['Divya']); t.stop();
 });
+test('a note of their own that was kept quiet and is rewritten into an allergy is quiet no more, and its page offers no such thing', async () => {
+  const l = await life(TEN); await l.e.run({ do: 'write', text: 'Asha dislikes cashews' }); const { id } = named(l, 'Asha dislikes cashews'); await l.e.run({ do: 'tag', id, name: 'Memory', on: true }); assert.ok((await l.e.run({ do: 'memory', id, how: 'quiet' })).ok); assert.equal((await rows(l)).length, 0);
+  await l.e.run({ do: 'edit', id, set: { name: 'Asha is allergic to cashews', text: 'Asha is allergic to cashews' } }); const t = l.e.store.thing(id); assert.equal(t.quiet, undefined); assert.equal(t.format, undefined, 'an older version reads it'); assert.deepEqual(await rows(l), ['Asha is allergic to cashews']);
+});
+test('what may be a warning, in words the lists do not know for sure, is asked about before it goes and is not ended by one tap', async () => {
+  for (const words of ['Penicillin makes her throat swell', 'Peanuts could kill her', 'Aspirin is dangerous for her', 'Came out in a rash after Augmentin', 'Doctor said no ibuprofen with her kidneys']) {
+    const l = await life(TEN); await tell(l, `Amma: ${words}`, words, 'Amma'); const m = know(l, new RegExp(words)); assert.equal((await l.e.run({ do: 'memory', id: m.id, how: 'wrong' })).ok, false, words); assert.equal((await l.e.run({ do: 'delete', id: m.id })).ok, false, words); assert.notEqual(l.e.store.thing(m.id).state, 'dropped'); assert.ok((await page(l, m.id)).del![0].ask, words);
+  }
+  const l = await life(TEN); await tell(l, 'Amma likes lilies', 'Likes lilies', 'Amma'); assert.ok((await l.e.run({ do: 'delete', id: know(l, /lilies/).id })).ok, 'and an ordinary one goes at once');
+});
+test('"Don’t bring up" holds for what another device wrote in its place meanwhile, and "You may" lifts it from all of them', async () => {
+  const l = await life(TEN); await tell(l, 'Amma was very unhappy in June', 'Was very unhappy in June', 'Amma'); const m = know(l, /June/); await l.e.run({ do: 'memory', id: m.id, how: 'quiet' });
+  // Rewritten there, before it had heard: the old line is ended, still with its mark, and the new one has none.
+  const { quiet: _, format: __, ...loud } = l.e.store.thing(m.id); put(l, [{ ...l.e.store.thing(m.id), state: 'dropped' }, { ...loud, id: 'anew', name: 'Was very unhappy last June', text: 'Was very unhappy last June', from: [], replaces: m.id, own: true }]);
+  assert.deepEqual(await rows(l), []); assert.deepEqual(await rows(l, 'memory:quiet'), ['Was very unhappy last June']); l.sent.length = 0; await l.say('What did I say about Amma?', [{ do: 'ask_words', what: 'Amma' }]); assert.doesNotMatch(JSON.stringify(l.sent), /unhappy/);
+  assert.ok((await l.e.run({ do: 'memory', id: 'anew', how: 'loud' })).ok); assert.deepEqual(await rows(l), ['Was very unhappy last June']);
+});
+test('deleted while it was not to be brought up, the sentence behind it is not brought up either, and Undo puts both back', async () => {
+  const l = await life(TEN); await tell(l, 'Amma was very unhappy in June', 'Was very unhappy in June', 'Amma'); const m = know(l, /June/), ask = async () => { l.sent.length = 0; await l.say('What did I say about Amma?', [{ do: 'ask_words', what: 'Amma' }]); return JSON.stringify(l.sent); }; l.to('12:00'); assert.match(await ask(), /unhappy/, 'before, it is found');
+  await l.e.run({ do: 'memory', id: m.id, how: 'quiet' }); const d = await l.e.run({ do: 'delete', id: m.id }); assert.ok(d.ok); l.to('14:00'); assert.doesNotMatch(await ask(), /unhappy/); assert.ok((await l.e.run({ do: 'undo', change: d.change! })).ok); assert.deepEqual(await rows(l, 'memory:quiet'), ['Was very unhappy in June']);
+});

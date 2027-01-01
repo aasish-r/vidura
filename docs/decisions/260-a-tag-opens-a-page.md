@@ -2,7 +2,7 @@
 
 **1 January 2027. The owner decided it:** "How would we do links without tags?", and of the plan: "1. Yes 2. No need 3. Yes" (Vidura may tidy its own memories; it does not ask before it concludes something about health; a note of one's own with the tag Memory may be used). This changes one sentence of [230](230-tags-in-ones-own-words.md), decided the day before: "A tag is no fourth kind of record and has no page." It is still no record. It has a page now where it names something that has one.
 
-Held by: `packages/engine/test/memory-pages.test.ts` "a person has a page", "two Ashas", "a plain word lists everything", "stays among their notes", "on no list but its own", "never kept quiet", "and then rewritten", "put a person on one task apart", "said on the page of a memory"; `apps/web/e2e/memory.spec.ts` "from an empty app", "takes it off the list", "asked which", "what it stands on"; `apps/web/test/routes.test.ts` "lead to where it stands now"
+Held by: `packages/engine/test/memory-pages.test.ts` "a person has a page", "two Ashas", "a plain word lists everything", "stays among their notes", "on no list but its own", "never kept quiet", "and then rewritten", "put a person on one task apart", "said on the page of a memory", "rewritten into an allergy is quiet no more", "what may be a warning", "wrote in its place meanwhile", "deleted while it was not to be brought up"; `apps/web/e2e/memory.spec.ts` "from an empty app", "takes it off the list", "asked which", "what it stands on"; `apps/web/test/routes.test.ts` "lead to where it stands now"
 
 ## Why
 
@@ -23,9 +23,9 @@ Until now what was known of Amma, the notes about her and what is coming with he
 
 **"Right" and "Wrong"** are offered on what Vidura concluded. What was said needs no approval, and is rewritten or deleted.
 
-**"Don't bring up"** (`quiet`) keeps a memory, and nothing takes it along: no answer, no request, no search, not the card, and neither the sentence that it came from. The record is marked with format 4, because an older version would go on sending it. It sets such a record aside.
+**"Don't bring up"** (`quiet`) keeps a memory, and nothing takes it along: no answer, no request, no search, not the card, and neither the sentence that it came from. The record is marked with format 4, because an older version would go on sending it. It sets such a record aside. It holds for what is written in its place as well, also when another device did that before it had heard. Deleting such a memory does not bring the sentence behind it up again: that sentence then has the mark itself.
 
-**What warns is an exception everywhere.** It cannot be kept quiet, not ended by one tap, and deleting it is asked about first, by the bin and aloud. Once a quiet memory is rewritten into a warning, it is quiet no more. The warning itself (`must-not.ts`) looks at none of these marks.
+**What warns is an exception everywhere.** It cannot be kept quiet, not ended by one tap, and deleting it is asked about first, by the bin and aloud. So is what may be a warning in words that the lists do not know for sure, such as "makes her throat swell". Once a quiet memory is rewritten into a warning, it is quiet no more. The warning itself (`must-not.ts`) looks at none of these marks.
 
 **Forgotten aloud, a memory goes like a note:** at once, with Undo ([243](243-deleted-at-once-with-undo.md) had it asked first). What warns is asked about as before.
 

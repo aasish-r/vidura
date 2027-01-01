@@ -9,7 +9,7 @@ Held by: `packages/engine/test/clear-words.test.ts` "two short sentences at most
 - **One sentence on what goes now, then each part with how it stands and two short sentences at most.** The order is the AI, our server, Google, us, and what never goes to the AI. The long form is the page about privacy, with one link at the end.
 - **Google has a part of its own** since it is the way in: the key lies in that account, and whoever gets in there gets into Vidura.
 - **In few words, and not left to the long form:** medicines, open tasks and goals go to the AI by name with each sentence; a new name goes as typed; a shop and a day from a mail or a statement can go when somebody asks; our server sees when a reminder rings.
-- **Only in the long form:** how long the AI's provider keeps a request, what our server sees of sizes and devices, that Google could read the folder with the key, the answer that is turned round one time in four, and groups.
+- **Only in the long form:** how long the AI's provider keeps a request, what our server sees of sizes and devices, that Google could read the folder with the key, the answer that is turned round one time in four, and groups. Memories that go along are named in few words the moment that switch is on (263).
 - Two readers who had not seen the code said back what leaves. The first stumbled over "signs" and did not learn that something from a bank mail can go. After the change the second said all of it rightly. They were AI readers and no people.
 
 ## Today on top of Tasks

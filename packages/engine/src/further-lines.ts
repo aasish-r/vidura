@@ -1,4 +1,5 @@
 // What only the pages say that are fetched after the first day (further.ts): week, Track, a line and You. Whatever another page or an answer says too stands in lines.ts, and comes with every opening.
+import { along } from '@vidura/assistant/jobs';
 import { inWords, upper } from './format.ts';
 
 export const P = {
@@ -97,12 +98,12 @@ export const P = {
   sealUse: { born: 'Part of some statement passwords', name: 'Part of some banks’ passwords', pan: 'Opens your tax papers', card: 'Opens that card’s statement', customer: 'Opens one bank’s statement', mobile: 'Part of some banks’ passwords', account: 'Opens that account’s statement', code: 'Opens the statements it was sent with', lock: 'A door, a locker or a bike' } as Record<string, string>,
   whatLeavesTitle: (kind: 'phone' | 'web') => `What leaves this ${kind === 'phone' ? 'phone' : 'device'}`,
   /** What goes now, in one sentence, before anything else on that page. The words are settled in docs/design/voice.md, "The wording of What leaves this phone". */
-  goesNow: (kind: 'phone' | 'web', joined: boolean, model: boolean, counts: boolean) => { const all = [...(joined ? ['a locked copy of your records goes to our server'] : []), ...(model ? ['what you say goes to the AI'] : []), ...(counts ? ['one small answer a week goes to us'] : [])];
+  goesNow: (kind: 'phone' | 'web', joined: boolean, model: boolean, counts: boolean) => { const all = [...(joined ? ['a locked copy of your records goes to our server'] : []), ...(model ? [along.on ? 'what you say goes to the AI, with what I remember about it' : 'what you say goes to the AI'] : []), ...(counts ? ['one small answer a week goes to us'] : [])];
     return all.length ? `Right now ${all.length > 1 ? `${all.slice(0, -1).join(', ')}, and ${all.at(-1)}` : all[0]}.` : `Right now nothing you say or keep goes from this ${kind === 'phone' ? 'phone' : 'device'}.`; },
   /** Each says how it stands now (`when`), and then the rest in two short sentences at most, so that the page is read in half a minute (the owner, 1 January 2027). Everything else stands in apps/web/privacy.html, and a test holds that it does.
    *  `google`: the key lies in their own Google account. `reads`: mail or the calendar is read there. */
   promises: (kind: 'phone' | 'web', joined: boolean, model: 'ask' | 'yes' | 'no' | undefined, counts?: 'ask' | 'yes' | 'elsewhere' | 'no', google = false, reads = false) => [
-    { id: 'model' as const, title: 'To the AI', facts: [`${model === 'yes' ? 'Your words' : 'If you say yes: your words'}, your medicines, open tasks and goals by name, and notes and entries your question is about.`, 'Saved people and places become stand-ins, a new name goes as you typed it.'], when: model === 'yes' ? 'Each time you say or ask something' : model === 'ask' ? 'Nothing goes before you say yes' : model === 'no' ? 'Nothing goes. You said no.' : 'Nothing goes now. There is no AI to ask from here.',
+    { id: 'model' as const, title: 'To the AI', facts: [`${model === 'yes' ? 'Your words' : 'If you say yes: your words'}, your medicines, open tasks and goals by name,${along.on ? ' what I remember about whom and what you name,' : ''} and notes and entries your question is about.`, 'Saved people and places become stand-ins, a new name goes as you typed it.'], when: model === 'yes' ? 'Each time you say or ask something' : model === 'ask' ? 'Nothing goes before you say yes' : model === 'no' ? 'Nothing goes. You said no.' : 'Nothing goes now. There is no AI to ask from here.',
       ...(model ? { change: model === 'yes' ? { on: false, label: 'Stop sending my words' } : { on: true, label: 'Yes, my words may go' } } : {}) },
     joined ? { id: 'vault' as const, title: 'To our server', facts: ['Your records and files, locked on your device before they are copied.', 'We don’t have the key, but can see when a reminder rings, not what it says.'], when: 'As you use Vidura' }
       : { id: 'vault' as const, title: 'To our server', facts: [`Your records are on this ${kind === 'phone' ? 'phone' : 'device'} and nowhere else.`, 'Once you sign in, a locked copy goes to our server, and we don’t have the key.'], when: 'Nothing yet' },

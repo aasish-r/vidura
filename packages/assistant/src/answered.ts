@@ -47,10 +47,11 @@ export async function answerIt(choice: Query, said: string, h: Hands, mask: Mask
   h.step({ state: 'choosing' });
   // What an investment would cost is shown, and nobody words it as a choice of ours: the line says that Vidura picks none.
   if (refusal && !w) return { ...a, state: 'done', line: refusal };
-  const words = await speak();
-  const o = await words.choose(said, { ...(w ?? { facts: [], ways: [] }), ...(hard === undefined ? {} : { hard }) }, h, mask, refusal ? async () => ({ ok: false, why: 'offline' }) : send, v, w ? {} : { sortOnly: true }); if (!w && !o.careful) return choice.last ? notYet(choice, h, a, quiet, first) : { ...a, state: 'done', line: say('nothingToWeigh', {}, quiet) };
+  // No day, no price, and yet something they told that is about this: then it is weighed, and "nothing you have told me bears on this" is said only when that is so.
+  const words = await speak(), about = !!h.me.along?.some((m) => !m.card);
+  const o = await words.choose(said, { ...(w ?? { facts: [], ways: [] }), ...(hard === undefined ? {} : { hard }) }, h, mask, refusal ? async () => ({ ok: false, why: 'offline' }) : send, v, w || about ? {} : { sortOnly: true }); if (!w && !o.careful && !o.used?.length) return choice.last ? notYet(choice, h, a, quiet, first) : { ...a, state: 'done', line: say('nothingToWeigh', {}, quiet) };
   if (o.what && !refusal) return { ...a, state: 'asking', question: { text: say(askBack(said), {}, quiet), options: [], pending: { need: 'what', said } } };
   const line = [first, refusal ?? reason(o.why) ?? o.line].filter(Boolean).join(' ');
-  if (o.bare || !w) return { ...a, state: 'done', line };
-  return { ...a, state: 'choosing', line, order: { lead: o.lead, yes: o.yes, no: o.no, ...(o.quote && w?.earlier ? { quote: w.earlier.id } : {}) }, uses: w?.earlier && o.why === undefined ? [w.earlier.id] : [] };
+  if (o.bare || !w) return { ...a, state: 'done', line, uses: [...new Set([...a.uses, ...o.used ?? []])] };
+  return { ...a, state: 'choosing', line, order: { lead: o.lead, yes: o.yes, no: o.no, ...(o.quote && w?.earlier ? { quote: w.earlier.id } : {}) }, uses: [...new Set([...a.uses, ...(w?.earlier && o.why === undefined ? [w.earlier.id] : []), ...o.used ?? []])] };
 }

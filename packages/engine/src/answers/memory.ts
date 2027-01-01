@@ -7,7 +7,7 @@ import { P } from '../further-lines.ts';
 import { L } from '../lines.ts';
 import type { Memories, NoteViews } from '../views/notes.ts';
 import type { Ctx } from '../views/types.ts';
-import { warns } from '../warning.ts';
+import { isQuiet, mayWarn, warning } from '../quiet.ts';
 import { shortDate } from './drawing.ts';
 import { byHand, cardSent, dateOf as date, factText, live, whence } from './known.ts';
 import { goTo, nameOf, nextDay, taskRow } from './rows.ts';
@@ -16,8 +16,6 @@ import { tagsOf } from './tags.ts';
 /** How many of a list are shown first. */
 const FEW = 6, WEEKS = 13, AHEAD = 60;
 export const ALL = `tag:${tagKey('Memory')}`, QUIET = 'memory:quiet', ENDED = 'memory:ended';
-/** Does it warn? Then it is never kept quiet, and it is asked about before it goes. */
-export const warning = (t: Thing): boolean => warns(`${t.name}\n${t.text ?? ''}`);
 
 /** What the days themselves show: what is done with somebody on the same weekday in most of the last thirteen weeks. Counted anew each time and never kept, so it cannot go stale, and there is nothing to correct. */
 function counted(c: Ctx, of?: Id): Row[] {
@@ -37,7 +35,7 @@ const row = (c: Ctx, t: Thing, of?: Id | string): Row => { const tags = tagsOf(c
 /** What was concluded and nobody has looked at comes first, then the newest. */
 const sorted = (ts: Thing[]): Thing[] => { const key = (t: Thing) => `${t.via === 'worked' && !t.right ? 1 : 0}${t.made ?? '0'}${t.id}`; return [...ts].sort((a, b) => (key(a) < key(b) ? 1 : -1)); };
 const listOf = (rows: Row[]): Memories | undefined => (rows.length ? { rows, few: FEW, ...(rows.length > FEW ? { all: P.moreOf(rows.length - FEW) } : {}) } : undefined);
-const inUse = (c: Ctx): Thing[] => memories(c.s).filter(live), told = (c: Ctx): Thing[] => inUse(c).filter((t) => !t.quiet);
+const inUse = (c: Ctx): Thing[] => memories(c.s).filter(live), told = (c: Ctx): Thing[] => inUse(c).filter((t) => !isQuiet(c, t));
 /** All of them about one person or thing, as they stand on its page. */
 export function memoriesOf(c: Ctx, of: Thing): Memories | undefined { const all = sorted(told(c).filter((t) => carries(c.s, t, of))), own = all.map((t) => row(c, t, of.id)), days = of.role === 'person' ? counted(c, of.id) : []; return listOf([...own.slice(0, 1), ...days, ...own.slice(1)]); }
 /** Under "All": one quiet line. */
@@ -50,7 +48,7 @@ type List = Pick<NoteViews['notes']['out'], 'memories' | 'more' | 'places' | 'li
 export const placesOf = (c: Ctx): { id: Id; name: string; ask: string }[] => c.s.things('place').filter((t) => !!spotOf(t)).sort((a, b) => (a.name < b.name ? -1 : 1)).map((t) => ({ id: t.id, name: t.name, ask: P.forgetPlace(t.name) }));
 /** What of them stands under this filter. */
 export function underFilter(c: Ctx, filter: string): List {
-  const before = memories(c.s).filter((t) => !live(t)).sort((a, b) => ((a.closed ?? a.made ?? '') < (b.closed ?? b.made ?? '') ? 1 : -1)), hush = sorted(inUse(c).filter((t) => t.quiet)), list = (ts: Thing[]): List => { const m = listOf(ts.map((t) => row(c, t, filter))); return m ? { memories: m } : {}; };
+  const before = memories(c.s).filter((t) => !live(t)).sort((a, b) => ((a.closed ?? a.made ?? '') < (b.closed ?? b.made ?? '') ? 1 : -1)), hush = sorted(inUse(c).filter((t) => isQuiet(c, t))), list = (ts: Thing[]): List => { const m = listOf(ts.map((t) => row(c, t, filter))); return m ? { memories: m } : {}; };
   if (filter === ENDED) return { ...list(before), line: P.endedLine }; if (filter === QUIET) return { ...list(hush), line: P.quietLine };
   if (filter !== ALL) { const of = c.s.find(filter); return list(sorted(told(c).filter((t) => (of ? carries(c.s, t, of) : t.tagWords?.some((w) => `tag:${tagKey(w)}` === filter))))); }
   const own = sorted(told(c)).map((t) => row(c, t, ALL)), first = own.findIndex((_, i) => { const t = sorted(told(c))[i]; return t.via !== 'worked' || !!t.right; }), at = first < 0 ? own.length : first, rows = [...own.slice(0, at), ...counted(c), ...own.slice(at)], m = listOf(rows), sent = cardSent(c).length;
@@ -72,8 +70,8 @@ export function memoryPage(c: Ctx, t: Thing): NoteViews['note']['out'] {
   return {
     title: factText(c, t), text: t.text && t.text !== t.name && !called ? t.text : '', when: day, ...(on && !limit ? { words: called ? t.text ?? '' : t.name } : {}), files: [], ...(on ? { tags: tagsOf(c, t) } : {}), ...(del ? { del } : {}),
     memory: {
-      source, from, ...(on && t.via === 'worked' && !t.right ? { judge: true as const } : {}), ...(on && !called && !limit && !warning(t) ? { quiet: !!t.quiet } : {}), ...(on && !called && !t.quiet ? { card: !!t.always } : {}), ...(on ? {} : { ended: P.endedOn(t.closed ? date(c, livedOn(c.w, t.closed)) : '') }),
-      foot: on ? [t.quiet ? P.quietLine : '', limit ? '' : byHand(t) ? P.yours : P.rewrite].filter(Boolean).join(' ') : '', before: was.map((x) => ({ id: x.id, name: factText(c, x), note: x.closed ? P.until(date(c, livedOn(c.w, x.closed))) : P.neverUsed, go: { to: 'note' as const, id: x.id } })),
+      source, from, ...(on && t.via === 'worked' && !t.right ? { judge: true as const } : {}), ...(on && !called && !limit && !warning(t) ? { quiet: isQuiet(c, t) } : {}), ...(on && !called && !isQuiet(c, t) ? { card: !!t.always } : {}), ...(on ? {} : { ended: P.endedOn(t.closed ? date(c, livedOn(c.w, t.closed)) : '') }),
+      foot: on ? [isQuiet(c, t) ? P.quietLine : '', limit ? '' : byHand(t) ? P.yours : P.rewrite].filter(Boolean).join(' ') : '', before: was.map((x) => ({ id: x.id, name: factText(c, x), note: x.closed ? P.until(date(c, livedOn(c.w, x.closed))) : P.neverUsed, go: { to: 'note' as const, id: x.id } })),
       usedIn: used.map((h) => ({ id: h.id, name: h.text ?? '', lead: shortDate(c, h.when.day), go: { to: 'turn' as const, id: h.id } })),
     },
   };
@@ -82,7 +80,7 @@ export function memoryPage(c: Ctx, t: Thing): NoteViews['note']['out'] {
 /** Everything that carries one person's tag: what Vidura knows, their own notes, and what is coming. */
 export function personPage(c: Ctx, id: Id): NoteViews['person']['out'] {
   const p = c.s.find(id); if (p?.role !== 'person' || p.id === c.w.me) return { title: '', note: '', notes: [], coming: [], more: [] };
-  const mine = (t: Thing): boolean => !t.with && !t.sealed && (t.about === id || linksOf(c.s, t).includes(p)), notes = c.s.things('note').filter((t) => !keptForThem(t) && mine(t)).sort((a, b) => ((a.made ?? '') + a.id < (b.made ?? '') + b.id ? 1 : -1)), m = memoriesOf(c, p), hush = inUse(c).filter((t) => t.quiet && carries(c.s, t, p)).length;
+  const mine = (t: Thing): boolean => !t.with && !t.sealed && (t.about === id || linksOf(c.s, t).includes(p)), notes = c.s.things('note').filter((t) => !keptForThem(t) && mine(t)).sort((a, b) => ((a.made ?? '') + a.id < (b.made ?? '') + b.id ? 1 : -1)), m = memoriesOf(c, p), hush = inUse(c).filter((t) => isQuiet(c, t) && carries(c.s, t, p)).length;
   const ahead = c.s.between(c.today, addDays(c.today, AHEAD)).filter((h) => h.act === 'do' && h.state === 'planned' && (h.about === id || [c.s.find(h.thing)].some((t) => !!t && mine(t))) && (h.when.start ?? '9') > c.now), seen = new Set<Id>(), next = ahead.filter((h) => { const k = h.thing ?? h.id; return !seen.has(k) && !!seen.add(k); });
   const tasks = c.s.things('task').filter((t) => isTask(t) && mine(t) && !seen.has(t.id) && !nextDay(c, t)), n = told(c).filter((t) => carries(c.s, t, p)).length + notes.length;
   return {

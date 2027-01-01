@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { globSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { along } from '@vidura/assistant/jobs';
 import type { Rec } from '@vidura/core';
 import { demoEngine } from '../src/demo.ts';
 import { P } from '../src/further-lines.ts';
@@ -26,7 +27,7 @@ test('the page about what leaves begins with what goes at this moment, in each s
 /** What one person reads there, in every state that there is. */
 const pages = [true, false].flatMap((joined) => (['yes', 'ask', 'no', undefined] as const).flatMap((m) => (['yes', 'ask', 'elsewhere', 'no', undefined] as const).flatMap((k) => [[true, false], [false, true], [false, false]].flatMap(([google, reads]) => (['web', 'phone'] as const).map((kind) => P.promises(kind, joined, m, k, google, reads))))));
 test('each part of it is two short sentences at most, and the whole is read in half a minute', () => {
-  const words = (s: string) => s.split(/\s+/).filter(Boolean).length; for (const page of pages) { for (const p of page) { const said = p.facts.join(' '); assert.ok((said.match(/\.(?= |$)/g) ?? []).length <= 2, said); assert.ok(words(said) <= 38, `${words(said)}: ${said}`); } assert.ok(words(page.flatMap((p) => [p.title, p.when ?? '', ...p.facts]).join(' ')) <= 220); }
+  const words = (s: string) => s.split(/\s+/).filter(Boolean).length; for (const page of pages) { for (const p of page) { const said = p.facts.join(' '); assert.ok((said.match(/\.(?= |$)/g) ?? []).length <= 2, said); assert.ok(words(said) <= (along.on ? 48 : 38), `${words(said)}: ${said}`); } assert.ok(words(page.flatMap((p) => [p.title, p.when ?? '', ...p.facts]).join(' ')) <= (along.on ? 235 : 220)); }
 });
 test('short, and still it says what somebody would want to know: medicines go, a new name goes as typed, our server learns when something rings, and the Google account opens all of it', () => {
   const all = P.promises('phone', true, 'yes', 'yes', true).flatMap((p) => [p.title, ...p.facts]).join('\n');

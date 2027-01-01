@@ -1,6 +1,7 @@
 // The relay's half of a job: the prompt, the shape of the answer, the whole request, and what it cost. Only workers/relay and the evals load this file.
 // The relay adds nothing about the person and logs nothing of what passes through.
-import { type Input, type Job, type JobName, jobs, written } from './jobs.ts';
+import { along, type Input, type Job, type JobName, jobs, written } from './jobs.ts';
+import { MEMORIES } from './prompts/memories.ts';
 import { act } from './prompts/act.ts';
 import { DOES, EVERY, HOWS, KINDS as CANNOTS } from './acting.ts';
 import { look, recall, weigh } from './prompts/speak.ts';
@@ -50,6 +51,11 @@ const SCHEMA: Record<JobName, object> = {
   }),
 };
 
+/** The instructions and the form of a job. While memories go along, both say so. */
+const told = (name: JobName): string => PROMPT[name] + (along.on && (name === 'act' || name === 'weigh') ? MEMORIES[name] : '');
+const USED = list({ type: 'string' }, 'Ids of memories and rules, such as K1.');
+function form(name: JobName): object { const s = SCHEMA[name] as { properties: object; required: string[] }; return !along.on || (name !== 'act' && name !== 'weigh') ? s : { ...s, properties: { ...s.properties, used: USED }, ...(name === 'weigh' ? { required: [...s.required, 'used'] } : {}) }; }
+
 /** These instructions stay in the maker's cache for an hour, and longer when they are read again within it. The rest are too cheap to be worth it. */
 export const KEPT = (Object.keys(jobs) as JobName[]).filter((n) => jobs[n].model !== 'claude-haiku-5-5');
 
@@ -59,8 +65,8 @@ export function body(name: JobName, input: Input) {
   return {
     model: j.model, max_tokens: j.maxTokens,
     ...(j.effort === 'off' ? { thinking: { type: 'disabled' as const } } : {}),
-    output_config: { ...(j.effort === 'off' ? {} : { effort: j.effort }), format: { type: 'json_schema' as const, schema: SCHEMA[name] as Record<string, unknown> } },
-    system: [{ type: 'text' as const, text: PROMPT[name], cache_control: { type: 'ephemeral' as const, ...(KEPT.includes(name) ? { ttl: '1h' as const } : {}) } }],
+    output_config: { ...(j.effort === 'off' ? {} : { effort: j.effort }), format: { type: 'json_schema' as const, schema: form(name) as Record<string, unknown> } },
+    system: [{ type: 'text' as const, text: told(name), cache_control: { type: 'ephemeral' as const, ...(KEPT.includes(name) ? { ttl: '1h' as const } : {}) } }],
     messages: [{ role: 'user' as const, content: written(name, input) }],
   };
 }
@@ -77,7 +83,7 @@ export const due = (now: number, asked: number, kept: number): boolean => asked 
 /** Eight letters that change when the text does. Not a secret and no protection: it only tells two versions of our own instructions apart. */
 const print = (s: string): string => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193); return (h >>> 0).toString(16).padStart(8, '0'); };
 /** Who answers a job today: the model, how hard it thinks, and a fingerprint of the instructions and of the shape that is asked for. It goes back beside the answer, so that a bad reading can be traced to what wrote it. */
-export const by = (name: JobName): string => `${jobs[name].model} ${jobs[name].effort} ${print(PROMPT[name] + JSON.stringify(SCHEMA[name]))}`;
+export const by = (name: JobName): string => `${jobs[name].model} ${jobs[name].effort} ${print(told(name) + JSON.stringify(form(name)))}`;
 
 export interface Message { stop_reason: string | null; content: { type: string; text?: string }[] }
 /** An answer counts only when the model finished it, it is JSON, and nothing is missing that the form asks for. `garbled` is worth one more try, `refused` is not. */
@@ -99,4 +105,4 @@ export function nanos(name: JobName, u: Usage): number {
 /** The same in units of a hundredth of a cent, rounded up. */
 export const units = (name: JobName, u: Usage): number => Math.ceil(nanos(name, u) / 100_000);
 /** The fixed part of a request, in tokens, and rather too many than too few. */
-const shared = (name: JobName) => Math.ceil((PROMPT[name].length + JSON.stringify(SCHEMA[name]).length) / 2.5 + 300);
+const shared = (name: JobName) => Math.ceil((told(name).length + JSON.stringify(form(name)).length) / 2.5 + 300);

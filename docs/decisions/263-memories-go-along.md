@@ -64,3 +64,11 @@ These words are ready for it, under "What goes to the AI", right after "With eac
 ## What would change our mind
 
 If the question "I only remember it from before" comes often, the reading takes too much from memories, and then the first job gets only names and who they are.
+
+## What the run with the real AI showed, 1 January 2027
+
+Fifteen of the sixteen held three times of three. The haircut did not: the line brought up that Asha cannot stand loud places. The instructions now say when a memory bears on a choice, and that sentence then held three times. The others were not asked again after that change.
+
+**Open, before the switch:** the job `look`, which reads a line once more, is not given the memories (`speak.ts`). In all nine answers on the concert, the beach and the message to Amma it called the memory invented, so the line was worded a second time. It has to be given them, and that needs a run of its own. A choice asks the AI up to five times because of it.
+
+What the three switches tell the AI was tried with all of them on. The large sets about danger were not asked with it.

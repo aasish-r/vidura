@@ -139,6 +139,8 @@ const eachVault = (dir, of) => Object.fromEntries(readdirSync(dir, { recursive: 
 const changesOf = (dir) => eachVault(dir, (db) => db.prepare('SELECT body FROM ring WHERE id < 1000000 ORDER BY id').all().map((r) => JSON.parse(Buffer.from(r.body).toString()).kind));
 /** How many parts of files each vault holds. */
 const filesOf = (dir) => Object.values(eachVault(dir, (db) => db.prepare('SELECT count(*) AS n FROM file').get().n)).reduce((a, b) => a + b, 0);
+/** Asks the server itself. It begins anew whenever a setting changes, and for that moment nobody is there: many planted faults were "caught" by that alone. After a quarter of a minute it is really gone. */
+async function inside(at, how) { for (let left = 50; ; left--) try { return await fetch(`http://127.0.0.1:${INSIDE}${at}`, how); } catch (e) { if (!left) throw e; await new Promise((r) => { setTimeout(r, 300); }); } }
 /** What the vault handed to the makers of browsers. */
 const pushed = [];
 const controls = {
@@ -152,7 +154,7 @@ const controls = {
   files: () => filesOf(kept),
   /** `opens`: a word that the link opens for whoever uses it, such as `choices`. */
   async invite(opens) {
-    const r = await fetch(`http://127.0.0.1:${INSIDE}/v1/invites`, { method: 'POST', headers: { 'x-owner': OWNER }, body: encode({ count: 1, days: 1, ...(opens ? { opens: opens.split(',') } : {}) }) });
+    const r = await inside('/v1/invites', { method: 'POST', headers: { 'x-owner': OWNER }, body: encode({ count: 1, days: 1, ...(opens ? { opens: opens.split(',') } : {}) }) });
     return decode(new Uint8Array(await r.arrayBuffer())).codes[0];
   },
   /** What the stand-in reads in these sentences: {"the sentence, as the model gets it": [acts]}. */

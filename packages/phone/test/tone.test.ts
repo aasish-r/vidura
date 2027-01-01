@@ -4,15 +4,15 @@ import { readFileSync } from 'node:fs';
 import { type TestContext, test } from 'node:test';
 import { ringer } from '../src/ringer.ts';
 import { LASTS, round, swell, TONE } from '../src/tone.ts';
-import { BOWL, BREATH, whole } from '../../../apps/android/tone.ts';
+import { whole } from '../../../apps/android/tone.ts';
 
 const RATE = 8000, loud = (a: Float32Array, from: number, to: number) => { let n = 0; for (let i = from * RATE; i < to * RATE; i++) n += a[i] ** 2; return Math.sqrt(n / ((to - from) * RATE)); };
-test('each of the three begins softly, grows, is never too loud for the phone, and ends within the minute without a click', () => {
-  for (const p of [BOWL, TONE, BREATH]) {
-    const a = whole(p, RATE), steps = [0, 12, 24, 36].map((s) => loud(a, s, s + 12)); assert.ok(a.length / RATE < 60); assert.ok(steps.every((x, i) => !i || x > steps[i - 1]), `it grows: ${steps}`); assert.ok(steps[3] > 4 * steps[0]); assert.ok(loud(a, 0, 4) > 0.005, 'and is there from the start');
+test('it begins softly, grows, is never too loud for the phone, and ends within the minute without a click', () => {
+  {
+    const a = whole(TONE, RATE), steps = [0, 12, 24, 36].map((s) => loud(a, s, s + 12)); assert.ok(a.length / RATE < 60); assert.ok(steps.every((x, i) => !i || x > steps[i - 1]), `it grows: ${steps}`); assert.ok(steps[3] > 4 * steps[0]); assert.ok(loud(a, 0, 4) > 0.005, 'and is there from the start');
     let most = 0, jump = 0; for (let i = 0; i < a.length; i++) most = Math.max(most, Math.abs(a[i])); assert.ok(most <= 0.9 && most > 0.8); assert.ok(Math.abs(a[0]) < 0.001 && Math.abs(a.at(-1)!) < 0.001);
     // Where the phrase begins again there is no larger step than inside it.
-    const one = round(p, RATE); for (let i = 1; i < one.length; i++) jump = Math.max(jump, Math.abs(one[i] - one[i - 1])); assert.ok(Math.abs(one[0] - one.at(-1)!) <= jump);
+    const one = round(TONE, RATE); for (let i = 1; i < one.length; i++) jump = Math.max(jump, Math.abs(one[i] - one[i - 1])); assert.ok(Math.abs(one[0] - one.at(-1)!) <= jump);
   }
   assert.equal(swell(-1), 0); assert.equal(swell(LASTS), 0); assert.ok(swell(40) === 1);
 });

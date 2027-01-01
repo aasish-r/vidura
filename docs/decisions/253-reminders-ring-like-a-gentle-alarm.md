@@ -25,7 +25,7 @@ A question that waits, at an hour that is Vidura's own, popped up at the top of 
 
 **One sound in a second.** Android lets an app make one sound in a second. So what rings goes before a note of the same minute, and waits out the second of a note that came just before it: otherwise a tablet could be silent.
 
-**The tone** is arithmetic (`packages/phone/src/tone.ts`), so there is no recording and no licence. An open page makes it out of the same lines, and the phone has it as a file (`node apps/android/tone.ts`). Three were made, and the owner chooses. Another one is another file under the same name, and no new channel.
+**The tone** is arithmetic (`packages/phone/src/tone.ts`), so there is no recording and no licence. An open page makes it out of the same lines, and the phone has it as a file (`node apps/android/tone.ts`). Three were made, and the owner listened and chose the singing bowl: "Bowl tone sounds good". Another one is another file under the same name, and no new channel.
 
 **In a browser.** An open page plays the tone beside the notice, if somebody has touched that page since it was loaded: no browser lets a page make a sound before that. The notice stands until it is answered, where the browser can do that. A page that is closed has the browser's own short sound, and no page can change that.
 
@@ -35,7 +35,7 @@ A question that waits, at an hour that is Vidura's own, popped up at the top of 
 
 **What would change our mind.** People who still miss reminders, or who sleep through a tablet: then option 4 is drawn and shown to the owner.
 
-Held by: `packages/phone/test/tone.test.ts` "each of the three begins softly, grows"
+Held by: `packages/phone/test/tone.test.ts` "it begins softly, grows"
 Held by: `packages/phone/test/tone.test.ts` "lasts as long as the tone, and not a second more"
 Held by: `packages/phone/test/tone.test.ts` "nobody answers: it ends by itself"
 Held by: `packages/phone/test/open-rings.test.ts` "a reminder stands until it is answered"

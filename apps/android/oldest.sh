@@ -10,6 +10,9 @@ echo "Android $(adb shell getprop ro.build.version.release), $(adb shell dumpsys
 # The slow emulator's own home screen may stop answering, and its notice would cover the page. A stop of ours is looked for in the log.
 adb shell settings put global hide_error_dialogs 1; adb logcat -c
 adb install -r "$apks/app-debug.apk" >/dev/null && adb install -r "$apks/app-debug-androidTest.apk" >/dev/null && say pass "It installs" || say fail "It installs"
+# This Android was never set up, and until somebody has done that it makes no sound for any notice of any app ("mDisableNotificationEffects=true", seen on 1 January 2027). A phone in use has that behind it, and here it is said.
+adb shell settings put secure user_setup_complete 1; adb shell settings put global device_provisioned 1; for s in $(adb shell pm list packages | tr -d '\r' | grep -iE 'setupwizard|provision' | cut -d: -f2); do adb shell am force-stop "$s"; adb shell pm disable-user --user 0 "$s" >/dev/null 2>&1; done; sleep 3
+adb shell dumpsys notification | grep -q 'mDisableNotificationEffects=false' && say pass "Android lets notices be heard" || { say fail "Android lets notices be heard"; adb shell dumpsys statusbar | grep -iA12 'mDisableRecords' | head -30; }
 # Reading the calendar and Health Connect needs a newer web view, so those tests step aside here.
 adb shell am instrument -w --no-hidden-api-checks $app.test/androidx.test.runner.AndroidJUnitRunner | tee "$pictures/tests.txt"
 grep -q '^OK (' "$pictures/tests.txt" && say pass "Keys, inbox and alarms" || say fail "Keys, inbox and alarms"

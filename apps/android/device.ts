@@ -3,7 +3,7 @@
 //   node apps/android/device.ts emulator <folder>   in CI, with nobody there. Saves pictures in the folder
 // It talks to the app the way a computer over USB can: adb, and the web view's own debugging door, which only the debug build has.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
@@ -419,10 +419,10 @@ if (!byHand) {
   });
   await check('During a phone call it does not ring into the ear, and the notice stands there', async () => {
     await start(); const mode = () => /MODE_IN_CALL|MODE_IN_COMMUNICATION/.test(sh('dumpsys audio').match(/mMode.*|Audio mode:[\s\S]{0,200}/i)?.[0] ?? '') || /mCallState=2/.test(sh('dumpsys telephony.registry'));
-    const call = async () => { trySh('am start -a android.intent.action.CALL -d tel:5550100'); await wait(3000); try { adb('emu', 'gsm', 'accept', '5550100'); } catch { /* it has begun already */ } await until('the call', 25, mode).catch((e: Error) => { throw new Error(`${e.message}: ${[...new Set(trySh('dumpsys telephony.registry').match(/mCallState=\S+/g) ?? [])].join()} ${trySh('dumpsys audio').match(/.*mode.*/gi)?.slice(0, 4).join(' | ').slice(0, 400)} in front: ${trySh('dumpsys window | grep -m1 mCurrentFocus')}`); }); await wait(1500); }, over = async () => { try { adb('emu', 'gsm', 'cancel', '5550100'); } catch { /* it has ended */ } trySh('input keyevent 6'); await until('the call ends', 20, () => !mode()); };
+    const call = async () => { trySh('am start -a android.intent.action.CALL -d tel:5550100'); await wait(3000); try { adb('emu', 'gsm', 'accept', '5550100'); } catch { /* it has begun already */ } await until('the call', 25, mode).catch((e: Error) => { throw new Error(`${e.message}: ${[...new Set(trySh('dumpsys telephony.registry').match(/mCallState=\S+/g) ?? [])].join()} ${trySh('dumpsys audio').match(/.*mode.*/gi)?.slice(0, 4).join(' | ').slice(0, 400)} in front: ${trySh('dumpsys window | grep -m1 mCurrentFocus')}`); }); await wait(1500); }, over = async () => { try { adb('emu', 'gsm', 'cancel', '5550100'); } catch { /* it has ended */ } trySh('input keyevent 6'); await until('the call ends', 20, () => !mode()); await until('Android lets sounds out again', 20, () => !/Actual mode = MODE_(?!NORMAL)/.test(sh('dumpsys audio'))); await wait(3000); };
     try { await setAgenda([thing('call', now() + 25_000)]); await call(); await until('the notice', 45, () => ringing().some((x) => x.key === 'call')); await wait(2500); must(sounds() === 0, 'it rang during the call'); } finally { await over(); }
     // And the other way round: it rings, and then somebody calls. What Android does then is written down.
-    await start(); await setAgenda([thing('then', now() - 500)], ['call']); await until('the sound', 10, () => sounds() === 1); const t = now(); try { await call(); await quietIn(9, 'somebody was called'); must(now() - t < 45_000, 'the minute was over, so this proves nothing'); must(ringing().some((x) => x.key === 'then'), 'the notice went with the sound'); } finally { await over(); } await wait(2500); must(sounds() === 0, 'it began again after the call'); await setAgenda([], ['then']); return undefined;
+    await start(); await setAgenda([thing('then', now() - 500)], ['call']); await until('the sound', 10, () => sounds() === 1).catch((e: Error) => { throw new Error(`${e.message}: ${sh('dumpsys audio').match(/(Requested|Actual) mode = \S+/g)?.join(', ')}; ${sh('dumpsys notification').match(/mCallState=\S+|mSoundNotificationKey=\S+|mInCallState\S+/g)?.join(', ')}`); }); const t = now(); try { await call(); await quietIn(9, 'somebody was called'); must(now() - t < 45_000, 'the minute was over, so this proves nothing'); must(ringing().some((x) => x.key === 'then'), 'the notice went with the sound'); } finally { await over(); } await wait(2500); must(sounds() === 0, 'it began again after the call'); await setAgenda([], ['then']); return undefined;
   });
 }
 /** The person's own day, with the reader in the cloud switched off: what is said here is read on the phone. */
@@ -1024,7 +1024,9 @@ if (!byHand) await check('The tests for a phone leave everything as it was, and 
   const all = () => sh(`run-as ${APP} sh -c 'cd /data/user_de/0/${APP}; find files -type f | sort | xargs md5sum; cd /data/user/0/${APP}; find no_backup/keys -type f | sort | xargs md5sum'`), rings = () => toRing(sh('dumpsys alarm'), APP);
   const run = (what: string) => trySh(`am instrument -w --user 0 ${what} ${APP}.test/androidx.test.runner.AndroidJUnitRunner 2>&1`), SAFE = 'day.vidura.app.PhoneSafeTest';
   const files = all(), had = rings(); must(had > 0 && /agenda/.test(files) && /inbox/.test(files) && /vault/.test(files), `there is nothing to lose: ${had} rings, ${files.replaceAll('\n', ' ')}`);
-  const no = run(`-e asPhone yes -e notClass ${SAFE}`), refused = new Set([...no.matchAll(/refuses to run on a phone: (\S+)/g)].map((m) => m[1])); must(refused.size === 3 && !/^OK/m.test(no) && !/INSTRUMENTATION_FAILED/.test(no), `refused: ${[...refused].join(', ')}: ${no.slice(-200)}`);
+  // Every class that says so of itself, counted in its own files: a new one is among them by itself.
+  const tests = join(import.meta.dirname, 'app/src/androidTest/java/day/vidura/app'), others = readdirSync(tests).filter((f) => /@ClassRule .*EmulatorOnly\(\)/.test(readFileSync(join(tests, f), 'utf8'))).length;
+  const no = run(`-e asPhone yes -e notClass ${SAFE}`), refused = new Set([...no.matchAll(/refuses to run on a phone: (\S+)/g)].map((m) => m[1])); must(refused.size === others && others > 2 && !/^OK/m.test(no) && !/INSTRUMENTATION_FAILED/.test(no), `refused: ${[...refused].join(', ')}: ${no.slice(-200)}`);
   must(all() === files, 'a test that refused has changed a file'); must(rings() === had, 'a ring was lost to a test that refused');
   const read = run(['onlyTheseDoorsStandOpenToOtherApps', 'theAppAsksAndroidForNoMoreThanThis', 'nothingGoesIntoABackup'].map((t) => `${SAFE}#${t}`).join(',').replace(/^/, '-e class ')); must(/^OK \(3 tests\)/m.test(read), read.slice(-300)); must(all() === files && rings() === had, 'a test that only reads has changed something');
   // These open the app, which does then what it does whenever it is opened.

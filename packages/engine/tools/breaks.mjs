@@ -35,6 +35,7 @@ const BREAKS = [
   ["snooze: a tablet can be put off in the app", "packages/engine/src/snooze.ts", "inCalendar(h) || isDose(c.s, h) ||", "inCalendar(h) ||", "snooze", "in the app: one turn of what repeats"],
   ["snooze: in the app it goes to an hour before the one it has", "packages/engine/src/snooze.ts", "if (soon > stands) put('hour', soon);", "put('hour', soon);", "snooze", "a task is snoozed where it stands"],
   ["a tablet does not say which one on an open phone", "packages/engine/src/tablets.ts", "? t.name : `${owner}: ${t.name}`;", "? '' : `${owner}: ${t.name}`;", "snooze", "a tablet says which one"],
+  ["snooze: a tablet far ahead is put off past a dose nobody has looked up", "packages/engine/src/agenda.ts", "minute.slice(5, 15) <= last && at +", "at +", "snooze", "further ahead than the list"],
   ['a word stands in the diary of the device', 'packages/engine/src/diary.ts', "(WHYS[(m as Mark).is] as readonly string[]).includes((m as Mark).why ?? '')", 'true', 'wrong', 'nothing of a person'],
   ['a word passes for the id of a record in the diary', 'packages/engine/src/diary.ts', '(m.id === undefined || known(thingOf(m.id)))', 'true', 'wrong', 'nothing of a person'],
   ['a diary that cannot be written stops what rings', 'packages/engine/src/diary.ts', 'try { work(); } catch { /* it is only a diary */ }', 'work();', 'wrong', 'damaged, missing or full'],

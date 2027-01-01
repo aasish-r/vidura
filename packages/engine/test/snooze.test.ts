@@ -91,6 +91,9 @@ test('a tablet never goes past the next dose: where an hour does not fit there i
   // The next one is put nearer after the press: the ring that was put off comes half an hour before it at the latest.
   const m = await pills('08:00', '20:00'), r = await rung(m, '08:00'); r.press('hour', at('08:05')); m.to('08:06'); await m.e.run({ do: 'move', id: `m1day@${D}`, day: D, at: '09:15' }); await r.open(m.e); r.to(at('08:45')); assert.equal(r.heard.length, 2);
 });
+test('a tablet that lies further ahead than the list of the phone has "Later": nobody has looked when it is due again', async () => {
+  const l = await life(`${D}T06:00`); l.e.change(() => l.e.store.commit(l.e.ctx().w.me, ['08:00', '10:00'].flatMap((t, i) => medicine('Metformin', t, { rule: { freq: 'day', from: '2027-02-10', at: t } }, 'm').slice(i ? 1 : 0).map((r) => ({ ...r, ...(isThing(r) && r.role === 'rhythm' ? { id: `m${i}day` } : {}) }) as Rec)))); const all = (await l.agenda()).entries.filter((e) => e.about?.startsWith('dose@')); assert.ok(all.length > 0); assert.deepEqual([...new Set(all.map((e) => e.buttons[1].label))], ['Later']);
+});
 test('a tablet that is taken, moved or stopped in the app rings no more, also where its ring was put off', async () => {
   for (const act of [{ do: 'tick', id: `m0day@${D}`, done: true }, { do: 'move', id: `m0day@${D}`, day: D, at: '12:00' }, { do: 'stop', id: 'm0day' }] as const) { const l = await pills('08:00', '20:00'), p = await rung(l, '08:00'); p.press('hour', at('08:02')); l.to('08:10'); assert.ok((await l.e.run(act)).ok); await p.open(l.e); p.to(at('10:02')); assert.equal(p.heard.length, 1, act.do); }
 });

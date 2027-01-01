@@ -10,7 +10,7 @@ import { stillTested } from '../tested.ts';
 import { L, to } from '../lines.ts';
 import { alone, ways } from '../deleting.ts';
 import { F, focusHere } from '../focus-now.ts';
-import { dueDose, earlyDose, ends, goTo, inSentence, isDone, isOften, nameOf, oftenRow, nextDay, nextDose, planned, ruleText, taskRow, turnNow, outsider } from './rows.ts';
+import { dueDose, earlyDose, ends, goTo, heldBy, inSentence, isDone, isOften, nameOf, oftenRow, nextDay, nextDose, planned, ruleText, taskRow, turnNow, outsider } from './rows.ts';
 
 const own = (c: Ctx, t: Thing) => t.holder === undefined || t.holder === c.w.me;
 /** How many of these were open at the end of that day. Unknown if any of them never said when it was made. */
@@ -77,6 +77,7 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
     const notes: { text: string; tone?: 'attention' }[] = [];
     if (!done && due === c.today) notes.push({ text: L.lastDayToday, tone: 'attention' });
     if (!done && !h && !t.rule && due !== c.today) notes.push({ text: L.noDayYet });
+    const others = !!t.with && t.holder !== c.w.me; if (others && !done) notes.push({ text: `${upper(heldBy(c, t))}.` });
     const waited = t.made && !h && !due && !t.rule ? Math.floor((dayNo(c.today) - dayNo(livedOn(c.w, t.made))) / 7) : 0;
     const day = (d: Day) => d === c.today ? `Today, ${c.f.day(d, { long: true }).replace(/^\S+ /, '')}` : c.f.day(d, { long: true });
     const facts: TaskViews['task']['out']['facts'] = [
@@ -103,7 +104,7 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
       ...(t.role !== 'rhythm' || (begun && turnNow(c, t, true)) ? [{ key: 'done' as const, label: pays ? L.paid : 'Done' }] : []), ...(h?.when.day === c.today || due === c.today ? [{ key: 'not-today' as const, label: 'Not today' }] : !h && !t.rule ? [{ key: 'place' as const, label: 'Find it a place' }] : []), ...(t.role === 'task' && focusHere(c)?.h.thing !== id ? [{ key: 'focus' as const, label: F.begin }] : [])];
     return {
       title: t.name, ...delOf, ...(canTag(t) ? { tags: tagsOf(c, t) } : {}), ...(paid ? { given: paid.rows } : {}), ...(dose ? { dose: true as const } : {}), ...(l ? { limits: { button: L.limits.button, day: { label: L.limits.day, text: L.limits.hours(l.day), value: String(l.day / 60) }, extra: { label: L.limits.extra, text: L.limits.hours(l.extra), value: String(l.extra / 60) }, set: L.limits.set } } : {}), ...stillTested(dose && c.medicines !== 'still'), done, notes, facts, buttons, ...(ended ? { ended } : t.role === 'rhythm' && ends(t) && !(t.holder && !own(c, t)) ? { stop: L.stopThis } : {}),
-      ...(waited >= 3 ? { line: L.waited(waited) } : {}), ...(source(c, t.from) ? { source: source(c, t.from)! } : {}),
+      ...(waited >= 3 && !done && !others ? { line: L.waited(waited) } : {}), ...(source(c, t.from) ? { source: source(c, t.from)! } : {}),
       thread: thread(c.s, id).map((x) => ({ who: x.by === c.w.me ? 'You' : c.s.find(x.by)?.name ?? 'Vidura', when: x.when.day === c.today && x.when.start ? c.f.clock(x.when.start) : c.f.day(x.when.day, { from: c.today }), text: x.text ?? '' })),
     };
   },

@@ -121,10 +121,12 @@ export const turnNow = (c: Ctx, t: Thing, done: boolean): Happening | undefined 
 };
 /** Is it done? Something that repeats is done for today, and open again tomorrow. */
 export const isDone = (c: Ctx, t: Thing): boolean => t.state === 'done' || (t.role === 'rhythm' && (isDose(c.s, t) ? dueDose(c, t)?.state === 'done' : !!turnNow(c, t, false) && !c.s.between(c.today, c.today).some((h) => h.act === 'do' && h.thing === t.id && h.state === 'planned')));
+/** Who has a shared task, where it is not the person here. */
+export const heldBy = (c: Ctx, t: Thing): string => (t.holder ? `${c.s.find(t.holder)?.name ?? 'Someone else'} holds it` : 'no one yet');
 /** A row of the task list: when it will be done, or how long there is. */
 export function taskRow(c: Ctx, t: Thing): Row {
   const row: Row = { id: t.id, name: t.name, go: { to: 'task', id: t.id }, tone: 'plain', ...(isDose(c.s, t) ? { dose: true as const } : {}) };
-  if (t.with && t.holder !== c.w.me) row.note = t.holder ? `${c.s.find(t.holder)?.name ?? 'Someone else'} holds it` : 'no one yet'; else if (!isDose(c.s, t)) row.tick = isDone(c, t) ? 'done' : 'open';   // a dose is marked where its hour stands
+  if (t.with && t.holder !== c.w.me) row.note = heldBy(c, t); else if (!isDose(c.s, t)) row.tick = isDone(c, t) ? 'done' : 'open';   // a dose is marked where its hour stands
   if (t.state === 'done') return { ...row, tone: 'done', ...(t.closed ? { right: c.f.day(livedOn(c.w, t.closed), { from: c.today }) } : {}) };
   if (t.rule) return { ...row, right: ruleText(c, t.rule) };
   const h = nextDay(c, t), due = t.due?.day, day = (d: string) => c.f.day(d, { from: c.today });

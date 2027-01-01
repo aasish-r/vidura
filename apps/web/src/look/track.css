@@ -90,6 +90,7 @@
 .weeks i { flex: 1; height: 22px; border-radius: 5px; background: var(--canvas); }
 .weeks .noted { background: var(--ink); }
 .weeks .before { background: none; }
+.weeks small { display: block; margin-top: 4px; font: var(--type-label); font-weight: 400; color: var(--ink-2); }
 .weeks p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; margin-top: 6px; font: var(--type-label); font-weight: 400; color: var(--ink-2); }
 
 /* ---- Track and its pages ---- */
@@ -352,7 +353,7 @@
 /* ---- lanes that wait ---- */
 .lane.empty figcaption span { color: var(--ink-2); }
 .lane-yours { grid-row: 1 / -1; display: grid; }
-.lane-add { grid-row: 1 / -1; position: relative; display: grid; align-content: start; justify-items: center; gap: 8px; padding-top: calc(var(--lane-tall) * 0.2); border: 1px dashed var(--field); border-radius: var(--radius-lane); font: var(--type-body); font-weight: 600; text-align: center; }
+.lane-add { grid-row: 1 / -1; position: relative; display: grid; align-content: start; justify-items: center; gap: 8px; border: 1px dashed var(--field); border-radius: var(--radius-lane); font: var(--type-body); font-weight: 600; text-align: center; }
 .lane-plus { display: grid; place-items: center; width: 44px; height: 44px; border: 1.5px solid var(--plan); border-radius: 50%; background: var(--surface); color: var(--plan); }
 .goal-card.empty { min-height: 72px; align-content: center; }
 /* The last two weeks of focus (#191). */

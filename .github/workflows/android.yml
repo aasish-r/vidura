@@ -12,8 +12,8 @@ on:
       from: { description: 'The number of the run that built the app people have: ours is put over it. With only: The app that people have', type: string, default: '' }
       again: { description: 'Only this Kotlin test on the emulator, forty times, and the seconds of rest after each install. Or: cuts 20', type: string, default: '' }
       new_key: { description: 'A new test key, when the old one is lost. Google has to be told its fingerprint afterwards', type: boolean, default: false }
-      release: { description: 'On main, after all tests: also the app that people install. It waits for the approval of the environment signing', type: boolean, default: false }
-      way: { description: 'The whole way of the app to people, with a key that is made in the run and thrown away. With release it is walked by itself. With app and from: only the move of a phone from the test build of the run `from` to an app with another key', type: boolean, default: false }
+      release: { description: 'On main: the app that people install, and nothing else. After the build, its tests and lint it waits for the approval of the environment signing. The simulated phones are a run of their own, before a major release', type: boolean, default: false }
+      way: { description: 'The whole way of the app to people, with a key that is made in the run and thrown away. With app and from: only the move of a phone from the test build of the run `from` to an app with another key', type: boolean, default: false }
 permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
 concurrency: { group: 'phone-${{ github.ref }}${{ inputs.again }}', cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
@@ -42,11 +42,11 @@ jobs:
         run: ../../tools/again.sh ./gradlew testDebugUnitTest lintRelease assembleDebug assembleRelease assembleDebugAndroidTest --console=plain
       # An update has to be tried with two versions, and the number stands inside the app. Of its own, so that nothing after this takes it for the app of this run.
       - name: The version after this one, for the way of the app to people
-        if: inputs.way || inputs.release
+        if: inputs.way
         working-directory: apps/android
         run: cp app/build/outputs/apk/release/app-release.apk this.apk && BUILD_NUMBER=$((GITHUB_RUN_NUMBER + 1)) ../../tools/again.sh ./gradlew assembleRelease --console=plain && mkdir -p next && mv app/build/outputs/apk/release/app-release.apk next/next.apk && mv this.apk app/build/outputs/apk/release/app-release.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: inputs.way || inputs.release
+        if: inputs.way
         with: { name: next, path: apps/android/next/next.apk, retention-days: 3 }
       - name: What came out
         if: always()
@@ -94,7 +94,7 @@ jobs:
   # The whole way of the app to people but for the owner's key and the publishing: signed, held against the certificate, put into the site, installed, updated. The key is made here, lies on this machine only, and ends with it.
   way:
     needs: build
-    if: ${{ !cancelled() && needs.build.result == 'success' && (inputs.way || inputs.release) || inputs.app && inputs.way && !inputs.from }}
+    if: ${{ !cancelled() && needs.build.result == 'success' && inputs.way && !inputs.release || inputs.app && inputs.way && !inputs.from }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -124,10 +124,11 @@ jobs:
         with: { name: way, path: pictures, if-no-files-found: ignore, retention-days: 14 }
 
   # The app that people install. The real key is in the environment `signing`, which lets in `main` only, and beside it runs Android's own signing tool and nothing else.
+  # The owner, 1 January 2027: "Yes, the phone app may be signed without the heavy phone tests. We run those by hand before a major release." So it waits for the build, the Kotlin tests and lint, which are one job, and for the approval.
   # Asked for by hand: a run that waits for that approval keeps every later one of `main` waiting behind it. On 25 December eight were thrown out so.
   release:
-    if: ${{ !cancelled() && needs.emulator.result == 'success' && needs.way.result == 'success' && github.ref == 'refs/heads/main' && inputs.release }}
-    needs: [emulator, way]
+    if: ${{ !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/main' && inputs.release }}
+    needs: build
     runs-on: ubuntu-latest
     environment: signing
     timeout-minutes: 10
@@ -153,7 +154,7 @@ jobs:
   # Breaks one rule at a time and expects a Kotlin test to fail.
   breaks:
     needs: seen
-    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && !inputs.only && !inputs.app }}
+    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && !inputs.only && !inputs.app && !inputs.release }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -169,7 +170,7 @@ jobs:
   # Once. Ten times, each on a phone that was never started before, when asked for by hand or in the commit message: for a check that fails at random.
   emulator:
     needs: sign
-    if: ${{ !cancelled() && needs.sign.result == 'success' || inputs.app && !inputs.way }}
+    if: ${{ !cancelled() && needs.sign.result == 'success' && !inputs.release || inputs.app && !inputs.way }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # Two phones side by side, each with half of the checks, because every join waits for this job. One phone where only one thing was asked for.
@@ -209,7 +210,7 @@ jobs:
   # Android 12, with the web view it came with.
   oldest:
     needs: sign
-    if: ${{ !cancelled() && needs.sign.result == 'success' && !inputs.only }}
+    if: ${{ !cancelled() && needs.sign.result == 'success' && !inputs.only && !inputs.release }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

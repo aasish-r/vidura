@@ -16,7 +16,7 @@ Everything here is taken back by reverting the commit that its row names.
 | José and Jose in one sentence are two people | The name without its accent was also what the spelling was kept under |
 | "Dad's car ... I can't ... yet" is weighed like any choice | A pattern took it for a death. Now it counts only where the AI heard something painful too |
 | One stale saved answer no longer switches off the judging of 167 others | It is named and left out. Above one in twenty the set is red, as before |
-| The set of the one reader sends names under signs, as the app does, and the 143 real answers of 31 December are played on GitHub too | It measured an easier question than the one that is asked |
+| The set of the one reader sends names under signs, as the app does, and the saved real answers are played on GitHub too | It measured an easier question than the one that is asked |
 | In a group, Undo after choosing between two wordings brings both back | Two changes were written, and only the second was given back |
 | An invitation to a group is still there after looking at another page | It was forgotten as soon as it had been read. It stays in the memory of the open page only, for ten minutes at most; on the device it is taken away as before |
 | "Forget it" under a sealed number asks first | It was the only "Forget it" that did not, and nothing brings such a number back |

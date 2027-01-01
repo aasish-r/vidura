@@ -264,3 +264,10 @@ test('a dose of somebody who is on no record is theirs by the words that were sa
 test('who sees what they write is answered, and no page stands in front of the answer', async () => {
   const t = await (await life()).say('Does Amma see what I write here?', [{ do: 'help', what: 'privacy' }]); assert.match(t.line!, /^Nobody else sees what you write here, unless you share it with a group\./); assert.equal(t.go, undefined);
 });
+test('a dose that was marked beside something else is not opened again by an "undo" that means the other thing: it is named and asked first', async () => {
+  // "I took my Telma, forget the shirt", with two shirts on record. The tap on one of them comes later, and the one Undo of the sentence holds the dose too.
+  const l = await life(), t = await l.say('telma 4 pm', [{ do: 'med_set', name: 'Telma', times: ['16:00'] }]); await l.e.run({ do: 'medicines', turn: t.id, rows: [{ key: 'm1' }] }); for (const x of ['Red shirt', 'Blue shirt']) { l.wait(2); await l.say(x, [{ do: 'note', what: x }]); } l.wait(40);
+  const marks = () => l.haps().filter((h) => h.slot === '2026-12-27' && h.state === 'done').length, two = await l.say('had it, forget the shirt', [{ do: 'med_taken', id: 'M1' }, { do: 'forget', what: 'shirt' }]); assert.equal(marks(), 1);
+  const o = two.question?.options.find((x) => /Red/.test(x.label)); assert.ok(o, JSON.stringify(two.question)); l.wait(5); await l.say('Lunch 450', [{ do: 'spend', what: 'Lunch', sum: '450' }]); l.wait(1); await l.e.run({ do: 'choose', turn: two.id, key: o.key }); l.wait(1);
+  const u = await l.say('undo', [{ do: 'undo' }]); assert.equal(marks(), 1, u.line); assert.equal(u.state, 'asking'); assert.match(u.question!.text, /Telma/);
+});

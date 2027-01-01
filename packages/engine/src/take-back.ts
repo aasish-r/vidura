@@ -6,7 +6,7 @@ import type { Back } from '@vidura/assistant';
 import { nameOf } from './answers/rows.ts';
 import { run } from './commands.ts';
 import { L } from './lines.ts';
-import { causedBy } from './twins.ts';
+import { causedBy, together } from './twins.ts';
 import { type Reply, replyOf } from './reply.ts';
 import type { Ctx } from './views/types.ts';
 
@@ -43,12 +43,13 @@ export function takeBack(c: Ctx, own: Id, yes?: string, held: string[] = []): Ba
   const last = yes ? undefined : lastBefore(c, own), at = yes ? c.s.numberOf(yes) : last?.x.at, x = at ? c.s.history.get(at) : undefined;
   if (last?.x.forget) return { is: 'forgotten', of: [] };
   if (!at || !x || c.s.undone(at) || !(c.s.holds(at) || c.s.removes(at) || heldByOther(c, at))) return { is: 'nothing', of: [] };
-  const { what, of } = about(c, x);
+  // One Undo can take back more than this change: what the same sentence did at once goes with it (twins.ts). A dose or a medicine among that is named too, and it counts from when it was marked.
+  const pill = (y: Change): boolean => y.ops.some((o) => isDoseId(c.s, o.id)), along = pill(x) ? undefined : together(c, at).map((s) => c.s.history.get(s)).find((y): y is Change => !!y && pill(y)), { what, of } = about(c, along ? { ...x, ops: [...along.ops, ...x.ops] } : x);
   if (last && what) {
     const end = c.s.wrote(own, 'act') ?? '~', me = c.s.get(own), day = me && !isThing(me) ? me.when.day : c.today, wall = wallAt(Math.floor(timeOf(last.key) / 60_000_000), c.w.zone), on = livedOn(c.w, wall);
     const since = [...c.s.haps()].filter((h) => { const s = c.s.wrote(h.id, 'act') ?? ''; return h.act === 'said' && h.id !== own && h.id !== x.from && s > last.key && s < end; });
     // A ring that comes or goes, with other things said since. Nobody would see which.
-    const medicine = since.length > 0 && x.ops.some((o) => isDoseId(c.s, o.id));
+    const medicine = (since.length > 0 && pill(x)) || (!!along && [...c.s.haps()].some((h) => h.act === 'said' && h.id !== own && h.id !== x.from && (c.s.wrote(h.id, 'act') ?? '') > along.at && (c.s.wrote(h.id, 'act') ?? '') < end));
     // Something else was said since, and whoever says "undo" now looks at that: words that were only kept, "Noted.", a no, a question that is open, a change that was cleaned away in the same turn. So the older thing is named first (#150).
     // Whoever only looked something up meant no change (#75). An "undo", and what it took back, is settled: the next one goes a step further. The change of an "undo" comes right after its words, before anything else is said.
     const said = since.map((h) => c.s.wrote(h.id, 'act')!).sort(), undos = [...c.s.history.fresh()].filter((y) => y.undoes).map((y) => y.at), settled = (h: Happening) => { const did = causedBy(c, h.id); if (did.length && did.every((y) => c.s.undone(y.at))) return true; const at = c.s.wrote(h.id, 'act')!, next = said.find((s) => s > at) ?? end; return undos.some((u) => u > at && u < next); };

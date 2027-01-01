@@ -10,6 +10,8 @@ import { noticed } from '../../../tools/safe/noticed.ts';
 const root = path.resolve(import.meta.dirname, '../../..');
 /** What is broken, in which file, what is replaced by what, and the test that must notice. */
 const BREAKS = [
+  ['a second tap answers for the next name', 'src/screens/track/name-ask.tsx', 'if (busy.value) return; busy.value = true;', 'busy.value = false;', 'one name at a time'],
+  ['one payment is sorted alone, and its Undo is gone with the question', 'src/screens/track/index.tsx', '<NameAsk key={`${at.id} name`} of={v.name} />', '{v.name && <NameAsk key={`${at.id} name`} of={v.name} />}', 'one name at a time'],
   ['a warning is deleted by one tap', 'src/parts/delete.tsx', 'if (ways.length === 1 && !ways[0].ask) void send(ways[0].id, refused, onGone);', 'if (ways.length === 1) void send(ways[0].id, refused, onGone);', 'asked about before it goes'],
   ['two of one name, and the page does not ask which', 'src/parts/tags.tsx', 'which.value = d.which ?? [];', 'which.value = [];', 'a name that two people have'],
   ['a deleted memory leaves an empty page, without its Undo', 'src/screens/notes/notes.tsx', 'page onGone={(d) => { gone.value = { id: at.id, d }; }}', 'page onGone={() => {}}', 'deleted on its page, it goes at once'],

@@ -231,7 +231,7 @@ function atHome(d: Draft, h: Happening, now: Effect[], unit: string): Effect[] {
 function land(d: Draft, l: Line, account: Id, w: As, seen: Past): Happening {
   // Paid abroad, with no rate for the day: it stands in its own money, on the lines of home, and is in no total of home.
   const { n: signed, unit } = l.n || !l.foreign ? { n: l.n, unit: w.unit } : l.foreign;
-  const n = Math.abs(signed), out = signed < 0, at = (s: Spot) => d.line(s, w.unit), base: Happening = { id: '', act: 'do', state: 'done', ...d.base([sourceOf(l, w)]), text: l.payee, when: { day: l.day }, effects: [] };
+  const n = Math.abs(signed), out = signed < 0, at = (s: Spot) => d.line(s, w.unit), base: Happening = { id: '', act: 'do', state: 'done', ...d.base([sourceOf(l, w)]), text: l.kind === 'interest' && /^int\b/i.test(l.payee) ? 'Interest' : l.payee, when: { day: l.day }, effects: [] };
   if (!n) return base;
   const make = (other: Id, more: Partial<Happening> = {}): Happening => ({ ...base, effects: out ? moves(account, other, n, unit) : moves(other, account, n, unit), ...more });
   const mine = ownAccount(d, l, account, w.unit); if (mine) return make(mine);

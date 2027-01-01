@@ -63,7 +63,7 @@ const BREAKS = [
   ['what was said of a stop stands beside the next reading', 'src/screens/you/mail-row.tsx', '{!m.busy && !m.unknown && !m.asking.value && <MailSaid />}', '<div class="mail-said"><Voice>{M.gaveBack}</Voice></div>', 'stopped and connected again in the app'],
   ['what became of Google’s page for mail is not said', 'src/phone.ts', "came.value = { line: M.asked[how] };", '', 'after Google’s page, closed'],
   ['"Not now" to bank mail is asked again', 'src/screens/track/mail-card.tsx', "await e.run({ do: 'offered', key: 'mail', how: 'no' });", '', 'is asked once: one small line stays'],
-  ['the page does not know that the phone is reading', 'src/phone.ts', 'reading.value = true; try { return await p', 'try { return await p', 'the phone reads by itself'],
+  ['the page does not know that the phone is reading', 'src/phone.ts', 'reading.value = true; try { const since', 'try { const since', 'the phone reads by itself'],
   ['why a reading stopped is not said on the page of money', 'src/screens/track/mail-card.tsx', ': r.offer ?? r.stopped;', ": '';", 'stopped early by'],
   ['the kept files answer at /m, and no mail can ever be read', 'src/sw.ts', "const SAME = ['./i', './link', './with'];", "const SAME = ['./i', './link', './with', './m'];", 'leaves the address of the mail alone'],
   ['somebody new begins at an address of ours that no other device will ever see', 'src/signed-in.ts', 'if (livesAt) return', 'if (false) return', 'at another address of ours nobody new begins'],

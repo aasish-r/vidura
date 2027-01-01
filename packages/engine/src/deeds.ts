@@ -9,7 +9,7 @@ import { given } from './apart.ts';
 import { idsFrom } from './made-of.ts';
 import { HOME, lookOn } from './look-open.ts';
 import { filedFor } from './must-not.ts';
-import { unsettled, warns } from './warning.ts';
+import { unsettled, warns, oneself } from './warning.ts';
 import { called, mine, renamed } from './called.ts';
 import { changed, oneThing } from './every-turn.ts';
 import { piecesOf, edited, happening, moved, ticked, title, withAmount, ownTurn } from './commands.ts';
@@ -167,7 +167,7 @@ class Filing {
 
   /** Of two people with that name nobody can say which. Then the name stays in the words, and it is never taken for one's own. */
   private remember(x: Deed): void {
-    const text = x.what.trim(), named = x.who && !x.who.self ? this.person(x.who, true) : undefined, said = this.c.s.get(this.from), whole = said && !isThing(said) ? said.text ?? '' : '';
+    const text = x.what.trim(), at = !x.who && this.here?.to === 'person' ? this.c.s.find(this.here.id) : undefined, hers = at?.role === 'person' && at.id !== this.c.w.me && !oneself(text) ? at.id : undefined, /* On the page of somebody "she" is her, and what names nobody is about her. */ named = x.who && !x.who.self ? this.person(x.who, true) : hers, said = this.c.s.get(this.from), whole = said && !isThing(said) ? said.text ?? '' : '';
     // "He is allergic to penicillin", and no reader says who. He is somebody else, and what is known of him is nobody's until that is settled. It stands as it was said, and it is about that sentence.
     const he = !x.who && !!whole && !filedFor(this.c, text, whole).some((p) => p === this.c.w.me || p === 'any'), of = named ?? (x.who && !x.who.self ? undefined : he ? undefined : this.c.w.me);
     const own = he && !unsettled(text) ? whole.replace(/^(?:please )?(?:remember|note|yaad rakh\p{L}*)(?: that| ki)?[ ,:]+/iu, '') : text; this.put(this.memory(of ?? he ? upper(own) : `${x.who!.name}: ${upper(text)}`, of ?? this.from));
@@ -583,7 +583,7 @@ class Filing {
   private often(x: Deed, t: Thing | undefined, plan: Happening | undefined): void {
     const w = x.when, day = w.day ?? plan?.when.day, at = w.at ?? (plan?.when.start?.slice(11) as Clock | undefined), minutes = t?.minutes ?? plan?.when.minutes, who = t?.about ?? plan?.about;
     const rule = this.rule({ ...x, when: { ...w, ...(day ? { day } : {}), ...(at ? { at } : {}) } });
-    this.put(this.thing('rhythm', x.what ? upper(x.what) : t?.name ?? plan?.text ?? '', { ...(t?.parent ? { parent: t.parent } : {}), ...(t?.tagWords ? { tagWords: t.tagWords } : {}), ...(who ? { about: who } : {}), ...(t?.does ? { does: t.does } : {}), give: t ? 'move' : 'fixed', rule: { ...rule, ...(at && minutes ? { minutes } : {}) } as Rule }));
+    this.put(this.thing('rhythm', x.what ? upper(x.what) : t?.name ?? plan?.text ?? '', { ...(t?.parent ? { parent: t.parent } : {}), ...(t?.tagWords ? { tagWords: t.tagWords } : {}), ...(t?.linkWords ? { linkWords: t.linkWords } : {}), ...(who ? { about: who } : {}), ...(t?.does ? { does: t.does } : {}), give: t ? 'move' : 'fixed', rule: { ...rule, ...(at && minutes ? { minutes } : {}) } as Rule }));
     for (const r of [t, plan]) if (r) this.gone.push({ id: r.id, gone: true });
   }
   /** "No, it was Arjun": the record is about him, his name stands where the other stood, and what was owed is his line. The other person keeps nothing of it. */

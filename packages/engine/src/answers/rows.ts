@@ -35,10 +35,10 @@ export function goTo(c: Ctx, r: Rec | undefined): Go | undefined {
     case 'rhythm': return r.holder !== undefined ? { to: 'task', id: r.id } : c.s.find(r.serves)?.page ? { to: 'line', id: r.serves! } : ends(r) ? { to: 'task', id: r.id } : undefined;
     case 'goal': case 'project': return { to: 'goal', id: r.id };
     case 'line': return { to: 'line', id: r.id };
-    case 'note': return keptForThem(r) ? { to: 'fact', id: r.id } : { to: 'note', id: r.id };
+    case 'note': return { to: 'note', id: r.id };
     case 'file': { const n = c.s.find(r.parent); return n?.role === 'note' ? { to: 'note', id: n.id } : { to: 'line', id: r.id }; }
     case 'question': return { to: 'bell' };
-    case 'person': return { to: 'known', about: r.id };
+    case 'person': return r.id === c.w.me ? undefined : { to: 'person', id: r.id };
     default: return undefined;
   }
 }

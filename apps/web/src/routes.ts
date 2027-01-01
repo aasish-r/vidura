@@ -13,7 +13,7 @@ const SHAPES: { [K in PlaceName]: readonly FieldsOf<Extract<Place, { to: K }>>[]
   tasks: ['filter'], task: ['id', 'turn'],
   track: ['page', 'add'], goal: ['id'], line: ['id'], entries: ['line', 'month'], haveOwe: [], health: [],
   notes: ['filter'], note: ['id'], bell: [],
-  you: [], known: ['about'], card: [], fact: ['id'], used: ['answer'], sealed: [], reads: [], leaves: [], recovery: [], devices: [], device: ['id'], link: [], enter: [],
+  you: [], person: ['id'], card: [], used: ['answer'], sealed: [], reads: [], leaves: [], recovery: [], devices: [], device: ['id'], link: [], enter: [],
   groups: [], group: ['id'], groupInvite: ['id'], groupOut: ['id', 'who'], join: [],
 };
 /** `care` says where a sentence was spoken. It is an answer's page, so it has no address of its own.
@@ -21,7 +21,13 @@ const SHAPES: { [K in PlaceName]: readonly FieldsOf<Extract<Place, { to: K }>>[]
 const NEEDED = new Set(['day', 'id', 'answer', 'who']);
 const LEFT_OUT = '-';
 
+/** Pages that there were until January 2027, in an address somebody kept and in an answer of then: where what stood on them is now. */
+function moved(to: string, of: string | undefined): Place | undefined {
+  if (to === 'fact' && of) return { to: 'note', id: of }; if (to !== 'known') return undefined;
+  return of && !['people', 'goals', 'money', 'body', 'work', 'you', 'other', 'before', 'places', 'unnamed'].includes(of) ? { to: 'person', id: of } : { to: 'notes', filter: 'tag:memory' };
+}
 export function address(place: Place): string {
+  const old = place as unknown as Record<string, string | undefined>, now = moved(place.to, old.id ?? old.about); if (now) return address(now);
   if (place.to === 'today') return '#/';
   const fields = place as unknown as Record<string, string | undefined>;
   const parts = (SHAPES[place.to] as readonly string[]).map((f) => {
@@ -34,6 +40,7 @@ export function address(place: Place): string {
 
 export function placeAt(hash: string): Place {
   const [to, ...parts] = hash.replace(/^#?\/?/, '').split('/');
+  if (to === 'known' || to === 'fact') { try { return moved(to, parts[0] && decodeURIComponent(parts[0])) ?? { to: 'today' }; } catch { return { to: 'today' }; } }
   if (!Object.hasOwn(SHAPES, to) || to === 'care') return { to: 'today' };
   const place: Record<string, string> = { to };
   for (const [i, field] of (SHAPES[to as PlaceName] as readonly string[]).entries()) {
@@ -52,20 +59,20 @@ export function wordOf(place: Place): Word | undefined {
     case 'today': case 'day': case 'week': case 'night': case 'words': case 'said': case 'turn': case 'care': return 'day';
     case 'tasks': case 'task': return 'tasks';
     case 'track': case 'goal': case 'line': case 'entries': case 'haveOwe': case 'health': return 'track';
-    case 'notes': case 'note': return 'notes';
+    case 'notes': case 'note': case 'person': return 'notes';
     default: return undefined;
   }
 }
 
 /** Where "back" leads when there is nothing behind, as after opening a link. */
 export function parentOf(place: Place): Place {
+  if (place.to === 'person') return { to: 'notes', filter: 'tag:memory' };
   const word = wordOf(place);
   if (place.to === 'entries' || place.to === 'haveOwe') return { to: 'track', page: 'money' };
   if (place.to === 'track' && place.add) return { to: 'track', ...(place.page ? { page: place.page } : {}) };
   if (place.to === 'health') return { to: 'track', page: 'body' };
   if (word === 'tasks' || word === 'track' || word === 'notes') return place.to === word ? { to: 'today' } : { to: word };
-  if (place.to === 'card' || place.to === 'fact' || (place.to === 'known' && place.about !== undefined)) return { to: 'known' };
-  if (['known', 'sealed', 'reads', 'leaves', 'recovery', 'devices'].includes(place.to)) return { to: 'you' };
+  if (['card', 'sealed', 'reads', 'leaves', 'recovery', 'devices'].includes(place.to)) return { to: 'you' };
   if (place.to === 'device' || place.to === 'link') return { to: 'devices' };
   if (place.to === 'groups') return { to: 'you' }; if (place.to === 'group' || place.to === 'join') return { to: 'groups' }; if (place.to === 'groupInvite' || place.to === 'groupOut') return { to: 'group', id: place.id };
   return { to: 'today' };

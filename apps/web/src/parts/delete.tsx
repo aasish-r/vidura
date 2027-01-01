@@ -58,7 +58,7 @@ export function Gone({ d, page, onBack }: { d: Done; page?: boolean; onBack: () 
 export function Delete({ ways, ask, onGone }: { ways: Way[]; ask: string; onGone: (d: Done) => void }) {
   const asking = useSignal(false), refused = useRefused(), place = useInPlace();
   if (asking.value) return <Which ask={ask} ways={ways} refused={refused} box={place.box} onPick={(id) => void send(id, refused, onGone)} onKeep={() => { asking.value = false; refused.clear(); place.closed(); }} />;
-  return <><Button look="text" class="del" ref={place.button} onClick={() => { if (ways.length === 1) void send(ways[0].id, refused, onGone); else { asking.value = true; place.opened(); } }}><BinIcon />{COPY.del}</Button>{refused.line}</>;
+  return <><Button look="text" class="del" ref={place.button} onClick={() => { if (ways.length === 1 && !ways[0].ask) void send(ways[0].id, refused, onGone); else { asking.value = true; place.opened(); } }}><BinIcon />{COPY.del}</Button>{refused.line}</>;
 }
 
 /** What was deleted on a list since the page was opened, by the id of its row. */
@@ -83,7 +83,7 @@ export function DeletableRow({ id, name, ways, class: look, by, later, another, 
     <li class={`${look} can-del`} ref={row}>
       <div class="row-face">{children}</div>
       {later && <button type="button" class="row-del row-later" ref={clock.button} aria-label={`${COPY.snooze}: ${name}`} title={COPY.snooze} onClick={() => { asking.value = 'snooze'; clock.opened(); }}><LaterIcon /></button>}
-      {ways && <button type="button" class="row-del" ref={place.button} aria-label={`${COPY.del}: ${name}`} title={COPY.del} onClick={() => { if (ways.length === 1) void send(ways[0].id, refused, gone, going); else { asking.value = 'delete'; place.opened(); } }}><BinIcon /></button>}
+      {ways && <button type="button" class="row-del" ref={place.button} aria-label={`${COPY.del}: ${name}`} title={COPY.del} onClick={() => { if (ways.length === 1 && !ways[0].ask) void send(ways[0].id, refused, gone, going); else { asking.value = 'delete'; place.opened(); } }}><BinIcon /></button>}
       {refused.line}
     </li>
   );

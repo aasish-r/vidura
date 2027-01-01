@@ -58,6 +58,7 @@ export interface Thing extends Base {
   text?: string;
   parent?: Id;                   // the goal or project it is part of, or the note a file hangs on
   tagWords?: string[];           // note, task or routine: the person's own tags. One that is called like a goal links to it, and what has "Work" may lie in the hours of work (tags.ts, docs/decisions/233)
+  linkWords?: Id[];              // the tags that name somebody or something on record: a person, a goal, a project, a note. The id and not the name, so that two Ashas and a new name are no trouble (docs/decisions/260). `Words` at the end, so that what two devices put on apart is kept, also by an older version
   state?: 'open' | 'done' | 'dropped' | 'waiting';
   closed?: Wall;                 // when it was done or dropped. With `made`, it says how big the pile was on any day
   // doing
@@ -96,6 +97,9 @@ export interface Thing extends Base {
   asked?: number;                // a place: how often they were asked where it is. Twice at most, whatever they answered. A task: 1, they skipped the question how long it takes, and it does not come back
   // knowing and asking
   always?: true;                 // goes with every answer; twenty at most
+  quiet?: true;                  // memory: not to be brought up. It goes along with no answer and no request. Marked with format 4, because an older version would send it. Never on one that warns (docs/decisions/260)
+  own?: true;                    // memory: in the person's own words, because they wrote or changed it. Vidura changes it no more
+  right?: true;                  // memory that Vidura concluded: the person said that it is so
   question?: { kind: string; ways: Proposal[]; of?: Id; expires?: Wall; guess?: string; right?: boolean; answer?: string;
     /** Vidura answered it by itself, after a yes to that. Answered by the person all the same: they took it back. */ auto?: true; /** Asked although Vidura need not. */ checked?: true;
     yesOf?: Id[] };              // everyone whose yes it needs. Each yes is a happening (act 'answer') by that person
@@ -209,12 +213,12 @@ const like = (must: Record<string, Check>, may: Record<string, Check> = {}): Che
   };
 };
 const when = like({ day }, { start: wall, minutes: num, zone: str }), effects = list(like({ thing: str, kind: str }, { n: num, unit: str })), base = { format: num, from: list(like({ id: str })), made: wall, with: str, about: str };
-const aThing = like({ id: str, role: str, name: str }, { ...base, text: str, parent: str, tagWords: list(str), state: str, closed: wall, due: like({ day }, { at: clock }), minutes: num, wanted: num, guessed: list(str), leastMinutes: num, decimals: num, does: effects, members: list(str), serves: str, replaces: str, forDays: str, ends: list(str),
+const aThing = like({ id: str, role: str, name: str }, { ...base, text: str, parent: str, tagWords: list(str), linkWords: list(str), state: str, closed: wall, due: like({ day }, { at: clock }), minutes: num, wanted: num, guessed: list(str), leastMinutes: num, decimals: num, does: effects, members: list(str), serves: str, replaces: str, forDays: str, ends: list(str),
   needs: like({}, { windows: list(like({ from: clock, to: clock }, { on: list(num) })), notBefore: wall, after: str, place: str }), rule: like({ freq: (v) => v === 'day' || v === 'week' || v === 'month', from: day }, { every: (v) => num(v) && (v as number) >= 1, on: list(num), monthDay: num, until: day, at: clock, minutes: num }),
   line: like({ unit: str, shape: str }, { start: num }), target: like({ value: num, by: day, since: day }, { start: num }), ask: like({ of: str, thing: str, per: str }), file: like({ type: str, size: num }), question: like({ kind: str, ways: list(like({ label: str })) }, { expires: wall, guess: str }) });
 const aHappening = like({ id: str, act: str, state: str, when, effects }, { ...base, thing: str, slot: day, text: str, instead: str, spells: list(like({ thing: str, at: str, minutes: num })), moves: list(like({ from: when, at: wall })), did: when, lasts: num, told: list(like({ to: str, text: str })), reply: like({}), focus: like({}, { block: str, away: num, still: wall, art: str }), pull: like({ focus: str, app: str }, { why: str, went: str }), pullWords: str, lab: like({ test: str, name: str }, { word: str, unit: str, range: str, lo: num, hi: num, decimals: num }) });
-/** The newest `format` this version understands. 2: a figure with a point in it (`decimals`), on the values of a lab's report and on their lines. 3: hours of work for some days only (`forDays`). */
-export const FORMAT = 3;
+/** The newest `format` this version understands. 2: a figure with a point in it (`decimals`), on the values of a lab's report and on their lines. 3: hours of work for some days only (`forDays`). 4: a memory that is not to be brought up (`quiet`). */
+export const FORMAT = 4;
 /** A newer Vidura wrote it, and says that this one would misread it. It is kept as it is until this one is updated. */
 export const tooNew = (r: Rec): boolean => typeof r.format === 'number' && r.format > FORMAT;
 /** Can this record be read at all? A newer version, a bad paper or half a transfer can leave one that is not the shape every page relies on. */

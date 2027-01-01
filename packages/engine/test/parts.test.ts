@@ -15,7 +15,7 @@ function engine(acts?: () => Act[]): Host {
 }
 async function opens(e: Host, why: string): Promise<void> {
   const made = [...e.store.things(), ...e.store.haps()].map((r) => r.id);
-  for (const [view, inputs] of ALL) for (const input of [...inputs, ...(view === 'line' || view === 'task' || view === 'goal' || view === 'said' || view === 'fact' ? made.map((id) => ({ id })) : [])]) try { await e.once(view as 'day', input as never); } catch (x) { assert.fail(`${why}: ${view} ${JSON.stringify(input)}: ${(x as Error).stack}`); }
+  for (const [view, inputs] of ALL) for (const input of [...inputs, ...(view === 'line' || view === 'task' || view === 'goal' || view === 'said' || view === 'note' || view === 'person' ? made.map((id) => ({ id })) : [])]) try { await e.once(view as 'day', input as never); } catch (x) { assert.fail(`${why}: ${view} ${JSON.stringify(input)}: ${(x as Error).stack}`); }
   assert.deepEqual(e.store.aside(), [], `${why}: a page failed on it, and it was left out`);
 }
 /** Every choice of these parts, with each one there or not. */

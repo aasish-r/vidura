@@ -1,4 +1,5 @@
 // Track: goals, money, body and time, and the pages of one goal and one line. Every figure and every sentence is the engine's.
+import { MemoryRows } from '../notes/memory.tsx';
 import { useSignal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
 import type { Done, Drawing, Go, Out, Row } from '@vidura/engine';
@@ -174,6 +175,7 @@ export function GoalScreen({ at }: { at: Extract<Go, { to: 'goal' }> }) {
           <Giving key={at.id} g={v.giving} />
           <section class="gutter listed"><h2 class="label">{COPY.toDo}</h2>{v.yet?.todo ? <p class="second">{v.yet.todo}</p> : <ul role="list" class="rows plain">{v.todo.map((r) => <TaskRow key={r.id} row={r} />)}</ul>}</section>
           <section class="gutter listed"><h2 class="label">{COPY.given}</h2>{v.yet?.given ? <p class="second">{v.yet.given}</p> : <Rows>{given.map((r) => <ListRow key={r.id} row={r} />)}</Rows>}</section>
+          {v.memories && <MemoryRows of={v.memories} title={COPY.whatIRemember} />}
           <Took key={`took-${at.id}`} q={v.took} />
         </>
       )}

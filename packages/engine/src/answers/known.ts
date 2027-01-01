@@ -15,13 +15,16 @@ export const live = (t: Thing) => t.state !== 'dropped';
 export const factText = (c: Ctx, t: Thing): string => goesBy(t.id, 'address') ? (t.text ? L.iCallYou(t.text) : L.noAddress) : t.name;
 /** Those of them that leave with an answer. How to address her is put in here, on the device, and is never sent. */
 export const cardSent = (c: Ctx): Thing[] => cardLines(c).filter((t) => !goesBy(t.id, 'address'));
-export const cardLines = (c: Ctx): Thing[] => facts(c).filter((t) => live(t) && (t.always || goesBy(t.id, 'address'))).sort((a, b) => (goesBy(a.id, 'address') ? -1 : goesBy(b.id, 'address') ? 1 : (a.made ?? '') + a.id < (b.made ?? '') + b.id ? -1 : 1));
+export const cardLines = (c: Ctx): Thing[] => facts(c).filter((t) => live(t) && !t.quiet && (t.always || goesBy(t.id, 'address'))).sort((a, b) => (goesBy(a.id, 'address') ? -1 : goesBy(b.id, 'address') ? 1 : (a.made ?? '') + a.id < (b.made ?? '') + b.id ? -1 : 1));
+/** Written or changed by their own hand. Vidura changes such a one no more. */
+export const byHand = (t: Thing): boolean => !!t.own || (!t.from?.length && t.via === 'said' && t.by !== 'vidura' && t.about === undefined);
 /** Where a line came from, in a few words. */
 export function whence(c: Ctx, t: Thing): string {
-  const day = t.made && spoken(c.f, livedOn(c.w, t.made), c.today), src = t.from?.[0], of = src && c.s.get(src.id); if (t.via === 'worked') return L.workedOut;
-  return of && isThing(of) && of.role === 'note' ? outsider(c, of) ? L.fromShared(of.name) : L.fromNote(of.name) : day ? L.saidOn(day) : L.youToldMe;
+  const at = t.made && livedOn(c.w, t.made), day = at ? spoken(c.f, at, c.today) : '', src = t.from?.[0], of = src && c.s.get(src.id);
+  if (t.via === 'worked') { const n = t.from?.length ?? 0; return n ? L.concluded(n) : L.workedOut; } if (byHand(t) && day) return L.wrote(day);
+  return of && isThing(of) && of.role === 'note' ? outsider(c, of) ? L.fromShared(of.name) : L.fromNote(of.name) : day ? L.said(day) : L.youToldMe;
 }
-export const factRow = (c: Ctx, t: Thing): Row => ({ id: t.id, name: factText(c, t), note: whence(c, t), go: { to: 'fact', id: t.id } });
+export const factRow = (c: Ctx, t: Thing): Row => ({ id: t.id, name: factText(c, t), note: whence(c, t), go: { to: 'note', id: t.id } });
 
 /** Everything an answer took, by record and by figure. The count under the answer is the length of this. */
 export function usedIn(c: Ctx, h: Happening): { card: Row[]; rows: Row[] } {

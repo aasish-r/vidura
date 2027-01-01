@@ -3,7 +3,7 @@ import { isMoney } from './currency.ts';
 import { isThing, keptForThem, type Day, type Happening, type Id, type Thing, type Wall } from './schema.ts';
 import { goesBy, type Store } from './store.ts';
 import { isDose } from './dose.ts';
-import { isWork, taggedAs } from './tags.ts';
+import { isWork, linksOf, taggedAs } from './tags.ts';
 import { giveOf, opens, roomOf, unanswered, upwards, weigh, without, type Future, type World } from './futures.ts';
 import { balance, history } from './lines.ts';
 import { search, why, type Block, type Item } from './plan.ts';
@@ -99,7 +99,7 @@ export function goal(s: Store, id: Id) {
   const under = (t: Thing): boolean => [...upwards(s, t)].some((q) => q.parent === id), gave = [...s.haps()].filter((h) => h.state === 'done' && h.effects.some((e) => e.thing === id && e.kind === 'serves'));
   const home = homeUnit(s) ?? '', other = new Map<string, number>(); for (const h of gave) for (const e of h.effects) if (e.thing === id && e.kind === 'serves' && isMoney(e.unit) && e.unit !== home) other.set(e.unit, (other.get(e.unit) ?? 0) + e.n!);
   const sum = (u: string) => gave.flatMap((h) => h.effects.filter((e) => e.thing === id && e.kind === 'serves' && e.unit === u)).reduce((n, e) => ({ n: n.n + e.n!, times: n.times + 1 }), { n: 0, times: 0 });
-  const own = s.find(id), named = (x: Thing): boolean => !!own && !x.with && (x.role === 'task' || x.role === 'note') && taggedAs(x, own.name);
+  const own = s.find(id), named = (x: Thing): boolean => !!own && !x.with && (x.role === 'task' || x.role === 'note') && (taggedAs(x, own.name) || linksOf(s, x).includes(own));
   const t = s.things().filter((x) => under(x) || named(x)); return { lines: t.filter((x) => x.role === 'line'), tasks: t.filter((x) => x.role === 'task'), notes: t.filter((x) => x.role === 'note' && !keptForThem(x)), money: sum(home), other, time: sum('min') };
 }
 /** Spending by kind. A refund is a negative amount on the same kind. A total is in one currency; what was paid in others is named beside it. */

@@ -5,7 +5,6 @@ import type { Impl } from '../views/types.ts';
 import { bellViews } from './bell.ts';
 import { dayViews } from './day.ts';
 import { firstViews } from './first.ts';
-import { noteViews } from './notes.ts';
 import { readsViews } from './reads.ts';
 import { saidViews } from './said.ts';
 import { taskViews } from './tasks.ts';
@@ -13,7 +12,7 @@ import { taskViews } from './tasks.ts';
 import { type Further, further as atHand } from '#further';
 
 /** What an opening needs: the day, a sentence, a thing to do, the bell and a note. */
-const near: Omit<Impl<Views>, keyof Further | keyof GroupViews | 'ahead' | 'different' | 'wrong' | keyof TimeViews> = { ...dayViews, ...saidViews, ...taskViews, ...bellViews, ...noteViews, ...readsViews, ...firstViews };
+const near: Omit<Impl<Views>, keyof Further | keyof GroupViews | 'ahead' | 'different' | 'wrong' | keyof TimeViews> = { ...dayViews, ...saidViews, ...taskViews, ...bellViews, ...readsViews, ...firstViews };
 /** Week, Track, a line's own page and You are a file of their own, fetched when the first of them is opened (further.ts). */
 let rest: Further | undefined = atHand;
 /** A look ahead is a file too, fetched when somebody opens one (ahead.ts). */

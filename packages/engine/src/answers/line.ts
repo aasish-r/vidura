@@ -22,6 +22,7 @@ import { datesOf, type Course, takenBefore } from '../medicine-past.ts';
 import { isLabLine } from './lab-records.ts';
 import { earlyDose, goTo, medicineRow, nameOf, nextDay, ruleText, spent, suggest, taskRow } from './rows.ts';
 import { entryPage, paidFor, paidOn } from './paid.ts';
+import { memoriesOf } from './memory.ts';
 import { comingBody, courseLine, cycleAt, cycleDrawing, cycleText, lineCard, lineName, monthStart, whereItWent, young } from './track.ts';
 
 /** Sentences for a page that has nothing yet, or no list at all. */
@@ -153,8 +154,9 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
     // A goal always has its three parts. An empty one says what will stand there.
     const given = [...paid, ...gone], yet = { ...(cards.length || kind !== P.goalKind ? {} : { cards: P.noLineOf }), ...(todo.length ? {} : { todo: P.noTodo }), ...(given.length || all.notes.length ? {} : { given: P.noGiven }) };
     const line = [course, left ? P.leftToArrange(left) : todo.length ? P.allArranged : undefined].filter(Boolean).join(' ');
+    const known = memoriesOf(c, g);
     return {
-      ...(took ? { took } : {}), title: g.name, kind, ...(line ? { line } : {}), cards, ...(giving ? { giving } : {}), todo: todo.map((t) => taskRow(c, t)), notes: all.notes.map((n) => ({ id: n.id, name: n.name, right: P.noteKind, go: goTo(c, n)! })),
+      ...(took ? { took } : {}), ...(known ? { memories: known } : {}), title: g.name, kind, ...(line ? { line } : {}), cards, ...(giving ? { giving } : {}), todo: todo.map((t) => taskRow(c, t)), notes: all.notes.map((n) => ({ id: n.id, name: n.name, right: P.noteKind, go: goTo(c, n)! })),
       given, ...(Object.keys(yet).length ? { yet } : {}),
     };
   },
@@ -230,7 +232,7 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
     const kind = (t: Thing) => t.file!.type === 'application/pdf' ? 'PDF' : t.file!.type.startsWith('image/') ? P.photo : P.file;
     const name = c.s.find(c.w.me)?.name;
     return {
-      ...(name ? { name } : {}), about: kept.filter(isMemory).map((t) => ({ id: t.id, name: t.name, ...(t.text ? { note: t.text } : {}), go: { to: 'fact', id: t.id } })),
+      ...(name ? { name } : {}), about: kept.filter(isMemory).map((t) => ({ id: t.id, name: t.name, ...(t.text ? { note: t.text } : {}), go: { to: 'note', id: t.id } })),
       medicines: kept.filter((t) => t.line?.unit === 'dose').sort((a, b) => Number(past.has(a.id)) - Number(past.has(b.id))).map((t) => { const over = past.get(t.id), when = over ? L.takenOn(datesOf(c, over)) : [said(t) ?? t.text, ...was(t).length ? [L.wasBefore(was(t).join('; '))] : []].filter(Boolean).join('. '), n = c.medicines === 'still' && when ? `${when}. ${L.medicines.noRing}` : when; return { id: t.id, name: t.name, dose: true as const, ...(n ? { note: n } : {}), go: { to: 'line', id: t.id } }; }),
       papers: kept.filter((t) => t.role === 'file').sort((a, b) => ((a.made ?? '') < (b.made ?? '') ? 1 : -1)).map((t) => ({ id: t.id, name: t.name, note: [labPages(c)?.paperNote(c, t) ?? (t.made && long(c, livedOn(c.w, t.made))), kind(t)].filter(Boolean).join(', '), ...(labPages(c)?.paperNote(c, t) ? { go: { to: 'line' as const, id: t.id } } : {}) })),
       coming: comingBody(c), ...(kept.some((t) => isMemory(t) || t.role === 'file' || t.line?.unit === 'dose') ? {} : { line: P.noHealth, ...couldSay(c, EXAMPLES.body) }),

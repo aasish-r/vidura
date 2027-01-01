@@ -1565,7 +1565,7 @@ const BREAKS = [
   ["choices: somebody waits for the look however long it is", "packages/assistant/src/speak.ts", "performance.now() - began < 6000", "true", "../assistant/kinds", "when six seconds are over"],
   ["choices: the second look sees a name", "packages/assistant/src/speak.ts", "send('look', { choice: asks(asking, mask)", "send('look', { choice: asks(asked, mask)", "../assistant/kinds", "looked at once more by itself"],
   ["lines: an order about a tablet is shown", "packages/assistant/src/oversteps.ts", "return 'speaks about a medicine';", "void 0;", "../assistant/amounts", "a line from a model may hold no figure of its own"],
-  ["names: a sign that nobody sees parts a name", "packages/assistant/src/mask.ts", "out = this.hidden(plain.text);", "out = this.hidden(text);", "../assistant/unseen", "parts no name and no place"],
+  ["names: a sign that nobody sees parts a name", "packages/assistant/src/mask.ts", "this.hidden(plain.text)", "this.hidden(text)", "../assistant/unseen", "parts no name and no place"],
   ["names: a place typed in one word goes out", "packages/assistant/src/mask.ts", "out = out.replace(place(p),", "out = out.replace(whole(p),", "../assistant/unseen", "between the two words of a place"],
   ["the last gate knows a place only with its space", "packages/assistant/src/mask.ts", "if (place(p).test(request))", "if (whole(p).test(request))", "../assistant/unseen", "between the two words of a place"],
   ["records: a paper with a row nobody could read is proven", 'packages/money/src/statement.ts', "  if (lost.length) return { because: 'sums', rows: lost };", "  void lost;", '../money/unread', "an account: one unread row"],

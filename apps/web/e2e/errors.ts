@@ -32,10 +32,12 @@ export type Ear = 'yes' | 'asks' | 'nobody' | 'remembers';
 export const withEar = (context: BrowserContext, ear: Ear): Promise<unknown> => (ear === 'nobody' ? Promise.resolve() : context.addInitScript((how) => {
   const W = globalThis.Worker; globalThis.Worker = class extends W { constructor(at: string | URL, o?: WorkerOptions) { super(at, o?.name === 'engine' ? { ...o, name: how === 'asks' ? 'engine ear?' : how === 'remembers' ? 'engine ear+' : 'engine ear' } : o); } };
 }, ear));
-export const test = base.extend<{ uncaught: undefined; heard: undefined; day: undefined; ear: Ear }>({
+export const test = base.extend<{ uncaught: undefined; heard: undefined; day: undefined; ear: Ear; hour: 'by day' | 'as it is' }>({
   ear: ['yes', { option: true }],
+  /** `as it is`: this page has a server beside it, and both have the same clock. See neverNight. */
+  hour: ['by day', { option: true }],
   // Not where the app keeps its own files: whoever may answer for the net keeps none of them.
-  day: [async ({ context, serviceWorkers, timezoneId }, use) => { if (serviceWorkers === 'block' && timezoneId === 'Asia/Kolkata') await neverNight(context); await use(undefined); }, { auto: true }],
+  day: [async ({ context, serviceWorkers, timezoneId, hour }, use) => { if (hour === 'by day' && serviceWorkers === 'block' && timezoneId === 'Asia/Kolkata') await neverNight(context); await use(undefined); }, { auto: true }],
   heard: [async ({ context, ear }, use) => { await withEar(context, ear); await use(undefined); }, { auto: true }],
   uncaught: [async ({ context, browserName }, use) => { const wrong = listen(context); if (browserName === 'webkit') opensAgain(context); await use(undefined); expect(wrong, 'no error that nobody caught').toEqual([]); }, { auto: true }],
 });

@@ -47,6 +47,12 @@ GitHub runs 20 of our jobs at once. A team's own machine has four processors and
 - **Two sizes are compared four times apart, and what is over is asked again.** Twice the size takes up to three times as long in honest work and four times in bad work. Four times the size takes 4 to 9 times as long, and 16 or more.
 - Where something *waits*, for a phone or a server, the wall is right, and the limit has to be generous. `// waits:` and for what, on the line or above it, says so.
 
+## A test at night, and two devices
+
+- **Between midnight and four in India a page alone has eleven o'clock** (`neverNight` in `apps/web/e2e/clock.ts`), because Vidura counts the day before until four and many tests date with today.
+- **A page with a server beside it (`e2e/world`) keeps the true clock.** To move a clock, a test answers for our script files, and Chromium lets no page whose script a test has answered open its live line to this machine. Nothing another device did was heard of then, also with the clock right. On the night of 1 January 2027 that looked like a fault of Vidura's and a release waited for it.
+- **Whoever needs another clock and a live line** takes `movedBy` with `LIVE_TOO`, and moves the server with it (`ahead`): `world/night.spec.ts` does it at 00:30, 03:59, 04:01 and 11:00, and with browsers whose clocks are nine hours wrong.
+
 ## A wait has an end, and says what it saw
 
 - **Every wait in a test or a script has a limit of its own, about a minute, and when it is over it says what stood on the page instead.** Nothing ends a promise inside `page.evaluate` by itself. On 22 December the speed script waited so for a line that had become a question, 14 to 19 minutes a time until GitHub ended the job, and everybody took it for a slow server. `within` in `apps/web/e2e/speed/run.mjs` shows how it is done.

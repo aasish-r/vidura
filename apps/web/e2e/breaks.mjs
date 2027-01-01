@@ -400,6 +400,8 @@ const BREAKS = [
   ['no connection sends somebody away who is signed in', 'src/signed-in.ts', "if (s && (s.sync !== 'none' || s.opening))", "if (s && s.sync !== 'none' && s.sync !== 'offline')", 'whoever is signed in gets in without a connection', 'world'],
   ['a second key goes into a folder that opens other records', 'src/google-flow.ts', "return d.ok ? { ok: false, line: G.others, other: true } : said(d);", 'break;', 'gets no second key beside them', 'world'],
   ['whoever has a vault is asked about an invite', 'src/screens/first/invite.tsx', 'if (has) void use();', '', 'an invite is used by the yes on its page', 'world'],
+  ['what another device does at night is heard of only in the morning', '../../packages/sync/src/loop.ts', '&& this.#misses === 0) void this.#go(); }', '&& this.#misses === 0 && new Date(this.#clock.now() + 19_800_000).getUTCHours() >= 4) void this.#go(); }', 'at 03:59, what is said', 'world'],
+  ['nobody hears of what another device does', '../../packages/engine/src/vault.ts', 'loop?.heard(head, ', 'void (head, ', 'at 04:01, what is said', 'world'],
   ['the browser is never asked to keep the records', 'src/engine.ts', 'void (ASKS_ALOUD ?', 'void (true ?', 'asked to keep the records', 'world'],
   ['the invite stays in the address', 'src/arrival.ts', "  history.replaceState(null, '',", "  void (null, '',", 'its code is out of the address'],
   ['the button always says fingerprint', 'src/own.ts', 'own(line, OWN)', 'own(line)', 'has the word for the device it is on'],

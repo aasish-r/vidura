@@ -9,7 +9,7 @@ import { Futures } from '../../parts/futures.tsx';
 import { EnvelopeIcon } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
 import { Paper } from '../../parts/paper.tsx';
-import { CameIn, ListRow, Rows } from '../../parts/rows.tsx';
+import { ListRow, Told } from '../../parts/rows.tsx';
 import { Button, Pair, Title, Undo, useRefused, Voice } from '../../parts/words.tsx';
 
 type Question = Out<'bell'>['questions'][number];
@@ -78,7 +78,7 @@ const Decided = ({ q, d }: { q: Question; d: NonNullable<Question['decided']> })
 };
 
 /** One line about this device. One that has to be read has its button here too, because on a wide screen the day is not where they look. */
-const Told = ({ notice: { text, go, off } }: { notice: NonNullable<Out<'bell'>['notice']> }) => <div class="gutter"><p class="second notice">{go ? <To place={go}>{text}</To> : text}</p><Off keys={off} title={text} /></div>;
+const Notice = ({ notice: { text, go, off } }: { notice: NonNullable<Out<'bell'>['notice']> }) => <div class="gutter"><p class="second notice">{go ? <To place={go}>{text}</To> : text}</p><Off keys={off} title={text} /></div>;
 const Card = ({ q }: { q: Question }) => (q.decided ? <Decided q={q} d={q.decided} /> : q.asks ? <Paper title={q.title} asks={q.asks} onAnswer={(option, key) => settle(q.title, q.asks!, option, key)} end={q.off && <Off keys={q.off} title={q.title} />} /> : <Asked q={q} />);
 
 export function BellScreen() {
@@ -87,9 +87,9 @@ export function BellScreen() {
     <Page ready={!!v}>
       <BackBar right={status.value?.moment} />
       {v && <Title note={v.line}>Waiting on you</Title>}
-      {n > 1 && <div class="gutter clear-all"><Off all keys={each.flat()} cards={cards} title={COPY.things(n)} label={COPY.clearAll} /></div>}
-      {v?.notice && <Told notice={v.notice} />}
-      {v?.told && <section class="gutter"><h2 class="label">{COPY.keys.told}</h2><Rows>{v.told.rows.map((r) => { const end = r.off && <Off keys={r.off} title={r.name} />; return r.rows ? <CameIn key={r.id} row={r} rows={r.rows} end={end} /> : <ListRow key={r.id} row={r} end={end} />; })}</Rows><p class="second">{v.told.foot}</p></section>}
+      {n > 1 && <div class="gutter clear-all"><Off all keys={each.flat()} cards={cards} title={`${n} things`} label={COPY.clearAll} /></div>}
+      {v?.notice && <Notice notice={v.notice} />}
+      {v?.told && <><Told rows={v.told.rows} end={(r) => r.off && <Off keys={r.off} title={r.name} />} /><p class="gutter second">{v.told.foot}</p></>}
       <div class="bell-list">
         {v?.questions.map((q) => <Card key={q.id} q={q} />)}
         {cards.map((f) => (
@@ -102,8 +102,8 @@ export function BellScreen() {
         {v && v.tasks.length > 0 && <ul role="list" class="rows apart">{v.tasks.map((r) => <ListRow key={r.id} row={r} end={r.off && <Off keys={r.off} title={r.name} />} />)}</ul>}
         {gone.value.map((g) => <GoneLine key={g.id} g={g} />)}
       </div>
-      {v && (v.notice || v.told || v.questions.length > 0) && <p class="foot">{COPY.offOnly}{v.told && ` ${COPY.offKeys}`}</p>}
-      {v?.away && <details class="gutter put-away"><summary>{COPY.stillOpen(v.away.length)}</summary><div class="bell-list">{v.away.map((q) => <Card key={q.id} q={q} />)}</div></details>}
+      {n > 0 && <p class="foot">{COPY.offOnly}</p>}
+      {v?.away && <details class="gutter put-away"><summary>{COPY.stillOpen}{v.away.length}</summary><div class="bell-list">{v.away.map((q) => <Card key={q.id} q={q} />)}</div></details>}
     </Page>
   );
 }

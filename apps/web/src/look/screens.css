@@ -156,7 +156,7 @@
 .list-row.with-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 4px; }
 .list-row.with-end > .row-in { flex: 1 1 11rem; min-width: 0; }
 .question > .off { margin: 6px 0 -10px; }
-section.gutter + .bell-list { margin-top: 14px; }
+p.gutter + .bell-list { margin-top: 14px; }
 .clear-all { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding-bottom: 12px; }
 .put-away { margin-top: 16px; }
 .put-away > .bell-list { padding-top: 10px; }

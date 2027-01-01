@@ -10,7 +10,7 @@ import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { To } from '../../parts/link.tsx';
 import { LoadAgain } from '../../parts/load-again.tsx';
-import { CameIn, ListRow, Rows } from '../../parts/rows.tsx';
+import { ListRow, Rows, Told } from '../../parts/rows.tsx';
 import { Button, Card, FootNote, Pair, Title, Voice, Why } from '../../parts/words.tsx';
 import { back, go } from '../../router.ts';
 import { onlyGoogle } from '../../google-on.ts';
@@ -67,7 +67,7 @@ export function DevicesScreen() {
       {onlyGoogle && v && !v.google && !s?.stopped && <div class="gutter"><GoogleButton /></div>}
       {v && v.devices.length > 0 && <section class="gutter"><h2 class="label">{D.list}</h2><Rows>{v.devices.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
       {v && v.ways.length > 0 && !onlyGoogle && <section class="gutter"><h2 class="label">{D.ways}</h2><Rows>{v.ways.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
-      {v?.told && <section class="gutter"><h2 class="label">{COPY.keys.told}</h2><Rows>{v.told.map((r) => (r.rows ? <CameIn key={r.id} row={r} rows={r.rows} /> : <ListRow key={r.id} row={r} />))}</Rows></section>}
+      {v?.told && <Told rows={v.told} />}
       {v?.link && !onlyGoogle && <div class="gutter"><Button onClick={() => go({ to: 'link' })}>{D.add}</Button></div>}
       {promised.value === false && <div class="gutter"><p class="second">{D.mayClear}</p><Button look="text" onClick={() => void askToKeep()}>{D.askIt}</Button></div>}
       {v && v.devices.length > 0 && !v.link && !onlyGoogle && <FootNote>{mine(D.lone)}</FootNote>}

@@ -146,7 +146,7 @@ object Bell {
             .apply { says.text?.let { setContentText(it).setStyle(Notification.BigTextStyle().bigText(it)) }; for ((b, label) in buttons) addAction(action(ctx, r, b, label)) }
         val locked = base(r.says(toLocked = true), r.buttons(toLocked = true)).build()
         // On a lock screen that hides what is private Android draws one line of the public version, and no button of it. "Taken" has to be there, so a ring that comes then is the short one itself,
-        // and its own words take its place once the phone is open (`opened`). Where the person lets their lock screen show everything, it says at once what it is about.
+        // and its own words take its place once the phone is open (`unlocked`). Where the person lets their lock screen show everything, it says at once what it is about.
         if (locked(ctx) && !showsAll(ctx)) { look(ctx, 0); return base(r.says(toLocked = true), r.buttons(toLocked = true)).addExtras(Bundle().apply { putBoolean(SHORT, true) }).build() }
         return base(r.says(toLocked = false), r.buttons(toLocked = false)).setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(locked).build()
     }
@@ -163,7 +163,7 @@ object Bell {
     }
     /** The phone is open: what rang while it was locked says what it is about, without a sound. */
     @Synchronized
-    fun opened(ctx: Context, tries: Int = 0) {
+    fun unlocked(ctx: Context, tries: Int = 0) {
         val short = notes(ctx).activeNotifications.filter { it.id == TAG_ID && it.notification.extras.getBoolean(SHORT) }; if (short.isEmpty()) return
         if (locked(ctx)) { look(ctx, tries); return }
         val rings = read(ctx)
@@ -188,7 +188,7 @@ object Bell {
 class RingReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         val woken = System.currentTimeMillis()
-        if (intent.action == Bell.OPENED) { Bell.opened(ctx, intent.getIntExtra("tries", 0)); return }
+        if (intent.action == Bell.OPENED) { Bell.unlocked(ctx, intent.getIntExtra("tries", 0)); return }
         val ring = intent.getStringExtra("ring")?.let { Ring.of(JSONObject(it)) }; val again = ring?.buttons?.find { it.key == intent.getStringExtra("button") && it.again != null }
         if (intent.action == Bell.PRESS && again != null) Bell.later(ctx, ring, again)
         else if (intent.action == Bell.PRESS) Bell.answer(ctx, intent.getStringExtra("entry") ?: return, intent.getStringExtra("key") ?: return, intent.getStringExtra("button") ?: return, intent.getBooleanExtra("closes", false))

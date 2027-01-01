@@ -3,3 +3,5 @@
 export const PRIVACY = 'Capacitor' in globalThis ? './privacy.html' : './privacy';
 /** What an early version cannot do yet, and the terms. Built like the page about privacy: a file of its own, without a script. */
 export const EARLY = 'Capacitor' in globalThis ? './early.html' : './early';
+/** The terms on that page, for a link that says "Terms". */
+export const TERMS = `${EARLY}#terms`;

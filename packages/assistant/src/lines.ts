@@ -233,7 +233,7 @@ export const LINES = table({
   mayGoGets: { en: 'With each sentence it gets your medicines and their hours, your open things and goals, and what was said in the last half hour. Names I know go as signs, others as you typed them.' },
   mayGoMore: { en: 'What leaves, and when' },
   mayGoWithout: { en: 'If not, what you say is kept in Notes, and you can make a task of it.' },
-  mayGoWho: { en: 'The service is Claude, by Anthropic.' },
+  mayGoWho: { en: 'The service is Claude, by Anthropic. I am for adults, 18 and over.' },
   mayGoYes: { en: 'Yes, you may' },
   mayGoNo: { en: 'No, keep it here' },
   makeTask: { en: 'Make it a task' },

@@ -2,7 +2,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { FORMAT } from '@vidura/core';
 import { type Act, type Life, life as begin } from './acted.ts';
 import { online, version } from './version.ts';
 
@@ -75,7 +74,7 @@ test('two devices: what one names for this week the other draws, also where it i
 test('switched off, such hours become the usual ones as before, and nothing is written that an older version could not read', async () => {
   const l = await empty(false), t = await l.say('This week until 7', [WEEK]); assert.match(t.line!, /These are now your usual hours/); assert.ok([...l.e.store.recs.values()].every((r) => r.format === undefined)); l.e.stop();
 });
-const old = await version(online()), knows = +/^export const FORMAT = (\d+);/m.exec(readFileSync(`${old.at}/packages/core/src/schema.ts`, 'utf8'))![1] >= FORMAT;
+const old = await version(online()), knows = +/^export const FORMAT = (\d+);/m.exec(readFileSync(`${old.at}/packages/core/src/schema.ts`, 'utf8'))![1] >= 3;   // such a record is marked with 3; a newer format of something else says nothing about it
 test('the version that is online beside ours: it goes on with the usual hours, says why, writes nothing over such a record, and changes to the usual hours made there arrive', { skip: knows && 'the version that is online reads them' }, async () => {
   const a = await begin('2026-12-28T08:00', {}, old.engine.createEngine as never), b = await empty(); await b.say('I work Monday to Friday, 9 to 5', [USUAL]); await b.say('This week until 7', [WEEK]); meet(a, b); const id = b.e.store.things('rhythm').find((t) => t.forDays)!.id, whole = JSON.stringify(b.e.store.recs.get(id));
   assert.deepEqual(hours(a.e.store), [...week(480), ...next(480)], 'the usual ones, and not both on top of each other'); assert.match(JSON.stringify(await a.e.once('bell', {})), /newer Vidura/); assert.deepEqual(await drawn(a, '2026-12-28'), Array(5).fill('09:00 – 17:00'));

@@ -6,7 +6,7 @@ This takes the place of the owner's invites as the way in. [190](190-one-switch-
 
 ## The choice
 
-**One plain link for everybody: the address of the app.** No code and no name stand in it. Whoever opens it reads what Vidura is, that it is for adults, early and not to be relied on alone, signs in with Google and is in.
+**One plain link for everybody: the address of the app.** No code and no name stand in it. Whoever opens it reads what Vidura is and what becomes of their records ([198](198-the-first-page-and-the-invite.md); that it is for adults and early stands in the terms since 1 January 2027), signs in with Google and is in.
 
 | Weighed | Why not |
 | --- | --- |

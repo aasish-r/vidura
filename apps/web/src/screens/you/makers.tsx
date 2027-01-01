@@ -6,14 +6,10 @@ import type { Out } from '@vidura/engine';
 import { COPY } from '../../copy.ts';
 import { run, status } from '../../engine.ts';
 import { byPhone, mailClient, onlyGoogle } from '../../google-on.ts';
-import { invited } from '../../invited.ts';
-import { ON as FIRST_PAGE } from '../../first-page.ts';
-import { keep, read } from '../../keep.ts';
 import { announce } from '../../parts/announce.tsx';
-import { EARLY } from '../../privacy.ts';
 import { Chevron } from '../../parts/icons.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
-import { Button, FootNote, Pair } from '../../parts/words.tsx';
+import { Button, Pair } from '../../parts/words.tsx';
 import { send } from '../../say/say.ts';
 
 type Leaves = Out<'leaves'>;
@@ -61,11 +57,4 @@ export function WentWrong({ at }: { at?: { of?: string } }) {
   useEffect(() => { let here = true; if (open.value && !Here) import('./wrong.tsx').then((m) => { if (here) came(() => m.Explained); }, () => { if (here) { fails(true); open.value = false; } }); return () => { here = false; }; }, [open.value]);
   if (!ready) return null;
   return <div class="gutter makers went-wrong">{open.value && Here ? <Here Tell={TellForm} Arrow={Chevron} google={{ byPhone, mailClient, onlyGoogle }} {...(at?.of ? { of: at.of } : {})} close={() => { open.value = false; }} /> : <Button look="text" class="quiet" onClick={() => { fails(false); open.value = true; }}>{COPY.early.wrong}</Button>}{failed && <p class="second">{COPY.notFinished}</p>}</div>;
-}
-
-/** Somebody without an invite has met no page that says whom Vidura is for. So it stands once, under the first answer, with the way to the terms, and never beside a hard moment. Somebody with an invite reads it before it is used. */
-export function ForAdults({ turn }: { turn: string }) {
-  const at = useSignal<string | undefined>(undefined), mine = FIRST_PAGE && (status.value?.sync ?? 'none') === 'none' && !invited.value;
-  useEffect(() => { if (mine) void read<string>('for-adults').then((was) => { at.value = was ?? turn; if (!was) void keep('for-adults', turn); }); }, [turn, mine]);
-  return mine && at.value === turn ? <FootNote>{COPY.story.adults} <a class="in-line whole" href={EARLY}>{COPY.story.terms}</a></FootNote> : null;
 }

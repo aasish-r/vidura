@@ -277,9 +277,13 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 
 ## The wording of "What leaves this phone"
 
-Since 1 January 2027 the page begins with what goes at this moment, each part begins with how it stands now, and then says all of it in short lines. What is shown says "our server", "the AI" and "the field below" where we say vault, model and say bar among ourselves ([258](../decisions/258-what-the-designer-saw.md)). The words stand in `further-lines.ts`.
+Since 1 January 2027 the page begins with what goes at this moment. Each part says how it stands now, and then the rest in two short sentences at most, so that it is read in half a minute. Everything else stands on the page about privacy, with one link to it ([268](../decisions/268-what-leaves-in-few-words.md)). What is shown says "our server", "the AI" and "the field below" where we say vault, model and say bar among ourselves ([258](../decisions/258-what-the-designer-saw.md)). The words stand in `further-lines.ts`, and `clear-words.test.ts` holds how long they may be and what they may not leave out.
 
-The middle block, following the lead's rulings of 22 December:
+- **Short must not become false.** What somebody would want to know stands there in few words: the AI gets medicines and open tasks by name, a new name goes as typed, a shop from a mail can go, our server sees when a reminder rings, and the Google account opens everything.
+- **A sentence about what goes only after a yes begins with "If you say yes".**
+- Somebody who has not seen the code reads a new wording and says back what leaves, before it is joined.
+
+The middle block as it was settled on 22 December. The short words come from it, and the page about privacy says all of it:
 
 > **To the model.** What you say or ask, and the few records the answer needs. Names, addresses, and account, card and phone numbers are swapped for stand-ins on this phone first, wherever I recognise them. So are very large amounts. Everyday amounts and dates are not. It goes through a relay, and the provider is not told whose request it is. The provider deletes requests within 30 days, unless its safety systems flag one. Then it may keep it for up to two years.
 

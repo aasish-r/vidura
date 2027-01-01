@@ -1,7 +1,7 @@
 // A salary that the bank prints under the employer's name (#99, proposal 048), judged by what it is for: the sofa, and what the account shows.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Act } from '@vidura/assistant';
+import type { Act } from './old-act.ts';
 import { balance } from '@vidura/core';
 import { accountPdf } from '@vidura/money/fixtures';
 import { createOwn as createEngine } from './ai.ts';

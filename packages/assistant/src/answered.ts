@@ -10,7 +10,7 @@ import { grief, tender } from './tender.ts';
 import { forWords, fresh, neverLine, speak } from './shared.ts';
 import { askBack } from './ask-back.ts';
 
-/** English, Hindi, and the five in the order of CLAIMED. They stand here and not with the others, because only this answer needs them. No native speaker has read them. */
+/** They stand here and not with the others, because only this answer needs them. */
 const YET = {
   cannotWeighYet: 'I cannot weigh this yet: it has a last day and no hour of its own.',
   shallAdd: 'Shall I add it? {thing}',
@@ -37,7 +37,7 @@ export async function answerIt(choice: Query, said: string, h: Hands, mask: Mask
   // "Nothing you have told me bears on this" is untrue where something stands on record that may be a warning in words nobody here knows.
   if (never && !w?.among && !w?.facts.length) return { ...a, state: 'done', show: never.ids ?? [], line: neverLine(never, quiet) };
   // It stands on record and has no word of what was asked. It is told first, and the choice is weighed all the same.
-  const first = never?.beside === 'said' ? neverLine(never, { ...quiet, reads: undefined, other: v.other } as Voice) : '';
+  const first = never?.beside === 'said' ? neverLine(never, quiet) : '';
   // The switch of an invite (#84 f): no model, no two ways, and no question that leads to them.
   if (h.me.unweighed && !refusal) {
     const words = w?.facts?.length ? await speak().catch(() => undefined) : undefined;

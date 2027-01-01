@@ -214,7 +214,7 @@ export function turnsOf(o: Told): Turns {
       ...(choosing ? { ...kept, cards: inOrder(kept.cards, a.order), ...(a.order?.quote ? {} : { quote: undefined }) } : {}), ...(!choosing && kept.ask ? { ask: kept.ask } : {}), ...(!choosing && kept.sums?.length ? { sums: kept.sums } : {}),
       ...(a.show?.length ? { show: a.show } : {}), ...(a.same ? { same: a.same } : {}), ...(a.care ? { care: { ...a.care, foot: a.care.foot ?? L.careFoot } } : {}),
       ...(a.from?.length ? { from: a.from } : {}), ...(a.on ? { shows: { view: 'group' as const, in: { id: a.on } } } : a.opens === 'whatNow' ? { shows: { view: 'whatNow' as const, in: {} } } : a.opens === 'ahead' && kept.look ? { shows: { view: 'ahead' as const, in: { turn: id } }, look: kept.look } : a.opens === 'different' && a.week ? { shows: { view: 'different' as const, in: { day: a.week } } } : a.opens === 'planned' && change ? { shows: { view: 'planned' as const, in: { change } } } : {}), ...(page ? { go: page } : {}), ...(leaving ? { leaving } : {}), ...(a.opens === 'could' ? { could: a.about ?? true as const } : {}), ...(a.opens === 'wrong' ? { wrong: a.of ? { of: a.of } : {} } : {}),
-      ...(a.fits ? { fit: true as const } : {}), ...(a.whole ? { whole: true as const } : {}), ...(a.uses.length ? { uses: a.uses } : {}), ...(of.length ? { of } : {}), ...(a.again ? { waits: waitsFor(why) } : {}), ...(a.provisional ? { provisional: true as const } : {}), ...(a.wish ? { wish: a.wish } : {}), ...(a.asksDose ? { asksDose: true as const } : {}), ...(a.beside ? { beside: true as const } : {}),
+      ...(a.fits ? { fit: true as const } : {}), ...(a.whole ? { whole: true as const } : {}), ...(a.uses.length ? { uses: a.uses } : {}), ...(of.length ? { of } : {}), ...(a.again ? { waits: waitsFor(why) } : {}), ...(a.wish ? { wish: a.wish } : {}), ...(a.asksDose ? { asksDose: true as const } : {}), ...(a.beside ? { beside: true as const } : {}),
     };
   }
 
@@ -235,7 +235,7 @@ export function turnsOf(o: Told): Turns {
     // Asked before anything is written down, and before anything else is asked of anybody.
     if (!was && !get(id)) {
       if (o.doubts.get(id)) return draw(id); const marks = askFirst(text, meOf(o, id, from, undefined), o.doubts.marks());
-      if (marks) { const c = o.ctx(), { address: _, reads: __, ...v } = voiceFor('', text), said = text.trim(), hits = sealed(said), by = firstHour(said, c.now); o.doubts.add({ id, text: said, ...(by ? { by } : {}), day: c.today, now: c.now, voice: { address: '', ...v }, marks, ...(!hits.length ? { again: true as const } : hits[0].kind === 'lock' && o.canSeal() ? { seals: true as const } : {}), ...(from ? { here: from } : {}) }); const t = draw(id); onStep?.(t); return t; }
+      if (marks) { const c = o.ctx(), said = text.trim(), hits = sealed(said), by = firstHour(said, c.now); o.doubts.add({ id, text: said, ...(by ? { by } : {}), day: c.today, now: c.now, voice: { address: '' }, marks, ...(!hits.length ? { again: true as const } : hits[0].kind === 'lock' && o.canSeal() ? { seals: true as const } : {}), ...(from ? { here: from } : {}) }); const t = draw(id); onStep?.(t); return t; }
     }
     const old = get(id), here = from ?? replyOf(old)?.here; if (old && replyOf(old)?.state !== 'reading') return draw(id);                                  // the same id is one sentence: this is its answer
     const c = o.ctx(), free = o.doubts.cleared(id, text) ? text : undefined, keep = blank(text, free), at = old?.when.start ? { day: old.when.day, now: old.when.start } : was ? { day: was.day, now: was.now } : undefined, hit = free === undefined ? sealed(text)[0] : undefined;
@@ -249,7 +249,7 @@ export function turnsOf(o: Told): Turns {
     const before = askedBy(o.ctx(at), id);
     // What is said while the care page is open stands in no list either, whatever it is read as (hush.ts).
     let r: Reply; try { const a = await road().then((m) => m.oneRoad(text, hands, undefined, typed)).then(withCards); r = replyFor(id, a, kept, why.last); if (hands.me.inCare && r.state !== 'care') r.hush = true; r = await besidePicture(id, text, r, here, a.onPlan); if (a.answers && before) { if (doubts(a)) unmark(before); const left = over(before, r.state === 'asking' && !!r.question?.options.every((x) => x.key !== 'once'), a.state === 'care'); if (left.length) r.question = { ...r.question!, next: [...r.question!.next ?? [], ...left] }; } write(id, r, a.keep); if (a.state === 'stopped') looked(id, text, r, a); }
-    catch (e) { failedAt(id, e); if (causes(o.ctx(), id).changed.length) finish(o.ctx(), id); else if (e instanceof NotRead) write(id, { state: 'kept', waits: 'late', line: L.notReadYet }); else write(id, { state: 'kept', line: say('failed', {}, voice(c, text)) }); }                       // whatever went wrong, the words are kept and that is said
+    catch (e) { failedAt(id, e); if (causes(o.ctx(), id).changed.length) finish(o.ctx(), id); else if (e instanceof NotRead) write(id, { state: 'kept', waits: 'late', line: L.notReadYet }); else write(id, { state: 'kept', line: say('failed', {}, voice(c)) }); }                       // whatever went wrong, the words are kept and that is said
     closed(id); return draw(id);
   }
   /** Something was told on the page of an open look: the answer has the picture under it, which has changed by it. Where that part does not come, the answer is what it was. */
@@ -261,13 +261,13 @@ export function turnsOf(o: Told): Turns {
   /** "I do not keep those" is said of what is on record, and not of what was meant to be. So the record is read again after it was written. */
   function looked(id: Id, text: string, r: Reply, a: Pick<Answer, 'sealed'>): void {
     const stands = () => { const s = o.ctx().s, h = s.get(id); return [h, ...s.witnessedBy(id)].flatMap((x) => !x ? [] : isThing(x) ? [x.name, x.text ?? ''] : [x.text ?? '']); }; if (keptNone(text, stands())) return;
-    write(id, r, '•••'); if (!keptNone(text, stands())) write(id, { ...r, line: say('secretUnsure', { kind: a.sealed?.name ?? '' }, { ...voiceFor('', text), address: '' }) }, '•••');
+    write(id, r, '•••'); if (!keptNone(text, stands())) write(id, { ...r, line: say('secretUnsure', { kind: a.sealed?.name ?? '' }, { address: '' }) }, '•••');
   }
   /** One question of a sentence is answered, and the next one takes its place under the same words. */
   const asksNext = (r: Reply, [{ pending, ...q }, ...left]: Asks[]): Reply => { r.state = 'asking'; r.question = { ...q, ...(left.length ? { next: left } : {}) }; const of = namesOf(o.ctx().s, [...r.of ?? [], ...idsAsked([q, ...left])]); if (of.length) r.of = of; if (pending) r.pending = pending; else delete r.pending; return r; };
   /** Its question was answered in the next sentence, so it neither rings nor stands on the day any more. */
   /** `held`: the answer asks something itself ("8": morning or evening?). Then what waits comes after that, under the answer, and never beside it: a sum would be taken for the hour of a tablet (#116). What rings is never held back, or it would be silent, and "Only today" is an offer and no question. */
-  const over = (id: Id, held = false, care = false): Asks[] => { const { question: q, pending: _, ...rest } = replyOf(get(id)) ?? { state: 'done' as const }, r: Reply = { ...rest, ...(care ? { hush: true as const } : {}) }, asks = held && !q?.next?.some((x) => x.rings); if (q?.next?.length && !asks) write(id, asksNext({ ...r, hour: true }, q.next)); else if (q) write(id, { ...r, state: 'done', line: r.line ?? say('noted', {}, voice(o.ctx(), get(id)?.text ?? '')), ...(q.rings ? { hour: true as const } : {}) }); return asks ? q?.next ?? [] : []; };
+  const over = (id: Id, held = false, care = false): Asks[] => { const { question: q, pending: _, ...rest } = replyOf(get(id)) ?? { state: 'done' as const }, r: Reply = { ...rest, ...(care ? { hush: true as const } : {}) }, asks = held && !q?.next?.some((x) => x.rings); if (q?.next?.length && !asks) write(id, asksNext({ ...r, hour: true }, q.next)); else if (q) write(id, { ...r, state: 'done', line: r.line ?? say('noted', {}, voice(o.ctx())), ...(q.rings ? { hour: true as const } : {}) }); return asks ? q?.next ?? [] : []; };
   /** The plain answer for a sentence whose change stands and whose answer was never written. */
   const finish = (c: Ctx, id: Id) => { const all = causes(c, id).changed, change = all.at(-1)!.at; write(id, { state: 'done', change, counts: all.map((x) => x.at).filter((at) => deviceOf(at) === deviceOf(change)), line: say('noted', {}, { address: '', lang: 'en' }) }); };
 
@@ -378,10 +378,10 @@ export function turnsOf(o: Told): Turns {
     const once = async (): Promise<Answer | null> => { if (r.change) return null; const x = await (await road()).oneRoad(h.text ?? '', hands); return x.again && !x.care ? null : x; };
     const a = await once().then(withCards).catch((e: unknown) => { failedAt(h.id, e); why.last = 'broken'; return null; });
     if (!a && why.last && why.last !== 'refused') {                       // its line says why it waits now, and not why it waited before
-      const w = waitsFor(why.last === 'broken' ? 'late' : why.last), line = r.state === 'kept' && !/^I work in English for now\./.test(r.line ?? '') ? without(why.last === 'broken' ? 'late' : why.last, hands, voice(o.ctx(), h.text ?? '')) : r.line;
+      const w = waitsFor(why.last === 'broken' ? 'late' : why.last), line = r.state === 'kept' && !/^I work in English for now\./.test(r.line ?? '') ? without(why.last === 'broken' ? 'late' : why.last, hands, voice(o.ctx())) : r.line;
       if (w !== r.waits || line !== r.line || back.has(h.id)) write(h.id, { ...r, waits: w, ...(line ? { line } : {}) }); return false;
     }
-    if (!a || a.again) { const { waits: _, provisional: __, ...rest } = r; write(h.id, { ...rest, ...(a || !r.change ? { line: a?.line ?? say('couldNotFile', {}, voice(o.ctx(), h.text ?? '')) } : {}) }); return true; }   // read the same way, or not to be read at all
+    if (!a || a.again) { const { waits: _, ...rest } = r; write(h.id, { ...rest, ...(a || !r.change ? { line: a?.line ?? say('couldNotFile', {}, voice(o.ctx())) } : {}) }); return true; }   // read the same way, or not to be read at all
     write(h.id, replyFor(h.id, a, kept, undefined, r)); return true;
   }
   /** The "No, go on" was touched on another device, which reads it. */
@@ -389,7 +389,7 @@ export function turnsOf(o: Told): Turns {
   /** In the order in which they were said, also within one minute: the second of two may speak of the first. */
   const recent = (c: Ctx) => { const said = (h: Happening) => `${h.when.start ?? h.when.day} ${c.s.wrote(h.id, 'act') ?? ''}`; return c.s.between(addDays(c.today, -WAITS_DAYS), c.today).filter((h) => h.act === 'said' && !working.has(h.id)).sort((x, y) => (said(x) < said(y) ? -1 : 1)); };
   /** What a no came after waits for the person, here and on every other device, and says so where it stands. */
-  const hold = () => { const c = o.ctx(), hs = recent(c).filter((h) => waits(h) && !isHeld(h) && !covered(c.s, h)); if (hs.length) o.change((x) => { x.s.commit(x.w.me, hs.map((h) => ({ ...h, reply: { ...h.reply, waits: 'held', ...(h.reply?.state === 'kept' ? { line: say('notReadHere', {}, voice(x, h.text ?? '')) } : {}) } }))); }); };
+  const hold = () => { const c = o.ctx(), hs = recent(c).filter((h) => waits(h) && !isHeld(h) && !covered(c.s, h)); if (hs.length) o.change((x) => { x.s.commit(x.w.me, hs.map((h) => ({ ...h, reply: { ...h.reply, waits: 'held', ...(h.reply?.state === 'kept' ? { line: say('notReadHere', {}, voice(x)) } : {}) } }))); }); };
   const run = (id: Id, work: () => Promise<Turn>): Promise<Turn> => { const had = working.get(id); if (had) return had; begin(id); const p = work().finally(() => { working.delete(id); back.delete(id); began.delete(id); o.met(); }); working.set(id, p); return p; };
   let rereading: Promise<void> | undefined, notBefore = 0, failed = 0, spentToday = false;
   /** After a failure the next try waits a minute, then two, up to an hour. Once the day's readings are used up, it waits for the next day of the relay. */
@@ -420,7 +420,7 @@ const waitsFor = (why: Why | undefined): Waits => why === 'no' || why === 'alone
 
 // ---- what the assistant may know
 
-const voice = (c: Ctx, said: string): Voice => voiceFor(c.address, said);
+const voice = (c: Ctx): Voice => voiceFor(c.address);
 /** For a sentence that cancels or moves something: whose it is, and its days of the coming months. */
 const standsNow = (c: Ctx, id: Id, until?: Day): Standing | undefined => {
   const t = c.s.find(id), h = t ? undefined : happening(c, id); if (!t && !h) return undefined; const who = [t?.about, t?.with, t?.holder, h?.about, h?.with].flatMap((x) => { const p = x && x !== c.w.me ? c.s.find(x) : undefined; return p ? [p.name, p.text ?? ''] : []; });
@@ -465,9 +465,9 @@ const DOES = ['says', 'deeds', 'undo', 'gives', 'shares'] as const satisfies (ke
 /** Every field of a button is on one of the two lists, or the types do not fit. */
 const known: ReadonlySet<string> = new Set<Exclude<keyof Option, (typeof DOES)[number] | (typeof HOW)[number]> extends never ? string : never>([...DOES, ...HOW]);
 /** A button that does nothing this version knows, and something that it does not. */
-const DEEDS: ReadonlySet<string> = new Set([...WRITES, 'plan_day', 'plan_week', 'address', 'who_is'] satisfies Deed['do'][]);
+const DEEDS: ReadonlySet<string> = new Set([...WRITES, 'plan_day', 'plan_week'] satisfies Deed['do'][]);
 /** Everything a deed can say here. A new meaning comes as a new field, so the types ask for each one, and a deed with any other is not done by halves (#97, proposal 047). */
-const FIELDS: Record<keyof Deed, true> = { as: true, on: true, do: true, what: true, gloss: true, who: true, money: true, measure: true, job: true, when: true, concentrate: true, work: true, repeat: true, days: true, id: true, dose: true, many: true, turn: true, turns: true, from: true, off: true, pause: true, but: true, note: true, another: true, replaces: true, rests: true, stays: true, everyDay: true, beside: true, was: true, anyDay: true, part: true, owes: true, back: true, share: true, flow: true, left: true, picked: true, all: true, resumes: true, goesOn: true, clause: true, byPlace: true, heard: true, sure: true, ahead: true };
+const FIELDS: Record<keyof Deed, true> = { as: true, on: true, do: true, what: true, gloss: true, who: true, money: true, measure: true, job: true, when: true, concentrate: true, work: true, repeat: true, days: true, id: true, dose: true, many: true, turn: true, turns: true, from: true, pause: true, but: true, note: true, another: true, replaces: true, rests: true, stays: true, everyDay: true, beside: true, was: true, anyDay: true, part: true, owes: true, back: true, share: true, flow: true, left: true, picked: true, all: true, resumes: true, goesOn: true, clause: true, byPlace: true, sure: true, ahead: true };
 const WHEN: Record<keyof Deed['when'], true> = { day: true, week: true, month: true, at: true, part: true, untilDay: true, untilAt: true }, OFTEN: Record<keyof NonNullable<Deed['days']>, true> = { on: true, every: true, weeks: true, months: true, monthDay: true };
 const only = (o: object | undefined, known: object): boolean => Object.keys(o ?? {}).every((f) => Object.hasOwn(known, f));
 const newerDeed = (d: Deed): boolean => !DEEDS.has(d.do) || !only(d, FIELDS) || !only(d.when, WHEN) || !only(d.days, OFTEN);
@@ -506,8 +506,8 @@ const past = (c: Ctx, w: Weighing): boolean => { const at = w.p.add?.[0]?.when; 
 function chosenLine(c: Ctx, said: string, w: Weighing, f: Future): string {
   // What moved stands in the list. Whom nobody told stands nowhere, so that is what is said.
   const who = untold(c, asPlanned(c, [...f.does.map((x) => x.id), ...w.p.move?.map((m) => m.id) ?? [], ...w.p.drop ?? []]), w.p.add?.some((a) => a.when?.start) ? w.what : undefined);
-  if (who !== undefined) return `${say('chosenPlain', {}, voice(c, said))} ${notTold(who, voice(c, said))}`;
-  const h = f.does.find((x) => !c.s.get(x.id) && !x.slot && x.when.start) ?? (w.p.move ? f.does.find((x) => x.id === w.p.move![0].id) : undefined); return h ? say('chosen', { thing: w.what, when: moment(c, h.when) }, voice(c, said)) : say('chosenPlain', {}, voice(c, said)); }
+  if (who !== undefined) return `${say('chosenPlain', {}, voice(c))} ${notTold(who, voice(c))}`;
+  const h = f.does.find((x) => !c.s.get(x.id) && !x.slot && x.when.start) ?? (w.p.move ? f.does.find((x) => x.id === w.p.move![0].id) : undefined); return h ? say('chosen', { thing: w.what, when: moment(c, h.when) }, voice(c)) : say('chosenPlain', {}, voice(c)); }
 
 /** Whose tablet each button would file, by the rule that files it. A phone rings for a button before it is pressed, and has no rules for reading then. */
 const withOwners = (q: Asks): Asks => ({ ...q, options: q.options.map((x) => (x.deeds ? { ...x, deeds: x.deeds.map((d) => { const own = d.dose && !d.who ? whoseIs(d.dose) : undefined; return own ? { ...d, who: { name: upper(own) } } : d; }) } : x)), ...(q.next ? { next: q.next.map(withOwners) } : {}) });

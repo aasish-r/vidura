@@ -1,7 +1,7 @@
 // The same medicine, salary or rent was said to two devices that were used alone and are linked later (#98). It stands once, and what rings is the judge.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Act } from '@vidura/assistant';
+import type { Act } from './old-act.ts';
 import { EVENED, mergeOf, packChange, stampOf, timeOf } from '@vidura/core';
 import * as fc from 'fast-check';
 import { idsFrom } from '../src/made-of.ts';

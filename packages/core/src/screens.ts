@@ -132,13 +132,5 @@ export function ledger(s: Store, a: Day, b: Day, zone: string, kindOf: (h: Happe
   for (const [i, k] of order.entries()) { for (const { h, kind } of done) { if (kind !== k) continue; const x = span(h.when, zone); if (x) for (let t = Math.max(x[0], A); t < Math.min(x[1], B); t++) if (!took[t - A]) took[t - A] = i + 1; } out[k] = 0; }
   let unseen = 0; for (const q of took) if (q) out[order[q - 1]]++; else unseen++; return { ...out, unseen, total: B - A } as Record<string, number>;
 }
-/** Bell: questions still open, and tasks due before their next free chance that have no day. */
-export const bell = (s: Store, me: Id, d: Day) => [...s.things('question').filter((t) => t.state === 'open' && (!t.with || t.by !== me)), ...noDay(s, me, d).filter((t) => t.due && t.due.day <= addDays(d, 4))];
-/** Said: a sentence and what it became: every record whose `from` is that sentence, and every change it caused. */
-export const became = (s: Store, said: Id) => ({ made: [...s.recs.values()].filter((r) => r.from?.some((x) => x.id === said) && !r.gone), changed: [...s.log.values()].filter((c) => c.from === said).flatMap((c) => c.ops.filter((o) => o.f === 'when' || o.f === 'lasts').map((o) => o.id)) });
-/** Used: what an answer took, and how many lines left the phone. A free hour is a fact about a day and not a record, so it is written 'day:2026-12-19'. */
-export function used(s: Store, answer: Id) { const ids = (s.get(answer) as Happening).effects.filter((e) => e.kind === 'uses').map((e) => e.thing), card = s.things().filter((t) => t.always), on = new Set(card.map((t) => t.id)); return { ids, card, sent: ids.filter((i) => !on.has(i)).length + card.length }; }
-/** Known, KnownAbout: things known about a subject; replaced ones are history and never used. */
-export const known = (s: Store, about: Id) => { const all = s.things('known').filter((t) => t.about === about); return { now: all.filter((t) => t.state !== 'dropped'), before: all.filter((t) => t.state === 'dropped') }; };
 /** Thread on a task: comments by people and helpers, oldest first. */
 export const thread = (s: Store, id: Id) => [...s.haps()].filter((h) => h.act === 'comment' && h.thing === id).sort((a, b) => (a.when.start ?? a.when.day).localeCompare(b.when.start ?? b.when.day));

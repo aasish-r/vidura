@@ -4,27 +4,6 @@
 # Waits for its half in the app
 packages/core/src/focus.ts runningFocus: the record of a focus came first, so that the phone and Chrome could begin (#191). The phone and the two weeks on Time call it next
 packages/sync/src/sync.ts Sync.sendFile: a whole file at once, for the tests. The app sends part by part with sendPart, so that it goes on after a stop (191)
-packages/core/src/futures.ts agreed: sharing with somebody else is not in the app yet, #128
-packages/core/src/store.ts Store.wire: sharing with somebody else is not in the app yet, #128
-packages/crypto/src/shared.ts rotate: sharing with somebody else is not in the app yet, #128
-packages/crypto/src/shared.ts leave: sharing with somebody else is not in the app yet, #128
-packages/crypto/src/shared.ts inviteEntry: sharing with somebody else is not in the app yet, #128
-packages/crypto/src/shared.ts claim: sharing with somebody else is not in the app yet, #128
-packages/crypto/src/shared.ts sealShared: sharing with somebody else is not in the app yet, #128
-packages/crypto/src/shared.ts openShared: sharing with somebody else is not in the app yet, #128
-
-
-# Another part does the same work today; whoever has time takes one of the two out, #128
-packages/core/src/futures.ts choose: the engine writes a chosen future by itself
-packages/core/src/proof.ts join: two records of one payment are joined in both-said.ts and in the money package
-packages/core/src/screens.ts bell: the engine's own page of the bell
-packages/core/src/screens.ts became: the engine's own answer about what was said
-packages/core/src/screens.ts used: the engine's own answer about what was used
-packages/core/src/screens.ts known: the engine's own page of what is known
-packages/core/src/search.ts SQL: the engine has its own tables for the search
-packages/crypto/src/holders.ts lockSeed: the engine locks a browser's seeds by itself (browser.ts)
-packages/crypto/src/holders.ts openSeed: the engine opens a browser's seeds by itself (browser.ts)
-packages/crypto/src/holders.ts databaseKey: the engine makes the key of the records on a device by itself
 
 # There for tests and evaluations, and meant so
 packages/core/src/screens.ts ledger: the hours of a week are drawn day by day in the engine since #185; its own test holds the days on which clocks change

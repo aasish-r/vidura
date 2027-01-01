@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
-import { fold, match, SQL } from '../src/search.ts';
+import { fold, match } from '../src/search.ts';
+import { SQL } from './search-data.ts';
 
 const SAME: Record<string, string[]> = {
   Amma: ['అమ్మ', 'அம்மா', 'ಅಮ್ಮ', 'അമ്മ', 'अम्मा'], Kiran: ['కిరణ్', 'கிரண்', 'ಕಿರಣ್', 'കിരൺ', 'किरण', 'কিরণ', 'કિરણ', 'ਕਿਰਨ'], Asha: ['ఆశ', 'ஆஷா', 'ಆಶಾ', 'ആശ', 'आशा', 'আশা', 'આશા'],

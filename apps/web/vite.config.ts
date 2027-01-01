@@ -7,7 +7,6 @@ import { defineConfig, type Plugin } from 'vite';
 import { site } from '../front/build.ts';
 import { filesIn, pages } from '../front/pages.ts';
 import { HEADERS } from '../front/policy.ts';
-import { LEFT } from './src/screens/left.ts';
 import { icon, iconPng } from './tools/icon.ts';
 import { type Bundle, kept } from './tools/kept.ts';
 import { shipped } from './tools/shipped.ts';
@@ -90,13 +89,12 @@ function early(): Plugin {
   };
 }
 
-/** Says which pages are left to build, and stops a build that would show a person a page that is not there. */
-function left(): Plugin {
+/** Stops a build that would show a person a page that is not there. */
+function onlyBuilt(): Plugin {
   return {
-    name: 'vidura-left',
-    buildStart() { if (LEFT.length) this.info(`left to build, and not reachable: ${LEFT.join(', ')}`); },
+    name: 'vidura-only-built',
     generateBundle(_, bundle) {
-      for (const [name, f] of Object.entries(bundle)) if (f.type === 'chunk' && /(is being built|coming soon|under construction)/i.test(f.code)) this.error(`${name} holds a page that only says it is not built. Leave its name in src/screens/left.ts until it is.`);
+      for (const [name, f] of Object.entries(bundle)) if (f.type === 'chunk' && /(is being built|coming soon|under construction)/i.test(f.code)) this.error(`${name} holds a page that only says it is not built.`);
     },
   };
 }
@@ -133,7 +131,7 @@ export default defineConfig(({ mode }) => {
   base: './',                                                      // the same files are served on the web and packed in the phone app
   // The second: reminders at their own minute (TO_THE_MINUTE in packages/sync/src/to-the-minute.ts), for a test alone: only the walk `open` in web.yml turns it off.
   define: { 'globalThis.TO_THE_MINUTE': process.env.TO_THE_MINUTE === 'off' ? 'false' : 'undefined', __MADE__: JSON.stringify(made()), __HOSTS__: JSON.stringify(site(readFileSync(new URL('../../workers/vault/wrangler.jsonc', import.meta.url), 'utf8'), readFileSync(new URL('../front/android.json', import.meta.url), 'utf8')).hosts) },   // the first for the phone's shell, whose own address is localhost, and all of them because a passkey may have been made at another
-  plugins: [tokens(), fonts(), early(), shared(), files(), left(), likePages(), packages.page, ...(mode === 'pictures' ? [standIn()] : [])], worker: { format: 'es', rolldownOptions: { output: { codeSplitting: OPENING } }, plugins: () => [sqlite(), papers(), packages.worker(), ...(mode === 'pictures' ? [standIn()] : []), ...(process.env.PLAIN ? [] : [short()])] },
+  plugins: [tokens(), fonts(), early(), shared(), files(), onlyBuilt(), likePages(), packages.page, ...(mode === 'pictures' ? [standIn()] : [])], worker: { format: 'es', rolldownOptions: { output: { codeSplitting: OPENING } }, plugins: () => [sqlite(), papers(), packages.worker(), ...(mode === 'pictures' ? [standIn()] : []), ...(process.env.PLAIN ? [] : [short()])] },
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   preview: { headers: HEADERS },                                   // the pictures are taken under the rules of the real site, so what those refuse is refused here first
   build: {

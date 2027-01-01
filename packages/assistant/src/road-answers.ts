@@ -34,7 +34,7 @@ async function known(q: Query, seen: Looked, medicine: string[], listed: OnRecor
   const l = await h.look(q); join(seen, l); seen.plan = l.plan; seen.never = l.never; seen.apart = l.apart;
   if (q.about === 'owed' && !seen.found.length && !seen.sums.length) return { line: q.who ? say('nothingOpen', { who: q.who.name }, quiet) : say('nobodyOwes', {}, quiet) };
   // Whole days are told whole, by code: a model that words them could leave out the dentist.
-  if (seen.plan && h.days) { const told = (await import('./asked-days.ts')).daysLine(seen.plan as DaysAbout, await h.days(seen.plan), h, v); if (told) return told; }
+  if (seen.plan && h.days) { const told = (await import('./asked-days.ts')).daysLine(seen.plan as DaysAbout, await h.days(seen.plan), h); if (told) return told; }
   if (seen.never) return { show: seen.found.map((f) => f.id), line: neverLine(seen.never, quiet) };
   if (seen.apart) return { line: say('twoSay', { a: seen.apart[0], b: seen.apart.slice(1).join('", "') }, quiet), show: seen.found.map((f) => f.id) };
   return undefined;

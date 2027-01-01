@@ -84,8 +84,6 @@ export const LINES = table({
   leftOut: { en: 'Noted. {thing}, left out {day}.' },
   droppedFrom: { en: '{thing} is off from {day} on.' },
   butNot: { en: 'Except {days}.' },
-  firstLast: { en: 'First {a}, last {b}.' },
-  firstAll: { en: 'First {a}, and all after it.' },
   notThere: { en: '{thing} is not in your day {day}.' },
   inCalendar: { en: '{thing} stands in your calendar, and I change nothing there. Change it there, and I follow.' },
   droppedDay: { en: '{thing} is off {day}.' },
@@ -104,7 +102,6 @@ export const LINES = table({
   goalNoDay: { en: '{thing}, {amount}. By when?' },
   goalNoAmount: { en: '{thing}. How much would it take?' },
   remembered: { en: 'I will remember that{, address}.' },
-  addressed: { en: 'As you like.' },
 
   // ---- Put right, taken back
   correctedSelf: { en: 'That was wrong. It is about you, and I have changed it.' },
@@ -179,7 +176,7 @@ export const LINES = table({
   plainRecord: { en: '{day}: {text}' },                                                 // the record itself, when nobody words it
   firstFigure: { en: '{value}. {covers}.' },
   gapToo: { en: 'I do not know about {days}.' },
-  // Somebody else may be in danger (danger.ts). The other careful sentences are in careful-lines.ts. No native speaker has read the Hindi.
+  // Somebody else may be in danger. The other careful sentences are in careful-lines.ts.
   notWeighed: { en: 'I do not help with choices yet.' },
   nothingToWeigh: { en: 'Nothing you have told me bears on this, so I have no cost to show.' },
   chosen: { en: 'Done. {thing} is {when}.' },
@@ -215,7 +212,6 @@ export const LINES = table({
   couldSay: { en: 'Here are a few things worth saying.' },
 
   // ---- Who somebody is, where that decides between care and watching
-  whoNoted: { en: 'Noted. I will go by that for {name} from now on.' },
 
   // ---- A number that must not travel
   sealedCaught: { en: 'That looks like {kind}, so it has not left this device. It belongs under Sealed.' },
@@ -233,9 +229,6 @@ export const LINES = table({
   showIt: { en: 'Show it' },
 
   // ---- No model, for whatever reason. Each is said once, on the turn where it matters
-  heardMoney: { en: '{amount}, {kind}. As heard, and I will check it later.' },
-  heard: { en: '{thing}. As heard, and I will check it later.' },
-  heardSeveral: { en: '{n} things, as heard. I will check them later.' },
   offline: { en: 'I keep your words and read them when I can ask the AI.' },
   slow: { en: 'Kept. That took too long, so I will read it again shortly.' },
   unasked: { en: 'I wrote that down under Notes. I do not understand it without help.' },
@@ -264,7 +257,6 @@ export const LINES = table({
   failed: { en: 'That one did not work. Your words are kept.' },
 
   // ---- Answers from records, when no model words them
-  figureAlone: { en: '{value}.' },
   notTold: { en: 'You have not told me that.' },
   gap: { en: 'I do not know about {days}, so I cannot say.' },
   noneSeen: { en: 'I see no allergy among what you told me about {who}, but I may not know the words. Look through it:' },
@@ -297,8 +289,6 @@ export const LINES = table({
   theseEntries: { en: '{amount} is these {n} entries.' },
   /** The same beside a weighty word: such a sentence stands in no list that somebody else could open (hush.ts). */
   englishKept: { en: 'I work in English for now. Your words are kept.' },
-  /** When nobody can be sure which language it is: a wrong name is worse than none. */
-  /** The answer itself is in Hindi, so the note may not say English. */
 
   // ---- Care. The owner has to read these before friends use the product
   care: { en: 'I am glad you said it. I am only a program, and this needs a person.' },
@@ -356,9 +346,9 @@ type Every = typeof LINES & typeof CHOICE;
 export type LineKey = keyof Every;
 type Slot<S extends string> = S extends `${string}{${infer K}}${infer R}` ? (K extends `${string}ddress${string}` ? never : K) | Slot<R> : never;
 export type Slots<K extends LineKey> = Slot<Every[K]['en']>;
-/** `lang`: English, or Hindi in Latin letters. `other`: another language, and then every line is in it. `reads`: they wrote in a language that Vidura reads and does not speak. The answer is English then, and says so. */
-export interface Voice { address: string; lang?: 'en' | 'hi'; other?: string; reads?: string }
-export const voiceFor = (address: string, _said?: string): Voice => ({ address, lang: 'en' });
+/** How they are spoken to. Every line is in English (decision 214), and `lang` is read by nobody. */
+export interface Voice { address: string; lang?: 'en' }
+export const voiceFor = (address: string): Voice => ({ address });
 const upper = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase());
 /** Fill the address. Empty leaves a clean sentence. A second one in the same text is dropped. */
 export function fillAddress(line: string, address: string): string {
@@ -370,12 +360,12 @@ export function fillAddress(line: string, address: string): string {
 export function say<K extends LineKey>(key: K, slots: { [S in Slots<K>]: string }, me: Voice): string {
   const e: Entry = (LINES as Readonly<Record<string, Entry>>)[key] ?? ofChoice[key] ?? LINES.failed; return spoken(e.en, slots, me);
 }
-/** The same for a line that lies in a file of its own, because few sentences need it (place-lines.ts). */
+/** The same for a line that lies in a file of its own, because few sentences need it (shelf-lines.ts). */
 export function spoken(text: string, slots: { [s: string]: string }, me: Voice): string {
   const filled = fillAddress(text, me.address);
   return upper(filled.replace(/\{(\w+)\}/g, (_, k) => (slots as Record<string, string>)[k] ?? '')).replace(/([.?])\.$/, '$1');
 }
 
-const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'], HINDI = ['', 'Ek', 'Do', 'Teen', 'Chaar', 'Paanch', 'Chhe', 'Saat', 'Aath', 'Nau', 'Das', 'Gyarah', 'Barah'];
+const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 /** Small counts are words in Vidura's mouth: "Three things". In a language it has no words for, they are digits. */
-export const count = (n: number, lang = 'en'): string => (lang === 'hi' ? HINDI : lang === 'en' ? WORDS : [])[n] || String(n);
+export const count = (n: number): string => WORDS[n] || String(n);

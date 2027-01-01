@@ -63,7 +63,7 @@ export interface Sum { value: string; kind: 'an amount' | 'a count' | 'a length 
 /** `look`: no warning was seen, and there is something to look through. */
 export interface MustNot { warn: string[]; lifted: string[]; asked: boolean; ids?: Id[]; twins?: { name: string; n: number }; look?: { who?: string; me?: true }; likely?: true; /** It has no word of what was asked: said before the weighing, or (`idle`) only where there is nothing to weigh. */ beside?: 'said' | 'idle'; /** Several were asked about, and of these no warning is on record. */ others?: { who?: string; look: boolean }[]; /** Something that is not shown may speak of an allergy. Then nobody says that nothing was told. */ unsure?: true }
 export interface Looked { /** They asked for the day of something by its name, and nothing on record has all of that name. */ noSuch?: true; /** The question was about whole days that are still to come: they are told by code and not from what was found. */ plan?: DaysAbout; found: Found[]; sums: Sum[]; missing: string[]; /** One fact, as two devices corrected it apart. */ apart?: string[]; /** What somebody must not have: all of it. Answered as it is, by code. */ never?: MustNot; /** Warnings that went along with an answer about something else. They stand before it, word for word. */ must?: string[]; dose?: DoseSeen }
-/** Every dose on record around the days that are asked about, of every medicine, and `open`: what was said since and nobody read. Which of them the question means is decided by its words (dose-asked.ts).
+/** Every dose on record around the days that are asked about, of every medicine, and `open`: what was said since and nobody read. Which of them the question means, the AI says (`took`).
  *  `day`: the calendar's day of its hour, `at`. `loose`: written down as taken without a medicine that rings, or on a day it was not due. `last`: the last mark of each, when they asked for that. */
 export interface DoseSeen { doses: { name: string; day: Day; at?: Wall; state: 'planned' | 'done' | 'skipped'; took?: Wall; loose?: true }[]; open: Unread[]; last?: true }
 /** A sentence that nobody read since the day that is asked about, or that waits for an answer. It may say more about a tablet than its mark does. `asked`: Vidura asked something about it, and the question is `open` or was `left`. */
@@ -184,7 +184,6 @@ export interface Answer {
   sent: Sent[];                                                                           // word for word what left this phone, as far as the turn knows. The engine keeps its own list
   uses: Id[];                    // records whose words went with it
   wish?: Wish;                   // something Vidura cannot do yet and would be right to do one day. It may be offered to the people who make it
-  provisional?: true;            // filed as heard
   asksDose?: true;               // a question about a tablet that was not read. Nothing offers to make a task of it
   whole?: true;                  // the line says something beside what was filed, so no other line may take its place on the page
   beside?: true;                 // taken twice, or it came up again: the sentence stands before every later answer about that tablet

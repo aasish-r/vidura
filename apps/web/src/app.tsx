@@ -33,7 +33,6 @@ import { EnterScreen, LinkScreen } from './screens/keys/link.tsx';
 import { RecoveryScreen } from './screens/keys/recovery.tsx';
 import { SealedScreen } from './screens/keys/sealed.tsx';
 import { forgetHere } from './screens/keys/forget-here.ts';
-import type { Left } from './screens/left.ts';
 import { NoteScreen, NotesScreen } from './screens/notes/notes.tsx';
 import { TurnScreen } from './screens/say/turn.tsx';
 import { answers } from './say/say.ts';
@@ -56,7 +55,7 @@ function later<P extends object>(which: (m: OfGroups) => FunctionComponent<P>): 
     return Here ? <Here {...x} /> : <Page ready={failed}><BackBar />{failed && <p class="gutter second">{COPY.groups.notHere}</p>}</Page>;
   };
 }
-const SCREENS: { [K in Exclude<PlaceName, Left>]: ScreenFor<K> } = {
+const SCREENS: { [K in PlaceName]: ScreenFor<K> } = {
   today: DayScreen, day: DayScreen, week: ({ at }) => <WeekScreen day={at.day} />, night: NightScreen, words: WordsScreen, said: SaidScreen, turn: TurnScreen, care: () => <DayScreen at={{ to: 'today' }} />,
   tasks: TasksScreen, task: TaskScreen, bell: BellScreen,
   notes: NotesScreen, note: NoteScreen, you: YouScreen, known: KnownScreen, card: CardScreen, fact: FactScreen, used: UsedScreen, reads: ReadsScreen, leaves: LeavesScreen,

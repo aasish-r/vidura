@@ -1,7 +1,7 @@
 // What rings in a browser that is closed (#67): two whole engines and a server. The test holds the other half of the browser's key, and reads what waits as that browser would.
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
-import type { Act } from '@vidura/assistant';
+import type { Act } from './old-act.ts';
 import { Offline, type Seeds } from '@vidura/sync';
 import { MemoryServer } from '@vidura/sync/memory';
 import { TO_THE_MINUTE } from '@vidura/sync/to-the-minute';

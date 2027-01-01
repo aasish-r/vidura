@@ -1,31 +1,9 @@
-// The three shapes a sentence passes through: what the reader wrote (Act), what the phone made of it (Deed), what it became (the engine's records).
+// What the phone makes of a sentence, a Deed, before it becomes records (the engine), and a question to the records. What the AI answers stands in acting.ts.
 import type { Clock, Day, Id, Often, Wall } from '@vidura/core';
 
 /** Verbs that write something down, in the order a person would think of them. */
 export const WRITES = ['spend', 'receive', 'lend', 'borrow', 'task', 'event', 'move', 'done', 'drop', 'log', 'track', 'goal', 'remember', 'forget', 'correct', 'note', 'words'] as const;
-/** Verbs that ask for something back. */
-export const ASKS = ['undo', 'plan_now', 'plan_day', 'plan_week', 'choice', 'ask_records', 'ask_words', 'ask_known', 'help', 'cannot', 'care'] as const;
-export const VERBS = [...WRITES, ...ASKS] as const;
 export type Write = (typeof WRITES)[number];
-export type Verb = (typeof VERBS)[number];
-
-/** One act as the model or the on-device reader wrote it. Every field is copied words or a small fixed form. Nothing here is trusted yet. */
-export interface Act {
-  do: Verb;
-  what: string;
-  gloss: string;                 // the same in plain English, when it was said in another language
-  who: string;
-  amount: string;                // copied: "2 x 350", "dhai hazaar". Never worked out by a model
-  day: string;
-  time: string;
-  until: string;
-  repeat: string;
-  on?: { id: Id; name: string };  // set by code only (for-plan.ts): the plan that this money was for, or `ons`, those among which only the person can tell
-  ons?: { id: Id; name: string }[];
-  as?: 'task' | 'note' | 'part';           // set by code only (for-plan.ts): what a correction says that the last thing is, or that it is a part of the plan in `on`
-  wish?: true;                    // set by code only (for-plan.ts): money that somebody wants to spend, and has not
-  offers?: Money[];              // set by code only: what a sum in words may have been, where a word has a slip in it or two readings differ. It is offered, and never filed by itself
-}
 
 /** Whole smallest units and an ISO code: 60000 INR is ₹600. */
 export interface Money { minor: number; currency: string }
@@ -48,7 +26,7 @@ export interface Who { name: string; id?: Id; unsure?: true; /** The person who 
 export interface Deed {
   /** Its hour is certain: every word of it was understood, or it was tapped. Then the answer may promise that it rings. */
   sure?: true;
-  do: Write | 'plan_day' | 'plan_week' | 'address' | 'who_is';     // who_is: `who` is somebody on record, and `what` is who that is to them, or empty when they would not say
+  do: Write | 'plan_day' | 'plan_week';
   what: string;
   gloss?: string;
   who?: Who;
@@ -64,13 +42,12 @@ export interface Deed {
   days?: Often;                 // beside `repeat`: on several days of the week (0 = Sunday), or each so many days, weeks or months. See rhythm.ts
   ahead?: number;                // the person asked to be reminded so many minutes before it. See ahead.ts
   id?: Id;                       // the record it changes: move, done, drop, correct, forget
-  on?: { id: Id; name: string }; // spend: the goal, project or piece of work it was for, beside the kind it is of (for-plan.ts). correct: the plan it goes over to
+  on?: { id: Id; name: string }; // spend: the goal, project or piece of work it was for, beside the kind it is of. correct: the plan it goes over to
   as?: 'task' | 'note' | 'part';          // correct: the last thing is a task, a note, or a part of the plan in `on`
   dose?: string;                 // a medicine, by its name. On a log, empty: one of them, and nobody said which
   turn?: { id: Id; at: Wall };   // log of a dose: exactly this one, and its hour
   turns?: Id[];                  // drop or move of something that repeats: exactly these days of it, and no other
   from?: Day;                    // drop of something that repeats: from this day on, and not before
-  off?: { first: Day; last?: Day };   // drop: more than one day goes, and these are the first and the last of them. Without a last one: all that would have come
   /** Drop of a medicine: its doses from this day to the last one, or for good without a last one. `at`: only this hour of it. `says`: the days as they were said back, with the last dose before them and the next one after. */
   pause?: { first: Day; last?: Day; at?: Clock; says?: { first: Day; last?: Day; next?: Day; before?: Day } };
   but?: [Day, Day][];            // something that comes again: not on these days
@@ -99,7 +76,6 @@ export interface Deed {
   resumes?: true;                // a medicine: what was left out of it and is still to come is due again. Nothing is added
   goesOn?: true;                 // with `resumes`: its last day goes as well, because the person said so
   clause?: string;               // with `left`: the part of the sentence that speaks of this medicine
-  heard?: true;                  // read without a model. Shown "as heard" until it is read again
 }
 /** A question the phone can put to its own records: what to weigh, or what to look up. */
 /** `mine`: the medicines on record that the words name, and nobody else's. Only the rules for reading know that. */

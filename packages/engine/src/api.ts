@@ -112,7 +112,6 @@ export interface Turn {
   care?: { stay: Text; /** One tap closes the page. */ close?: Text; /** After that: may the words stand as a note? `choose` with the key `note` files it, and nothing else does. */ note?: { ask: Line; yes: Text; no: Text }; /** Only where no emergency number is known: to call the local one. */ danger?: Text; /** Each is a large button: the line to talk to, and the emergency number. */ calls: { name: Text; tel: string; note?: Text; /** What stands on the button, where it is not English. */ say?: Text }[]; foot?: Text; /** It was filed: it stands under the page, with its Undo. */ filed?: true };   // state `care`: who to call. Fixed words, never from a model
   mayRing?: true;                 // the question about the hour of a medicine is to ring here. A device that cannot ring says so under it
   ringsOff?: true;                // the line says that notifications are off on this phone. The way to its settings belongs under it
-  provisional?: true;             // read without a model; will be read again
   unread?: 'unasked' | 'held';    // kept, and not read. unasked: with `Status.model` at `ask`, the question whether words may go to a model stands under it. held: they said no, or there is no way to a model yet. Then `choose` with the key `task` makes it a task
   /** `unread` is `unasked`: the question before any words go to a model, wholly in the language of the sentence. `yes` and `no` answer it with `connect`. */
   mayGo?: { ask: Line; what: Line; gets: Line; who: Line; more: Text; without: Line; yes: Text; no: Text };

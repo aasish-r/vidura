@@ -161,4 +161,4 @@ function firstDay(c: Ctx): Day | undefined {
   for (const d of days()) { if (!first || d < first) first = d; if (first <= long) return first; } return first;
 }
 /** Sentences that were kept and not read yet, because there was no connection or the day's readings were used up. One that was filed as heard has been understood: its rows stand in the day, and it is not listed as waiting. */
-const unread = (c: Ctx, d: Day): Happening[] => c.s.between(d, d).filter((h) => waits(h) && !replyOf(h)!.provisional);
+const unread = (c: Ctx, d: Day): Happening[] => c.s.between(d, d).filter((h) => waits(h));

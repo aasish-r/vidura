@@ -16,7 +16,7 @@ const m = (tests: Suite, file: string, rule: string, find: string, put: string):
 export const MUTANTS: Mutant[] = [
   // ---- the merge, in the core ----
   m('story', CORE, 'the newest write wins, not the last to arrive', "if (!isWords(o.f)) { if (!cur || cur.at < at) {", 'if (!isWords(o.f)) { if (at) {'),
-  m('strict', CORE, 'the clock is later than anything seen', 'this.last = Math.max(this.last, this.heard(c.at));\n    if (this.log.has(key)', 'if (this.log.has(key)'),
+  m('strict', CORE, 'the clock is later than anything seen', 'this.last = Math.max(this.last, this.heard(c.at));\n    if (this.log.has(c.at)', 'if (this.log.has(c.at)'),
   m('story', CORE, 'a change that changes nothing leaves no stamp behind, on any device', 'if (!c.ops.length && !c.forget && !c.undoes) return;', ''),
   m('story', CORE, 'nor is it given one', "at: ops.length ? this.stamp(ops) : ''", 'at: this.stamp()'),
   m('story', SYNC, 'no change is sent under an old stamp', "if (at <= newest) throw new NotNewer('a change must be newer than the last');", ''),

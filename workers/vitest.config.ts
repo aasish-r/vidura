@@ -2,6 +2,8 @@
 import { cloudflareTest } from '@cloudflare/vitest-plugin';
 import { defineConfig, defineProject } from 'vitest/config';
 
+/** What falls here falls by what it finds and not by the clock. A machine of GitHub's was five times slower on 1 January 2027, and seventeen tests ran out of their five seconds. */
+const PATIENT = 60_000;
 // Made for the tests and used nowhere else.
 const bindings = {
   ID_KEY: 'AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA', TICKET_KEY: 'a ticket key that only the tests use', OWNER_KEY: 'an owner key that only the tests use', USE_STEPS: '{"read":1,"words":1,"paper":1,"at":[1,100,200]}', COUNT_KEY: 'a counting key that only the tests use',
@@ -16,13 +18,13 @@ const relay = (name: string, include: string[], vars: object) => defineProject({
   root: `${import.meta.dirname}/relay`,
   plugins: [cloudflareTest({ wrangler: { configPath: './wrangler.jsonc' }, miniflare: { // The common limit is a number here, or its tests would prove nothing. As it goes online there is none, and share.workerd.test.ts plays that.
     bindings: { TICKET_KEY: bindings.TICKET_KEY, COUNT_KEY: 'a counting key that only the tests use', DAY_DOLLARS: '2', ...vars }, workers: [door] } })],
-  test: { name, include },
+  test: { name, include, testTimeout: PATIENT },
 });
 const vault = (name: string, include: string[], more: object = {}, vars: object = {}, define: Record<string, string> = {}) => defineProject({
   define,
   root: `${import.meta.dirname}/vault`,
   plugins: [cloudflareTest({ wrangler: { configPath: './wrangler.jsonc' }, miniflare: { bindings: { ...bindings, ...vars }, ...more } })],
-  test: { name, include },
+  test: { name, include, testTimeout: PATIENT },
 });
 
 export default defineConfig({

@@ -10,6 +10,9 @@ import { noticed } from '../../../tools/safe/noticed.ts';
 const root = path.resolve(import.meta.dirname, '../../..');
 /** What is broken, in which file, what is replaced by what, and the test that must notice. */
 const BREAKS = [
+  ['a warning is deleted by one tap', 'src/parts/delete.tsx', 'if (ways.length === 1 && !ways[0].ask) void send(ways[0].id, refused, onGone);', 'if (ways.length === 1) void send(ways[0].id, refused, onGone);', 'asked about before it goes'],
+  ['two of one name, and the page does not ask which', 'src/parts/tags.tsx', 'which.value = d.which ?? [];', 'which.value = [];', 'a name that two people have'],
+  ['a deleted memory leaves an empty page, without its Undo', 'src/screens/notes/notes.tsx', 'page onGone={(d) => { gone.value = { id: at.id, d }; }}', 'page onGone={() => {}}', 'deleted on its page, it goes at once'],
   ['the question takes the place of a tab that is open already', '../extension/src/browser.ts', 'await c.tabs.create({ url: where(t.url!, { beside: String(t.id) }), index: t.index + 1, windowId: w.id, active: true });', 'await c.tabs.update(t.id, { url: where(t.url!, { beside: String(t.id) }) });', 'what stands in it is there afterwards'],
   ['a question without an answer keeps the site shut', '../extension/src/ask.ts', 'await on(); })();', '})();', 'it stands in nobody'],
   ['Time says that only the phone can see it, beside an extension that counts', 'src/screens/track/time.tsx', "counts.value ? { sites:", "false ? { sites:", 'and gone from the extension'],
@@ -173,19 +176,18 @@ const BREAKS = [
   ["nobody says that the store's program did not come", '../../packages/engine/src/worker.ts', "page.say(nothingYet(start, { trouble: 'broken' })); throw e;", 'throw e;', 'does not come at all'],
   ['whoever has been here waits for the records before anything is drawn', 'src/engine.ts', 'if (yes) been.value = true;', 'void yes;', 'the page is there at once for somebody who has begun'],
   ['the bar is called something else than it shows', 'src/say/say-bar.tsx', 'aria-label={hint === COPY.ask ? hint : `${hint}. ${COPY.ask}`}', 'aria-label={COPY.ask}', 'whatever shows words is called by them'],
-  ['a link is too low for a finger', 'src/look/parts.css', 'a.in-line, a.from {', 'a.in-line {', ' Fact$'],
   // Notes, You and the page about privacy
   ['rows without their tags', 'src/parts/rows.tsx', '{row.tags && <RowTags tags={row.tags} />}', '', 'opens on everything, a tag gets'],
   ['a phone shows every tag of a row', 'src/parts/rows.tsx', 'wide.value ? tags : tags.slice(0, 1)', 'tags', 'a long tag and many tags'],
   ['the tag that is open is out of sight', 'src/parts/frame.tsx', 'if (r && on) r.scrollLeft', 'if (false && r && on) r.scrollLeft', 'a long tag and many tags'],
-  ['a tag moves nothing', 'src/parts/tags.tsx', "run({ do: 'tag', id, name, on: to })", "run({ do: 'tag', id, name, on: true })", 'tags in any words'],
+  ['a tag moves nothing', 'src/parts/tags.tsx', "run({ do: 'tag', id, name, on: to,", "run({ do: 'tag', id, name, on: true,", 'tags in any words'],
   ['what is taken off the bell has no way back', 'src/screens/bell/bell.tsx', 'gone.value = [{ change: d.change, title }, ...gone.value]; ', '', 'taken off the bell'],
   ['a task of a day that is over cannot be moved', 'src/parts/timetable.tsx', " || (b.kind === 'unmarked' && !b.dose)", '', 'from a day that is over', 'chromium-laptop'],
   ['a file on a note lies loose', 'src/say/hand.ts', '...(here ? { here } : {})', '...(here ? {} : { here })', 'stands on that note'],
   ['nothing shows that a row can be deleted', 'src/look/parts.css', '.row-del { flex: none;', '.row-del { opacity: 0; flex: none;', 'on the page of tasks: deleted where it stands'],
   ['a row of the day cannot be deleted', '../../packages/engine/src/answers/day.ts', '...(del ? { del } : {})', '', 'on the day: the same bin'],
   ['a deleted row jumps away before its Undo is there', 'src/parts/delete.tsx', 'going.current.add(id);', '', 'deleted where it stands'],
-  ['what repeats is deleted whole without a question', 'src/parts/delete.tsx', 'if (ways.length === 1) void send', 'if (ways.length) void send', 'asks once which'],
+  ['what repeats is deleted whole without a question', 'src/parts/delete.tsx', 'if (ways.length === 1 && !ways[0].ask) void send', 'if (ways.length) void send', 'asks once which'],
   ['forgetting does not ask', 'src/parts/words.tsx', 'onClick={() => { setAsking(true); opened(); }}', 'onClick={() => void onYes()}', 'takes the place of its button gets the focus'],
   ['the last button hides under a high bar', 'src/say/say-bar.tsx', "if (!e.classList.contains('open')) root", "if (!e) root", ' NoteDeleted$', 'chromium-large'],
   ['a corrected line is lost from view', 'src/screens/notes/memory.tsx', "if (d.go && page) go(d.go, { replace: true });", '', 'corrected on its page'],

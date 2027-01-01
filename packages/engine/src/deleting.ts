@@ -1,12 +1,13 @@
 // "Delete" (docs/decisions/243): a task, something that repeats, an appointment or a note goes at once, on every device, with one Undo that brings all of it back.
 // It is taken off and marked as deleted, and not forgotten yet: forgetting cannot be undone. When the days of the Undo are over, it is forgotten as anything else is (`leavings` in the core).
 // What stands in a calendar and what somebody else holds are never deleted here. A medicine goes with all its hours and the line that counts its doses.
-import { addDays, type Happening, type Id, isDose, isNight, isThing, planOf, pulls, type Rec, type Thing, keptForThem } from '@vidura/core';
+import { addDays, type Happening, type Id, isDose, isNight, isThing, planOf, pulls, type Rec, type Thing, keptForThem, goesBy } from '@vidura/core';
 import type { Done } from './api.ts';
 import { ends, inCalendar, nameOf, turnNow } from './answers/rows.ts';
 import { goesWith, happening, stillSaid, wordsBehind } from './commands.ts';
 import { spoken } from './format.ts';
 import { factText } from './answers/known.ts';
+import { called } from './called.ts';
 import { L } from './lines.ts';
 import { warns } from './warning.ts';
 import { WENT, wentMark } from './reply.ts';
@@ -73,7 +74,7 @@ export function deleted(c: Ctx, id: Id, also?: Id[], by?: Id, sure = false): Don
     const ids = withIt(c, of.id, true, by), all = new Set(ids), { left } = wordsBehind(c, ids, by), from = c.s.witnessedBy(of.id).filter((r) => !all.has(r.id) && among(c, r.id)), d = take(ids), said = stillSaid(c, left); if (!d.ok) return d;   // looked at afterwards, or what has just gone would be named as something that stays
     // What came from it stays, and that is said, with one button for all that the line has named.
     const made = left.flatMap((x) => c.s.witnessedBy(x.id)).filter((r) => !all.has(r.id) && among(c, r.id)), too = [...new Set([...left, ...made, ...from].map((r) => r.id))], names = [...new Set(from.map((r) => (isThing(r) ? r.name : nameOf(c.s, r))).filter(Boolean))];
-    return { ...d, line: [L.deleted(of.sealed ? '' : keptForThem(of) ? factText(c, of) : of.name), end, names.length ? L.madeStays(names) : '', said?.text].filter(Boolean).join(' '), ...(too.length ? { too: { label: L.delToo(too.length), ids: too } } : {}) };
+    return { ...d, line: [L.deleted(of.sealed ? '' : keptForThem(of) ? goesBy(of.id, 'address') ? factText(c, of) : called(c, of) : of.name), end, names.length ? L.madeStays(names) : '', said?.text].filter(Boolean).join(' '), ...(too.length ? { too: { label: L.delToo(too.length), ids: too } } : {}) };
   }
   const done = list.filter((x) => x.state === 'done'), spent = done.filter((x) => !paid(x)), minutes = spent.reduce((n, x) => n + (x.when.minutes ?? 0), 0), stays = done.filter(paid);
   // A payment that stays keeps the name it had from the task, or it would stand in the entries without one.

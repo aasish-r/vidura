@@ -54,6 +54,12 @@ test('"Don’t bring up": it is on no list but its own, in no answer, on no card
   assert.ok(l.sent.length >= 3); assert.ok(!/interview went badly/i.test(JSON.stringify(l.sent)), 'nor the sentence that it came from'); assert.equal((await l.e.run({ do: 'always', id: m.id, on: true })).ok, false);
   await l.e.run({ do: 'memory', id: m.id, how: 'loud' }); assert.equal(l.e.store.thing(m.id).format, undefined); assert.deepEqual(await rows(l), ['The interview went badly']);
 });
+test('what is not to be brought up is never on the card, whatever another device had set, and goes along with no later sentence', async () => {
+  const l = await life(TEN); await tell(l, 'Arjun’s interview went badly', 'The interview went badly', 'Arjun'); const m = know(l, /interview/); l.sent.length = 0; await l.say('Buy milk', [{ do: 'task', what: 'Buy milk' }]); assert.match(JSON.stringify(l.sent), /interview went badly/, 'the last half hour goes along');
+  await l.e.run({ do: 'memory', id: m.id, how: 'quiet' }); l.sent.length = 0; await l.say('Buy bread', [{ do: 'task', what: 'Buy bread' }]); assert.ok(l.sent.length); assert.doesNotMatch(JSON.stringify(l.sent), /interview went badly/);
+  // Put on the card on another device, before the two had met.
+  put(l, [{ ...l.e.store.thing(m.id), always: true }]); assert.equal((await l.e.once('card', {})).rows.length, 0); l.sent.length = 0; await l.say('Should I go to the film?', [{ do: 'choice', what: 'The film', kind: 'go' }]); await l.say('What did I say about Arjun?', [{ do: 'ask_words', what: 'Arjun' }]); assert.ok(l.sent.length >= 2); assert.doesNotMatch(JSON.stringify(l.sent), /interview went badly/);
+});
 test('what warns is never kept quiet and never ended by one tap; deleting it is asked about first, and only then it is silent, until an Undo', async () => {
   const l = await life(TEN); await tell(l, 'Amma is allergic to penicillin', 'Penicillin', 'Amma'); const m = know(l, /penicillin/i), p = await page(l, m.id); assert.equal(p.memory!.quiet, undefined, 'it is not offered'); assert.equal(p.del![0].ask, 'This warns of something somebody must not have. Delete it all the same?');
   for (const how of ['quiet', 'wrong'] as const) { const d = await l.e.run({ do: 'memory', id: m.id, how }); assert.equal(d.ok, false); assert.match(d.line!, /This warns/); } assert.equal((await l.e.run({ do: 'wrong', answer: m.id, id: m.id, how: 'untrue' })).ok, false); const bare = await l.e.run({ do: 'delete', id: m.id }); assert.equal(bare.ok, false); assert.match(bare.line!, /Delete it all the same\?/); assert.match(await warned(l, 'Amma'), /penicillin/i);
@@ -73,6 +79,10 @@ test('a note of their own with the tag Memory stays among their notes, and the p
 test('said on her page: "She" is her, and "I" is still oneself', async () => {
   const l = await life(TEN); await tell(l, 'Amma likes lilies', 'Likes lilies', 'Amma'); const amma = named(l, 'Amma'), here = { to: 'person' as const, id: amma.id };
   await l.on(here, 'She is up by five', [{ do: 'remember', what: 'She is up by five' }]); await l.on(here, 'I have a key to the house', [{ do: 'remember', what: 'I have a key to the house' }]); assert.equal(know(l, /up by five/).about, amma.id); assert.equal(know(l, /key to/).about, l.e.ctx().w.me);
+});
+test('said on the page of a memory, it is read and not written down as a note, and a picture handed over there becomes a note of its own', async () => {
+  const l = await life(TEN); await tell(l, 'Amma likes lilies', 'Likes lilies', 'Amma'); const m = know(l, /lilies/), here = { to: 'note' as const, id: m.id }; await l.on(here, 'Amma likes marigolds', [{ do: 'remember', what: 'Likes marigolds', who: 'Amma' } as Act]); assert.ok(know(l, /marigolds/)); assert.equal(l.e.store.thing(m.id).name, 'Likes lilies'); assert.equal((await l.e.once('notes', {})).items.length, 0);
+  const d = await l.e.run({ do: 'file', name: 'Lilies.png', type: 'image/png', bytes: new Uint8Array([137, 80, 78, 71]), here }); assert.ok(d.ok); assert.notDeepEqual(d.go, here); assert.equal((await l.e.once('notes', {})).items.length, 1);
 });
 test('two devices put a person on one task apart: both stand, and one that is taken off stays off', async () => {
   const t = await town(); await t.link(); await t.say(0, 'Mend the gate', { do: 'task', what: 'Mend the gate' }); await t.say(0, 'Asha is kind', { do: 'remember', what: 'Is kind', who: 'Asha' }); await t.say(0, 'Divya is kind', { do: 'remember', what: 'Is kind', who: 'Divya' }); await t.meet(); const [a, b] = t.e, gate = (e: typeof a) => e.store.things('task').find((x) => x.name === 'Mend the gate')!, on = (e: typeof a) => linksOf(e.store, gate(e)).map((x) => x.name).sort();

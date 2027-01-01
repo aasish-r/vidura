@@ -1,5 +1,5 @@
 // The engine itself, wherever it runs: in a worker, in a test, or in the page of a demo. It is given the clock, the chance and the database.
-import { addDays, canon, History, type Day, deviceOf, EVENED, type Id, instant, isThing, type Rec, Store, type Thing, tooLarge, timeOf, today as dayToday, UNDO_DAYS, wallAt, type World, wrong, livedOn } from '@vidura/core';
+import { addDays, canon, History, type Day, deviceOf, EVENED, type Id, instant, isThing, type Rec, Store, type Thing, tooLarge, timeOf, today as dayToday, UNDO_DAYS, wallAt, type World, wrong, livedOn, keptForThem } from '@vidura/core';
 import { settled, VERSIONS } from './apart.ts';
 import { focusesOf, focusHere } from './focus-now.ts';
 import { ASIDE, waiting } from './answers/bell.ts';
@@ -517,8 +517,8 @@ export function createEngine(given: Options): Host {
       }
       case 'file': {
         if (!cmd.bytes.length || cmd.bytes.length > 25_000_000) return { ok: false, line: L.fileSize };
-        const at = cmd.here?.to === 'note' && life.store.find(cmd.here.id)?.role === 'note' ? cmd.here.id : undefined;
-        if (at || (cmd.here?.to === 'notes' && cmd.type.startsWith('image/'))) {
+        const at = cmd.here?.to === 'note' && life.store.find(cmd.here.id)?.role === 'note' && !keptForThem(life.store.find(cmd.here.id)) ? cmd.here.id : undefined;
+        if (at || ((cmd.here?.to === 'notes' || cmd.here?.to === 'note') && cmd.type.startsWith('image/'))) {
           const id = newId(), note = at ?? newId();
           return change(() => {
             const c = ctx(), base = { by: me, via: 'said' as const, made: c.now }, ch = c.s.commit(me, [...(at ? [] : [{ ...base, id: note, role: 'note' as const, name: cmd.name.replace(/\.[^.]+$/, '') || L.aPicture }]), { ...base, id, role: 'file', name: cmd.name, parent: note, file: { type: cmd.type, size: cmd.bytes.length } }]);

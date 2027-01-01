@@ -17,7 +17,6 @@ import { shortDate } from './drawing.ts';
 import { cardLines, cardSent, factRow, factText, facts, live, ON_CARD, usedIn, } from './known.ts';
 import { copied } from './first.ts';
 import { ALL as MEMORIES } from './memory.ts';
-import { someNames } from './line.ts';
 import { atGoogle, came, handed, readable, } from './reads.ts';
 import { goTo, nameOf, outsider } from './rows.ts';
 import { atText } from './said.ts';

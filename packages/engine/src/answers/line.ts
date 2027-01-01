@@ -239,5 +239,3 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
     };
   },
 };
-/** How many, in words, for a list of names. */
-export const someNames = (names: string[], show = 3): string => names.length > show + 1 ? `${names.slice(0, show).join(', ')} and ${inWords(names.length - show)} more` : names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0] ?? '';

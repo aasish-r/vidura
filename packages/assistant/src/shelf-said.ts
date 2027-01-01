@@ -69,7 +69,7 @@ export function forGroups(a: Done, all: SharedWith[], said: Said): ShelfDeed | u
   }
   if (!s || !things.length) return undefined; const goes = s.how === 'put' || s.how === 'tell' || s.how === 'ask' || s.how === 'copy';
   // A medicine is set and marked in one's own records alone, and a sum of money stands there. That it did not go to the others is said.
-  if (goes && (a.do.startsWith('med_') || a.sum !== undefined || (a.medicine && a.medicine !== 'no'))) return on ?? (s.asks && asks(said.name(s.asks), all).length) ? { do: 'stays' } : undefined;
+  if (goes && (a.sum !== undefined || (a.medicine && a.medicine !== 'no'))) return on ?? (s.asks && asks(said.name(s.asks), all).length) ? { do: 'stays' } : undefined;
   if (!BESIDE.has(a.do) || a.sum !== undefined || (a.medicine && a.medicine !== 'no')) return undefined;
   if (s.how === 'put' || s.how === 'tell') return on && { do: 'add', on, role: s.how === 'put' ? 'task' : 'known', things: things.map(cap) };
   if (s.how === 'copy') return on && { do: 'share', on, what: things[0] };

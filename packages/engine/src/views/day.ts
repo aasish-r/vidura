@@ -14,6 +14,7 @@ export interface DayViews {
     sleptBefore?: { text: Text; up?: Text; out?: Text; known: boolean; short?: true; go?: Go };   // out: lights out, drawn only under a closed day. go: the night before. Absent before the first day: Vidura was not there, so it has missed nothing
     whichDel: Text;                                                 // asked before something that repeats is deleted on its row
     above: Row[]; today: Row[]; below: Row[];                     // today: things for today with no hour
+    putOff?: Row[];                                                // taken off today though it is its last day: a quiet row until the day is over
     sleepAfter?: { text: Text; note: Text };
     /** "Is there a secret in this?", on top of today until it is answered. Never with the words: `go` leads to them. */
     doubts?: { id: string; line: Line; note: Text; at: Text; show: Text; go: Go }[];

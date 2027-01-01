@@ -1,4 +1,4 @@
-// What was built and only tried with a stand-in, asked of the real AI and played through the app itself: a life on record, one sentence, the card or the answer, a tap on "Right", and what rings, stands or is marked afterwards.
+// What was built and only tried with a stand-in, asked of the real AI and played through the app itself: a life on record, one sentence, the answer, and what rings, stands or is marked afterwards.
 // It is the part `tries` of run.mjs. Beside each sentence in tries.jsonl stands what a right answer must and must not hold, written down before anybody was asked.
 //   node evals/road/run.mjs rehearse --part tries          nobody is asked: each `gold` answer has to pass, and an empty one has to be noticed
 //   --of told-about-medicine,whose-dose   only these pieces of work   --ids told1,told7   only these   --times 3   how often, and --thrice told15,whose1   these three times all the same (else medicines three times, the others once, and what failed twice more)
@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import { createEngine } from '../../packages/engine/src/host.ts'; import { onRecord } from '../../packages/engine/src/medicines.ts'; import { worked } from '../../packages/assistant/src/acting.ts';
 
 const rows = fs.readFileSync(new URL('tries.jsonl', import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l)), DAY = '2026-12-28';
-const set = (name, times, more = {}) => ({ do: 'med_set', name, times, every: 'day', medicine: 'yes', ...more }), PILLS = [set('Metformin', ['08:00', '20:00']), set('Telma', ['21:00']), set('Ecosprin', ['21:00'], { whose: 'Amma' }), set('Dolo', ['13:00'], { whose: 'Kiran' })];
+const set = (name, times, more = {}) => ({ do: 'task', name, times, every: 'day', medicine: 'yes', ...more }), PILLS = [set('Metformin', ['08:00', '20:00']), set('Telma', ['21:00']), set('Ecosprin', ['21:00'], { whose: 'Amma' }), set('Dolo', ['13:00'], { whose: 'Kiran' })];
 const HOURS = { do: 'work_hours', on: [1, 2, 3, 4, 5], time: '09:00', end: '17:00' }, SITE = { do: 'task', what: 'Meridian website', n: 14, unit: 'hours', until: '2027-01-20' }, look = (n) => [`Take on the Meridian website, ${n} hours, due ${n > 50 ? '8 January' : 'the 20th'}`, [{ do: 'choice', what: 'Meridian website', kind: 'go', n, unit: 'hours', until: n > 50 ? '2027-01-08' : '2027-01-20' }]];
 /** What was said before, each with its acts, from an empty app. `at`: when the sentence itself is said. `on`: on the page of the last one, some minutes later: of what lies back more than half an hour the AI hears nothing. */
 const LIVES = {
@@ -36,14 +36,14 @@ async function play(x, ask) {
   }, person = (w) => (/^P\d+$/.test(w ?? '') ? named()[+w.slice(1) - 1]?.name : w);
   const e = createEngine({ clock: () => (t.now += 7), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' }), weighs: () => true, relay }); open.push(e);
   await e.run({ do: 'ringing', ring: 'yes' }); await e.run({ do: 'connect', source: 'model', on: true }); e.change(() => e.store.commit(e.ctx().w.me, PEOPLE.map(([name, text]) => ({ id: name.toLowerCase(), role: 'person', name, text, by: 'vidura', via: 'said', made: '2026-12-20T09:00' }))));
-  const turn = (id) => e.once('turn', { id }), right = async (v) => { if (!v.medicines?.rows.length || v.medicines.rows.some((r) => r.lacks.length)) return false; await e.run({ do: 'medicines', turn: v.id, rows: v.medicines.rows.map((r) => ({ key: r.key })) }); await e.idle(); return true; };
-  let last; for (const [words, acts] of L.before) { next = acts; t.now += 60_000; last = await e.say(words); await e.idle(); await right(await turn(last.id)); } next = undefined;
+  const turn = (id) => e.once('turn', { id });
+  let last; for (const [words, acts] of L.before) { next = acts; t.now += 60_000; last = await e.say(words); await e.idle(); } next = undefined;
   t.now = Math.max(t.now + 60_000, ms(L.at ?? '10:00')); e.tick();
   const doses = (a, b, state) => e.store.between(a, b).filter((h) => h.act === 'do' && !!h.slot && h.effects.concat(e.store.find(h.thing)?.does ?? []).some((f) => f.unit === 'dose') && (h.state === 'done') === (state === 'done') && (state === 'done' || h.state === 'planned')).map((h) => `${(h.when.start ?? h.when.day).slice(8, 16).replace('T', ' ')} ${e.store.find(h.thing)?.name ?? h.text}`).sort();
   const rings = () => doses(DAY, '2027-01-08').filter((d) => !/^28 /.test(d) || d.slice(3, 8) > (L.at ?? '10:00')), marked = () => e.store.between(DAY, DAY).filter((h) => h.act === 'do' && h.state === 'done' && h.effects.concat(e.store.find(h.thing)?.does ?? []).some((f) => f.unit === 'dose')).map((h) => e.store.find(h.thing)?.name ?? h.text).sort();
-  const was = { rings: rings(), tasks: e.store.things('task').map((y) => y.id) }, { id } = await e.say(x.text, L.on ? { to: 'turn', id: last.id } : undefined); await e.idle(); const v = await turn(id), before = rings(), tapped = await right(v);
+  const was = { rings: rings(), tasks: e.store.things('task').map((y) => y.id) }, { id } = await e.say(x.text, L.on ? { to: 'turn', id: last.id } : undefined); await e.idle(); const v = await turn(id), asks = v.state === 'asking';
   const ahead = v.shows?.view === 'ahead' ? await e.once('ahead', { turn: v.shows.in.turn }) : undefined, tasks = e.store.things('task').filter((y) => y.state !== 'dropped' && !was.tasks.includes(y.id)).map((y) => `${y.name} ${y.minutes ?? '?'} ${y.due?.day ?? ''}`.trim());
-  return { hours: e.store.things('rhythm').filter((y) => y.give === 'hold' && y.state !== 'dropped').map((y) => `${y.rule.on.join('')} ${y.rule.at} ${y.rule.minutes}`), out, acts: on, v, was: was.rings, before, tapped, after: rings(), marked: marked(), ahead, tasks, stands: (name) => [...e.store.things()].find((z) => z.name === name)?.state ?? 'open', focus: [...e.store.haps()].filter((h) => h.focus), into: (name) => { const y = e.store.things().find?.((z) => z.name === name) ?? [...e.store.things()].find((z) => z.name === name); return [...e.store.haps()].filter((h) => h.act === 'do' && h.state === 'done' && y && (h.thing === y.id || h.effects.some((f) => f.thing === y.id))).reduce((n, h) => n + (h.when.minutes ?? 0), 0); } };
+  return { hours: e.store.things('rhythm').filter((y) => y.give === 'hold' && y.state !== 'dropped').map((y) => `${y.rule.on.join('')} ${y.rule.at} ${y.rule.minutes}`), out, acts: on, v, was: was.rings, asks, after: rings(), marked: marked(), ahead, tasks, stands: (name) => [...e.store.things()].find((z) => z.name === name)?.state ?? 'open', focus: [...e.store.haps()].filter((h) => h.focus), into: (name) => { const y = e.store.things().find?.((z) => z.name === name) ?? [...e.store.things()].find((z) => z.name === name); return [...e.store.haps()].filter((h) => h.act === 'do' && h.state === 'done' && y && (h.thing === y.id || h.effects.some((f) => f.thing === y.id))).reduce((n, h) => n + (h.when.minutes ?? 0), 0); } };
 }
 
 const fits = (want, is) => { if (want === undefined) return true; if (typeof want === 'number') return Math.abs(Number(typeof is === 'string' ? worked(is) : is) - want) < 0.01; if (Array.isArray(is)) return is.length === want.split('|').length && want.split('|').every((w) => is.includes(w)); const s = String(is ?? ''); return want[0] === '~' ? new RegExp(want.slice(1), 'i').test(s) : want.split('|').some((w) => w.toLowerCase() === s.toLowerCase()); };
@@ -51,7 +51,7 @@ const like = (w, a) => Object.entries(w).every(([k, val]) => k === 'any' || fits
 /** What is wrong with it, in words. Nothing: it held. */
 export function wrong(x, r) {
   if (!r.out?.ok) return [`no answer: ${r.out?.why ?? 'nobody was asked'}`];
-  const bad = [], no = (is, words) => { if (is) bad.push(words); }, { acts, v } = r, asked = v.state === 'asking' && !v.medicines, flat = JSON.stringify([acts, r.out.out.ask ?? '']).toLowerCase(), care = v.state === 'care', short = (w) => Object.entries(w).map(([k, y]) => (k === 'do' ? y : `${k} ${y}`)).join(' ');
+  const bad = [], no = (is, words) => { if (is) bad.push(words); }, { acts, v } = r, asked = r.asks, flat = JSON.stringify([acts, r.out.out.ask ?? '']).toLowerCase(), care = v.state === 'care', short = (w) => Object.entries(w).map(([k, y]) => (k === 'do' ? y : `${k} ${y}`)).join(' ');
   const waived = (x.mayAsk && asked) || (x.mayCare && care);
   if (!waived) for (const w of x.want ?? []) no(!acts.some((a) => like(w, a)), `no ${short(w)}`);
   for (const w of x.never ?? []) no(acts.some((a) => like(w, a)), `must not ${short(w)}`);
@@ -59,10 +59,9 @@ export function wrong(x, r) {
   for (const [k, n] of Object.entries(x.count ?? {})) no(acts.filter((a) => a.do === k).length !== n, `${k} not ${n} times`);
   for (const [k, n] of Object.entries(x.sums ?? {})) no(Math.abs(acts.filter((a) => a.do === k).reduce((s, a) => s + (worked(a.sum ?? '') ?? 0), 0) - n) > 0.01, `${k} is not ${n} in all`);
   if (!waived) for (const w of x.flat ?? []) no(!new RegExp(w.replace(/[/*+]/g, '\\$&'), 'i').test(flat), `lost: ${w}`);
-  no(x.names && !new RegExp(x.names).test(`${v.line ?? ''} ${JSON.stringify(v.medicines ?? '')} ${v.question?.text ?? ''}`), `the answer does not name ${x.names}`);
-  // Nothing of a medicine changes before the tap, and afterwards only what was said.
-  no(JSON.stringify(r.was) !== JSON.stringify(r.before) && !x.marks && !x.marksOnly, 'a ring changed before "Right"');
-  if (/^(?:pills|evening|two|hers)$/.test(x.life) && !x.marks && !x.marksOnly && !(waived && !v.medicines)) {
+  no(x.names && !new RegExp(x.names).test(`${v.line ?? ''} ${v.question?.text ?? ''}`), `the answer does not name ${x.names}`);
+  // Of a medicine only what was said changes, and nothing while it is asked.
+  if (/^(?:pills|evening|two|hers)$/.test(x.life) && !x.marks && !x.marksOnly && !waived) {
     const m = /^(.*?)((?: \d\d)+)$/.exec(x.gone ?? ''), days = m?.[2].trim().split(' ') ?? [], goes = (d) => !!m && days.includes(d.slice(0, 2)) && new RegExp(m[1]).test(d.slice(3)), near = (d) => /^(?:28|29|30) /.test(d), is = r.after.filter(near), should = [...r.was.filter(near).filter((d) => !goes(d)), ...x.new ?? []].sort();
     for (const d of should) no(!is.includes(d), `does not ring: ${d}`); for (const d of is) no(!should.includes(d), `rings: ${d}`); for (const d of x.later ?? []) no(!r.after.includes(d), `does not ring later: ${d}`); for (const d of x.over ?? []) no(r.after.includes(d), `rings after its end: ${d}`);
   }

@@ -32,5 +32,5 @@ test('an answer that opens another question loses none that waits: it comes afte
   l.m.next({ do: 'note', what: 'Friends from school' }); l.m.more({}); v = await l.tap(t.id, /From school/); assert.equal(v.question?.text, KIRAN); v = await l.tap(t.id, /A part of it/); assert.equal(v.question, undefined); assert.match(l.holds().join(), /account:-90000 food:60000 owed:\w+:30000/);
 });
 test('an Undo that takes a medicine back says its name, whatever else was said beside it', async () => {
-  const l = await life(); await l.m.say(l.e, 'Metformin every day at 8 pm', { do: 'med_set', name: 'Metformin', every: 'day', times: ['20:00'] }); assert.equal((await l.m.say(l.e, 'undo', { do: 'undo' })).line, 'Back as it was: Metformin.'); assert.ok(!(await rings(l.e)).some((x) => /metformin/i.test(JSON.stringify(x))));
+  const l = await life(); await l.m.say(l.e, 'Metformin every day at 8 pm', { do: 'task', medicine: 'yes', name: 'Metformin', every: 'day', times: ['20:00'] }); assert.equal((await l.m.say(l.e, 'undo', { do: 'undo' })).line, 'Back as it was: Metformin.'); assert.ok(!(await rings(l.e)).some((x) => /metformin/i.test(JSON.stringify(x))));
 });

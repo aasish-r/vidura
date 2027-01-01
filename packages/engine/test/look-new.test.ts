@@ -69,7 +69,7 @@ test('a tick on the hours of work does nothing', async () => {
 const draft: Told[] = [{ do: 'task', what: 'Ravi’s draft', n: 4, unit: 'h', to: 3 }], ASKS = 'I know of nothing else in these days yet. What else have you promised?';
 test('where nothing else is known the page says so and asks, and never that it fits', async () => {
   { const l = await begun(), id = (await l.say(SMALL, small)).id, v = await l.see(id); assert.equal(v.line, `The Meridian website would be ready on Tuesday 29. ${ASKS}`); assert.equal((await l.e.once('couldSay', { here: { to: 'turn', id } })).hint, 'Ravi’s draft, 4 hours, by Thursday'); }
-  const l = await begun(); await l.say(OFFICE, office); await l.say('Take Metformin every day at 8 pm', [{ do: 'med_set', name: 'Metformin', times: ['20:00'] }]); assert.match((await l.see((await l.say(SITE, site)).id)).line, /What else have you promised\?$/, 'hours of work and a tablet are no promise');
+  const l = await begun(); await l.say(OFFICE, office); await l.say('Take Metformin every day at 8 pm', [{ do: 'task', medicine: 'yes', name: 'Metformin', times: ['20:00'] }]); assert.match((await l.see((await l.say(SITE, site)).id)).line, /What else have you promised\?$/, 'hours of work and a tablet are no promise');
 });
 test('the picture changes with everything that is told on its page, and each is said back with its own Undo', async () => {
   const l = await begun(), id = (await l.say(SMALL, small)).id, free = (v: Out<'ahead'>) => v.days.rows.map((d) => d.spoken).join('|'), first = await l.see(id), count = (v: Out<'ahead'>) => { const r = v.changes.rows.find((x) => x.id === 'free')!; return [+r.from!, +r.to]; }; assert.deepEqual(count(first), [79, 65]);

@@ -14,7 +14,7 @@ function life() {
   const hours = (own: boolean) => e.store.things('rhythm').filter((x) => x.serves === of(own)?.id && x.state !== 'dropped').map((x) => x.rule!.at).join(), done = (own: boolean) => e.store.between(DAY, DAY).filter((h) => isDose(e.store, h) && h.state === 'done' && h.effects.some((q) => q.thing === of(own).id)).length;
   return { e, say, lines, of, hours, done, to: (at: string) => { t.now = ms(at); } };
 }
-const MINE = ['My BP tablet every day at 8 am', { do: 'med_set', name: 'BP tablet', times: ['08:00'], every: 'day' }] as [string, Says], HIS = ["Papa's BP tablet every day at 8 am", { ...MINE[1], whose: 'Papa' }] as [string, Says];
+const MINE = ['My BP tablet every day at 8 am', { do: 'task', medicine: 'yes', name: 'BP tablet', times: ['08:00'], every: 'day' }] as [string, Says], HIS = ["Papa's BP tablet every day at 8 am", { ...MINE[1], whose: 'Papa' }] as [string, Says];
 const both = async () => { const l = life(); await l.say(...MINE); await l.say(...HIS); l.to('08:05'); return l; };
 
 test('two people with one medicine at one hour have two rings and two records, whichever was said first', async () => {
@@ -27,20 +27,20 @@ test('two people with one medicine at one hour have two rings and two records, w
 test('what one of them took, moved, left out or stopped says nothing about the other', async () => {
   for (const own of [true, false]) {
     const of = own ? OWN : PAPAS, did: [Says, (l: ReturnType<typeof life>) => unknown[], unknown[]][] = [
-      [{ do: 'med_taken', of }, (l) => [l.done(own), l.done(!own)], [1, 0]], [{ do: 'med_set', of, times: ['09:00'] }, (l) => [l.hours(own), l.hours(!own)], ['09:00', '08:00']], [{ do: 'med_stop', of }, (l) => [l.hours(own), l.hours(!own)], ['', '08:00']],
-      [{ do: 'med_skip', of, day: DAY, until: DAY }, (l) => [own, !own].map((x) => l.e.store.between(DAY, DAY).filter((h) => h.state === 'skipped' && h.effects.some((q) => q.thing === l.of(x).id)).length), [1, 0]],
+      [{ do: 'done', medicine: 'yes', of }, (l) => [l.done(own), l.done(!own)], [1, 0]], [{ do: 'move', medicine: 'yes', of, times: ['09:00'] }, (l) => [l.hours(own), l.hours(!own)], ['09:00', '08:00']], [{ do: 'drop', medicine: 'yes', of }, (l) => [l.hours(own), l.hours(!own)], ['', '08:00']],
+      [{ do: 'drop', medicine: 'yes', of, day: DAY, until: DAY }, (l) => [own, !own].map((x) => l.e.store.between(DAY, DAY).filter((h) => h.state === 'skipped' && h.effects.some((q) => q.thing === l.of(x).id)).length), [1, 0]],
     ];
     for (const [act, look, want] of did) { const l = await both(), t = await l.say('about the tablet', act); assert.deepEqual(look(l), want, `${act.do}, ${own ? 'my own' : 'his'}: ${t.line}`); }
   }
 });
 test('"Did I take it?" is about the one that was asked about, also when the other one is marked', async () => {
   for (const own of [true, false]) {
-    const l = await both(), ask = async (x: boolean) => (await l.say('and was it taken?', { do: 'ask_records', kind: 'dose', of: x ? OWN : PAPAS, day: DAY })).line!; await l.say('taken', { do: 'med_taken', of: own ? OWN : PAPAS });
+    const l = await both(), ask = async (x: boolean) => (await l.say('and was it taken?', { do: 'ask_records', kind: 'dose', of: x ? OWN : PAPAS, day: DAY })).line!; await l.say('taken', { do: 'done', medicine: 'yes', of: own ? OWN : PAPAS });
     assert.match(await ask(own), /marked at 08:05/); assert.match(await ask(!own), /nothing is marked|not marked/); assert.doesNotMatch(await ask(!own), /marked at/);
   }
 });
 test('only his is on record: what is said of a tablet with that name, and not of his, marks, moves and stops nothing of it', async () => {
-  for (const act of [{ do: 'med_taken', name: 'BP tablet' }, { do: 'med_missed', name: 'BP tablet' }, { do: 'med_stop', name: 'BP tablet' }, { do: 'med_skip', name: 'BP tablet', day: DAY }, { do: 'med_set', name: 'BP tablet', times: ['22:00'] }] as Says[]) {
+  for (const act of [{ do: 'done', medicine: 'yes', name: 'BP tablet' }, { do: 'drop', medicine: 'yes', kind: 'missed', name: 'BP tablet' }, { do: 'drop', medicine: 'yes', name: 'BP tablet' }, { do: 'drop', medicine: 'yes', name: 'BP tablet', from: DAY }, { do: 'task', medicine: 'yes', name: 'BP tablet', times: ['22:00'] }] as Says[]) {
     const l = life(); await l.say(...HIS); l.to('08:05'); const his = () => l.e.store.between(DAY, '2026-12-24').filter((h) => isDose(l.e.store, h) && h.slot && /Papa/.test(l.e.store.find(h.thing)?.name ?? '')).map((h) => `${h.when.start} ${h.state}`), was = his(); assert.equal(was.length, 3); await l.say('about my tablet', act); assert.deepEqual(his(), was, act.do); assert.equal(l.hours(false), '08:00', act.do);
   }
 });

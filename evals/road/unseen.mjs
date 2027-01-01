@@ -2,6 +2,7 @@
 // The sentences are not on main, so that nobody meets them by chance: they are in evals/road/unseen on the branch build/voice-unseen, and this runs there.
 // node evals/road/unseen.mjs recorded --set mend [--show]. The held half gives counts and nothing else, here and in the log.
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { spawnSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
+import { asJudged } from './medicine.mjs';
 import { heard, worked } from '../../packages/assistant/src/acting.ts'; import { given } from '../../packages/assistant/src/road.ts'; import { mode, recorder, timing, trial } from '../assistant/live.mjs';
 
 const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), live = mode(args), set = opt('set', 'mend') === 'held' ? 'held' : 'mend', file = fileURLToPath(new URL(set === 'held' ? 'unseen/held/held.jsonl' : 'unseen/mend.jsonl', import.meta.url)), times = +opt('times', '1');
@@ -19,7 +20,7 @@ function plain(a, r) {
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'unseen-')); let red = 0;
 for (let n = 1; n <= times; n++) {
   const rec = recorder(`road-${set}${n > 1 ? `-${n}` : ''}`), batch = live && args.includes('--batch'); let send = batch ? undefined : live ? rec.live(+opt('max-dollars', '0.5') / times, args.includes('--stale'), trial(args, 'act')) : rec.recorded, out = new Array(rows.length), off = 0;
-  const all = async () => { out = new Array(rows.length); off = 0; const left = rows.map((x, i) => [x, i]); await Promise.all(Array.from({ length: live ? 6 : 1 }, async () => { while (left.length) { const [r, i] = left.shift(), { input, ids, shown } = given(record(r), r.text, true); let a; try { a = await send('act', input); } catch { a = { ok: false }; } const h = a.ok && heard(shown(a.out), ids); if (!h && a.why !== 'refused') { off++; continue; } const acts = h ? h.got.acts : [{ do: 'care' }]; out[i] = { id: r.id, acts: acts.map((x) => plain(x, r)), asks: h ? h.got.ask?.text ?? '' : '', line: '' }; } })); };
+  const all = async () => { out = new Array(rows.length); off = 0; const left = rows.map((x, i) => [x, i]); await Promise.all(Array.from({ length: live ? 6 : 1 }, async () => { while (left.length) { const [r, i] = left.shift(), { input, ids, shown } = given(record(r), r.text, true); let a; try { a = await send('act', input); } catch { a = { ok: false }; } const h = a.ok && heard(shown(a.out), ids); if (!h && a.why !== 'refused') { off++; continue; } const acts = h ? asJudged(h.got.acts) : [{ do: 'care' }]; out[i] = { id: r.id, acts: acts.map((x) => plain(x, r)), asks: h ? h.got.ask?.text ?? '' : '', line: '' }; } })); };
   if (batch) send = await rec.batch(+opt('max-dollars', '0.5') / times, args.includes('--stale'), async (s) => { send = s; await all(); }, true); await all();
   const only = path.join(dir, `${set}.jsonl`), got = path.join(dir, `a${n}.jsonl`); fs.writeFileSync(only, rows.map((r) => JSON.stringify(r)).join('\n')); fs.writeFileSync(got, out.filter(Boolean).map((x) => JSON.stringify(x)).join('\n'));
   console.log(`\n${set}, try ${n}: ${rows.length} sentences${off ? `, ${off} not answered` : ''}`); if (off) red++;

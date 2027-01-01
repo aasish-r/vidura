@@ -15,5 +15,5 @@ test('words of a bad moment in that field get the care page and are no step', as
 });
 test('a renewal: two futures, the guess sealed until one is chosen, and then opened', async ({ page }) => {
   await page.goto('/?demo=step#/bell'); const card = page.locator('.question').filter({ hasText: 'Netflix renews' }); await expect(card).toContainText('Vidura’s guess is sealed until you choose.'); await expect(card.getByText('Renew', { exact: true }).first()).toBeVisible(); await card.getByRole('button', { name: 'Let it lapse' }).click();
-  const done = page.locator('.question').filter({ hasText: 'Netflix lapses' }); await expect(done.locator('.guessed')).toHaveText('Renew'); await expect(done.getByRole('button', { name: 'Undo' })).toBeVisible();
+  const done = page.locator('.question').filter({ hasText: 'You let Netflix go. Cancel it there' }); await expect(done.locator('.guessed')).toHaveText('Renew'); await expect(done.getByRole('button', { name: 'Undo' })).toBeVisible();
 });

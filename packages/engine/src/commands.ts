@@ -2,7 +2,7 @@
 import { roomOf, isThing, addDays, canon, type Day, doseName, type Effect, EVENED, fold, type Future, type Happening, type Id, isDose, isMoney, isNight, LIMIT_IDS, planWeek, pulls, type Rec, sameDose, spotOf, type Thing, wall, goesBy } from '@vidura/core';
 import type { Asks } from '@vidura/assistant';
 import type { Command, Done } from './api.ts';
-import { bellKeys, guessed, offBell, record, waysOf, waysToPlace } from './answers/bell.ts';
+import { bellKeys, guessed, lapsing, offBell, record, waysOf, waysToPlace } from './answers/bell.ts';
 import { canTag, renamedTags, tagged } from './answers/tags.ts';
 import { inCalendar, nameOf, nextDay, spent, turnNow } from './answers/rows.ts';
 import { stopLine } from './answers/tasks.ts';
@@ -12,6 +12,7 @@ import { spoken, weekday } from './format.ts';
 import { goesWithPaper, goesWithPerson } from './answers/lab-records.ts';
 import { L } from './lines.ts';
 import { asItStood } from './medicine-past.ts';
+import { keepInLine } from './in-line.ts';
 import { AGAIN, AGREES, agrees, replyOf, WENT, wentMark } from './reply.ts';
 import { bothParts, partsBack } from './both-parts.ts';
 import { warns } from './warning.ts';
@@ -250,7 +251,7 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open'
       look(); const away = madeAnew(c, ids);
       const left0 = all.map((x) => asLeft(c, x)), took = all.map((x) => c.s.undo(x, c.w.me)), [{ change }] = took; for (const [i, x] of all.entries()) { putBack(c, x, took.map((t) => t.change)); asItWas(c, x, left0[i]); stillReplaced(c, x); } backAll(c, all); const kept = took.flatMap((x, i) => partsBack(c, all[i], x.kept)), stays = new Set(kept.map((o) => o.id)), back = ids.some((id) => !stays.has(id));
       // The account and the side that came with a lunch nobody spoke of. Another device made them too and needs them, so they stay, and nobody has changed them (proposal 049).
-      const beside = (id: Id) => { const r = c.s.get(id); return back && !!r && 'role' in r && r.role === 'line' && all.some((u) => c.s.history.get(u)?.ops.some((o) => o.id === id && o.f === 'role' && o.was === undefined)); }; let left = named(c, kept.map((o) => o.id).filter((id) => !beside(id))); bothParts(c); bothSaid(c); look();
+      const beside = (id: Id) => { const r = c.s.get(id); return back && !!r && 'role' in r && r.role === 'line' && all.some((u) => c.s.history.get(u)?.ops.some((o) => o.id === id && o.f === 'role' && o.was === undefined)); }; let left = named(c, kept.map((o) => o.id).filter((id) => !beside(id))); bothParts(c); bothSaid(c); keepInLine(c); look();
       // What two devices marked is put together only now, so only now it is known whether the tablet stands as they meant it.
       const mark = meant(c, change.at), dose = mark ? named(c, mark.of) : []; if (mark) left = [...left.filter((n) => !dose.includes(n)), ...mark.not ? dose.slice(0, 1) : []];
       // The other device told the same dose, so it still stands, and the person hears so.
@@ -329,7 +330,7 @@ function answered(c: Ctx, id: Id, key: string): Done {
   }
   if (q?.role === 'question') {
     const way = q.state === 'open' ? waysOf(c, q).find((w) => w.key === key) : undefined; if (!way) return nothing;
-    const g = guessed(q); return save(c, [...toSave(c, way.f), { ...q, state: 'done', closed: c.now, question: { ...q.question!, answer: way.f.label, ...(g ? { right: g === way.f.label } : {}) } }]);
+    const g = guessed(q); return save(c, [...toSave(c, way.f), ...lapsing(c, q, way.f.label), { ...q, state: 'done', closed: c.now, question: { ...q.question!, answer: way.f.label, ...(g ? { right: g === way.f.label } : {}) } }]);
   }
   // Two devices wrote different words for one note. One of them stands, or both do, and either way the other is knowingly replaced.
   const other = q?.role === 'note' ? c.s.versions(id, 'text')[0]?.v : undefined;

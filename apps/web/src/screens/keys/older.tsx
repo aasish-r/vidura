@@ -1,4 +1,4 @@
-// For whoever comes by a way in from before Google: a fingerprint, a key on paper, the code of another device, or the older address (decision 257).
+// For whoever comes by a way in from before Google: a fingerprint, a key on paper, the code of another device, or the older address (decision 260).
 // It opens nothing and deletes nothing. It says what has become of the records and what to do.
 import { COPY, NAMES } from '../../copy.ts';
 import { BackBar, Page } from '../../parts/frame.tsx';

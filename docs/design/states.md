@@ -96,7 +96,6 @@ Ask only at the moment of need, after a sentence that caused it, and once.
 | **Calendar** | Doctor's appointments can come from your calendar. I read it here, and copy only what is on your day. | The row on "What Vidura reads" says "Connect" again. No more is said |
 | **Health hub** | Sleep and steps can come from your phone's health hub. | The same |
 | **Mail** | Before Google's warning page: "Google will say it has not checked this app. That is true: Vidura is new and known to a few people. Your mail is read on this phone." | "Statements you hand over work just as well." |
-| **Fingerprint** | Lock this with your fingerprint, the way you unlock your phone. Your phone checks it, and I never receive it. Your records can then open on your other devices too. Both buttons stay in one row, however large the text. | *Then this phone is the only way in. You can add it from your initial, at the top.* |
 | **Location, all the time** (171, not built yet) | To notice this while Vidura is closed, your phone has to allow your location all the time. Google's location service on it is given a circle around the place. I keep where the place is, never where you have been. | *Then at 22:30.* The reminder stands by its hour |
 | **Turned off later, in the phone's settings** | | On the row it affects: "Your phone stopped this on Monday." Never in the bell unless a reminder was due |
 
@@ -117,26 +116,20 @@ Ask only at the moment of need, after a sentence that caused it, and once.
 **On another device of yours.** You, then the phone's name, then "This phone is lost". A page with the consequence before the button:
 
 > That phone can open nothing new. What was already on it may still be there, behind its own lock.
-> If your passkey was on it, sign the phone out of your Google or Apple account as well.
+> If it is still signed in to your Google account, sign it out of that as well.
 > **Shut it out** · Not lost
 
 Then: *Shut out. Your records are here, and complete up to Tuesday at 21:10.*
 
-**On a new phone.** Hello gains one plain text link under the three buttons: "I have used Vidura before". It leads to the passkey, then to the recovery key.
+**On a new phone.** "Continue with Google", with the same account. *You are in. Your records are here.* ([211](../decisions/211-google-is-the-way-in.md))
 
-**With the recovery key.** *Back. Everything is here up to Tuesday at 21:10. Is the old phone lost?*
+**With a way in from before Google,** a key on paper for one: a plain page says that nothing was deleted and what to do ([260](../decisions/260-the-older-ways-in-go.md)).
 
 **With nothing.** R2's text, without the address, because this is bad news:
 
-> I cannot open your records. They were locked with keys that only your devices and your recovery key held, and I keep no copy. If an old phone or laptop turns up, it will still open them. Until then we can begin again, and I will leave the locked records where they are.
+> I cannot open your records. They were locked with a key that only your devices and your Google account held, and I keep no copy. If an old phone or laptop turns up, it will still open them. Until then we can begin again, and I will leave the locked records where they are.
 
 Said slowly, on its own page, with one button: "Begin again". No illustration, no "oops", no link to a help centre that cannot help.
-
-**The early recovery offer** (R2), for someone whose only device could lose everything:
-
-> *This is the only device that can open your records. Keep a key on paper, and it is not.*
-
-**A new device asking in.** Six digits on both screens: "Is your new device here, showing this number? **418 207**" Behind "Why?": "It will open all your records. If somebody told you this number or sent you here, say no."
 
 **A link for someone else** (after the first release): "Whoever opens this first is in. Send it to Kiran and nobody else."
 

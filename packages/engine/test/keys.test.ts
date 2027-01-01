@@ -47,7 +47,7 @@ const step = async (x: Dev, s: KeyStep) => x.e.keys(s), ok = async (x: Dev, s: K
 const status = (x: { e: Host }): Promise<Status> => new Promise((done) => { const stop = x.e.status((s) => { queueMicrotask(() => { stop(); }); done(s); }); });
 const round = async (...xs: Dev[]) => { for (let i = 0; i < 2; i++) for (const x of xs) await x.e.wake(); };
 const notes = async (x: Dev) => (await x.e.once('notes', {})).items.map((n) => n.title).sort(), write = (x: Dev, text: string) => x.e.run({ do: 'write', text });
-/** What a version from before Google did, with the code that it did it with. No page does any of it today (257): it stands here because such accounts are still there, because our server still takes it, and because whoever has an older version can do it. */
+/** What a version from before Google did, with the code that it did it with. No page does any of it today (260): it stands here because such accounts are still there, because our server still takes it, and because whoever has an older version can do it. */
 const accounts = new Map<unknown, Account>(), opening = Account.open.bind(Account); Account.open = async (o, back) => { const a = await opening(o, back); accounts.set(o.seeds, a); return a; };
 const older = {
   async of(x: Dev): Promise<Account> { await x.e.keys({ step: 'ask' }); return accounts.get(x.seeds)!; },

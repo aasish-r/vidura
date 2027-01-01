@@ -29,7 +29,7 @@ export const step = async (s: KeyStep): Promise<KeyBack> => {
 
 /** Is there a lock here that could open? undefined: not known yet. With Google: its key lies on this device. */
 export const passkeys = signal<boolean | undefined>(undefined);
-/** These records are from before Google and have a lock of their own, a fingerprint or a key on paper. It still opens what it opened, on a device that is in, and nowhere else (decision 257). */
+/** These records are from before Google and have a lock of their own, a fingerprint or a key on paper. It still opens what it opened, on a device that is in, and nowhere else (decision 260). */
 export const older = signal(false);
 /** What a passkey has to be asked. Fetched before the tap, because the browser opens its sheet only right after one. */
 let ask: KeyBack['ask'];

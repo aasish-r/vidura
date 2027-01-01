@@ -2,7 +2,7 @@
 // Everything sits after the `#`, which a browser never sends: no server sees which record was open.
 import type { Go } from '@vidura/engine';
 
-/** The addresses of the ways in from before Google. Whoever still has one, in a bookmark or as the code of another device, reads what to do (decision 257). */
+/** The addresses of the ways in from before Google. Whoever still has one, in a bookmark or as the code of another device, reads what to do (decision 260). */
 const BEFORE = new Set(['recovery', 'link', 'enter']);
 /** Somewhere in the app. `today` is the day as it is now, so it follows midnight; a `day` stays where it is. */
 export type Place = Go | { to: 'today' } | { to: 'older' };

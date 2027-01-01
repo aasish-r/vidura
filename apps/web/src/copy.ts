@@ -138,8 +138,8 @@ export const COPY = {
       here: 'There are records on this device that are not in your account yet. They stay here, and go into it when you sign in.', backIn: 'Is this device still yours? Sign in with the same Google account. It is in again then, and what is here goes with it.', keyGone: 'The key to your account has gone from this device. Your records are still here. Sign in with the same Google account, and this device gets a new one.', anew: 'To begin anew on this device, forget what is here too.', forgetHere: 'Forget everything on this device? These are the only records left, and nobody can bring them back.' },
     told: 'Who can open your records',
     asked: { stop: 'Stop it', leave: 'It was me' },
-    /** For whoever comes by a way in from before Google (decision 257). */
-    older: { line: 'Vidura opens with your Google account now. A fingerprint, a key on paper or the code of another device lets no new device in any more. Nothing of yours was deleted.',
+    /** For whoever comes by a way in from before Google (decision 260). */
+    older: { line: 'Vidura opens with your Google account now. The lock of a device (a finger, a face or its code), a key on paper and the code of another device let no new one in any more. Nothing of yours was deleted.',
       todo: ['Does a device of yours still open your records? Go on there: they stay, and open as before. In the phone app, open You, then Your devices, and tap Continue with Google. Your records then open on your other devices too.', 'Does no device open them any more? They still lie locked on our server, and we cannot open them. Keep your key on paper and your passkey, and tell whoever gave you Vidura.'] },
   },
   forgets: 'This window keeps nothing after you close it.',

@@ -1,5 +1,5 @@
 // The rules for a passkey, once for the browser and the phone. The two differ only in who shows the system's sheet.
-// None is made any more (docs/decisions/257). One that an account from before Google has still opens what it opened, on a device that is in.
+// None is made any more (docs/decisions/260). One that an account from before Google has still opens what it opened, on a device that is in.
 import type { Bytes, Passkeys, PrfInput } from './index.ts';
 
 /** What the system's sheet is asked for, and what it gave back. Raw bytes on both sides. */

@@ -87,6 +87,7 @@ test('two browsers, one life: what is said in one is in the other, and the serve
 });
 test('one is offline: its words are kept there and said to be waiting, and arrive when it is back', async ({ context }) => {
   const page = await signedIn(context); await comeIn(page, TWO); const one = await context.newPage(); await one.goto(at(ONE));
+  await goes(page, '#/devices'); await copied(page);      // no service worker keeps the files of that page here, so they are fetched while there is a connection
   await world('cut', `${TWO}`); await say(page, 'Remind me to mend the fence'); await goes(page, '#/devices'); await expect(page.locator('.title p')).toHaveText(/^Waiting to be copied: /, SLOW); await goes(page, '#/'); await expect(page.locator('.day').getByText('Remind me to mend the fence').first()).toBeVisible();
   await one.waitForTimeout(3000); await goes(one, '#/tasks'); await expect(one.getByText('Mend the fence')).toHaveCount(0);
   await world('mend', `${TWO}`); await hasTask(one, 'Mend the fence', { timeout: 100_000 }); await goes(page, '#/devices'); await copied(page);

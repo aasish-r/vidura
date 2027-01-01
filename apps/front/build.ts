@@ -61,9 +61,7 @@ export function privacy(html: string, on: { calendar?: string; way?: string; mai
     const part = new RegExp(`[ \\t]*<section data-when="${name}" hidden>\\n([\\s\\S]*?)[ \\t]*</section>\\n`); if (!part.test(html)) throw new Error('the page about privacy has no part about Google');
     html = html.replace(part, (_, inside: string) => (id ? inside : ''));
   }
-  // What is said of the ways in from before is true only without this one.
-  const old = /([ \t]*<(?:p|li)) data-unless="google-way"(>.*\n)/g; if ([...html.matchAll(old)].length !== 3) throw new Error('the page about privacy has lost what it says of the ways in from before');
-  return html.replace(old, (_, before: string, after: string) => (on.way ? '' : before + after));
+  return html;
 }
 
 export function files(s: Site): Record<string, string> {

@@ -113,3 +113,55 @@ test('what is deleted in the new version is gone on the device that is still old
   await serve(TWO, 'new'); await again(other, TWO); await expect.poll(async () => (await tasks(other)).join(), SLOW).toBe('Order the cake');
   await line.click(); for (const p of [page, other]) await has(p, ['Paint the fence', 'Order the cake']); await c.close();
 });
+
+// ---- accounts from before Google (decision 260). Nobody can make one any more, so the version that made them makes them here ----
+
+/** A page with a made-up reader for its passkeys. It stays with the page when that goes to another door, as a person's finger does. */
+async function withFinger(c: BrowserContext): Promise<Page> {
+  const page = await c.newPage(), cdp = await c.newCDPSession(page); await cdp.send('WebAuthn.enable');
+  await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', ctap2Version: 'ctap2_1', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true, hasPrf: true } }); return page;
+}
+const words = (page: Page, w: string | RegExp) => page.locator('main').getByText(w).first();
+/** Somebody in the version online who never met Google: an invite, a passkey, a key on paper, a number that is sealed, and a second browser that came in with that key. */
+async function older(browser: Browser) {
+  await world('google'); await all('old'); await world('says', JSON.stringify(SAID)); const c = await browser.newContext(window_), page = await withFinger(c);
+  await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await button(page, 'I am 18 or over. Use my invite').click(); await say(page, 'Paint the fence'); await goes(page, '#/devices'); await button(page, 'Lock it').click(); await expect(words(page, /^Locked with/)).toBeVisible(SLOW);
+  await goes(page, '#/recovery'); await button(page, 'Show my key').click(); const use = button(page, 'Use this computer’s lock'), shown = page.locator('[data-paper]'); await expect(use.or(shown).first()).toBeVisible(SLOW); if (await use.isVisible()) await use.click(); await expect(shown).toBeVisible(SLOW); const key = (await shown.textContent())!; await button(page, 'I have written it down').click(); await expect(shown).toHaveCount(0);
+  await goes(page, '#/sealed'); await page.locator('.to-lock select').selectOption({ label: 'PAN' }); await page.getByLabel('Type it here').fill('ABCPE1234F'); await button(page, 'Seal it').click(); await expect(button(page, 'Show PAN')).toBeVisible(SLOW); await copied(page);
+  const other = await c.newPage(); await other.goto(at(TWO, '#/enter')); const field = other.getByLabel(/our key on paper$/); await expect(field.or(button(other, 'Use my key on paper')).first()).toBeVisible(SLOW); if (!await field.isVisible()) await button(other, 'Use my key on paper').click(); await field.fill(key); await button(other, 'Open').click(); await expect(words(other, /^Back\. Everything is here/)).toBeVisible(SLOW); await has(other, ['Paint the fence'], 'old'); await copied(other);
+  return { c, page, other, key };
+}
+const DEVICES = (page: Page) => page.locator('section').filter({ has: page.getByRole('heading', { name: 'Devices', exact: true }) }).locator('.list-row');
+const WAYS = (page: Page) => page.locator('section').filter({ has: page.getByRole('heading', { name: 'Other ways in' }) }).locator('.list-row');
+/** With the key on paper, where the lock is asked for. */
+const typeIt = async (page: Page, key: string) => { const field = page.getByLabel(/our key on paper$/), way = button(page, 'Use my key on paper'); await expect(field.or(way).first()).toBeVisible(SLOW); if (await way.isVisible()) await way.click(); await field.fill(key); await button(page, 'Open').click(); };
+
+for (const where of ['where Google is the way in', 'at an address without Google']) test(`an account from before Google goes on, on both its devices, ${where}: everything is there, its old lock opens what it opened, and nothing of it is touched`, async ({ browser }) => {
+  const { c, page, other, key } = await older(browser), vaults = Object.keys(await world<object>('changes')).length; await all('new'); const f = where.startsWith('where') ? await account(c) : undefined;
+  for (const [p, door] of [[page, ONE], [other, TWO]] as const) { await again(p, door); await has(p, ['Paint the fence']); await goes(p, '#/devices'); await expect(DEVICES(p)).toHaveCount(2, SLOW); await expect(WAYS(p)).toHaveText([/Your device’s lock/, /Key on paper/]); }
+  await say(page, 'Post the letter'); await has(other, ['Post the letter', 'Paint the fence']); await say(other, 'Oil the gate'); await has(page, ['Oil the gate']);
+  await goes(page, '#/sealed'); await button(page, 'Show PAN').click(); const use = button(page, 'Use this computer’s lock'); await expect(use.or(page.getByText('ABCPE1234F')).first()).toBeVisible(SLOW); if (await use.isVisible()) await use.click(); await expect(page.getByText('ABCPE1234F')).toBeVisible(SLOW);
+  await goes(other, '#/sealed'); await button(other, 'Show PAN').click(); await typeIt(other, key); await expect(other.getByText('ABCPE1234F')).toBeVisible(SLOW);
+  // Where such an address leads, and that no page makes a way in any more.
+  for (const to of ['#/enter', '#/recovery', '#/link']) { await goes(page, '#/'); await goes(page, to); await expect(words(page, /Nothing of yours was deleted\./), to).toBeVisible(SLOW); } await goes(page, '#/devices'); for (const x of ['Lock it', 'Let another device in', 'Show my key']) await expect(button(page, x)).toHaveCount(0);
+  if (f) {
+    // Its lock is not opened on the way to Google, so Google's key finds no place beside it. That is said, nothing stays in the folder, and nothing is lost.
+    await expect(button(page, 'Continue with Google')).toBeVisible(); await google(page); await expect(page.getByText(/These records have a lock of their own, from before Google/).first()).toBeVisible(SLOW); expect(f.files.size).toBe(0); await button(page, 'Go on').click(); await has(page, ['Paint the fence', 'Post the letter', 'Oil the gate']);
+  }
+  // A lost device is shut out with the old lock, and an old way in can be closed.
+  await goes(page, '#/devices'); await DEVICES(page).filter({ hasNotText: 'This one' }).locator('a').click(); await button(page, 'Shut it out').click(); if (!f) { await expect(use.or(words(page, /^Shut out/)).first()).toBeVisible(SLOW); if (await use.isVisible()) await use.click(); await expect(words(page, /^Shut out/)).toBeVisible(SLOW); }
+  expect(Object.keys(await world<object>('changes')), 'no vault has gone, and none has come').toHaveLength(vaults); await c.close();
+});
+test('an older version asks for a new key on paper without a lock: the new one says so on every page, and one tap there ends it', async ({ browser }) => {
+  const { c, page, other } = await older(browser); await world('server', 'new'); await serve(ONE, 'new'); await again(page, ONE);
+  await goes(other, '#/recovery'); await button(other, /^(Show my key|Make a new key)$/).click(); await button(other, 'I have neither. Ask for a new key').click(); await expect(words(other, /^A new key on paper was asked for on this device/)).toBeVisible(SLOW);
+  await expect(words(page, /^A new key on paper was asked for on Chrome/)).toBeVisible({ timeout: 110_000 }); await goes(page, '#/notes'); await expect(words(page, /^A new key on paper was asked for/)).toBeVisible(); await button(page, 'Stop it').click(); await expect(words(page, /^A new key on paper was asked for/)).toHaveCount(0, SLOW);
+  await goes(page, '#/bell'); await expect(words(page, 'The new key on paper was stopped')).toBeVisible(SLOW); await expect(words(other, /^A new key on paper was asked for/)).toHaveCount(0, { timeout: 110_000 }); await c.close();
+});
+test('whoever comes with an older account to a new device: both addresses say what to do, and nothing is used up or deleted', async ({ browser }) => {
+  const { c, key } = await older(browser), before = JSON.stringify(await world('changes')); await all('new'); await account(c); const fresh = await c.newPage();
+  for (const to of ['#/enter', '#/recovery', `link#${'a'.repeat(43)}`]) { await fresh.goto('about:blank'); await fresh.goto(at(THREE, to)); await expect(words(fresh, /Nothing of yours was deleted\./), to).toBeVisible(SLOW); await expect(button(fresh, 'Continue with Google')).toBeVisible(); await expect(bar(fresh)).toHaveCount(0); }
+  expect(JSON.stringify(await world('changes'))).toBe(before);
+  // The version online still lets that person in with the key, so nothing at the server has gone.
+  await world('google'); await serve(THREE, 'old'); await fresh.goto('about:blank'); await fresh.goto(at(THREE, '#/enter')); await typeIt(fresh, key); await expect(words(fresh, /^Back\. Everything is here/)).toBeVisible(SLOW); await c.close();
+});

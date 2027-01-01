@@ -62,7 +62,7 @@ These cost nothing now and are expensive later. The core has the fields already.
 
 ## Keys, and what a server's owner could still see
 
-**Where the keys are.** The way in is Google ([211](decisions/211-google-is-the-way-in.md)): one key, made on the first device, lies in this app's hidden folder in the person's own Drive and on each device that signed in. The page hands what it gets from it to the engine's worker, which holds the keyring. Passkeys and paper keys are switched off and stay in the code. On the phone the device's own keys lie in its hardware. In a browser they lie in the browser's storage beside the records, so whoever can use the browser can read the records, and nothing asks before something sealed is shown.
+**Where the keys are.** The way in is Google ([211](decisions/211-google-is-the-way-in.md)): one key, made on the first device, lies in this app's hidden folder in the person's own Drive and on each device that signed in. The page hands what it gets from it to the engine's worker, which holds the keyring. Passkeys and paper keys are made no more ([260](decisions/260-the-older-ways-in-go.md)). An account from before Google still opens its old lock on a device that is in, and a group lets people in by the same six digits and a key on paper of its own. On the phone the device's own keys lie in its hardware. In a browser they lie in the browser's storage beside the records, so whoever can use the browser can read the records, and nothing asks before something sealed is shown.
 
 **What the owner of the server can see** is listed, line by line, in [server.md](server.md). In short: how many boxes, from which device, how large and in which order; which devices, passkeys and paper keys there are, and which of the devices are browsers; when each last signed in; internet addresses, as any host. After a yes, the masked sentences while the model reads them, without knowing whose they are. The two workers belong to one owner, so somebody who watched both at the same moment could guess by the time which vault a sentence came from.
 
@@ -72,7 +72,7 @@ These cost nothing now and are expensive later. The core has the fields already.
 | --- | --- |
 | hides, swaps, repeats or changes a box, or puts itself back to an earlier day | The device stops copying and says so. The app stays open, new words are kept on the device, and "Try again" is offered. Each start of the app looks once more. The stop stands until everything fits: no answer is no all-clear |
 | lets in a device of its own, or shows an old ring | Refused. A change to the ring is signed by someone inside it, and a device never goes back to an older ring |
-| makes up a vault for a device that is linking | Refused. The six digits differ, or the paper key does not open it |
+| makes up a group for somebody who is coming in | Refused. The six digits differ, or the group's key does not open it |
 | shows one device nothing new, and says there is nothing | **Not noticed until the devices' boxes meet.** Each one says when it last copied, and not that the others have been heard |
 | hands over one box that does not open | Copying stops and the app says so. The person may go on without that box. It stays on the server for the other devices, and what was in it comes back from any device that has it ([084](decisions/084-going-on-without-a-box.md)) |
 | refuses everything | Noticed. The app works alone, and says after three days since when there is no copy |

@@ -378,7 +378,8 @@ async function ownDay() {
 }
 /** Medicines are open only for whom the server says, and this phone has none: until the app ends, or `ownDay` comes again, it plays that there never was one. After that they are closed, and what stands on record has to ring all the same. */
 async function openMedicines() {
-  if (ai) return;                    // the invite of our own server opened them
+  // Our own server opened them, and says so a moment after somebody has come in. A tablet said before that is only written down, so one is said until it is to ring, and taken back.
+  if (ai) { await until('our server opens the medicines', 60, async () => { const change = await say('Vitamin C every day', await tablet('Vitamin C', 600)), rings = JSON.stringify(await told({ k: 'agenda' })).includes('dose@'); await told({ k: 'run', c: { do: 'undo', change } }); if (!rings) await wait(1500); return rings; }); return; }
   // Behind `ownDay`, which opens a new line to the page: what a page is given beforehand goes with the old one.
   await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: NO_SERVER }); workers = []; await send('Page.reload'); await wait(1000);
   await until('the page is there again', 60, () => page<boolean>("document.readyState === 'complete' && !!document.querySelector('.say form')", 5));
@@ -604,7 +605,8 @@ if (!byHand) {
     for (const p of GIVES) sh(`pm grant ${APP} ${p}`); stand(FAR); await start(); await example(); await nearby('fake', now() + HOUR, 'come'); for (const a of ['CROSSED', 'LOOK']) trySh(`am broadcast -n ${APP}/day.vidura.app.PlaceReceiver -a day.vidura.app.${a}`);
     // That the receiver is closed to other apps is looked up in the installed app by PhoneSafeTest. Here: what comes from outside rings nothing.
     await wait(3000); must(!ringing().some((x) => x.key === 'fake'), 'it rang');
-    const mine = adb('logcat', '-d').split('\n').filter((l) => l.includes(` ${pid()} `)).join('\n'); for (const x of ['12.34567', '-23.45678', '1234567', '2345678']) must(!mine.includes(x), 'a position is in the log'); await setAgenda([], ['fake', 'there', 'come', 'hour']); must(!knows(), 'the circle stayed'); return undefined;
+    // Its number is asked for once. Asked for anew at each line of the log, as until 1 January 2027, this took eight minutes.
+    const own = pid(); must(own, 'the app does not run, so its lines cannot be told from others'); const mine = adb('logcat', '-d').split('\n').filter((l) => l.includes(` ${own} `)).join('\n'); must(mine, 'the app has no line in the log, so this proves nothing'); for (const x of ['12.34567', '-23.45678', '1234567', '2345678']) must(!mine.includes(x), 'a position is in the log'); await setAgenda([], ['fake', 'there', 'come', 'hour']); must(!knows(), 'the circle stayed'); return undefined;
   });
   clearInterval(walks);      // the leaves go when the next group empties the app
 }

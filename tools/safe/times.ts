@@ -6,12 +6,13 @@ import { FILE, type Times } from './deal.ts';
 
 const LINE = { phone: /^time {2}([^:]+): ([\d.]+) s$/, tests: /^time {2}(\S+\.test\.ts): ([\d.]+) s$/ };
 const TEST = /^\s*(?:✓|✘|ok|x)\s+\d+ \[(.+?)\] › (\S+?):\d+:\d+ › (.*) \((?:([\d.]+)m)?\s*(?:([\d.]+)(ms|s))?\)$/;
+const COLOUR = new RegExp(`${String.fromCharCode(27)}\\[[\\d;]*m`, 'g');
 export type Kind = 'phone' | 'tests' | 'pages' | 'world';
 /** What the log of one job says: the seconds of each piece. */
 export function read(kind: Kind, log: string): Times {
   const out: Times = {}, add = (n: string, s: number) => { out[n] = Math.round(((out[n] ?? 0) + s) * 10) / 10; };
   for (const raw of log.split('\n')) {
-    const l = raw.replace(/^\uFEFF?\d{4}-\d\d-\d\dT[\d:.]+Z /, '').replace(/\u001b\[[\d;]*m/g, '').trimEnd();
+    const l = raw.replace(/^\uFEFF?\d{4}-\d\d-\d\dT[\d:.]+Z /, '').replace(COLOUR, '').trimEnd();
     if (kind === 'phone' || kind === 'tests') { const m = LINE[kind].exec(l); if (m) add(m[1], Math.max(0.1, +m[2])); continue; }
     const m = TEST.exec(l); if (!m) continue; const s = Number(m[4] ?? 0) * 60 + Number(m[5] ?? 0) * (m[6] === 'ms' ? 0.001 : 1), file = m[2].replace(/^.*e2e\/(?:world\/)?/, '');
     add(kind === 'pages' ? `${m[1]} ${file}` : `${file} ${m[3]}`, Math.max(0.05, s));

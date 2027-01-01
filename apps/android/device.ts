@@ -3,7 +3,7 @@
 //   node apps/android/device.ts emulator <folder>   in CI, with nobody there. Saves pictures in the folder
 // It talks to the app the way a computer over USB can: adb, and the web view's own debugging door, which only the debug build has.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
@@ -405,6 +405,44 @@ await check('A reminder opens the app when it is pressed', async () => {
   }
   await until('the app', 10, () => sh('dumpsys activity activities').match(/ResumedActivity:.*/)?.[0].includes(APP)); trySh('cmd statusbar collapse'); await setAgenda([], [name]); return undefined;
 });
+// ---- like a gentle alarm (docs/decisions/253). Nobody hears this phone: what Android says that it plays is read, and at whose loudness ----
+/** What plays as an alarm now. */
+const sounds = () => sh('dumpsys audio').split('\n').filter((l) => l.includes('AudioPlaybackConfiguration') && l.includes('USAGE_ALARM') && l.includes('state:started')).length;
+const quietIn = async (seconds: number, why: string) => until(`silence after ${why}`, seconds, () => sounds() === 0);
+/** Android goes on listing one that was taken away, and says so of it. What a person sees in the settings are the others. */
+const channels = () => (sh('dumpsys notification').split(`AppSettings: ${APP} (`)[1]?.split('AppSettings:')[0].split('\n') ?? []).filter((l) => l.includes("NotificationChannel{mId='") && !/mDeleted=true/.test(l)).map((l) => l.match(/mId='([^']+)'/)![1]);
+/** As the app itself would write it, a thing on the list. */
+const thing = (id: string, at: number) => ({ ...ring(id, at, id), soft: true, title: 'Call Asha', body: '18:00', locked: 'A reminder, 18:00', buttons: [{ key: 'done', label: 'Done' }] });
+if (!byHand) {
+  begins('gentle alarm', onExample);
+  await check('A reminder rings with the app closed and the phone locked, goes on, and ends by itself within its minute; the notice stays', async () => {
+    const at = now() + 20_000; await setAgenda([thing('long', at)]); await end(); await lock(); await until('the sound', 45, () => sounds() === 1); const from = now(); await wait(45_000 - (now() - from)); must(sounds() === 1, 'it did not go on'); await quietIn(25, 'its minute'); const s = (now() - from) / 1000;
+    must(s > 50 && s < 64, `it lasted ${s.toFixed(0)} s`); must(ringing().some((x) => x.key === 'long'), 'the notice is gone too'); must(ringing().length === 1, 'it stands there twice'); return `${s.toFixed(0)} s, begun ${((from - at) / 1000).toFixed(1)} s after the minute`;
+  });
+  await check('"Taken" on the locked phone stops the sound at once', async () => {
+    await start(); await setAgenda([ring('pill', now() + 8000, 'pill')], ['long']); await lock(); await until('the sound', 30, () => sounds() === 1); sh('input keyevent 224'); await wait(2500); must(sounds() === 1, 'the light of the screen alone made it quiet'); await press('Expand'); await wait(600); const opened = sounds(); await press('Taken'); await quietIn(4, '"Taken"'); return opened ? undefined : 'it was quiet already once the notice was unfolded';
+  });
+  await check('Swiped away on the locked phone it is quiet, and a tap on it too', async () => {
+    await start(); await setAgenda([thing('swipe', now() + 8000)], ['pill']); await lock(); await until('the sound', 30, () => sounds() === 1); sh('input keyevent 224'); await wait(1500);
+    sh('uiautomator dump /data/local/tmp/window.xml'); const b = sh('cat /data/local/tmp/window.xml').match(/text="A reminder, 18:00"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/); must(b, 'the notice is not on the locked screen'); const y = (Number(b[2]) + Number(b[4])) / 2; sh(`input swipe 250 ${y} 1050 ${y} 150`);
+    await until('the notice goes', 8, () => !ringing().length); await quietIn(3, 'the swipe'); await unlock(); await start(); await setAgenda([thing('tap', now() + 8000)], ['swipe']); sh('input keyevent 3'); await until('the sound', 30, () => sounds() === 1); sh('cmd statusbar expand-notifications'); await wait(1200); await press('Call Asha'); await until('the app', 15, () => inFrontNow(APP)); await quietIn(4, 'the tap'); await setAgenda([], ['tap']); return undefined;
+  });
+  await check('On silent it is heard; in Do not disturb only where alarms are let through, and the notice stands there either way', async () => {
+    await start(); const said: string[] = []; try {
+      for (const [how, on, heard] of [['on silent', 'cmd audio set-ringer-mode SILENT', true], ['Do not disturb, alarms let through', 'cmd notification set_dnd alarms', true], ['Do not disturb, nothing let through', 'cmd notification set_dnd none', false]] as [string, string, boolean][]) {
+        sh('cmd notification set_dnd off'); trySh('cmd audio set-ringer-mode NORMAL'); await wait(1000); sh(on); await wait(1500); if (how === 'on silent') must(/mode \(external\) = SILENT|Ringer mode:[\s\S]{0,200}SILENT/.test(sh('dumpsys audio')), 'the phone did not go silent');
+        const id = `mode${said.length}`; await setAgenda([thing(id, now() - 500)]); await until(`the notice, ${how}`, 10, () => ringing().some((x) => x.key === id)); await wait(2500); must((sounds() === 1) === heard, `${how}: ${heard ? 'not heard' : 'heard'}`); said.push(how); await setAgenda([], [id]); await quietIn(4, 'the answer'); await wait(500);
+      }
+    } finally { trySh('cmd notification set_dnd off'); trySh('cmd audio set-ringer-mode NORMAL'); } return said.join('; ');
+  });
+  await check('During a phone call it does not ring into the ear, and the notice stands there', async () => {
+    await start(); const mode = () => /MODE_IN_CALL|MODE_IN_COMMUNICATION/.test(sh('dumpsys audio').match(/mMode.*|Audio mode:[\s\S]{0,200}/i)?.[0] ?? '') || /mCallState=2/.test(sh('dumpsys telephony.registry'));
+    const call = async () => { trySh('am start -a android.intent.action.CALL -d tel:5550100'); await wait(3000); try { adb('emu', 'gsm', 'accept', '5550100'); } catch { /* it has begun already */ } await until('the call', 25, mode).catch((e: Error) => { throw new Error(`${e.message}: ${[...new Set(trySh('dumpsys telephony.registry').match(/mCallState=\S+/g) ?? [])].join()} ${trySh('dumpsys audio').match(/.*mode.*/gi)?.slice(0, 4).join(' | ').slice(0, 400)} in front: ${trySh('dumpsys window | grep -m1 mCurrentFocus')}`); }); await wait(1500); }, over = async () => { try { adb('emu', 'gsm', 'cancel', '5550100'); } catch { /* it has ended */ } trySh('input keyevent 6'); await until('the call ends', 20, () => !mode()); await until('Android lets sounds out again', 20, () => !/Actual mode = MODE_(?!NORMAL)/.test(sh('dumpsys audio'))); await wait(3000); };
+    try { await setAgenda([thing('call', now() + 25_000)]); await call(); await until('the notice', 45, () => ringing().some((x) => x.key === 'call')); await wait(2500); must(sounds() === 0, 'it rang during the call'); } finally { await over(); }
+    // And the other way round: it rings, and then somebody calls. What Android does then is written down.
+    await start(); await setAgenda([thing('then', now() - 500)], ['call']); await until('the sound', 10, () => sounds() === 1).catch((e: Error) => { throw new Error(`${e.message}: ${sh('dumpsys audio').match(/(Requested|Actual) mode = \S+/g)?.join(', ')}; ${sh('dumpsys notification').match(/mCallState=\S+|mSoundNotificationKey=\S+|mInCallState\S+/g)?.join(', ')}`); }); const t = now(); try { await call(); await quietIn(9, 'somebody was called'); must(now() - t < 45_000, 'the minute was over, so this proves nothing'); must(ringing().some((x) => x.key === 'then'), 'the notice went with the sound'); } finally { await over(); } await wait(2500); must(sounds() === 0, 'it began again after the call'); await setAgenda([], ['then']); return undefined;
+  });
+}
 /** The person's own day, with the reader in the cloud switched off: what is said here is read on the phone. */
 /** The example has a bar as well. So it is said before the page is left that the ways from before are wanted, and the page is only looked at once it is another one: a slow phone still showed the example, and the first page came behind it (33bdf960). */
 async function ownDay() {
@@ -445,6 +483,17 @@ const planned = async (title: string) => { const e = (await told<{ entries: Plan
 /** FROM=<the app that people have> and OURS=<this one>, as files: the one is put over the other as on somebody's phone. `android.yml` with `from` (the number of the run that built the app people have) and `only`. */
 const { FROM, OURS } = process.env;
 begins('update');
+if (!byHand && FROM && OURS) await check('The app that people have is put aside with reminders waiting: each rings once and in the new way, a notice that stood there is not lost by us, and the old channel goes', async () => {
+  const code = () => Number(sh(`dumpsys package ${APP}`).match(/versionCode=(\d+)/)?.[1] ?? 0);
+  stop(); trySh(`pm uninstall ${APP}`); adb('install', FROM); const was = code(); trySh(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`); await start(); await example();
+  // It rings once as it always did, so that its channels are there as on somebody's phone.
+  await setAgenda([ring('before', now() - 500, 'before')]); await until('the old app rings', 10, () => ringing().some((x) => x.key === 'before')); must(channels().includes('exact') && !channels().includes('ring-tasks'), `this is no app of before: ${channels().join(', ')}`); must(sounds() === 0, 'the old app rings like an alarm already');
+  const at = now() + 75_000; await setAgenda([thing('task', at), ring('pill', at + 75_000, 'pill')], ['before']); await end(); adb('install', '-r', OURS); const is = code(); must(is > was, `the number went from ${was} to ${is}`); must(now() < at - 3000, 'its minute was there before the update'); must(!pid(), 'the app was opened');
+  for (const [key, when, channel] of [['task', at, 'ring-tasks'], ['pill', at + 75_000, 'ring-tablets']] as const) {
+    const r = await until(`${key} rings`, 120, () => ringing().find((x) => x.key === key)), late = (now() - when) / 1000; must(late < 8, `${key}: ${late.toFixed(1)} s late`); must(r.whole.includes(channel), `${key} rings in the old way`); await until(`the sound of ${key}`, 5, () => sounds() === 1); must(ringing().filter((x) => x.key === key).length === 1, `${key} stands there twice`);
+  }
+  must(!channels().includes('exact') && channels().includes('ring-tasks') && channels().includes('rest'), `the phone's settings name ${channels().join(', ')}: ${trySh(`dumpsys notification | grep -m3 "mId='exact'"`).slice(0, 700)}`); await quietIn(70, 'its minute'); await wait(5000); must(sounds() === 0, 'it rang again'); return `from ${was} to ${is}`;
+});
 if (!byHand && FROM && OURS) await check('The app that people have is updated: signed in, records, keys and alarms are kept', async () => {
   // Google is invented, as in apps/web/e2e/google-app.spec.ts. It is put in place when the page is read and before its own script runs.
   // The phone has no internet, so that nothing of this ever reaches the real address. Our server is behind the debugging door all the same, and the page is told that there is a connection.
@@ -475,7 +524,7 @@ if (!byHand && FROM && OURS) await check('The app that people have is updated: s
     await say('Paid 500 for petrol', { do: 'spend', what: 'Petrol', sum: '500' }); await say('Lent Asha 2000', { do: 'lend', who: 'Asha', sum: '2000' }); await say('Metformin 500 mg every day at 8 am', { do: 'task', medicine: 'yes', name: 'Metformin', dose: '500 mg', every: 'day', times: ['08:00'] }); await say('Thyronorm every day', { do: 'task', medicine: 'yes', name: 'Thyronorm', every: 'day', times: [(await inMinutes(6)).time] });
     await holds('the app of before'); const rings = (await told<{ entries: Planned[] }>({ k: 'agenda' })).entries, dose = rings.filter((x) => x.about?.startsWith('dose@') && x.at > now() && x.at < now() + 480_000); must(dose.length === 1, `${dose.length} tablets ring in the next minutes, and not one`); await until('the alarm is set', 15, () => toRing(sh('dumpsys alarm'), APP) > 0); await wait(8000); await end();
     // Over it, as a person does it with the file. The app is not opened: what was to ring rings.
-    adb('install', '-r', OURS); const is = code(); must(is > was, `the number went from ${was} to ${is}`); must(now() < dose[0].at - 3000, 'its minute was there before the update'); const r = await until('the tablet rings after the update, and nobody opened the app', 480, () => ringing().find((x) => x.key === dose[0].about)), late = (now() - dose[0].at) / 1000; must(late < 60, `${late.toFixed(1)} s late`); await picture('20-rings');
+    adb('install', '-r', OURS); const is = code(); must(is > was, `the number went from ${was} to ${is}`); must(now() < dose[0].at - 3000, 'its minute was there before the update'); const r = await until('the tablet rings after the update, and nobody opened the app', 480, () => ringing().find((x) => x.key === dose[0].about)), late = (now() - dose[0].at) / 1000; must(late < 60, `${late.toFixed(1)} s late`); await until('the new sound', 5, () => sounds() === 1); must(r.whole.includes('ring-tablets'), 'it rings in the old way'); must(ringing().length === 1, 'it rings twice'); must(!channels().includes('exact') && channels().includes('ring-tasks'), `the phone's settings name ${channels().join(', ')}`); await picture('20-rings');
     sh(`am start -W -n ${SCREEN}`); await opened(); await signedIn('ours'); await wait(2500); await picture('20-after'); await holds('ours'); if (byButton) must(await page<string>("localStorage.getItem('asked-google')") !== null, 'the drawer of the page was emptied');
     await say('Post the letter', { do: 'task', what: 'Post the letter' }); must((await records('tasks')).includes('Post the letter'), 'nothing new can be said'); await page("location.hash = '#/devices'"); await until('it is copied', 60, () => page<boolean>("/Last locked copy/.test(document.body.innerText)")); await picture('20-copied');
     await end(); sh(`am start -W -n ${SCREEN}`); await opened(); await signedIn('ours, opened again'); await holds('ours, opened again'); return `from ${was} to ${is}, all there, in by ${byButton ? 'the button' : 'an invite alone'}; the tablet rang ${late.toFixed(1)} s after its minute`;
@@ -497,12 +546,12 @@ if (!byHand) await check('Groups: a link opens the app where one joins, with the
     await end(); sh(`am start -W -n ${SCREEN} -a day.vidura.app.reminder --es by reminder --es entry x --es go '{"to":"group","id":"flat"}'`); await comes('the page of the group', () => page<boolean>("location.hash.startsWith('#/group/flat')"));
   } finally { await start(); await page("localStorage.removeItem('groups')"); await ownDay(); } return undefined;
 });
-for (const [ended, words, title] of [[false, 'stretch', 'Stretch'], [true, 'open the window', 'Open the window']] as const) { begins(ended ? 'rings ended' : 'rings behind'); await check(`A plain reminder rings within five seconds of its minute and softly, ${ended ? 'the app ended' : 'the app in the background'}, the phone in deep sleep`, async () => {
+for (const [ended, words, title] of [[false, 'stretch', 'Stretch'], [true, 'open the window', 'Open the window']] as const) { begins(ended ? 'rings ended' : 'rings behind'); await check(`A plain reminder rings within five seconds of its minute and like an alarm, ${ended ? 'the app ended' : 'the app in the background'}, the phone in deep sleep`, async () => {
   await withAi(); await ownDay(); const change = await say(`Remind me to ${words} in 2 minutes`, { do: 'task', what: title, ...await inMinutes(3) }), { at, about, exact, soft } = await planned(title); must(exact && soft, `the agenda says exact ${exact}, soft ${soft}`);
   await until('the alarm is set', 10, () => toRing(sh('dumpsys alarm'), APP) > 0); if (ended) await end(); await lock(); sh('dumpsys battery unplug'); trySh('dumpsys deviceidle force-idle');
   try {
     must(now() < at - 5000, 'its minute was there before the phone slept'); const deep = trySh('dumpsys deviceidle get deep'); if (ended) must(!pid(), 'the app runs again before it rings');
-    const r = await until('the ring', 200, () => ringing().find((x) => x.key === about)), late = (now() - at) / 1000; must(/channel=rest\b/.test(r.whole), 'it is not on the quiet channel'); must(late < 5, `${late.toFixed(1)} s late, deep sleep: ${deep}`); return `${late.toFixed(1)} s after the minute, deep sleep: ${deep}`;
+    const r = await until('the ring', 200, () => ringing().find((x) => x.key === about)), late = (now() - at) / 1000; must(/channel=ring-tasks\b/.test(r.whole), 'it is not on the channel that rings'); await until('the sound', 4, () => sounds() === 1); must(late < 5, `${late.toFixed(1)} s late, deep sleep: ${deep}`); return `${late.toFixed(1)} s after the minute, deep sleep: ${deep}`;
   } finally { trySh('dumpsys deviceidle unforce'); sh('dumpsys battery reset'); await unlock(); await ownDay(); await told({ k: 'run', c: { do: 'undo', change } }); }
 }); }
 begins('gone');
@@ -541,7 +590,7 @@ await check('Two tablets taken from their notices while the app is closed are bo
 begins('whose tablet');
 await check('Two people\'s tablets at one hour are two notices, and "Taken: Amma" marks hers alone', async () => {
   await withAi(); await ownDay(); await openMedicines(); const clock = await page<string>("new Date(Math.ceil(Date.now() / 60000) * 60000 + 60000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })");
-  const mine = await say(`Metformin every day at ${clock}`, await tablet('Metformin', 2)), hers = await say(`Amma's BP tablet every day at ${clock}`, await tablet('BP tablet', 2, { whose: 'Amma' })), all = (await told<{ entries: (Planned & { body?: string })[] }>({ k: 'agenda' })).entries.filter((x) => x.about?.startsWith('dose@')), of = (body: string) => all.find((x) => x.body === body)?.about, [m, a] = [of('Yours'), of('Amma')]; must(m && a, 'the agenda has no ring for each');
+  const mine = await say(`Metformin every day at ${clock}`, await tablet('Metformin', 2)), hers = await say(`Amma's BP tablet every day at ${clock}`, await tablet('BP tablet', 2, { whose: 'Amma' })), all = (await told<{ entries: (Planned & { body?: string })[] }>({ k: 'agenda' })).entries.filter((x) => x.about?.startsWith('dose@')), of = (body: string) => all.find((x) => x.body === body)?.about, [m, a] = [of('Yours: Metformin'), of('Amma\'s BP tablet')]; must(m && a, `the agenda has no ring for each, but ${all.map((x) => x.body).join(', ') || 'none'}`);
   const lie = () => ringing().map((x) => x.key).filter((k) => k === m || k === a); await until('both ring', 150, () => lie().length === 2); sh('input keyevent 3'); sh('cmd statusbar expand-notifications'); await wait(1500);
   await pressIn('Taken: Amma', '04-whose'); await until('hers goes', 10, () => !lie().includes(a)); must(lie().includes(m), 'mine went with it'); trySh('cmd statusbar collapse');
   await ownDay(); const day = await page<string>("new Intl.DateTimeFormat('en-CA').format(Date.now() - 4 * 3600e3)"), row = async (name: RegExp) => Object.values(await told<Record<string, unknown>>({ k: 'once', view: 'day', input: { day } })).flatMap((x) => (Array.isArray(x) ? x as { name?: string; tick?: string }[] : [])).find((x) => name.test(x.name ?? ''))?.tick;
@@ -578,16 +627,16 @@ await check('Somebody with records who is not signed in sees the one button, als
   try {
     await page("localStorage.removeItem('ways-before'); setTimeout(() => { location.href = '/'; }, 50); 1"); await wait(1500); await gate(); await only('at the start'); await picture('08-not-signed-in'); await until('the alarm is set', 10, () => toRing(sh('dumpsys alarm'), APP) > 0);
     sh(`am start -W -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Book the train for Friday' -n ${SCREEN}`); await wait(1000); await gate(); await only('with shared words'); await end(); must(now() < at, 'its minute was there too soon');
-    const r = await until('the ring', 330, () => ringing().find((x) => x.key === about)), late = (now() - at) / 1000; must(late < 5, `${late.toFixed(1)} s late`); sh('cmd statusbar expand-notifications'); await wait(1200); await press(r.title); await gate(); await only('after the tap'); return `${late.toFixed(1)} s after the minute`;
+    const r = await until('the ring', 330, () => ringing().find((x) => x.key === about)), late = (now() - at) / 1000; must(late < 5, `${late.toFixed(1)} s late`); await until('the sound', 4, () => sounds() === 1); sh('cmd statusbar expand-notifications'); await wait(1200); await press(r.title); await gate(); await only('after the tap'); return `${late.toFixed(1)} s after the minute`;
   } finally { trySh('cmd statusbar collapse'); await start(); await ownDay(); must((await records('tasks')).includes('Close the window'), 'the task is gone'); await told({ k: 'run', c: { do: 'forget', id } }).catch(() => {}); }
 });
 // The places stand in this group too, because they need the restart before them: once a check has switched the phone's connection off, Google's service takes no circle there any more (1000, "not available") until the phone has started anew. Seen on eight phones of eight on 1 January 2027.
 begins('restart', opened);
 await check('After a restart it rings before the phone is opened once', async () => {
   // Android writes down about ten seconds later that an app is no longer stopped, and wakes no stopped one after a restart. This one was emptied a moment ago (1 January 2027, one phone of five).
-  await start(); await example(); await wait(15_000); await setAgenda([ring('boot', now() + 100_000, 'boot')]); if (byHand) await please('The phone will restart. Do NOT unlock it until this asks you to.');
+  await start(); await example(); await wait(15_000); hides(); await setAgenda([ring('boot', now() + 100_000, 'boot')]); if (byHand) await please('The phone will restart. Do NOT unlock it until this asks you to.');
   sh('sync'); trySh('reboot'); await wait(15_000); adb('wait-for-device'); await until('the phone is up', 240, () => sh('getprop sys.boot_completed') === '1');
-  const r = await until('the ring', 200, () => ringing().find((x) => x.key === 'boot')).catch((e: Error) => { throw new Error(`${e.message}. Android says of the app: ${trySh(`dumpsys package ${APP}`).match(/User 0:.*/)?.[0].slice(0, 200) ?? 'nothing'}`); }); must(r.title === 'Tablet, 08:00' && !r.text, `it says "${r.title}" and "${r.text}"`); must(locked() || /RUNNING_LOCKED/.test(sh('dumpsys user')), 'the phone was opened already');
+  const r = await until('the ring', 200, () => ringing().find((x) => x.key === 'boot')).catch((e: Error) => { throw new Error(`${e.message}. Android says of the app: ${trySh(`dumpsys package ${APP}`).match(/User 0:.*/)?.[0].slice(0, 200) ?? 'nothing'}`); }); must(r.title === 'Tablet, 08:00' && !r.text, `it says "${r.title}" and "${r.text}"`); must(locked() || /RUNNING_LOCKED/.test(sh('dumpsys user')), 'the phone was opened already'); await until('the sound', 10, () => sounds() === 1);
   sh('input keyevent 224'); await wait(1500); await picture('05-restarted');
   if (byHand) await please('Press "Taken", still without unlocking.'); else { await press('Expand', 90); await wait(800); await press('Taken', 90); }      // a phone that has just started needs seconds for each look at its screen: on 25 December "Taken" stood there, and 12 were over; on 31 December 45
   await until('the ring goes away', 10, () => !ringing().some((x) => x.key === 'boot')); await unlock(); await wait(3000); await start(); await example();
@@ -1004,7 +1053,9 @@ if (!byHand) await check('The tests for a phone leave everything as it was, and 
   const all = () => sh(`run-as ${APP} sh -c 'cd /data/user_de/0/${APP}; find files -type f | sort | xargs md5sum; cd /data/user/0/${APP}; find no_backup/keys -type f | sort | xargs md5sum'`), rings = () => toRing(sh('dumpsys alarm'), APP);
   const run = (what: string) => trySh(`am instrument -w --user 0 ${what} ${APP}.test/androidx.test.runner.AndroidJUnitRunner 2>&1`), SAFE = 'day.vidura.app.PhoneSafeTest';
   const files = all(), had = rings(); must(had > 0 && /agenda/.test(files) && /inbox/.test(files) && /vault/.test(files), `there is nothing to lose: ${had} rings, ${files.replaceAll('\n', ' ')}`);
-  const no = run(`-e asPhone yes -e notClass ${SAFE}`), refused = new Set([...no.matchAll(/refuses to run on a phone: (\S+)/g)].map((m) => m[1])); must(refused.size === 3 && !/^OK/m.test(no) && !/INSTRUMENTATION_FAILED/.test(no), `refused: ${[...refused].join(', ')}: ${no.slice(-200)}`);
+  // Every class that says so of itself, counted in its own files: a new one is among them by itself.
+  const tests = join(import.meta.dirname, 'app/src/androidTest/java/day/vidura/app'), others = readdirSync(tests).filter((f) => /@ClassRule .*EmulatorOnly\(\)/.test(readFileSync(join(tests, f), 'utf8'))).length;
+  const no = run(`-e asPhone yes -e notClass ${SAFE}`), refused = new Set([...no.matchAll(/refuses to run on a phone: (\S+)/g)].map((m) => m[1])); must(refused.size === others && others > 2 && !/^OK/m.test(no) && !/INSTRUMENTATION_FAILED/.test(no), `refused: ${[...refused].join(', ')}: ${no.slice(-200)}`);
   must(all() === files, 'a test that refused has changed a file'); must(rings() === had, 'a ring was lost to a test that refused');
   const read = run(['onlyTheseDoorsStandOpenToOtherApps', 'theAppAsksAndroidForNoMoreThanThis', 'nothingGoesIntoABackup'].map((t) => `${SAFE}#${t}`).join(',').replace(/^/, '-e class ')); must(/^OK \(3 tests\)/m.test(read), read.slice(-300)); must(all() === files && rings() === had, 'a test that only reads has changed something');
   // These open the app, which does then what it does whenever it is opened.

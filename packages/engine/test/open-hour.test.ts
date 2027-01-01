@@ -11,7 +11,7 @@ let n = 0; const press = (l: Life, x: Entry, button: string, at: string) => l.e.
 test('nobody answers for two days: each question rings once, and nothing counts as taken or missed', async () => {
   for (const [acts, hours] of [[[{ do: 'task', medicine: 'yes', name: T }], ['12-17T18:00']], [[{ do: 'task', medicine: 'yes', name: T }, { do: 'task', medicine: 'yes', name: 'Pantop' }], ['12-17T18:00', '12-17T18:00']]] as [Act[], string[]][]) {
     const l = await life(), t = await l.asks('my tablets', acts); assert.equal(t.state, 'asking'); assert.equal(t.became.length, 0); const rs = await asked(l); assert.deepEqual(rs.map(when), hours); assert.deepEqual(await doses(l), []);
-    for (const x of rs) { assert.ok(x.exact); assert.ok(!/thyroid|pantop/i.test([x.title, x.body, x.locked, ...x.buttons.map((b) => b.label)].join()), 'no name on it'); assert.ok(!x.buttons.some((b) => b.key === 'taken'), 'and nothing that would mark a dose'); }
+    for (const x of rs) { assert.ok(x.exact); assert.ok(x.quiet, 'nobody gave it an hour, so it is no alarm'); assert.ok(!/thyroid|pantop/i.test([x.title, x.body, x.locked, ...x.buttons.map((b) => b.label)].join()), 'no name on it'); assert.ok(!x.buttons.some((b) => b.key === 'taken'), 'and nothing that would mark a dose'); }
     for (const at of ['2026-12-18T22:00', '2026-12-19T10:00']) { l.to(at); const v = await day(l, at.slice(0, 10)); assert.equal(v.asks?.length, 1, at); assert.deepEqual(await doses(l), []); assert.ok(![...v.above, ...v.today, ...v.below].some((r) => /thyroid|pantop/i.test(r.name))); assert.deepEqual(l.all(D, '2026-12-19'), []); }
     assert.deepEqual(await asked(l), [], 'once, and then it waits on the day'); l.e.stop();
   }

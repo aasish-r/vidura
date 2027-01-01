@@ -38,7 +38,7 @@ function dose(about: string, at: number, day: Day): Entry[] {
   const ring = (n: number, until: number): Entry => ({ id: `${about}/${n}`, at: at + n * HALF, until, exact: true, about, title: '', locked: '', buttons: [], go: go({ to: 'day', day }) });
   return [ring(0, at + HALF), ring(1, at + 2 * HOURS)];
 }
-/** What the person wrote on their list, at the hour they gave it. It rings at that minute, as every hour that they gave, and as softly as before. Only an hour that Vidura thought of by itself may drift. */
+/** What the person wrote on their list, at the hour they gave it. It rings at that minute, as every hour that they gave, like a gentle alarm (docs/decisions/253). `soft` tells the phone that it is no medicine. Only an hour that Vidura thought of by itself may drift. */
 const plain = (about: string, at: number, title: string, clock: string, start: string, g: Go, done?: string, later: Entry['buttons'] = []): Entry => ({ id: `${about}/${start}`, at, until: at + 3 * HOURS, exact: true, soft: true, about, title, body: clock, locked: L.reminder(clock), buttons: [...(done ? [{ key: 'done', label: done }] : []), ...later], go: go(g) });
 const again = (end: number, last: Day): Entry => ({ id: `open/${last}`, at: end + HOURS, until: end + 72 * HOURS, exact: false, title: L.openAgain, locked: L.openAgain, buttons: [], go: go({ to: 'day', day: last }) });
 
@@ -92,12 +92,12 @@ export function agendaOf(c: Ctx): Agenda {
 
   // A medicine whose hour is still open. What rings is the question, once at each hour it could be.
   const asking = openHours(c); for (const x of asking.over) over.add(x);
-  for (const { h, r, about, at, exact, said, behind } of asking.open) {
+  for (const { h, r, about, at, exact, quiet, said, behind } of asking.open) {
     const hours = r.question!.options.filter((o) => o.deeds?.length && o.deeds.every((d) => d.when.at)), none = r.question!.options.find((o) => o.key === 'none'), when = h.when.start!;
     // What was not understood is named in the question, and a locked phone shows none of it: there it is only opened.
     const buttons = r.question!.aside ? [] : hours.length ? [...hours, ...(none ? [none] : [])].slice(0, 3).map((o) => ({ key: o.key, label: o.label, ...(o === none ? {} : { whileLocked: true as const }) })) : [];      // a phone shows three. In a pocket nobody ends a reminder for good: "No reminder" is for an open phone
-    for (const w of at) entries.push({ id: `${about}/${w}`, at: ms(w), until: ms(w) + 12 * HOURS, exact, about, title: L.oneAnswer, locked: said, buttons, go: go({ to: 'turn', id: h.id }) });
-    for (const x of behind) for (const w of x.at) entries.push({ id: `${x.about}/${w}`, at: ms(w), until: ms(w) + 12 * HOURS, exact: x.exact, about: x.about, title: L.oneAnswer, locked: x.said, buttons: [], go: go({ to: 'turn', id: h.id }) });
+    for (const w of at) entries.push({ id: `${about}/${w}`, at: ms(w), until: ms(w) + 12 * HOURS, exact, ...(quiet ? { quiet } : {}), about, title: L.oneAnswer, locked: said, buttons, go: go({ to: 'turn', id: h.id }) });
+    for (const x of behind) for (const w of x.at) entries.push({ id: `${x.about}/${w}`, at: ms(w), until: ms(w) + 12 * HOURS, exact: x.exact, ...(x.quiet ? { quiet: x.quiet } : {}), about: x.about, title: L.oneAnswer, locked: x.said, buttons: [], go: go({ to: 'turn', id: h.id }) });
     // The app may stay closed after the answer, so the phone has the rings of each answer beforehand.
     for (const o of hours) {
       const mine: Entry[] = []; for (const d of o.deeds!) if (!d.dose) { for (let day = when.slice(0, 10); d.when.at && day <= last; day = addDays(day, 1)) { const start = wall(day, d.when.at), soon = d.ahead === undefined ? start : minWall(wallMin(start) - d.ahead); if (soon > when && fallsOn(d, day, when.slice(0, 10))) mine.push({ ...plain(`then@${h.id}`, ms(soon), upper(d.what), c.f.clock(start), soon, { to: 'turn', id: h.id }), locked: L.reminder(c.f.clock(soon)) }); } } else for (let day = at[0].slice(0, 10); day <= last; day = addDays(day, 1)) { const start = wall(day, d.when.at!), of = `dose@${start}#${h.id}`; if (start >= at[0] && fallsOn(d, day, when.slice(0, 10)) && !byName.has(of) && !minutes.get(`dose@${start}`)?.some((x) => same(tabletOf(c, x), saidOf(c, d)))) { tablets.set(of, saidOf(c, d)); asked.add(of); mine.push(...dose(of, ms(start), day)); } }
@@ -108,7 +108,7 @@ export function agendaOf(c: Ctx): Agenda {
   // "Is there a secret in this?" holds the whole sentence back, and an hour or a tablet may stand in it. So the question rings, once, and says nothing of the sentence. This device alone has it.
   for (const d of c.doubts?.() ?? []) {
     const w = [...(d.by ? [d.by] : []), ...NO_HOUR.map((x) => wall(d.day, x)), wall(addDays(d.day, 1), NO_HOUR[0])].filter((x) => x > d.now).sort()[0], about = `doubt@${d.id}`;
-    entries.push({ id: `${about}/${w}`, at: ms(w), until: ms(w) + 12 * HOURS, exact: w === d.by, about, title: L.oneAnswer, locked: L.oneAnswer, buttons: [], go: go({ to: 'turn', id: d.id }), own: true });
+    entries.push({ id: `${about}/${w}`, at: ms(w), until: ms(w) + 12 * HOURS, exact: w === d.by, quiet: true, about, title: L.oneAnswer, locked: L.oneAnswer, buttons: [], go: go({ to: 'turn', id: d.id }), own: true });
   }
 
   /** The hours of each thing that repeats, by its days: a turn that is put off never goes past the next one. */

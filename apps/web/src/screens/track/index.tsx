@@ -55,7 +55,7 @@ function Money({ v }: { v: Track }) {
     <>
       <BankMail />
       <AllLanes groups={lines} />
-      {/* Where mail can be read, its card offers a statement too, and nothing asks for one a second time. Both always stand here: what "Take out" came to, and its Undo, are said when nothing is left to take out. */}<div class="cards"><Past p={mailHere && v.past?.ask ? undefined : v.past} hand={handOver} /><Past p={v.mailed} /></div>
+      {/* Where mail can be read, its card offers a statement too, and nothing asks for one a second time. */}{v.past?.ask && !mailHere && <div class="cards"><Past p={v.past} hand={handOver} /></div>}
       {!drawn && v.coming.length > 0 && <section><h2 class="label">{COPY.comingUp}</h2><Rows>{v.coming.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
       {v.rows.length > 0 && <Rows>{v.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows>}
     </>
@@ -76,7 +76,7 @@ function Body({ v }: { v: Track }) {
           {k.note && <p class="second">{k.note}</p>}
         </section>
       ))}
-      {/* What is not connected yet is asked first; where it came from is told below the lanes. */}
+      {/* What is not connected yet is asked first. That nothing was there is told below the lanes. */}
       {v.past?.ask && <Past p={v.past} body />}
       {rest.length > 0 && <section class="card lines-card"><AllLanes groups={rest} /></section>}
       {v.labs && <section class="card lines-card labs-card" aria-label={COPY.labs}><AllLanes groups={[{ cards: v.labs.cards }]} />{v.labs.row && <Rows>{<ListRow row={v.labs.row} />}</Rows>}</section>}
@@ -113,7 +113,7 @@ export function TrackScreen({ at }: { at: Extract<Go, { to: 'track' }> }) {
       {v && <SubWords now={page} to={(k) => ({ to: 'track', page: k })} items={(v.pages ?? []).map((k) => ({ key: k, name: PAGES[k] }))} />}
       {none ? <div class="line"><Voice heading>{COPY.begin.noGoal}</Voice></div> : v?.line ? <div class="line"><Voice heading>{v.line}</Voice></div> : v && <h1 class="hidden" tabIndex={-1} data-lead>{PAGES[page]}</h1>}
       {v && (
-        /* With a name of its own: when the sentence above it came or went, that one took its place, and what "Take out" had just said was gone, its Undo with it. */
+        /* With a name of its own: when the sentence above it came or went, that one took its place, and what stood open on it was gone. */
         <div key={page} class={`track track-${page}`}>
           <Part v={{ ...v, groups: v.groups.filter((g) => !kept.includes(g)) }} />
           {kept.map((g) => <section key={g.name}><h2 class="label">{g.name}</h2><Rows>{g.cards.map((k) => <ListRow key={k.id} row={cardRow(k)} />)}</Rows></section>)}

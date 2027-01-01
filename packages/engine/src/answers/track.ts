@@ -10,7 +10,7 @@ import { clearsIn, type Dated, daysRead, draw, frame, held, long, oldBalance, sc
 import { labPages } from './lab-here.ts';
 import { isLabLine } from './lab-records.ts';
 import { standingText } from './standing.ts';
-import { mailSpan, paperSpan, pastSpan } from '../past.ts';
+import { paperSpan, pastSpan } from '../past.ts';
 import { reads } from './reads.ts';
 import { ends, goTo, medicineRow, nextDay, spent, taskRow } from './rows.ts';
 
@@ -193,9 +193,9 @@ const ORDER = (t: Thing): number => (t.line!.unit === 'cycle' ? 4 : t.line!.shap
 const bodyOver = (c: Ctx): Stretch => { const old = addDays(c.today, -31); return (pastSpan(c) || asksPhone(c)) && !linesOn(c, 'body').some((t) => (daysRead(c, t)[0] ?? c.today) < old) ? thirtyDays(c.today) : sixMonths(c.today); };
 /** Goals that have only just begun, and none of them with a day it is to be reached by or money that is on its way: thirty days. Over six months two mornings on the scales are one tick (the owner, 31 December). All lanes share one scale. */
 const goalsOver = (c: Ctx): Stretch => { const all = [...goalsWithLines(c).flatMap((g) => g.lines), ...c.s.things('line').filter((t) => t.target && t.state !== 'dropped' && mineAlone(t) && !isLabLine(t))]; return all.length && all.every((t) => !t.target && !held(t) && t.line!.unit !== 'cycle' && young(c, t)) ? thirtyDays(c.today) : sixMonths(c.today); };
-/** The question whether the phone's last thirty days are to be brought in, once, or the line that says where they came from. */
+/** The question whether the phone's last thirty days are to be brought in, once, and nothing once they are here: where they came from, and the way out, stand under "What Vidura reads". */
 function bodyPast(c: Ctx): { past?: Past } {
-  const span = pastSpan(c); if (span) return { past: { of: 'health', line: P.past.health(span.from, span.to), out: P.past.out } };
+  if (pastSpan(c)) return { past: { of: 'health' } };
   if (asksPhone(c)) return { past: { of: 'health', ask: { title: P.past.bring, text: P.past.bringText, yes: P.past.yes, no: P.past.no } } };
   // A browser cannot read any of it, so it says what can, and leads there. With a phone among the devices the yes is said on that phone.
   if (c.place.kind === 'phone' || !unasked(c)) return {}; const phone = c.place.devices?.some((d) => !d.closed && d.phone === true);
@@ -223,9 +223,8 @@ function trackPage(c: Ctx, page: Page): Omit<Track, 'asks' | 'frame'> {
     const entries = new Set(spendKinds(c.s).flatMap((k) => c.s.touching(k.id).filter((h) => h.state === 'done').map((h) => h.id))).size, drawing = entries ? spendingDrawing(c) : undefined, ahead = frame(c, undefined, sixMonths(c.today), dueSpend(c, sixMonths(c.today).to));
     const all: Card[] = [entries ? { id: 'spending', name: M.spending, value: text ?? M.noneIn(c.f.month(c.today)), bars, go: { to: 'entries' as const, line: 'spending' }, drawing: drawing ?? ahead } : { ...none(c, 'spending', M.spending, 'money'), drawing: ahead }, ...(funds.some((t) => t.state !== 'dropped') ? [] : forGoals.length ? [{ id: 'putaway', name: M.putAway, value: M.withGoals(forGoals.join(', ')), drawing: frame(c), empty: true as const, go: { to: 'track' as const, page: 'goals' as const } }] : [none(c, 'savings', M.putAway, 'money')]), ...lines];
     const rows: Row[] = [{ id: 'entries', name: M.everyEntry, go: { to: 'entries' as const } }, { id: 'have', name: 'Have and owe', go: { to: 'haveOwe' as const } }];
-    const papers = paperSpan(c), mails = mailSpan(c), coming = comingMoney(c), first = line ?? (all.every((k) => k.empty) && !coming.length ? M.first : undefined);
-    return { ...empty, ...(first ? { line: first } : {}), groups: [{ cards: all }], rows, coming, ...(papers ? { past: { of: 'statement' as const, line: M.past.from(papers.n, papers.from, papers.to), out: P.past.out } } : !entries && c.s.find('offer:statement')?.state !== 'done' ? { past: { of: 'statement' as const, ask: { title: M.past.bring, text: M.past.text, yes: M.past.yes, no: P.past.no } } } : {}),
-      ...(mails ? { mailed: { of: 'mail' as const, line: M.past.mailed(mails.from, mails.to), out: P.past.out } } : {}) };
+    const coming = comingMoney(c), first = line ?? (all.every((k) => k.empty) && !coming.length ? M.first : undefined);
+    return { ...empty, ...(first ? { line: first } : {}), groups: [{ cards: all }], rows, coming, ...(!paperSpan(c) && !entries && c.s.find('offer:statement')?.state !== 'done' ? { past: { of: 'statement' as const, ask: { title: M.past.bring, text: M.past.text, yes: M.past.yes, no: P.past.no } } } : {}) };
   }
   if (page === 'body') {
     const lines = linesOn(c, 'body').sort((a, b) => ORDER(a) - ORDER(b)), usual = USUAL.map((u) => ({ u, t: lines.find(u.is) })), line = bodyLine(c, lines), kept = c.s.things().filter((t) => t.page === 'body' && mineAlone(t) && (t.role === 'known' || t.role === 'file' || t.line?.unit === 'dose') && t.state !== 'dropped');

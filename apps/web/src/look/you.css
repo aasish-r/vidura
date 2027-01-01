@@ -74,6 +74,9 @@ summary { display: flex; align-items: center; min-height: 48px; font: var(--type
 /* What an answer used, what is read, what leaves */
 .used-row { display: grid; }
 .ways { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-bottom: 12px; }
+/* What a source brought, and its way out. */
+.took-in { gap: 0 16px; }
+.took-in .second { font: var(--type-meta); }
 .sent pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: var(--type-meta); color: var(--ink-2); }
 .row .right.plan { color: var(--plan); font-weight: 600; }
 .is-on { min-height: 48px; min-width: 48px; }

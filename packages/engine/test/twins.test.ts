@@ -58,6 +58,42 @@ test('the same sentence, read the same on both: every record once, and one Undo 
   }
 });
 const tap = (d: Dev, id: string, key: string) => d.e.run({ do: 'choose', turn: id, key });
+/** A tablet of Sundays at six in the evening, and "every day", with milk in the same sentence. The milk is filed at once; whether it is every day is asked, on both. */
+async function asked(p: Pair): Promise<string> {
+  const id = `pill${++n}`; p.b.acts = undefined; p.a.acts = [A('med_set', { name: 'Thyronorm', every: 'week', on: [0], times: ['18:00'] })]; await p.a.e.say('Thyronorm on Sundays at six in the evening', undefined, undefined, `week${n}`);
+  p.a.acts = [A('task', { what: 'Buy milk' }), A('med_set', { ...PILL, times: ['18:00'] })]; await p.a.e.say('Buy milk, and Thyronorm every day at six in the evening', undefined, undefined, id); p.a.acts = undefined; assert.deepEqual(reply(p.a, id).question?.options.map((o) => o.key), ['daily', 'leave']); await p.meet(); p.a.cut = p.b.cut = true; return id;
+}
+/** On how many days of the week it rings: one or seven, and never twice on one. */
+const often = (d: Dev) => { const all = rings(d).filter(Boolean); assert.ok(all.every((x) => x === '18:00'), all.join()); return all.length; }, milk = (d: Dev) => [...d.e.store.things('task')].filter((t) => t.state === 'open').map((t) => t.name);
+test('one question about a tablet is tapped on two devices: the later tap stands on both, it never rings twice, and the milk of that sentence stays', async () => {
+  for (const [first, then] of [['daily', 'daily'], ['daily', 'leave'], ['leave', 'daily']] as const) for (const who of ['a', 'b'] as const) {
+    const p = await pair(), id = await asked(p), one = p[who], two = p[who === 'a' ? 'b' : 'a'], why = `${first}, then ${then}, ${who}`; assert.ok((await tap(one, id, first)).ok, why); p.t.time += 60_000; assert.ok((await tap(two, id, then)).ok, why); assert.equal(often(two), then === 'daily' ? 7 : 1, why);
+    await p.meet(); for (const d of [p.a, p.b]) { assert.equal(often(d), then === 'daily' ? 7 : 1, why); assert.deepEqual(milk(d), ['Buy milk'], why); }
+  }
+});
+test('the question is tapped and taken back on one device, and later it is tapped on the other: it rings as the later one says, on both (#190)', async () => {
+  for (const who of ['a', 'b'] as const) for (const last of ['tap', 'undo'] as const) {
+    const p = await pair(), id = await asked(p), one = p[who], two = p[who === 'a' ? 'b' : 'a'], why = `taken back on ${who}, the ${last} comes last`; assert.ok((await tap(one, id, 'daily')).ok);
+    const undo = async () => { assert.ok((await one.e.run({ do: 'undo', change: reply(one, id).change! })).ok, why); assert.equal(often(one), 1, why); }, taps = async () => { assert.ok((await tap(two, id, 'daily')).ok, why); };
+    for (const x of last === 'tap' ? [undo, taps] : [taps, undo]) { p.t.time += 60_000; await x(); } await p.meet();
+    for (const d of [p.a, p.b]) { if (last === 'tap') assert.equal(often(d), 7, why); assert.deepEqual(milk(d), ['Buy milk'], why); } assert.equal(often(p.a), often(p.b), why);
+  }
+});
+test('a tap that is taken back and put back again rings as it says, on both, and the milk is not touched', async () => {
+  const p = await pair(), id = await asked(p), { a, b } = p; await p.meet(); assert.ok((await tap(a, id, 'daily')).ok); await p.meet(); const u = await b.e.run({ do: 'undo', change: reply(b, id).change! }); assert.ok(u.ok); await p.meet(); for (const d of [a, b]) assert.equal(often(d), 1);
+  assert.ok((await a.e.run({ do: 'undo', change: u.change! })).ok); await p.meet(); for (const d of [a, b]) { assert.equal(often(d), 7); assert.deepEqual(milk(d), ['Buy milk']); }
+});
+test('dice for the question: taps on two devices, whenever they meet, and both ring alike, never twice, and every day where "Every day" was tapped last', async () => {
+  const step = fc.constantFrom('a daily', 'b daily', 'a leave', 'b leave', 'a syncs', 'b syncs', 'a undoes', 'b undoes');
+  await fc.assert(fc.asyncProperty(fc.array(step, { minLength: 2, maxLength: 9 }), fc.constantFrom(0, 3_600_000, -3_600_000), async (steps, skew) => {
+    const p = await pair(), id = await asked(p); p.b.skew = skew; let daily = false;
+    for (const s of steps) {
+      const d = s.startsWith('a') ? p.a : p.b, what = s.slice(2); p.t.time += 30_000; if (what === 'syncs') { d.cut = false; await d.go(); d.cut = true; } else if (what === 'undoes') { const { change } = reply(d, id); if (change && !d.e.store.undone(change) && (await d.e.run({ do: 'undo', change })).ok) daily = false; }
+      else if ((await tap(d, id, what)).ok) daily = what === 'daily';
+    }
+    await p.meet(); p.b.skew = 0; const why = JSON.stringify({ steps, skew, reply: reply(p.a, id) }); assert.equal(often(p.a), often(p.b), why); assert.ok([1, 7].includes(often(p.a)), why); if (daily && !skew) assert.equal(often(p.a), 7, `"Every day" was tapped last: ${why}`);
+  }), { numRuns: Number(process.env.RUNS ?? 25) });
+});
 test('two devices read another sum: one stands, and the other is asked about with one tap for each way', async () => {
   const spend = (what: string, sum: string) => A('spend', { what, sum }), p = await pair(), CASES: [Says[], Says[], string[], Record<string, number[]>][] = [
     [[spend('rent', '400')], [spend('rent', '4000')], ['stands', 'other', 'both'], { stands: [4000], other: [400], both: [400, 4000] }],
@@ -123,6 +159,20 @@ test('taken back on one device, and later its rent is chosen with a tap on the o
   const reads = async (d: Dev, acts: Says[]) => { d.acts = acts; d.e.tick(); await d.e.idle(); d.acts = undefined; }, syncs = async (d: Dev) => { d.cut = false; await d.go(); d.cut = true; };
   await reads(b, rent); await reads(a, milk); await syncs(a); await syncs(b); const { change } = reply(a, id); assert.ok((await a.e.run({ do: 'undo', change: change! })).ok); assert.deepEqual(kinds(a, id), []);
   p.t.time += 60_000; const q = reply(b, id), o = q.question!.options.find((x) => !x.stands)!; assert.equal(q.state, 'asking'); assert.ok((await b.e.run({ do: 'choose', turn: id, key: o.key })).ok); assert.deepEqual(paid(b, id), [400]); await p.meet(); for (const d of [a, b]) assert.deepEqual(paid(d, id), [400]);
+});
+test('taken back on one device, and later its tablet is chosen with a tap on the other, which had not heard of it: it rings, on both (#190)', async () => {
+  const rent = [A('spend', { what: 'rent', sum: '400' })], pill = [A('med_set', { ...PILL, times: ['18:00'] })];
+  for (const [last, when] of [['tap', 60_000], ['undo', 60_000]] as const) {
+    const p = await pair(), { a, b } = p, id = `later${++n}`, why = `the ${last} comes last`; a.acts = b.acts = undefined; await a.e.say(LATER, undefined, undefined, id); await p.meet(); a.cut = b.cut = true; p.t.time += 90 * 60_000;
+    const reads = async (d: Dev, acts: Says[]) => { d.acts = acts; d.e.tick(); await d.e.idle(); d.acts = undefined; }, syncs = async (d: Dev) => { d.cut = false; await d.go(); d.cut = true; };
+    await reads(b, rent); await reads(a, pill); await syncs(a); await syncs(b); const q = reply(b, id); assert.equal(q.state, 'asking', why); assert.ok(q.question!.options.some((o) => o.key === 'stands'), why); assert.ok(rings(b).some(Boolean), why);
+    const undo = async () => { assert.ok((await a.e.run({ do: 'undo', change: reply(a, id).change! })).ok, why); assert.ok(!rings(a).some(Boolean), why); }, taps = async () => { assert.ok((await tap(b, id, 'stands')).ok, why); };
+    for (const x of last === 'tap' ? [undo, taps] : [taps, undo]) { p.t.time += when; await x(); } await p.meet();
+    for (const d of [a, b]) assert.deepEqual([rings(d).every((x) => x === '18:00'), rings(d).some(Boolean)], [last === 'tap', last === 'tap'], why);
+    if (last !== 'tap') continue;
+    // And it can be taken back like any other, for good.
+    p.t.time += 60_000; assert.ok((await b.e.run({ do: 'undo', change: reply(b, id).change! })).ok); await p.meet(); await p.meet(); for (const d of [a, b]) assert.ok(!rings(d).some(Boolean), 'taken back after it was chosen');
+  }
 });
 test('dice: whatever two devices read, whenever they meet, one reading is on record and no more, and it rings at the hours of one', async () => {
   const pay = (sum: string, what = 'rent') => A('spend', { what, sum }), pill = (...times: string[]) => A('med_set', { ...PILL, times: times as never });

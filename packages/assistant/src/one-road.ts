@@ -211,7 +211,7 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
   if (h.lab && got.acts.length && got.acts.every((x) => x.do === 'log' && x.what && x.n !== undefined && !x.whose && !x.who)) { const l = await h.lab(got.acts.map((x) => ({ what: x.what!, n: x.n!, ...(x.unit ? { unit: x.unit } : {}), day: x.day ?? h.me.today }))); if (l) return { ...b, state: 'done', ...l }; }
   // What is for others is looked up on the device, for somebody who is in a group. The model has not heard of any.
   const name = (x: string): string => on.is.get(x)?.name ?? x, others = h.shelves ? await (await import('./shelf-said.ts')).toGroups(got, said, input.said ?? '', name, () => made(got, on, said, h, v).deeds, h, v, b) : undefined; if (others && 'answer' in others) return others.answer;
-  if (others) got.acts = others.acts; const m = made(got, on, said, h, v), gone = has('forget'); if (others) m.lines.push(others.aside);
+  if (others) got.acts = others.acts; /* deleted by its name alone, a medicine is stopped as well */ got.acts = got.acts.map((x) => { const sign = x.do === 'forget' && !x.id && x.what && [...on.is].find(([k, y]) => k[0] === 'M' && fold(y.name) === fold(x.what!))?.[0]; return sign ? plainly({ ...x, id: sign }) : x; }); const m = made(got, on, said, h, v), gone = has('forget'); if (others) m.lines.push(others.aside);
   if (m.doubt) m.deeds.push({ do: 'words', what: keep, when: {} });
   // Medicines are not open for this person: nothing of one is taken in or marked, the words are a note, and they are told to keep the alarm they have.
   const shut = !!h.me.noMedicines && (m.hours.length + m.asks.length > 0 || m.doubt || m.deeds.some((d) => d.dose !== undefined)); if (shut) { m.hours = []; m.asks = []; m.pills = []; m.doubt = false; m.deeds = [...m.deeds.filter((d) => d.dose === undefined), { do: 'note', what: keep, when: {} }]; m.lines.push((await import('./not-ready.ts')).notReadyLine(true)); }
@@ -237,7 +237,7 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
     // Two of the same name are told apart by whom each is about, or by its day: two buttons never look the same (issue 136, row 40).
     const f = gone.id ? on.is.get(gone.id) : undefined, of = gone.who ?? gone.whose, one: Named[] = f ? [{ id: f.ids[0], name: f.name }] : [], words = [gone.what ?? '', of ? on.is.get(of)?.name ?? of : ''].filter(Boolean).join(' ');
     // A fact first, then an entry, then what stands on a list.
-    for (const among of ['known', 'entry', 'open'] as const) if (!one.length) one.push(...(await h.find(words, among)).filter((n) => !n.theirs));
+    for (const among of ['known', 'entry', 'open'] as const) if (!one.length) one.push(...(await h.find(words, among)).filter((n) => !n.theirs && ![...on.is].some(([k, y]) => k[0] === 'M' && y.ids.includes(n.id))));   // a medicine is never wiped out by a loose word
     const called = (x: Named) => [x.name, x.note].filter(Boolean).join(', '); if (!one.length) return { ...a, line: [a.line, say('whichMeant', {}, quiet)].filter(Boolean).join(' ') };
     // What the bin could delete goes its way, at once and with Undo (docs/decisions/243). Anything else that is forgotten does not come back, so it is asked, whoever understood it.
     return (await import('./off-the-list.ts')).offTheList(one, gone.day, called, h, quiet, a);

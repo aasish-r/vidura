@@ -258,7 +258,7 @@ test('who sees what they write is answered, and no page stands in front of the a
   const t = await (await life()).say('Does Amma see what I write here?', [{ do: 'help', what: 'privacy' }]); assert.match(t.line!, /^Nobody else sees what you write here, unless you share it with a group\./); assert.equal(t.go, undefined);
 });
 /** Telma at four, two shirts, and it is ten to four. */
-const shirts = async () => { const l = await life(), t = await l.say('telma 4 pm', [{ do: 'med_set', name: 'Telma', times: ['16:00'] }]); await l.e.run({ do: 'medicines', turn: t.id, rows: [{ key: 'm1' }] }); for (const x of ['Red shirt', 'Blue shirt']) { l.wait(2); await l.say(x, [{ do: 'note', what: x }]); } l.wait(20);
+const shirts = async () => { const l = await life(); await l.say('telma 4 pm', [{ do: 'med_set', name: 'Telma', times: ['16:00'] }]); for (const x of ['Red shirt', 'Blue shirt']) { l.wait(2); await l.say(x, [{ do: 'note', what: x }]); } l.wait(20);
   return { ...l, marks: () => l.haps().filter((h) => h.slot === '2026-12-27' && h.state === 'done').length, lunch: () => l.say('Lunch 450', [{ do: 'spend', what: 'Lunch', sum: '450' }]), undo: () => l.say('undo', [{ do: 'undo' }]) }; };
 test('a dose that was marked beside something else is not opened again by an "undo" of the tap that came later, nor is what was paid', async () => {
   // "I took my Telma, lunch was 450, forget the shirt", with two shirts on record. The tap on one of them comes later, and its Undo is about the shirt.

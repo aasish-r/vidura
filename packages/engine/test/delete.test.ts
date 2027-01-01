@@ -99,13 +99,12 @@ test('an appointment has a page of its own hours, and is deleted there', async (
   const v = await l.e.once('task', { id: row.id }); assert.match(v.title, /dentist/i); assert.equal(v.facts[0].label, 'Planned'); const d = await l.e.run({ do: 'delete', id: v.del!.ways[0].id }); assert.ok(d.ok); assert.deepEqual(await l.day(D), []); await l.e.run({ do: 'undo', change: d.change! }); assert.equal((await l.day(D)).length, 1); l.e.stop();
 });
 
-test('a calendar’s event and what somebody else holds are never deleted; a medicine goes with all of its hours and rings no more, and one Undo brings every ring back', async () => {
+test('a medicine, a calendar’s event and what somebody else holds are never deleted', async () => {
   const l = await life(); await l.say('Remind me to take Thyronorm at 7 am every day', { do: 'med_set', name: 'Thyronorm', times: ['07:00'], every: 'day' }); const T = { by: 'me', via: 'said', made: '2026-12-10T09:00' };
   l.put({ id: 'cal:1', act: 'do', text: 'Board', state: 'planned', effects: [], by: 'me', via: 'read', when: { day: D, start: `${D}T11:00`, minutes: 60 } }, { id: 'p', role: 'person', name: 'Asha', ...T }, { id: 'hers', role: 'task', name: 'Order the cake', state: 'open', holder: 'p', with: 'p', ...T });
   const was = stands(l), rings = await l.rings(), pills = [...l.e.store.recs.values()].filter((r) => 'role' in r && (r.role === 'rhythm' || (r as Thing).line?.unit === 'dose')).map((r) => r.id); assert.ok(pills.length >= 2); assert.match(rings, /07:00|T01:30/);
-  for (const id of ['cal:1', 'hers']) { assert.equal((await l.e.run({ do: 'delete', id })).ok, false, id); assert.equal((await l.e.run({ do: 'delete', id: '', also: [id] })).ok, false, id); assert.equal(ways(l.e.ctx(), id), undefined, id); assert.equal(stands(l), was); }
-  assert.equal(await l.rings(), rings); const d = await l.e.run({ do: 'delete', id: pills.find((x) => l.e.store.find(x)?.role === 'rhythm')! }); assert.ok(d.ok && d.change, d.line); assert.doesNotMatch(await l.rings(), /dose@/); assert.ok(pills.every((id) => !l.e.store.get(id)));
-  assert.ok((await l.e.run({ do: 'undo', change: d.change! })).ok); assert.equal(stands(l), was); assert.equal(await l.rings(), rings); l.e.stop();
+  for (const id of [...pills, `${pills.find((x) => l.e.store.find(x)?.role === 'rhythm')}@${D}`, 'cal:1', 'hers']) { assert.equal((await l.e.run({ do: 'delete', id })).ok, false, id); assert.equal((await l.e.run({ do: 'delete', id: '', also: [id] })).ok, false, id); assert.equal(ways(l.e.ctx(), id), undefined, id); assert.equal(stands(l), was); }
+  assert.equal(await l.rings(), rings); l.e.stop();
 });
 
 const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3]);

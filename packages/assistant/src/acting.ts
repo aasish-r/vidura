@@ -67,6 +67,7 @@ export function plainly(a: Done): Done {
     case 'med_doubt': return { ...a, ...yes, do: 'done', kind: 'doubt' };
     case 'log': case 'remember': case 'put_in': case 'take_out': return pill ? { ...a, ...yes, do: 'done', kind: 'doubt' } : a;
     case 'task': case 'event': case 'correct': return a.id?.[0] === 'M' ? { ...a, ...yes, do: 'move' } : a.do === 'event' && a.medicine && a.medicine !== 'no' ? { ...a, do: 'task' } : a;
+    case 'forget': return pill ? { ...a, ...yes, do: 'drop' } : a;   // one that is no longer taken is stopped, and stays in the history
     default: return pill ? { ...a, ...yes } : a;
   }
 }

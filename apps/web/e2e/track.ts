@@ -53,11 +53,13 @@ export const TRACK: Shot[] = [
   { name: 'EntriesEnd', at: '#/entries', act: down },
   { name: 'HaveOwe', at: '#/haveOwe' },
   { name: 'Health', at: '#/health' },
+  { name: 'Medicines', at: '#/medicines' },
   { name: 'SayFile', act: async (p) => { await p.getByRole('textbox', { name: 'Tell Vidura, or ask' }).click(); await expect(p.getByRole('button', { name: 'Hand over a statement, a lab report or a picture' })).toBeVisible(); } },
   { name: 'NewTrack', own: true, at: '#/track' },
   { name: 'NewEntries', own: true, at: '#/entries' },
   { name: 'NewHaveOwe', own: true, at: '#/haveOwe' },
   { name: 'NewHealth', own: true, at: '#/health' },
+  { name: 'NewMedicines', own: true, at: '#/medicines' },
   { name: 'NoLine', at: '#/line/nothing' },
 ];
 export const TRACK_LAPTOP: Shot[] = [

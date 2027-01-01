@@ -97,6 +97,8 @@ interface As { id: Id | ((l: Line) => Id); as: Source['as']; unit: string; add: 
 const idFor = (w: As, l: Line) => (typeof w.id === 'string' ? w.id : w.id(l));
 
 /** Lines onto one account. Sure matches first, for all of them; then the ones where a single payment could fit; what is left is new. */
+/** She has deleted or forgotten this very one: no paper and no mail brings it back. */
+const off = (d: Draft, id: Id): boolean => d.k.s.forgotten.has(id) || !!d.k.s.recs.get(id)?.deleted;
 export function fileLines(d: Draft, account: Id, lines: Line[], w: As, seen: Past, out: Filing): void {
   if (!lines.length) return;
   const days = lines.map((l) => l.day).sort(), pool = new Map(d.between(addDays(days[0], -8), addDays(days.at(-1)!, 36)).map((h) => [h.id, h])), used = new Set<Id>(), left = new Set(lines), mail = w.as === 'bank mail', free = (h: Happening) => mail || !used.has(h.id);      // a mail that comes twice finds the payment the first one made, and `fit` keeps the others apart
@@ -114,7 +116,7 @@ export function fileLines(d: Draft, account: Id, lines: Line[], w: As, seen: Pas
   out.counts.lines += lines.length; const count = new Map<string, number>(), what = (l: Line) => [account, l.day, l.n, w.unit, l.ref ?? shopKey(d, l.payee)].join('|'), nth = new Map(lines.map((l) => { const k = what(l), n = (count.get(k) ?? 0) + 1; count.set(k, n); return [l, mail && !l.ref ? l.at || idFor(w, l) : mail ? 1 : n]; }));
   if (w.add) for (const l of left) {
     const twin = mail ? fits(l, 'yes')[0] : undefined; if (twin) { agreeWith(twin, l); continue; }
-    const id = `pay:${tag(`${what(l)}|${nth.get(l)}`)}`; if (d.get(id) || d.k.s.forgotten.has(id)) { out.counts.agreed++; continue; }                                     // she has changed or forgotten this very entry since. Hers stands
+    const id = `pay:${tag(`${what(l)}|${nth.get(l)}`)}`; if (d.get(id) || off(d, id)) { out.counts.agreed++; continue; }                                     // she has changed or forgotten this very entry since. Hers stands
     const h = { ...land(d, l, account, w, seen), id }; d.set(h); pool.set(h.id, h); used.add(h.id); out.counts.added++;
     if (h.effects.some((e) => e.thing === d.find(UNSORTED, w.unit))) out.unsorted.push({ id: h.id, payee: l.payee, ...(l.person ? { person: true } : {}) });
   }
@@ -165,7 +167,7 @@ export function oneEach(d: Draft): void {
     const all = paid(), was = d.isDropped(id) ? undefined : all.find((h) => h.id === id), like = was ?? d.k.s.get(id) as Happening | undefined, held = like?.effects.find((e) => e.kind === 'moves' && e.unit && d.isHeld(e.thing)); if (!like || !held) continue;
     const l = lineBy(x, Math.sign(held.n!) * (x.n ?? Math.abs(held.n!)), nameOf(d, like)), unit = held.unit!, fits = (h: Happening) => !holds(h, x) && fit(d, h, l, held.thing, unit, x.id, x.as) === 'yes';
     const to = (x.ref && all.find((h) => !holds(h, x) && h.from?.some((y) => y.ref === x.ref))) || (was && (bare(was) || fits(was)) ? was : all.filter(fits).sort((a, b) => gap(a.when.day, l.day) - gap(b.when.day, l.day))[0]); if (to) { d.set({ ...to, from: [...to.from ?? [], x], ...(bare(to) && to.when.day !== l.day ? { when: { day: l.day } } : {}) }); continue; }
-    const made = `pay:${tag(`${id}|${x.id}|${x.at}`)}`; if (!d.get(made) && !d.k.s.forgotten.has(made)) d.set({ id: made, act: 'do', state: 'done', ...d.base([x]), text: nameOf(d, like), when: { day: l.day }, effects: rescale(like.effects, Math.abs(l.n), unit) });
+    const made = `pay:${tag(`${id}|${x.id}|${x.at}`)}`; if (!d.get(made) && !off(d, made)) d.set({ id: made, act: 'do', state: 'done', ...d.base([x]), text: nameOf(d, like), when: { day: l.day }, effects: rescale(like.effects, Math.abs(l.n), unit) });
   }
   /** The payment `k` that a paper or a mail made is hers. */
   const hers = (h: Happening, k: Happening) => {

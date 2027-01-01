@@ -4,9 +4,10 @@ import { COPY } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { To } from '../../parts/link.tsx';
-import { ListRow, Rows } from '../../parts/rows.tsx';
+import { aboutDose, ListRow, Rows } from '../../parts/rows.tsx';
 import { Button, FootNote, Title, useRefused, Voice } from '../../parts/words.tsx';
-import { Examples, RowCard } from './index.tsx';
+import { Examples } from '../../parts/examples.tsx';
+import { RowCard } from './index.tsx';
 
 type Entry = Out<'entries'>['groups'][number]['rows'][number];
 
@@ -70,6 +71,35 @@ export function HealthScreen() {
       {v?.line && <div class="line under-title"><Voice>{v.line}</Voice></div>}
       {v?.examples && <div class="gutter"><Examples of={v.examples} /></div>}
       {parts.map(([title, rows]) => <section key={title} class="titled"><h2 class="label">{title}</h2><RowCard rows={rows.map(beside)} /></section>)}
+    </Page>
+  );
+}
+
+type Med = Out<'medicines'>['now'][number];
+/** One medicine: a tap opens the page that it has, with its doses. What it was before stands under it. */
+const MedRow = ({ m }: { m: Med }) => (
+  <li class="med">
+    <To place={m.go} class="med-in">
+      <span class="med-top"><span class="name" dir="auto">{m.name}</span>{m.amount && <span class="med-dose">{m.amount}</span>}</span>
+      <span class="med-more second">{m.often && <span>{m.often}</span>}{m.since && <span>{m.since}</span>}</span>
+      {m.later && <span class="med-later second">{m.later}</span>}
+    </To>
+    {m.before && <ul role="list" class="med-before second">{m.before.map((x) => <li key={x}>{x}</li>)}</ul>}
+    {m.words && <p class="med-words second" dir="auto">“{m.words}”</p>}
+  </li>
+);
+/** Every medicine of one person, now and earlier. Each other person stands behind a tap with their name (the owner, 1 January 2027). */
+export function MedicinesScreen({ at }: { at: Extract<Go, { to: 'medicines' }> }) {
+  const v = useView('medicines', at.about ? { about: at.about } : {}), lists = v ? ([[COPY.nowTaken, v.now], [COPY.earlierTaken, v.earlier]] as const).filter(([, all]) => all.length) : [];
+  return (
+    <Page ready={!!v} look={aboutDose({ dose: true })}>
+      <BackBar right={v?.name} />
+      {v && <Title {...(v.note ? { note: v.note } : {})}>{v.title}</Title>}
+      {v?.line && <div class="line under-title"><Voice>{v.line}</Voice></div>}
+      {!!v?.warn.length && <section class="titled"><h2 class="label">{COPY.mustNotHave}</h2><RowCard rows={v.warn} /></section>}
+      {lists.map(([title, all]) => <section key={title} class="titled"><h2 class="label">{title}</h2><ul role="list" class="card row-card meds">{all.map((m) => <MedRow key={m.id} m={m} />)}</ul></section>)}
+      {!!v?.others.length && <section class="titled"><h2 class="label">{COPY.otherPeople}</h2><RowCard rows={v.others} /></section>}
+      {v?.foot && <FootNote>{v.foot}</FootNote>}
     </Page>
   );
 }

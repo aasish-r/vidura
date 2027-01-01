@@ -5,6 +5,7 @@ import type { Done, Go, Out } from '@vidura/engine';
 import { COPY } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
 import { DeletableRow, Delete, type Deleting, Gone, useWent } from '../../parts/delete.tsx';
+import { Examples } from '../../parts/examples.tsx';
 import { BackBar, Page, SubWords, TopBar } from '../../parts/frame.tsx';
 import { FileChip } from '../../parts/file.tsx';
 import { Chevron } from '../../parts/icons.tsx';
@@ -35,6 +36,7 @@ export function NotesScreen({ at }: { at: Extract<Go, { to: 'notes' }> }) {
       <h1 class="hidden" tabIndex={-1} data-lead>{COPY.allNotes}</h1>
       {v && <SubWords items={v.filters} now={at.filter ?? ''} to={(filter) => ({ to: 'notes', ...(filter ? { filter } : {}) })} />}
       {items.length > 0 && <div class="gutter notes"><Rows label={COPY.allNotes}>{items.map((n) => <Kept key={n.id} n={n} by={by} />)}</Rows></div>}
+      {v?.example && !items.length && <div class="gutter"><Examples of={[v.example]} /></div>}
     </Page>
   );
 }

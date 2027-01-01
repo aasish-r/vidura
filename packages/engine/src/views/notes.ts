@@ -4,7 +4,7 @@ import type { Go, Line, Row, Text } from '../api.ts';
 /** A tag in the person's own words. `goal`: it is called like a goal or a project of theirs, and so it links to it; `project` says that it is the second. */
 export interface Tag { name: Text; on: boolean; goal?: true; project?: true }
 export interface NoteViews {
-  notes: { in: { filter?: string }; out: { filters: { key: string; name: Text }[]; items: { id: string; day: Text; title: Text; text?: Text; mark: Text; own: boolean; del?: true; go: Go }[] } };
+  notes: { in: { filter?: string }; out: { /** Nothing is here yet: one sentence to tap. */ example?: Text; filters: { key: string; name: Text }[]; items: { id: string; day: Text; title: Text; text?: Text; mark: Text; own: boolean; del?: true; go: Go }[] } };
   note: { in: { id: string }; out: { title: Text; text: Text; when: Text;
     words?: Text;                 // the whole of it, title first, to be changed: `write`
     goal?: { name: Text; go: Go; kind: Text };

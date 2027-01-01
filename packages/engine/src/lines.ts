@@ -6,6 +6,8 @@ import { firstWord, inWords, upper } from './format.ts';
 export const to = (address: string): string => address ? `, ${address}` : '';
 
 const things = (n: number) => (n === 1 ? '1 thing' : `${n} things`);
+/** What is for today is named, the first two of them, and the rest is counted. */
+const forToday = (today: string[]): string => { const [a, b] = today, more = today.length - 2; return !a ? 'None is for today.' : !b ? `Only ${a} is for today.` : more > 0 ? `${upper(a)}, ${b} and ${inWords(more)} more are for today.` : `${upper(a)} and ${b} are for today.`; };
 export const L = {
   notWritten: 'I could not write that down. Nothing was changed.',
   /** An early version is not ready for medicines (opens.ts). `silent`: for whoever has one on record. */
@@ -16,7 +18,7 @@ export const L = {
     here: 'It does not ring here. Please keep the alarm you have for it.', noRing: 'It does not ring here.', open: 'Medicines are open for you now.' },
   tooLong: 'That is more than I can take in at once, so nothing was changed. A statement for half the time will do.',
   inCalendar: 'That stands in your calendar, and I change nothing there. Change it there, and I follow.',
-  tooOld: 'I can no longer undo that. What was there before is kept for thirty days.',
+  tooOld: 'I can no longer undo that. What was there before is kept for thirty days, and what was deleted for one.',
   andMore: (name: string, n: number) => `${name.replace(/\.$/, '')} and ${n} more`,
   leftAlone: (names: string[]) => `I put it back, except ${names.length > 2 ? `${names.length} things` : names.join(' and ')}, changed since then.`,
   forgetAgain: (kind: 'phone' | 'web', joined: boolean, guest = false) => guest ? `Everything goes from this ${kind === 'phone' ? 'phone' : 'device'}. The key you came in with was never confirmed, so the locked copy and the other devices keep theirs. Shall I?` : joined ? 'Everything goes, from every device of yours and from the locked copy. Nobody can bring it back. Shall I?' : `Everything goes from this ${kind === 'phone' ? 'phone' : 'device'}, and nobody can bring it back. Shall I?`,
@@ -37,7 +39,8 @@ export const L = {
   hoursGo: (time: string) => `The ${time} spent on it went too.`, paidStays: 'What was paid stays among your entries.',
   planLeft: (plan: string, n: number) => (n ? `“${plan}” has ${inWords(n)} ${n === 1 ? 'task' : 'tasks'} left.` : `“${plan}” has no task left.`),
   /** Said aloud: nobody knows whether the word was "delete" or "forget", so the line says when it is gone for good. */
-  forGood: 'After thirty days it is gone for good.',
+  whenPlace: 'When?', anotherTime: 'Another time', aPayment: 'A payment',
+  forGood: 'After a day it is gone for good.', forGoodPill: 'After thirty days it is gone for good.',
   madeStays: (made: string[]) => `${made.slice(0, 3).map((x) => `“${x}”`).join(made.length > 3 ? ', ' : ' and ')}${made.length > 3 ? ` and ${made.length - 3} more` : ''} came from it and ${made.length === 1 ? 'stays' : 'stay'}.`,
   cardFull: (n: number) => `The card holds ${inWords(n)} lines, and it is full. Take one off first.`,
   // the day
@@ -84,7 +87,7 @@ export const L = {
   noFile: 'I cannot give you everything as a file yet. Your records stay where they are, and “Forget everything” takes them away.',
   forgetAll: (kind: 'phone' | 'web', joined: boolean, sent: boolean) => [
     joined ? `This ${kind === 'phone' ? 'phone' : 'device'} and the locked copy will both be empty, and so will your other devices when they next open. The server’s locked backups go within about 30 days.` : `This ${kind === 'phone' ? 'phone' : 'device'} will be empty. There is no other copy, so nobody can bring it back.`,
-    sent ? 'The model’s provider deletes what it read within 30 days, unless its safety systems flagged it. Then it may keep it for up to two years.' : ''].filter(Boolean).join(' '),
+    sent ? 'The AI’s provider deletes what it read within 30 days, unless its safety systems flagged it. Then it may keep it for up to two years.' : ''].filter(Boolean).join(' '),
   allForgotten: (kind: 'phone' | 'web', joined: boolean) => `Gone from this ${kind === 'phone' ? 'phone' : 'device'} now.${joined ? ' Locked copies in our host’s backups are gone within about 30 days.' : ''}`,
   /** In the phone's app there is no page to load again. */
   copyNeedsApp: 'A newer Vidura is needed before anything is copied. Update the app on this phone.',
@@ -143,8 +146,11 @@ export const L = {
   nothingChanges: 'Nothing changes.', untold: (who: string) => `${who || 'Nobody'} has${who ? ' not' : ''} been told; that part is yours.`,
   hourPassed: 'That hour has passed. Ask me again, and I will look at what is left.',
   changedSince: 'Your day has changed since. Here it is as it stands now.',
+  /** The page with every medicine, now and earlier. */
+  medicinePage: { title: 'Medicines', took: 'I took it', theirs: (who: string) => `${who}'s medicines`, needed: 'only when needed', since: (d: string) => `since ${d}`, sinceUnknown: 'since when: unknown', until: (d: string) => `Until ${d}.`, lastMarked: (d: string) => `last marked ${d}`, noAmount: 'amount unknown', none: 'You have told me no medicine yet.', noneTheirs: (who: string) => `You have told me no medicine for ${who} yet.`,
+    count: (now: number, old: number) => [now ? `${now} now` : '', old ? `${old} earlier` : ''].filter(Boolean).join(', '), foot: 'As you told Vidura. A dose that was not marked is unknown, and a date that nobody said stays unknown.' },
   /** What rings of a medicine after something was said about it. */
-  onceOnly: 'once', whenNeeded: 'when needed', notedPast: (n: string, dates: string) => `Noted for your history: ${n}, ${dates}. It does not ring.`, sinceOn: (day: string) => `on record since ${day}`, takenOn: (dates: string) => `earlier, ${dates}`, wasBefore: (x: string) => `Before: ${x}`, datesUnknown: 'dates unknown', untilOnly: (d: string) => `until ${d}, since when is unknown`, fromOnly: (d: string) => `from ${d}, until when is unknown`,
+  onceOnly: 'once', whenNeeded: 'when needed', notedPast: (n: string, dates: string) => `Noted for your history: ${n}, ${dates}. It does not ring.`, sinceOn: (day: string) => `on record since ${day}`, takenOn: (dates: string) => `earlier, ${dates}`, datesUnknown: 'dates unknown', untilOnly: (d: string) => `until ${d}, since when is unknown`, fromOnly: (d: string) => `from ${d}, until when is unknown`,
   rings: { off: (n: string) => `${n} is off. It does not ring any more.`, needed: (n: string) => `${n}, only when it is needed. It does not ring.`, next: (day: string, at: string) => `Next: ${day} at ${at}.`, out: (n: string, days: string, at?: string) => `${n}${at ? ` at ${at}` : ''} is left out ${days}.`, last: (n: string, day: string) => `${n} rings until ${day}.`, none: 'After that nothing more is due.', once: 'This once.', until: (day: string) => `until ${day}`, after: (often: string) => `Afterwards ${often}, as before.`, later: (day: string, at: string) => `From ${day} on ${at}.` },
   nothingChanged: 'I changed nothing. What rang before rings on.', standsAlready: 'That is how it stands already, so I changed nothing.',
   lastLikeThis: 'After the last one like this, you said',
@@ -153,14 +159,14 @@ export const L = {
   asideAsk: 'It is in no page and no sum. If it matters, forget it and say it once more.', notShown: 'Cannot be shown',
   apart: 'Two of your devices have this differently.', against: 'You told me both.', apartAsk: 'Which one is right?', apartWhose: 'Who is it about?', apartBoth: 'Both are right', someoneGone: 'Somebody you asked me to forget', yourself: 'You',
   sealIt: 'Seal it', forgetNumber: 'Forget it',
-  isSealed: 'Sealed. No model sees it.', sealOffer: 'I would use it to open what it locks, and for nothing else. No model would see it.', sealedAlready: (name: string) => `${name}: one is sealed already, and for now there is room for one of each kind. This would take its place.`, takePlace: 'Put it in its place', numberGone: 'Gone. I kept nothing of it.', sayAgain: 'I no longer hold that number. Type it on the Sealed page.',
+  isSealed: 'Sealed. No AI sees it.', sealOffer: 'I would use it to open what it locks, and for nothing else. No AI would see it.', sealedAlready: (name: string) => `${name}: one is sealed already, and for now there is room for one of each kind. This would take its place.`, takePlace: 'Put it in its place', numberGone: 'Gone. I kept nothing of it.', sayAgain: 'I no longer hold that number. Type it on the Sealed page.',
   careFoot: 'I have told nobody. I will not bring this up again unless you do.',
   laneEmpty: 'Nothing on it yet.', takenOut: 'Taken out, and not read any more. What you said or changed yourself is still here.',
   hint: { track: 'Or say it in your own words', promised: 'Ravi’s draft, 4 hours, by Thursday', moreTold: 'Anything else you have promised?', look: 'Or say what should stay where it is', any: 'Tell Vidura, or ask', note: 'Write or say a note', notes: 'Write it, or say it', addNote: 'Add to this note', begin: 'Say it in your own words', week: 'Move my run to evenings on Fridays' },
   // the first minute and the first days
   first: {
     madam: 'Madam', sir: 'Sir', byName: 'By my name',
-    about: 'I am software that uses AI, and I am for adults, 18 and over. Your records are kept locked on this device. No sentence goes to an AI model before you say yes.',
+    about: 'I am software that uses AI, and I am for adults, 18 and over. Your records are kept locked on this device. No sentence goes to the AI before you say yes.',
     title: 'People say things like', beginWith: 'To begin with', foot: 'Tap one to change it, or say your own.',
     now: 'Now in your Vidura', thisOnce: 'this once', allSetup: 'That is all the setup there is.', noRing: 'This page cannot ring. What has an hour waits in your day.', fridayOff: 'Can I take Friday off?', unless: ', unless you say otherwise', except: (days: string) => `, except ${days}`,
     will: {
@@ -178,8 +184,10 @@ export const L = {
   waitingFor: (why: string) => why === 'limit' || why === 'resting' ? 'Kept. I will read it later.' : why === 'unasked' || why === 'held' ? 'kept, and not read' : 'waiting to be read',
   // tasks
   pile: (n: number, was: number | undefined, a: string) => `${firstWord(n)} of your own${a}.${was === undefined ? '' : n === was ? ' The same as a month ago.' : ` ${upper(inWords(Math.abs(n - was)))} ${n > was ? 'more' : 'fewer'} than a month ago.`}`,
-  atWork: (n: number, today: string[], a: string) => `${firstWord(n)} at work${a}. ${!today.length ? 'None is for today.' : today.length === 1 ? `Only ${today[0]} is for today.` : `${upper(inWords(today.length))} are for today.`}`,
-  underTag: (n: number, tag: string, today: string[], a: string) => `${firstWord(n)} under ${tag}${a}. ${!today.length ? 'None is for today.' : today.length === 1 ? `Only ${today[0]} is for today.` : `${upper(inWords(today.length))} are for today.`}`,
+  /** All of them, where something is for today: that is named, and how the pile grows waits for a day without (the owner, 1 January 2027). */
+  pileToday: (n: number, today: string[], a: string) => `${firstWord(n)} of your own${a}. ${forToday(today)}`,
+  atWork: (n: number, today: string[], a: string) => `${firstWord(n)} at work${a}. ${forToday(today)}`,
+  underTag: (n: number, tag: string, today: string[], a: string) => `${firstWord(n)} under ${tag}${a}. ${forToday(today)}`,
   noneHere: 'Nothing waiting here.',
   comesAgain: 'Comes again', onlyAgain: (n: number, a: string) => `Only what comes again${a}, ${inWords(n)} in all.`,
   notInPlan: 'not in your plan yet', todayLast: 'today, last day', wasDue: (d: string) => `was due ${d}`, byDay: (d: string) => `by ${d}`, lastDayToday: 'Today is the last day.', putOff: 'put off', itsLastDay: 'last day',
@@ -218,7 +226,7 @@ export const L = {
   foundMost: (n: number) => `The ${n} that fit best are here.`,
   foundNone: (words: string) => `I found nothing about ${words} in what you said, your notes or what I know.`, foundNoneKnown: (words: string) => `I know nothing about ${words}.`,
   youSaid: 'You said', sharedWithYou: 'Shared with you', fromWhom: (who: string) => `From ${who}`, aNoteGroup: 'A note', notesGroup: 'Notes', iKnow: 'What I know', inRecords: 'In your records',
-  searchedHere: (kind: 'phone' | 'web', sent: number) => `Searched on this ${kind === 'phone' ? 'phone' : 'device'}, by word and by date.${sent ? ` ${upper(inWords(sent))} ${sent === 1 ? 'line' : 'lines'} went to the model to word this.` : ''}`,
+  searchedHere: (kind: 'phone' | 'web', sent: number) => `Searched on this ${kind === 'phone' ? 'phone' : 'device'}, by word and by date.${sent ? ` ${upper(inWords(sent))} ${sent === 1 ? 'line' : 'lines'} went to the AI to word this.` : ''}`,
   hangsOn: (role: string) => `Hangs on the ${role}`, fromThisNote: 'What I know from it', keptWithNote: 'Kept with this note.', keptAsNote: 'Kept as a note.', aPicture: 'A picture', beforeThat: (was: string) => `Before that: ${was}`, thisDevice: 'This device',
   whatLeaves: (kind: 'phone' | 'web') => `What leaves this ${kind === 'phone' ? 'phone' : 'device'}, and when`, quote: (words: string) => `“${words}”`,
   answerGone: 'This answer used something you have since forgotten.',
@@ -267,7 +275,7 @@ export const L = {
     /** Where Google is the one way in (issue 171), no line speaks of a lock, a fingerprint or a key on paper. */
     byGoogle: { added: 'Your Google account can open your records', closed: 'An older key was ended', with: 'With your Google account' },
     alone: 'This is the only device that can open your records. Keep a key on paper, and it is not.', privateWindow: 'This window keeps nothing after you close it, so your records cannot be opened or locked here. Use a usual window. Your invite is not used up.', noVault: 'You need an invite before there is anything to lock.',
-    sealedNote: { here: 'Locked on this phone. No model sees these. {Lock} shows one.', passkey: 'Locked. No model sees these. {Lock} shows one.', paper: 'Locked. No model sees these. Your key on paper shows one.', none: 'This browser has no lock for these yet. {Lock} or a key on paper gives it one.' },
+    sealedNote: { here: 'Locked on this phone. No AI sees these. {Lock} shows one.', passkey: 'Locked. No AI sees these. {Lock} shows one.', paper: 'Locked. No AI sees these. Your key on paper shows one.', none: 'This browser has no lock for these yet. {Lock} or a key on paper gives it one.' },
     notThisKind: { card: 'Only the last four digits. I keep no full card number.', pan: 'A PAN is five letters, four digits and a letter.', born: 'I need the whole date.', mobile: 'A mobile number has ten digits or more.' } as Record<string, string>,
   },
   /** One answer a week, and a line to the makers. The words are O2's, in docs/measuring/asking.md. */
@@ -307,5 +315,6 @@ export const EXAMPLES = {
   notes: ['The long run felt easy today', 'What did I say about the budget?'], you: ['What do you know about me?', 'Call me by my name', 'I never want calls after ten'],
   // On Track they stand where records will stand, so none carries a figure that could be this person's own: two of six people took "Weight 64.1" for theirs (#182).
   goals: ['I want to save for a trip by March', 'Count my headaches', 'Track my weight'], money: ['Paid 600 for dinner', 'Rent is 22,000 on the 1st'], body: ['Count my headaches', 'Track my weight', 'Track my sleep'], time: ['Two hours of deep work this morning'],
+  note: 'Note: the blue tiles, not the green',
   /** Not shown to somebody for whom medicines are not open. */ dose: 'Remind me to take my tablet every morning at eight',
 };

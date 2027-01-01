@@ -5,6 +5,7 @@ import type { Row } from '../api.ts';
 import { M } from '../money-lines.ts';
 import type { TrackViews } from '../views/track.ts';
 import type { Ctx } from '../views/types.ts';
+import { payment, ways } from '../deleting.ts';
 import { goTo, nameOf, spent } from './rows.ts';
 
 const own = (h: Happening, id: Id) => h.effects.find((e) => e.thing === id && e.kind === 'serves' && isMoney(e.unit));
@@ -25,5 +26,5 @@ const entryName = (c: Ctx, h: Happening): string => nameOf(c.s, h) || c.s.find(h
 export function entryPage(c: Ctx, h: Rec | undefined, ask: string): TrackViews['line']['out'] | undefined {
   if (!h || isThing(h) || h.gone || h.act !== 'do') return undefined; const m = movedBy(h); if (!m) return undefined;
   const plan = c.s.find(h.effects.find((e) => e.kind === 'serves' && isMoney(e.unit))?.thing), who = c.s.find(h.about)?.name;
-  return { title: entryName(c, h), text: [c.f.money(m.n, m.unit), who, c.f.day(h.when.day, { long: true, from: c.today })].filter(Boolean).join(', '), list: [], ...(plan && goTo(c, plan) ? { parent: { name: plan.name, go: goTo(c, plan)! } } : {}), forget: { id: h.id, ask } };
+  return { title: entryName(c, h), text: [c.f.money(m.n, m.unit), who, c.f.day(h.when.day, { long: true, from: c.today })].filter(Boolean).join(', '), list: [], ...(plan && goTo(c, plan) ? { parent: { name: plan.name, go: goTo(c, plan)! } } : {}), ...(payment(c, h) ? { del: ways(c, h.id)!, ...(c.model === 'yes' ? { note: M.putRight } : {}) } : { forget: { id: h.id, ask } }) };
 }

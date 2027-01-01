@@ -84,7 +84,7 @@ test('mail switched off, nothing of ours may speak to Gmail; switched on, one ad
 });
 test('the page about privacy speaks of bank mail where it can be read, and only there', () => {
   const html = readFileSync(new URL('../../web/privacy.html', import.meta.url), 'utf8'), off = privacy(html, {}), on = privacy(html, { mail: 'x' }); assert.doesNotMatch(off, /bank mail|Gmail/); assert.match(on, /<h2>If you let it read your bank mail<\/h2>/); assert.doesNotMatch(on, /Your calendar at Google|data-when|hidden>/);
-  for (const x of ['whole mailbox', 'never reach our server or a model', 'given back to Google']) assert.ok(on.includes(x), x);
+  for (const x of ['whole mailbox', 'never reach our server or the AI', 'given back to Google']) assert.ok(on.includes(x), x);
 });
 test('the servers of our tests answer for a file as Pages does', () => {
   const there = ['/index.html', '/privacy.html', '/404.html', '/sw.js', '/assets/a.js'], ask = (path: string) => pages(path, (f) => there.includes(f));
@@ -158,7 +158,7 @@ test('at /calendar the page may ask Google at two addresses and do nothing else 
 });
 test('the page about privacy names Google where a calendar can be read, and only there', () => {
   const html = readFileSync(new URL('../../web/privacy.html', import.meta.url), 'utf8'), off = privacy(html, {}), on = privacy(html, { calendar: 'x' }); assert.doesNotMatch(off, /Your calendar at Google|data-when/); assert.match(on, /<h2>Your calendar at Google<\/h2>/); assert.doesNotMatch(on, /data-when|hidden>/);
-  for (const x of [off, on]) assert.match(x, /What goes to a model/); assert.throws(() => privacy('<p>', {})); for (const x of ['before you say yes on Google', 'only what you have accepted', 'does not go to an AI model', 'kept nowhere']) assert.ok(on.includes(x), x);
+  for (const x of [off, on]) assert.match(x, /What goes to the AI/); assert.throws(() => privacy('<p>', {})); for (const x of ['before you say yes on Google', 'only what you have accepted', 'does not go to the AI', 'kept nowhere']) assert.ok(on.includes(x), x);
 });
 test('what is deployed today: Google is the way in (issue 171)', () => { const { way } = JSON.parse(readFileSync(new URL('../google.json', import.meta.url), 'utf8')); assert.equal(way, '466128532518-vh2a97reb57mun9kbl07ivjpsog3au91.apps.googleusercontent.com'); });
 test('the way in with a Google account: one setting opens /g, there the files of the Drive alone, and the page about privacy says what it means', () => {

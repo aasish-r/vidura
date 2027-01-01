@@ -317,6 +317,18 @@
 .take-out { min-height: 48px; font: var(--type-second); font-weight: 600; color: var(--plan); }
 .gap-card > .second { margin-top: 4px; }
 
+/* ---- Where bank mail stands, on the page of money ---- */
+.mail-card { display: grid; gap: 8px; margin-block: 6px 0; padding: 14px 16px; }
+.mail-card .second { margin: 0; }
+.mail-card h2 + .second { margin-top: -4px; }
+.mail-card h2 { font: var(--type-card); }
+.mail-card .mail-asks, .mail-card .mail-missing, .mail-card .mail-said { padding-bottom: 0; }
+.mail-card .ways { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; padding: 0; }
+.mail-card progress { appearance: none; display: block; width: 100%; height: 6px; border: 0; border-radius: 3px; background: var(--track); overflow: hidden; }
+.mail-card progress::-webkit-progress-bar { background: var(--track); }
+.mail-card progress::-webkit-progress-value { background: var(--plan); }
+.mail-card progress::-moz-progress-bar { background: var(--plan); }
+
 /* ---- "What would you like to keep an eye on?" ---- */
 .begin { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: clamp(24px, 8dvh, 72px) 20px 0; }
 .begin > .voice { font: var(--type-voice-first); }

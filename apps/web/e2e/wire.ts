@@ -38,7 +38,7 @@ export async function wire(page: Page, played: Played = {}): Promise<Went> {
 }
 
 /** The phone's shell, as far as the page can tell: a tile to speak from, an inbox for shared words, a recogniser. */
-export interface Shell { share(id: string, text: string): void; waiting(): number; opened(how: object): void; tile(): void; hear(words: string): boolean; late(words: string): void; last?: string;
+export interface Shell { share(id: string, text: string): void; /** The phone put this in the inbox while the app is open. */ fact(f: object): void; waiting(): number; opened(how: object): void; tile(): void; hear(words: string): boolean; late(words: string): void; last?: string;
   /** What the phone's sheet for a file does, and what lies there afterwards. */
   sheet: 'saves' | 'closed' | 'full' | 'slow'; saved: Record<string, number>; tileAsked: number; tileSays: 'added' | 'no'; /** The phone's own lock: opened, closed again, or none is set up. What it was asked for stands in `why`. */ own: 'yes' | 'no' | 'none'; why: string[];
   /** What the phone says when it is asked for leave to ring. Absent: it was given long ago. */
@@ -51,6 +51,7 @@ export const playShell = (page: Page) => page.addInitScript(() => {
   const shell: Shell = {
     sheet: 'saves', saved: {}, tileAsked: 0, tileSays: 'added', own: 'none', why: [],
     share(id, text) { put([...box(), JSON.stringify({ id, at: Date.now(), source: 'share', kind: 'text', body: { text } })]); nudge({ is: 'facts' }); },
+    fact(f) { put([...box(), JSON.stringify(f)]); nudge({ is: 'facts' }); },
     waiting: () => box().length,
     tile() { nudge({ is: 'opened', opened: { by: 'listen' } }); }, opened(how) { nudge({ is: 'opened', opened: how }); },
     hear(words) { if (!back || !listening()) return false; heard = `${heard} ${words}`.trim(); back({ words: heard, final: false }); return true; },

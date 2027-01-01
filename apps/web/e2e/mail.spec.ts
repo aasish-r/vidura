@@ -1,37 +1,16 @@
 // Bank mail in a browser, with Google and Gmail played: what is said before Google's page opens, one reading, its undo, and the end of it. The page runs under the rules of the real site.
 import type { BrowserContext, Page } from '@playwright/test';
-import { mail, ME, playGmail } from '@vidura/money/fixtures';
-import { AT_MAIL, HEADERS } from '../../front/policy.ts';
+import { ME, playGmail } from '@vidura/money/fixtures';
 import { atEleven } from './clock.ts';
 import { expect, test as base, usualWindow } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 import { SITE } from './port.ts';
 import { playShell } from './wire.ts';
-import { type Asked, gmailReader, readBox } from '@vidura/money';
+import { gmailReader, readBox } from '@vidura/money';
+import { google, playApp, spent, TOKEN, CLIENT } from './played-mail.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] }).extend(usualWindow);
 test.beforeEach(({ look }) => test.skip(look === 'laptop' || look === 'zoomed', 'behaviour does not change with the rest'));
-const CLIENT = '1234-abc.apps.googleusercontent.com', TOKEN = 'a-leave-that-only-the-test-knows';
-const spent = (n: string, shop: string, ends = '4321') => mail('hdfc', `Rs.${n} is debited from your HDFC Bank Credit Card ending ${ends} towards ${shop} on ${new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(Date.now()).replace(/ (?=\d{4}$)/, ', ')} at 00:10:00.`);
-
-/** Google as far as this page meets it. `says`: what its page answers. */
-async function google(context: BrowserContext, mails: Parameters<typeof playGmail>[0]['mails'], says: 'yes' | 'no' | 'unticked' | 'forged' = 'yes', there = SITE, trouble?: (path: string, nth: number) => Asked | undefined) {
-  const g = playGmail({ me: ME, mails }, trouble ? { trouble } : {}), went = { asked: [] as URLSearchParams[], revoked: 0, else: [] as string[], says };
-  await context.route((u) => u.origin !== SITE, (r) => { went.else.push(r.request().url()); return r.abort(); });
-  for (const [path, policy] of [['/', HEADERS['Content-Security-Policy']], ['/m', AT_MAIL]] as const) await context.route((u) => u.origin === SITE && u.pathname === path, async (r) => {
-    const got = await r.fetch({ url: `${SITE}/` }), html = (await got.text()).replace('name="google-mail" content=""', `name="google-mail" content="${CLIENT}" data-at="${there}"`); await r.fulfill({ status: 200, headers: { ...HEADERS, 'Content-Security-Policy': policy, 'content-type': 'text/html; charset=utf-8' }, body: html });
-  });
-  await context.route('https://accounts.google.com/**', async (r) => {
-    const q = new URL(r.request().url()).searchParams; went.asked.push(q); const back = new URLSearchParams(went.says === 'no' ? { error: 'access_denied' } : { access_token: TOKEN, token_type: 'Bearer', expires_in: '3599', scope: went.says === 'unticked' ? '' : q.get('scope')! }); back.set('state', went.says === 'forged' ? 'another' : q.get('state')!);
-    await r.fulfill({ status: 200, contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(`${q.get('redirect_uri')}#${back}`)})</script>` });
-  });
-  await context.route('https://gmail.googleapis.com/**', async (r) => {
-    const cors = { 'access-control-allow-origin': SITE, 'access-control-allow-headers': 'authorization' }; if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
-    if (r.request().headers().authorization !== `Bearer ${TOKEN}`) return r.fulfill({ status: 401, headers: cors }); const a = await g.ask(r.request().url().split('/users/me/')[1]); return r.fulfill({ status: a.status, headers: cors, contentType: 'application/json', body: JSON.stringify(a.body ?? {}) });
-  });
-  await context.route('https://oauth2.googleapis.com/revoke', async (r) => { if (r.request().postData()?.includes(TOKEN)) { went.revoked++; g.revoke(); } await r.fulfill({ status: 200, body: '{}' }); });
-  return { g, went };
-}
 const row = (page: Page) => page.locator('li.list-row').filter({ hasText: /^Mail/ });
 async function open(page: Page) { await page.goto('/#/reads'); await expect(row(page)).toBeVisible({ timeout: 15_000 }); }
 const fits = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 'nothing is cut off at the side').toBeLessThanOrEqual(0);
@@ -105,14 +84,8 @@ test('in the phone\'s app the same is said first; then the phone asks Google and
   await page.getByRole('button', { name: 'Go on to Google' }).click(); await expect.poll(went).toEqual(['asked', 'read']); await page.goto('/#/bell'); await page.getByRole('button', { name: 'Yes, mine' }).click(); await expect(page.getByText('1 entry from your mail.').first()).toBeVisible();
   await page.goto('/#/reads'); await row(page).getByRole('button', { name: 'Stop reading mail' }).click(); await row(page).getByRole('button', { name: 'Keep them' }).click(); await expect(row(page)).toContainText('Google has taken the leave back.'); expect((await went()).at(-1)).toBe('gave back');
 });
-/** The app on a phone whose Google says this about mail. `years`: what the phone hands over for each stretch of the past. */
-async function app(page: Page, context: BrowserContext, leave: string, mails: Parameters<typeof playGmail>[0]['mails'] = []) {
-  await context.route((u) => u.origin === SITE && u.pathname === '/', async (r) => { const got = await r.fetch(); await r.fulfill({ response: got, body: (await got.text()).replace('name="google-mail" content=""', 'name="google-mail" content="app"') }); }); await playShell(page);
-  await page.exposeFunction('inventedPast', async (since: string) => { const g = playGmail({ me: ME, mails }); return JSON.stringify({ ...(await readBox(gmailReader(JSON.parse(since) as object), (p) => g.ask(p), async () => {}))!, from: Date.now() }); });
-  const now = await (async () => { const g = playGmail({ me: ME, mails }); return { ...(await readBox(gmailReader(), (p) => g.ask(p), async () => {}))!, from: Date.now() }; })();
-  await page.addInitScript(({ leave, mail }) => { const c = (globalThis as unknown as { Capacitor: { nativePromise(p: string, m: string, o?: object): Promise<unknown> } }).Capacitor, before = c.nativePromise, went: string[] = []; Object.assign(globalThis, { mailWent: went });
-    c.nativePromise = async (p, m, o) => { if (p !== 'Sources') return before(p, m, o); const mine = ((o as { names?: string[] })?.names ?? []).includes('mail'); if (m === 'ask' && mine) went.push('asked'); if (m === 'follow') return {}; if (m === 'past') { went.push('past'); return { body: await (globalThis as unknown as { inventedPast(s: string): Promise<string> }).inventedPast((o as { since: string }).since) }; }
-      if (m === 'read') return { raw: JSON.stringify({ now: Date.now(), days: [], refused: [], ...(mine && leave === 'yes' ? { mail } : {}) }) }; return { calendar: 'ask', sleep: 'ask', steps: 'ask', weight: 'ask', cycle: 'ask', exercise: 'ask', screen: 'ask', mail: leave }; }; }, { leave, mail: now });
+async function app(page: Page, context: BrowserContext, leave: string, mails: Parameters<typeof playApp>[3] = []) {
+  await playApp(page, context, leave, mails);
   await open(page); await row(page).getByRole('button', { name: 'Connect' }).click(); await page.getByRole('button', { name: 'Go on to Google' }).click();
 }
 test('in the phone\'s app, before Google knows it for mail: that is said plainly, nothing is read, and it can be tried again or stopped', async ({ page, context }, info) => {

@@ -84,7 +84,7 @@
 @supports (-webkit-touch-callout: none) {
   #app :is(input, textarea, select) { font-size: max(1rem, 1em); }
 }
-.laptop .took-back { padding: 0 4px; }
+.laptop .took-back, .laptop .newer-here { padding: 0 4px; }
 .day-side .which { display: inline-block; padding: 3px 10px; margin-left: -10px; border-radius: 1em; }
 .day-side .to-today { padding-inline: 4px; }
 @media (prefers-reduced-motion: no-preference) {

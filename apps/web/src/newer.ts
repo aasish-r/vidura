@@ -1,5 +1,5 @@
-// Lets the newest version in, for a window that can go no further without it. A reload alone does not do that: the old service worker stays
-// for as long as a window is open, and answers with its own old files. This has to be right in the old version, because that is the one that needs it.
+// Lets the newest version in. Since 1 January 2027 a newer one comes in by itself (sw.ts);
+// one from before, as after going back to it, still waits for the word.
 
 /** What this needs of the browser's `navigator.serviceWorker`. */
 export type Workers = Pick<ServiceWorkerContainer, 'getRegistration'>;

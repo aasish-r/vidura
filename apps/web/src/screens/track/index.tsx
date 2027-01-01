@@ -1,5 +1,6 @@
 // Track: goals, money, body and time, and the pages of one goal and one line. Every figure and every sentence is the engine's.
 import { useSignal } from '@preact/signals';
+import { useEffect } from 'preact/hooks';
 import type { Done, Drawing, Go, Out, Row } from '@vidura/engine';
 import { COPY, NAMES, PAGES } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
@@ -10,6 +11,7 @@ import { BackBar, Page, SubWords, TopBar } from '../../parts/frame.tsx';
 import { Chevron, PlusIcon } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
 import { Past } from '../../parts/past.tsx';
+import { byPhone, elsewhere, mailClient } from '../../google-on.ts';
 import { aboutDose, DayRow, ListRow, MarkSaid, Rows, TaskRow, useMarks } from '../../parts/rows.tsx';
 import { Button, Field, Forget, Pair, StillTested, Title, Undo, useRefused, useSaid, Voice } from '../../parts/words.tsx';
 import { FileChip } from '../../parts/file.tsx';
@@ -41,12 +43,19 @@ function AllLanes({ groups, frame, add }: { groups: Track['groups']; frame?: Dra
 
 const Goals = ({ v }: { v: Track }) => <>{!!v.medicines?.length && <div class="cards"><RowCard title={COPY.medicinesToday} rows={v.medicines} /></div>}<AllLanes groups={v.groups} frame={v.frame} add={{ to: 'track', page: 'goals', add: 'goal' }} />{v.rows.length > 0 && <Rows>{v.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows>}</>;
 
+/** Where bank mail stands, always at the same place. Fetched only where mail can be read, or where another address of ours can. */
+const mailHere = !!mailClient || byPhone;
+function BankMail() {
+  const Its = useSignal<typeof import('./mail-card.tsx')['MailCard'] | undefined>(undefined); useEffect(() => { if (mailHere || elsewhere) void import('./mail-card.tsx').then((m) => { Its.value = m.MailCard; }).catch(() => { /* its row under "What Vidura reads" is still there */ }); }, []);
+  const C = Its.value; return C ? <C hand={handOver} /> : null;
+}
 function Money({ v }: { v: Track }) {
   const lines = v.groups.filter((g) => !g.name), drawn = lines.some((g) => g.cards.some(isLane));
   return (
     <>
+      <BankMail />
       <AllLanes groups={lines} />
-      {/* Both always stand here: what "Take out" came to, and its Undo, are said when nothing is left to take out. */}<div class="cards"><Past p={v.past} hand={handOver} /><Past p={v.mailed} /></div>
+      {/* Where mail can be read, its card offers a statement too, and nothing asks for one a second time. Both always stand here: what "Take out" came to, and its Undo, are said when nothing is left to take out. */}<div class="cards"><Past p={mailHere && v.past?.ask ? undefined : v.past} hand={handOver} /><Past p={v.mailed} /></div>
       {!drawn && v.coming.length > 0 && <section><h2 class="label">{COPY.comingUp}</h2><Rows>{v.coming.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
       {v.rows.length > 0 && <Rows>{v.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows>}
     </>

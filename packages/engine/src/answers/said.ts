@@ -32,6 +32,8 @@ const changedIds = (c: Ctx, id: Id, whose = false): Id[] => [...new Set(causedBy
 /** Something was said back that is worth opening again. "Kept." is not, also where a model read the sentence and found nothing but words in it. */
 const hasAnswer = (h: Happening): boolean => { const r = replyOf(h); return !!r?.lost || !!r?.line && r.state !== 'kept' && !(r.state === 'done' && !!r.deeds?.length && r.deeds.every((d) => d.do === 'words')); };
 /** Kept as words and as nothing else: no record, no change, no answer. */
+/** What repeats and comes on other days now, by this answer. */
+const ruled = (c: Ctx, id: Id): Rec[] => [...new Set(causedBy(c, id).flatMap((x) => x.ops.filter((o) => o.f === 'rule').map((o) => o.id)))].map((x) => c.s.get(x)).filter((x): x is Rec => !!x);
 export const onlyWords = (c: Ctx, h: Happening): boolean => !hasAnswer(h) && !made(c, h.id).length && !changedIds(c, h.id).length;
 
 function becameText(c: Ctx, h: Happening): string {
@@ -90,7 +92,7 @@ export function turnOf(c: Ctx, h: Happening): Turn {
   const ringing = !back && r.state === 'done' && !r.shows && (moved || reminds(said) || saysLength(said)) ? moved ?? madeBy(c, h.id) : undefined, one = ringing?.filter((x) => isThing(x) && x.role === 'task' && !isDose(c.s, x)).length === 1 && ringing.some((x) => toRing(c, x)) && promises(c), sure = !!r.deeds?.some((d) => d.sure);
   const told0 = (first || one) && r.state === 'done' && !r.beside && !r.whole && !madeBy(c, h.id).some((x) => isThing(x) ? x.decimals !== undefined : x.lab) && !r.deeds?.some((d) => !!d.dose && d.do !== 'task' && d.do !== 'event') && !made(c, h.id).some((x) => !isThing(x) && x.byPlace) && !/(?:^| )(?:I did not understand “|I left out “|I could not check whether|I changed nothing\.|Your words are kept\. I could not|\S+ is off now\.|You told me: “|This was long, and I read it )/.test(r.line ?? '') && own.lang === 'en' && !own.other ? understood(c, moved ?? madeBy(c, h.id), /\b(at|by) (\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|noon|midnight|half|quarter)|\d ?[ap]\.?m\b|\d:\d\d/i.test(said), moved ? earlier : said, sure) : undefined, will = first || /^\S+ I will remind you /.test(told0 ?? '') ? told0 : undefined, abroad = one && sure && !r.beside && r.line && !/samajh nahi|“|«|„/.test(r.line) ? remindsLine(c, ringing!, own) : undefined;
   // Something here has an hour that a phone would ring at, and nothing can: the answer says so itself, in the language it was given in.
-  const live = (r.state === 'done' || r.state === 'asking') && !back ? [...madeBy(c, h.id), ...changedIds(c, h.id).map((id) => c.s.get(id)).filter((x): x is Rec => !!x)] : [], mute = live.map((x) => muted(c, x)).find(Boolean), after = mute ? say(mute === 'no' ? 'ringsOff' : 'cannotRing', {}, own) : phoneLine(c, live, own) || reminderLine(c, live, own);
+  const live = (r.state === 'done' || r.state === 'asking') && !back ? [...madeBy(c, h.id), ...changedIds(c, h.id).map((id) => c.s.get(id)).filter((x): x is Rec => !!x)] : [], mute = live.map((x) => muted(c, x)).find(Boolean), after = mute ? say(mute === 'no' ? 'ringsOff' : 'cannotRing', {}, own) : phoneLine(c, [...live, ...(r.state === 'done' && !back ? ruled(c, h.id) : [])], own) || reminderLine(c, live, own);
   const file = aboutFile(c, h.id, h.text ?? '', r), beside = <T extends { line?: string }>(t: T): T => (file && !r.leaving ? { ...t, line: joined(t.line, file) } : t);
   const whole = (line: string): string => after && !line.endsWith('?') ? `${line.replace(/([^.!?…])$/, '$1.')} ${after}` : line;
   return {

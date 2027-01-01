@@ -122,6 +122,13 @@ test('beside the app on a phone the tablet rings there and not in the browser, o
   // waits: on a busy machine the ring reaches the server up to a tenth of a second after everything else is quiet. Two runs in 24 looked before it (31 December 2026).
   for (let i = 0; i < 100 && !(await first()).length; i++) await new Promise((r) => { setTimeout(r, 50); }); assert.equal((await first()).length, 1);
 });
+test('a change to a medicine that the phone rings for: the answer does not say that the phone rings for it before it was opened there', async () => {
+  const later = /Your phone app rings for it, once you have opened it there\.$/, D = '2026-12-17', M = { name: 'Metformin', times: ['20:00'] };
+  for (const [what, first, then] of [['for today', {}, { times: ['21:30'], one: true, day: D, until: D }], ['from Sundays to every day', { every: 'week', on: [0] }, { every: 'day' }], ['a later end', { until: '2026-12-19' }, { every: 'day', until: '2027-02-19' }]] as const) {
+    const { a, b, go } = await town(['web', 'phone']), s = await subscription(); await b.e.run({ do: 'ringing', ring: 'yes' }); await a.e.run({ do: 'ringing', ring: 'yes' }); await allowed(a, s); const said = await b.med('Metformin', { ...M, ...first }); await go(b, a, b, a);
+    assert.match((await a.e.once('turn', { id: said.id }))!.line!, /and this browser stays quiet\.$/, `${what}: the phone names it, so it has heard of it`); b.d.cut = true; const r = await a.med(what, { id: 'M1', ...then }); assert.equal(r.state, 'done', what); assert.match(r.line!, later, what); await go(a); assert.match((await a.e.once('turn', { id: r.id }))!.line!, later, what);
+  }
+});
 test('our server is left nothing that lies more than three weeks ahead: no medicine, no task, no last day; the phone has them, and no answer in the browser speaks of a ring', async () => {
   const { t, a, go, space, waits } = await town(), s = await subscription(); await a.e.run({ do: 'ringing', ring: 'yes' }); await allowed(a, s); await go(a);
   const said = [await a.med('the vaccination', { name: 'Vaccine', times: ['09:00'], day: '2027-01-26', until: '2027-01-26' }), await a.med('the injection', { name: 'B12', times: ['09:00'], every: 'month', day: '2027-01-20' }), await a.say('Call the bank on 26 January at 6 pm', A('task', { what: 'call the bank', day: '2027-01-26', time: '18:00' }))]; a.e.change(() => a.e.store.commit(a.e.ctx().w.me, [{ id: 'tax', role: 'task', name: 'Pay the tax', by: a.e.ctx().w.me, via: 'said', made: '2026-12-17T10:00', state: 'open', due: { day: '2027-03-15' } } as never])); await go(a);

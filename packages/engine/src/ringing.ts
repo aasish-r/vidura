@@ -14,9 +14,11 @@ export const silence = (c: Ctx): 'cannot' | 'no' | undefined => (c.place.kind ==
 export const byPhone = (c: Ctx, r: Rec): 'yes' | 'later' | undefined => (isDose(c.s, r) ? onPhone(c, isThing(r) ? r.id : r.thing) : undefined);
 /** Why this does not ring here, if it would ring on a phone. */
 export const mute = (c: Ctx, r: Rec): 'cannot' | 'no' | undefined => (toRing(c, r) && !byPhone(c, r) ? silence(c) : undefined);
-/** Behind an answer about a medicine, in a browser of somebody who has the app on a phone: that the phone rings. `phoneLater`: it may not have heard of this one yet, and this page cannot ring for it meanwhile. */
+/** The phone names the medicine and the hour of its rule, and nothing else: no days, no end, and no single day that was put elsewhere. So its word shows that it heard of a new medicine, and never that it heard of a change to one. */
+const unchanged = (c: Ctx, r: Rec): boolean => { const since = c.s.wrote(r.id, 'role'); return isThing(r) && ['rule', 'state'].every((f) => (c.s.wrote(r.id, f) ?? since) === since); };
+/** Behind an answer about a medicine, in a browser of somebody who has the app on a phone: that the phone rings. `phoneLater`: it may not have heard of this yet, a new one that this page cannot ring for meanwhile or a change to one that is the phone's. */
 export function phoneLine(c: Ctx, all: Rec[], v: Voice): string {
-  const how = all.filter((r) => toRing(c, r)).map((r) => byPhone(c, r)), old = c.place.devices?.some((d) => !d.closed && d.phone === true);
+  const ring = all.filter((r) => toRing(c, r)), how = ring.map((r) => byPhone(c, r)), old = c.place.devices?.some((d) => !d.closed && d.phone === true) || ring.some((r) => byPhone(c, r) === 'yes' && !unchanged(c, r));
   return how.includes('yes') ? say(old ? 'phoneLater' : 'phoneRings', {}, v) : how.includes('later') && silence(c) ? say('phoneLater', {}, v) : '';
 }
 /** Not asked yet, not known yet, or another device's to do: then the answer says where the thing stands, and promises nothing. */

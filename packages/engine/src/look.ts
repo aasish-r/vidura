@@ -1,5 +1,5 @@
 // Looking things up: by word, by date and by line. The page that finds things and the answer to a question both look here, so they find the same.
-import { addDays, type Day, dayNo, fold, type Happening, type Id, isTask, isThing, match, near, pick, rank, type Rec, terms, type Thing, goesBy, livedOn, unanswered } from '@vidura/core';
+import { addDays, type Day, dayNo, fold, type Happening, type Id, isTask, isThing, match, near, pick, rank, type Rec, terms, type Thing, goesBy, livedOn, unanswered, memories, isMemory, keptForThem } from '@vidura/core';
 import type { Found, } from '@vidura/assistant';
 import { nameOf, nextDay, outsider, } from './answers/rows.ts';
 import { called, says } from './called.ts';
@@ -15,8 +15,8 @@ export const dayOf = (c: Ctx, r: Rec): Day => isThing(r) ? r.made ? livedOn(c.w,
 function kindOf(r: Rec): Hit['from'] | undefined {
   if (r.gone || r.sealed) return undefined;
   if (!isThing(r)) return r.act === 'said' ? (r.text?.trim().endsWith('?') ? undefined : 'said') : r.act === 'reading' || r.act === 'answer' ? undefined : r.text ? 'record' : undefined;
-  if (r.role === 'known' && r.state === 'dropped') return undefined;            // replaced or taken back: history, and never used
-  return r.role === 'note' ? 'note' : r.role === 'known' ? 'known' : ['question', 'service', 'card'].includes(r.role) ? undefined : 'record';
+  if (isMemory(r) && r.state === 'dropped') return undefined;            // replaced or taken back: history, and never used
+  return keptForThem(r) ? 'known' : r.role === 'note' ? 'note' : r.role === 'known' ? undefined : ['question', 'service', 'card'].includes(r.role) ? undefined : 'record';
 }
 export const hit = (c: Ctx, r: Rec): Hit | undefined => { if (!isThing(r) && unanswered(r)) return undefined; const from = kindOf(r), text = from && searchable(r); if (!text) return undefined; const day = dayOf(c, r); return { r, at: day, day, from, text, fold: fold(text), score: 0 }; };
 
@@ -29,7 +29,7 @@ export function search(c: Ctx, words: string, o: { from?: Hit['from'][]; not?: I
   let found = take(c.sql && m.fts ? ids(m.fts) : [...c.s.things(), ...c.s.haps()], holds);
   if (!found.length) { const q = near(words); if (q) found = take(c.sql ? ids(q) : [...c.s.things(), ...c.s.haps()], (h) => ws.some(([, f]) => f.length >= 5 && share(f, h.fold) >= 0.6)); }
   // A fact is found by the name of whom it is about as well, though its own words leave it out.
-  const had = new Set(found.map((h) => h.r.id)), of = new Set(c.s.things('person').filter((p) => p.id !== c.w.me && says(words, p.name)).map((p) => p.id)); if (of.size) found.push(...take(c.s.things('known').filter((t) => of.has(t.about ?? '') && !had.has(t.id)), () => true).map((h) => ({ ...h, text: called(c, h.r as Thing), fold: fold(called(c, h.r as Thing)) })));
+  const had = new Set(found.map((h) => h.r.id)), of = new Set(c.s.things('person').filter((p) => p.id !== c.w.me && says(words, p.name)).map((p) => p.id)); if (of.size) found.push(...take(memories(c.s).filter((t) => of.has(t.about ?? '') && !had.has(t.id)), () => true).map((h) => ({ ...h, text: called(c, h.r as Thing), fold: fold(called(c, h.r as Thing)) })));
   // The same words from the same day in the same order on every device.
   return rank(words, found.sort((a, b) => (a.r.id < b.r.id ? -1 : 1)));
 }
@@ -62,7 +62,7 @@ export function named(c: Ctx, words: string, among: 'open' | 'entry' | 'known'):
   };
   if (among === 'known') {
     // Two facts in the same words are told apart by whom they are about, and what was said decides between them. What is forgotten does not come back, so no two of them may look alike.
-    const all = choose(s.things().filter((t) => (t.role === 'known' || t.role === 'note') && t.state !== 'dropped' && !t.sealed)).map((t) => ({ ...t, name: called(c, t) })), fits = all.length > 1 ? choose(all) : all;
+    const all = choose(s.things().filter((t) => t.role === 'note' && t.state !== 'dropped' && !t.sealed)).map((t) => ({ ...t, name: called(c, t) })), fits = all.length > 1 ? choose(all) : all;
     return (fits.length ? fits : all).map((t, _, of) => ({ id: t.id, name: t.name, ...(t.made && of.some((x) => x !== t && x.name === t.name) ? note(livedOn(c.w, t.made)) : {}) }));
   }
   if (among === 'entry') {

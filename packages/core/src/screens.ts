@@ -1,6 +1,6 @@
 // What stands behind the screens: each is a question over the same three records. Nothing here writes.
 import { isMoney } from './currency.ts';
-import { isThing, type Day, type Happening, type Id, type Thing, type Wall } from './schema.ts';
+import { isThing, keptForThem, type Day, type Happening, type Id, type Thing, type Wall } from './schema.ts';
 import { goesBy, type Store } from './store.ts';
 import { isDose } from './dose.ts';
 import { isWork, taggedAs } from './tags.ts';
@@ -100,7 +100,7 @@ export function goal(s: Store, id: Id) {
   const home = homeUnit(s) ?? '', other = new Map<string, number>(); for (const h of gave) for (const e of h.effects) if (e.thing === id && e.kind === 'serves' && isMoney(e.unit) && e.unit !== home) other.set(e.unit, (other.get(e.unit) ?? 0) + e.n!);
   const sum = (u: string) => gave.flatMap((h) => h.effects.filter((e) => e.thing === id && e.kind === 'serves' && e.unit === u)).reduce((n, e) => ({ n: n.n + e.n!, times: n.times + 1 }), { n: 0, times: 0 });
   const own = s.find(id), named = (x: Thing): boolean => !!own && !x.with && (x.role === 'task' || x.role === 'note') && taggedAs(x, own.name);
-  const t = s.things().filter((x) => under(x) || named(x)); return { lines: t.filter((x) => x.role === 'line'), tasks: t.filter((x) => x.role === 'task'), notes: t.filter((x) => x.role === 'note'), money: sum(home), other, time: sum('min') };
+  const t = s.things().filter((x) => under(x) || named(x)); return { lines: t.filter((x) => x.role === 'line'), tasks: t.filter((x) => x.role === 'task'), notes: t.filter((x) => x.role === 'note' && !keptForThem(x)), money: sum(home), other, time: sum('min') };
 }
 /** Spending by kind. A refund is a negative amount on the same kind. A total is in one currency; what was paid in others is named beside it. */
 export function spending(s: Store, a: Day, b: Day): { by: { t: Thing; v: number }[]; total: number | null; unit: string; other: Map<string, number> } {

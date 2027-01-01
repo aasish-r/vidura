@@ -1,7 +1,7 @@
 // Everything kept in words: notes, the words of a day, and the search over all of it.
 import { whereIs } from '../files.ts';
 import { listed } from '../called.ts';
-import { type Happening, type Id, isThing, type Thing, livedOn, isDose, planOf } from '@vidura/core';
+import { type Happening, type Id, isThing, type Thing, livedOn, isDose, planOf, keptForThem } from '@vidura/core';
 import type { Go, Row } from '../api.ts';
 import { asTitle, title } from '../commands.ts';
 import { upper } from '../format.ts';
@@ -27,7 +27,7 @@ const rest = (n: Thing): string => { const text = (n.text ?? '').trim(), first =
 
 export const noteViews: Impl<NoteViews> = {
   notes(c, { filter }) {
-    const all = c.s.things('note').filter((t) => !t.with), under = new Map(all.flatMap((n) => shelves(c, n)).map((x) => [x.key, x.name]));
+    const all = c.s.things('note').filter((t) => !t.with && !keptForThem(t)), under = new Map(all.flatMap((n) => shelves(c, n)).map((x) => [x.key, x.name]));
     const words = [...c.s.haps()].filter((h) => h.act === 'said' && h.by === c.w.me && !!h.text?.trim() && onlyWords(c, h));
     const noted = (n: Thing) => {
       const p = c.s.find(n.parent), s = shelves(c, n).filter((x) => x.key !== 'tasks'), fs = files(c, n.id), photos = fs.filter((x) => x.file?.type.startsWith('image/')).length, text = rest(n), task = p?.role === 'task' ? L.onTask(p.name) : undefined;
@@ -43,8 +43,8 @@ export const noteViews: Impl<NoteViews> = {
   },
 
   note(c, { id }) {
-    const n = c.s.find(id); if (n?.role !== 'note') return { title: '', text: '', when: '', files: [] };
-    const p = planOf(c.s, n) ?? c.s.find(n.parent), go = goTo(c, p), other = c.s.versions(id, 'text')[0], from = c.s.witnessedBy(id).filter((r): r is Thing => isThing(r) && r.role === 'known' && r.state !== 'dropped' && !r.sealed);
+    const n = c.s.find(id); if (n?.role !== 'note' || keptForThem(n)) return { title: '', text: '', when: '', files: [] };
+    const p = planOf(c.s, n) ?? c.s.find(n.parent), go = goTo(c, p), other = c.s.versions(id, 'text')[0], from = c.s.witnessedBy(id).filter((r): r is Thing => keptForThem(r) && r.state !== 'dropped');
     return {
       title: n.name, text: rest(n), words: asTitle(title(n.text ?? ''), n.name) ? n.text! : [n.name, n.text].filter(Boolean).join('\n\n'), when: n.made ? c.f.day(livedOn(c.w, n.made), { long: true, from: c.today }).replace(/^\S+ /, '') : '', ...(p && go ? { goal: { name: p.name, go, kind: L.hangsOn(kindOf(p)) } } : {}), ...(from.length ? { links: { title: L.fromThisNote, rows: from.map((t) => ({ id: t.id, name: factText(c, t), go: { to: 'fact' as const, id: t.id } })) } } : {}), ...(canTag(n) ? { tags: tagsOf(c, n) } : {}), del: true as const, files: files(c, id).map((x) => ({ id: x.id, name: x.name, type: x.file!.type, ...whereIs(c, x) })),
       ...(typeof other?.v === 'string' ? { other: { text: other.v, from: L.otherVersion, buttons: [{ key: 'this', label: L.useThis }, { key: 'both', label: L.keepBoth }] } } : {}),

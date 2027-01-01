@@ -633,7 +633,7 @@ export function createEngine(given: Options): Host {
   /** What the phone and the extension get of a focus. Fetched when one runs, and the list goes out once more with it. */
   let handing: typeof import('./focus-handed.ts') | undefined; const focusWords = async () => (handing ??= await import('./focus-handed.ts'));
   const withFocus = (c: Ctx, a: Agenda): Agenda => { if (!focusHere(c)) return a; if (!handing) { busy(focusWords().then(() => { if (!over) refresh(); }).catch(() => { /* the next look asks again. Without it nothing is asked over an app */ })); return a; } const f = handing.focusing(c); return f ? { ...a, focus: f } : a; };
-  const readMail = (r: MailRead): void => { diary.mail(r.end === 'all' ? 'all' : r.more ? 'more' : r.why ?? r.end, Math.floor(r.from / 60_000), r.read, r.of); };
+  const readMail = (r: MailRead): void => { if (r.skipped) return; diary.mail(r.end === 'all' ? (r.left ? 'search' : 'all') : r.more ? 'more' : r.why ?? r.end, Math.floor(r.from / 60_000), r.read, r.of); };
   /** One fact, in one transaction with the note that it was seen. */
   const file = async (f: Fact, bytes: (id: string) => Promise<Bytes | null>): Promise<void> => {
     if (taken.includes(f.id)) return; const hour = f.source === 'reminder' ? /^hour@(.+)$/.exec(f.body.about ?? '')?.[1] : undefined;

@@ -109,6 +109,30 @@ Held by: `apps/web/e2e/mail-money.spec.ts` "nobody has said yes on this phone", 
 
 The Kotlin half is held by `MailSaysTest.kt` and, on an emulator with an invented Google, by `MailAskedTest.kt`.
 
+## A search that Google refuses (1 January 2027)
+
+On a phone every "Read on" ended after two seconds with "Google did not hand over a few of the mails", and never came to its end. The reader asks four searches, each for the mail of up to 25 domains. One of them that was answered with a plain no (400, 404, 413 or the like) ended every reading in exactly this way, so "up to when was read" never moved. Shown with invented answers; **which status Google gave on that phone is not known.** [Google's page](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/list) names no longest search and no most names.
+
+**Choice.**
+
+- **A refused search is asked again in halves,** down to one domain, and that once more without the words that leave out codes. Codes stay closed all the same, by their subject (rule 2). Only what Google refuses even then is left out, and the reading comes to its end.
+- **Whose mail was left out is remembered with the day it begins on,** on the device, and the next reading asks for it from that day. It stays owed until a reading that found it has come to its end. So nothing is lost, and the ids keep anything from being read twice.
+- **It is never called whole.** The page names the banks, from our own public list. "I have read to the end" and "I found no mail from ..." are not said of them.
+- **Where no search at all is answered,** the reading ends with a reason of its own, and nothing moves on.
+- **"What went wrong" says Google's number** and its own word, from the log on the device. No bank, address or subject stands in it.
+- **A look a moment after the last reading asks nothing,** and now says so. Before, the phone handed it over as a reading that had come to its end, and the page took it for one.
+- **When mails were looked at and nothing was entered, the page says why:** taken out before, here already, not read for certain, told by an app alone, or written to another address. What was taken out stays out.
+
+**Weighed.** *Shorter searches from the start:* more questions each time, for a limit nobody has seen. *Stop asking for what was refused:* then a fault at Google that passes would leave a bank out for good.
+
+**The four questions.** Nothing new can be read, and nothing more leaves the device: the same searches in smaller parts. New on the device: names of domains on our own list, each with a day. They go when mail is stopped. One that is not on the list is never asked for.
+
+Held by: `packages/money/test/mail-pace.test.ts` "a search that Google refuses is asked again in smaller parts"
+Held by: `packages/money/test/mail-pace.test.ts` "what was left out is asked for by the next reading"
+Held by: `packages/engine/test/bank-mail.test.ts` "a search that Google refuses"
+Held by: `packages/engine/test/bank-mail.test.ts` "nothing was entered"
+Held by: `packages/engine/test/wrong.test.ts` "a search for mail that Google refused"
+
 ## Counted
 
 Invented mails, one set to practise on and the others written by somebody who had not seen the rules. The first look at each is the clean figure; after that the rules were mended because of it, and the set is practice.

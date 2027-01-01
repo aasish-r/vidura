@@ -160,3 +160,9 @@ test('mail on a phone where nobody said yes: what went wrong does not repeat the
   for (const end of ['ended', 'none'] as const) { await x.e.run({ do: 'mail', read: { ...none, end } }); const a = await x.ask('mail'); assert.match(a.line!, /^Your mail is not connected on this phone yet/); assert.doesNotMatch(text(a), /password|no longer/); }
   x.e.stop(); assert.equal((kept<Mark[]>(x.sql, 'diary') ?? []).filter((m) => m.is === 'mail' && m.why !== 'ended').length, 0, 'it was no reading, and none is noted');
 });
+test('a search for mail that Google refused: its number is said as the log has it, and no word of a mail, a sender or a bank; an older line is not blamed', async () => {
+  const x = phone({ mail: {} }), read = (r: Partial<MailBody>) => x.e.run({ do: 'mail', read: { from: x.w.now, facts: [], seen: [], opened: 0, others: 0, read: 3, of: 3, end: 'all', ...r } as MailBody }); await x.e.run({ do: 'connect', source: 'mail', on: true });
+  await read({ left: { 'hdfcbank.net': 5 }, said: { '400.badRequest': 7, 'meera@mail.example': 1, '403.Meera': 1 } }); const a = await x.ask('mail'); assert.match(a.line!, /stopped at 07:00\. Google refused a search for mail, so I could not look everywhere\.$/); assert.equal(a.more![0], 'Google’s answer was number 400 (badRequest), 7 times.'); assert.doesNotMatch(text(a), /hdfc|meera/i);
+  await read({ end: 'later', why: 'some', said: { '500': 6, '0': 1 } }); assert.match(text(await x.ask('mail')), /Google’s answer was none at all; number 500, 6 times\./); x.e.stop(); x.again(); assert.match(text(await x.ask('mail')), /number 500/);
+  await read({ end: 'later', why: 'time' }); assert.match(text(await x.ask('mail')), /time for one reading/); assert.doesNotMatch(text(await x.ask('mail')), /number/); await read({}); assert.match((await x.ask('mail')).line!, /did not stop early/);
+});

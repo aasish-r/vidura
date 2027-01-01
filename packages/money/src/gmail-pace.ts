@@ -39,14 +39,14 @@ export type Refusal = 'fast' | 'today' | 'no' | 'unsaid' | 'again' | 'lost';
 export function refusal(status: number, reason: string | undefined): Refusal {
   if (status === 429) return reason && TODAY.includes(reason) ? 'today' : 'fast'; if (status === 401) return 'no';
   if (status === 403) return !reason ? 'unsaid' : FAST.includes(reason) ? 'fast' : TODAY.includes(reason) ? 'today' : 'no';
-  return status === 0 || status === 408 || status >= 500 ? 'again' : 'lost';
+  return status <= 0 || status === 408 || status >= 500 ? 'again' : 'lost';
 }
 /** A line for the log on this device. Kinds, counts, statuses and Google's own word, and nothing else, whoever hands it over. */
-export function mailLog(r: { end: string; why?: string; read?: number; of?: number; said?: Record<string, number> }): string | undefined {
+export function mailLog(r: { end: string; why?: string; left?: unknown; read?: number; of?: number; said?: Record<string, number> }): string | undefined {
   const count = (n: unknown): n is number => Number.isSafeInteger(n) && (n as number) >= 0, said = Object.entries(r.said ?? {}).filter(([k, n]) => { const [status, word, ...more] = k.split('.'); return /^\d{1,3}$/.test(status) && !more.length && (word === undefined || word === 'other' || KNOWN.has(word)) && count(n); }).slice(0, 8);
-  if (r.end === 'all' && !said.length) return undefined;
-  return ['Mail', r.end === 'all' ? 'all' : r.end === 'ended' && r.why !== 'no' ? 'leave' : r.why && WHYS.includes(r.why as Why) ? r.why : 'later', ...(count(r.read) ? [`${r.read}${count(r.of) ? `/${r.of}` : ''}`] : []), ...said.map(([k, n]) => `${k}:${n}`)].join(' ');
+  const part = r.end === 'all' && !!r.left; if (r.end === 'all' && !part && !said.length) return undefined;
+  return ['Mail', part ? 'search' : r.end === 'all' ? 'all' : r.end === 'ended' && r.why !== 'no' ? 'leave' : r.why && WHYS.includes(r.why as Why) ? r.why : 'later', ...(count(r.read) ? [`${r.read}${count(r.of) ? `/${r.of}` : ''}`] : []), ...said.map(([k, n]) => `${k}:${n}`)].join(' ');
 }
-/** Why a reading stopped before the end. some: a few mails did not come. */
-const WHYS = ['limit', 'line', 'time', 'leave', 'no', 'some'] as const;
+/** Why a reading stopped before the end. some: a few mails did not come. search: Google answered no search at all. */
+const WHYS = ['limit', 'line', 'time', 'leave', 'no', 'some', 'search'] as const;
 export type Why = (typeof WHYS)[number];

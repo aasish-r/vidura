@@ -182,8 +182,10 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
     // One question at a time, about the newest. Forty payments that nobody has sorted are not forty things to do.
     const ask = hs.find((h) => !asked.has(h.id) && loose(h))?.id, options = usualKinds(c);
     const unsure = { note: M.notSure, tone: 'attention' as const }, q = ask && options[0] ? { id: ask, asks: { text: M.whatWasIt, options } } : goalId ? undefined : c.bank?.unsure(c);
+    /** On the page of an account, what left it in another currency stands in that one. */
+    const inOwn = (h: Happening): string => { const legs = h.effects.filter((e) => e.thing === line && e.kind === 'moves').map((e) => e.unit!); return legs.includes(t!.line!.unit) ? t!.line!.unit : legs[0] ?? t!.line!.unit; };
     const row = (h: Happening) => {
-      const k = kindOf(c, h), here = own ? h.effects.filter((e) => e.thing === line && e.kind === 'moves').reduce((n, e) => n + e.n!, 0) : goalId ? h.effects.filter((e) => e.thing === goalId && e.kind === 'serves' && isMoney(e.unit)).reduce((n, e) => n + e.n!, 0) : undefined, into = c.s.find(h.thing) ? goTo(c, h) : { to: 'line' as const, id: h.id }, right = k && (here === undefined ? c.f.money(k.n, k.unit) : c.f.money(here, own ? t!.line!.unit : k.unit, { sign: own }));
+      const k = kindOf(c, h), here = own ? k && h.effects.filter((e) => e.thing === line && e.kind === 'moves' && e.unit === inOwn(h)).reduce((n, e) => n + e.n!, 0) : goalId ? h.effects.filter((e) => e.thing === goalId && e.kind === 'serves' && isMoney(e.unit)).reduce((n, e) => n + e.n!, 0) : undefined, into = c.s.find(h.thing) ? goTo(c, h) : { to: 'line' as const, id: h.id }, right = k && (here === undefined ? c.f.money(k.n, k.unit) : c.f.money(here, own ? inOwn(h) : k.unit, { sign: own }));
       const base = { id: h.id, name: nameOf(c.s, h) || k?.kind || M.payment, ...(right ? { right } : {}) };
       if (asked.has(h.id)) return { ...base, ...unsure, go: { to: 'bell' as const } };
       if (h.id === q?.id) return { ...base, ...unsure, asks: q.asks };

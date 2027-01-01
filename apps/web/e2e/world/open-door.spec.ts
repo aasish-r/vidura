@@ -1,6 +1,6 @@
 // Anybody comes in by one link (decision 244), with our own servers and an invented Google, and with the switches as they go online. From the link on an empty phone to the first kept task and a medicine that rings, and what may go wrong at the door.
 import { AxeBuilder } from '@axe-core/playwright';
-import type { Browser } from '@playwright/test';
+import type { Browser, BrowserContext } from '@playwright/test';
 import { expect, type Page, test } from '../errors.ts';
 import { account, at, button, first, type Folder, goes, google, hasTask, inside, ONE, say, says, SLOW, seen, TWO, window_, world } from './google-played.ts';
 
@@ -37,10 +37,26 @@ test('a window that was closed while it began keeps nobody out, and what it left
 test('records that were begun go on in the folder where they were begun', async ({ browser }) => {
   const { context, f, page } = await newcomer(browser), was = await vaults(), hers = f.files, his = new Map<string, string>(); let cut = true;
   await context.route('https://www.googleapis.com/upload/**', async (r) => { if (cut && r.request().postData()?.includes('"vault"')) await r.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*' }, body: '' }); else await r.fallback(); });
-  await page.goto(at(ONE)); await google(page); await expect(page.getByText('Google did not answer.').first()).toBeVisible(SLOW); expect(await vaults()).toBe(was + 1); await button(page, 'Go on').click(); cut = false; await expect(says(page, 'You are in. Tell me the first thing.')).toBeVisible(SLOW); /* the bar stands there for a tenth of a second before the page that opens the records: what a script types into that is typed nowhere */ await say(page, 'Remind me to water the plants');
+  await page.goto(at(ONE)); await google(page); await expect(page.getByText('Google did not answer.').first()).toBeVisible(SLOW); expect(await vaults()).toBe(was + 1); await button(page, 'Go on').click(); cut = false; await say(page, 'Remind me to water the plants');
   f.files = his; await goes(page, '#/you'); await google(page); await expect(page.getByText('Your key is not in this Google account.').first()).toBeVisible(SLOW); expect(his.size, 'nothing is put there').toBe(0); await seen(page, 'o9-other-folder'); await button(page, 'Not now').click();
   f.files = hers; await goes(page, '#/you'); await google(page); await expect.poll(() => [...hers.values()].map((x) => x.includes('"vault"')), SLOW).toEqual([true]); await expect(page.locator('main')).toBeVisible(SLOW);
   const next = await newcomer(browser, f); await next.page.goto(at(TWO)); await inside(next.page); await hasTask(next.page, 'Water the plants'); expect(await vaults()).toBe(was + 1); await next.context.close(); await context.close();
+});
+/** Somebody who types from the very moment in which the bar stands there, a letter every 20 milliseconds, as a keyboard does it: into whatever holds the caret, and nowhere when nothing does. The caret is put into the bar once, as by one tap. */
+const quick = (words: string) => {
+  const g = globalThis as unknown as { typed?: string; taken?: number }; let begun = false, stood = false; g.taken = 0;
+  const look = () => { const b = document.querySelector<HTMLTextAreaElement>('.say textarea'); if (stood && !b) g.taken!++; stood = !!b; if (!b || begun || !sessionStorage.getItem('now')) return; begun = true; b.focus(); let n = 0;
+    const t = setInterval(() => { const a = document.activeElement; if (a instanceof HTMLTextAreaElement) { a.setRangeText(words[n], a.value.length, a.value.length, 'end'); a.dispatchEvent(new InputEvent('input', { bubbles: true })); } if (++n === words.length) { clearInterval(t); g.typed = 'all'; } }, 20); };
+  addEventListener('DOMContentLoaded', () => { new MutationObserver(look).observe(document, { childList: true, subtree: true }); });
+};
+const typesAtOnce = async (page: Page, words: string) => { await expect.poll(() => page.evaluate(() => (globalThis as unknown as { typed?: string }).typed), SLOW).toBe('all'); await expect(bar(page)).toHaveValue(words, { timeout: 5000 }); expect(await page.evaluate(() => (globalThis as unknown as { taken?: number }).taken), 'the bar was taken away again').toBe(0); };
+test('whoever types the moment the bar is there loses no letter: new, back on another device, loaded again before the first word, and after Google was silent', async ({ browser }) => {
+  const words = 'Remind me to water the plants', slow = async (x: { context: BrowserContext; page: Page }) => { await x.context.addInitScript(quick, words); const c = await x.context.newCDPSession(x.page); await c.send('Emulation.setCPUThrottlingRate', { rate: 4 }); }, now = (page: Page) => page.evaluate(() => { sessionStorage.setItem('now', 'yes'); });
+  const a = await newcomer(browser); await slow(a); await a.page.goto(at(ONE)); await now(a.page); await google(a.page); await typesAtOnce(a.page, words);
+  await bar(a.page).fill(''); await a.page.waitForTimeout(500); await a.page.reload(); await typesAtOnce(a.page, words); await say(a.page, words); await hasTask(a.page, 'Water the plants');
+  const b = await newcomer(browser, a.f); await slow(b); await b.page.goto(at(TWO)); await now(b.page); await google(b.page); await typesAtOnce(b.page, words);
+  const c = await newcomer(browser); let cut = true; await c.context.route('https://www.googleapis.com/upload/**', async (r) => { if (cut && r.request().postData()?.includes('"vault"')) { cut = false; await r.fulfill({ status: 503, headers: { 'access-control-allow-origin': '*' }, body: '' }); } else await r.fallback(); });
+  await slow(c); await c.page.goto(at(ONE)); await google(c.page); await expect(c.page.getByText('Google did not answer.').first()).toBeVisible(SLOW); await now(c.page); await button(c.page, 'Go on').click(); await typesAtOnce(c.page, words); for (const x of [a, b, c]) await x.context.close();
 });
 test('the door is closed at the server, without a new version: nobody new comes in, whoever is in stays in, and an invite still opens it', async ({ browser }) => {
   const a = await newcomer(browser); await a.page.goto(at(ONE)); await inside(a.page); await say(a.page, 'Remind me to water the plants'); await world('limits', CLOSED); const was = await vaults();

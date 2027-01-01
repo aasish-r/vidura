@@ -253,7 +253,7 @@ class OnTheEmulatorTest {
             // Android itself works out from the guests what the owner of the calendar has answered.
             for ((title, answer) in listOf("Invited" to Attendees.ATTENDEE_STATUS_INVITED, "Accepted" to Attendees.ATTENDEE_STATUS_ACCEPTED, "Declined" to Attendees.ATTENDEE_STATUS_DECLINED)) {
                 val event = add(title, hour, hour + 1_800_000, false).lastPathSegment!!.toLong()
-                assertNotNull(ctx.contentResolver.insert(Attendees.CONTENT_URI, ContentValues().apply { put(Attendees.EVENT_ID, event); put(Attendees.ATTENDEE_EMAIL, "test"); put(Attendees.ATTENDEE_STATUS, answer); put(Attendees.ATTENDEE_RELATIONSHIP, Attendees.RELATIONSHIP_ATTENDEE); put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_REQUIRED) }))
+                assertNotNull(calm { ctx.contentResolver.insert(Attendees.CONTENT_URI, ContentValues().apply { put(Attendees.EVENT_ID, event); put(Attendees.ATTENDEE_EMAIL, "test"); put(Attendees.ATTENDEE_STATUS, answer); put(Attendees.ATTENDEE_RELATIONSHIP, Attendees.RELATIONSHIP_ATTENDEE); put(Attendees.ATTENDEE_TYPE, Attendees.TYPE_REQUIRED) }) })
             }
             val events = read("calendar")["calendar"]!!.getJSONArray("events").objects().filter { it.getString("calendar") == "Home" }.associateBy { it.getString("title") }
             assertEquals(setOf("Dentist", "Holiday", "Invited", "Accepted"), events.keys); assertEquals(setOf("Invited"), events.filterValues { it.optBoolean("open") }.keys)

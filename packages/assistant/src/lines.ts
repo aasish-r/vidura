@@ -306,7 +306,7 @@ export const LINES = table({
   helloAddress: { en: 'How should I address you?' },
   firstSay: { en: '{Address}, then. What should I keep an eye on? One thing is enough, or everything at once.' },
   firstSayBare: { en: 'What should I keep an eye on? One thing is enough, or everything at once.' },
-  askNotifyPage: { en: 'To ring you at {time}, I need this browser\'s leave. It rings while this browser is running. Our server then keeps the hours that are waiting, to the minute, and never the words.' },
+  askNotifyPage: { en: 'To ring you at {time}, I need this browser\'s leave. Whoever sees this screen reads what it is about, a medicine too. Our server keeps the hours that are waiting, to the minute, never the words.' },
   askNotify: { en: 'To ring you at {time}, I need your phone\'s leave.' },
   askLock: { en: 'Lock this with {lock}, the way you {known}. {Who} checks it, and I never receive it. Your records can then open on your other devices too.' },
   noLock: { en: 'Then this device is the only way in. You can add it from your initial, at the top.' },

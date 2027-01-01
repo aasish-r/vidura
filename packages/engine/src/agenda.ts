@@ -92,12 +92,14 @@ export function agendaOf(c: Ctx): Agenda {
 
   // A medicine whose hour is still open. What rings is the question, once at each hour it could be.
   const asking = openHours(c); for (const x of asking.over) over.add(x);
+  // In a browser it stands as it is asked: "You asked me to remind you at 6." No medicine is named in it.
+  const asks = (said: string): Pick<Entry, 'title' | 'locked'> => ({ title: c.place.kind === 'web' ? said : L.oneAnswer, locked: said });
   for (const { h, r, about, at, exact, said, behind } of asking.open) {
     const hours = r.question!.options.filter((o) => o.deeds?.length && o.deeds.every((d) => d.when.at)), none = r.question!.options.find((o) => o.key === 'none'), when = h.when.start!;
     // What was not understood is named in the question, and a locked phone shows none of it: there it is only opened.
     const buttons = r.question!.aside ? [] : hours.length ? [...hours, ...(none ? [none] : [])].slice(0, 3).map((o) => ({ key: o.key, label: o.label, ...(o === none ? {} : { whileLocked: true as const }) })) : [];      // a phone shows three. In a pocket nobody ends a reminder for good: "No reminder" is for an open phone
-    for (const w of at) entries.push({ id: `${about}/${w}`, at: ms(w), until: ms(w) + 12 * HOURS, exact, about, title: L.oneAnswer, locked: said, buttons, go: go({ to: 'turn', id: h.id }) });
-    for (const x of behind) for (const w of x.at) entries.push({ id: `${x.about}/${w}`, at: ms(w), until: ms(w) + 12 * HOURS, exact: x.exact, about: x.about, title: L.oneAnswer, locked: x.said, buttons: [], go: go({ to: 'turn', id: h.id }) });
+    for (const w of at) entries.push({ id: `${about}/${w}`, at: ms(w), until: ms(w) + 12 * HOURS, exact, about, ...asks(said), buttons, go: go({ to: 'turn', id: h.id }) });
+    for (const x of behind) for (const w of x.at) entries.push({ id: `${x.about}/${w}`, at: ms(w), until: ms(w) + 12 * HOURS, exact: x.exact, about: x.about, ...asks(x.said), buttons: [], go: go({ to: 'turn', id: h.id }) });
     // The app may stay closed after the answer, so the phone has the rings of each answer beforehand.
     for (const o of hours) {
       const mine: Entry[] = []; for (const d of o.deeds!) if (!d.dose) { for (let day = when.slice(0, 10); d.when.at && day <= last; day = addDays(day, 1)) { const start = wall(day, d.when.at), soon = d.ahead === undefined ? start : minWall(wallMin(start) - d.ahead); if (soon > when && fallsOn(d, day, when.slice(0, 10))) mine.push({ ...plain(`then@${h.id}`, ms(soon), upper(d.what), c.f.clock(start), soon, { to: 'turn', id: h.id }), locked: L.reminder(c.f.clock(soon)) }); } } else for (let day = at[0].slice(0, 10); day <= last; day = addDays(day, 1)) { const start = wall(day, d.when.at!), of = `dose@${start}#${h.id}`; if (start >= at[0] && fallsOn(d, day, when.slice(0, 10)) && !byName.has(of) && !minutes.get(`dose@${start}`)?.some((x) => same(tabletOf(c, x), saidOf(c, d)))) { tablets.set(of, saidOf(c, d)); asked.add(of); mine.push(...dose(of, ms(start), day)); } }

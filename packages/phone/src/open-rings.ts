@@ -14,10 +14,11 @@ const is = (e: Entry): boolean => !e.after && !e.id.startsWith('open/');
 export function openRings(o: { files(): Promise<Pick<ServiceWorkerRegistration, 'showNotification' | 'getNotifications'> | undefined>; may(): boolean; sure(medicine: boolean): boolean; /** This one was shown. */ rang?(id: string): void; lang: string; home: string }): OpenRings {
   const since = Date.now(), over = new Set<string>(); let all: Entry[] = [], clock: ReturnType<typeof setTimeout> | undefined;
   const sign = (e: Entry) => signOf(e.about ?? e.id, e.until);
+  /** The same words as in the text that waits at the server (`message` in browser-rings.ts). */
   const show = async (e: Entry) => {
     const it = await o.files(); if (!it) return; const tag = e.about ?? e.id;
     if ((await it.getNotifications()).some((n) => signOf(n.tag, (n.data as { until?: unknown } | null)?.until) === sign(e))) return;
-    await it.showNotification(e.locked, { tag, renotify: true, lang: o.lang, icon: './apple-touch-icon.png', ...pressable(e), data: { until: e.until, entry: e.id, navigate: `${o.home}#ring=${encodeURIComponent(e.go ?? '')}` } } as object as NotificationOptions); o.rang?.(tag);
+    await it.showNotification(e.title || e.locked, { ...(e.body ? { body: e.body } : {}), tag, renotify: true, lang: o.lang, icon: './apple-touch-icon.png', ...pressable(e), data: { until: e.until, entry: e.id, navigate: `${o.home}#ring=${encodeURIComponent(e.go ?? '')}` } } as object as NotificationOptions); o.rang?.(tag);
   };
   // Two tabs of one browser, one after the other: the second sees what the first has shown.
   const alone = (work: () => Promise<void>) => (globalThis.navigator?.locks ? navigator.locks.request('rings', work) : work());

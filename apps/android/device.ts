@@ -392,7 +392,8 @@ await check('A reminder opens the app when it is pressed', async () => {
 /** What plays as an alarm now. */
 const sounds = () => sh('dumpsys audio').split('\n').filter((l) => l.includes('AudioPlaybackConfiguration') && l.includes('USAGE_ALARM') && l.includes('state:started')).length;
 const quietIn = async (seconds: number, why: string) => until(`silence after ${why}`, seconds, () => sounds() === 0);
-const channels = () => [...sh('dumpsys notification').split(`AppSettings: ${APP} (`)[1]?.split('AppSettings:')[0].matchAll(/NotificationChannel\{mId='([^']+)'/g) ?? []].map((m) => m[1]);
+/** Android goes on listing one that was taken away, and says so of it. What a person sees in the settings are the others. */
+const channels = () => (sh('dumpsys notification').split(`AppSettings: ${APP} (`)[1]?.split('AppSettings:')[0].split('\n') ?? []).filter((l) => l.includes("NotificationChannel{mId='") && !/mDeleted=true/.test(l)).map((l) => l.match(/mId='([^']+)'/)![1]);
 /** As the app itself would write it, a thing on the list. */
 const thing = (id: string, at: number) => ({ ...ring(id, at, id), soft: true, title: 'Call Asha', body: '18:00', locked: 'A reminder, 18:00', buttons: [{ key: 'done', label: 'Done' }] });
 if (!byHand) {
@@ -474,7 +475,7 @@ if (!byHand && FROM && OURS) await check('The app that people have is put aside 
   for (const [key, when, channel] of [['task', at, 'ring-tasks'], ['pill', at + 75_000, 'ring-tablets']] as const) {
     const r = await until(`${key} rings`, 120, () => ringing().find((x) => x.key === key)), late = (now() - when) / 1000; must(late < 8, `${key}: ${late.toFixed(1)} s late`); must(r.whole.includes(channel), `${key} rings in the old way`); await until(`the sound of ${key}`, 5, () => sounds() === 1); must(ringing().filter((x) => x.key === key).length === 1, `${key} stands there twice`);
   }
-  must(!channels().includes('exact') && channels().includes('ring-tasks') && channels().includes('rest'), `the phone's settings name ${channels().join(', ')}`); await quietIn(70, 'its minute'); await wait(5000); must(sounds() === 0, 'it rang again'); return `from ${was} to ${is}`;
+  must(!channels().includes('exact') && channels().includes('ring-tasks') && channels().includes('rest'), `the phone's settings name ${channels().join(', ')}: ${trySh(`dumpsys notification | grep -m3 "mId='exact'"`).slice(0, 700)}`); await quietIn(70, 'its minute'); await wait(5000); must(sounds() === 0, 'it rang again'); return `from ${was} to ${is}`;
 });
 if (!byHand && FROM && OURS) await check('The app that people have is updated: signed in, records, keys and alarms are kept', async () => {
   // Google is invented, as in apps/web/e2e/google-app.spec.ts. It is put in place when the page is read and before its own script runs.

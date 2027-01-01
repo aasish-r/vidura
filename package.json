@@ -12,8 +12,7 @@
     "test:workers": "vitest run --root workers",
     "lines": "node tools/safe/quick.ts lines",
     "check": "npm run types && npm run lint && npm run lines && npm test && npm run test:workers && npm run opening -w @vidura/web && node tools/safe/sets.ts",
-    "quick": "node tools/safe/quick.ts",
-    "tested": "node tools/tested.mjs"
+    "quick": "node tools/safe/quick.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

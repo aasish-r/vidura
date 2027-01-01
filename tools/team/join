@@ -1,7 +1,8 @@
 #!/bin/sh
-# tools/team/join     takes main in, checks what a clean merge needs, plays the careful planted faults, and pushes. When main has moved on meanwhile it begins again, five times at most.
+# tools/team/join     takes main in, looks at types, lint and lists, plays the careful planted faults, and pushes. When main has moved on meanwhile it begins again, five times at most.
 # On 27 December main moved every few minutes. Whoever checked by hand for two minutes after each merge came too late three times in a row, and those who did not check came in.
 # Your own tests come before this, once: `npm run check` and those of what you touched. Two merges that clash are settled by hand, and then this goes on.
+[ $# = 0 ] || { echo "tools/team/join takes nothing behind it. Play your tests before it. Nothing was pushed."; exit 2; }
 cd "$(git rev-parse --show-toplevel)" || exit 2
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "Commit first."; exit 2; }
 for round in 1 2 3 4 5; do
@@ -11,8 +12,8 @@ for round in 1 2 3 4 5; do
     echo "main taken in ($(git rev-parse --short origin/main))"
   fi
   # Side by side: this is the time in which somebody else gets in.
-  npm run --silent types & types=$!; npm run --silent lines > /dev/null; lines=$?; wait $types || lines=1
-  [ $lines = 0 ] || { echo "On this merge types or lists are red: npm run types, npm run lines. Nothing was pushed."; exit 5; }
+  npm run --silent types & types=$!; npm run --silent lint -- --diagnostic-level=error & lint=$!; npm run --silent lines > /dev/null; red=$?; wait $types || red=1; wait $lint || red=1
+  [ $red = 0 ] || { echo "On this merge types, lint or lists are red: npm run types, npm run lint, npm run lines. Nothing was pushed."; exit 5; }
   tools/team/faults || exit 4
   tools/team/push; code=$?
   [ $code = 3 ] || exit $code

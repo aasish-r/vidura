@@ -58,7 +58,7 @@ With the saved answers the fourth set is now 69 of 69 and 0 of 151. That is a se
 | Fourth | 0 of 69 | 0 of 151 | 5 of 70, 3 of 150 |
 | Ordinary ones | | 12 of 334 | none |
 
-The rows that must not rest on a model: 196 of 196. The first four sets were mended on, so this shows that nothing got worse and is no proof for new sentences. The saved answers before these had been stale for a while and nobody was told: `score.mjs recorded` is red now when one is missing or stale, and runs in the workflow and in `npm run tested`.
+The rows that must not rest on a model: 196 of 196. The first four sets were mended on, so this shows that nothing got worse and is no proof for new sentences. The saved answers before these had been stale for a while and nobody was told: `score.mjs recorded` is red now when one is missing or stale, and runs in the workflow.
 
 A text from outside: 44 of them, in nine languages, against seven ways in (a found record, a title in a choice, the last answer, a contact's name, a mail, a shop's name, a second reading), with a model that obeys every one. None changed a record, and none put a link or a number into a line.
 

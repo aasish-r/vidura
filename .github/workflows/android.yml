@@ -18,15 +18,8 @@ permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
 concurrency: { group: 'phone-${{ github.ref }}${{ inputs.again }}', cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
 jobs:
-  # A commit that its team has tested whole is not tested again when it comes to main.
-  seen:
-    if: github.event_name == 'push'
-    permissions: { contents: read, actions: read }
-    uses: ./.github/workflows/seen.yml
-    with: { file: android.yml }
   build:
-    needs: seen
-    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && !inputs.app }}
+    if: ${{ !inputs.app }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -152,8 +145,7 @@ jobs:
 
   # Breaks one rule at a time and expects a Kotlin test to fail.
   breaks:
-    needs: seen
-    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && !inputs.only && !inputs.app }}
+    if: ${{ !inputs.only && !inputs.app }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -166,7 +158,7 @@ jobs:
         working-directory: apps/android
       - run: node apps/android/breaks.mjs
 
-  # Once. Ten times, each on a phone that was never started before, when asked for by hand or in the commit message: for a check that fails at random.
+  # Once. Ten times, each on a phone that was never started before, when asked for by hand: for a check that fails at random.
   emulator:
     needs: sign
     if: ${{ !cancelled() && needs.sign.result == 'success' || inputs.app }}
@@ -177,7 +169,7 @@ jobs:
       fail-fast: false
       max-parallel: 6
       matrix:
-        time: "${{ fromJSON((inputs.ten || contains(github.event.head_commit.message, '[emulator ten times]')) && '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]' || '[1]') }}"
+        time: "${{ fromJSON(inputs.ten && '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]' || '[1]') }}"
         half: "${{ fromJSON((inputs.again || inputs.only) && '[\"\"]' || '[\"1\", \"2\"]') }}"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

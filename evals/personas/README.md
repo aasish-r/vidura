@@ -113,7 +113,7 @@ From then on they can put one down and take up the other, point a phone's camera
 
 With Google the same account brings everything back in two taps, and nobody needs the first device. The ways in this table and what the machine counts were made for the ways from before.
 
-`node evals/personas/rehearse-second.mjs` goes through both by a script (`google` or `before` for one half), and is part of `npm run tested -- world`.
+`node evals/personas/rehearse-second.mjs` goes through both by a script (`google` or `before` for one half), and is played by `personas.yml` when somebody starts it.
 
 **The AI service.** Since only the AI reads what is said, whoever says no to it has a notebook and little else, and that is a result too. Nobody is told what to answer. In the files of Grace, Rosa and Thiago (`WILLING`) stands that they use such a thing already and have nothing against it, so that somebody meets the real one. They are not told to say yes. The machine's side shows what went to the model, already masked by the device, what came back, and how long it took. A pretended run goes red when no question reaches the model.
 

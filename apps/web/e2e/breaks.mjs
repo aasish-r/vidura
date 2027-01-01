@@ -17,6 +17,7 @@ const BREAKS = [
   ['a question without an answer keeps the site shut', '../extension/src/ask.ts', 'await on(); })();', '})();', 'it stands in nobody'],
   ['Time says that only the phone can see it, beside an extension that counts', 'src/screens/track/time.tsx', "counts.value ? { sites:", "false ? { sites:", 'and gone from the extension'],
   ['a tab in the background counts', '../extension/src/browser.ts', '{ active: true, windowId: w.id }', '{ windowId: w.id }', 'only the active tab of the one in front'],
+  ['a tab is closed because the page before is slow', '../extension/src/browser.ts', "loads = t.status === 'loading';", 'loads = false;', 'the page before is slow to answer', 'chromium-light'],
   ['a day that is in the records stays in the extension', '../../packages/phone/src/computer.ts', 'if (!ids.includes(d.id)) break;', 'break;', 'and gone from the extension'],
   ['the phone app is offered on an iPhone', 'src/phone-app.ts', '/iPhone|iPad|iPod/.test(n.userAgent)', 'false', 'under You and where the phone app is spoken of'],
   ['a newer app is said at every opening', 'src/newer-app.ts', 'read(TOLD) < newest', 'true', 'a newer one is said once on the day'],

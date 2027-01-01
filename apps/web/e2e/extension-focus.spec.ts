@@ -17,6 +17,12 @@ test('our page stands before the site, goes on for five minutes to the very addr
   expect(await pulls(rig)).toEqual([{ focus: 'focus:deck', app: 'web:pull.example', way: 'back' }, { focus: 'focus:deck', app: 'web:pull.example', why: 'stuck', own: 'Waiting for Neha 🙃', way: 'open' }, { focus: 'focus:deck', app: 'web:chess.example' }]);
 });
 
+test('the page before is slow to answer: it is waited for, and the tab is not closed', async ({ rig }) => {
+  const p = await begin(rig); let slow = false; await rig.c.route('http://calm.example/**', async (r) => { if (slow) await wait(2500); await r.fulfill({ contentType: 'text/html', headers: { 'cache-control': 'no-store' }, body: '<title>calm</title>' }); });
+  await p.goto('http://calm.example/letter'); await p.goto('http://pull.example/').catch(() => {}); await expect(p).toHaveURL(ASK); slow = true;
+  await p.getByRole('button', { name: 'Back to the deck' }).click(); await expect(p).toHaveURL('http://calm.example/letter'); await wait(300); expect(p.isClosed()).toBe(false);
+});
+
 test('a tab that is open already is not touched: the question opens beside it, and what stands in it is there afterwards', async ({ rig }) => {
   await rig.ask({ ask: 'begin' }); const open = await rig.page('http://pull.example/'); await open.evaluate(() => { document.title = 'half a letter'; }); const calm = await rig.page('http://calm.example/'); await rig.ask({ ask: 'focus', focus: focus() });
   const [q] = await Promise.all([rig.c.waitForEvent('page'), open.bringToFront()]); await expect(q).toHaveURL(ASK); await wait(600); expect(rig.c.pages().filter((x) => ASK.test(x.url())).length, 'one question').toBe(1);

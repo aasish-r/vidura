@@ -6,7 +6,7 @@ import { COPY } from './copy.ts';
 import { engine } from './engine.ts';
 import { keep, read } from './keep.ts';
 import { joins } from './lock.ts';
-import { DAY_LINK } from '@vidura/sync/day-link';
+import { DAY_LINK } from '@vidura/engine/day-link';
 
 export const step = async (s: GroupStep): Promise<GroupBack> => (await engine).groups(s).catch((): GroupBack => ({ ok: false, line: COPY.keys.moved }));
 /** The address that a link begins with. */

@@ -10,6 +10,10 @@ import { noticed } from '../tools/safe/noticed.ts';
 const root = path.resolve(import.meta.dirname, '..'), only = process.argv[2] ?? '', VAULT = 'workers/vault/src/vault.ts', GATE = 'workers/vault/src/index.ts', DOOR = 'workers/vault/src/door.ts', FILES = 'workers/vault/src/files.ts';
 /** What is broken, in which file, what is replaced by what, a part of the name of the test that must notice, and where it runs. */
 const BREAKS = [
+  ["a person's own next device gets a link for a day", VAULT, "if (day && !this.opened().includes(SHELF)) throw new Refused('bad');", "", 'a mailbox for a day'],
+  ["a link for a day goes after ten minutes", DOOR, "now + (day ? TIMES.dayLink : TIMES.mailbox)", "now + TIMES.mailbox", 'a mailbox for a day'],
+  ["ending a link for a day ends one of ten minutes", DOOR, "if (this.isDay(name)) this.sql.exec('DELETE", "if (name) this.sql.exec('DELETE", 'a mailbox for a day'],
+  ["the notes of a link for a day may be large", DOOR, "if (this.isDay(name) && !dayNoteFits(slot, body.length)) return 'bad';", "", 'a mailbox for a day'],
   ['a stolen token writes and deletes', VAULT, 'if (!READS.has(name) && !await requestOk(', 'if (!READS.has(name) && !name && !await requestOk(', 'a token alone reads'],
   ['what people share gets model calls of its own', VAULT, "if (this.opened().includes(SHELF)) throw new Refused('full');", '', 'a person makes eight vaults to share'],
   ['an invite for something shared is counted as a person', VAULT, 'SHELF, [SHELF]); return { code };', "'', [SHELF]); return { code };", 'leaves our own checks out'],

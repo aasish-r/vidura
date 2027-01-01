@@ -181,6 +181,22 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with: { name: "world-traces-${{ strategy.job-index }}", path: apps/web/test-results, retention-days: 7, if-no-files-found: ignore }
+  # An invite into a group that waits for a day is switched off as it goes online (packages/sync/src/day-link.ts). This walk has it on, for the page and for our servers.
+  day:
+    needs: seen
+    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && (!inputs.only || inputs.only == 'all' || inputs.only == 'world') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env: { DAY_LINK: 'on' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - uses: ./.github/actions/browsers
+        with: { names: 'chromium' }
+        timeout-minutes: 17
+      - run: npx vite build && npm run world -- --project chromium
+        working-directory: apps/web
   # A real Chrome, its real maker and a desktop that writes down what it is shown. It waits for real minutes and hangs on Google's service, so it runs only when somebody asks for it.
   chrome:
     needs: seen

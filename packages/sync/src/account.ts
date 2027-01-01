@@ -877,7 +877,7 @@ export class Account {
     if (got.vault.ring !== ring || (sealedRing && got.sealed?.ring !== sealedRing)) throw new LinkFailed('another vault'); return got;
   }
 
-  // ---- a link into a group that waits for a day (docs/decisions/276) ----
+  // ---- a link into a group that waits for a day (docs/decisions/279) ----
   // The same five notes, the same digits. What is new is that the two are seldom there together, so each step is one look, can be stopped anywhere and is taken again by the next start. Two rules carry it:
   // nobody shows their own part before the other's is kept on the disk, and what is kept is never changed for something else. Whatever does not fit ends the link.
 

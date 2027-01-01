@@ -31,7 +31,7 @@ export const commitment = (secret: Bytes, entry: Bytes): Bytes => hash(lp('vidur
 export const kept = (secret: Bytes, commit: Bytes, entry: Bytes): boolean => equal(commit, commitment(secret, entry))
 
 /**
- * `old2` of a link that waits for a day (docs/decisions/276). There the two are seldom present together, and any device of the inviter may be the one that answers. `key` is made with the link and lies in the
+ * `old2` of a link that waits for a day (docs/decisions/279). There the two are seldom present together, and any device of the inviter may be the one that answers. `key` is made with the link and lies in the
  * inviter's own vault: it is not in the link, so whoever holds that cannot know this number before they have bound themselves. Made from the very commitment it answers, it is the same on each of the
  * inviter's devices and after each restart, and another commitment would get another one. So nobody learns anything by asking twice.
  */

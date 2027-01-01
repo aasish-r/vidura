@@ -1,5 +1,7 @@
 # 212: A shelf is a second vault: how people share
 
+Holds in part: once it is switched on, an invite waits for a day and not for ten minutes ([279](279-an-invite-waits-for-a-day.md)).
+
 **S1, 27 December 2026, for [#169](https://github.com/aasish-r/vidura/issues/169).** Accepted by the lead on the same day, for up to eight people in a group and for several groups at once. **Built, with its pages, and switched on on 27 December 2026 by the owner's word** (`packages/engine/src/shelves-on.ts`), before two real phones have tried it. For a small circle of people who know and trust each other, on Android, with Chrome beside it (the owner, 27 December). The simplest way in which the server cannot read what is shared.
 
 Held by: `packages/sync/test/account.test.ts` "a second vault beside one"; `packages/engine/test/shelf.test.ts` "three people share a list", "whoever is taken out gets nothing new", "a second device of the same person", "nothing but the seven fields", "also a made-up one"; `packages/engine/test/shelf-say.test.ts` "everything else is asked", "no group learns of another", "says which group it is from", "makes eight groups by themselves", "only behind the lock", "groups are on"; `packages/assistant/test/shelf-said.test.ts` "done as it stands, and without a group"
@@ -144,7 +146,7 @@ So the first page waits for nothing. Behind it each group is some 11 ms more, mo
 
 - **Somebody on the shelf who means harm.** They can write in another's name with a changed app and the server's help, take others out, or delete all. Then lines need signatures, and roles.
 - **A newcomer reads what was written before them.** For a circle that changes, a set of people would have to stay as it began.
-- **The two are not at their phones together.** An invite that waits for days, with the digits compared later.
+- ~~**The two are not at their phones together.**~~ An invite that waits for a day: [279](279-an-invite-waits-for-a-day.md).
 - ~~**Somebody without Vidura** still needs the owner's invite before they can join.~~ Since [244](244-the-door-is-open.md) the link to a group leads them through signing in and then into the group.
 - **Words of others and the model:** a yes of each person for their own words.
 - **Hiding from the server who shares with whom.**

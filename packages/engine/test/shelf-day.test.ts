@@ -1,4 +1,4 @@
-// A link into a group that waits for a day (docs/decisions/276): two people who are never there together, and whoever stands between them with the link and the server in hand. Real keys, the server in memory.
+// A link into a group that waits for a day (docs/decisions/279): two people who are never there together, and whoever stands between them with the link and the server in hand. Real keys, the server in memory.
 import './day-on.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -51,6 +51,13 @@ test('taken back, by the page or by a new link: the old one opens nothing, befor
 test('after a day it is over on both sides, also when the server keeps it and says nothing', async () => {
   const { t, meera, arjun } = await two(), link = await sends(meera); await arjun.shelves.day.join(link, 'Arjun'); await t.round(meera, arjun, meera); const d = (await sees(meera))!, box = boxOf(t, link)!; t.time = readLink(link)!.offer.until! + 1; box.until = t.time + 9 * DAY;
   await assert.rejects(meera.shelves.day.agree(meera.shelf().id, d)); await t.round(meera, arjun); assert.deepEqual([meera.shelf().invited, arjun.shelves.day.comings(), inIt(meera)], [undefined, [], 1]); const late = t.device('Late'); await assert.rejects(late.shelves.day.join(link, 'Late'), refused('ended'));
+});
+test('an answer that comes after the day gets no number back, whatever the server kept', async () => {
+  const { t, meera } = await two(), link = await sends(meera), box = boxOf(t, link)!; t.time = readLink(link)!.offer.until! + 1; box.until = t.time + 9 * DAY; box.notes.set('new1', sealNote(secretOf(link), 'new1', rand(32))); await t.round(meera); assert.equal(box.notes.has('old2'), false); assert.equal(meera.shelf().invited, undefined);
+});
+test('an entry of somebody else, whole in itself, in the place of the one that was bound', async () => {
+  const { t, meera, arjun } = await two(), other = await two(), from = await sends(other.meera); await other.arjun.shelves.day.join(from, 'Thief'); await other.t.round(other.meera, other.arjun); const theirs = noteIn(other.t, from, 'new2')!; assert.ok(theirs.length > 1000);
+  const link = await sends(meera); await arjun.shelves.day.join(link, 'Arjun'); await t.round(meera); boxOf(t, link)!.notes.set('new2', sealNote(secretOf(link), 'new2', theirs)); await t.round(meera); assert.deepEqual([meera.shelf().invited, inIt(meera)], [undefined, 1]);
 });
 test('a server with the link in its hand shows another answer after the first: the link is over, also after a restart', async () => {
   for (const again of [false, true]) {

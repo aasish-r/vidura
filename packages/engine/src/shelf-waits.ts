@@ -1,4 +1,4 @@
-// A link into a group that waits for a day (docs/decisions/276). What of it lies where, and what each device of the two people does by itself whenever Vidura is open there. The exchange itself, note by note, is in
+// A link into a group that waits for a day (docs/decisions/279). What of it lies where, and what each device of the two people does by itself whenever Vidura is open there. The exchange itself, note by note, is in
 // packages/sync/src/account.ts; here it is kept, looked at, ended and told. Whoever invites has it in their own vault, so any of their devices can answer. Whoever was invited has it on the one device on which they said yes.
 import { b64, mailboxName, unb64 } from '@vidura/crypto';
 import { LinkFailed, Offline, Refused, Resting, SaidNo, type Waits } from '@vidura/sync';
@@ -100,7 +100,7 @@ export function waitsOf(o: Lent) {
     digits: (one: One, stop: AbortSignal): Promise<string> => until(stop, async () => { await look(one); const m = met.get(one.n); if (m) return m.digits; if (!waitOf(one.sid!)) throw new LinkFailed('over'); return undefined; }),
     /** They are the same. `seen`: the digits that stood on the page. */
     agree: (one: One, seen: string): Promise<void> => o.turn(async () => {
-      const m = met.get(one.n), w = waitOf(one.sid!); if (!m?.letIn || !w || m.of !== nameOf(w.s) || m.digits !== seen || one.vault.now() >= w.u) throw new LinkFailed('over'); if (o.people(one).filter((p) => !p.unsure).length >= o.most) throw new o.No('many');
+      const m = met.get(one.n), w = waitOf(one.sid!); if (!m?.letIn || !w || m.of !== nameOf(w.s) || m.digits !== seen) throw new LinkFailed('over'); if (o.people(one).filter((p) => !p.unsure).length >= o.most) throw new o.No('many');
       try { await o.admits(one, w.for, m.letIn); } catch (e) { if (!later(e)) ends(one, w); throw e; } ends(one, w); await sweep(one).catch(() => {}); await one.vault.go().catch(() => {});
     }),
 

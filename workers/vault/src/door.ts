@@ -86,7 +86,7 @@ export class Door extends DurableObject<Env> {
   /** A vault is forgotten: its notes go, and its invite, or the same code would open a new one with a new day's allowance. */
   forget(names: Uint8Array[], ring: Uint8Array): void { this.drop(names); this.sql.exec('DELETE FROM invite WHERE ring = ?', buf(ring)); }
 
-  /** The caller has checked that a signed-in device is asking. The slot '' marks a mailbox as open, and a byte in it says that it waits for a day (docs/decisions/276). */
+  /** The caller has checked that a signed-in device is asking. The slot '' marks a mailbox as open, and a byte in it says that it waits for a day (docs/decisions/279). */
   async open(name: Uint8Array, day = false): Promise<void> {
     const now = Date.now(), until = now + (day ? TIMES.dayLink : TIMES.mailbox);
     if (this.live(name, now)) return;

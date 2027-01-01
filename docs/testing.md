@@ -20,7 +20,7 @@ GitHub runs 20 of our jobs at once. A team's own machine has four processors and
 
 **The six kinds do not run at a join** (the owner, 27 December: short tests before it, the large runs once on a chunk or on the version online). What still starts by itself: the code scan, the papers and the way of a passkey when their own files change, and syncing once a day.
 
-**`tools/team/six <commit>`** starts all six kinds for one commit of `main` that the lead names, on a branch of its own, `six/<commit>`, so that no later join changes what is tested. The hourly tidying takes the branch away. **With `--long` behind it the long run comes too:** every planted fault of every list and the many lives, in `long.yml`. Before a version goes online both are played once on it. Without `--long` the six say nothing about planted faults that nobody has touched.
+**`tools/team/six <commit>`** starts all six kinds for one commit of `main` that the lead names, on a branch of its own, `six/<commit>`, so that no later join changes what is tested. The hourly tidying takes the branch away. **`tools/team/six <commit> --long`** starts only the long run, `long.yml`: every planted fault of every list and the many lives. Start it when the six are through, or it takes their machines. Before a major release both are played once on its version, by hand. Without `--long` the six say nothing about planted faults that nobody has touched.
 
 **Of one list:** `gh workflow run long.yml --ref <your branch> -f only=engine` (or `pages`, `world`, `syncing`, `servers`, `Android app`, `lives`). A green one counts for `tools/team/faults`. Syncing, the servers and the many lives also play once a day on `main`, as before.
 
@@ -78,7 +78,7 @@ A line `Tested-tree` for something that was not run is the one thing here that i
 
 ## Who plays what
 
-**GitHub gives us [20 machines at once](https://docs.github.com/en/actions/reference/limits), for everything together.** More parts than that wait in a line and make a run slower. The six kinds are 30 jobs when they begin, most of them short, and the long run is another 24, so it is asked for last.
+**GitHub gives us [20 machines at once](https://docs.github.com/en/actions/reference/limits), for everything together.** More parts than that wait in a line and make a run slower. The six kinds are 30 jobs when they begin, most of them short, and the long run is another 24, so it comes after them.
 
 **Work is dealt out by time and not by count** (`tools/safe/deal.ts`): the longest piece first, each to the machine that has the least so far. The times stand in `tools/safe/times.json`, for the phone's groups, the files of `npm test`, the page tests and the walks. `tools/team/join` reads them anew from green runs when they are older than three days, and `node tools/safe/times.ts` does it at once. They say who plays a piece and never whether: a test without a time gets one in the middle, and every piece is with exactly one machine, whatever the file says.
 

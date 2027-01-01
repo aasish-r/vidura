@@ -168,10 +168,11 @@ test.describe('from this version to the next', () => {
     } finally { await s.close(); }
   });
 
-  test('a window whose file for new versions was refused asks for it again, and hears of the next one all the same', async ({ page, context }) => {
-    // The refusal happens by chance when a version takes over in the same moment (1 January 2027: in every second run of the test below). Here it is certain: the kept file is taken away, and the site does not give it either.
+  test('a window whose file for new versions was refused asks for it again, and hears of the next one all the same', async ({ page, context, browserName }) => {
+    test.skip(browserName !== 'chromium', 'only Chromium lets a test empty what the browser keeps by itself');
+    // The refusal happens by chance when a version takes over in the same moment (1 January 2027: in every second run of the test below). Here it is certain: the kept file is taken away, also from the browser's own store, and the site does not give it either.
     const s = await site(dist), file = /^\/assets\/newest-/; try {
-      await begun(page, s.at); await page.evaluate(async () => { for (const k of await caches.keys()) { const c = await caches.open(k); for (const r of await c.keys()) if (new URL(r.url).pathname.startsWith('/assets/newest-')) await c.delete(r); } });
+      await begun(page, s.at); await page.evaluate(async () => { for (const k of await caches.keys()) { const c = await caches.open(k); for (const r of await c.keys()) if (new URL(r.url).pathname.startsWith('/assets/newest-')) await c.delete(r); } }); await (await context.newCDPSession(page)).send('Network.clearBrowserCache');
       const tries = () => s.asked.filter((f) => file.test(f)).length, n = tries(), beside = await context.newPage(); s.breaks(file); await beside.goto(`${s.at}/#/tasks`); await expect(ladder(beside)).toBeVisible(); await expect.poll(tries, { message: 'it was refused', timeout: 20_000 }).toBeGreaterThan(n); await away(beside);
       const refused = tries(); s.mend(); await expect.poll(tries, { message: 'it is asked for again', timeout: 20_000 }).toBeGreaterThan(refused); s.put(next); await looks(page); await inCharge(page, next);
       const m = loads(beside); await back(beside); await expect.poll(() => m.n, { timeout: 30_000 }).toBe(1); await expect(ladder(beside)).toBeVisible({ timeout: 20_000 }); expect(await is(beside, dist, next)).toBe('new');

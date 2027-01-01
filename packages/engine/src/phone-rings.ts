@@ -82,9 +82,8 @@ export const held = (store: () => Store | undefined, change: Change, me: Id, tod
   if (canon(t.rings) !== canon(medicines) || (medicines.length && (t.rang ?? '') < addDays(day as Day, -7))) try { change(() => { s.commit(me, [{ ...t, rings: medicines, rang: day } as Thing]); }); } catch { /* the disk is full: with the next list */ }
 };
 /** This phone says where it is reached, and with which key what is left for it is locked. It is no question to anybody: whoever let the phone ring wants it to ring for what was said elsewhere too. */
-export async function wakeHere(at: { url: string; key: Uint8Array; auth: Uint8Array } | null | undefined, o: { v: Vault; mine: Id; store: () => Store; change: Change; me: Id; now: string; zone: string; locale: string }): Promise<Done> {
+export async function wakeHere(at: { url: string; key: Uint8Array; auth: Uint8Array } | null, o: { v: Vault; mine: Id; store: () => Store; change: Change; me: Id; now: string; zone: string; locale: string }): Promise<Done> {
   const id = wakesId(o.mine), old = o.store().find(id) as (Thing & { rings?: Wakes }) | undefined;
-  if (at === undefined) { const key = await o.v.pushKey(); return key ? { ok: true, key } : { ok: false }; }
   if (at === null) { if (old) { o.change(() => { o.store().commit(o.me, [{ id, gone: true }]); }); await o.v.reach(null); } return { ok: true }; }
   // Without an address at Google it is not woken, and looks by itself.
   if (!await o.v.reach(at.url || null)) return { ok: false }; const key = b64(at.key), auth = b64(at.auth), was = old?.rings;

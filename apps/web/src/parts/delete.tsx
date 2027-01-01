@@ -27,10 +27,10 @@ function Which({ ask, ways, refused, box, onPick, onKeep }: { ask: string; ways:
 export type Later = { key: 'hour' | 'evening' | 'tomorrow' | 'start' | 'another'; label: string };
 const putOff = async (id: string, to: Exclude<Later['key'], 'another'>, refused: Refused, onDone: (d: Done) => void, going?: () => void) => { going?.(); const d = await run({ do: 'snooze', id, to }); if (d.ok) { refused.clear(); onDone(d); } else refused.told(d); };
 /** Snooze: until when, asked where the button was. What it did is said in the same place, with Undo. */
-export function Until({ ways, refused, box, onPick, onKeep }: { ways: Later[]; refused: Refused; box: { current: HTMLElement | null }; onPick: (key: Later['key']) => void; onKeep: () => void }) {
+export function Until<K extends string = Later['key']>({ ways, ask = COPY.snoozeTill, refused, box, onPick, onKeep }: { ways: { key: K; label: string }[]; ask?: string; refused: Refused; box: { current: HTMLElement | null }; onPick: (key: K) => void; onKeep: () => void }) {
   return (
-    <fieldset class="forget which until" aria-label={COPY.snoozeTill} tabIndex={-1} ref={box as { current: HTMLFieldSetElement | null }}>
-      <p>{COPY.snoozeTill}</p>
+    <fieldset class="forget which until" aria-label={ask} tabIndex={-1} ref={box as { current: HTMLFieldSetElement | null }}>
+      <p>{ask}</p>
       <Pair>{ways.map((w) => <Button key={w.key} small onClick={() => { onPick(w.key); }}>{w.label}</Button>)}<Button small look="text" onClick={onKeep}>{COPY.leaveIt}</Button></Pair>
       {refused.line}
     </fieldset>

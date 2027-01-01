@@ -63,10 +63,10 @@ test('the ring that is set on the phone goes with what the other device deleted'
   const { a, b, id, meet } = await pair(dentist); assert.match(await b.rings(), /dentist/i); await a.e.run({ do: 'delete', id }); await meet(); assert.doesNotMatch(await b.rings(), /dentist/i); a.e.stop(); b.e.stop();
 });
 
-test('when the days of the Undo are over its words are nowhere any more, and not before', async () => {
+test('when the day of the Undo is over its words are nowhere any more, and not before', async () => {
   const l = await life(), id = await dentist(l); l.put({ id: 'c1', act: 'comment', thing: id, text: 'the crown was loose', by: 'me', via: 'said', state: 'done', effects: [], when: { day: '2026-12-17' } }); const d = await l.e.run({ do: 'delete', id }); await l.e.idle();
-  assert.match(onDisk(l.sql), /crown/); l.later(20); await l.open(); assert.match(onDisk(l.sql), /crown/); assert.ok(d.change);
-  l.later(12); await l.open(); for (let i = 0; i < 100 && !l.e.store.forgotten.has(id); i++) { l.e.tick(); await l.e.idle(); await new Promise((r) => { setTimeout(r, 20); }); }
+  assert.match(onDisk(l.sql), /crown/); l.later(0.9); await l.open(); assert.match(onDisk(l.sql), /crown/); assert.ok(d.change);
+  l.later(1.2); await l.open(); for (let i = 0; i < 100 && !l.e.store.forgotten.has(id); i++) { l.e.tick(); await l.e.idle(); await new Promise((r) => { setTimeout(r, 20); }); }
   await l.e.idle(); assert.ok(l.e.store.forgotten.has(id) && l.e.store.forgotten.has('c1')); assert.doesNotMatch(onDisk(l.sql), /crown/); assert.equal((await l.e.run({ do: 'undo', change: d.change! })).ok, false); l.e.stop();
 });
 

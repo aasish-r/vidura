@@ -95,6 +95,10 @@ const wordsOf = (x: Version): Version => (x.v === null ? { ...x, v: undefined } 
 
 /** How long what stood somewhere before a change can be had back. */
 export const UNDO_DAYS = 30;
+/** And how long something that a person deleted can be brought back (docs/decisions/258). A medicine keeps the thirty days. */
+export const BACK_DAYS = 1;
+/** `Change.say` of a forgetting that nobody asked for: the days in which it could be brought back were over. Whoever had brought it back, and was not heard, keeps it (`spared`). */
+export const TIMED = 'timed';
 /** What is left of a change after that: that it was made, by whom, and which fields it wrote. No value. */
 const slim = (c: Change): Change => ({ ...c, old: true, ops: c.ops.map(({ id, f }) => ({ id, f })) });
 /** What is left of the log on the disk: changes that can no longer be undone, all of them up to `upto`. `rest` reads them, `step` a part of them, and says whether that was the last. */
@@ -152,12 +156,12 @@ export class History {
   open: () => number;
   constructor(log: Log, now: () => number) { this.log = log; this.now = now; this.open = now; }
   /** Thirty days have gone by since this stamp, also where this device wrote it under a clock that has been moved since. */
-  past(at: Stamp): boolean { const n = this.wrote.get(at); return n === undefined || this.open() - n >= UNDO_DAYS * 86_400_000; }
+  past(at: Stamp, days = UNDO_DAYS): boolean { const n = this.wrote.get(at); return n === undefined || this.open() - n >= days * 86_400_000; }
   /** Written here and now. */
   add(at: Stamp): void { this.wrote.set(at, this.open()); }
   moved(to: ReadonlyMap<Stamp, Stamp>): void { for (const [was, at] of to) { const n = this.wrote.get(was); if (n !== undefined) this.wrote.set(at, n); } }
   /** The stamp before which everything is old, by this clock. */
-  static before(now: number): Stamp { const at = now - UNDO_DAYS * 86_400_000; return at > 0 ? stampOf(at * 1000, '') : ''; }
+  static before(now: number, days = UNDO_DAYS): Stamp { const at = now - days * 86_400_000; return at > 0 ? stampOf(at * 1000, '') : ''; }
   isOld(c: Change, limit = History.before(this.now())): boolean { return !!c.old || (c.at < limit && this.past(c.at)); }
   get(k: string): Change | undefined { const c = this.log.get(k); return c && !c.old && this.isOld(c) ? slim(c) : c; }
   /** Those that can still be undone. What is on the disk is not needed for it. */
@@ -521,7 +525,7 @@ export class Store {
     if (c.at > (this.seen.get(deviceOf(c.at)) ?? '')) { for (const g of this.gaps) if (g.d === deviceOf(c.at) && !g.to) g.to = c.at; this.seen.set(deviceOf(c.at), c.at); this.dirty.seen = true; }
     // What goes now may be mine and name what a change before it in this lump has forgotten: that has to be said again, and soon nobody can see it here any more.
     if (c.forget && this.laying!.forgot.some((x) => x.theirs)) for (const id of c.forget) this.owe(id);
-    if (c.forget) { const theirs = deviceOf(c.at) !== this.device; this.laying!.forgot.push({ ids: c.forget, theirs }); for (const id of c.forget) { this.forgotten.add(id); this.blank(id); touched.add(id); if (theirs) this.late.add(id); } }
+    if (c.forget) { const theirs = deviceOf(c.at) !== this.device; this.laying!.forgot.push({ ids: c.forget, theirs }); for (const id of c.forget) { if (theirs && c.say === TIMED) this.spare(id); this.forgotten.add(id); this.blank(id); touched.add(id); if (theirs) this.late.add(id); } }
     let same = true; const ops: Op[] = [];
     for (const o of c.ops) { const x = this.forgotten.has(o.id) ? undefined : this.cleanOp(o, deviceOf(c.at) !== this.device); if (x) ops.push(x); if (x !== o) same = false; }
     this.log.set(c.at, same ? c : { ...c, ops }); this.dirty.log.add(c.at); this.note(c.at, c); this.stale(false);                 // also when every write in it lost: it is in the log all the same
@@ -682,9 +686,9 @@ export class Store {
    * Forget is not undo. The words go from the record, from every old change that carried them (each op holds the value before it), and from
    * anything that arrives later. Only the id stays, so nothing brings it back. A known line whose id is made from its source is not learned again.
    */
-  forget(ids: Id | Id[], by: Id): Change {
+  forget(ids: Id | Id[], by: Id, say?: string): Change {
     const all = new Set([ids].flat()); for (const id of this.leavings({ of: all })) all.add(id);
-    const c: Change = { at: this.stamp(), by, forget: [...all], ops: [] }; return this.keep(c);
+    const c: Change = { at: this.stamp(), by, ...(say ? { say } : {}), forget: [...all], ops: [] }; return this.keep(c);
   }
   /**
    * Records that were taken back and still hold their words, though nobody is ever to see them again. An Undo keeps the words, because it can be undone itself. That ends
@@ -696,7 +700,7 @@ export class Store {
    * A day of something that still runs stays as well, as long as that does.
    * And what a source brought (a statement, a calendar) does not go by its age: it would never come back, also when somebody hands the same paper over again.
    */
-  leavings(o: { of?: ReadonlySet<Id>; before?: Stamp } = {}): Id[] {
+  leavings(o: { of?: ReadonlySet<Id>; before?: Stamp; /** The same as a time, for what a person deleted: that goes after its own days. */ now?: number } = {}): Id[] {
     const gone = [...this.recs.values()].filter((r) => r.gone && !this.newer(r.id)), out = new Set<Id>(), named = (id: Id) => [...this.byThing.get(id) ?? []].some((x) => !this.recs.get(x)?.gone), now = (id: Id) => !!o.of?.has(id) || out.has(id);
     // The history is walked through only when something here may have to go: after some years most of it is still on the disk.
     let forgot: Map<Id, Stamp> | undefined; const at = (id: Id): Stamp => { if (!forgot) { forgot = new Map(); for (const c of this.log.values()) for (const x of c.forget ?? []) if ((forgot.get(x) ?? '') < c.at) forgot.set(x, c.at); } return forgot.get(id) ?? ''; };
@@ -708,7 +712,7 @@ export class Store {
       for (const r of gone) {
         if (out.has(r.id) || o.of?.has(r.id) || (!r.deleted && named(r.id))) continue;
         const off = this.regs.get(r.id)?.gone?.at ?? '', by = makers(r), all = by.length > 0 && by.every((id) => now(id) || this.forgotten.has(id)) && by.some((id) => now(id) || at(id) > off);
-        const old = !runs(r) && !!o.before && off < o.before && this.history.past(off) && (r.deleted || ['said', 'sent'].includes(r.via) || ('act' in r && r.act === 'do' && r.via === 'worked'));
+        const old = !runs(r) && (r.deleted ? o.now !== undefined && this.isOver(r, o.now) : !!o.before && off < o.before && this.history.past(off)) && (r.deleted || ['said', 'sent'].includes(r.via) || ('act' in r && r.act === 'do' && r.via === 'worked'));
         if (all || old) { out.add(r.id); more ||= all; }
         // With what was deleted go the hours that another device wrote on it, and the mail it was read from: the next reading would write it down again.
         if (old && r.deleted) { for (const x of this.byThing.get(r.id) ?? []) { const h = this.recs.get(x); if (h && !isThing(h) && h.thing === r.id && hangsOn(h)) out.add(x); } for (const x of r.from ?? []) if (x.id.startsWith('mail:')) out.add(x.id); }
@@ -721,7 +725,10 @@ export class Store {
     this.stale(); const gone = new Set(ids);
     for (const id of gone) { this.forgotten.add(id); this.dirty.recs.add(id); this.unindex(this.recs.get(id)); this.recs.delete(id); this.raw.delete(id); this.regs.delete(id); this.thingIds.delete(id); this.off.delete(id); this.odd.delete(id); this.left.delete(id); }
     for (const id of gone) for (const x of this.ups.set(id, undefined)) { const r = this.asWritten(x); if (r) this.put(this.place(r)); }
-    for (const [k, x] of this.log) if (x.ops.some((o) => gone.has(o.id))) { this.log.set(k, { ...x, ops: x.ops.filter((o) => !gone.has(o.id)) }); this.dirty.log.add(k); }
+    for (const [k, x] of this.log) if (x.ops.some((o) => gone.has(o.id))) {
+      // What deleted something that is nowhere any more can be undone no more, and not in part either: nobody would hear that only the rest came back.
+      const over = x.ops.some((o) => o.f === 'deleted' && o.v === true && gone.has(o.id)), y = over ? slim(x) : x; this.log.set(k, { ...y, ops: y.ops.filter((o) => !gone.has(o.id)) }); this.dirty.log.add(k);
+    }
   }
 
   /** What this sentence had changed in other records and was taken back, or evened out, keeps its values in the history for an Undo. With the sentence they go. */
@@ -784,7 +791,7 @@ export class Store {
     const touched = new Set<Id>(), theirs = new Map(s.seen), mine = before ?? this.seen, gaps = new Map([[theirs, s.gaps ?? []], [mine, this.gaps]]), over = new Map([...gaps].map(([seen, g]) => [seen, new Set(g.flatMap((x) => x.over ?? []))]));
     // Words in a gap that a later change replaced are known to be gone, also by one who has read nothing else from that device.
     const had = (seen: Map<string, Stamp>, at: Stamp, word: string) => over.get(seen)!.has(word) || (at <= (seen.get(deviceOf(at)) ?? '') && !gaps.get(seen)!.some((g) => inGap(g, at)));
-    const news = s.forgotten.filter((id) => !this.forgotten.has(id)); if (news.length) { this.log.whole(); this.erase(news); }      // as in `receive`: first everything is here, and then it is changed
+    const news = s.forgotten.filter((id) => !this.forgotten.has(id)); if (news.length) { this.log.whole(); for (const id of news) if ((theirs.get(this.device) ?? '') < (this.wrote(id, 'gone') ?? '')) this.spare(id); this.erase(news); }      // as in `receive`: first everything is here, and then it is changed
     for (const id of news) { this.blank(id); touched.add(id); this.late.add(id); }
     if (news.length) for (const id of this.untake(true)) touched.add(id);
     const recs = new Map(s.recs.map((r) => [r.id, r as unknown as Record<string, unknown>]));
@@ -808,6 +815,27 @@ export class Store {
     for (const id of touched) this.dirty.recs.add(id);
     return touched;
   }
+  /** A dose, or what counts one, as it is written and also when it is gone. */
+  private ofDose(r: Rec | undefined): boolean {
+    const doses = (x: Happening['effects'] | undefined) => listed(x).some((e) => e?.unit === 'dose'), raw = (id: Id | undefined) => (id === undefined ? undefined : this.recs.get(id)); if (!r) return false; if (!isThing(r)) return doses(r.effects) || (!!r.thing && this.ofDose(raw(r.thing)));
+    return r.line?.unit === 'dose' || doses(r.does) || (raw(r.serves) as Thing | undefined)?.line?.unit === 'dose';
+  }
+  /** How many days this can be brought back after it was deleted. What went together with a medicine stays as long as that. */
+  private daysOf(r: Rec): number { const at = this.wrote(r.id, 'deleted'), with_ = at ? this.log.get(at)?.ops : undefined; return this.ofDose(r) || with_?.some((o) => o.f === 'deleted' && this.ofDose(this.recs.get(o.id))) ? UNDO_DAYS : BACK_DAYS; }
+  /** Deleted, and the days in which it can be brought back are over at `now`. */
+  private isOver(r: Rec, now: number): boolean { const at = this.wrote(r.id, 'gone') ?? '', days = this.daysOf(r); return !!r.gone && !!r.deleted && at < History.before(now, days) && this.history.past(at, days); }
+  /** This change can be undone no more: it is too old, or it deleted something whose days are over, whether the words have left the disk already or not. */
+  tooLate(at: Stamp): boolean { const c = this.log.lacks(at) ? undefined : this.log.get(at); return !!c && (!!c.old || c.ops.some((o) => { const r = o.f === 'deleted' && o.v === true ? this.recs.get(o.id) : undefined; return !!r && this.isOver(r, this.history.now()); })); }
+
+  /** Brought back here, while another device that had not heard of it forgot it because its day was over. As they stood, by the id they had. */
+  spared = new Map<Id, Rec>();
+  private spare(id: Id): void { const r = this.asWritten(id), g = this.regs.get(id)?.gone; if (r && !this.recs.get(id)?.gone && g && !g.hides && deviceOf(g.at) === this.device) this.spared.set(id, r); }
+  /** They stand under the next id from now on, because a forgotten one never comes back: to be written by whoever keeps the disk. `to`: what each is called now. */
+  anew(): { recs: Rec[]; to: Map<Id, Id> } {
+    const all = [...this.spared.values()], of = (id: Id): Id => { const [base, day] = id.split('@'); return day && this.forgotten.has(base) ? `${this.next(base)}@${day}` : this.next(id); }, to = new Map(all.map((r) => [r.id, of(r.id)])); this.spared.clear();
+    return { recs: all.map((r) => renamed(r, (id) => to.get(id) ?? id)), to };
+  }
+
   /** The next changes of these devices are lost to this one. */
   lack(id: string, devices: string[]): void {
     for (const d of devices) if (d !== this.device && !this.gaps.some((g) => g.id === id && g.d === d)) this.gaps.push({ id, d, from: this.seen.get(d) ?? '' });

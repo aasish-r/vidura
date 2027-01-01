@@ -38,7 +38,7 @@ import { TurnScreen } from './screens/say/turn.tsx';
 import { answers } from './say/say.ts';
 import { who } from './signed-in.ts';
 import { GoalScreen, LineScreen, TrackScreen } from './screens/track/index.tsx';
-import { EntriesScreen, HaveOweScreen, HealthScreen } from './screens/track/records.tsx';
+import { EntriesScreen, HaveOweScreen, HealthScreen, MedicinesScreen } from './screens/track/records.tsx';
 import { TaskScreen, TasksScreen } from './screens/tasks/tasks.tsx';
 import { WeekScreen } from './screens/week/week.tsx';
 import { CardScreen, PersonScreen } from './screens/notes/memory.tsx';
@@ -61,7 +61,7 @@ const SCREENS: { [K in PlaceName]: ScreenFor<K> } = {
   notes: NotesScreen, note: NoteScreen, you: YouScreen, person: PersonScreen, card: CardScreen, used: UsedScreen, reads: ReadsScreen, leaves: LeavesScreen,
   sealed: SealedScreen, recovery: RecoveryScreen, devices: DevicesScreen, device: DeviceScreen, link: LinkScreen, enter: EnterScreen,
   groups: later((m) => m.GroupsScreen), group: later((m) => m.GroupScreen), groupInvite: later((m) => m.GroupInviteScreen), groupOut: later((m) => m.GroupOutScreen), join: later((m) => m.JoinScreen),
-  track: TrackScreen, goal: GoalScreen, line: LineScreen, entries: EntriesScreen, haveOwe: HaveOweScreen, health: HealthScreen,
+  track: TrackScreen, goal: GoalScreen, line: LineScreen, entries: EntriesScreen, haveOwe: HaveOweScreen, health: HealthScreen, medicines: MedicinesScreen,
 };
 
 /** On a wide page the week stands beside every day, so choosing one is no other page.

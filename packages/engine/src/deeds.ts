@@ -3,7 +3,7 @@
 import { addDays, beforeHour, canon, type Clock, type Day, dayNo, days as daysOf, digitsOf, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isMoney, isThing, isWork, mins, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, spotOf, terms, type Thing, wall, type Window, WORK, goesBy, keptForThem, MEMORY } from '@vidura/core';
 import { tagUnder } from './answers/tags.ts';
 import { type Deed, parseAmount, type When, type Who, whoseIs } from '@vidura/assistant';
-import { balanceOf, Draft, gaveBack, lastTime, moves, owedBy, sharedOut, sort, UNSORTED } from '@vidura/money';
+import { balanceOf, Draft, gaveBack, lastTime, type LineId, LINES, moves, owedBy, sharedOut, sort, UNSORTED } from '@vidura/money';
 import type { Go } from './api.ts';
 import { given } from './apart.ts';
 import { idsFrom } from './made-of.ts';
@@ -411,7 +411,7 @@ class Filing {
   /** Said to be cash: then no account moves, and no line of a bank is ever taken for it. */
   private inCash(): boolean { const h = this.c.s.get(this.from); return !!h && !isThing(h) && /(?<!\p{L})(?:(?:in|by|with|paid) cash|cash (?:for|to|payment|on)|\d cash|naka?d|naqa?d|नकद|bar (?:be)?zahlt|en efectivo|contant|en espèces)(?!\p{L}|back)/iu.test(h.text ?? ''); }
   /** A line of theirs for spending, by its own name and nothing beside it: "food", "a gift", "for the gym". */
-  private spendNamed(what: string, unit: string): Id | undefined { const said = fold(what).replace(/^(?:for |on |under |it was |a |an |the |my )+/, '').trim(); return [...this.d.things('line')].find((t) => t.line!.kind === 'spend' && t.line!.unit === unit && !!t.parent && !t.with && t.state !== 'dropped' && !goesBy(t.id, UNSORTED) && fold(t.name) === said)?.id ?? (said === 'gift' ? this.d.line('gift', unit) : undefined); }
+  private spendNamed(what: string, unit: string): Id | undefined { const said = fold(what).replace(/^(?:for |on |under |it was |a |an |the |my )+/, '').trim(); return [...this.d.things('line')].find((t) => t.line!.kind === 'spend' && t.line!.unit === unit && !!t.parent && !t.with && t.state !== 'dropped' && !goesBy(t.id, UNSORTED) && fold(t.name) === said)?.id ?? ((kind) => (kind && kind !== UNSORTED ? this.d.line(kind, unit) : undefined))((Object.keys(LINES) as LineId[]).find((k) => fold(LINES[k]) === said)); }   // a kind that nothing was filed under yet
   /** Out of an account and into a kind; back from someone who owed; or into what someone owes. What leaves always equals what arrives. */
   legs(x: Deed, n: number, unit: string): Effect[] {
     const acct = this.inCash() ? this.d.line('cash', unit) : this.account(unit), who = this.person(x.who, x.do === 'lend' || x.do === 'borrow'), owed = who ? this.d.thing(owedLine(who, unit, this.d.k.pack.unit)) : undefined, open = owed ? balanceOf(this.d, owed) : 0;

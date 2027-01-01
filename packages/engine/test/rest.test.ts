@@ -15,7 +15,7 @@ const names = (rows: { name: string }[]) => rows.map((r) => r.name);
 
 test('a new life: every page answers, and none of them says zero for what nobody knows', async () => {
   const e = empty(); for (const [v, ins] of ALL) for (const i of ins) { const out = canon(await e.once(v, i as never)); assert.ok(!/undefined|NaN|Infinity|₹0|"0m"|"0h"|"name":""/.test(out), `${v} ${canon(i)} ${out.slice(0, 400)}`); }
-  assert.match((await e.once('haveOwe', {})).foot!, /no balance yet/); assert.match((await e.once('find', { words: 'Goa' })).line, /^I found nothing about Goa in what you said, your notes or what I know\.$/); assert.deepEqual(await e.once('notes', {}), { filters: [], items: [] }); assert.match((await e.once('notes', { filter: 'tag:memory' })).line!, /^Nothing yet/); assert.equal((await e.once('health', {})).medicines.length, 0);
+  assert.match((await e.once('haveOwe', {})).foot!, /no balance yet/); assert.match((await e.once('find', { words: 'Goa' })).line, /^I found nothing about Goa in what you said, your notes or what I know\.$/); assert.deepEqual(await e.once('notes', {}), { example: 'Note: the blue tiles, not the green', filters: [], items: [] }); assert.match((await e.once('notes', { filter: 'tag:memory' })).line!, /^Nothing yet/); assert.equal((await e.once('health', {})).medicines.length, 0);
 });
 test('a goal: its line, what is left, and what went into it, each from the same records', async () => {
   const g = await demoEngine().once('goal', { id: 'goa' }); assert.equal(g.line, 'On course, madam. Three things left to arrange.'); assert.deepEqual(g.todo.map((r) => r.right), ['Mon 21', 'no day', 'no day', 'Mon 30 Nov']); assert.deepEqual(g.given.map((r) => r.right), ['₹2,350, 2 entries', '3h 20m, 2 evenings']);

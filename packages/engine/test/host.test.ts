@@ -23,7 +23,7 @@ test('when the disk refuses, nothing changed: not on the screen, not in memory, 
 });
 test('after thirty days the undo history no longer holds old values', async () => {
   let t = at; const sql = nodeSql(), e = createEngine({ ...base, clock: () => t, records: meera(), sql }); const d = await e.run({ do: 'move', id: 'flights', day: '2026-12-22' }); t += 31 * 864e5; e.tick(); for (let i = 0; i < 40 && onDisk(sql) !== whole(e.store); i++) await new Promise((r) => { setTimeout(r, 25); });       // in the first quiet moment, and not in the same breath
-  assert.equal(e.store.log.get(d.change!)!.old, true); assert.deepEqual(await e.run({ do: 'undo', change: d.change! }), { ok: false, line: 'I can no longer undo that. What was there before is kept for thirty days.' }); assert.equal(onDisk(sql), whole(e.store));
+  assert.equal(e.store.log.get(d.change!)!.old, true); assert.deepEqual(await e.run({ do: 'undo', change: d.change! }), { ok: false, line: 'I can no longer undo that. What was there before is kept for thirty days, and what was deleted for one.' }); assert.equal(onDisk(sql), whole(e.store));
 });
 /** A note that was written over twice, thirty-one days ago, on a disk that nobody has tidied since. `lies`: do its old words still lie there? */
 async function monthAgo() {
@@ -34,7 +34,7 @@ const quiet = async (done: () => boolean) => { for (let i = 0; i < 60 && !done()
 test('after thirty days nobody gets at an old value, though it still lies on the disk: no undo, no page, no other device', async () => {
   const { t, sql, last, lies } = await monthAgo(), e = createEngine({ ...base, clock: () => t.now, sql, shown: new Promise(() => {}) }); assert.ok(lies(), 'nothing has been tidied, or the rest would prove nothing');
   const c = e.store.history.get(last)!; assert.equal(c.old, true); assert.ok(c.ops.every((o) => !('v' in o) && !('was' in o))); assert.ok([...e.store.history.values()].every((x) => x.old));
-  assert.deepEqual(await e.run({ do: 'undo', change: last }), { ok: false, line: 'I can no longer undo that. What was there before is kept for thirty days.' });
+  assert.deepEqual(await e.run({ do: 'undo', change: last }), { ok: false, line: 'I can no longer undo that. What was there before is kept for thirty days, and what was deleted for one.' });
   const page = (x: typeof e) => x.once('changed', { change: last }), was = [await page(e), stands(e)]; assert.ok(was[1].toString().includes('cello') && !JSON.stringify(was).includes('marimba')); assert.ok(lies()); e.stop();
   // And what a page and the records say is the same before and after the disk is tidied.
   const tidied = createEngine({ ...base, clock: () => t.now, sql }); await quiet(() => !lies()); assert.ok(!lies()); assert.deepEqual([await page(tidied), stands(tidied)], was); tidied.stop();

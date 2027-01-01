@@ -87,7 +87,7 @@ const sealedId = (id: string): string => `${id}+${b64(rand(6))}`;
 /** A link that waits for a day, as the inviter keeps it in their own vault. `key` is not in the link (`answerTo` in @vidura/crypto). `until`: by the server's clock. */
 export interface Waits { secret: Bytes; key: Bytes; old1: Bytes; until: number }
 /** How far such a link has come. `waits`: nobody has answered. `answered`: somebody has, and the digits are not there yet. `over`: it can never let anybody in any more. */
-export type Answers = { is: 'waits' | 'answered' | 'over' } | { is: 'digits'; digits: string; letIn(): Promise<void> };
+export type Answers = { is: 'waits' | 'answered' | 'over' } | { is: 'digits'; digits: string; letIn(still: () => boolean): Promise<void> };
 /** What the newcomer has bound themselves to. It lies with this device's own keys, so the next start goes on with it, and nothing in it is ever made a second time for the same link.
  *  `old2`: the number that was answered, kept before anything is shown for it. `shown`: the entry itself lies at the server. */
 interface Bound { link: Bytes; old1: Bytes; new2: Bytes; sealed: Bytes; placed: boolean; old2: Bytes | null; shown: boolean }
@@ -865,10 +865,11 @@ export class Account {
     const [entry, sealed] = decode(new2) as [Member, Member | null];
     if (entry.kind !== 'device' || entry.role !== 'owner' || (sealed && ownerId(sealed.id) !== entry.id)) throw new LinkFailed('not a device'); return { entry, sealed };
   }
-  #admit(entry: Member, sealed: Member | null, leave: Leave): Promise<void> {
+  /** `last`: asked each time directly before the change goes out, and what it throws holds it back. */
+  #admit(entry: Member, sealed: Member | null, leave: Leave, last: () => void = () => {}): Promise<void> {
     return this.#change(async (v, s) => {
-      await v.letIn(entry); if (!s || !sealed || isBare(entry.id)) return;
-      await s.letIn(sealed); await s.takeOut([...s.ring.members.keys()].filter((id) => ownerId(id) === entry.id && id !== sealed.id));       // from an earlier try
+      await v.letIn(entry); if (s && sealed && !isBare(entry.id)) { await s.letIn(sealed); await s.takeOut([...s.ring.members.keys()].filter((id) => ownerId(id) === entry.id && id !== sealed.id)); }       // from an earlier try
+      last();
     }, leave);
   }
   /** Our consent was to these two rings. A server that shows us others is caught here. */
@@ -897,32 +898,36 @@ export class Account {
   async linkWaits(): Promise<Waits> {
     const vault = this.#needVault(); if (this.alone) await this.refresh(); if (this.alone) throw new Refused('lone');
     const leave = await this.#gate(); if (leave.opens?.born) await this.#change(() => {}, leave);
+    this.#token = null;                                                    // it signs in anew, so that the hour is the server's of this moment and not this device's own
+    const signed = await this.call('ring', { which: 'vault', after: this.#lock.ring.n }); if (isNo(signed)) throw new Refused(signed.no);
     const secret = newLinkSecret(), until = this.now() + TIMES.dayLink, opened = await this.call('linkOpen', { name: mailboxName(secret), day: true }); if (isNo(opened)) throw new Refused(opened.no);
     const old1 = cbor([vault, this.#lock.ring.ring, this.#sealed?.ring ?? null]); if (await this.#leaves(secret, 'old1', old1) !== 'mine') throw new LinkFailed('not ours');
     return { secret, key: rand(32), old1, until };
   }
-  /** One look at it, on any device of the inviter. `pinned`: the answer that this link already has, as this person's devices know it. `pin` has to keep a first one on the disk before it returns. */
+  /** One look at it, on any device of the inviter. `pinned`: the answer that this link already has, as this person's devices know it. `pin` has to keep a first one on the disk before it returns, where a power cut does not undo it. `letIn` asks `still` once more in the last moment: it may have been taken back meanwhile. */
   async linkLook(w: Waits, pinned: Bytes | undefined, pin: (new1: Bytes) => void): Promise<Answers> {
     const over = { is: 'over' as const }; if (this.now() >= w.until) return over;
     const new1 = await this.#peek(w.secret, 'new1'); if (new1 === 'none') return pinned ? over : { is: 'waits' };
     if (!(new1 instanceof Uint8Array) || new1.length !== 32 || (pinned && !equal(pinned, new1))) return over;
     if (!pinned) pin(new1);
-    const old2 = answerTo(w.key, w.old1, new1); if (await this.#leaves(w.secret, 'old2', old2) !== 'mine') return over;
+    const old2 = answerTo(w.key, w.old1, new1), of = b64(new1); if (!this.#answered.has(of)) { if (await this.#leaves(w.secret, 'old2', old2) !== 'mine') return over; this.#answered.add(of); }
     if (await this.#peek(w.secret, 'old3') !== 'none') return over;                                                   // they said no
     const new2 = await this.#peek(w.secret, 'new2'); if (new2 === 'none') return { is: 'answered' }; if (!(new2 instanceof Uint8Array) || !kept(w.secret, new1, new2)) return over;
     let it: { entry: Member; sealed: Member | null }; try { it = this.#entry(new2); } catch { return over; }
-    return { is: 'digits', digits: digits(w.secret, { old1: w.old1, new1, old2, new2 }), letIn: async () => {
+    return { is: 'digits', digits: digits(w.secret, { old1: w.old1, new1, old2, new2 }), letIn: async (still) => {
       if (this.now() >= w.until || await this.#peek(w.secret, 'old3') !== 'none') throw new LinkFailed('over');
       const leave = await this.#gate(), [vault, ring, sealedRing] = decode(w.old1) as [Bytes, string, string | null]; await this.refresh();
       if (!equal(vault, this.#needVault()) || ring !== this.#lock.ring.ring || (this.#sealed?.ring ?? null) !== sealedRing) throw new LinkFailed('another ring');      // they agreed to the rings of then
-      await this.#admit(it.entry, it.sealed, leave);
+      await this.#admit(it.entry, it.sealed, leave, () => { if (!still() || this.now() >= w.until) throw new LinkFailed('over'); });
     } };
   }
   /** Takes it off the server at once: taken back, answered with no, or somebody is in. */
   async linkDrop(secret: Bytes): Promise<void> { const r = await this.call('linkDrop', { name: mailboxName(secret) }); if (isNo(r)) throw new Refused(r.no); }
 
+  /** The answers to which this device has left its number already, so that a look costs one question less. */
+  readonly #answered = new Set<string>();
   #bound(): Bound | undefined { const b = this.#s.store.slot('bound'); return b ? decode(b) as unknown as Bound : undefined; }
-  #bind(b: Bound): Bound { this.#s.store.write({ slots: { bound: cbor(b) } }); return b; }
+  #bind(b: Bound): Bound { this.#s.store.write({ slots: { bound: cbor(b) }, firm: true }); return b; }
   /** One look on the device of whoever was invited, once they have said yes. `used`: somebody else answered first. */
   async linkAnswer(secret: Bytes): Promise<{ is: 'answered' | 'used' | 'over' } | { is: 'digits'; digits: string }> {
     this.#mustBeNew(); let b = this.#bound();
@@ -940,12 +945,12 @@ export class Account {
   get linkPlaced(): boolean { return !!this.#bound()?.placed; }
   get linkShown(): boolean { return !!this.#bound()?.shown; }
   /** Has the inviter let this device in? `enter`: then it goes in, which is only asked for after the person here has said that the digits are the same. `over`: no, and the link is gone. */
-  async linkCome(secret: Bytes, enter: boolean): Promise<'in' | 'not yet' | 'over'> {
+  async linkCome(secret: Bytes, enter: () => boolean): Promise<'in' | 'not yet' | 'over'> {
     const b = this.#bound(); if (!b?.shown || !equal(b.link, mailboxName(secret))) throw new LinkFailed('no digits yet'); const [vault, ring, sealedRing] = decode(b.old1) as [Bytes, string, string | null], next = await this.#next(ring);
     // Asked again after the mailbox is found gone: it goes only after the ring has let somebody in.
     for (let gone = false; ; gone = true) {
       const as = await this.#session(next.h, vault);
-      if (!('no' in as)) { if (!enter) return 'in'; const got = await this.#theirs(as, ring, sealedRing); await this.#become(vault, next, got, { seed: b.sealed, h: await holder(b.sealed) }); return 'in'; }
+      if (!('no' in as)) { if (!enter()) return 'in'; const got = await this.#theirs(as, ring, sealedRing); if (!enter()) return 'in'; await this.#become(vault, next, got, { seed: b.sealed, h: await holder(b.sealed) }); return 'in'; }
       if (as.no !== 'unknown') return 'over'; if (gone) return 'over'; if (await this.#peek(secret, 'old1') !== 'gone') return 'not yet';
     }
   }

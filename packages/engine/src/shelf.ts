@@ -248,7 +248,7 @@ export function shelvesOf(o: Around) {
       }, no: () => m.refuse() })) };
     },
     /** A link that waits for a day, and the other side of it (shelf-waits.ts). */
-    day: { ...waits, invite: (sid: string, base: string, anew: boolean, wanted?: Wanted) => waits.invite(ready(sid).one, base, anew, wanted), takeBack: (sid: string) => { waits.takeBack(ready(sid).one); }, digits: (sid: string, stop: AbortSignal) => waits.digits(ready(sid).one, stop), agree: (sid: string, seen: string) => waits.agree(ready(sid).one, seen) },
+    day: { ...waits, invite: (sid: string, base: string, anew: boolean, wanted?: Wanted) => waits.invite(ready(sid).one, base, anew, wanted), takeBack: async (sid: string) => waits.takeBack(ready(sid).one), digits: (sid: string, stop: AbortSignal) => waits.digits(ready(sid).one, stop), agree: (sid: string, seen: string) => waits.agree(ready(sid).one, seen) },
     /** The other side of it. `yes` waits until they have been let in, and answers with the shelf. */
     async join(link: string, name: string, stop?: AbortSignal): Promise<{ digits: string; yes(): Promise<string>; no(): void }> {
       const read = readLink(link); if (!read) throw new NotShared('link'); const n = next(); put([...list(), { n, as: name }]); const one = await begin(n);

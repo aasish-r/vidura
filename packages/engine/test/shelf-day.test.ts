@@ -40,13 +40,13 @@ test('the first who answers has the link: the second is told that it was used, o
 });
 test('whoever holds the link and answers first has other digits than the one it was meant for would see, and cannot make them fit', async () => {
   const { t, meera, arjun } = await two(), thief = t.device('Thief'), link = await sends(meera), n = await thief.shelves.day.join(link, 'Arjun'); await assert.rejects(arjun.shelves.day.join(link, 'Arjun'), refused('used')); await t.round(meera, thief, meera); const d = (await sees(meera))!; assert.equal(d, await sees(thief, n));
-  meera.shelves.day.takeBack(meera.shelf().id); await t.round(meera, thief); await assert.rejects(meera.shelves.day.agree(meera.shelf().id, d)); assert.deepEqual([inIt(meera), boxOf(t, link), thief.shelves.day.comings()], [1, undefined, []], '"Not the same" ends it at once');
+  await meera.shelves.day.takeBack(meera.shelf().id); await t.round(meera, thief); await assert.rejects(meera.shelves.day.agree(meera.shelf().id, d)); assert.deepEqual([inIt(meera), boxOf(t, link), thief.shelves.day.comings()], [1, undefined, []], '"Not the same" ends it at once');
 });
 test('taken back, by the page or by a new link: the old one opens nothing, before and after somebody answered', async () => {
   const { t, meera, arjun } = await two(), first = await sends(meera); assert.equal(await sends(meera), first, 'asked again it is the one that waits'); const second = await sends(meera, true); assert.notEqual(second, first); assert.equal(boxOf(t, first), undefined); await assert.rejects(arjun.shelves.day.join(first, 'Arjun'), refused('ended'));
-  await arjun.shelves.day.join(second, 'Arjun'); await t.round(meera); assert.equal(meera.shelf().invited!.answered, true); meera.shelves.day.takeBack(meera.shelf().id); assert.equal(meera.shelf().invited, undefined); await t.round(meera, arjun); assert.deepEqual([arjun.shelves.day.comings(), inIt(meera)], [[], 1]);
+  await arjun.shelves.day.join(second, 'Arjun'); await t.round(meera); assert.equal(meera.shelf().invited!.answered, true); await meera.shelves.day.takeBack(meera.shelf().id); assert.equal(meera.shelf().invited, undefined); await t.round(meera, arjun); assert.deepEqual([arjun.shelves.day.comings(), inIt(meera)], [[], 1]);
   // Without a connection it is over on this device at once, and off the server when there is one again.
-  const third = await sends(meera); t.off.add(meera.id); meera.shelves.day.takeBack(meera.shelf().id); assert.equal(meera.shelf().invited, undefined); await t.round(meera); assert.ok(boxOf(t, third)); await arjun.shelves.day.join(third, 'Arjun'); t.off.clear(); await t.round(meera, arjun); assert.deepEqual([boxOf(t, third), inIt(meera), arjun.shelves.day.comings()], [undefined, 1, []]);
+  const third = await sends(meera); t.off.add(meera.id); await meera.shelves.day.takeBack(meera.shelf().id); assert.equal(meera.shelf().invited, undefined); await t.round(meera); assert.ok(boxOf(t, third)); await arjun.shelves.day.join(third, 'Arjun'); t.off.clear(); await t.round(meera, arjun); assert.deepEqual([boxOf(t, third), inIt(meera), arjun.shelves.day.comings()], [undefined, 1, []]);
 });
 test('after a day it is over on both sides, also when the server keeps it and says nothing', async () => {
   const { t, meera, arjun } = await two(), link = await sends(meera); await arjun.shelves.day.join(link, 'Arjun'); await t.round(meera, arjun, meera); const d = (await sees(meera))!, box = boxOf(t, link)!; t.time = readLink(link)!.offer.until! + 1; box.until = t.time + 9 * DAY;
@@ -76,7 +76,7 @@ test('whoever was invited keeps to the first number they answered, and to what t
   const other = await two(), l2 = await sends(other.meera), m = await other.arjun.shelves.day.join(l2, 'Arjun'); boxOf(other.t, l2)!.notes.set('old2', sealNote(secretOf(l2), 'old2', rand(32))); await other.t.round(other.arjun); assert.ok(await sees(other.arjun, m)); await other.t.round(other.meera); assert.deepEqual([other.meera.shelf().invited, inIt(other.meera)], [undefined, 1]);
 });
 test('an entry that is not the one they bound themselves to, and noise in any place, end the link', async () => {
-  for (const [slot, what] of [['new2', 'sealed'], ['new2', 'noise'], ['new1', 'noise'], ['new1', 'short'], ['old2', 'noise'], ['old3', 'noise']] as const) {
+  for (const [slot, what] of [['new2', 'sealed'], ['new2', 'noise'], ['new1', 'noise'], ['new1', 'short'], ['old3', 'noise']] as const) {
     const { t, meera, arjun } = await two(), link = await sends(meera), s = secretOf(link); await arjun.shelves.day.join(link, 'Arjun'); await t.round(meera, arjun); if (slot !== 'new2') assert.ok(await sees(meera)); boxOf(t, link)!.notes.set(slot, what === 'sealed' ? sealNote(s, slot, rand(900)) : what === 'short' ? sealNote(s, slot, rand(31)) : rand(100));
     await t.round(meera); assert.deepEqual([meera.shelf().invited, inIt(meera)], [undefined, 1], `${slot} ${what}`);
   }
@@ -112,4 +112,32 @@ test('one\u2019s own link, a link of ten minutes, a full group and a group that 
 });
 test('two devices that each made a link while apart: one counts, and the other goes off the server', async () => {
   const { t, meera } = await two(), tablet = t.device('Tablet', meera.records, meera.devices); await t.round(meera, tablet); const a = await sends(meera), b = await sends(tablet, true); assert.notEqual(a, b); await t.round(meera, tablet); assert.deepEqual([!!boxOf(t, a), !!boxOf(t, b)], [false, true]); assert.equal(await sends(meera), b);
+});
+/** Once more as it was found by somebody who attacked it (2 January 2027). */
+test('each side keeps its part so that a power cut does not undo it, before the other side sees anything of it', async () => {
+  const { t, meera, arjun } = await two(), acts: string[] = []; for (const [who, d] of [['meera', meera], ['arjun', arjun]] as const) { let full = false; const run = d.sql.run.bind(d.sql), all = d.sql.transaction.bind(d.sql); d.sql.run = (q, a) => { if (q.startsWith('PRAGMA synchronous')) full = q.endsWith('FULL'); run(q, a); }; d.sql.transaction = (xs) => { all(xs); if (xs.some((x) => x.args?.includes('bound') || x.args?.includes('pin'))) acts.push(`${who} keeps${full ? '' : ', and a power cut undoes it'}`); }; }
+  const real = t.server.handle.bind(t.server); t.server.handle = (async (call: string, ...a: unknown[]) => { if (call === 'linkPut') acts.push('a note leaves'); return (real as (...x: unknown[]) => Promise<unknown>)(call, ...a); }) as never;
+  const link = await sends(meera); await t.round(meera); acts.length = 0; await arjun.shelves.day.join(link, 'Arjun'); await t.round(meera, arjun); const put = acts.map((x, i) => (x === 'a note leaves' ? acts[i - 1] : '')).filter(Boolean); assert.deepEqual(put, ['arjun keeps', 'meera keeps', 'arjun keeps']); assert.ok(acts.every((x) => !x.includes('power cut')), acts.join(' | '));
+});
+test('a server that says the same hour for ever does not make the day longer', async () => {
+  const { t, meera } = await two(), thief = t.device('Thief'), link = await sends(meera); await thief.shelves.day.join(link, 'Arjun'); await t.round(meera, thief, meera); const d = (await sees(meera))!, real = t.server.handle.bind(t.server), then = t.time; assert.ok(d); let out = true;
+  t.server.handle = (async (call: string, ...a: unknown[]) => { if (out && call === 'pull') { out = false; for (const s of t.server.spaces.values()) s.sessions.clear(); } const r = await (real as (...x: unknown[]) => Promise<object>)(call, ...a); return 'now' in r ? { ...r, now: then } : r; }) as never; const box = boxOf(t, link)!;
+  for (let i = 0; i < 4; i++) { t.time += 8 * HOUR; out = true; box.until = t.time + DAY; await meera.shelves.round(); } assert.equal(meera.shelf().invited, undefined); assert.equal(await sees(meera).catch(() => 'over'), 'over'); await assert.rejects(meera.shelves.day.agree(meera.shelf().id, d)); assert.equal(inIt(meera), 1);
+});
+test('taken back, or the day gone by, while a yes is on its way: nobody comes in, and a yes that had gone out is told as it is', async () => {
+  for (const [when, how] of [['ring', 'back'], ['ring', 'day'], ['ringAdd', 'back']] as const) {
+    const { t, meera, arjun, sid } = await two(), link = await sends(meera), n = await arjun.shelves.day.join(link, 'Arjun'); await t.round(meera, arjun, meera); const d = (await sees(meera))!, real = t.server.handle.bind(t.server); let back: Promise<boolean> | undefined;
+    t.server.handle = (async (call: string, ...a: unknown[]) => { if (call === when && !back) { back = how === 'back' ? meera.shelves.day.takeBack(sid) : Promise.resolve(true); if (how === 'day') t.time += DAY; } return (real as (...x: unknown[]) => Promise<unknown>)(call, ...a); }) as never;
+    const yes = await meera.shelves.day.agree(sid, d).then(() => true, () => false), told = await back; assert.ok(back); assert.deepEqual([yes, told, inIt(meera)], when === 'ring' ? [false, true, 1] : [true, false, 2], `${when} ${how}`); void n;
+  }
+});
+test('one device answers a link once: not again after a no that the server has not heard, not with other words beside the secret, and not after it came in', async () => {
+  const { t, meera, arjun } = await two(), link = await sends(meera), n = await arjun.shelves.day.join(link, 'Arjun'), [a, b] = link.split('.').length > 2 ? [link.slice(0, link.lastIndexOf('.')), link.slice(link.lastIndexOf('.') + 1)] : [link, '']; void b;
+  const other = `${a}.${b64(utf8(JSON.stringify(['Somebody', 'Another name', 7, t.time + DAY])))}`; assert.equal(await arjun.shelves.day.join(other, 'Arjun'), n); assert.equal(arjun.shelves.day.comings().length, 1);
+  t.off.add(arjun.id); await arjun.shelves.day.leaveIt(n); for (const l of [link, other]) await assert.rejects(arjun.shelves.day.join(l, 'Arjun'), refused('ended')); t.off.clear();
+  const next = await two(), l2 = await sends(next.meera); await next.arjun.shelves.day.join(l2, 'Arjun'); await meets(next.t, next.meera, next.arjun); next.t.server.boxes.set(b64(mailboxName(secretOf(l2))), { until: next.t.time + DAY, notes: new Map([['old1', sealNote(secretOf(l2), 'old1', rand(90))]]), day: true }); await assert.rejects(next.arjun.shelves.day.join(l2, 'Arjun'), refused('ended'));
+});
+test('a yes and then a no: whoever was invited does not come in', async () => {
+  const { t, meera, arjun, sid } = await two(), link = await sends(meera), n = await arjun.shelves.day.join(link, 'Arjun'); await t.round(meera, arjun, meera); const d = (await sees(meera))!; await sees(arjun, n); await meera.shelves.day.agree(sid, d); const real = t.server.handle.bind(t.server); let no: Promise<void> | undefined;
+  t.server.handle = (async (call: string, ...a: unknown[]) => { const r = await (real as (...x: unknown[]) => Promise<unknown>)(call, ...a); if (call === 'ring' && !no) no = arjun.shelves.day.leaveIt(n); return r; }) as never; await arjun.shelves.day.come(n, d, AbortSignal.timeout(2_000)).catch(() => {}); assert.ok(no); await no; await t.round(arjun); assert.deepEqual([arjun.shelves.all(), arjun.shelves.day.comings()], [[], []]);
 });

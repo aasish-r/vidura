@@ -32,6 +32,13 @@ function keepThem(s: Status) {
   void (ASKS_ALOUD ? navigator.storage.persisted().then((yes) => { promised.value = yes; }, () => {}) : askToKeep());
 }
 
+/** How many things were given to the engine and are not answered yet. While there is one, this window is not loaded anew by itself. */
+export const underWay = signal(0);
+function counted(e: Engine): Engine {
+  const count = <A extends unknown[], T>(f: (...a: A) => Promise<T>) => (...a: A): Promise<T> => { underWay.value++; return f(...a).finally(() => { underWay.value--; }); };
+  return { ...e, run: count(e.run), say: count(e.say), keys: count(e.keys), groups: count(e.groups) };
+}
+
 export async function connect(start: () => Promise<Engine>) {
   if (demoAt === null) void heldBefore().then((yes) => { if (yes) been.value = true; });
   try {
@@ -39,7 +46,7 @@ export async function connect(start: () => Promise<Engine>) {
     // What was drawn before the records had come is no picture to come back to: it says that they are on their way (issue 182).
     let whole = false;
     e.status((s) => { failed.value = false; if (!whole && s.sync === 'synced') { whole = true; last.clear(); } status.value = s; keepThem(s); }, () => { failed.value = true; });
-    started(e);
+    started(counted(e));
   } catch {
     failed.value = true;
   }

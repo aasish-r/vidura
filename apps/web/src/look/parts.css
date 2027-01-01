@@ -69,6 +69,7 @@
 .pair .button, .stack .button { padding-inline: 10px; }
 .undone { font: var(--type-second); color: var(--ink-2); min-height: 44px; display: flex; align-items: center; }
 .took-back { padding: 0 20px; }
+.newer-here { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 20px; font: var(--type-second); color: var(--ink-2); }
 /* The page puts the focus on these to have them read. There is nothing to press, so nothing is outlined. */
 .undone:focus-visible, .forget:focus-visible, .moving form:focus-visible { outline: none; }
 
@@ -168,19 +169,17 @@ a.band::after { content: ''; position: absolute; inset: -4px 0; }
 .group-head h2 a::after { content: ''; position: absolute; inset: auto -10px -6px; height: max(44px, 100% + 6px); }
 .task-row { display: flex; align-items: center; min-height: 44px; gap: 10px; }
 .task-row .row-in { min-width: 0; min-height: 44px; gap: 10px; }
-/* A row that can be deleted where it stands. A finger draws it aside, and the word lies at its end; it is an ordinary button that a screen reader and a keyboard reach as well. */
-.row.can-del { display: flex; align-items: stretch; gap: 0; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; margin-left: -20px; padding-left: 20px; scroll-padding-left: 20px; }
-.row-face { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
-.task-row > .row-face { display: flex; align-items: inherit; gap: 10px; }
-.task-row > .row-face { align-items: center; }
-.row-del { flex: none; align-self: stretch; min-width: 84px; min-height: 44px; padding: 0 16px; border: 0; background: var(--surface); color: var(--ink); font: var(--type-meta-strong); scroll-snap-align: end; cursor: pointer; }
-.row-del:focus-visible { outline-offset: -3px; }
-/* With a mouse nothing is drawn aside: the word comes when the row is meant. */
-@media (hover: hover) {
-  .row.can-del { position: relative; overflow: visible; margin-left: 0; padding-left: 0; }
-  .row-del { position: absolute; right: 0; top: 50%; translate: 0 -50%; min-width: 0; padding: 0 10px; border-radius: var(--radius-band); opacity: 0; }
-  .can-del:hover > .row-del, .row-del:focus-visible { opacity: 1; }
-}
+/* A row that can be deleted where it stands: a small bin at its end, quieter than the words, and as large as a finger. It reaches into the margin of the page, so that the name keeps its room. */
+.row.can-del { display: flex; flex-wrap: wrap; align-items: center; gap: 0; }
+.row-face { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.row-face > .row-in { flex: 1; width: auto; min-width: 0; }
+.day-row > .row-face { gap: 12px; align-self: stretch; }
+.day-row > .row-face > .row-in { align-self: stretch; min-height: 44px; }
+.row-del { flex: none; display: grid; place-items: center; width: 44px; min-height: 44px; margin-inline-end: -14px; padding: 0; border: 0; background: none; color: var(--ink-2); cursor: pointer; }
+.row-del:focus-visible { outline-offset: -3px; border-radius: var(--radius-band); }
+.can-del > .refused { flex-basis: 100%; }
+.button.del { display: inline-flex; align-items: center; gap: 6px; }
+@media (hover: hover) { .row-del:hover { color: var(--ink); } }
 .gone, .gone-ways { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
 .gone { width: 100%; }
 .gone > .voice { flex: 1 1 100%; padding-bottom: 14px; }

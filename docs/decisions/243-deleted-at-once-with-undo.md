@@ -2,11 +2,11 @@
 
 **31 December 2026. The owner asked for it:** "Also allow deleting tasks on app and web", and the same for notes.
 
-Held by: `packages/engine/test/delete.test.ts` "from an empty app", "it does not come back", "the ring that is set on the phone", "when the days of the Undo are over", "a done task goes with the hours", "only this one, or all of them", "the goal says what is left", "are never deleted", "comes back whole", "what came from a note stays", "through the locked copy", "every page still opens", "goes at once, with Undo"; `packages/engine/test/beside-online.test.ts` "what ours deletes stays gone"; `apps/web/e2e/delete.spec.ts` "deleted where it stands", "on its own page", "from the list and from its page", "asks once which"
+Held by: `packages/engine/test/delete.test.ts` "from an empty app", "it does not come back", "the ring that is set on the phone", "when the days of the Undo are over", "a done task goes with the hours", "only this one, or all of them", "the goal says what is left", "are never deleted", "comes back whole", "what came from a note stays", "through the locked copy", "every page still opens", "goes at once, with Undo"; `packages/engine/test/beside-online.test.ts` "what ours deletes stays gone"; `apps/web/e2e/delete.spec.ts` "deleted where it stands", "on its own page", "from the list and from its page", "asks once which", "on the day: the same bin"
 
 ## The choice
 
-- **One plain word, "Delete",** on the page of a task, an appointment or a note, which the day, the week and the lists lead to, and at the row itself on the lists of tasks and notes. A mouse or a keyboard finds it at the end of the row, a finger draws the row aside. Nothing is asked before it. One line says what went, with Undo in the same place.
+- **One plain word, "Delete",** on the page of a task, an appointment or a note, which the day, the week and the lists lead to, and at the row itself on the lists of tasks and notes and on the day. Since 1 January 2027 a small bin stands at the end of each such row, the same on a phone and a laptop, for a finger, a mouse and a keyboard; before, a finger had to draw the row aside, and the owner looked for Delete and did not find it. The swipe has gone: two ways for one thing are one too many. Rows of the day that are over, and its frame, such as dinner, have none; they are deleted on their page. Nothing is asked before it. One line says what went, with Undo in the same place.
 - **Undo brings back everything,** also what another device had written meanwhile. It holds for thirty days, as every Undo.
 - **Then it is forgotten,** with its hours and files, on every device and in the locked copy, by the tidying that forgets whatever was taken back. Until then its words are kept, or there would be no Undo.
 - **Deleted wins.** A record that is deleted carries `deleted` beside `gone`. A name, a tick or a move from a device that had not heard of it no longer brings it back, as it does after a mere Undo. Whoever sees it up again takes it off once more, under the same change, so an older version follows and one Undo is still enough. If both devices deleted it, one Undo is enough too.
@@ -23,7 +23,8 @@ Held by: `packages/engine/test/delete.test.ts` "from an empty app", "it does not
 
 - **Forget at once, as "Forget it" did.** Then nothing brings it back, so it has to ask, and the owner did not take that for deleting.
 - **Only `gone`, as an Undo writes it.** There somebody's later word brings a record back, on purpose. After a deletion that is the task that will not go away.
-- **"Delete" in plain sight on every row.** The quickest, and a page of fifteen tasks would say it fifteen times.
+- **The word "Delete" in plain sight on every row.** A page of fifteen tasks would say it fifteen times. A bin is understood without the word, and is quiet.
+- **A bin on each block of the timetable.** On a phone a block is as wide as the bin. There one tap opens the page, and "Delete" stands on it; on a laptop the chosen day stands beside the week with its bins.
 
 ## Four questions
 
@@ -31,4 +32,4 @@ What new can be read, and by whom: nothing. Deleted words lie on the person's ow
 
 ## What would change our mind
 
-People who look for "Delete" on a row of the phone and do not find it, or who expect a deleted note to be out of the locked copy the same day.
+People who delete by mistake because the bin is so near, or who expect a deleted note to be out of the locked copy the same day.

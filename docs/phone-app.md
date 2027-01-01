@@ -14,7 +14,7 @@ Why it is so: [decision 239](decisions/239-one-place-to-get-the-phone-app.md). T
 
 ## Each version
 
-1. **`main` is green.** Actions, **Android**, on `main`, with `release`. It plays all the tests, and walks the whole way once with a key that it throws away.
+1. **`main` is green.** Actions, **Android**, on `main`, with `release`. It builds the app and plays the Kotlin tests and lint, about six minutes, and then waits for the owner. **The simulated phones do not play in it** (the owner, 1 January 2027: "Yes, the phone app may be signed without the heavy phone tests. We run those by hand before a major release"). Before a major release start **Android** once more on the same commit, without `release` and with `way`: all phones, and the whole way with a key that it throws away.
 2. **The owner approves `signing`.** The app is signed, and held against the certificate. The run keeps it as `release`, with its number in the summary.
 3. **Try that very file on the Pixel:** download `release` from the run, install it, sign in, look at your records. Where a test app stands, first the way below.
 4. **Actions, Publish the app,** with the number of that run (the long one in its address). **The owner approves once more.** It looks at everything again, refuses a number that is not higher than all before, and keeps the file at GitHub. Its summary has a line for the next step. Still nobody is offered anything.

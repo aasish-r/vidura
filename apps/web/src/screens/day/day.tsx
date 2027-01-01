@@ -13,12 +13,14 @@ import { To } from '../../parts/link.tsx';
 import { MakeTask, MayGo, NoRing } from '../../parts/leave.tsx';
 import { announce } from '../../parts/announce.tsx';
 import { OfferCard, useAsks } from '../../parts/offer.tsx';
+import { useWent } from '../../parts/delete.tsx';
 import { DayRow, ListRow, NowRow, Rows, SleepBand, StripRow, useMarks } from '../../parts/rows.tsx';
 import { Button, Pair, Said, useRefused, Voice } from '../../parts/words.tsx';
 import { go, place } from '../../router.ts';
 import type { Place } from '../../routes.ts';
 import { send } from '../../say/say.ts';
 import { offer } from '../../say/say-bar.tsx';
+import { withGone } from '../tasks/ticked.ts';
 import { toToday } from '../week/choose.ts';
 
 type Day = Out<'day'>;
@@ -76,7 +78,9 @@ function FocusLater(x: FocusOf) {
 
 /** The first day has no band for a night that Vidura did not see. A week with nothing in it is not drawn. */
 export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: boolean }) {
-  const slept = v.sleptBefore; useMarks(day);
+  const slept = v.sleptBefore, { by, stays } = useWent(day, v.whichDel), was = useRef<Pick<Day, 'above' | 'today' | 'below'>>({ above: [], today: [], below: [] }); useMarks(day);
+  // What was deleted here keeps its place until the day is opened again.
+  const all = { above: withGone(was.current.above, v.above, stays), today: withGone(was.current.today, v.today, stays), below: withGone(was.current.below, v.below, stays) }; was.current = all;
   return (
     <>
       {head && <DayHead v={v} />}
@@ -88,11 +92,11 @@ export function DayBody({ v, day, head = true }: { v: Day; day: string; head?: b
       <div class="day">
         {head && slept && <SleepBand parts={[slept.text, slept.up]} known={slept.known} go={slept.go} />}
         <ol role="list" class="rows plain">
-          {v.above.map((r) => <DayRow key={r.id} row={r} marks />)}
+          {all.above.map((r) => <DayRow key={r.id} row={r} marks by={by} />)}
           {v.now && <NowRow at={v.now} />}
           {v.waiting?.map((w) => <li key={w.id} class="unread"><Said>{w.text}</Said><p class="label">{w.note}</p>{w.held && <MakeTask turn={w.id} />}</li>)}
-          {v.today.map((r) => <DayRow key={r.id} row={r} when={COPY.today} marks />)}
-          {v.below.map((r) => <DayRow key={r.id} row={r} marks />)}
+          {all.today.map((r) => <DayRow key={r.id} row={r} when={COPY.today} marks by={by} />)}
+          {all.below.map((r) => <DayRow key={r.id} row={r} marks by={by} />)}
         </ol>
         {!head && v.empty && <Voice>{v.empty}</Voice>}
         {v.sleepAfter && <SleepBand parts={[v.sleepAfter.text, v.sleepAfter.note]} />}

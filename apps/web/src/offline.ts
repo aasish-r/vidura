@@ -1,5 +1,6 @@
 // The app's files on this device: kept for when there is no connection, and exchanged for a newer version when this one can go no further.
 import { computed, effect, signal } from '@preact/signals';
+import type { FunctionComponent } from 'preact';
 import { failed, status } from './engine.ts';
 import { settled } from './keep.ts';
 import { letIn } from './newer.ts';
@@ -14,10 +15,18 @@ export function keepFiles() {
   if (!import.meta.env.PROD || inShell || !('serviceWorker' in navigator)) return;
   const stop = effect(() => {
     if (!failed.value && !status.value?.ready && !status.value?.trouble) return;
-    void navigator.serviceWorker.register(ownScript('./sw.js')).catch(() => {});   // refused: the app still works, with a connection
+    void navigator.serviceWorker.register(ownScript('./sw.js')).then(() => import('./newest.tsx')).then((n) => { n.follow(navigator.serviceWorker); }).catch(() => {});   // refused: the app still works, with a connection
     queueMicrotask(() => { stop(); });
   });
 }
+
+/** When the page last came to the front, until somebody touches it. Counted from the first moment on; what a browser itself says of that is true after a mere reload too. */
+export const front: { came?: number } = { came: performance.now() };
+for (const x of ['pointerdown', 'keydown', 'wheel', 'input']) globalThis.addEventListener?.(x, () => { delete front.came; }, { capture: true, passive: true });
+globalThis.document?.addEventListener('visibilitychange', () => { if (!document.hidden) front.came = performance.now(); });
+
+/** The one line that says that a newer version is here, while it cannot come by itself (newest.tsx). */
+export const newerLine = signal<FunctionComponent | undefined>(undefined);
 
 /** The server turned a step about keys away, because this version is too old for it. */
 export const turnedAway = signal(false);

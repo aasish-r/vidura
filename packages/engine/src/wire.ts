@@ -32,6 +32,8 @@ export interface Start { locale: string; zone: string; key?: Uint8Array; papers?
   files?: true;
   /** What a lab measured is written down: see `Options` in host.ts. */
   labs?: true;
+  /** Hours of work for some days only: see `Options` in host.ts. */
+  someDays?: true;
   /** SQLite comes in a message of its own (`Ask`, 'sqlite'), made ready by whoever started the thread. Left out: the thread fetches it. */
   sqlite?: true }
 export type Ask =

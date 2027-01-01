@@ -361,6 +361,12 @@ async function settings(acts: Done[], h: Hands, v: Voice): Promise<Pick<Answer, 
     const all = acts.filter((x) => x.do === 'work_hours'), set = all.filter((x) => x.time), cap = all.find((x) => !x.time), most = cap && Math.round(cap.n! * (cap.unit?.trim().toLowerCase()[0] === 'm' ? 1 : 60)); const did = [...set.slice(0, 2), ...(cap ? [cap] : [])]; if (!set.length) return { ...await h.atMost!(most!), did };
     const m = await import('./work-hours.ts'), of = (x: Done) => ({ at: x.time!, minutes: (Date.parse(`2026-01-01T${x.end}:00Z`) - Date.parse(`2026-01-01T${x.time}:00Z`) + 864e5) % 864e5 / 6e4 }), on = (set[0].on ?? []).filter((d) => d < 7), w = { on: on.length ? on : [1, 2, 3, 4, 5], ...of(set[0]), ...(set[1] ? { more: of(set[1]) } : {}) };
     // One sentence is one change. A limit that cannot be stays out of it, and the line says so.
+    if (h.hoursFor) {
+      // Days that were named are those days. One day alone, with nothing that says "each week", cannot be told from a beginning: then it is that day only, and the line says so (docs/decisions/257).
+      const once = (x: Done): boolean => !!x.until || (!!x.day && !x.every && (!x.on?.length || (x.on.length === 1 && x.on[0] === dow(x.day)))), some = set.filter(once), rule = set.filter((x) => !once(x)).slice(0, 2), days = (x: Done) => x.on?.filter((d) => d < 7) ?? [], usual = rule[0] && { on: days(rule[0]).length ? days(rule[0]) : [1, 2, 3, 4, 5], ...of(rule[0]), ...(rule[1] ? { more: of(rule[1]) } : {}) };
+      const keep = most !== undefined && !!usual && most >= usual.minutes + (usual.more?.minutes ?? 0) && most <= 1440, r = await h.hoursFor(some.map((x) => ({ from: x.day ?? h.me.today, until: x.until ?? x.day!, ...(days(x).length ? { on: days(x) } : {}), ...of(x) })), usual, keep ? most : undefined), all = [...some, ...rule, ...(cap ? [cap] : [])]; if (!r) return { did: all, line: say('notChanged', {}, quiet) };
+      return { did: all, change: r.change, line: [usual ? m.hoursLine(usual, h.f.clock, v) : '', m.onlyLine(r, h.f, h.me.today), most === undefined ? '' : (await h.atMost!(most)).line].filter(Boolean).join(' ') };
+    }
     const can = most !== undefined && most >= w.minutes + (w.more?.minutes ?? 0) && most <= 1440, change = await h.worksAt(w, can ? most : undefined); if (!change) return { did, line: say('notChanged', {}, quiet) };
     // Hours for some days alone have no place yet: they are the usual ones now, and that is said.
     const few = set.slice(0, 2).find((x) => x.until);

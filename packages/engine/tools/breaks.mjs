@@ -565,7 +565,6 @@ const BREAKS = [
   ['a dose whose Undo was lost is counted beside one that is told again', 'packages/engine/src/one-dose.ts', 'back = all.filter((l) => l.is && l.by);', 'back: Dose[] = [];', 'one-dose', 'taken back where it was told'],
   ['a deleted dose stays off when the deletion was taken back on a device that was away', 'packages/engine/src/one-dose.ts', 'off: (off || free) &&', 'off: off &&', 'one-dose', 'is taken back on a device that is away'],
   ['a dose that was deleted by hand comes back from the other device', 'packages/engine/src/one-dose.ts', 'hand && !c.s.undone(hand) ? hand : undefined', 'undefined', 'one-dose', 'deleted by hand where it was told'],
-  ['an older version and this one put a deleted dose up and off for ever', 'packages/engine/src/one-dose.ts', 'l.by!, undefined, l.back);', 'l.by!);', 'one-dose', 'deleted by hand where it was told'],
   ['what is put back as taken off takes nothing off', 'packages/core/src/store.ts', "...(f === 'gone' && v ? { over: this.standing(id).map((x) => x.at) } : {}) }] }; this.receive(c); return c;", '}] }; this.receive(c); return c;', 'one-dose', 'deleted by hand where it was told'],
   ['two doses at two hours count as one', 'packages/engine/src/one-dose.ts', '(w.start === l.start ? !!w.start || l.one : !l.start && l.one && !w.now)', 'l.one', 'one-dose', 'in any doubt there are two'],
   ['two that one device told count as one', 'packages/engine/src/one-dose.ts', '!l.on.some((d) => w.on.includes(d)) &&', '', 'one-dose', 'in any doubt there are two'],

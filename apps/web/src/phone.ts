@@ -126,7 +126,8 @@ export const cannotMail = async (): Promise<boolean> => (await Promise.race([pho
 /** The phone, and the page knows while it reads mail. Only where it may: a look at a leave that is not there is no reading. */
 const told = (p: Phone): Phone => (!byPhone ? p : { ...p, sources: { ...p.sources, read: async (names, days, asked) => {
   if (!names.includes('mail') || (await p.sources.leave()).mail !== 'yes') return p.sources.read(names, days, asked);
-  reading.value = true; try { return await p.sources.read(names, days, asked); } finally { reading.value = false; }
+  // What came of the one before, or of a stop, is over with the next reading.
+  came.value = undefined; reading.value = true; try { return await p.sources.read(names, days, asked); } finally { reading.value = false; }
 } } });
 /** "Connect" on a source that is switched on and that this phone does not allow: its own question, or its settings once it will not ask again. */
 export async function askPhone(source: Row): Promise<void> {
@@ -171,7 +172,7 @@ export async function joinPhone(engine: Promise<Engine>, offer: (words: string) 
   });
   const read = reader(told(p), (facts) => e.take(facts, none), (states) => { sources.value = states; if (states.mail === 'failed') void e.run({ do: 'mailFailed' }).catch(() => { /* it is only a note */ }); }, (gone) => { void import('./mail-copy.ts').then(({ M }) => { came.value = gone ? { line: M.gaveBack } : { line: M.notBack, revoke: true }; }); }, async (how) => {
     // A yes: whatever was said of this phone before is over, and it reads at once. All others say what it was and what comes next; that Google does not know the app stands on the page by itself.
-    if (how === 'yes') { came.value = undefined; await e.run({ do: 'connect', source: 'mail', on: true }); } else if (how !== 'cannot') { const { M } = await import('./mail-copy.ts'); came.value = { line: M.asked[how] }; }
+    came.value = undefined; if (how === 'yes') { await e.run({ do: 'connect', source: 'mail', on: true }); } else if (how !== 'cannot') { const { M } = await import('./mail-copy.ts'); came.value = { line: M.asked[how] }; }
   });
   desk = read;
   void counter.then(async (c) => { if (!c || !await c.there()) return; counts.value = true; const tell = () => { void c.tell((ids) => e.once('sites', { ids })).catch(() => { /* its window goes by our first guess */ }); }; tell(); document.addEventListener('visibilitychange', () => { if (document.hidden) tell(); }); }).catch(() => {});

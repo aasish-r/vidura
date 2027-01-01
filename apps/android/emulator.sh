@@ -25,9 +25,10 @@ if [ -n "${AGAIN:-}" ]; then
   read -r name rest <<< "$AGAIN"; case "$name" in *#*) ;; *) name="OnTheEmulatorTest#$name";; esac      # one of another class with its class before it: "GuardTest#..."
   for n in $(seq 40); do
     adb uninstall day.vidura.app.debug > /dev/null; put "$apks/app-debug.apk" > /dev/null || exit 1; adb logcat -c; sleep "${rest:-0}"
-    adb shell am instrument -w --no-hidden-api-checks -e class "day.vidura.app.$name" day.vidura.app.debug.test/androidx.test.runner.AndroidJUnitRunner > "$pictures/again-$n.txt"
+    adb shell am instrument -w -r --no-hidden-api-checks -e class "day.vidura.app.$name" day.vidura.app.debug.test/androidx.test.runner.AndroidJUnitRunner > "$pictures/again-$n.txt"
     adb logcat -d -v time > "$pictures/again-$n.log"; note=$(grep -o 'Android lost a leave' "$pictures/again-$n.log" | head -1)
-    if grep -q '^OK (' "$pictures/again-$n.txt"; then echo "pass  $n  $note"; [ -n "$note" ] || rm "$pictures/again-$n".*; else echo "fail  $n  $note"; fi
+    # One that stepped aside (-3, -4) has judged nothing, and that is no pass.
+    if grep -q '^OK (' "$pictures/again-$n.txt" && ! grep -qE 'STATUS_CODE: -[34]' "$pictures/again-$n.txt"; then echo "pass  $n  $(grep -m1 '^Time:' "$pictures/again-$n.txt" | tr -d '\r')  $note"; [ -n "$note" ] || rm "$pictures/again-$n".*; else echo "fail  $n  $note"; fi
   done | tee "$pictures/checks.txt"
   ! grep -q '^fail' "$pictures/checks.txt"; exit
 fi

@@ -92,6 +92,7 @@ A new phone said "Google no longer lets me read it. That happens after a new pas
 - **A leave that is found to be over is asked for once more** before anything is said of it. Google's library may have kept an old one, for example after the app was moved to another project.
 - **It is each device's own matter.** Nothing of it is a record, so no other device hears of it, and mail stays on for them.
 - **A wrong end that stands already comes right by itself:** one on a device where nothing was ever read is taken for "never given", on the page and in "What went wrong?".
+- **One thing is said at a time.** A new yes or a new reading takes away what was said of the one before. After a stop "I no longer read your mail" is enough.
 - **In a browser no end is ever said.** Its leave lasts an hour each time, so its end means nothing.
 
 **Weighed.** *One switch for each device* would need a new setting, and "stop" would have to be said on each. *To ask Google by itself when the app opens* would put Google's page before somebody who did not ask for it.

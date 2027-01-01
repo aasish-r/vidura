@@ -59,6 +59,7 @@ const BREAKS = [
   ['a reading that was begun on the page of money ends somewhere else', 'src/mail.ts', "if (asked.from === 'money') begun = 'money';", '', 'from an empty page of money to the first payment'],
   ['an app that Google turns away leads there all the same', 'src/screens/track/mail-card.tsx', 'cannot.value = await cannotMail();', '', 'says so at the first tap'],
   ['Connect on a phone without a leave only looks at the mailbox', 'src/phone.ts', "await (may.mail === 'ask' || may.mail === 'no' ? desk?.ask(['mail']) : desk?.again(true));", 'await desk?.again(true);', 'nobody has said yes on this phone'],
+  ['what was said of a stop stands beside the next reading', 'src/screens/you/mail-row.tsx', '{!m.busy && !m.unknown && !m.asking.value && <MailSaid />}', '<div class="mail-said"><Voice>{M.gaveBack}</Voice></div>', 'stopped and connected again in the app'],
   ['what became of Google’s page for mail is not said', 'src/phone.ts', "came.value = { line: M.asked[how] };", '', 'after Google’s page, closed'],
   ['"Not now" to bank mail is asked again', 'src/screens/track/mail-card.tsx', "await e.run({ do: 'offered', key: 'mail', how: 'no' });", '', 'is asked once: one small line stays'],
   ['the page does not know that the phone is reading', 'src/phone.ts', 'reading.value = true; try { return await p', 'try { return await p', 'the phone reads by itself'],

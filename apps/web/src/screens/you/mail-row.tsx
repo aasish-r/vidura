@@ -16,7 +16,7 @@ export function MailRow({ r }: { r: MailNow }) {
     </div>
     {m.unknown && !m.busy && <div class="mail-said"><Voice>{M.unknown}</Voice></div>}
     {r.offer && !m.busy && !m.unknown && !m.asking.value && !came.value && <div class="mail-said"><Voice>{r.offer}</Voice></div>}
-    <MailSaid />
+    {!m.busy && !m.unknown && !m.asking.value && <MailSaid />}
     {m.left.value && <Paper title={M.stop} asks={m.left.value} onAnswer={m.settle} />}
     {m.asking.value && (!r.on || m.shut) && <MailAsks yes={() => void m.read()} no={() => { m.asking.value = false; }} />}
     {r.missing && !m.busy && !m.left.value && <MailMissing of={r.missing} />}

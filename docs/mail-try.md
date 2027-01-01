@@ -25,7 +25,7 @@ It is switched on for everybody in a browser, at `https://vidura.day` only, once
 | 6 | *Yes, mine* | How many entries came |
 | 7 | *Track*, all entries. Hold five of them against your bank's app | **Every sum is right.** "Why do you think this?" shows the sentence of the mail |
 | 8 | Say "Paid 600 for dinner" about a payment that stands there | It stands once, and the answer says that the bank has it already |
-| 9 | *Stop reading mail*, *Take them out* | All of it is gone, and "Google has taken the leave back" |
+| 9 | *Stop reading mail*, *Take them out* | All of it is gone, and "I no longer read your mail" |
 
 **One wrong sum ends the try.** Tell us what kind of mail it was. Please send no mail and no picture of the page: your payments are on it.
 

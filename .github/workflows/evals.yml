@@ -37,6 +37,8 @@ jobs:
       - if: ${{ !cancelled() }}
         run: node evals/road/run.mjs recorded --part tries
       - if: ${{ !cancelled() }}
+        run: node evals/road/run.mjs recorded --part tries --card
+      - if: ${{ !cancelled() }}
         run: node --test evals/assistant/test/stale.test.mjs   # a set that judges nothing is never green
       - if: ${{ !cancelled() }}
         run: node --test evals/assistant/test/exam.test.mjs   # the scale that other models are weighed on

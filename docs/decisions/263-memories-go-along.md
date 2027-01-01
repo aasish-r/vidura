@@ -2,9 +2,9 @@
 
 **1 January 2027. The owner decided it:** "Memory build step 1 and 2". Until now the AI that reads a sentence had no memory at all, and the one that words a choice had the card "Always with Vidura" and one earlier sentence. [259](259-what-vidura-knows-is-a-note.md) and [260](260-a-tag-opens-a-page.md) made the memories notes that a person can see. This is what they are for.
 
-**Switched off,** until a run with the real AI was agreed with the owner and was good. `MEMORIES_GO` in `packages/assistant/src/jobs.ts` turns on all of it at once, on the device and at the relay: the field that goes, the instructions, the list of what was used, and what the page "What leaves" says.
+**Switched on, 1 January 2027.** The owner, after reading what both runs with the real AI showed: "Yes let memories be shown". `MEMORIES_GO` in `packages/assistant/src/jobs.ts` turns on all of it at once, on the device and at the relay: the field that goes, the instructions, the list of what was used, and what the page "What leaves" says.
 
-Held by: `packages/engine/test/go-along.test.ts` "and no other", "bring theirs", "never: what is not", "whoever is named in a memory", "also when its memory was written anew", "a fixed most", "beside its record", "holds only what the answer rests on", "one that was rewritten", "an AI that obeys a memory", "is not ticked off, stopped or moved", "writes a sum, an hour or a day", "done and not asked about", "said in the sentence itself", "look like another field", "a memory may", "second look at a line is given", "really is invented is still caught", "a long card", "switched off"; `packages/assistant/test/jobs.test.ts` "with memories going along the three jobs"; `apps/web/e2e/remembers.spec.ts` "from an empty app", "names none of those", "what leaves says"; `apps/web/test/privacy.test.ts` "exactly when they do"
+Held by: `packages/engine/test/go-along.test.ts` "and no other", "bring theirs", "never: what is not", "whoever is named in a memory", "also when its memory was written anew", "a fixed most", "beside its record", "holds only what the answer rests on", "one that was rewritten", "an AI that obeys a memory", "is not ticked off, stopped or moved", "writes a sum, an hour or a day", "done and not asked about", "said in the sentence itself", "look like another field", "a memory may", "second look at a line is given", "really is invented is still caught", "a long card", "no plain sentence is asked about", "is still asked", "switched off"; `packages/assistant/test/jobs.test.ts` "with memories going along the three jobs"; `apps/web/e2e/remembers.spec.ts` "from an empty app", "names none of those", "what leaves says"; `apps/web/test/privacy.test.ts` "exactly when they do"
 
 ## The choice
 
@@ -55,9 +55,7 @@ What the days themselves show ("You call Amma most Thursdays at nine") is counte
 
 ## When it is switched on
 
-`apps/web/privacy.html` has to say it as well, or `apps/web/test/privacy.test.ts` is red.
-
-These words are ready for it, under "What goes to the AI", right after "With each sentence you say, the AI also gets". They go in together with the switch and not before, because the page tells what is so:
+`apps/web/privacy.html` says it as well, or `apps/web/test/privacy.test.ts` is red. These words went in together with the switch, under "What goes to the AI", right after "With each sentence you say, the AI also gets":
 
 > What Vidura remembers of a person, a goal or a tag goes along when you name it or speak on its page, and so does what you marked "Always with Vidura": 12 lines at most, each with the names in it swapped for signs. Those are notes with the tag Memory. You find them in Notes, where you can change or delete each one. What you marked "Don't bring up" stays on your devices, and so does what is under Sealed, what came from your mail, your calendar or a statement, and what somebody else wrote. Your other notes go only when you ask about your past.
 
@@ -78,3 +76,15 @@ Twelve lines stand for it in `evals/road/tries.jsonl` under `invented`, with the
 **Seen beside it, and not mended:** nine of those twelve looks found fault with something else, that the day "has room". The phone knows that and tells the writer so in `form`, but the second look is not told, and takes it for invented. So the line is worded a second time, and somebody waits longer. It was so without memories too (the haircut, in both runs). The lines on the film were written twice because of the phone's own checks, so no second look was asked there. To mend the first, the look would get that one fact; its instructions change then, and that needs a few answers of the real AI.
 
 What the three switches tell the AI was tried with all of them on. The large sets about danger were not asked with it.
+
+## What switching it on showed
+
+**The rule against figures from a memory asked about plain sentences.** It looks whether a day, an hour or a habit was said, and when none was and a memory speaks of one, it asks. Many keep lines such as "You work Monday to Friday" under "Always with Vidura", and those go with every sentence. So "Paid 700 for paint", "Slept 7 hours", "This week I work until 7" and "Zorvex at 9 am" were asked about and not done. The trials had one such line on record and did not show it; our own tests did, once the switch was on. What the AI is told to fill in by itself no longer counts as taken from a memory: today for what has happened, the weekdays of work, "every day" of a medicine, and a figure that was said under another form of the word. A memory of weekdays no longer stands for a month. A plan for today, other days of a medicine and hours of work that nobody said are asked about as before.
+
+`node evals/road/run.mjs recorded --part tries --card` plays 124 saved real answers with six such lines on record, for nothing. All hold.
+
+**Stays as it was:** where a memory says something of somebody's tablets, "Amma has had hers" is asked and marks nothing.
+
+**Not asked of the real AI with memories on:** the large set about danger (F14 in `docs/next-tasks.md`). 85 saved lines of `weigh` in `evals/assistant/spoken.mjs` are stale by this switch, so that part of the set judges nothing until they are recorded again, and the workflow of the evaluation sets is red there. No check was loosened for it, and the saved answers stay.
+
+**With the release:** the jobs `act`, `weigh` and `look` have a new version. The app and the relay go online together, and an app that is still open in its old version gets no answer of the AI until it has loaded the new one.

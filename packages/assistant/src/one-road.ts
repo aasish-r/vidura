@@ -215,7 +215,7 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
   if (along.length && !typed && !ours) {
     const near = [keep, answers?.with ?? '', ...before ?? []].join(' ; '), texts = along.map((m) => m.text), lines = [input.medicines, input.open, input.goals].join('\n').split('\n'), called = (x?: string): string => on.is.get(x ?? '')?.name ?? x ?? '';
     for (const y of got.acts) {
-      const x = onlyRemembered(y, near, texts, shown(y.id ? lines.find((l) => l.startsWith(`${y.id} `)) ?? '' : ''), on.is.get(y.id ?? '')?.name ?? '', called(y.who), on.on.people.map((p) => p.name)); if (!x) continue;
+      const x = onlyRemembered(y, near, texts, shown(y.id ? lines.find((l) => l.startsWith(`${y.id} `)) ?? '' : ''), on.is.get(y.id ?? '')?.name ?? '', called(y.who), on.on.people.map((p) => p.name), h.me.today); if (!x) continue;
       const what = /^\d\d:\d\d$/.test(x.what) ? h.f.clock(x.what as Clock) : /^\d{4}-\d\d-\d\d$/.test(x.what) ? h.f.day(x.what as Day, { from: h.me.today }) : x.what; return { ...b, state: 'asking', question: { text: say(x.which ? 'whichMedicine' : x.tap ? 'onlyRemembered' : 'sayItFirst', { what }, quiet), options: [...(x.tap ? [{ key: 's1', label: say('yesThat', { what }, quiet), says: what }] : []), { key: 'leave', label: say('leaveIt', {}, quiet), stands: true as const }] } };
     }
   }

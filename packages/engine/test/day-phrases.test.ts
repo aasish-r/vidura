@@ -25,7 +25,7 @@ test('a thing that moves goes to the day that was given and keeps its hour, and 
   await l.say('Move the dentist to Friday week', { do: 'move', of: 'Dentist', day: '2027-01-01' }); assert.deepEqual(l.at(), ['2027-01-01T14:00']);
 });
 test('a medicine whose day is in doubt is filed for no day, and rings on none before its card is confirmed', async () => {
-  const l = await life(); l.h.asks('Which day?', ['3 April', '4 March'], { do: 'med_set', name: 'BP tablet', times: ['20:00'], day: '2027-04-03', until: '2027-04-03', unsure: ['days'] } as Told); const t = await l.e.say('BP tablet at 8 pm on 3/4'); assert.deepEqual([l.at(), l.rhythms()], [[], 0], `${t.state} ${t.line}`);
+  const l = await life(); l.h.asks('Which day?', ['3 April', '4 March'], { do: 'task', medicine: 'yes', name: 'BP tablet', times: ['20:00'], day: '2027-04-03', until: '2027-04-03', unsure: ['days'] } as Told); const t = await l.e.say('BP tablet at 8 pm on 3/4'); assert.deepEqual([l.at(), l.rhythms()], [[], 0], `${t.state} ${t.line}`);
   assert.ok(!(await agenda(l.e)).entries.some((x) => x.about?.startsWith('dose@')));
 });
 test('a date in figures with an hour is no card number, and a card is still one', () => {

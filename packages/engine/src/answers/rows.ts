@@ -1,6 +1,6 @@
 // How a record looks as a row, wherever it is listed.
 import { alone } from '../deleting.ts';
-import { roomOf, addDays, unanswered, type Day, dayNo, doseName, type Happening, instant, isDose, isMoney, isThing, type Rec, type Rule, isWork, type Store, type Thing, wall, wallAt, goesBy, livedOn } from '@vidura/core';
+import { roomOf, addDays, unanswered, type Day, dayNo, doseName, type Happening, instant, isDose, isMoney, isThing, nameThen, type Rec, type Rule, isWork, type Store, stoodAs, type Thing, wall, wallAt, goesBy, livedOn, keptForThem, kindName } from '@vidura/core';
 import type { Go, Row, Strip } from '../api.ts';
 import { spoken, weekday, tonight } from '../format.ts';
 import { ofAButton } from '@vidura/assistant/typed';
@@ -13,7 +13,7 @@ export const fromWhom = (c: Ctx, r: Rec): { note?: string } => { const o = outsi
 /** Who words came from, when they are not the person's own: somebody they share with, by name, or nobody we know, for what was shared from another app or read in a mail. `who` is empty then. Asked wherever a page, an answer or a model is told whose words these are. */
 export function outsider(c: Ctx, r: Rec | undefined): { who: string } | undefined {
   if (!r || (isThing(r) ? r.role !== 'note' && r.role !== 'known' : r.act !== 'said')) return undefined;
-  const by = r.by === c.w.me ? undefined : c.s.find(r.by), who = by?.role === 'person' ? by.name : ''; return who || r.via === 'sent' || (r.via === 'read' && !(isThing(r) && r.role === 'known')) ? { who } : undefined;
+  const by = r.by === c.w.me ? undefined : c.s.find(r.by), who = by?.role === 'person' ? by.name : ''; return who || r.via === 'sent' || (r.via === 'read' && !keptForThem(r)) ? { who } : undefined;
 }
 
 export { inSentence } from '@vidura/assistant/phrase';
@@ -35,9 +35,8 @@ export function goTo(c: Ctx, r: Rec | undefined): Go | undefined {
     case 'rhythm': return r.holder !== undefined ? { to: 'task', id: r.id } : c.s.find(r.serves)?.page ? { to: 'line', id: r.serves! } : ends(r) ? { to: 'task', id: r.id } : undefined;
     case 'goal': case 'project': return { to: 'goal', id: r.id };
     case 'line': return { to: 'line', id: r.id };
-    case 'note': return { to: 'note', id: r.id };
+    case 'note': return keptForThem(r) ? { to: 'fact', id: r.id } : { to: 'note', id: r.id };
     case 'file': { const n = c.s.find(r.parent); return n?.role === 'note' ? { to: 'note', id: n.id } : { to: 'line', id: r.id }; }
-    case 'known': return { to: 'fact', id: r.id };
     case 'question': return { to: 'bell' };
     case 'person': return { to: 'known', about: r.id };
     default: return undefined;
@@ -60,9 +59,9 @@ export const planned = (c: Ctx, n: number): string => n < 120 ? `${n} min` : c.f
 
 /** "Not marked" is never "not taken". Marked, it says when it was due and when it was taken, the same on every page. */
 /** The hour a row stands at. A dose that was taken carries the minute of the tap, and stays where it was due: its row must not move away under the finger. */
-export const standsAt = (c: Ctx, h: Happening): string | undefined => { const at = isDose(c.s, h) && h.state === 'done' && !h.moves?.length ? c.s.find(h.thing)?.rule?.at : undefined; return at ? `${h.slot ?? h.when.day}T${at}` : h.when.start; };
+export const standsAt = (c: Ctx, h: Happening): string | undefined => { const at = isDose(c.s, h) && h.state === 'done' && !h.moves?.length ? stoodAs(c.s, h)?.rule?.at : undefined; return at ? `${h.slot ?? h.when.day}T${at}` : h.when.start; };
 export function medicineRow(c: Ctx, h: Happening): Row {
-  const name = doseName(c.s, h), t = c.s.find(h.thing), from = standsAt(c, h)?.slice(11) ?? t?.rule?.at, to = goTo(c, t), base = { id: h.id, name, dose: true as const, ...(to ? { go: to } : {}), ...(from ? { time: { from } } : {}) };
+  const name = nameThen(c.s, h), t = c.s.find(h.thing), from = standsAt(c, h)?.slice(11) ?? t?.rule?.at, to = goTo(c, t), base = { id: h.id, name, dose: true as const, ...(to ? { go: to } : {}), ...(from ? { time: { from } } : {}) };
   if (h.state === 'done') { const n = h.effects.find((e) => e.unit === 'dose')?.n ?? 1; return { ...base, tone: 'done', tick: 'done', right: `taken${h.when.start ? ` ${c.f.clock(h.when.start)}` : ''}${n > 1 ? `, ${n}` : ''}` }; }
   if (h.state === 'skipped') return { ...base, tone: 'done', right: 'left out' };
   const due = !h.when.start || h.when.start <= c.now;
@@ -107,7 +106,7 @@ export function ruleText(c: Ctx, r: Rule): string {
 /** One tablet of one day is kept as a rule that begins and ends on that day. Nothing about it repeats, and nothing may say so. */
 export const once = (t: Thing): boolean => t.role === 'rhythm' && !!t.rule?.until && t.rule.until === t.rule.from;
 /** What a thing is, in one word beside its name. */
-export const kindOf = (t: Thing): string => (once(t) ? L.once : t.forDays ? L.someDays : L.kinds[t.role] ?? t.role);
+export const kindOf = (t: Thing): string => (once(t) ? L.once : t.forDays ? L.someDays : L.kinds[kindName(t)] ?? t.role);
 /** The next planned day of a task, if it has one. */
 export const nextDay = (c: Ctx, t: Thing): Happening | undefined => c.s.touching(t.id).filter((h) => h.act === 'do' && h.thing === t.id && h.state === 'planned' && h.when.day >= c.today).sort((a, b) => (a.when.start ?? a.when.day).localeCompare(b.when.start ?? b.when.day))[0];
 

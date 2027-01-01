@@ -43,7 +43,7 @@ export type Role =
   | 'person' | 'group' | 'helper' | 'place' | 'service'      // who and where
   | 'goal' | 'project' | 'task' | 'rhythm'          // what there is to do
   | 'line'                                                   // what is measured (accounts, funds, categories too)
-  | 'question' | 'card' | 'known' | 'note' | 'file';         // what is asked, kept and known
+  | 'question' | 'card' | 'known' | 'note' | 'file';         // what is asked, kept and known. 'known': something under the lock, or told to a group. What Vidura knows of a person is a note with the tag Memory
 
 export interface Window { on?: number[]; from: Clock; to: Clock; zone?: string }   // on: 0 = Sunday … 6 = Saturday; zone: whose clock (a call home, a shop)
 export interface Rule {                                             // the part of RFC 5545 a life needs
@@ -220,10 +220,24 @@ export const tooNew = (r: Rec): boolean => typeof r.format === 'number' && r.for
 /** Can this record be read at all? A newer version, a bad paper or half a transfer can leave one that is not the shape every page relies on. */
 export const sound = (r: Rec): boolean => !tooNew(r) && (isThing(r) ? aThing(r) : aHappening(r));
 
+/** The tag of what Vidura knows. Its word never changes. A note that has it may go along with an answer, and no other note does (docs/decisions/259). */
+export const MEMORY = 'Memory';
+export type Memory = Thing & { role: 'note' };
+const isMem = (w: unknown): boolean => typeof w === 'string' && w.trim().toLowerCase() === 'memory';
+/** Something that Vidura knows: a note with the tag Memory. What is under the lock is none, and neither is what a group was told. */
+export const isMemory = (t: Rec | undefined): t is Memory => !!t && isThing(t) && t.role === 'note' && !t.sealed && !t.with && !!t.tagWords?.some(isMem);
+/** One that Vidura wrote down, about somebody or something. A note of the person's own with the tag has no `about`, and stays among their notes. */
+export const keptForThem = (t: Rec | undefined): t is Memory => isMemory(t) && t.about !== undefined;
+/** What kind it is in the words of a page: a memory is told apart from a note. */
+export const kindName = (t: Thing): string => (keptForThem(t) ? 'known' : t.role);
+/** Until January 2027 such a line had a role of its own, `known`. One that was written so stands as what it is now, and is never written over for that: who it is about, and since when, is read from its stamps. */
+const oldLine = (r: Thing): boolean => r.role === 'known' && !r.sealed && !r.with;
+const asNote = (r: Thing): Thing => ({ ...r, role: 'note', tagWords: Array.isArray(r.tagWords) && r.tagWords.some(isMem) ? r.tagWords : [MEMORY, ...Array.isArray(r.tagWords) ? r.tagWords : []] });
+
 const alike = (a: When | undefined, b: When | undefined): boolean => a?.day === b?.day && a?.start === b?.start && a?.zone === b?.zone;
 /** What a happening says, from what was written on it. Two devices may have written before they met: one that it was done, or how long it is, the other that it is moved. What was done was done, whatever anybody planned. */
 export function standsAs(r: Rec): Rec {
-  if (isThing(r) || (r.did === undefined && r.lasts === undefined)) return r;
+  if (isThing(r)) return oldLine(r) ? asNote(r) : r; if (r.did === undefined && r.lasts === undefined) return r;
   // Done when it was planned, as nearly everything of past years: nothing to work out, whether or not `did` can be read.
   if (r.lasts === undefined && r.state === 'done' && r.did && typeof r.did === 'object' && alike(r.did, r.when) && r.did.minutes === r.when?.minutes) return r;
   const { minutes, ...at } = r.when ?? {}, long = num(r.lasts) ? r.lasts || undefined : minutes, mine = when(r.did) ? r.did! : undefined, now = mine ?? (r.lasts === undefined ? r.when : { ...at, ...(long ? { minutes: long } : {}) } as When);
@@ -231,7 +245,11 @@ export function standsAs(r: Rec): Rec {
 }
 /** How that is written: `next` as somebody wants it to be, `was` as it lies there. Only what they changed. */
 export function writtenAs(next: Rec, was: Rec | undefined): Rec {
-  if (isThing(next) || next.act !== 'do') return next;
+  if (isThing(next)) {
+    if (!was || !isThing(was) || !oldLine(was) || next.role !== 'note' || !next.tagWords?.some(isMem)) return next;
+    const { tagWords, ...own } = next, had = was.tagWords ?? [], same = asNote(was).tagWords!.join('\n') === tagWords.join('\n'); return { ...own, role: 'known', ...(same ? had.length ? { tagWords: had } : {} : { tagWords }) };
+  }
+  if (next.act !== 'do') return next;
   const { did: _, lasts: __, ...r } = next, old = was && !isThing(was) ? was : undefined, seen = old && standsAs(old) as Happening, same = alike(r.when, seen?.when), long = r.when?.minutes !== seen?.when?.minutes;
   return { ...r, when: old && same ? old.when : r.when, ...(old && long ? { lasts: r.when.minutes ?? 0 } : old?.lasts === undefined ? {} : { lasts: old.lasts }), ...(r.state === 'done' ? { did: r.when } : {}) };
 }

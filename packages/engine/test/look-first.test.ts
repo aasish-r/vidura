@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MessageChannel } from 'node:worker_threads';
-import { addDays, canon, isThing, type Reg, Store, timeOf } from '@vidura/core';
+import { addDays, canon, isThing, type Reg, Store, timeOf, isMemory } from '@vidura/core';
 import { IST, meera, NOW as EVENING } from '@vidura/core/demo';
 import type { Query } from '@vidura/assistant';
 import type { In, ViewName } from '../src/api.ts';
@@ -52,7 +52,8 @@ test('records from before the day had a column of its own are brought along: not
   const old = (s: string) => { const x = JSON.parse(s) as [string, string] | Record<string, Reg>; return Array.isArray(x) ? JSON.stringify(Object.fromEntries(x[1].split(' ').map((f) => [f, { at: x[0], src: x[0] }]))) : s; };
   for (const r of sql.all<{ id: string; stamps: string }>('SELECT id, stamps FROM rec')) sql.run('UPDATE rec SET stamps = ? WHERE id = ?', [old(r.stamps), r.id]);
   for (const s of ['DROP INDEX rec_day', 'ALTER TABLE rec DROP COLUMN day', 'PRAGMA user_version = 1']) sql.run(s);
-  const after = load(sql, () => 1, () => 'b').store; assert.equal(after.face(), before); assert.deepEqual(sql.all('SELECT id, day FROM rec ORDER BY id'), days);
+  const after = load(sql, () => 1, () => 'b').store; assert.equal(after.face(), before); // So old a disk holds no note with the tag Memory yet; of this life's own the day is made by `remaking` (remade.test.ts).
+  const own = (rows: unknown[]) => (rows as { id: string }[]).filter((r) => !isMemory(after.asWritten(r.id))); assert.deepEqual(own(sql.all('SELECT id, day FROM rec ORDER BY id')), own(days)); assert.ok(own(days).length < days.length);
   assert.ok(days.some((d) => (d as { day: string }).day === '')); assert.ok([...after.recs.values()].some((r) => isThing(r) && r.role === 'note'));
 });
 test('while the records are read the page has its day; what is said or asked meanwhile waits, and nothing is drawn twice', async (t) => {

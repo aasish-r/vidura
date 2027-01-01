@@ -6,6 +6,7 @@ import { createFormat, spoken, spokenAt } from '../src/format.ts';
 import { createOwn as createEngine } from './ai.ts';
 import { ALL } from './every-view.ts';
 import { mind, type Says } from './hears.ts';
+import { isMemory, memories } from '@vidura/core';
 
 const ZONE = 'Asia/Kolkata', at = (w: string): number => Date.parse(`${w}:00+05:30`);
 /** The night from Thursday 17 to Friday 18 December. `was`: how a thing is called that was done two minutes before; `day`: the day as lived. */
@@ -22,7 +23,7 @@ for (const { now, was, day } of CLOCKS) {
   test(`at ${now.slice(11)}, what was done two minutes ago was done ${was}, on every page`, async () => {
     const l = life(now), { e } = l; await e.run({ do: 'connect', source: 'model', on: true }); l.back(2);
     await l.say('Remind me to water the plants', act('task', { what: 'Water the plants' })); await l.say('Remember that Asha likes mangoes', act('remember', { what: 'Asha likes mangoes' })); await l.say('Paid 600 for dinner', act('spend', { what: 'Dinner', sum: '600' }));
-    await e.run({ do: 'write', text: 'The blue tiles\n\nNot the green ones' }); const task = e.store.things('task')[0], note = e.store.things('note')[0], fact = e.store.things('known').find((t) => /mangoes/.test(t.name))!; assert.ok(task && note && fact);
+    await e.run({ do: 'write', text: 'The blue tiles\n\nNot the green ones' }); const task = e.store.things('task')[0], note = e.store.things('note').find((t) => !isMemory(t))!, fact = memories(e.store).find((t) => /mangoes/.test(t.name))!; assert.ok(task && note && fact);
     await e.run({ do: 'tick', id: task.id, done: true }); l.set(now); assert.equal(e.ctx().today, day);
     const t = (await e.once('task', { id: task.id }))!; assert.equal(t.facts?.find((f) => f.label === 'Done')?.value, upper(was)); assert.match(JSON.stringify(t.source), new RegExp(`You said it ${was}`));
     const date = was === 'yesterday' || day === '2026-12-17' ? 17 : 18; assert.match((await e.once('note', { id: note.id }))!.when, was === 'today' ? /^today$/ : /^17 December$/); assert.match((await e.once('fact', { id: fact.id }))!.since, new RegExp(`^${date} December 2026`));
@@ -71,8 +72,8 @@ test('what is said after midnight is kept on the hour that is meant, and never o
 
 test('the tablet of half past midnight, said to be taken at 00:40, is that one and not the one of the night before', async () => {
   const l = life('2026-12-16T20:00'), { e } = l; await e.run({ do: 'connect', source: 'model', on: true });
-  await l.say('Take Ecosprin every night at 00:30', act('med_set', { name: 'Ecosprin', times: ['00:30'], every: 'day' })); l.set('2026-12-18T00:40');
-  const line = e.store.things('line').find((t) => t.line?.unit === 'dose'); assert.ok(line, JSON.stringify(e.store.things().map((t) => t.name))); await l.say('I took my Ecosprin', act('med_taken', { of: 'Ecosprin' }));
+  await l.say('Take Ecosprin every night at 00:30', act('task', { medicine: 'yes', name: 'Ecosprin', times: ['00:30'], every: 'day' })); l.set('2026-12-18T00:40');
+  const line = e.store.things('line').find((t) => t.line?.unit === 'dose'); assert.ok(line, JSON.stringify(e.store.things().map((t) => t.name))); await l.say('I took my Ecosprin', act('done', { medicine: 'yes', of: 'Ecosprin' }));
   assert.deepEqual([...e.store.haps()].filter((h) => h.act === 'do' && h.state === 'done').map((h) => [h.slot, h.when.start]), [['2026-12-18', '2026-12-18T00:40']]);
 });
 
@@ -84,8 +85,8 @@ test('beside an hour stands the day of the calendar: at 00:50 on a Sunday nothin
 });
 
 test('said at ten past midnight, a tablet of midnight is filed; and what cannot be changed is said', async () => {
-  const l = life('2026-12-18T00:10'), { e } = l; await e.run({ do: 'connect', source: 'model', on: true }); const t = await l.say('Ecosprin every night at midnight', act('med_set', { name: 'Ecosprin', times: ['00:00'], every: 'day' })); assert.equal(t.state, 'done'); assert.match(t.line!, /^Ecosprin, every day at 00:00\./);
+  const l = life('2026-12-18T00:10'), { e } = l; await e.run({ do: 'connect', source: 'model', on: true }); const t = await l.say('Ecosprin every night at midnight', act('task', { medicine: 'yes', name: 'Ecosprin', times: ['00:00'], every: 'day' })); assert.equal(t.state, 'done'); assert.match(t.line!, /^Ecosprin, every day at 00:00\./);
   // One o'clock of this night is still to come, and it is the night of the 17th. Eleven of that night is over.
-  const at = (time: string) => act('med_set', { name: '', id: 'M1', times: [time], day: '2026-12-17', until: '2026-12-17' } as never), u = await l.say('Only tonight at one', at('01:00')); assert.match(u.line!, /^Ecosprin, tonight at 01:00\. Afterwards every day at 00:00/);
+  const at = (time: string) => act('move', { id: 'M1', times: [time], day: '2026-12-17', until: '2026-12-17' } as never), u = await l.say('Only tonight at one', at('01:00')); assert.match(u.line!, /^Ecosprin, tonight at 01:00\. Afterwards every day at 00:00/);
   const v = await l.say('Only tonight at eleven', at('23:00')); assert.equal(v.change, undefined); assert.match(v.line!, /could not change/);
 });

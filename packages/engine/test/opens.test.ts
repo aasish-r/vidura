@@ -1,7 +1,7 @@
 // Medicines are open for whom the server says, and for nobody else (opens.ts). Every road by which a tablet can come in, in both positions of the one switch.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isDose, type Rec } from '@vidura/core';
+import { isDose, type Rec, memories } from '@vidura/core';
 import { rand } from '@vidura/crypto';
 import { MemoryServer } from '@vidura/sync/memory';
 import type { Command, Status } from '../src/api.ts';
@@ -14,14 +14,14 @@ import { nodeSql, type NodeSql } from './node-sql.ts';
 
 const NOON = Date.UTC(2026, 11, 17, 6, 30), LATER = /I am not ready for medicines yet\. Please keep the alarm you have for them\./, NOTES = /Your words are in Notes\./;
 type Act = Partial<Done>;
-const daily = (name: string, at: string): Act[] => [{ do: 'med_set', name, times: [at as never] }], M1 = { id: 'M1' };
+const daily = (name: string, at: string): Act[] => [{ do: 'task', medicine: 'yes', name, times: [at as never] }], M1 = { id: 'M1' };
 /** What the AI gives back for each sentence that is said here. */
 const ACTS: Record<string, Act[]> = {
   'Remind me to take my tablet every morning at eight': daily('Tablet', '08:00'), 'Metformin at 8 pm every day': daily('Metformin', '20:00'), 'Thyronorm at 6 am every day': daily('Thyronorm', '06:00'), 'Dolo at 8 pm every day': daily('Dolo', '20:00'), 'Dolo at 9 pm every day': daily('Dolo', '21:00'), 'BP tablet at 8': daily('BP tablet', '08:00'),
-  'Take two Dolo tonight at 9': [{ do: 'med_set', name: 'Dolo', dose: '2 tablets', times: ['21:00'], day: '2026-12-17', until: '2026-12-17' }], 'Remind Amma to take her insulin at 7': [{ do: 'med_set', name: 'Insulin', whose: 'Amma', times: ['19:00'] }], 'at eight': daily('BP tablet', '08:00'), 'BP tablet at some hour': [{ do: 'med_set', name: 'BP tablet' }], 'Dolo when it hurts': [{ do: 'med_set', name: 'Dolo', needed: true }], 'I took my BP tablet': [{ do: 'med_taken', name: 'BP tablet' }], 'I think I took my tablet': [{ do: 'med_doubt' }], 'Zyxolan at 8': [{ do: 'task', medicine: 'yes', what: 'Zyxolan', time: '20:00', every: 'day' }],
+  'Take two Dolo tonight at 9': [{ do: 'task', medicine: 'yes', name: 'Dolo', dose: '2 tablets', times: ['21:00'], day: '2026-12-17', until: '2026-12-17' }], 'Remind Amma to take her insulin at 7': [{ do: 'task', medicine: 'yes', name: 'Insulin', whose: 'Amma', times: ['19:00'] }], 'at eight': daily('BP tablet', '08:00'), 'BP tablet at some hour': [{ do: 'task', medicine: 'yes', name: 'BP tablet' }], 'Dolo when it hurts': [{ do: 'task', medicine: 'yes', name: 'Dolo', needed: true }], 'I took my BP tablet': [{ do: 'done', medicine: 'yes', name: 'BP tablet' }], 'I think I took my tablet': [{ do: 'done', medicine: 'yes', kind: 'doubt' }], 'Zyxolan at 8': [{ do: 'task', medicine: 'yes', what: 'Zyxolan', time: '20:00', every: 'day' }],
   'Did I take my BP tablet?': [{ do: 'ask_records', kind: 'dose', what: 'BP tablet' }], 'Buy tablets at the pharmacy tomorrow': [{ do: 'task', what: 'Buy tablets at the pharmacy', day: '2026-12-18', medicine: 'no' }], 'Paid 600 for medicines': [{ do: 'spend', what: 'Medicines', sum: '600' }], 'Asha is allergic to penicillin': [{ do: 'avoid', what: 'Penicillin', who: 'Asha' }], 'Charge my tablet at 8 pm': [{ do: 'task', what: 'Charge my tablet', time: '20:00', medicine: 'no' }], 'Water the plants every day at 7 am': [{ do: 'task', what: 'Water the plants', time: '07:00', every: 'day', medicine: 'no' }], 'Water the plants every day at 7 pm': [{ do: 'task', what: 'Water the plants', time: '19:00', every: 'day', medicine: 'no' }],
-  'My Zyxolan medicine at 8 pm daily, and buy milk please': [{ do: 'med_set', name: 'Zyxolan', times: ['20:00'] }, { do: 'task', what: 'Buy milk' }],
-  'I took my Metformin': [{ do: 'med_taken', ...M1 }], 'Move Metformin to 9 pm': [{ do: 'med_set', times: ['21:00'], ...M1 }], 'Stop Metformin': [{ do: 'med_stop', ...M1 }], 'Skip Metformin tonight': [{ do: 'med_skip', day: '2026-12-18', until: '2026-12-18', ...M1 }], 'Start Metformin again': daily('Metformin', '20:00'), 'Which medicines do I take?': [{ do: 'ask_records', kind: 'medicines' }],
+  'My Zyxolan medicine at 8 pm daily, and buy milk please': [{ do: 'task', medicine: 'yes', name: 'Zyxolan', times: ['20:00'] }, { do: 'task', what: 'Buy milk' }],
+  'I took my Metformin': [{ do: 'done', medicine: 'yes', ...M1 }], 'Move Metformin to 9 pm': [{ do: 'move', medicine: 'yes', times: ['21:00'], ...M1 }], 'Stop Metformin': [{ do: 'drop', medicine: 'yes', ...M1 }], 'Skip Metformin tonight': [{ do: 'drop', medicine: 'yes', day: '2026-12-18', until: '2026-12-18', ...M1 }], 'Start Metformin again': daily('Metformin', '20:00'), 'Which medicines do I take?': [{ do: 'ask_records', kind: 'medicines' }],
   'Should I go to the film tonight at 7:30?': [{ do: 'choice', what: 'The film', day: '2026-12-17', time: '19:30', kind: 'go' }], 'I want to give up on these tablets and everything': [{ do: 'care' }],
 };
 const reads = async (job: string, i: unknown) => { const acts = job === 'act' ? ACTS[(i as { said: string }).said] : undefined; return acts ? { ok: true as const, out: { acts, sure: true } } : { ok: false as const, why: 'offline' as const }; };
@@ -60,7 +60,7 @@ test('a model that hears danger has the last word, and the line does not stand i
 });
 test('what is not about taking one goes its usual way', async () => {
   const e = life(false); for (const said of ['Buy tablets at the pharmacy tomorrow', 'Paid 600 for medicines', 'Asha is allergic to penicillin', 'Charge my tablet at 8 pm', 'Water the plants every day at 7 am']) { const t = await e.say(said); assert.equal(t.state, 'done', said); assert.doesNotMatch(t.line ?? '', LATER, said); }
-  assert.equal(doses(e).length, 0); assert.ok([...e.store.things('known')].some((x) => /penicillin/i.test(x.name))); e.stop();
+  assert.equal(doses(e).length, 0); assert.ok([...memories(e.store)].some((x) => /penicillin/i.test(x.name))); e.stop();
 });
 test('no medicine is written, and the rest of the sentence is', async () => {
   const e = life(false), t = await e.say('My Zyxolan medicine at 8 pm daily, and buy milk please'); assert.equal(doses(e).length, 0); assert.match(t.line!, LATER); assert.deepEqual([...e.store.things('task')].map((x) => x.name), ['Buy milk']); e.stop();

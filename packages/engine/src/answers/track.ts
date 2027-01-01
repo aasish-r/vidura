@@ -1,4 +1,4 @@
-import { addDays, bucketOf, committed, type Day, dayNo, type Happening, history, isDose, nextBucket, path, spending, spendKinds, standing, type Thing, goesBy, upwards } from '@vidura/core';
+import { addDays, bucketOf, committed, type Day, dayNo, type Happening, history, isDose, nextBucket, path, spending, spendKinds, standing, type Thing, goesBy, upwards, isMemory } from '@vidura/core';
 import type { Line, Row } from '../api.ts';
 import type { Card, Page, Past, TrackViews } from '../views/track.ts';
 import type { Ctx, Impl } from '../views/types.ts';
@@ -227,8 +227,8 @@ function trackPage(c: Ctx, page: Page): Omit<Track, 'asks' | 'frame'> {
     return { ...empty, ...(first ? { line: first } : {}), groups: [{ cards: all }], rows, coming, ...(!paperSpan(c) && !entries && c.s.find('offer:statement')?.state !== 'done' ? { past: { of: 'statement' as const, ask: { title: M.past.bring, text: M.past.text, yes: M.past.yes, no: P.past.no } } } : {}) };
   }
   if (page === 'body') {
-    const lines = linesOn(c, 'body').sort((a, b) => ORDER(a) - ORDER(b)), usual = USUAL.map((u) => ({ u, t: lines.find(u.is) })), line = bodyLine(c, lines), kept = c.s.things().filter((t) => t.page === 'body' && mineAlone(t) && (t.role === 'known' || t.role === 'file' || t.line?.unit === 'dose') && t.state !== 'dropped');
-    const known = kept.filter((t) => t.role === 'known'), papers = kept.filter((t) => t.role === 'file').length, doses = kept.filter((t) => t.line), note = upper([...known.map((t) => t.name.split(',')[0]), ...(doses.length ? ['medicines'] : []), ...(papers ? ['papers'] : [])].join(', '));
+    const lines = linesOn(c, 'body').sort((a, b) => ORDER(a) - ORDER(b)), usual = USUAL.map((u) => ({ u, t: lines.find(u.is) })), line = bodyLine(c, lines), kept = c.s.things().filter((t) => t.page === 'body' && mineAlone(t) && (isMemory(t) || t.role === 'file' || t.line?.unit === 'dose') && t.state !== 'dropped');
+    const known = kept.filter(isMemory), papers = kept.filter((t) => t.role === 'file').length, doses = kept.filter((t) => t.line), note = upper([...known.map((t) => t.name.split(',')[0]), ...(doses.length ? ['medicines'] : []), ...(papers ? ['papers'] : [])].join(', '));
     const record: Row[] = !kept.length ? [{ id: 'health', name: P.healthRecord, note: P.yetThere, go: { to: 'health' } }] : papers === kept.length ? [{ id: 'health', name: P.papersKept, right: String(papers), go: { to: 'health' } }] : [{ id: 'health', name: P.healthRecord, note, go: { to: 'health' } }];
     // Weight, sleep and steps have their lanes from the first day, also where one of them serves a goal. A cycle comes only with the person's own word.
     const rest = lines.filter((t) => !aimed.has(t) && !usual.some((x) => x.t === t)), all = [...cards(rest.filter((t) => t.line!.shape === 'sum')), ...usual.flatMap(({ u, t }) => (t && cards([t])[0]) ?? { ...none(c, u.id, u.name, 'body'), drawing: frame(c, undefined, over) }), ...cards(rest.filter((t) => t.line!.shape !== 'sum'))];

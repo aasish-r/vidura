@@ -1,5 +1,5 @@
 // Everything a person can do without saying it. Each is one change, so each is one undo.
-import { roomOf, isThing, addDays, canon, type Day, doseName, type Effect, EVENED, fold, type Future, type Happening, type Id, isDose, isMoney, isNight, LIMIT_IDS, planWeek, pulls, type Rec, sameDose, spotOf, type Thing, wall, goesBy } from '@vidura/core';
+import { roomOf, isThing, addDays, canon, type Day, doseName, type Effect, EVENED, fold, type Future, type Happening, type Id, isDose, isMoney, isNight, LIMIT_IDS, planWeek, pulls, type Rec, sameDose, spotOf, type Thing, wall, goesBy, MEMORY, isMemory, keptForThem } from '@vidura/core';
 import type { Asks } from '@vidura/assistant';
 import type { Command, Done } from './api.ts';
 import { bellKeys, guessed, lapsing, offBell, record, waysOf, waysToPlace } from './answers/bell.ts';
@@ -12,6 +12,7 @@ import { spoken, weekday } from './format.ts';
 import { goesWithPaper, goesWithPerson } from './answers/lab-records.ts';
 import { L } from './lines.ts';
 import { asItStood } from './medicine-past.ts';
+import { keepInLine } from './in-line.ts';
 import { AGAIN, AGREES, agrees, replyOf, WENT, wentMark } from './reply.ts';
 import { bothParts, partsBack } from './both-parts.ts';
 import { warns } from './warning.ts';
@@ -113,7 +114,7 @@ export function moved(c: Ctx, id: Id, to: Day | null, clock?: string): (Rec | { 
   if (from) return [{ ...from, when, moves: [...(from.moves ?? []), { from: from.when, at: c.now, by: c.w.me }] }];
   return of?.role === 'task' ? [{ id: `plan:${of.id}`, act: 'do', by: c.w.me, via: 'said', thing: of.id, state: 'planned', effects: [], when }] : [];
 }
-export const addressed = (c: Ctx, as: string): Thing => ({ ...(c.s.find('address') ?? { id: 'address', role: 'known' as const, by: c.w.me, via: 'said' as const, about: c.w.me, name: 'How I am addressed', made: c.now }), text: as.trim() });
+export const addressed = (c: Ctx, as: string): Thing => ({ ...(c.s.find('address') ?? { id: 'address', role: 'note' as const, tagWords: [MEMORY], by: c.w.me, via: 'said' as const, about: c.w.me, name: 'How I am addressed', made: c.now }), text: as.trim() });
 
 /** The same effects for another amount. Only when it is plain which amount is meant: money that left one place for one other. */
 export function withAmount(es: Effect[], n: number): Effect[] | undefined {
@@ -145,7 +146,7 @@ export function edited(c: Ctx, id: Id, set: Record<string, unknown>): (Rec | { i
   if (t) {
     if (into || day || (set.parent === null && t.role !== 'note')) return undefined;
     // What is known is not written over. The old line stays as history and is never used again.
-    if (t.role === 'known' && ('text' in plain || 'name' in plain)) {
+    if (keptForThem(t) && ('text' in plain || 'name' in plain)) {
       const { always, page, ...old } = t, { name: called, text } = plain as { name?: string; text?: string }, name = (called ?? text ?? '').trim(); if (goesBy(t.id, 'address')) return name === t.text ? undefined : [addressed(c, name)]; if (t.id === LIMIT_IDS.day || t.id === LIMIT_IDS.extra) return undefined; if (!name || t.sealed || t.state === 'dropped' || name === t.name) return undefined;
       return [{ ...old, state: 'dropped', closed: c.now }, { ...t, name, text: text ?? (t.text === t.name ? name : t.text), id: c.id(), by: c.w.me, via: 'said', from: [], made: c.now, replaces: t.id } as Thing];
     }
@@ -205,7 +206,7 @@ export function goneForGood(c: Ctx, ids: Id[]): void {
 /** The sentences these records came from, and those that changed them since. `itself`: all they ever did is in a note that goes. `left`: what still stands among somebody's words. */
 export function wordsBehind(c: Ctx, ids: Id[], by?: Id): { itself: Id[]; left: Happening[] } {
   const all = new Set(ids), from = new Set<Id>(), notes = new Set<Id>(), did = new Map<Id, Set<Id>>();
-  const note = (source: Id, id: Id) => { if (!all.has(id) || all.has(source) || source === by) return; from.add(source); if (c.s.find(id)?.role === 'note') notes.add(source); };
+  const note = (source: Id, id: Id) => { if (!all.has(id) || all.has(source) || source === by) return; from.add(source); if (c.s.find(id)?.role === 'note' && !keptForThem(c.s.find(id))) notes.add(source); };
   for (const id of ids) for (const x of c.s.get(id)?.from ?? []) note(x.id, id);
   for (const x of c.s.history.values()) if (x.from) { for (const q of x.ops) note(x.from, q.id); did.set(x.from, new Set([...did.get(x.from) ?? [], ...x.ops.map((q) => q.id)])); }
   const said = [...from].flatMap((id) => { const h = c.s.get(id); return h && !('role' in h) && h.act === 'said' ? [h] : []; }), only = (h: Happening) => notes.has(h.id) && madeElse(c, h, all, did.get(h.id)).length === 0;
@@ -233,7 +234,7 @@ export const goesWith = (c: Ctx, id: Id): Id[] => {
 /** What is put into a goal, or into the line of its money, again and again. */
 const deposited = (c: Ctx, id: Id): Thing[] => { const into = new Set([id, ...c.s.things('line').filter((l) => l.parent === id).map((l) => l.id)]), t = c.s.find(id); return t?.role === 'goal' || t?.role === 'project' || t?.line?.kind === 'fund' ? c.s.things('rhythm').filter((r) => (r.serves !== undefined && into.has(r.serves)) && !!r.does?.some((e) => e.kind === 'moves' && isMoney(e.unit))) : []; };
 const around = (c: Ctx, id: Id): Id[] => c.s.find(id) ? [...replacedBy(c, id), ...(c.s.find(id)!.role === 'note' ? c.s.things('file').filter((t) => t.parent === id).map((t) => t.id) : []), ...c.s.touching(id).filter((h) => !(h.act === 'said' && h.thing !== id) && !h.effects.some((e) => e.kind === 'moves') && (h.thing === id || h.effects.every((e) => e.thing === id))).map((h) => h.id)] : [];
-function replacedBy(c: Ctx, id: Id): Id[] { const out: Id[] = []; for (let t = c.s.find(id); t?.role === 'known' && t.replaces && !out.includes(t.replaces); t = c.s.find(t.replaces)) out.push(t.replaces); return out.filter((x) => c.s.find(x)?.role === 'known'); }
+function replacedBy(c: Ctx, id: Id): Id[] { const out: Id[] = []; for (let t = c.s.find(id); keptForThem(t) && t.replaces && !out.includes(t.replaces); t = c.s.find(t.replaces)) out.push(t.replaces); return out.filter((x) => keptForThem(c.s.find(x))); }
 
 const ago = (c: Ctx, change: string): boolean => { const all = [...c.s.history].filter(([k]) => k === change || k.startsWith(`${change}|`)); return !all.length || all.some(([, x]) => x.old || x.forget); };
 /** The name of what an undo left alone, because somebody has changed it since. */
@@ -250,7 +251,7 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open'
       look(); const away = madeAnew(c, ids);
       const left0 = all.map((x) => asLeft(c, x)), took = all.map((x) => c.s.undo(x, c.w.me)), [{ change }] = took; for (const [i, x] of all.entries()) { putBack(c, x, took.map((t) => t.change)); asItWas(c, x, left0[i]); stillReplaced(c, x); } backAll(c, all); const kept = took.flatMap((x, i) => partsBack(c, all[i], x.kept)), stays = new Set(kept.map((o) => o.id)), back = ids.some((id) => !stays.has(id));
       // The account and the side that came with a lunch nobody spoke of. Another device made them too and needs them, so they stay, and nobody has changed them (proposal 049).
-      const beside = (id: Id) => { const r = c.s.get(id); return back && !!r && 'role' in r && r.role === 'line' && all.some((u) => c.s.history.get(u)?.ops.some((o) => o.id === id && o.f === 'role' && o.was === undefined)); }; let left = named(c, kept.map((o) => o.id).filter((id) => !beside(id))); bothParts(c); bothSaid(c); look();
+      const beside = (id: Id) => { const r = c.s.get(id); return back && !!r && 'role' in r && r.role === 'line' && all.some((u) => c.s.history.get(u)?.ops.some((o) => o.id === id && o.f === 'role' && o.was === undefined)); }; let left = named(c, kept.map((o) => o.id).filter((id) => !beside(id))); bothParts(c); bothSaid(c); keepInLine(c); look();
       // What two devices marked is put together only now, so only now it is known whether the tablet stands as they meant it.
       const mark = meant(c, change.at), dose = mark ? named(c, mark.of) : []; if (mark) left = [...left.filter((n) => !dose.includes(n)), ...mark.not ? dose.slice(0, 1) : []];
       // The other device told the same dose, so it still stands, and the person hears so.
@@ -268,7 +269,7 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open'
     }
     case 'tag': { const next = canTag(t) ? tagged(c, t, cmd.name, cmd.on) : undefined; return next ? save(c, [next]) : nothing; }
     case 'dismiss': return bellKeys(c).includes(cmd.key) ? save(c, [offBell(c, cmd.key)]) : nothing;
-    case 'edit': { const next = edited(c, cmd.id, cmd.set), known = t?.role === 'known' ? next?.find((r): r is Thing => 'role' in r && r.replaces === t.id) : undefined; return next ? { ...save(c, next), ...(cmd.set.givesWay && t ? { line: L.nowGives(t.name) } : {}), ...(known ? { go: { to: 'fact' as const, id: known.id } } : {}) } : nothing; }
+    case 'edit': { const next = edited(c, cmd.id, cmd.set), known = keptForThem(t) ? next?.find((r): r is Thing => 'role' in r && r.replaces === t.id) : undefined; return next ? { ...save(c, next), ...(cmd.set.givesWay && t ? { line: L.nowGives(t.name) } : {}), ...(known ? { go: { to: 'fact' as const, id: known.id } } : {}) } : nothing; }
     case 'forget': { if (!c.s.get(cmd.id)) return nothing; const put = deposited(c, cmd.id).some((r) => r.state !== 'dropped'), too = stillSaid(c, forget(c, [cmd.id, ...goesWith(c, cmd.id)])), line = L.forgotten(!!c.joined, put); return too ? { ok: true, line: `${line} ${too.text}`, too: { label: too.label, ids: too.ids } } : { ok: true, line }; }
     case 'snooze': return snoozed(c, cmd.id, cmd.to, cmd.turn);
     case 'delete': return deleted(c, cmd.id, cmd.also);
@@ -278,18 +279,18 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'seal' | 'file' | 'open'
       return save(c, [{ id: `card:${h.id}`, role: 'card', by: c.w.me, via: 'said', name: title(h.text ?? ''), page: cmd.page, ask, made: c.now, from: [{ id: h.id, as: 'said' }] }]);
     }
     case 'always': {
-      if (t?.role !== 'known' || t.state === 'dropped') return nothing;
+      if (!keptForThem(t) || t.state === 'dropped') return nothing;
       if (cmd.on && !t.always && cardLines(c).length >= ON_CARD) return { ok: false, line: L.cardFull(ON_CARD) };
       const { always: _, ...rest } = t; return save(c, [cmd.on ? { ...t, always: true } : rest]);
     }
     case 'wrong': {
-      if (cmd.how === 'untrue') { if (t?.role !== 'known') return nothing; const { always: _, ...rest } = t; return { ...save(c, [{ ...rest, state: 'dropped', closed: c.now }]), line: L.notUsedAgain }; }
+      if (cmd.how === 'untrue') { if (!isMemory(t)) return nothing; const { always: _, ...rest } = t; return { ...save(c, [{ ...rest, state: 'dropped', closed: c.now }]), line: L.notUsedAgain }; }
       return c.s.get(cmd.id) && c.s.get(cmd.answer) ? { line: L.notForSuch, ...save(c, [{ id: `not:${cmd.answer}:${cmd.id}`, act: 'answer', by: c.w.me, via: 'said', thing: cmd.id, instead: cmd.answer, text: 'not for this', state: 'done', effects: [], when: { day: c.today, start: c.now } }]) } : nothing;
     }
     case 'write': {
       const text = cmd.text.trim(); if (!text) return nothing; const name = title(text), goal = cmd.goal === undefined ? {} : { parent: cmd.goal ?? undefined };
       if (cmd.goal && !['goal', 'project'].includes(c.s.find(cmd.goal)?.role ?? '')) return nothing;
-      if (t && t.role !== 'note') return nothing;
+      if (t && (t.role !== 'note' || keptForThem(t))) return nothing;
       const next = { ...(t ?? { id: cmd.id ?? c.id(), role: 'note' as const, by: c.w.me, via: 'said' as const, made: c.now }), name, text, ...goal } as Thing;
       return { ...save(c, [next]), go: { to: 'note', id: next.id } };
     }
@@ -325,7 +326,7 @@ function answered(c: Ctx, id: Id, key: string): Done {
   // The offer to stop asking. Its answer is a line on the card, where it can be read and taken off again.
   if (id.startsWith('ask:')) {
     const kind = id.slice(4); if ((q && q.text !== 'lost') || (key !== 'stop' && key !== 'keep') || !record(c, kind).length) return nothing;
-    return save(c, [{ id, role: 'known', ...(q ? { text: '' } : {}), name: L.stopped(c.coach?.kind(c, kind) ?? kind), about: c.w.me, by: c.w.me, via: 'said', made: c.now, ...(key === 'stop' ? { always: true as const } : { state: 'dropped' as const, closed: c.now }) }]);
+    return save(c, [{ id, role: 'note', tagWords: [MEMORY], ...(q ? { text: '' } : {}), name: L.stopped(c.coach?.kind(c, kind) ?? kind), about: c.w.me, by: c.w.me, via: 'said', made: c.now, ...(key === 'stop' ? { always: true as const } : { state: 'dropped' as const, closed: c.now }) }]);
   }
   if (q?.role === 'question') {
     const way = q.state === 'open' ? waysOf(c, q).find((w) => w.key === key) : undefined; if (!way) return nothing;

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { addDays } from '@vidura/core';
 import { type Act, life as begin } from './acted.ts';
 
-const M: Act = { do: 'med_set', name: 'Methotrexate', times: ['09:00'], every: 'month' }, ENDS = ['2026-12-31', '2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30'], days = (l: Awaited<ReturnType<typeof begin>>, a: string, b: string, name: RegExp): string[] => { const out: string[] = []; for (let d = a; d <= b; d = addDays(d, 1)) for (const h of l.e.store.between(d, d)) if (h.act === 'do' && h.thing && name.test(l.e.store.find(h.thing)?.name ?? '')) out.push(d); return out; };
+const M: Act = { do: 'task', medicine: 'yes', name: 'Methotrexate', times: ['09:00'], every: 'month' }, ENDS = ['2026-12-31', '2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30'], days = (l: Awaited<ReturnType<typeof begin>>, a: string, b: string, name: RegExp): string[] => { const out: string[] = []; for (let d = a; d <= b; d = addDays(d, 1)) for (const h of l.e.store.between(d, d)) if (h.act === 'do' && h.thing && name.test(l.e.store.find(h.thing)?.name ?? '')) out.push(d); return out; };
 
 test('what is no medicine comes on the last day as well, and on the first', async () => {
   for (const [on, want] of [[31, ENDS], [1, ['2027-01-01', '2027-02-01', '2027-03-01', '2027-04-01', '2027-05-01']]] as const) { const l = await begin('2026-12-17T14:00'); await l.say('Remind me to pay rent', [{ do: 'task', what: 'Pay rent', every: 'month', on: [on], time: '09:00' }]); assert.deepEqual(days(l, '2026-12-17', '2027-05-01', /rent/), want); }

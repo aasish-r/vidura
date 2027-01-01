@@ -47,3 +47,7 @@ test('changed on two devices while they are apart: both agree afterwards, it rin
   await l.say('at nine', [{ do: 'move', id: 'M1', time: '09:00' }]); await m.say('more', [{ do: 'move', id: 'M1', dose: '40 mg' }]); const [a, b] = [l.e.store.snapshot(), m.e.store.snapshot()]; l.e.change(() => { l.e.store.join(b); }); m.e.change(() => { m.e.store.join(a); });
   assert.deepEqual(past(l), past(m)); assert.deepEqual(past(l), ['Zorvex, 20 mg | every day at 08:00 | 2026-10-01 2026-10-19 | still']); assert.deepEqual(l.open('2026-10-26'), m.open('2026-10-26')); assert.equal(l.open('2026-10-26').length, 1); l.e.stop(); m.e.stop();
 });
+test('what is told beside a change is no new name, word for word from the real AI: "The doctor put my Telma up to 80 mg from Wednesday"', async () => {
+  const l = await life('2026-12-28T10:00'); await l.say('telma', [set('Telma', { times: ['21:00'] })]); const t = await l.say('The doctor put my Telma up to 80 mg from Wednesday', [{ do: 'move', medicine: 'yes', id: 'M1', what: 'The doctor put my Telma up to 80 mg', dose: '80 mg', from: '2026-12-30' }]);
+  assert.equal(t.line, 'Telma rings until tomorrow. Telma, 80 mg, every day at 21:00. Next: Wednesday at 21:00.'); assert.deepEqual(l.open('2026-12-28', '2026-12-30'), ['28 21:00 Telma', '29 21:00 Telma', '30 21:00 Telma, 80 mg']); l.e.stop();
+});

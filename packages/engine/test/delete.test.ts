@@ -100,7 +100,7 @@ test('an appointment has a page of its own hours, and is deleted there', async (
 });
 
 test('a calendar’s event and what somebody else holds are never deleted; of a medicine its history never goes beside something else, and it goes whole, with one Undo', async () => {
-  const l = await life(); await l.say('Remind me to take Thyronorm at 7 am every day', { do: 'med_set', name: 'Thyronorm', times: ['07:00'], every: 'day' }); const T = { by: 'me', via: 'said', made: '2026-12-10T09:00' };
+  const l = await life(); await l.say('Remind me to take Thyronorm at 7 am every day', { do: 'task', medicine: 'yes', name: 'Thyronorm', times: ['07:00'], every: 'day' }); const T = { by: 'me', via: 'said', made: '2026-12-10T09:00' };
   l.put({ id: 'cal:1', act: 'do', text: 'Board', state: 'planned', effects: [], by: 'me', via: 'read', when: { day: D, start: `${D}T11:00`, minutes: 60 } }, { id: 'p', role: 'person', name: 'Asha', ...T }, { id: 'hers', role: 'task', name: 'Order the cake', state: 'open', holder: 'p', with: 'p', ...T });
   const was = stands(l), rings = await l.rings(), pills = [...l.e.store.recs.values()].filter((r) => 'role' in r && (r.role === 'rhythm' || (r as Thing).line?.unit === 'dose')).map((r) => r.id); assert.ok(pills.length >= 2); assert.match(rings, /07:00|T01:30/);
   for (const id of [...pills, 'cal:1', 'hers']) { if (!pills.includes(id)) { assert.equal((await l.e.run({ do: 'delete', id })).ok, false, id); assert.equal(ways(l.e.ctx(), id), undefined, id); } assert.equal((await l.e.run({ do: 'delete', id: '', also: [id] })).ok, false, id); assert.equal(stands(l), was); }

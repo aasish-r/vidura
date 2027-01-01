@@ -35,7 +35,9 @@ The owner: "We would be able to see these new medicine tasks on the tasks page t
 
 **On record nothing changes.** A medicine was something that repeats before this too, so nothing is converted. A card that an older version left open asks to be told once more: nothing of it was on record.
 
-**The AI has heard nothing of this yet.** Its instructions still name six acts for medicines. They are read as the ordinary ones (`plainly` in `acting.ts`) until the shorter instructions have been tried with the real AI.
+**The AI has no acts of its own for medicines any more.** Six went (`med_set`, `med_stop`, `med_skip`, `med_taken`, `med_missed`, `med_doubt`). A medicine is a task, a move, a drop or a done with `medicine: yes`; `from` says from which day on for good; the kinds `missed`, `doubt` and `past` say the three things that only a dose or a medicine has. The form of the job `act` is version 5.
+
+**Tried once with the real AI, 1 January 2027:** 32 sentences, each asked once, the right answers written down before (`evals/road/tries.jsonl`, `simple` and some of the older ones). All four emergencies opened the help page, and no dose was marked that was not taken. 29 held at once. One expectation was too narrow: the morning dose went by `drop` and not by `move`, and what rings was right. One was a fault of the app, mended and a test, word for word: what was told beside a new amount had become the name. One stays: "Delete Telma, I typed that in by mistake" stops it and keeps it, instead of asking; the bin beside it deletes it. The instructions are word for word as they were tried.
 
 **What is no longer tested, because it is gone on purpose:** everything about the card (what it shows, what is open on it, leaving out a row, "Right" that comes late, two cards at once, buttons for the hours on a locked phone); that a change waits for a yes; that a stop is asked about. **Not promised any more:** an hour that was asked and is answered differently on two devices that had not met gives two hours, as two sentences did before. **What goes the way of a task and has no test of its own beside it:** each way of saying other days, an end or a pause; random lives against a plain calendar hold them together.
 
@@ -46,12 +48,24 @@ Held by: `packages/engine/test/from-empty-medicine.test.ts` "every step has its 
 The owner, the same day: "we might need to store all medicines user ever took for their medical history".
 
 - **One that ends stays on record as ended,** with its days, its marks, and their own words where they said why.
-- **When its hour, its days or its amount change for good, what stood before stays beside it as an ended one,** and the changed one names it (`replaces`), so each has its own days. Another end, the spelling of the name, or a change on its first day leaves nothing behind.
+- **When its hour, its days or its amount change for good, what stood before stays beside it as an ended one,** and the changed one names it (`replaces`), so each has its own days. Another end, the spelling of the name, or a change on its first day before a dose was taken leaves nothing behind. A dose is always told with the amount and the hour of its own day.
 - **One of earlier days can be told:** "I took Zorvex from March to May" is written down with these months and never rings. What nobody said is unknown, and is not guessed.
 - **The list for the AI does not grow by any of it.** A question about earlier days is answered on the device.
 - **Deleting is for a mistake.** It takes the history along, says so, and has its Undo for thirty days.
 
 No new kind of record and no new field. In the health record the earlier ones stand below the present ones, with their dates. Held by: `packages/engine/test/medicine-past.test.ts` "what stood before stays with its dates", "one that is stopped is kept", "unknown and not guessed", "what was taken in certain days", "deleting is for a mistake", "what stood before is there once"
+
+## What was said last holds
+
+Somebody who had not built it tried to break it as a person would, before this part joined. Ten findings; each is a test now. What they come down to:
+
+- **A change from a later day on leaves pieces that follow each other.** An Undo of an older change, or a word said on another device meanwhile, broke that line: two hours rang, or none did, or it rang again after a stop. So the line is laid out anew after each of these, from what was said: on each day the piece counts that was said last of those that have begun, and it ends the day before the next one. A stop takes along what was said before it. Nothing is written when it stands so already, and every device comes to the same.
+- **A dose is found by the hour that was named, whatever its mark,** and never the next open one of that day. Where two are marked and nobody said which, none is changed.
+- **An hour that is asked for waits with what was told:** its days, the amount, whose it is. "At eight" keeps "on Tuesdays", also where the AI fills in "every day".
+- **One for when it is needed** can be stopped, a ringing one can become such a one, and get hours again.
+- **The answer names every later stage,** and says "this once" only of what rings once.
+
+What Undo still does not do: taken back in another order than it was made, a change leaves what was changed since, and says so. Each day has its one dose then, and not always the one that stood first. Held by: `packages/engine/test/last-word.test.ts` "taken back in any order", "two devices that are apart", "the one that was named", "its hour was asked for", "the hour of its own day", "names every later stage", "can be stopped"
 
 **Weighed**
 

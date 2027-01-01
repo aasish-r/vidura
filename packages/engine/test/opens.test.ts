@@ -1,7 +1,7 @@
 // Medicines are open for whom the server says, and for nobody else (opens.ts). Every road by which a tablet can come in, in both positions of the one switch.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isDose, type Rec } from '@vidura/core';
+import { isDose, type Rec, memories } from '@vidura/core';
 import { rand } from '@vidura/crypto';
 import { MemoryServer } from '@vidura/sync/memory';
 import type { Command, Status } from '../src/api.ts';
@@ -60,7 +60,7 @@ test('a model that hears danger has the last word, and the line does not stand i
 });
 test('what is not about taking one goes its usual way', async () => {
   const e = life(false); for (const said of ['Buy tablets at the pharmacy tomorrow', 'Paid 600 for medicines', 'Asha is allergic to penicillin', 'Charge my tablet at 8 pm', 'Water the plants every day at 7 am']) { const t = await e.say(said); assert.equal(t.state, 'done', said); assert.doesNotMatch(t.line ?? '', LATER, said); }
-  assert.equal(doses(e).length, 0); assert.ok([...e.store.things('known')].some((x) => /penicillin/i.test(x.name))); e.stop();
+  assert.equal(doses(e).length, 0); assert.ok([...memories(e.store)].some((x) => /penicillin/i.test(x.name))); e.stop();
 });
 test('no medicine is written, and the rest of the sentence is', async () => {
   const e = life(false), t = await e.say('My Zyxolan medicine at 8 pm daily, and buy milk please'); assert.equal(doses(e).length, 0); assert.match(t.line!, LATER); assert.deepEqual([...e.store.things('task')].map((x) => x.name), ['Buy milk']); e.stop();

@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createEngine } from '../src/host.ts';
 import { hearing, type Said } from './read-as.ts';
+import { kindName } from '@vidura/core';
 
 /** Wednesday 6 January, so that yesterday belongs to the same week. */
 async function life() {
   let now = Date.parse('2027-01-06T10:15:00+05:30'); const h = hearing(), e = createEngine({ clock: () => (now += 10), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: h.relay }); await e.run({ do: 'connect', source: 'model', on: true });
-  const things = (role: string) => [...e.store.things()].filter((t) => t.role === role && t.state !== 'dropped').map((t) => t.name); return { e, say: (...acts: Said[]) => { now += 60_000; return h.say(e, 'said', ...acts); }, things, counts: () => [...e.store.things()].filter((t) => t.line?.unit === 'count' && t.state !== 'dropped').map((t) => t.name), times: (name: string) => { const t = [...e.store.things()].find((x) => x.name === name)!; return e.store.touching(t.id).flatMap((x) => (x.state === 'done' ? x.effects.filter((f) => f.thing === t.id).map((f) => `${x.when.day.slice(5)} ${f.n}`) : [])).sort(); } };
+  const things = (role: string) => [...e.store.things()].filter((t) => kindName(t) === role && t.state !== 'dropped').map((t) => t.name); return { e, say: (...acts: Said[]) => { now += 60_000; return h.say(e, 'said', ...acts); }, things, counts: () => [...e.store.things()].filter((t) => t.line?.unit === 'count' && t.state !== 'dropped').map((t) => t.name), times: (name: string) => { const t = [...e.store.things()].find((x) => x.name === name)!; return e.store.touching(t.id).flatMap((x) => (x.state === 'done' ? x.effects.filter((f) => f.thing === t.id).map((f) => `${x.when.day.slice(5)} ${f.n}`) : [])).sort(); } };
 }
 test('two things to count in one sentence are two counts, what is mentioned goes to its own on its own day, and one Undo takes both back', async () => {
   const l = await life(), t = await l.say({ do: 'track', what: 'Nights I am up' }, { do: 'track', what: 'Blood' }); assert.deepEqual(l.counts(), ['Nights I am up', 'Blood']);

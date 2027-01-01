@@ -1,5 +1,5 @@
 // Tags are a person's own words on a note or a task. One that is called like a goal is the link to that goal: nothing else is written for it, so it holds also when the goal comes later (docs/decisions/230).
-import type { Thing } from './schema.ts';
+import { isMemory, type Thing } from './schema.ts';
 import type { Store } from './store.ts';
 
 export const TAG_LONG = 40, TAGS_MOST = 12;
@@ -21,3 +21,5 @@ export function planOf(s: Store, t: Thing): Thing | undefined {
   const up = s.find(t.parent); if (isPlan(up)) return up; if (!t.tagWords?.length) return undefined;
   const all = plansOf(s); for (const w of t.tagWords) { const g = all.find((x) => tagKey(x.name) === tagKey(w)); if (g) return g; } return undefined;
 }
+/** All that Vidura knows, also what is no longer in use (`dropped`). */
+export const memories = (s: Store): readonly Thing[] => s.things('note').filter(isMemory);

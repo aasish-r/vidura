@@ -2,6 +2,7 @@
 // The parcels are the core's (JSON). See docs/decisions/080 for why, and for the sizes measured.
 import { TooNew, type Bytes } from '@vidura/crypto';
 import { decode, encode } from './cbor.ts';
+import { streamed } from './streamed.ts';
 
 /** The first byte of every locked text. A device that meets a higher one keeps the bytes, stops, and asks for an update. */
 export const FORMAT = 1;
@@ -32,7 +33,7 @@ const EACH = { change: 200, number: 30 } as const;
 export class Unfit extends Error { override name = 'Unfit'; }
 
 async function through(b: Bytes, s: CompressionStream | DecompressionStream, most = Infinity): Promise<Bytes> {
-  const from = new Blob([new Uint8Array(b)]).stream().pipeThrough(s).getReader(), all: Bytes[] = []; let size = 0;
+  const from = streamed(b).pipeThrough(s).getReader(), all: Bytes[] = []; let size = 0;
   for (;;) {
     const { done, value } = await from.read(); if (done) break;
     size += value.length; if (size > most) { await from.cancel().catch(() => {}); throw new Unfit('too much'); }

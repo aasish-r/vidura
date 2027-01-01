@@ -25,6 +25,7 @@ Invented people only. Every line here was written by hand for this repository, e
 | `mail/` | Invented mails of banks and shops, and what has to be read from each (`packages/money`) |
 | `reader/` | An exam that asks what a reader knows after an answer to a choice. It has a README of its own |
 | `personas/` | Invented people who live with Vidura for some weeks. It has a README of its own |
+| `dreaming/` | Does a memory that is gone through at night answer better weeks later? Two invented people, 48 questions, and a README of its own with the rule and the result |
 | `hunt/` | What eight fresh agents are told who look for bugs. It has a README of its own |
 
 ## Running

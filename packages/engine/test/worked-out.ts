@@ -50,3 +50,5 @@ AS_IT_IS['1.2'] = AS_IT_IS['1.1'];
 AS_IT_IS['2.2'] = AS_IT_IS['1.2'];
 /** Format 3 (docs/decisions/257): hours of work for some days only. It changed none of the three. */
 AS_IT_IS['2.3'] = AS_IT_IS['2.2'];
+/** Rule 3 (docs/decisions/259): a note with the tag Memory is found at the first look, as what Vidura knows always was. None of these thirty is one; memories.test.ts holds it. */
+AS_IT_IS['3.3'] = AS_IT_IS['2.3'];

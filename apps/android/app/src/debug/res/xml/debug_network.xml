@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The debug app alone: a test's own server on the computer that the phone is connected to answers without a certificate. Every other address needs one, as in the app that people get. -->
+<!-- The debug app alone: a test's own server on the computer that the phone is connected to answers without a certificate: by the cable, and at an address that is kept for examples and lies on that computer alone. Every other address needs one, as in the app that people get. -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false" />
-    <domain-config cleartextTrafficPermitted="true"><domain includeSubdomains="false">127.0.0.1</domain></domain-config>
+    <domain-config cleartextTrafficPermitted="true"><domain includeSubdomains="false">127.0.0.1</domain><domain includeSubdomains="false">198.51.100.7</domain></domain-config>
 </network-security-config>

@@ -1,5 +1,5 @@
 // Whose a fact is. "Allergic to peanuts" says nothing without the name, and with the wrong one it is dangerous.
-import { fold, type Id, isThing, type Rec, type Thing } from '@vidura/core';
+import { fold, type Id, isThing, type Rec, type Thing, keptForThem } from '@vidura/core';
 import { L } from './lines.ts';
 import type { Ctx } from './views/types.ts';
 import { warns } from './warning.ts';
@@ -18,7 +18,7 @@ export const says = (text: string, name: string): boolean => {
 export const unsettledFact = (c: Pick<Ctx, 's'>, of: Id | undefined): boolean => { const r = of ? c.s.get(of) : undefined; return !!r && !isThing(r) && r.act === 'said'; };
 /** What is known, with the name of whom it is about where its own words leave that out. A person who was forgotten has no name any more, and what was known of them is nobody else's. */
 export function called(c: Pick<Ctx, 's' | 'w'>, t: Thing, of: Id | undefined = t.about, name = c.s.find(of)?.name): string {
-  if (t.role !== 'known' || !of || of === c.w.me || unsettledFact(c, of)) return t.name; if (name === undefined) return `${L.someoneGone}: ${t.name}`; const p = c.s.find(of);
+  if (!keptForThem(t) || !of || of === c.w.me || unsettledFact(c, of)) return t.name; if (name === undefined) return `${L.someoneGone}: ${t.name}`; const p = c.s.find(of);
   return (!p || p.role === 'person') && !words(`${t.name} ${t.text ?? ''}`).join(' ').includes(words(name).join(' ')) ? `${name}: ${t.name}` : t.name;
 }
 
@@ -46,7 +46,7 @@ export const theirs = (c: Ctx, a: Asked, r: Rec): boolean => !a.names.length || 
 /** Is it somebody else's? About them, or naming them and not the one who was asked about. What names nobody is left in: "The call about the flat went well" may well be the answer. */
 export const others = (c: Ctx, a: Asked, r: Rec): boolean => {
   if (theirs(c, a, r)) return false; const of = aboutOf(c, r), text = textOf(c, r);
-  return (!!of && (of === c.w.me ? isThing(r) && r.role === 'known' : c.s.find(of)?.role === 'person')) || a.rest.some((n) => says(text, n)) || whoseIn(text).length > 0;
+  return (!!of && (of === c.w.me ? keptForThem(r) : c.s.find(of)?.role === 'person')) || a.rest.some((n) => says(text, n)) || whoseIn(text).length > 0;
 };
 /** One name in place of another, as whole words, also before 's. As it is written: somebody is called Will, and "will carry a pen" is not about the name. */
 export const renamed = (text: string, was: string, now: string): string => { const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), one = (t: string, a: string, b: string) => t.replace(new RegExp(`(?<![\\p{L}\\p{M}])${esc(a)}(?![\\p{L}\\p{M}])`, 'gu'), () => b), [first] = was.split(/\s+/);

@@ -61,10 +61,10 @@ function idsOf(c: Ctx, x: Rang): Set<string> {
 function reminder(c: Ctx, here: Here, noted: Mark[], x: Rang): Said {
   const { t, h, dose } = x, web = c.place.kind === 'web', zone = c.w.zone, at = instant(x.at, zone), due = said(c, x.at), ids = idsOf(c, x), clock = x.at.slice(11, 16), all = [...here.marks, ...noted].sort((a, b) => a.at - b.at);
   const mine = (m: Mark, is: Mark['is']) => m.is === is && !!m.id && ids.has(m.id) || m.is === is && !!m.id && (m.id.startsWith('dose@') ? m.id.startsWith(`dose@${x.at}`) && (ids.has(thingOf(m.id)) || !m.id.includes('#')) : !dose && ids.has(thingOf(m.id)) && (!/@\d{4}-/.test(m.id) || m.id === h?.id)), near = (m: Mark) => m.at >= at - SOON.web && m.at <= at + OVER;
-  const [first, second] = all.filter((m) => mine(m, 'rang') && near(m)), later = all.find((m) => mine(m, 'answered') && m.why === 'later' && near(m)), shut = all.find((m) => mine(m, 'shut') && near(m));
+  const [first, second] = all.filter((m) => mine(m, 'rang') && near(m)), later = all.find((m) => mine(m, 'answered') && m.why === 'later' && near(m)), quieted = all.find((m) => mine(m, 'elsewhere') && near(m)), shut = all.find((m) => mine(m, 'shut') && near(m));
   const ring = c.place.ring, may = here.marks.findLast((m) => m.is === 'may' && m.at <= at), allow: Fix | undefined = ring === 'ask' ? { label: R.allow, do: 'ring' } : web ? undefined : { label: R.settings, do: 'settings' };
   if (first) {
-    if (first.at - at <= (web ? SOON.web : SOON.phone)) return { line: R.rang(due, when(c, Math.max(first.at, at))), ...good([second && R.again(when(c, second.at)), later && R.later(when(c, later.at)), R.sound]), ...(web ? {} : { fix: { label: R.settings, do: 'settings' } }) };
+    if (first.at - at <= (web ? SOON.web : SOON.phone)) return { line: R.rang(due, when(c, Math.max(first.at, at))), ...good([second && R.again(when(c, second.at)), later && R.later(when(c, later.at)), quieted && R.quieted(when(c, quieted.at)), R.sound]), ...(web ? {} : { fix: { label: R.settings, do: 'settings' } }) };
     const on = all.find((m) => m.is === 'started' && m.at > at - 1 && m.at <= first.at);
     return { line: R.late(due, when(c, first.at)), more: on ? [R.wasOff(when(c, on.at))] : shut ? [R.shutThen] : [R.lateWhy, ...(web ? [R.lateWeb] : [])] };
   }

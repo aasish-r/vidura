@@ -72,6 +72,7 @@ export const MUTANTS: Mutant[] = [
   m('edges', LOOP, 'opening the app does not put it off', 'this.#look ??= this.#clock.now()', 'this.#look = this.#clock.now()'),
   m('edges', LOOP, 'nothing flickers while it is looked at', 'if (!STOPPED.has(this.#status.state)) this.#say(', 'this.#say('),
   m('strict', MERGE, 'a change that is none counts as empty', 'if (c && (!from || deviceOf(c.at) === from[i])) all.push(c); else odd.push(i);', 'all.push(c ?? openChange(b));'),
+  m('strict', 'packages/sync/src/format.ts', 'what is packed is read through a Blob, which Safari cannot do after signing in', 'streamed(b).pipeThrough(s)', 'new Blob([new Uint8Array(b)]).stream().pipeThrough(s)'),
   m('strict', FORM, 'a box that is none counts as empty', "throw e instanceof Unfit ? e : new Unfit('not packed as ours');", 'throw e;'),
   m('strict', FORM, 'what a box says is looked at, too', "if (!like(v, BOX, MORE)) throw new Unfit('no box');", ''),
   m('strict', SYNC, 'and it is known whose it was', 'if (e instanceof Unfit) odd.add(r.dev);', 'if (e instanceof Unfit) void 0;'),

@@ -1,7 +1,7 @@
 // The pages under Track: a goal, a line, every entry, what is had and owed, and the health record. A figure that Track shows too comes from the same function.
 import { mailWords } from './tasks.ts';
 import { whereIs } from '../files.ts';
-import { addDays, canGive, committed, type Day, doseName, fresh, givesWay, goal, type Happening, haveOwe, history, type Id, isDose, isMoney, isThing, judge, nextBucket, path, type Rule, sameDose, spending, standing, startOf, type StepDay, type Thing, goesBy, livedOn } from '@vidura/core';
+import { addDays, canGive, committed, type Day, doseName, fresh, givesWay, goal, type Happening, haveOwe, history, type Id, isDose, isMoney, isThing, judge, nextBucket, path, type Rule, sameDose, spending, standing, startOf, type StepDay, type Thing, goesBy, livedOn, isMemory, keptForThem } from '@vidura/core';
 import type { Line, Row } from '../api.ts';
 import { inWords, spoken, upper, weekday } from '../format.ts';
 import { P } from '../further-lines.ts';
@@ -49,7 +49,7 @@ function lineText(c: Ctx, t: Thing): string {
 function marksOf(c: Ctx, t: Thing): Dated[] {
   const at = (day: Day, name: string, more: Partial<Dated> = {}): Dated => { const when = shortDate(c, day); return { day, when, name, text: [`${when} · ${name}`, more.note].filter(Boolean).join('. '), ...more }; }, u = t.line!.unit, all = steps(c, t);
   const money = !held(t) ? [] : [...c.s.touching(t.id).filter((h) => h.state === 'done'), ...c.s.between(c.today, addDays(c.today, 420)).filter((h) => h.state === 'planned')].flatMap((h) => h.effects.filter((e) => e.thing === t.id && e.kind === 'moves' && e.unit === u).map((e) => { const paid = t.line!.kind === 'loan' && e.n! > 0, n = c.f.money(Math.abs(e.n!), u); return at(h.when.day, paid ? h.state === 'planned' ? P.toPay(n) : P.paidOff(n) : e.n! > 0 ? P.putIn(n) : P.tookOut(n), h.state === 'planned' ? { ahead: true } : {}); }));
-  const notes = c.s.things('note').filter((n) => n.made && n.parent === t.id).map((n) => at(livedOn(c.w, n.made!), n.name));
+  const notes = c.s.things('note').filter((n) => n.made && !keptForThem(n) && n.parent === t.id).map((n) => at(livedOn(c.w, n.made!), n.name));
   const step = all.map((s) => { const days = daysOf(c, s).filter((d) => d.kept !== null), open = s.state === 'open', when = `${shortDate(c, s.rule!.from)}${s.replaces ? ` · ${P.madeSmaller}` : ''}`, note = !open && days.length ? P.stepKept(days.filter((d) => d.kept).length, days.length) : undefined; return { ...at(s.rule!.from, s.name, note ? { note } : {}), when, text: [`${when} · ${s.name}`, note].filter(Boolean).join('. '), ...(open ? { plan: true as const, strong: true as const } : {}) }; });
   return [...money, ...step, ...notes].sort((a, b) => (a.day < b.day ? -1 : 1));
 }
@@ -230,10 +230,10 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
     const kind = (t: Thing) => t.file!.type === 'application/pdf' ? 'PDF' : t.file!.type.startsWith('image/') ? P.photo : P.file;
     const name = c.s.find(c.w.me)?.name;
     return {
-      ...(name ? { name } : {}), about: kept.filter((t) => t.role === 'known').map((t) => ({ id: t.id, name: t.name, ...(t.text ? { note: t.text } : {}), go: { to: 'fact', id: t.id } })),
+      ...(name ? { name } : {}), about: kept.filter(isMemory).map((t) => ({ id: t.id, name: t.name, ...(t.text ? { note: t.text } : {}), go: { to: 'fact', id: t.id } })),
       medicines: kept.filter((t) => t.line?.unit === 'dose').sort((a, b) => Number(past.has(a.id)) - Number(past.has(b.id))).map((t) => { const over = past.get(t.id), when = over ? L.takenOn(datesOf(c, over)) : [said(t) ?? t.text, ...was(t).length ? [L.wasBefore(was(t).join('; '))] : []].filter(Boolean).join('. '); return { id: t.id, name: t.name, dose: true as const, ...(when ? { note: when } : {}), go: { to: 'line', id: t.id } }; }),
       papers: kept.filter((t) => t.role === 'file').sort((a, b) => ((a.made ?? '') < (b.made ?? '') ? 1 : -1)).map((t) => ({ id: t.id, name: t.name, note: [labPages(c)?.paperNote(c, t) ?? (t.made && long(c, livedOn(c.w, t.made))), kind(t)].filter(Boolean).join(', '), ...(labPages(c)?.paperNote(c, t) ? { go: { to: 'line' as const, id: t.id } } : {}) })),
-      coming: comingBody(c), ...(kept.some((t) => t.role === 'known' || t.role === 'file' || t.line?.unit === 'dose') ? {} : { line: P.noHealth, ...couldSay(c, EXAMPLES.body) }),
+      coming: comingBody(c), ...(kept.some((t) => isMemory(t) || t.role === 'file' || t.line?.unit === 'dose') ? {} : { line: P.noHealth, ...couldSay(c, EXAMPLES.body) }),
     };
   },
 };

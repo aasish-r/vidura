@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import * as fc from 'fast-check';
 import { createOwn as createEngine } from './ai.ts';
 import { hands, type Told } from './hands.ts';
+import { memories } from '@vidura/core';
 
 const A = (d: Told['do'], m: Partial<Told> = {}): Told => ({ do: d, ...m }), fix = (sum: string, m: Partial<Told> = {}) => A('correct', { sum, ...m }), dollars = { currency: 'USD' };
 async function life() {
@@ -31,7 +32,7 @@ test('what comes to a payment is no loss: a share, another currency, a price for
   for (const [[words, acts], put, by, want] of [[SPENT, 'No, 950, and Kiran owes me 300', [fix('950'), A('lend', { who: KIRAN, sum: '300', kind: 'share' })], [/spend .* 65000/, /loan .*Kiran.* 30000/]], [SPENT, 'No, 950, and Kiran owes me 950', [fix('950'), A('lend', { who: KIRAN, sum: '950', kind: 'share' })], [/account .* -95000/, /loan .*Kiran.* 95000/]], [SPENT, 'No, $9', [fix('9', dollars)], [/spend .*USD 900/]], [['Had dinner with Kiran yesterday', [A('event', { what: 'dinner with Kiran', in: -1 })]], 'It cost 950', [fix('950')], [/spend .* 95000/]]] as [Said, string, Told[], RegExp[]][]) {
     const l = await life(); await l.say(words, ...acts); const t = await l.say(put, ...by), is = l.books(); for (const w of want) assert.ok(is.some((x) => w.test(x)), `${words}. ${put}: ${t.line} ${is}`); l.e.stop();
   }
-  const l = await life(); await l.say('Remember that the rent is 9000', A('remember', { what: 'the rent is 9000' })); const u = await l.say('No, the rent is 9500', fix('9500', { what: 'the rent is 9500' })); assert.ok([...l.e.store.things('known')].some((x) => /9500/.test(x.name)), `${u.line} ${[...l.e.store.things('known')].map((x) => x.name)}`); l.e.stop();
+  const l = await life(); await l.say('Remember that the rent is 9000', A('remember', { what: 'the rent is 9000' })); const u = await l.say('No, the rent is 9500', fix('9500', { what: 'the rent is 9500' })); assert.ok([...memories(l.e.store)].some((x) => /9500/.test(x.name)), `${u.line} ${[...memories(l.e.store)].map((x) => x.name)}`); l.e.stop();
 });
 test('by dice: after a corrected sum the books are as they were, or they hold it and it is still the same kind of thing (#89)', async () => {
   const kinds = (b: string[]) => [...new Set(b.filter((x) => !b.some((y) => y.startsWith('moves spend')) || !/^moves (?:account|undefined) /.test(x)).map((x) => `${x.split(' ').slice(0, 2).join(' ')} ${/ -\d+$/.test(x)}`))].sort(), seen = { kept: 0, changed: 0 };
@@ -41,7 +42,7 @@ test('by dice: after a corrected sum the books are as they were, or they hold it
   }), { numRuns: 120 }); assert.ok(seen.kept > 10 && seen.changed > 10, JSON.stringify(seen));
 });
 test('a figure that is put right in words that hold a number (#89)', async () => {
-  const l = await life(); await l.say('Remember that the rent is 9000', A('remember', { what: 'the rent is 9000' })); const u = await l.say('No, the rent is 9500', fix('9500', { what: 'the rent is 9500' })); assert.ok([...l.e.store.things('known')].some((x) => /9500/.test(x.name)), `${u.line} ${[...l.e.store.things('known')].map((x) => x.name)}`); l.e.stop();
+  const l = await life(); await l.say('Remember that the rent is 9000', A('remember', { what: 'the rent is 9000' })); const u = await l.say('No, the rent is 9500', fix('9500', { what: 'the rent is 9500' })); assert.ok([...memories(l.e.store)].some((x) => /9500/.test(x.name)), `${u.line} ${[...memories(l.e.store)].map((x) => x.name)}`); l.e.stop();
 });
 const DINNER = 'Birthday dinner', FOR_IT: Said = ['Paid 900 for the birthday dinner', [A('spend', { of: DINNER, what: 'Birthday dinner', sum: '900' })]];
 async function planned() { const l = await life(); l.e.change(() => l.e.store.commit(l.e.ctx().w.me, [{ id: 'dinner', role: 'project', name: DINNER, by: l.e.ctx().w.me, via: 'said' }])); return { ...l, given: () => l.e.store.touching('dinner').filter((h) => h.state === 'done').flatMap((h) => h.effects.filter((x) => x.kind === 'serves').map((x) => `${x.n} ${x.unit}`)) }; }

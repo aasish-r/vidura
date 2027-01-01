@@ -1,6 +1,6 @@
 // A life for the tests about medicines, rings and whose they are (#192). Each sentence comes with the acts that the AI gives back for it: the tests hold what becomes of the records, and nothing reads the words.
 // `of` names what is on record where the model would give its sign: "Telma", or "Amma's Telma". 
-import type { Day } from '@vidura/core';
+import { type Day, kindName } from '@vidura/core';
 import type { Done } from '../../assistant/src/acting.ts';
 import type { Turn } from '../src/api.ts';
 import type { Agenda, Entry } from '../src/phone.ts';
@@ -40,7 +40,7 @@ export async function life(from: string, o: Partial<Options> & { /** Nobody has 
     dose: (day: string, at?: string) => doses(day).find((h) => !at || h.when.start?.slice(11, 16) === at)!,
     /** What stands on record as a medicine, with its hours. */
     meds: () => onRecord(e.ctx()).map((m) => `${m.called} ${m.is.needed ? 'when needed' : m.is.times.join('+')}${m.is.on.length ? ` on ${m.is.on.join(',')}` : ''}${m.is.until ? ` until ${m.is.until}` : ''}`).sort(),
-    things: (role?: string) => [...e.store.things()].filter((x) => x.state !== 'dropped' && (!role || x.role === role)).map((x) => x.name),
+    things: (role?: string) => [...e.store.things()].filter((x) => x.state !== 'dropped' && (!role || kindName(x) === role)).map((x) => x.name),
     haps: () => [...e.store.haps()].filter((h) => h.act !== 'said'),
   };
 }

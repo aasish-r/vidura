@@ -1,5 +1,5 @@
 // When somebody works, as they said it: a stretch of their days that holds, and nothing to be done. There is one of it, whichever way it was told (#148).
-import { addDays, type Clock, type Day, dayNo, days, dow, type Happening, type Id, LIMIT_IDS, occurrence, type Rec, type Rule, type Thing } from '@vidura/core';
+import { addDays, type Clock, type Day, dayNo, days, dow, type Happening, type Id, LIMIT_IDS, occurrence, type Rec, type Rule, type Thing, MEMORY } from '@vidura/core';
 import type { HoursTold } from '@vidura/assistant';
 import type { Ctx } from './views/types.ts';
 
@@ -48,7 +48,7 @@ export const goodWorks = (w: Works): boolean => w.on.length > 0 && new Set(w.on)
 export type Limits = { day?: number; extra?: number };
 const hoursOf = (n: number): string => (n === 60 ? 'one hour' : n < 60 ? `${n} minutes` : `${Math.round(n / 15) / 4} hours`);
 export const limitName = (k: 'day' | 'extra', n: number): string => (k === 'day' ? `At most ${hoursOf(n)} of work a day` : n ? `At most ${hoursOf(n)} on top of a day of work` : 'Nothing on top of a day of work');
-export const limitRecs = (c: Ctx, l: Limits): Rec[] => (['day', 'extra'] as const).flatMap((k): Rec[] => { const n = l[k], id = LIMIT_IDS[k], had = c.s.find(id); return n === undefined || (had && had.state !== 'dropped' && had.minutes === n) ? [] : [{ ...(had ?? { id, role: 'known' as const, about: c.w.me, by: c.w.me, via: 'said' as const }), made: c.now, state: 'open', name: limitName(k, n), minutes: n } as Rec]; });
+export const limitRecs = (c: Ctx, l: Limits): Rec[] => (['day', 'extra'] as const).flatMap((k): Rec[] => { const n = l[k], id = LIMIT_IDS[k], had = c.s.find(id); return n === undefined || (had && had.state !== 'dropped' && had.minutes === n) ? [] : [{ ...(had ?? { id, role: 'note' as const, tagWords: [MEMORY], about: c.w.me, by: c.w.me, via: 'said' as const }), made: c.now, state: 'open', name: limitName(k, n), minutes: n } as Rec]; });
 /** The longest day that is usual, in minutes. Nothing where nobody has said when they work. */
 export function usualDay(c: Ctx): number { const by = new Map<number, number>(); for (const t of holdsOf(c)) for (const d of t.rule?.on ?? []) by.set(d, (by.get(d) ?? 0) + (t.rule!.minutes ?? 0)); return Math.max(0, ...by.values()); }
 /** What cannot be: a day of more than 24 hours, or a longest day that is shorter than a usual one. Everything else is theirs, and nothing is said about it. */

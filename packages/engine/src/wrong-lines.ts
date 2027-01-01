@@ -8,6 +8,7 @@ export const R = {
   // a reminder
   noRing: 'Nothing I know of had its hour here in the last three days.', noRingMore: 'If you told me about it, look for the sentence itself: “Something I told you is not where I expect it”.',
   rang: (due: string, at: string) => (due === at ? `It rang here ${at}.` : `It was due ${due}, and rang here ${at}.`), again: (at: string) => `It rang once more ${at}.`, later: (at: string) => `“Later” was tapped on it ${at}.`,
+  quieted: (at: string) => `It went quiet ${at}, because it was done or changed on another device of yours.`,
   sound: 'Whether it made a sound, or stood there silently, is decided by the settings of this device. I cannot see them.',
   late: (due: string, at: string) => `It was due ${due}, and came ${at}.`,
   wasOff: (at: string) => `This phone was switched on ${at}. What came due before that rang then.`, shutThen: 'Notifications were off at its hour, and it came when they were allowed again.',

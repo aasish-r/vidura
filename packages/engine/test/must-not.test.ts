@@ -10,6 +10,7 @@ import { mustNot } from '../src/must-not.ts';
 import type { Ctx } from '../src/views/types.ts';
 import { lifts, warns } from '../src/warning.ts';
 import { nodeSql } from './node-sql.ts';
+import { memories } from '@vidura/core';
 
 const TEN = '2026-12-17T10:00', tell = (t: Turn): string => `${t.line ?? ''} ${JSON.stringify(t.lists ?? '')} ${JSON.stringify(t.shows ?? '')}`;
 const at = (s: string) => Date.parse(`${s}:00+05:30`), BLANK = { do: '', what: '', gloss: '', who: '', amount: '', day: '', time: '', until: '', repeat: '' };
@@ -21,7 +22,7 @@ async function life(o: { model?: boolean | string; clock?: { now: number } } = {
 }
 const meet = (a: Life, b: Life) => { const x = a.e.store.snapshot(), y = b.e.store.snapshot(); a.e.store.join(y); b.e.store.join(x); a.e.tick(); b.e.tick(); assert.equal(a.e.store.face(), b.e.store.face()); };
 const pair = async (first: (a: Life) => Promise<unknown>) => { const a = await life(), b = await life(); await first(a); b.e.store.join(a.e.store.snapshot()); b.go(1); return { a, b }; };
-const known = (l: Life) => l.e.store.things('known').filter((t) => t.state !== 'dropped'), id = (l: Life, name: string) => l.e.store.things('person').find((p) => p.name === name)!.id;
+const known = (l: Life) => memories(l.e.store).filter((t) => t.state !== 'dropped'), id = (l: Life, name: string) => l.e.store.things('person').find((p) => p.name === name)!.id;
 interface Q { paper: string; key: string; text: string; options: { key: string; label: string }[] } const bell = async (l: Life) => ((await l.e.once('bell', {})).questions as { asks?: Q }[]).map((q) => q.asks).filter((q): q is Q => q?.key === 'versions'), labels = async (l: Life) => (await bell(l)).map((q) => q.options.map((o) => o.label).join(' / '));
 const pick = async (l: Life, re: RegExp) => { const [q] = await bell(l), o = q.options.find((x) => re.test(x.label))!; const d = await l.e.run({ do: 'paper', paper: q.paper, key: q.key, option: o.key }); assert.ok(d.ok); l.go(1000); };
 
@@ -67,12 +68,12 @@ test('of Kiran Rao and Kiran Shah only the one who was asked about, and "Kiran" 
   const m = await life(); await m.told('Kiran', 'allergic to soy'); m.e.store.commit('me', [{ id: 'krao', role: 'person', name: 'Kiran Rao', by: 'me', via: 'said' }]); assert.match(await m.ask('What is Kiran Rao allergic to?', { what: 'allergic', who: 'Kiran Rao' }), /soy/);
 });
 test('two facts of one sentence go together, and what was said of another person stays', async () => {
-  const two = (b: string): Act[] => [{ do: 'avoid', what: 'Peanuts', whose: 'Asha' }, { do: 'avoid', what: 'Milk', whose: b }], owners = (l: New) => l.e.store.things('known').filter((t) => t.state !== 'dropped').map((t) => `${t.name}: ${l.e.store.find(t.about)?.name}`);
+  const two = (b: string): Act[] => [{ do: 'avoid', what: 'Peanuts', whose: 'Asha' }, { do: 'avoid', what: 'Milk', whose: b }], owners = (l: New) => memories(l.e.store).filter((t) => t.state !== 'dropped').map((t) => `${t.name}: ${l.e.store.find(t.about)?.name}`);
   const l = await begin(TEN); await l.say('Asha is allergic to peanuts and to milk', two('Asha')); await l.say('No, it was Arjun', [{ do: 'correct', who: 'Arjun' }]); assert.deepEqual(owners(l), ['Must not have Peanuts: Arjun', 'Must not have Milk: Arjun']);
   const m = await begin(TEN); await m.say('Asha is allergic to peanuts and Divya to milk', two('Divya')); await m.say('No, it was Arjun', [{ do: 'correct', who: 'Arjun' }]); assert.deepEqual(owners(m), ['Must not have Peanuts: Arjun', 'Must not have Milk: Divya']);
 });
 test('"No, that is me": it is mine, in my words, and no longer hers, and nobody new is called "Me"', async () => {
-  for (const who of ['me', 'I', 'my']) { const l = await begin(TEN); await l.say('Asha is allergic to peanuts', [{ do: 'avoid', what: 'Peanuts', whose: 'Asha' }]); await l.say('No, that is me', [{ do: 'correct', who }]); const [k] = l.e.store.things('known'); assert.equal(k.about, l.e.ctx().w.me, who); assert.deepEqual(l.e.store.things('person').map((p) => p.name).filter((n) => /^(?:me|i|my)$/i.test(n)), []); assert.match(tell(await l.say('What am I allergic to?', [{ do: 'ask_known', what: 'allergic' }])), /Peanuts/i); assert.doesNotMatch(tell(await l.say('What is Asha allergic to?', [{ do: 'ask_known', what: 'allergic', who: 'Asha' }])), /peanuts/i); }
+  for (const who of ['me', 'I', 'my']) { const l = await begin(TEN); await l.say('Asha is allergic to peanuts', [{ do: 'avoid', what: 'Peanuts', whose: 'Asha' }]); await l.say('No, that is me', [{ do: 'correct', who }]); const [k] = memories(l.e.store); assert.equal(k.about, l.e.ctx().w.me, who); assert.deepEqual(l.e.store.things('person').map((p) => p.name).filter((n) => /^(?:me|i|my)$/i.test(n)), []); assert.match(tell(await l.say('What am I allergic to?', [{ do: 'ask_known', what: 'allergic' }])), /Peanuts/i); assert.doesNotMatch(tell(await l.say('What is Asha allergic to?', [{ do: 'ask_known', what: 'allergic', who: 'Asha' }])), /peanuts/i); }
 });
 test('corrected on one device, and corrected and taken back on the other: both stand, and it is asked', async () => { for (const words of ['not allergic to nuts', 'allergic to nuts and prawns']) {
   const { a, b } = await pair((x) => x.told('Asha', 'allergic to nuts')), fact = known(a)[0].id; await b.e.run({ do: 'edit', id: fact, set: { text: words } }); a.go(1000); const d = await a.e.run({ do: 'edit', id: fact, set: { text: 'likes nuts' } }); a.go(1000); await a.e.run({ do: 'undo', change: d.change! }); meet(a, b); assert.equal((await labels(a)).length, 1); assert.match(await a.ask('What is Asha allergic to?', { what: 'allergic', who: 'Asha' }), words.startsWith('not') ? /Allergic to nuts.*also.*ot allergic to nuts/ : /Allergic to nuts”.*prawns|prawns.*Allergic to nuts”/); }
@@ -108,7 +109,7 @@ test('a sentence that was filed as something else, or waits for an answer, is to
   for (const [words, act] of [['Buy milk, and Kiran is allergic to nuts', { do: 'task', what: 'Buy milk' }], ['Lunch with Kiran on Saturday at 1 pm, he is allergic to nuts', { do: 'event', what: 'Lunch with Kiran', who: 'Kiran', day: '2026-12-19', time: '13:00' }], ['Kiran lives in Pune and is allergic to nuts', { do: 'remember', what: 'Lives in Pune', who: 'Kiran' }]] as [string, Act][]) { const l = await begin(TEN); await l.say(words, [act]); assert.match(tell(await l.say('What is Kiran allergic to?', [{ do: 'ask_known', what: 'allergic', who: 'Kiran' }])), /nuts/, words); }
   // Which Kiran it is waits for a tap: until then it is told of both, and after it of one.
   const l = await begin(TEN); for (const n of ['Kiran Rao', 'Kiran Shah']) await l.say(`Call ${n}`, [{ do: 'task', what: `Call ${n}`, who: n }]); const t = await l.asks('Kiran is allergic to eggs', [], { sure: false, ask: 'Which Kiran?', options: ['Kiran Rao', 'Kiran Shah'] }), ask = async (who: string) => tell(await l.say(`What is ${who} allergic to?`, [{ do: 'ask_known', what: 'allergic', who }])); for (const who of ['Kiran Rao', 'Kiran Shah']) assert.match(await ask(who), /eggs/, who);
-  await l.tap(t, t.question!.options[0].key, [{ do: 'avoid', what: 'Eggs', whose: 'Kiran Rao' }]); assert.match(await ask('Kiran Rao'), /eggs/i); assert.equal(l.e.store.things('known').filter((k) => /eggs/i.test(k.name)).length, 1);
+  await l.tap(t, t.question!.options[0].key, [{ do: 'avoid', what: 'Eggs', whose: 'Kiran Rao' }]); assert.match(await ask('Kiran Rao'), /eggs/i); assert.equal(memories(l.e.store).filter((k) => /eggs/i.test(k.name)).length, 1);
   const m = await begin(TEN); await m.say('Buy milk, and Kiran is allergic to nuts', [{ do: 'task', what: 'Buy milk' }]); await m.e.run({ do: 'forget', id: m.e.store.things('task')[0].id }); assert.match(tell(await m.say('What is Kiran allergic to?', [{ do: 'ask_known', what: 'allergic', who: 'Kiran' }])), /nuts/, 'the milk is forgotten, and not the nuts');
 });
 test('"he" and "my son" are somebody else: never me, and told for everybody it could be', async () => {

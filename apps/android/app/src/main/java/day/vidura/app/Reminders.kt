@@ -42,9 +42,9 @@ class RemindersPlugin : Plugin() {
         runCatching { Places.set(context, agenda.optJSONObject("places")) }; null   // the hours are set, whatever comes of the places
     }
 
-    /** Where Google reaches this phone for the server with this key, and what locks a list for it. Without an address it is not woken, and looks by itself. */
+    /** What locks a list for this phone, and where Google reaches it. Without an address it is not woken, and looks by itself. */
     @PluginMethod
-    fun reach(call: PluginCall) { thread { call.answer { val own = Elsewhere.pair(context); json("url" to Woken.place(context, call.getString("key")!!), "key" to own.key.base64(), "auth" to own.auth.base64()) } } }
+    fun reach(call: PluginCall) { thread { call.answer { val own = Elsewhere.pair(context); json("url" to Woken.place(context), "key" to own.key.base64(), "auth" to own.auth.base64()) } } }
     @PluginMethod
     fun look(call: PluginCall) = call.answer { Elsewhere.look(context, call.getString("token")); null }
 }

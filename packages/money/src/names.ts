@@ -149,7 +149,7 @@ export interface Sorted { name: string; n: number; sum: number; back: number; un
 export function answerName(d: Draft, id: Id, said: Said, now: string): Sorted | undefined {
   const names = new Names(d), g = [...groups(d, names).values()].find((x) => [...x.keys].some((k) => idOf(d, k) === id)), x = g && about(d, names, g); if (!g || !x) return undefined;
   const out = { name: x.name, n: x.n, sum: x.sum, back: x.back, unit: x.unit }, keep = (more: Partial<Thing>) => { for (const k of g.keys) { const at = idOf(d, k), old = d.thing(at), { state: _, closed: __, serves: ___, ...rest } = old ?? { id: at, role: 'service' as const, by: d.k.me, via: 'said' as const, made: now }; d.set({ ...rest, name: x.name, ...more } as Thing); } };
-  if (said.is === 'skip') { if (!x.now) keep({ state: 'dropped', closed: now }); return out; }
+  if (said.is === 'skip') { if (x.now) return undefined; keep({ state: 'dropped', closed: now }); return out; }
   const all = open(d, g);
   if (said.is === 'line') {
     const to = said.line in LINES ? d.line(said.line as LineId, x.unit) : said.line; if (!d.isSpend(to) || d.thing(to)!.line!.unit !== x.unit || to === d.find(UNSORTED, x.unit)) return undefined;

@@ -1,6 +1,7 @@
 package day.vidura.app
 
 import android.content.Context
+import android.os.PowerManager
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -15,6 +16,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 /**
  * What was set, moved, marked or stopped on another device, while the app is closed (docs/decisions/248). The other device leaves the whole list of what is to ring at our server, locked to this phone,
@@ -53,6 +55,18 @@ object Elsewhere {
     private val online get() = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
     /** As soon as there is a connection. */
     fun soon(ctx: Context) { WorkManager.getInstance(ctx).enqueueUniqueWork(ONCE, ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<ElsewhereWorker>().setConstraints(online).build()) }
+
+    /**
+     * Something has begun to ring this moment, on time. Was it settled on another device meanwhile? Then it goes quiet again, and the tone has hardly begun: it grows from nothing. Without a connection, without an answer, or in doubt it goes on ringing.
+     * Android lets an app whose exact alarm has just gone off reach the network for ten seconds, also in its deepest sleep. The look has a thread of its own and no receiver waits for it, because the next ring would wait behind that receiver.
+     * So the phone is held awake for as long as the look may take, and no longer.
+     */
+    fun atRing(ctx: Context) {
+        if (!file(ctx).exists()) return
+        val app = ctx.applicationContext; val awake = app.getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "vidura:look").apply { setReferenceCounted(false); acquire(AT_RING * 2L + 2_000) }
+        thread { try { runCatching { now(app, AT_RING) } } finally { awake.release() } }
+    }
+    private const val AT_RING = 4_000
 
     /** One look. False: nobody answered, and it is worth asking again. */
     fun now(ctx: Context, wait: Int = 20_000): Boolean = synchronized(looking) {

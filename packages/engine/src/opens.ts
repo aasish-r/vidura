@@ -15,5 +15,5 @@ export interface Known { server: boolean; heard?: Heard; now: number }
 const OLD = 30 * 864e5;
 export const isOpen = (word: Word, k: Known): boolean => !k.server || (!!k.heard && k.heard.words.includes(word) && Math.abs(k.now - k.heard.at) <= OLD);
 
-/** The medicines that ring or may ring again. No word of a server stands before one (docs/decisions/259). */
+/** The medicines that ring or may ring again. No word of a server stands before one (docs/decisions/265). */
 export const liveOnes = (s: Store, today: Day): Thing[] => s.things('rhythm').filter((t) => t.state !== 'dropped' && !!t.rule && (!t.rule.until || t.rule.until >= today) && isDose(s, t));

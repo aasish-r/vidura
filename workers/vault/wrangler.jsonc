@@ -31,7 +31,7 @@
     "ALSO_HOSTS": "vidura-app.pages.dev",
     "FILES": "r2",
     // Other limits are in packages/sync/src/protocol.ts.
-    // Words that are open for whoever is in, whatever their invite said (decision 190). Medicines hang on no word any more (decision 259).
+    // Words that are open for whoever is in, whatever their invite said (decision 190). Medicines hang on no word any more (decision 265).
     "OPEN_FOR_ALL": "choices",
     // The switch of the door (decision 244). "invite": a vault begins only with an invite of the owner's. "open": anybody begins one after signing in with Google. It counts for new people alone: whoever is in stays in.
     "JOIN": "open",

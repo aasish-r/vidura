@@ -1,4 +1,4 @@
-// No word of a server stands before a medicine (docs/decisions/259), and help with choices is open for whom the server says (opens.ts).
+// No word of a server stands before a medicine (docs/decisions/265), and help with choices is open for whom the server says (opens.ts).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { isDose, type Rec } from '@vidura/core';

@@ -158,7 +158,7 @@ export const BY_DEVICE = new Set<Call>(['push', 'foldStart', 'foldPart', 'foldEn
 export const SHELF = 'shelf';
 /** Every word there is for `opens`. The app knows no other, and the server makes none. */
 export const OPENS = ['choices'] as const;
-/** Said to everybody beside them, and no switch: nobody can give it or take it away, and this version does not read it. An app from before 1 January 2027 takes in no medicine without it, and ends the ones it has. It goes when no such app is in touch any more (docs/decisions/259). */
+/** Said to everybody beside them, and no switch: nobody can give it or take it away, and this version does not read it. An app from before 1 January 2027 takes in no medicine without it, and ends the ones it has. It goes when no such app is in touch any more (docs/decisions/265). */
 export const FOR_OLDER = ['medicines'] as const;
 /** What a token alone may do: read what is locked. */
 export const READS = new Set<Call>(['pull', 'part', 'ring', 'fileGet', ...(CLOSED_PHONE ? ['left' as const] : [])]);

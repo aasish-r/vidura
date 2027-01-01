@@ -449,7 +449,7 @@ async function ownDay() {
   await start(); const was = await page<number>('performance.timeOrigin'); await page("localStorage.setItem('ways-before', 'yes'); setTimeout(() => { location.href = '/'; }, 50); 1"); await wait(1500);
   await until("the person's own page", 30, async () => { await connect(); return await page<number>('performance.timeOrigin') !== was; }); await drawn(); if (ai) await through(ai.host); await told({ k: 'run', c: { do: 'connect', source: 'model', on: !!ai } });
 }
-/** No word of a server stands before a medicine any more (docs/decisions/259). Without an AI this phone still plays, until the app ends or `ownDay` comes again, that there never was a server, as the trials after it expect. With one it is looked whether a tablet rings at all. */
+/** No word of a server stands before a medicine any more (docs/decisions/265). Without an AI this phone still plays, until the app ends or `ownDay` comes again, that there never was a server, as the trials after it expect. With one it is looked whether a tablet rings at all. */
 async function openMedicines() {
   // One is said until it is to ring, and taken back.
   if (ai) { await until('a tablet is to ring', 60, async () => { const change = await say('Vitamin C every day', await tablet('Vitamin C', 600)), rings = JSON.stringify(await told({ k: 'agenda' })).includes('dose@'); await told({ k: 'run', c: { do: 'undo', change } }); if (!rings) await wait(1500); return rings; }); return; }

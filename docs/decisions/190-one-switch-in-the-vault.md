@@ -1,6 +1,6 @@
 # 190: What is open for a person is said by the vault, once for everything
 
-Holds in part: for help with choices. Since 1 January 2027 no word of the server stands before a medicine, and everything here about medicines is history: see [259](259-no-switch-before-a-medicine.md).
+Holds in part: for help with choices. Since 1 January 2027 no word of the server stands before a medicine, and everything here about medicines is history: see [265](265-no-switch-before-a-medicine.md).
 
 **C4, 25 December 2026.** For issue 138, point 2: an early version goes to a few invited people, and it is not ready for medicines. (It is open for them since 31 December, below.) Help with choices ([161](161-careful-choices.md)) is switched off for everybody but the owner too. The lead settled: one switch and not two; the server's word decides and not a setting of the device; no answer, or an old one, means closed.
 

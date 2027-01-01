@@ -14,6 +14,8 @@ export const NO_HOUR = ['10:00', '18:00'];
 interface Asking { about: string; at: Wall[]; exact: boolean; said: string }
 /** `behind`: the other medicines of the same sentence. Their questions come after this one, and ring as well. */
 export interface OpenHour extends Asking { h: Happening; r: Reply; behind: Asking[] }
+/** The hour of a medicine is asked for: it has no answers to tap but "Leave it". A phone asks at the minute, and not when it finds the time. */
+export const ofDose = (q: Asks): boolean => q.options.every((o) => (o as Option).stands);
 export const aboutHour = (id: string): string => `hour@${id}`;
 
 /** Nothing is filed yet: somebody asked to be reminded, and what is asked back is not the hour but the day, or how often: that question is brought up as well, or nothing would ever ring (079, #149).
@@ -31,11 +33,11 @@ export function openHours(c: Ctx): { open: OpenHour[]; over: string[] } {
     const about = aboutHour(h.id), left = r.state === 'asking' ? r.question?.next ?? [] : [], asked = r.state === 'asking' ? r.question?.rings : undefined; if (r.hour) over.push(...[1, 2, 3].filter((i) => i > left.length).map((i) => `${about}:${i}`)); if (!asked) { if (r.hour) over.push(about); continue; }
     // "In 10 minutes", and never what: the day after, no sentence is an answer to it any more.
     if (r.pending?.need === 'what' && h.when.day < addDays(c.today, -1)) { over.push(about); continue; }
-    const one = (about: string, asked: string[]): Asking => {
+    const one = (about: string, asked: string[], pill: boolean): Asking => {
       const from = h.when.start!, first = from.slice(0, 10) as Day, next = (at: string): Wall => { const w = wall(first, at); return w > from ? w : wall(addDays(first, 1), at); };
-      return { about, at: asked.length ? [...new Set(asked)].map(next).sort() : [NO_HOUR.map(next).sort()[0]], exact: asked.length > 0, said: words(c, asked) };
+      return { about, at: asked.length ? [...new Set(asked)].map(next).sort() : [NO_HOUR.map(next).sort()[0]], exact: asked.length > 0 || pill, said: words(c, asked) };
     };
-    open.push({ h, r, ...one(about, asked), behind: left.flatMap((q, i) => (q.rings ? [one(`${about}:${i + 1}`, q.rings)] : [])) });
+    open.push({ h, r, ...one(about, asked, ofDose(r.question!)), behind: left.flatMap((q, i) => (q.rings ? [one(`${about}:${i + 1}`, q.rings, ofDose(q))] : [])) });
   }
   return { open, over };
 }

@@ -43,7 +43,7 @@ const SAME: Record<string, Told[]> = { undo: [{ do: 'undo' }], 'undo that': [{ d
 const engines: Host[] = [];
 if (OUT) process.on('exit', () => { for (const e of engines) try { for (const h of e.store.haps()) { const r = h.act === 'said' && h.text ? replyOf(h) : undefined; if (!r?.deeds?.length) continue; const today = h.when.day, all = r.deeds.map((d) => toldOf(d, today, (id) => { const x = e.store.get(id); return x && 'role' in x ? x.name : x ? e.store.find(x.thing)?.name ?? x.text : undefined; })); if (all.every(Boolean)) appendFileSync(OUT, `${JSON.stringify([key(today, h.text!), all])}\n`); } } catch { /* an engine that has stopped */ } });
 
-/** As the engine's own, and what it hears is understood. The card of a medicine is tapped "Right" when nothing is missing on it. `own`: what the test hands over for a sentence comes before the list. */
+/** As the engine's own, and what it hears is understood. `own`: what the test hands over for a sentence comes before the list. */
 /** `make`: the engine of another version, which hears in the same way. */
 export const createOwn = (o: Parameters<typeof real>[0], make: typeof real = real): Host => createEngine(o, true, make);
 export function createEngine(o: Parameters<typeof real>[0], own = false, make: typeof real = real): Host {
@@ -63,11 +63,11 @@ export function createEngine(o: Parameters<typeof real>[0], own = false, make: t
   e = make({ ...o, relay } as never); const say = e.say.bind(e), run = e.run.bind(e);
   // A button is no sentence: what goes on after a tap is read as it was sent.
   e.run = async (c) => { raw = ''; return run(c); };
-  e.say = async (text, ...more) => { raw = text; if (!on) { on = true; await e.run({ do: 'connect', source: 'model', on: true }); } const t = await say(text, ...more); return right(e, t as never) as never; };
+  e.say = async (text, ...more) => { raw = text; if (!on) { on = true; await e.run({ do: 'connect', source: 'model', on: true }); } const t = await say(text, ...more); return make === real ? t : right(e, t as never) as never; };
   return e;
 }
-/** "Right" on the card, where there is one and nothing is missing. */
+/** A version from before 1 January 2027 shows a medicine on a card first: "Right" on it, where nothing is missing. */
 async function right<T extends { id: string; medicines?: { rows: { key: string; lacks?: unknown[] }[] } }>(e: Host, t: T): Promise<T> {
   if (!t.medicines?.rows.length || t.medicines.rows.some((r) => r.lacks?.length)) return t;
-  const d = await e.run({ do: 'medicines', turn: t.id, rows: t.medicines.rows.map((r) => ({ key: r.key })) }); return d.ok ? (await e.once('turn', { id: t.id })) as unknown as T : t;
+  const d = await e.run({ do: 'medicines', turn: t.id, rows: t.medicines.rows.map((r) => ({ key: r.key })) } as never); return d.ok ? (await e.once('turn', { id: t.id })) as unknown as T : t;
 }

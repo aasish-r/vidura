@@ -20,7 +20,7 @@ test('"no yoga" with days of its own takes off those days and leaves the rest, t
   ] as const) { const p = await person(); await p.say(YOGA); const t = await p.say(act); assert.deepEqual(p.days(), left, line); assert.equal(t.line, line); await p.e.run({ do: 'undo', change: t.change! }); assert.deepEqual(p.days(), ALL, `${line} And back`); p.e.stop(); }
 });
 test('no yoga on a day that has none: nothing changes, and nothing is said to have', async () => {
-  for (const act of [no({ day: '2026-12-29' }), no({ day: '2027-01-07', until: '2027-01-08' })]) { const p = await person(); await p.say(YOGA); const t = await p.say(act); assert.match(t.line!, /could not change/); assert.equal(t.change, undefined); assert.deepEqual(p.days(), ALL); p.e.stop(); }
+  for (const act of [no({ day: '2026-12-29' }), no({ day: '2027-01-07', until: '2027-01-08' })]) { const p = await person(); await p.say(YOGA); const t = await p.say(act); assert.match(t.line!, /could not change|changed nothing/); assert.equal(t.change, undefined); assert.deepEqual(p.days(), ALL); p.e.stop(); }
 });
 test('the yoga of the day that was named goes to another hour, the next one to another day, and no other one moves', async () => {
   const at = (d: string, h = '19:00') => `${d.startsWith('12') ? '2026' : '2027'}-${d} ${h}`, plain = ALL.map((d) => at(d));

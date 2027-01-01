@@ -49,7 +49,7 @@ test('an appointment is off when it is dropped, and is there again after one Und
 test('danger opens the page with the numbers, and never a reminder, whatever stands beside it', async () => {
   const l = await life(); await l.say('remind me', [call('15:36')]); const t = await l.say('in 10 minutes I give up on everything', [{ do: 'care' }, call('15:36', { what: 'Give up' })]); assert.equal(t.state, 'care'); assert.deepEqual(await l.rung(), ['12-23 15:36 Call Asha']);
 });
-test('a card that waits for "Right" rings at its own hour, until it is answered: nobody waits for something that never comes', async () => {
-  const l = await life(), asks = async () => (await l.agenda()).entries.filter((x) => x.id.startsWith('hour@')).map((x) => clockOf(x.at).slice(5).replace('T', ' ')); const t = await l.asks('telma tonight', [{ do: 'med_set', name: 'Telma', times: ['21:00'], day: D, until: D }]); assert.equal(t.state, 'asking'); assert.ok((await asks()).includes('12-23 21:00'), (await asks()).join()); assert.deepEqual(l.open(D), []);
-  assert.ok((await l.right(t)).ok); assert.deepEqual(await asks(), []); assert.deepEqual(l.open(D, '2026-12-26'), ['23 21:00 Telma'], 'one dose, and not every day');
+test('a medicine whose hour was not said: the question rings, until it is answered: nobody waits for something that never comes', async () => {
+  const l = await life(), asks = async () => (await l.agenda()).entries.filter((x) => x.id.startsWith('hour@')).map((x) => clockOf(x.at).slice(5).replace('T', ' ')); const t = await l.asks('telma tonight', [{ do: 'med_set', name: 'Telma', day: D, until: D }]); assert.equal(t.state, 'asking'); assert.deepEqual(await asks(), ['12-23 18:00']); assert.deepEqual(l.open(D), []);
+  await l.say('at nine', [{ do: 'med_set', name: 'Telma', times: ['21:00'], day: D, until: D }], { answers: true } as never); assert.deepEqual(await asks(), []); assert.deepEqual(l.open(D, '2026-12-26'), ['23 21:00 Telma'], 'one dose, and not every day');
 });

@@ -13,3 +13,37 @@ The owner: "We would be able to see these new medicine tasks on the tasks page t
 - **A tick marks the very turn that the row names,** and for a medicine that one dose. The row stays in its place, shows the next time, and has Undo beside it. Before its hour a dose has no box to tick here.
 - **The tag Medicine is what the record says already** (`isDose`). Nobody has to put it on, and nobody can lose it.
 - **Not listed:** a class, a visit, a meal, hours of work and sleep, what a calendar brought, and a payment that only goes out. They are nothing to do, or have their place in the day.
+
+## A medicine is set, changed and stopped as a task is
+
+**There is no card and no "Right" any more.** "Telma at 8 pm every day" is set at once. The answer names what rings now, and it is read back from the records, so it never promises a ring that is not there: "Telma, today at 22:00. Afterwards every day at 20:00, as before." One Undo takes it back. Another hour, other days, an end, some days without it and a stop go through one piece of code for everything that repeats (`every-turn.ts`).
+
+**What stays different, and why**
+
+| | The harm it prevents |
+| --- | --- |
+| It rings once more after half an hour when nobody answers | a dose is forgotten |
+| "Taken" marks one dose of one person. A doubt marks nothing | a dose stands as taken that was not, or the other way round |
+| A dose stays on its day: it is left out or put to another hour of that day, and never to tomorrow | two doses on one day |
+| No advice on doses. Words of danger open the help page | somebody changes a dose on a word of ours |
+| What they told about an allergy stands beside the medicine in their own words, each time one is set or renamed | a reaction to something that they had told us |
+| An hour that was not said is asked and never chosen, and the question rings once | silence, or a wrong hour |
+| "Every day", said of one that has days of its own, is asked once. Stopped and named again with an hour alone, it comes back on its own days | once a week becomes seven times a week, and an Undo may come too late |
+| One night gets no dose more than it had: what a change brings within eight hours of another dose is left out that night, unless both hours were said or both stand for good | taken at eight, moved to one, and it rings again |
+| While the AI itself asks a question back, nothing of a medicine is set or stopped before the answer | a guess about a tablet |
+| "Delete" stops a medicine and keeps it, and a loose word offers neither it nor the mark of a dose | the history is lost (the owner: "we might need to store all medicines user ever took for their medical history") |
+
+**On record nothing changes.** A medicine was something that repeats before this too, so nothing is converted. A card that an older version left open asks to be told once more: nothing of it was on record.
+
+**The AI has heard nothing of this yet.** Its instructions still name six acts for medicines. They are read as the ordinary ones (`plainly` in `acting.ts`) until the shorter instructions have been tried with the real AI.
+
+**What is no longer tested, because it is gone on purpose:** everything about the card (what it shows, what is open on it, leaving out a row, "Right" that comes late, two cards at once, buttons for the hours on a locked phone); that a change waits for a yes; that a stop is asked about. **Not promised any more:** an hour that was asked and is answered differently on two devices that had not met gives two hours, as two sentences did before. **What goes the way of a task and has no test of its own beside it:** each way of saying other days, an end or a pause; random lives against a plain calendar hold them together.
+
+Held by: `packages/engine/test/from-empty-medicine.test.ts` "every step has its Undo", "marks one dose of one of them", "leaves the other as it is"; `packages/engine/test/every-turn.test.ts` "after any changes"; `packages/engine/test/held.test.ts` "the night has one dose", "one day's becomes every day's", "comes back on its own days", "dice: after any changes"; `packages/engine/test/open-hour.test.ts` "without an hour the question rings once"; `packages/engine/test/must-not.test.ts` "whichever act filed it"; `packages/engine/test/delete-said.test.ts` "stays on record", "a loose word stops no medicine"; `packages/engine/test/twins.test.ts` "is tapped on two devices"; `packages/engine/test/beside-online.test.ts` "come to rest"
+
+**Weighed**
+
+1. **Keep the card for a change only.** Then there are two ways again, and somebody who says "stop it" has to look whether it was heard.
+2. **Everything at once, and nothing asked.** Shorter, and the three questions above are the cases in which an Undo comes too late.
+
+**What would change our mind.** Medicines that are set wrongly and noticed only by a wrong ring.

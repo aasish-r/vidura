@@ -1,5 +1,7 @@
 # 159. What is told of a medicine that rings is answered with how it rings
 
+Holds in part: since 1 January 2027 ([255](255-a-medicine-is-a-repeating-task.md)). The line that it rings as before holds; that a word of ending only asks is over: "the doctor stopped it" stops it, with Undo.
+
 *Since 27 December 2026 only the AI reads what a person says ([226](226-one-road.md)). What stands here of lists, patterns and the files that held them is over. The promise is not, and the tests below hold it.*
 
 Held by: `packages/engine/test/still-rings.test.ts` "it rings as before", "told that it has ended", "a task to order more", "only one of three things", "what is no empty box", "asked once", "no death, or not theirs", "said as they were done", "must not have a tablet"

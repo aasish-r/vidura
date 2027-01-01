@@ -1,9 +1,8 @@
-// The form of what the one reader gives back (src/acting.ts), and of a medicine on its card (src/medicine-act.ts). Code looks at the form and at nothing else, so what has no form is named and never bent. What is done with it: packages/engine/test/one-road.test.ts.
+// The form of what the one reader gives back (src/acting.ts). Code looks at the form and at nothing else, so what has no form is named and never bent. What is done with it: packages/engine/test/one-road.test.ts.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as fc from 'fast-check';
-import { asMedicine, cardRow, type Done, heard, worked } from '../src/acting.ts';
-import { medicineAct } from '../src/medicine-act.ts';
+import { type Done, heard, plainly, worked } from '../src/acting.ts';
 
 const IDS = new Set(['T1', 'M1', 'P1']), of = (...acts: object[]) => heard({ acts, sure: true }, IDS)!;
 
@@ -27,20 +26,19 @@ test('half an order for others is none, and the act itself stands', () => {
   assert.deepEqual(of({ do: 'task', what: 'milk', shared: { how: 'put', with: ' family ', things: ['Milk'], more: 1 } }).got.acts[0].shared, { how: 'put', with: 'family', things: ['Milk'] });
   for (const shared of ['put', { how: 'send' }, { how: 'put', things: 'Milk' }, { how: 'put', things: [1] }, { how: 'put', things: Array(31).fill('x') }]) assert.deepEqual(of({ do: 'task', what: 'milk', shared }).got.acts, [{ do: 'task', what: 'milk' }], JSON.stringify(shared));
 });
-test('whatever may be a medicine goes onto its card, whichever verb the model took, and only "no" keeps it off', () => {
-  const as = (a: Done) => asMedicine(a).do; for (const medicine of ['yes', 'unsure'] as const) for (const d of ['task', 'event'] as const) assert.equal(as({ do: d, medicine, what: 'Telma' }), 'med_set'); assert.equal(as({ do: 'task', medicine: 'no', what: 'Telma' }), 'task'); assert.equal(as({ do: 'spend', medicine: 'yes', sum: '60' }), 'spend', 'what was paid for it is money');
-  for (const [d, is] of [['task', 'med_set'], ['move', 'med_set'], ['correct', 'med_set'], ['drop', 'med_stop'], ['forget', 'med_stop'], ['done', 'med_taken'], ['log', 'med_doubt'], ['remember', 'med_doubt'], ['put_in', 'med_doubt']] as const) assert.equal(as({ do: d, id: 'M1' }), is, d); assert.equal(as({ do: 'drop', id: 'M1', day: '2026-12-20' }), 'med_skip', 'one day of it, and not all'); assert.equal(as({ do: 'done', id: 'T1' }), 'done');
-  assert.deepEqual(asMedicine({ do: 'task', medicine: 'yes', what: 'Telma', who: 'P1', time: '08:00', day: '2026-12-20' }), { do: 'med_set', medicine: 'yes', name: 'Telma', whose: 'P1', times: ['08:00'], day: '2026-12-20', until: '2026-12-20' }, 'said for one day, it is for that day alone');
-  assert.deepEqual(asMedicine({ do: 'move', id: 'M1', time: '09:00' }), { do: 'med_set', id: 'M1', times: ['09:00'], one: true }, 'one hour becomes another'); assert.equal(asMedicine({ do: 'correct', id: 'M1' }).medicine, 'unsure', 'nothing was named that could change');
+test('a medicine has no act of its own: what is about one is a task, a move, a drop or a done like any other, and is marked as a medicine', () => {
+  const is = (a: Done) => { const p = plainly(a); return [p.do, p.medicine, p.kind, p.from].filter((x) => x !== undefined).join(' '); };
+  for (const [a, want] of [
+    [{ do: 'task', medicine: 'yes', what: 'Telma' }, 'task yes'], [{ do: 'event', medicine: 'unsure', what: 'Telma' }, 'task unsure'], [{ do: 'task', medicine: 'no', what: 'Milk' }, 'task no'], [{ do: 'spend', medicine: 'yes', sum: '60' }, 'spend yes'],
+    [{ do: 'task', id: 'M1' }, 'move yes'], [{ do: 'correct', id: 'M1' }, 'move yes'], [{ do: 'move', id: 'M1' }, 'move yes'], [{ do: 'drop', id: 'M1' }, 'drop yes'], [{ do: 'forget', id: 'M1' }, 'drop yes'], [{ do: 'done', id: 'M1' }, 'done yes'], [{ do: 'done', id: 'T1' }, 'done'],
+    ...(['log', 'remember', 'put_in', 'take_out'] as const).map((d) => [{ do: d, id: 'M1' }, 'done yes doubt'] as [Done, string]),
+  ] as [Done, string][]) assert.equal(is(a), want, JSON.stringify(a));
 });
-test('the row of the card says the same facts: an end is the last day with a dose, and a day of the month its next one', () => {
-  const row = (a: Done, sure = true) => cardRow(a, { sure }, '2026-12-17'); assert.equal(row({ do: 'med_taken', id: 'M1' }), undefined);
-  assert.deepEqual(row({ do: 'med_stop', id: 'M1', day: '2027-01-04' }), { do: 'medicine', how: 'end', ref: 'M1', until: '2027-01-03' }, 'from the 4th without'); assert.deepEqual(row({ do: 'med_stop', id: 'M1', until: '2027-01-04' }), { do: 'medicine', how: 'end', ref: 'M1', until: '2027-01-04' });
-  assert.deepEqual(row({ do: 'med_set', name: 'D3', every: 'month', on: [31] }), { do: 'medicine', how: 'set', name: 'D3', every: { n: 1, unit: 'month' }, from: '2026-12-31' }); assert.equal(row({ do: 'med_set', name: 'D3', every: 'month', on: [5] })?.from, '2027-01-05'); assert.equal(row({ do: 'med_set', name: 'D3', every: 'month', on: [5, 20] })?.unplaced, 'on 5, 20 of the month', 'what has no field is named');
-  assert.deepEqual(row({ do: 'med_set', name: 'x' }, false)?.unsure, ['name']);
-});
-test('what has not the form of a medicine is left out of the card, and its field is asked for and never guessed', () => {
-  const m = (o: object) => medicineAct({ do: 'medicine', how: 'set', name: 'Telma', ...o }); for (const x of [null, 'x', {}, { do: 'medicine' }, { do: 'medicine', how: 'eat' }, { do: 'task', how: 'set' }]) assert.equal(medicineAct(x), undefined);
-  assert.deepEqual(m({ times: ['20:00', '08:00', '08:00'] }), { do: 'medicine', how: 'set', name: 'Telma', times: ['08:00', '20:00'] });
-  for (const [o, field] of [[{ times: ['8 am'] }, 'times'], [{ times: '08:00' }, 'times'], [{ times: ['08:00', '25:00'] }, 'times'], [{ on: [7] }, 'days'], [{ every: { n: 0, unit: 'day' } }, 'days'], [{ from: '2026-02-30' }, 'from'], [{ until: 'friday' }, 'until'], [{ from: '2026-12-20', until: '2026-12-19' }, 'until'], [{ name: 'x'.repeat(81) }, 'name']] as const) assert.ok(m(o)?.unsure?.includes(field), JSON.stringify(o));
+test('the six acts that medicines had are read as the ordinary ones: "for that day" and "from that day on" stay apart', () => {
+  const is = (a: Done) => { const { medicine, ...p } = plainly(a); assert.equal(medicine, 'yes'); return p; };
+  assert.deepEqual(is({ do: 'med_set', name: 'Telma', times: ['08:00'], day: '2026-12-20' }), { do: 'task', name: 'Telma', times: ['08:00'], from: '2026-12-20' });
+  assert.deepEqual(is({ do: 'med_set', id: 'M1', times: ['08:00'], day: '2026-12-20', until: '2026-12-20' }), { do: 'move', id: 'M1', times: ['08:00'], day: '2026-12-20', until: '2026-12-20' });
+  assert.deepEqual(is({ do: 'med_stop', id: 'M1', day: '2027-01-04' }), { do: 'drop', id: 'M1', from: '2027-01-04' }, 'from the 4th without'); assert.deepEqual(is({ do: 'med_stop', id: 'M1', until: '2027-01-04' }), { do: 'drop', id: 'M1', from: '2027-01-05' }, 'until the 4th, and that day still');
+  assert.deepEqual(is({ do: 'med_skip', id: 'M1', day: '2026-12-20', until: '2026-12-20' }), { do: 'drop', id: 'M1', day: '2026-12-20', until: '2026-12-20' });
+  assert.deepEqual([is({ do: 'med_taken', id: 'M1' }), is({ do: 'med_missed', id: 'M1' }), is({ do: 'med_doubt', id: 'M1' })], [{ do: 'done', id: 'M1' }, { do: 'drop', kind: 'missed', id: 'M1' }, { do: 'done', kind: 'doubt', id: 'M1' }]);
 });

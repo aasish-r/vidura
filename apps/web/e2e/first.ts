@@ -20,7 +20,7 @@ export const FIRST: Shot[] = [
   { name: 'Hello', moment: 'new' },
   { name: 'HelloName', moment: 'new', act: (p) => p.getByRole('button', { name: 'By my name' }).click() },
   { name: 'FirstSay', moment: 'new', act: hello },
-  { name: 'FirstDone', moment: 'new', act: async (p) => { await hello!(p); await say(p, TABLET); await yes(p); await expect(p.locator('.medicine-card')).toBeVisible(); await p.getByRole('button', { name: 'Right', exact: true }).click(); await expect(p.getByText('Now in your Vidura')).toBeVisible(); } },
+  { name: 'FirstDone', moment: 'new', act: async (p) => { await hello!(p); await say(p, TABLET); await yes(p); await expect(p.getByText('Now in your Vidura')).toBeVisible(); } },
   { name: 'FirstAsks', moment: 'new', act: async (p) => { await hello!(p); await say(p, HARD); await expect(p.getByRole('button', { name: 'Yes, you may' })).toBeVisible(); } },
   { name: 'FirstYes', moment: 'new', act: async (p) => { await hello!(p); await say(p, HARD); await p.getByRole('button', { name: 'Yes, you may' }).click(); await expect(p.getByText('Now in your Vidura')).toBeVisible(); } },
   { name: 'FirstNo', moment: 'new', act: async (p) => { await hello!(p); await say(p, HARD); await p.getByRole('button', { name: 'No, keep it here' }).click(); await expect(p.getByText('I have done nothing else.', { exact: false })).toBeVisible(); } },

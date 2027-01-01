@@ -1,16 +1,8 @@
-// The days of a medicine, on the deed and in words.
+// The days of something that repeats, in words.
 import type { Day, Often } from '@vidura/core';
-import type { Deed } from './acts.ts';
 
 /** `from`, `until`: the first and the last day. How often: `Often` in core/src/repeat.ts. */
 export interface Rhythm extends Often { from?: Day; until?: Day }
-/** The deed on the days that were said. They take the place of whatever a reader made of them. */
-export function onDays(d: Deed, r: Rhythm | undefined): Deed {
-  if (!r) return d; const { day: _, untilDay: __, ...when } = d.when, { days: ___, ...rest } = d;
-  const often: Often = { ...(r.on ? { on: r.on } : {}), ...(r.every ? { every: r.every } : {}), ...(r.weeks ? { weeks: r.weeks } : {}), ...(r.months ? { months: r.months } : {}), ...(r.monthDay ? { monthDay: r.monthDay } : {}) };
-  return { ...rest, repeat: r.months ? 'monthly' : r.on || r.weeks ? 'weekly' : 'daily', ...(Object.keys(often).length ? { days: often } : {}), when: { ...when, ...(r.from ? { day: r.from } : {}), ...(r.until ? { untilDay: r.until } : {}) } };
-}
-
 const WEEKDAY = new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: 'UTC' });
 /** The same turned back into words, so that a button and a line say all that is filed: "every Monday and Thursday, until Friday 25 December". `day` writes one date. */
 export function rhythmText(r: Rhythm, day: (d: Day) => string): string {

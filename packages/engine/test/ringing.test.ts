@@ -15,7 +15,7 @@ const rung = async (l: Life) => (await l.agenda()).entries.filter((x) => !x.afte
 test('where nothing can ring, every answer with an hour says so itself, and none promises it', async () => {
   for (const [ring, all] of [['web', PAGE], ['no', OFF]] as const) {
     const l = await life(ring); let n = 0; for (const act of [TABLET, { do: 'task', what: 'Water the tulsi', time: '09:00', every: 'day' }, { do: 'task', what: 'Call Asha', day: '2026-12-24', time: '19:00' }, { ...TABLET, name: 'Telma', times: ['18:00'] }, { do: 'task', what: 'Oil the door', time: '11:00' }, { ...TABLET, name: 'Metformin', day: '2026-12-24', until: '2026-12-24' }] as Act[]) {
-      const asked = await l.asks('remind me', [act]); assert.doesNotMatch(`${asked.line ?? ''} ${asked.question?.text ?? ''}`, PROMISE); if (asked.medicines) assert.ok((await l.right(asked)).ok); const t = await l.turn(asked.id); n++; assert.ok(t.line?.endsWith(` ${all}`), `${n}: ${t.line}`); assert.equal(t.ringsOff, ring === 'no' || undefined); assert.doesNotMatch(t.line!, PROMISE); assert.equal(t.mayRing, undefined);
+      const asked = await l.asks('remind me', [act]); assert.doesNotMatch(`${asked.line ?? ''} ${asked.question?.text ?? ''}`, PROMISE); const t = await l.turn(asked.id); n++; assert.ok(t.line?.endsWith(` ${all}`), `${n}: ${t.line}`); assert.equal(t.ringsOff, ring === 'no' || undefined); assert.doesNotMatch(t.line!, PROMISE); assert.equal(t.mayRing, undefined);
     }
     assert.equal(n, 6);
   }
@@ -63,7 +63,7 @@ test('a length of every size rings at that very minute, over midnight and over t
 });
 test('a medicine rings at its own hour, whatever stands beside it about a reminder before', async () => {
   for (const act of [{ ...TABLET, remind: 60 }, { do: 'task', what: 'Thyroid tablet', medicine: 'yes', time: '08:00', every: 'day', remind: 10 }] as Act[]) { const l = await life(); await l.say('an hour before', [act]); assert.ok(![...l.haps(), ...l.e.store.things()].some((x) => x.ahead)); assert.deepEqual([...new Set(await at(l))].slice(0, 1), ['12-24 08:00']); assert.ok((await at(l)).every((x) => /08:[03]0$/.test(x)), (await at(l)).join()); }
-  const l = await life(); await l.say('telma', [TABLET]); const doses = async () => (await rung(l)).filter((x) => x.about?.startsWith('dose@')).map((x) => clockOf(x.at)), was = await doses(), t = await l.asks('remind me before', [{ do: 'move', of: 'Thyroid tablet', remind: 60 }]); assert.deepEqual(await doses(), was); assert.ok(t.medicines, 'its card opens'); assert.ok(![...l.haps(), ...l.e.store.things()].some((x) => x.ahead));
+  const l = await life(); await l.say('telma', [TABLET]); const doses = async () => (await rung(l)).filter((x) => x.about?.startsWith('dose@')).map((x) => clockOf(x.at)), was = await doses(); await l.asks('remind me before', [{ do: 'move', of: 'Thyroid tablet', remind: 60 }]); assert.deepEqual(await doses(), was); assert.ok(![...l.haps(), ...l.e.store.things()].some((x) => x.ahead));
 });
 test('a reminder before is about what can ring before its hour: money and what has no day get none', async () => {
   for (const act of [{ do: 'spend', what: 'Lunch', sum: '400', remind: 60 }, { do: 'task', what: 'Buy milk', remind: 60 }] as Act[]) { const l = await life(); const t = await l.say('x', [act]); assert.deepEqual(await rung(l), [], act.what); assert.doesNotMatch(t.line!, /remind you|The reminder is/, act.what); }

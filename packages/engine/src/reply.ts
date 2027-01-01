@@ -1,6 +1,6 @@
 // What an answer leaves behind on the sentence it answered. It is stored with the sentence, so that an answer opened again says what it said then.
 import { addDays, type Day, type Happening, type Id, type Proposal, type Stamp, type Store, type Thing } from '@vidura/core';
-import type { Answer, Asks, CardRow, Deed, Pending } from '@vidura/assistant';
+import type { Answer, Asks, Deed, Pending } from '@vidura/assistant';
 import type { Look } from './ahead.ts';
 import type { FutureCard, Go, Turn } from './api.ts';
 
@@ -16,9 +16,7 @@ export interface Reply {
   tapped?: true;
   hour?: true;                   // it asked for the hour of a medicine, and that is over: what rang about it is taken off the screen
   pending?: Pending;
-  medicines?: CardRow[];         // the card of a medicine, as it was drawn (medicine-card.ts). It is open while the state is `asking`
-  /** The card was answered: each medicine that it changed, and what was named although it was so already (both-parts.ts). */
-  carded?: { of: Id; said?: CardRow['said'] }[];
+  medicines?: unknown[];         // a card of a medicine, as versions until 1 January 2027 drew it. Nothing of it was ever on record (turn.ts says so)
   weigh?: Weighing; at?: number; cards?: FutureCard[]; more?: true; chosen?: string;   // at: which of the ways is shown beside staying
   quote?: Id;
   show?: Id[];                   // records that were the answer

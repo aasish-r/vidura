@@ -17,9 +17,6 @@ test('a medicine for every day stays that beside anything with days of its own, 
 test('of two things that come again, each comes on all of its days, at its own hour', async () => {
   const l = await said({ do: 'event', what: 'Gym', time: '18:00', every: 'week', on: [1, 4] }, { do: 'task', what: 'Call Amma', time: '17:00', ...SUN }, { do: 'task', what: 'Pay the maid', every: 'week', on: [6] }, { do: 'task', what: 'Feed the cat', time: '09:00', every: 'day' }); assert.deepEqual(['Gym', 'Call Amma', 'Pay the maid', 'Feed the cat'].map((x) => of(l, x)), ['1,4 18:00', '0 17:00', '6', 'daily 09:00']);
 });
-test('the hour of one thing is no hour of the other: what has none is filed without one', async () => {
-  const l = await said({ do: 'spend', what: 'Dinner', sum: '900', day: '2026-12-21', time: '20:00' }, { do: 'task', what: 'Call Asha', day: '2026-12-25' }); assert.deepEqual(l.haps().filter((h) => h.when.day === '2026-12-25').map((h) => h.when.start), [undefined]); const t = await l.asks('and Telma', [{ do: 'med_set', name: 'Telma' }, { ...call, what: 'Call Divya' }]); assert.deepEqual(t.medicines!.rows[0].lacks, ['times']);
-});
 test('two courses in one sentence: each ends on its own day, and beside a third that goes on', async () => {
   const l = await said(med('Azithral', { until: '2026-12-24' }), med('Pantop', { times: ['07:00'], until: '2026-12-26' }), med('Metformin')); assert.deepEqual(DAYS.slice(0, 5).map((d) => l.open(d).map((x) => x.slice(9)).join('+')), ['Pantop+Azithral+Metformin', 'Pantop+Azithral+Metformin', 'Pantop+Metformin', 'Pantop+Metformin', 'Metformin']);
 });
@@ -30,5 +27,5 @@ test('what comes again beside another thing keeps its end and its start', async 
   const l = await said({ do: 'task', what: 'Water the plants', time: '08:00', every: 'week', on: [1, 4], day: '2026-12-28', until: '2027-01-02' }, call); assert.deepEqual(DAYS.filter((d) => l.e.store.between(d, d).some((h) => h.act === 'do' && l.e.store.find(h.thing ?? '')?.name === 'Water the plants')), ['2026-12-28', '2026-12-31']); assert.equal(of(l, 'Call Asha'), '0 21:00');
 });
 test('one of two is asked about: the other is filed, and neither the card nor the question is lost', async () => {
-  const l = await begin(`${D}T10:00`), t = await l.asks('Alendronate on Sundays, and pay Kiran', [med('Alendronate', SUN), { do: 'task', what: 'Buy milk' }], { sure: false, ask: 'Which Kiran?', options: ['Kiran Rao', 'Kiran Shah'] }); assert.ok(l.things('task').includes('Buy milk')); assert.ok(t.medicines || t.question, JSON.stringify(t)); assert.equal(of(l, 'Alendronate'), ''); if (t.medicines) { await l.right(t); assert.equal(of(l, 'Alendronate'), '0 20:00'); }
+  const l = await begin(`${D}T10:00`), t = await l.asks('Alendronate on Sundays, and pay Kiran', [med('Alendronate', SUN), { do: 'task', what: 'Buy milk' }], { sure: false, ask: 'Which Kiran?', options: ['Kiran Rao', 'Kiran Shah'] }); assert.ok(l.things('task').includes('Buy milk')); assert.ok(t.question, JSON.stringify(t)); assert.equal(of(l, 'Alendronate'), '', 'on a guess no medicine is set');
 });

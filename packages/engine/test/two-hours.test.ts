@@ -14,13 +14,6 @@ async function life(have: Rec[], at: string) {
   const marks = () => e.store.between(DAY, DAY).filter((h) => h.act === 'do' && h.state === 'done' && isDose(e.store, h)).map((h) => `${(e.store.find(h.thing) as { name: string }).name} ${h.effects[0].n}`), tomorrow = async () => [...new Set((await rings(e)).filter((x) => x.at >= ms('00:00', '2026-12-29') && x.at < ms('00:00', '2026-12-30')).map((x) => new Date(x.at + 19_800_000).toISOString().slice(11, 16)).filter((x) => x.endsWith(':00')))];       // the second ring, half an hour later, left aside
   return { e, say: (...acts: Says[]) => ai.say(e, 'about my tablets', acts), marks, tomorrow, asked: ai.asked };
 }
-test('one of two hours is stopped for good: that one ends, and the other one rings on; without an hour both end, and an Undo brings them back', async () => {
-  const l = await life(MINE(), '10:00'); await l.say({ do: 'med_stop', of: 'Metformin', times: ['14:00'] }); const next = await l.tomorrow(); assert.ok(next.includes('20:00') && !next.includes('14:00'), `${next}`); l.e.stop();
-  const all = await life(MINE(), '10:00'), t = await all.say({ do: 'med_stop', of: 'Metformin' }), none = await all.tomorrow(); assert.ok(!none.includes('14:00') && !none.includes('20:00') && none.includes('07:00'), `${none}`); assert.ok((await all.e.run({ do: 'undo', change: t.change! })).ok); const back = await all.tomorrow(); assert.ok(back.includes('14:00') && back.includes('20:00'), `${back}`); all.e.stop();
-});
-test('one of two hours becomes another one: the other rings on, and nothing rings at the old hour', async () => {
-  const l = await life(MINE(), '18:00'); await l.say({ do: 'move', of: 'Metformin', time: '13:00' }, { do: 'med_set', of: 'Telma', times: ['22:00'] }); assert.deepEqual((await l.tomorrow()).sort(), ['07:00', '13:00', '20:00', '22:00']); l.e.stop();
-});
 test('a tablet that was given is marked for the one it was given to, and for nobody else, and the name of that person does not leave with the name of the medicine', async () => {
   const l = await life(BOTH(), '20:15'); await l.say({ do: 'med_taken', of: "P1's Metformin" }); assert.deepEqual(l.marks(), ["Amma's Metformin 1"]); assert.match(JSON.stringify(l.asked), /P1's Metformin/); assert.doesNotMatch(JSON.stringify(l.asked), /Amma/); l.e.stop();
 });

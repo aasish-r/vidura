@@ -11,7 +11,7 @@ export interface Dice { file: string; name: string; env: string; each: number; s
 /** The tests that throw, by a part of their name; the switch that says how many lives; and how many at a time, about a quarter of a minute of each. The first stands twice, because it asks the most: what rings. */
 const RINGS: Dice = { file: 'both-said', name: 'by dice: whenever they meet', env: 'DICE', each: 20 };
 export const ALL: Dice[] = [
-  RINGS, { file: 'twins', name: 'dice for the medicine', env: 'RUNS', each: 40 }, { file: 'both-said', name: 'by dice: whatever is done to a day', env: 'DICE', each: 15 },
+  RINGS, { file: 'twins', name: 'dice for the question', env: 'RUNS', each: 40 }, { file: 'both-said', name: 'by dice: whatever is done to a day', env: 'DICE', each: 15 },
   RINGS, { file: 'undone', name: 'dice: said, taken back, brought back', env: 'RUNS', each: 30 },
 ];
 

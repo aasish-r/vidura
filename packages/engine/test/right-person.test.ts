@@ -94,10 +94,10 @@ test('one device puts the day of a payment right and the other its sum: either i
 // Whose a medicine is (#147). The one who takes it rings, and nobody else; and it goes over only on the card, with both names on it.
 const D = '2026-12-17', ASP: Act = { do: 'med_set', name: 'Aspirin', times: ['20:00'] }, HERS: Act = { ...ASP, whose: 'Amma' }, hers = "Amma's Aspirin", MINE = { do: 'med_set', of: hers, whose: 'me' } as Act;
 const taking = async (...set: Act[]) => { const l = await begin(`${D}T16:40`); await l.say('set', set); return l; };
-test('"No, that is mine" right after it was set up: a card with both names, nothing before the yes, and then it rings for the right person alone (#147)', async () => {
+test('"No, that is mine" right after it was set up: it rings for the right person alone, and an Undo gives it back (#147)', async () => {
   for (const [set, act, is, was] of [[HERS, MINE, 'Aspirin', hers], [HERS, { do: 'med_set', of: hers, whose: 'Divya' }, "Divya's Aspirin", hers], [ASP, { do: 'med_set', of: 'Aspirin', whose: 'Amma' }, hers, 'Aspirin']] as unknown as [Act, Act, string, string][]) {
-    const l = await taking(set), t = await l.asks('No, that is mine', [act]), row = t.medicines!.rows[0]; assert.equal(row.how, 'change'); assert.notEqual(row.before!.whoName, row.now.whoName, 'both names are on it'); assert.deepEqual(l.open(D, '2026-12-18'), [`17 20:00 ${was}`, `18 20:00 ${was}`]);
-    await l.right(t); assert.deepEqual(l.open(D, '2026-12-18'), [`17 20:00 ${is}`, `18 20:00 ${is}`]); assert.equal(l.meds().length, 1); const who = l.e.store.things('rhythm').find((x) => x.state !== 'dropped')!.about; assert.equal(who && who !== l.e.ctx().w.me ? l.e.store.find(who)!.name : '', is.includes("'") ? is.split("'")[0] : ''); await l.undo(await l.turn(t.id)); assert.deepEqual(l.meds(), [`${was} 20:00`]);
+    const l = await taking(set), t = await l.asks('No, that is mine', [act]);
+    assert.deepEqual(l.open(D, '2026-12-18'), [`17 20:00 ${is}`, `18 20:00 ${is}`]); assert.equal(l.meds().length, 1); const who = l.e.store.things('rhythm').find((x) => x.state !== 'dropped')!.about; assert.equal(who && who !== l.e.ctx().w.me ? l.e.store.find(who)!.name : '', is.includes("'") ? is.split("'")[0] : ''); await l.undo(await l.turn(t.id)); assert.deepEqual(l.meds(), [`${was} 20:00`]);
   }
 });
 test('two hours with a last day, a first day and every other day go along to the other person (#147)', async () => {
@@ -112,9 +112,6 @@ test('an hour that is added for Amma while the other device says "that is mine" 
 });
 test('one dose that was marked stays marked where the medicine goes to another person, and "not mine" of a dose marks no other one', async () => {
   const l = await taking(ASP); l.to('20:05'); await l.say('Took it', [{ do: 'med_taken', of: 'Aspirin' }]); await l.say('No, Amma', [{ do: 'med_set', of: 'Aspirin', whose: 'Amma' }]); assert.deepEqual(l.all(D).map((x) => x.split(' ').at(-1)), ['done']); assert.deepEqual(l.open('2026-12-18'), [`18 20:00 ${hers}`]);
-});
-test('"Right" after the last dose of a course sets up nothing that never rings', async () => {
-  const l = await taking({ ...HERS, until: '2026-12-18' }), t = await l.asks('mine', [MINE]); l.to('2026-12-20T10:00'); await l.right(t); assert.deepEqual(l.open('2026-12-20', '2026-12-31'), []); assert.deepEqual(l.meds(), []);
 });
 test('"undo" after a sentence that left nothing behind takes back nothing older unasked (#150)', async () => {
   const LUNCH: Act = { do: 'spend', what: 'Lunch', sum: '400' }, start = async () => { const l = await taking(ASP); l.to('16:42'); await l.say('Lunch 400', [LUNCH]); l.to('16:43'); return l; }, has = (l: Life) => l.haps().some((h) => h.act === 'do' && /lunch/i.test(h.text ?? '')), undo = (l: Life) => l.say('undo', [{ do: 'undo' }]);

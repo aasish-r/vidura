@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createEngine } from './ai.ts';
-import { onRecord } from '../src/medicine-card.ts';
+import { onRecord } from '../src/medicines.ts';
 import { owners } from '../src/owner.ts';
 
 const made = '2026-12-20T09:00', person = (id: string, name: string) => ({ id, role: 'person', name, by: 'vidura', via: 'said', made });

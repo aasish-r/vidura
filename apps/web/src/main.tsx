@@ -10,7 +10,7 @@ import './look/wide.css';
 import './look/contrast.css';
 import { render } from 'preact';
 import { App } from './app.tsx';
-import { useInvite } from './screens/keys/link.tsx';
+import { useInvite } from './use-invite.ts';
 import { connect, engine } from './engine.ts';
 import { startInvite } from './invited.ts';
 import { onlyGoogle } from './google-on.ts';

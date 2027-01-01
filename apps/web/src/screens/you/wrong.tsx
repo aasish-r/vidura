@@ -15,7 +15,7 @@ import type { TellForm } from './makers.tsx';
 
 type Answer = Out<'wrong'>;
 /** What the first screen has already. Handed over and not imported, or each of them would become a file of its own that every opening fetches. */
-interface Given { Tell: typeof TellForm; Arrow: typeof Chevron; google: Pick<typeof GoogleOn, 'byPhone' | 'mailClient' | 'onlyGoogle'> }
+interface Given { Tell: typeof TellForm; Arrow: typeof Chevron; google: Pick<typeof GoogleOn, 'byPhone' | 'mailClient'> }
 
 /** It takes the cursor, or what is typed next would land in the bar below and be filed. */
 function Form({ Tell, done }: { Tell: Given['Tell']; done: (line: string) => void }) {
@@ -37,7 +37,7 @@ export function Explained({ of, close, Tell, Arrow, google }: { of?: string; clo
   const mend = async (f: Fix) => {
     if (busy.value) return; busy.value = true;
     try {
-      if (f.do === 'go') { go(google.onlyGoogle && f.go!.to === 'enter' ? { to: 'devices' } : f.go!); return; }     // where Google is the way in, its button stands on the page of the devices
+      if (f.do === 'go') { go(f.go!); return; }
       if (f.do === 'mail') { if (google.byPhone) await lookAgain(true); else if (google.mailClient) { await (await import('../../mail.ts')).toGoogle('read'); return; } else { go({ to: 'reads' }); return; } }
       if (f.do === 'ring') { const how = await allowRinging(); if (how === 'failed') { said.value = COPY.notFinished; return; } }
       if (f.do === 'settings') { await letItRing(); return; }

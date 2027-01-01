@@ -7,7 +7,7 @@ One page for the owner, for the first opening and for every version after it. Th
 1. **Secrets, by name** ([server.md](server.md), "Secrets"). Vault: `ID_KEY`, `TICKET_KEY`, `OWNER_KEY`, `VAPID`. Relay: `TICKET_KEY`, the same one. GitHub environment `production`: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`. GitHub environment `reading`: `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_READ_TOKEN`. The repository itself holds none. `MODEL_KEY` may come later.
 2. **Actions, Deploy, `look`.** Nothing is changed. Do this a day before, so that a token that may do too little shows itself in time.
 3. **Actions, Deploy, `go`.**
-4. **Your own account,** in a browser and on the phone: an invite, a sentence, a key on paper, a second device.
+4. **Your own account,** in a browser and on the phone: signing in with Google, a sentence, a second device.
 5. **Go back once** ("A bad version is out" in [when-it-goes-wrong.md](when-it-goes-wrong.md)), as long as the only account is yours, and then `go` again.
 6. **`MODEL_KEY`,** after a spending limit at the provider: `npx wrangler secret put MODEL_KEY --config workers/relay/wrangler.jsonc`. Nothing is deployed for it. Words that waited are read within an hour.
 

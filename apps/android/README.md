@@ -19,7 +19,7 @@ The web app's screens in a Capacitor shell, and the Kotlin for what a page canno
 | `MailLeave` | Whose leave is it? One of another project than the one for mail is neither used nor given back, or stopping mail would end the way in |
 | `Way`, `Google`, `Drawer` | "Continue with Google" ([decision 247](../../docs/decisions/247-the-app-signs-in-through-the-browser-and-reads-mail.md)): the question to Google's page in the browser, the door for its one answer, and the hidden folder |
 | `Speech` | Speech into words on the phone, or not at all |
-| `Passkeys` | Android's Credential Manager, with the values that open the vault |
+| `Passkeys` | Android's Credential Manager, for a passkey from before Google. None is made any more |
 | `Shell` | The first call, the tile, the settings pages, forgetting |
 
 The page's half is [`packages/phone`](../../packages/phone/src/index.ts). To add something: the interface first, then `web.ts` (often an honest `cannot`), then `android.ts` and one small plugin here.

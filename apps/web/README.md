@@ -38,7 +38,7 @@ export function HealthScreen() {
 | `parts/futures.tsx`, `timetable.tsx` | Two futures with "What changes"; the week |
 | `parts/link.tsx` | `To`, a real link to a place |
 | `engine.ts` | `useView`, `run` for a command, `status` |
-| `screens/keys/gate.tsx` | `useLock`: `ask` opens the lock for one step, `gate` is what to draw meanwhile. `LockOffer` in `devices.tsx` offers a passkey or a paper key |
+| `screens/keys/gate.tsx` | `useLock`: `ask` opens the lock for one step, `gate` is what to draw meanwhile. Records from before Google open their old lock there |
 | `say/` | `send` a sentence; `offer` puts words under what stands in the bar and sends nothing. `draft.ts` is the only place that writes to the bar |
 | `parts/rewrite.tsx`, `rewrites.ts` | `useRewrite` and `Rewrite`: words changed where they stand, kept until they are saved or left |
 | `parts/words.tsx` | `useRefused`: a refusal under its button. `useInPlace`: focus for what opens where its button was. `Undo`, `Forget` |
@@ -55,7 +55,7 @@ export function HealthScreen() {
 
 Every push to `build/**` draws each screen in Chromium and WebKit: light, dark and 200% text at 390 × 844, and 1360 × 900. It runs axe, checks that nothing is wider than the page, and puts each picture beside the drawn one in `pictures/sheets`. Fetch them with `gh run download <run> -n pictures`. Add a screen to `e2e/screens.ts`, or to the list of its area (`e2e/you.ts`), and it is in all of them. Browsers do not run on the shared laptop.
 
-`e2e/world` walks the whole way in browsers against our real workers in Cloudflare's local runtime, with a stand-in for the model: invites, passkeys (Chromium's virtual ones), linking, sealing, the relay, a server that was put back. `npm run world` in CI, after a build. Its three doors are three ports, so each one is a device of its own. Every browser test imports `test` from `e2e/errors.ts`, which fails on an error that nobody caught.
+`e2e/world` walks the whole way in browsers against our real workers in Cloudflare's local runtime, with a stand-in for the model: invites, signing in with an invented Google, groups, sealing, the relay, a server that was put back. `npm run world` in CI, after a build. Its three doors are three ports, so each one is a device of its own. Every browser test imports `test` from `e2e/errors.ts`, which fails on an error that nobody caught.
 
 `e2e/breaks.mjs` breaks one rule at a time in CI and expects its test to fail. A new promise gets a line there.
 
@@ -65,7 +65,7 @@ A sealed fact is typed into a field that shows dots, and a browser may take that
 
 Do this in Chrome signed in to a Google account, and in Safari on an iPhone or a Mac with iCloud passwords on. Use a made-up PAN such as `AAAAA0000A`, never a real one.
 
-1. Open Vidura with an invite and make a passkey or a paper key. Open the page Sealed.
+1. Open Vidura and sign in with Google. Open the page Sealed.
 2. Choose PAN, tap into the field and type nothing. Is a saved password or a code from a message suggested, or filled in?
 3. Type the made-up PAN and press "Seal it". Does the browser offer to save a password, now or in its address bar?
 4. Go to Day, then load the page again. The offer often comes only when the page changes.

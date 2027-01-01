@@ -10,6 +10,7 @@ import type { Status } from '../src/api.ts';
 import { createEngine } from './ai.ts';
 import type { Host, Joins } from '../src/host.ts';
 import { own } from '../../../tools/safe/own-time.ts';
+import { Finger, keyAt } from './finger.ts';
 import { nodeSql, type NodeSql } from './node-sql.ts';
 
 const NOON = Date.UTC(2026, 11, 17, 6, 30), json = (v: unknown) => new TextEncoder().encode(JSON.stringify(v));
@@ -17,8 +18,8 @@ const status = (e: Host): Promise<Status> => new Promise((done) => { const stop 
 async function beside() {
   let time = NOON; const server = new MemoryServer(() => time), seeds = () => { const kept = new Map<string, Uint8Array>(); return { kept, load: async (w: string) => (kept.get(w) ?? null) as never, save: async (w: string, s: Uint8Array) => { kept.set(w, s); } }; }, wallet = seeds(), wait = async () => { await new Promise((r) => { setTimeout(r, 1); }); };
   const open = (sql: NodeSql) => createEngine({ clock: () => ++time, random: (n) => rand(n), zone: 'Asia/Kolkata', locale: 'en-IN', sql, joins: { base: 'https://app.example', host: 'app.example', name: 'Laptop', seeds: wallet as unknown as Joins['seeds'], transport: server.transport(), wait, clockwork: { now: () => time, random: () => 0.5, after: () => 0, cancel: () => {} }, post: async () => ({ no: 'resting' }), send: async () => ({ ok: true }) } as Joins });
-  const sql = nodeSql(), e = open(sql); await e.run({ do: 'write', text: 'A note of mine' }); await e.keys({ step: 'invite', code: server.invite() }); await e.wake(); const { paper } = await e.keys({ step: 'paper' }); await e.keys({ step: 'wrote' });
-  const other = await Account.open({ store: new MemoryStore(), seeds: seeds() as never, transport: server.transport(), host: 'app.example', wait }); await other.enterWithPaper(paper!); let n = 0, k = 0;
+  const sql = nodeSql(), e = open(sql); await e.run({ do: 'write', text: 'A note of mine' }); await e.keys({ step: 'invite', code: server.invite() }); await e.wake(); const f = new Finger(); await keyAt(f).lay(e);
+  const other = await Account.open({ store: new MemoryStore(), seeds: seeds() as never, transport: server.transport(), host: 'app.example', wait }); await other.enterWithPasskey({ create: async () => null as never, get: async (input) => f.touch({ input }) as never }); let n = 0, k = 0;
   const send = async (plain: Uint8Array) => { n++; const r = await other.call('push', { items: [{ n, box: other.lock.seal({ at: 'box', dev: other.dev, n }, plain) }] }); assert.ok(!('no' in r)); }, pack = (v: unknown) => new Uint8Array([1, ...deflateRawSync(encode(v))]);
   const change = (ops: unknown) => json({ at: stampOf(time * 1000 + ++k, tagOf(other.dev)), by: 'me', ops });
   const read = async () => { let out = ''; for (let after = 0, head = 1; after < head;) { const r = await other.call('pull', { after, max: 100 }); assert.ok(!('no' in r) && !r.snap && r.rows.length); ({ head } = r); after = r.rows.at(-1)!.seq; for (const row of r.rows) out += (decode(inflateRawSync(other.lock.open({ at: 'box', dev: row.dev, n: row.n }, row.box).subarray(1))) as { changes: Uint8Array[] }).changes.map((c) => new TextDecoder().decode(c)).join('\n'); } return out; };

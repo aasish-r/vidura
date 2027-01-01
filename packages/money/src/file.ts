@@ -93,7 +93,7 @@ export function home(d: Draft, s: Statement, answers: Answers, out: Filing, ask 
 }
 
 // ---- lines
-interface As { id: Id | ((l: Line) => Id); as: Source['as']; unit: string; add: boolean }               // add: may write a payment nobody has mentioned. Without it a line can only explain one
+interface As { id: Id | ((l: Line) => Id); as: Source['as']; unit: string; add: boolean; /** Most likely, and somebody has to look: it explains a payment that is there or makes a new one, and decides nothing. */ maybe?: true }               // add: may write a payment nobody has mentioned. Without it a line can only explain one
 const idFor = (w: As, l: Line) => (typeof w.id === 'string' ? w.id : w.id(l));
 
 /** Lines onto one account. Sure matches first, for all of them; then the ones where a single payment could fit; what is left is new. */
@@ -104,13 +104,13 @@ export function fileLines(d: Draft, account: Id, lines: Line[], w: As, seen: Pas
   const days = lines.map((l) => l.day).sort(), pool = new Map(d.between(addDays(days[0], -8), addDays(days.at(-1)!, 36)).map((h) => [h.id, h])), used = new Set<Id>(), left = new Set(lines), mail = w.as === 'bank mail', free = (h: Happening) => mail || !used.has(h.id);      // a mail that comes twice finds the payment the first one made, and `fit` keeps the others apart
   const refsOf = new Set([...pool.values()].flatMap((h) => (h.from ?? []).flatMap((s) => (s.ref ? [s.ref] : [])))), odds = (h: Happening, l: Line) => { const has = (h.from ?? []).filter((s) => s.ref); return (l.ref && has.some((s) => s.ref === l.ref)) || (mail && l.at && h.from?.some((s) => s.as === w.as && s.at === atOf(l))) ? 0 : !has.length === !l.ref ? 1 : 2; };      // 0: the same number, or the bank's second mail about the same minute
   const agreeWith = (h: Happening, l: Line) => { const next = settle(d, h, l, account, w, seen, out); d.set(next); pool.set(h.id, next); used.add(h.id); left.delete(l); };
-  const fits = (l: Line, want: 'yes' | 'maybe') => [...pool.values()].filter((h) => free(h) && gap(h.when.day, l.day) <= 36 && fit(d, h, l, account, w.unit, idFor(w, l), w.as) === want).sort((a, b) => odds(a, l) - odds(b, l) || Number(fold(nameOf(d, b)) === fold(l.payee)) - Number(fold(nameOf(d, a)) === fold(l.payee)) || Number(b.state === 'done') - Number(a.state === 'done') || gap(a.when.day, l.day) - gap(b.when.day, l.day));
+  const fits = (l: Line, want: 'yes' | 'maybe') => [...pool.values()].filter((h) => free(h) && !(w.maybe && h.state === 'planned') && gap(h.when.day, l.day) <= 36 && fit(d, h, l, account, w.unit, idFor(w, l), w.as) === want).sort((a, b) => odds(a, l) - odds(b, l) || Number(fold(nameOf(d, b)) === fold(l.payee)) - Number(fold(nameOf(d, a)) === fold(l.payee)) || Number(b.state === 'done') - Number(a.state === 'done') || gap(a.when.day, l.day) - gap(b.when.day, l.day));
   // What shares a number or a day is settled first, or a line of another day would take its place. Then the rest, from the oldest on.
   for (const close of [true, false]) for (const l of lines.toSorted((a, b) => Number(refsOf.has(b.ref!)) - Number(refsOf.has(a.ref!)) || a.day.localeCompare(b.day))) {
     if (!left.has(l)) continue; const h = fits(l, 'yes')[0]; if (h && (!close || h.when.day === l.day || !odds(h, l))) { agreeWith(h, l); continue; } if (close) continue;
-    const half = [...pool.values()].find((x) => !used.has(x.id) && otherHalf(d, x, l, account, w.unit)); if (half) { const next = complete(d, half, l, account, w); d.set(next); pool.set(half.id, next); used.add(half.id); left.delete(l); out.counts.agreed++; }
+    const half = w.maybe ? undefined : [...pool.values()].find((x) => !used.has(x.id) && otherHalf(d, x, l, account, w.unit)); if (half) { const next = complete(d, half, l, account, w); d.set(next); pool.set(half.id, next); used.add(half.id); left.delete(l); out.counts.agreed++; }
   }
-  for (const l of [...left]) { const h = fits(l, 'maybe'); if (h.length === 1 && [...left].filter((o) => fit(d, h[0], o, account, w.unit, idFor(w, o), w.as) === 'maybe').length === 1) agreeWith(h[0], l); }     // two could fit: kept apart
+  if (!w.maybe) for (const l of [...left]) { const h = fits(l, 'maybe'); if (h.length === 1 && [...left].filter((o) => fit(d, h[0], o, account, w.unit, idFor(w, o), w.as) === 'maybe').length === 1) agreeWith(h[0], l); }     // two could fit: kept apart
   if (w.as === 'statement') turns(d, [...pool.values()].filter((h) => h.state === 'planned' && !!h.slot && !!h.thing && !used.has(h.id)), left, account, w.unit, agreeWith);
   // Equal lines are numbered over the whole paper, so that the second tea is the second one on every paper and on every device. A mail is numbered by itself.
   out.counts.lines += lines.length; const count = new Map<string, number>(), what = (l: Line) => [account, l.day, l.n, w.unit, l.ref ?? shopKey(d, l.payee)].join('|'), nth = new Map(lines.map((l) => { const k = what(l), n = (count.get(k) ?? 0) + 1; count.set(k, n); return [l, mail && !l.ref ? l.at || idFor(w, l) : mail ? 1 : n]; }));
@@ -194,11 +194,11 @@ function otherHalf(d: Draft, h: Happening, l: Line, account: Id, unit: string): 
 }
 const complete = (d: Draft, h: Happening, l: Line, account: Id, w: As): Happening => { const open = waiting(d, h, l)!; return { ...h, effects: h.effects.map((e) => (e === open ? { ...e, thing: account } : e)), from: [...(h.from ?? []), sourceOf(l, w)] }; };
 
-const sourceOf = (l: Line, w: As): Source => ({ id: idFor(w, l), as: w.as, ...(l.about && l.foreign ? { n: Math.abs(l.foreign.n), unit: l.foreign.unit } : { n: Math.abs(l.n) }), ...(l.ref ? { ref: l.ref } : {}), ...(w.as === 'bank mail' || w.as === 'statement' ? { at: atOf(l) } : {}), words: l.words });
+const sourceOf = (l: Line, w: As): Source => ({ id: idFor(w, l), as: w.as, ...(w.maybe ? { maybe: true as const } : {}), ...(l.about && l.foreign ? { n: Math.abs(l.foreign.n), unit: l.foreign.unit } : { n: Math.abs(l.n) }), ...(l.ref ? { ref: l.ref } : {}), ...(w.as === 'bank mail' || w.as === 'statement' ? { at: atOf(l) } : {}), words: l.words });
 
 /** One more witness to a payment already written. Field by field: the strongest witness gives the figure, the day and the account; what it was for stays hers. */
 function settle(d: Draft, h: Happening, l: Line, account: Id, w: As, seen: Past, out: Filing): Happening {
-  const src = sourceOf(l, w), n = Math.abs(l.n), was = total(h, w.unit), here = leg(h, account, w.unit), wins = h.state === 'planned' || trust(w.as) >= best(h), about = (h.from ?? []).some((s) => s.unit && s.unit !== w.unit);
+  const src = sourceOf(l, w), n = Math.abs(l.n), was = total(h, w.unit), here = leg(h, account, w.unit), wins = !w.maybe && (h.state === 'planned' || trust(w.as) >= best(h)), about = (h.from ?? []).some((s) => s.unit && s.unit !== w.unit);
   const next: Happening = { ...h, state: 'done', from: [...(h.from ?? []), src] };
   if (h.state === 'planned') out.counts.paid++; else if (here === l.n || was === n || about || !wins) out.counts.agreed++; else { out.counts.corrected++; out.corrected.push({ id: h.id, was, now: n, unit: w.unit }); }
   if (wins && here !== l.n) {

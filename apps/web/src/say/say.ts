@@ -37,7 +37,7 @@ export const onItsWay = async (id: string): Promise<boolean> => (await readAll<S
 
 /** Where a sentence was said, in the engine's words. */
 export function asGo(p: Place): Go | undefined {
-  if (p.to === 'today') return status.value && { to: 'day', day: status.value.dayAt };
+  if (p.to === 'today' || p.to === 'older') return status.value && { to: 'day', day: status.value.dayAt };
   return p.to === 'turn' && answers.value.get(p.id)?.state === 'care' ? shut.value === p.id ? { to: 'day', day: status.value!.dayAt } : { to: 'care' } : p;
 }
 

@@ -78,7 +78,7 @@ export const P = {
   aboutYouHead: 'About you', connected: 'Connected', yourWho: (who: string) => `your ${who}`,
   /** Where Google is the one way in (issue 171). */
   googleSealed: 'No AI sees these.', googleLost: ['Once it is shut out, it gets nothing new. What is already on it may still be there.', 'Sign it out of your Google account as well, or it can come in again.'],
-  none: 'Nothing yet', aboutYou: 'What Vidura knows about you', sealed: 'Sealed', sealedNote: 'Facts no AI ever sees', whatIRead: 'What Vidura reads', someOn: (n: number, of: number) => n ? `${n} of ${of} on` : 'None on', keyKept: 'Kept', keyNone: 'Not made yet',
+  none: 'Nothing yet', aboutYou: 'What Vidura knows about you', sealed: 'Sealed', sealedNote: 'Facts no AI ever sees', whatIRead: 'What Vidura reads', someOn: (n: number, of: number) => n ? `${n} of ${of} on` : 'None on',
   always: 'Always with Vidura', goWithAll: (n: number) => n ? `${upper(inWords(n))} ${n === 1 ? 'line that goes' : 'lines that go'} with every answer` : 'No line goes with every answer yet',
   allOf: (n: number) => `All ${n}`, mostDays: (name: string, day: string, at: string) => `${name}, most ${day}s at ${at}.`,
   memoriesKept: (n: string) => `${upper(n)} I remember`, moreOf: (n: number) => `${n} more`, quietOnes: (n: number) => `${n} you asked me not to bring up`, endedOnes: (n: number) => `${n} ended`, endedLine: 'These are history. I no longer use them.', quietLine: 'I do not bring this up, and it goes along with no answer.',
@@ -113,10 +113,6 @@ export const P = {
       { id: 'counts' as const, title: 'To us, how you use Vidura', facts: ['One small answer, sometimes about money or the body, without words, names or amounts.'],
         when: counts === 'yes' ? 'Once a week at most' : counts === 'elsewhere' ? 'Another device of yours answers. This one sends nothing.' : counts === 'no' ? 'Nothing goes. You said no.' : 'Nothing goes before you say yes', change: counts === 'yes' ? { on: false, label: 'Stop answering' } : { on: true, label: counts === 'elsewhere' ? 'Let this device answer instead' : 'Yes, it may answer' } }] : []),
     { id: 'never' as const, title: 'Never to the AI', facts: ['What is under Sealed, what your calendar says, and the mails and statements themselves.', 'A shop and a day from them can go when you ask about it.'] }],
-  keyIsKept: 'You have a key on paper. It opens your records if every device is lost. Vidura keeps no copy of it.',
-  keyAbout: (kind: 'phone' | 'web', more: boolean) => more ? 'A way back in that needs no device.' : `The one way back in if this ${kind === 'phone' ? 'phone' : 'device'} is lost.`,
-  keyLast: (a: string) => `If your devices are ever all gone${a}, and their lock with them, only this key lets you back in. Nobody else can.`,
-  keyWarning: (kind: 'phone' | 'web', a: string) => `Lose this ${kind === 'phone' ? 'phone' : 'device'} without one${a}, and I cannot let you back in. Nor can anyone else.`,
   noLines: 'A line is one thing you want to see move. Name one, or only count something.',
   noneNoted: (during: string) => `none noted ${during}`,
 };

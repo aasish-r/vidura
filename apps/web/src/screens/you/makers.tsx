@@ -5,7 +5,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Out } from '@vidura/engine';
 import { COPY } from '../../copy.ts';
 import { run, status } from '../../engine.ts';
-import { byPhone, mailClient, onlyGoogle } from '../../google-on.ts';
+import { byPhone, mailClient } from '../../google-on.ts';
 import { announce } from '../../parts/announce.tsx';
 import { Chevron } from '../../parts/icons.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
@@ -56,5 +56,5 @@ export function WentWrong({ at }: { at?: { of?: string } }) {
   const open = useSignal(!!at), [Here, came] = useState<Explained>(), [failed, fails] = useState(false), ready = !!status.value?.ready;
   useEffect(() => { let here = true; if (open.value && !Here) import('./wrong.tsx').then((m) => { if (here) came(() => m.Explained); }, () => { if (here) { fails(true); open.value = false; } }); return () => { here = false; }; }, [open.value]);
   if (!ready) return null;
-  return <div class="gutter makers went-wrong">{open.value && Here ? <Here Tell={TellForm} Arrow={Chevron} google={{ byPhone, mailClient, onlyGoogle }} {...(at?.of ? { of: at.of } : {})} close={() => { open.value = false; }} /> : <Button look="text" class="quiet" onClick={() => { fails(false); open.value = true; }}>{COPY.early.wrong}</Button>}{failed && <p class="second">{COPY.notFinished}</p>}</div>;
+  return <div class="gutter makers went-wrong">{open.value && Here ? <Here Tell={TellForm} Arrow={Chevron} google={{ byPhone, mailClient }} {...(at?.of ? { of: at.of } : {})} close={() => { open.value = false; }} /> : <Button look="text" class="quiet" onClick={() => { fails(false); open.value = true; }}>{COPY.early.wrong}</Button>}{failed && <p class="second">{COPY.notFinished}</p>}</div>;
 }

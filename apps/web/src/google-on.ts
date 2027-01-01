@@ -19,18 +19,16 @@ export const saidWaits = (): boolean => { try { return !!client && !!sessionStor
 export const passing = signal(false);
 
 // ---- the way in (issue 171). Where this is set, Google is the only way in that anybody sees.
-/** The app's own trials on an emulator, where no Google is, begin with the ways from before. It is said on the device itself, opens nothing and protects nothing: the locks of those ways are what they were. */
+/** The app's own trials on an emulator, where no Google is, go on without signing in, and the records stay on that device. It is said on the device itself, opens nothing and protects nothing. */
 const asBefore = (): boolean => { try { return localStorage.getItem('ways-before') === 'yes'; } catch { return false; } };
 const key = meta('way');
 export const site: string = key?.dataset.at ?? '';
-/** The client id, at the one address that Google comes back to. In the phone's app Google's own sheet asks and no address is needed: there it only says that this is the way in. Empty: switched off, and the ways from before stand there. */
+/** The client id, at the one address that Google comes back to. In the phone's app Google's own sheet asks and no address is needed: there it only says that this is the way in. Empty: switched off, as on a developer's machine and in most tests. Then nobody signs in, and the records stay on the device. */
 export const way: string = site && (inApp ? !asBefore() : site === location.origin) ? key!.content : '';
 /** The one address that Google comes back to, where this is another one of ours. Nobody begins here: what they write would reach no other device (decision 240). Empty anywhere else, and in the phone's app. */
 export const livesAt: string = !inApp && key?.content && site && site !== location.origin ? site : '';
 /** Google is the way in, on this device. */
 export const onlyGoogle: boolean = !!way;
-/** The pages of the ways from before: a key on paper, a code between two devices, "I have used Vidura before". Where Google is the way in no address opens them. */
-export const SHUT: readonly string[] = ['recovery', 'link', 'enter'];
 export const ASKED = 'google-way', CAME = 'google-way-came';
 
 // ---- the mail of banks (issue 78). The rest of it (mail.ts, screens/you/mail-row.tsx) is only fetched where it is.

@@ -77,7 +77,7 @@ export function doubtOf(c: Ctx, id: Id): Turn | undefined {
   return { ...asks, said: d.marks.map((m) => m.text).join(''), doubt: { marks: d.marks }, question: { text: say('doubtWaits', {}, v), options: [{ key: 'go', label: say('noGoOn', {}, v) }, { key: 'seal', label: say(d.seals ? 'yesSeal' : 'yesLeaveOut', {}, v) }] } };
 }
 const hasHour = (r: Rec): boolean => isThing(r) ? !!r.rule?.at : r.state === 'planned' && !!r.when.start;
-const MAY_GO = { ask: 'mayGo', what: 'mayGoWhat', gets: 'mayGoGets', who: 'mayGoWho', more: 'mayGoMore', without: 'mayGoWithout', yes: 'mayGoYes', no: 'mayGoNo' } as const, ALONE = { task: 'makeTask', invite: 'needInvite', have: 'haveInvite' } as const;
+const MAY_GO = { ask: 'mayGo', what: 'mayGoWhat', gets: 'mayGoGets', who: 'mayGoWho', more: 'mayGoMore', without: 'mayGoWithout', yes: 'mayGoYes', no: 'mayGoNo' } as const, ALONE = { task: 'makeTask' } as const;
 const CALM: Voice = { address: '' };
 const words = <K extends string>(keys: Record<K, string>): Record<K, string> => { return Object.fromEntries(Object.entries(keys).map(([k, line]) => [k, say(line as 'mayGo', {}, CALM)])) as Record<K, string>; };
 /** Did this answer set up the first medicine there is? One more hour of the same is none, and neither is one after another that was stopped since. */
@@ -106,7 +106,7 @@ export function turnOf(c: Ctx, h: Happening): Turn {
   };
 }
 /** Only what may be something to do has the button that makes it a task. */
-const spared = ({ task, ...rest }: Record<keyof typeof ALONE, string>, said: string) => ({ ...rest, ...(couldBeTask(said) ? { task } : {}) });
+const spared = ({ task }: Record<keyof typeof ALONE, string>, said: string) => (couldBeTask(said) ? { task } : {});
 /** What one could say. */
 function could(c: Ctx, about?: true | 'body' | 'money'): { title: string; say: string[] }[] {
   if (about && about !== true) return [{ title: L.first.beginWith, say: suggest(c, [...EXAMPLES[about], ...(about === 'body' ? [EXAMPLES.dose] : [])]) }].filter((g) => g.say.length);   // a wish for help with one part of life gets what begins there

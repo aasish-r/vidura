@@ -4,6 +4,7 @@ import { test as base, expect, type Page, withEar } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 import { SITE } from './port.ts';
 import { grow, say } from './screens.ts';
+import { wire } from './wire.ts';
 
 const test = base.extend<object, { look: Look }>({ look: ['light', { option: true, scope: 'worker' }] });
 test.beforeEach(({ look }) => test.skip(look !== 'light', 'behaviour does not change with the look'));
@@ -173,13 +174,12 @@ for (const lost of [2, 99]) test(`the store's program file does not come ${lost 
   else { await expect(page.getByText('I could not open your records just now.')).toBeVisible({ timeout: 15_000 }); await expect(button(page, 'Try again')).toBeVisible(); }
   await expect.poll(() => asked, { timeout: 15_000 }).toBeGreaterThan(2); expect(wrong, 'nothing fails unheard').toEqual([]);
 });
-test('whoever comes back finds the way in on the first page, large enough for a thumb', async ({ page }) => {
-  await page.goto('/'); const back = button(page, 'I have used Vidura before'); await expect(back).toBeVisible(); expect((await back.boundingBox())!.height).toBeGreaterThanOrEqual(44); await back.click(); await expect(page.getByRole('heading', { name: 'I have used Vidura before' })).toBeVisible();
-});
-test('the button for one’s own lock has the word for the device it is on', async ({ browser, browserName }) => {
+test('an account from before Google: the button for its own lock has the word for the device it is on, and the key on paper is there beside it', async ({ browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'WebKit on this machine has no passkeys, and shows no such button');
   for (const [ua, words] of [['Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 Chrome/146.0.0.0 Mobile Safari/537.36', 'Use my fingerprint'], ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Version/18.5 Mobile/15E148 Safari/604.1', 'Use my face or fingerprint'], ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/146.0.0.0 Safari/537.36', 'Use this computer’s lock']]) {
-    const context = await browser.newContext({ userAgent: ua, baseURL: SITE, viewport: { width: 390, height: 844 } }), page = await context.newPage(); await page.goto('/#/enter'); await expect(button(page, words)).toBeVisible(); await context.close();
+    const context = await browser.newContext({ userAgent: ua, baseURL: SITE, viewport: { width: 390, height: 844 } }), page = await context.newPage();
+    await wire(page, { views: { sealed: { rows: [{ kind: 'pan', name: 'PAN', use: '', set: true }] } }, keys: { ask: { ok: true, ask: { user: new Uint8Array(32), input: {}, first: true } }, hear: { ok: true }, show: { ok: false, need: 'finger' } } });
+    await page.goto('/?demo#/sealed'); await button(page, 'Show PAN').click(); await expect(button(page, words)).toBeVisible(); await expect(button(page, 'Use my key on paper')).toBeVisible(); await expect(button(page, 'Continue with Google')).toHaveCount(0); await context.close();
   }
 });
 // Once the AI may read, a pain in the chest opens the page, which can be closed (decision 235, care-skip.spec.ts).
@@ -192,7 +192,7 @@ test('the first page with the line: the story one tap away and shut, the three b
   await page.goto('/?demo=new'); await expect(page.getByRole('heading', { level: 1 })).toHaveText('You rule your day. Vidura counsels.'); const story = page.getByText('In the Mahabharata', { exact: false }), last = button(page, 'By my name'); await expect(story).toBeHidden();
   const top = (await page.locator('.say').boundingBox())!.y, b = (await last.boundingBox())!; expect(b.y + b.height).toBeLessThan(top); await expect(page.getByText('Your records are locked, and we can’t open them. Nothing goes to an AI before you say yes.', { exact: false })).toBeVisible();
   for (const gone of ['software that uses AI', '18 and over', 'early version', 'I keep track of things']) await expect(page.locator('main')).not.toContainText(gone);
-  await page.getByText('Why this name?').click(); await expect(story).toBeVisible(); await page.getByText('Why this name?').click(); await expect(story).toBeHidden(); await expect(page.getByRole('link', { name: 'Privacy, in plain words' })).toHaveAttribute('href', './privacy'); await expect(button(page, 'I have used Vidura before')).toBeVisible();
+  await page.getByText('Why this name?').click(); await expect(story).toBeVisible(); await page.getByText('Why this name?').click(); await expect(story).toBeHidden(); await expect(page.getByRole('link', { name: 'Privacy, in plain words' })).toHaveAttribute('href', './privacy'); await expect(page.getByText('I have used Vidura before')).toHaveCount(0);
   await last.click(); await expect(bar(page)).toBeFocused();
 });
 test('in a window that keeps nothing the first page does not say that anything is locked', async ({ page, browserName }) => {

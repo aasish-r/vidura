@@ -62,6 +62,6 @@ test('a card kept from an answer stands on its page, and is worked out again', a
   const kept = async () => (await e.once('track', { page: 'money' })).groups.at(-1)!; assert.deepEqual([(await kept()).name, (await kept()).cards[0].value], ['Kept by you', '₹9,400 in Dec']); await e.run({ do: 'edit', id: 'lunch', set: { amount: 50_000 } }); assert.equal((await kept()).cards[0].value, '₹9,500 in Dec');
 });
 test('on a laptop nothing says "this phone", and what only a phone can read says so', async () => {
-  const e = demoEngine(); for (const v of ['you', 'leaves', 'recovery', 'sealed'] as const) assert.ok(!/this phone/i.test(canon(await e.once(v, {}))), v); assert.deepEqual((await e.once('reads', {})).rows.filter((r) => r.can).map((r) => r.source), ['files']);
-  const p = demoEngine({ place: () => ({ kind: 'phone', paper: true }) }); assert.ok((await p.once('reads', {})).rows.every((r) => r.can)); assert.equal((await p.once('recovery', {})).state, 'kept'); assert.match(canon(await p.once('leaves', {})), /this phone/);
+  const e = demoEngine(); for (const v of ['you', 'leaves', 'sealed'] as const) assert.ok(!/this phone/i.test(canon(await e.once(v, {}))), v); assert.deepEqual((await e.once('reads', {})).rows.filter((r) => r.can).map((r) => r.source), ['files']);
+  const p = demoEngine({ place: () => ({ kind: 'phone' }) }); assert.ok((await p.once('reads', {})).rows.every((r) => r.can)); assert.match(canon(await p.once('leaves', {})), /this phone/);
 });

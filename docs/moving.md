@@ -1,5 +1,7 @@
 # Moving to vidura.day
 
+**Since 1 January 2027** nobody comes in with a passkey, a key on paper or a code any more ([270](decisions/270-the-older-ways-in-go.md)). What this page says of them holds for accounts from before Google: on a device that is in, their old lock still opens what it opened, so both addresses and the rules below stay.
+
 A passkey belongs to one address, and so do a browser's stored keys. So a move is done with both addresses answering, and the old one is kept for as long as any passkey made there is in use.
 
 **What moves by itself:** every vault, every file, every session on a phone. Neither the vaults nor the bucket of files know the address, so nothing about them changes. **What people do:** nothing, if they stay at the old address. At the new one they come in with the passkey they have. The app offers to make one only to somebody who has none, so an old passkey stays the one in use, and the old address has to stay for it.

@@ -13,19 +13,16 @@ import type { Ctx, Place } from './views/types.ts';
 
 /** What the pages say on a device that came in with a key nobody has confirmed, and about it. It comes with the vault, because without one there is no such device. */
 const OF = {
-  withoutGuest: (number: string) => `It can be made here in seven days, if no other device of yours has been in use for thirty. Is one in use? Then open Vidura there, choose this device under Your devices, and say that it is yours. Its number is ${number}.`,
-  myNumber: (number: string) => `This device came in with a key that nobody has confirmed. Say on another device of yours that it is yours. Its number is ${number}.`,
-  yours: 'This device came in with a key that nobody has confirmed. Is it yours?',
+  guestHere: 'This device came in with a key on paper that nobody has confirmed. It reads and writes, and changes nothing about who else can open your records.',
+  yours: 'This device came in with a key that nobody has confirmed. If it is not yours, shut it out.',
   number: (n: string) => `Number ${n}`,
   early: 'These records were begun with an early version of Vidura, and a new device cannot open them. Begin anew while this one does: choose Forget everything under You, and come back with a new invite.',
-  eight: 'You made a key on paper here, and I do not know yet whether you have it. Type its last eight letters, so that I know. Until then it lets a device in and no more.',
 };
 const guestHere = (p: Place) => p.devices?.find((d) => d.thisOne && d.guest);
-/** The part of three pages that is about such devices: the key on paper, your devices, and one device. */
+/** The part of two pages that is about such devices: your devices, and one device. */
 export const GUESTS = {
   early: OF.early,
-  recovery: (p: Place) => { const me = guestHere(p); return { ...(p.came ? { came: p.came } : {}), ...(p.eight ? { eight: OF.eight } : {}), ...(me ? { without: OF.withoutGuest(me.number ?? '') } : {}) }; },
-  devices: (p: Place) => { const me = guestHere(p); return p.early ? { line: OF.early } : me ? { line: OF.myNumber(me.number ?? '') } : {}; },
+  devices: (p: Place) => { const me = guestHere(p); return p.early ? { line: OF.early } : me ? { line: OF.guestHere } : {}; },
   /** The number of a guest is never shown on another device: it is read from its own screen. */
   device: (p: Place, d: NonNullable<Place['devices']>[number]) => ({ ...(d.key && !d.thisOne ? { key: L.keys.keyToo } : {}), ...(d.number && (d.thisOne || !d.guest) ? { number: OF.number(d.number) } : {}), ...(d.guest && !d.thisOne && !guestHere(p) ? { guest: OF.yours } : {}) }),
 };

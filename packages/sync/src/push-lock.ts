@@ -1,6 +1,5 @@
 // Locks the words of a ring to one browser, as RFC 8291 has it: only that browser holds the other half of `key`. The server and the browser's maker pass on bytes that neither can read.
 import type { Bytes } from '@vidura/crypto';
-import { streamed } from './streamed.ts';
 
 /** What a browser hands out for this: its public key, and a secret of 16 bytes. They lie among the locked records, and the server is never told. */
 export interface PushKey { key: Bytes; auth: Bytes }
@@ -17,7 +16,7 @@ export const lockPush = (text: string, to: PushKey, pad = PUSH_TEXT, mine?: { sa
 export const LIST_STEP = 8192;
 /** All that is to ring on a phone, squeezed and locked to that phone in the same way, as one long record (docs/decisions/248). */
 export async function lockList(text: string, to: PushKey): Promise<Bytes> {
-  const small = new Uint8Array(await new Response(streamed(utf8(text)).pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()), pad = Math.ceil((small.length + 1) / LIST_STEP) * LIST_STEP - 1;
+  const small = new Uint8Array(await new Response(new Blob([utf8(text)]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()), pad = Math.ceil((small.length + 1) / LIST_STEP) * LIST_STEP - 1;
   return lockBytes(small, to, pad, pad + 1 + 16);
 }
 async function lockBytes(plain: Uint8Array, to: PushKey, pad: number, record: number, mine?: { salt: Bytes; pair: CryptoKeyPair }): Promise<Bytes> {

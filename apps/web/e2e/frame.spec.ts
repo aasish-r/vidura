@@ -65,7 +65,7 @@ test('the window is only ever called by fixed words and dates, never by what is 
   test.skip(browserName !== 'chromium', 'what a window is called does not hang on the browser, and WebKit allows only a hundred steps in ten seconds');
   test.setTimeout(180_000);
   await open(page);
-  const todo = ['#/tasks/tag:work', '#/tasks', '#/track', '#/track/money', '#/track/body', '#/track/time', '#/track/time/week', '#/track/time/apps', '#/entries', '#/haveOwe', '#/health', '#/medicines', '#/notes', '#/you', '#/notes/tag:memory', '#/card', '#/devices', '#/device/laptop', '#/bell', '#/reads', '#/leaves', '#/sealed', '#/recovery', '#/words/2026-12-17', '#/week/2026-12-17', '#/night/2026-12-16'];
+  const todo = ['#/tasks/tag:work', '#/tasks', '#/track', '#/track/money', '#/track/body', '#/track/time', '#/track/time/week', '#/track/time/apps', '#/entries', '#/haveOwe', '#/health', '#/medicines', '#/notes', '#/you', '#/notes/tag:memory', '#/card', '#/devices', '#/device/laptop', '#/bell', '#/reads', '#/leaves', '#/sealed', '#/words/2026-12-17', '#/week/2026-12-17', '#/night/2026-12-16'];
   const seen = new Set<string>(), many = new Map<string, number>(), wrong: string[] = [];
   for (let at = todo.shift(); at; at = todo.shift()) {
     // The days go on for ever, and so do the months of entries.
@@ -161,29 +161,10 @@ test('the field for a new tag closes with its note', async ({ page }) => {
 // ---- Turning the phone, and unfolding it
 
 const UPRIGHT = { width: 390, height: 844 }, SIDE = { width: 915, height: 412 };
-/** The demo has no vault, so the key it shows is made up here. */
-const withKey = (page: Page) => page.addInitScript(() => {
-  globalThis.Worker = class extends Worker {
-    private hear?: (e: unknown) => void;
-    override addEventListener(kind: string, f: EventListenerOrEventListenerObject) { if (kind === 'message') this.hear = f as (e: unknown) => void; super.addEventListener(kind, f); }
-    override postMessage(m: { k: string; n: number; s?: { step: string } }) {
-      if (m.k === 'keys' && m.s?.step === 'paper') this.hear!({ data: { k: 'back', n: m.n, out: { ok: true, paper: 'AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGGG-HHHH' } } }); else super.postMessage(m);
-    }
-  } as typeof Worker;
+test('what is typed into the lock stays when the phone is turned', async ({ page, look }) => {
+  on(look, 'light'); await open(page, '#/sealed'); const field = page.getByLabel('Type it here'); await page.locator('.to-lock select').selectOption({ label: 'PAN' }); await field.fill('ABCPE1234F');
+  for (const size of [SIDE, UPRIGHT]) { await page.setViewportSize(size); await expect(page.locator('.day-side')).toHaveCount(size === SIDE ? 1 : 0); await expect(field).toHaveValue('ABCPE1234F'); }
 });
-test('the key on paper, shown once, stays when the phone is turned', async ({ page, look }) => {
-  on(look, 'light');
-  await withKey(page);
-  await open(page, '#/recovery');
-  await page.getByRole('button', { name: 'Show my key' }).click();
-  await expect(page.locator('[data-paper]')).toContainText('BBBB');
-  for (const size of [SIDE, UPRIGHT]) {
-    await page.setViewportSize(size);
-    await expect(page.locator('.day-side')).toHaveCount(size === SIDE ? 1 : 0);
-    await expect(page.locator('[data-paper]')).toContainText('HHHH');
-  }
-});
-
 test('words that are being typed stay, with the place in them, when the phone is turned', async ({ page, look }) => {
   on(look, 'light');
   await open(page, '#/note/places');
@@ -559,7 +540,7 @@ test('on a laptop how a day closed is told once, beside the day that stands at t
 test('on a laptop small lines begin where the words above them begin, and no line of Vidura touches a card', async ({ page, look }) => {
   test.skip(look !== 'laptop');
   const wrong: string[] = [];
-  for (const at of ['#/sealed', '#/leaves', '#/person/amma', '#/card', '#/reads', '#/recovery', '#/entries', '#/goal/goa', '#/goal/home', '#/note/garden']) {
+  for (const at of ['#/sealed', '#/leaves', '#/person/amma', '#/card', '#/reads', '#/entries', '#/goal/goa', '#/goal/home', '#/note/garden']) {
     await open(page, at);
     wrong.push(...await page.evaluate((at) => {
       const text = (e: Element) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); }, out: string[] = [], main = document.querySelector('main')!, lead = main.querySelector('.title h1, .voice');

@@ -103,8 +103,8 @@ test('the Home Screen is offered once in Safari, with its reason, after the firs
   const { e, to } = person(WED), of = async (id: string) => (await e.once('offer', { turn: id, device: iphone })).offer; assert.equal((await e.once('offer', { device: iphone })).offer, undefined, 'not before anything was said');
   assert.equal(await of((await e.say('What can you do?')).id), undefined); const first = await of((await e.say('Paid 600 for dinner')).id); assert.equal(first?.key, 'home'); assert.match(first!.line, /seven days/); assert.match(first!.line, /starts empty/); assert.match(first!.more!, /Add to Home Screen/);
   assert.equal((await e.once('offer', { turn: (await e.say('Buy bread')).id, device: web })).offer, undefined, 'another browser');
-  to('2026-12-19T10:00'); await e.say('Buy milk'); const later = await of((await e.say('Buy rice')).id); assert.equal(later?.key, 'keep'); assert.match(later!.line, /only in this browser/);
-  const safe = person(WED, { place: () => ({ kind: 'web', paper: true }) }); assert.equal((await safe.e.once('offer', { turn: (await safe.e.say('Paid 600 for dinner')).id, device: iphone })).offer, undefined, 'there is a key on paper');
+  to('2026-12-19T10:00'); await e.say('Buy milk'); const later = await of((await e.say('Buy rice')).id); assert.equal(later, undefined);
+  const safe = person(WED, { place: () => ({ kind: 'web', ways: [{ id: 'google', name: 'Google account', note: '', lasts: true }] }) }); assert.equal((await safe.e.once('offer', { turn: (await safe.e.say('Paid 600 for dinner')).id, device: iphone })).offer, undefined, 'Google opens them, on any device');
 });
 
 test('the first evening closes a first page, the days after name what comes, and a silent day is not counted', async () => {
@@ -116,7 +116,7 @@ test('the first evening closes a first page, the days after name what comes, and
 });
 test('one question at a time: whatever would be offered beside an answer or on the day waits until no question of Vidura’s is open there', async () => {
   // Everything that this device could be offered at once, so that whichever comes first is seen.
-  for (const [o, device] of [[phone, { ring: 'ask', tile: true, finger: true }], [{}, iphone]] as const) {
+  for (const [o, device] of [[phone, { ring: 'ask', tile: true }], [{}, iphone]] as const) {
     const { e, h, say } = person(WED, o), of = async (turn: string) => (await e.once('offer', { turn, device })).offer; await e.say('Dentist on Tuesday 22 December at 16:00');
     const t = await say('Remind me to water the plants', [{ do: 'task', what: 'Water the plants' }], { sure: false, ask: 'At what time?', options: ['09:00'] }); assert.equal(t.state, 'asking'); assert.ok(e.store.witnessedBy(t.id).length > 0, 'something was made, so there is something to offer beside'); assert.equal(await of(t.id), undefined);
     h.away(); h.next({ do: 'task', what: 'Water the plants', time: '09:00' }); assert.ok((await e.run({ do: 'choose', turn: t.id, key: 's1' })).ok); h.away('offline'); assert.ok(await of(t.id), 'under the answer');

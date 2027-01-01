@@ -175,7 +175,7 @@
 .dots .miss { background: none; border: 2px solid var(--attention); }
 .question > .voice + .pair { margin-top: 16px; }
 
-/* Keys: sealed facts, the key on paper, devices */
+/* Keys: sealed facts, devices */
 .gutter:has(> .voice) + .card, .gutter + .gutter > .button { margin-top: 16px; }
 .gutter + .gutter:has(> h2) { padding-top: 16px; }
 .keys-form { display: grid; gap: 12px; }
@@ -187,7 +187,7 @@
 .card .card:has(.keys-form) { margin: 10px 0 0; padding: 0; }
 /* What is said above every page. */
 main > .card { margin-top: 16px; }
-.card > p + .pair, .card > .second + .pair, .ticks + .pair { margin-top: 12px; }
+.card > p + .pair, .card > .second + .pair { margin-top: 12px; }
 .sealed-list strong { font-weight: 600; }
 .sealed-list .row-in { min-height: 56px; }
 .sealed-value { flex: none; max-width: 60%; min-height: 48px; min-width: 48px; font: var(--type-meta); color: var(--ink-2); letter-spacing: 1px; text-align: right; overflow-wrap: anywhere; }
@@ -209,10 +209,6 @@ main > .card { margin-top: 16px; }
 .to-lock { color-scheme: dark; }
 .to-lock .button { color: var(--ink); }
 .to-lock :focus-visible { outline-color: var(--on-said); }
-.ticks li { display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; font: var(--type-body); }
-.ticks .plan { min-height: 20px; display: grid; place-items: center; }
-.paper-key { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.5em, 1fr)); gap: 8px 12px; padding: 8px 0 12px; font: var(--type-title); font-variant-numeric: tabular-nums; user-select: all; }
-.digits { font: var(--type-title); font-variant-numeric: tabular-nums; padding: 12px 0; }
 .code { display: block; width: min(100%, 260px); margin: 12px auto; border-radius: var(--radius-band); background: var(--surface); }
 .code path { fill: var(--ink); }
 @media (prefers-color-scheme: dark) { .code { background: var(--ink); } .code path { fill: var(--canvas); } }

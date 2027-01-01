@@ -4,6 +4,7 @@ import { after } from 'node:test';
 import { MemoryServer } from '../../sync/src/memory.ts';
 import { createEngine, type Host } from '../src/host.ts';
 import type { Done } from '../../assistant/src/acting.ts';
+import { Finger, keyAt } from './finger.ts';
 import { nodeSql } from './node-sql.ts';
 import { ACTS } from './shelf-acts.ts';
 
@@ -17,7 +18,7 @@ export class Town {
       joins: { base: BASE, host: 'app.example', name: 'Pixel', seeds: { load: async (w: string) => (seeds[w] ?? null) as never, save: async (w: string, s: Uint8Array) => { seeds[w] = s; }, prove: async () => lock.is, ...(browser ? { drop: async () => {} } : {}) }, transport: this.server.transport((_c, bytes, late) => { if (!late) this.wire.push(bytes); }), wait: async (ms: number) => { await new Promise((d) => { setTimeout(d, ms / 1000); }); }, clockwork: { now: () => this.time, random: () => 0.5, after: () => 0, cancel: () => {} }, post: async () => { throw new Error('no'); }, send: async () => ({}) } } as never);
     running.push(e); return { e, sql, seeds, lock };
   }
-  async person() { const d = this.open(); await d.e.keys({ step: 'invite', code: this.server.invite() }); await d.e.wake(); await d.e.keys({ step: 'paper' }); await d.e.keys({ step: 'wrote' }); await d.e.run({ do: 'connect', source: 'model', on: true }); return d; }
+  async person() { const d = this.open(); await d.e.keys({ step: 'invite', code: this.server.invite() }); await d.e.wake(); await keyAt(new Finger()).lay(d.e); await d.e.run({ do: 'connect', source: 'model', on: true }); return d; }
   async round(...ds: Person[]) { for (let i = 0; i < 4; i++) for (const d of ds) { this.time += 1000; await (await d.e.shelves())!.round(); } }
   async say(d: Person, text: string) { this.time += 60_000; const t = await d.e.say(text); await d.e.idle(); assert.deepEqual(this.unknown, [], 'the model of the test knows this sentence'); return t; }
 }

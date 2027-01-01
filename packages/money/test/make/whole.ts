@@ -2,11 +2,13 @@
 import type { Mail } from '../../src/mail.ts';
 import { ME, signed } from './mails.ts';
 
+/** One of these mails, signed by its bank and written to this mailbox. */
+export const letter = (domain: string, subject: string, day: string, html: string): Mail => whole(domain, subject, day, html);
 let n = 0;
 const whole = (domain: string, subject: string, day: string, html: string, text?: string): Mail => ({ id: `mail:whole${++n}`, headers: [...signed(domain).filter(([k]) => k !== 'Subject' && k !== 'To'), ['To', ME], ['Subject', subject], ['Date', day]], html, ...(text === undefined ? {} : { text }) });
-const row = (...cells: string[]) => `<tr>${cells.map((x) => `<td style="padding:8px">${x}</td>`).join('')}</tr>`, box = (...rows: string[]) => `<html><head><style>td{font:14px Arial}</style></head><body><table width="600"><tbody>${rows.join('')}</tbody></table></body></html>`;
-const HDFC = row('We&rsquo;re here to support you in every step of the way.') + row('Warm regards,<br>HDFC Bank') + row('For more details on Service charges and Fees, <a href="#">click here</a>.') + row('Explore festive deals on SmartBuy. Shop now') + row('&copy; HDFC Bank') + row('HDFC Bank House, Senapati Bapat Marg, Lower Parel, Mumbai - 400 013');
-const ICICI = 'Sincerely,<br>Team ICICI Bank</p><p>This is a system-generated e-mail. Please do not reply to this e-mail.</p><p>Discover a new way of banking with iMobile. The information contained herein is privileged. ICICI Bank Towers, Bandra-Kurla Complex, Mumbai 400 051. CIN: L65190GJ1994PLC021012.</p>';
+export const row = (...cells: string[]) => `<tr>${cells.map((x) => `<td style="padding:8px">${x}</td>`).join('')}</tr>`, box = (...rows: string[]) => `<html><head><style>td{font:14px Arial}</style></head><body><table width="600"><tbody>${rows.join('')}</tbody></table></body></html>`;
+export const HDFC = row('We&rsquo;re here to support you in every step of the way.') + row('Warm regards,<br>HDFC Bank') + row('For more details on Service charges and Fees, <a href="#">click here</a>.') + row('Explore festive deals on SmartBuy. Shop now') + row('&copy; HDFC Bank') + row('HDFC Bank House, Senapati Bapat Marg, Lower Parel, Mumbai - 400 013');
+export const ICICI = 'Sincerely,<br>Team ICICI Bank</p><p>This is a system-generated e-mail. Please do not reply to this e-mail.</p><p>Discover a new way of banking with iMobile. The information contained herein is privileged. ICICI Bank Towers, Bandra-Kurla Complex, Mumbai 400 051. CIN: L65190GJ1994PLC021012.</p>';
 export const WHOLE: { name: string; mail: Mail; want: Record<string, unknown> }[] = [
   { name: 'HDFC, UPI', mail: whole('hdfcbank.net', 'You have done a UPI txn. Check details!', 'Wed, 30 Dec 2026 19:12:55 +0530', box(row('Dear Customer,'), row('Greetings from HDFC Bank!'), row('Rs.420.00 is debited from your account ending 1234 towards VPA *******11-1@oksample (Mr Kiran) on 30-12-26.'), row('UPI transaction reference no.: 600000000105.'), row('If you did not authorize this transaction, please report it immediately at:<br>a. When in India (Toll free): 1800 258 6161<br>b. When abroad: 9122 61606160<br>c. Or SMS &quot;BLOCK UPI&quot; to 7308080808.'), HDFC)),
     want: { is: 'entry', n: -42_000, day: '2026-12-30', ends: '1234', on: 'account', payee: 'Mr Kiran', ref: '600000000105', kind: 'spend' } },

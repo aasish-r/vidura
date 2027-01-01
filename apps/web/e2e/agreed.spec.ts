@@ -22,3 +22,7 @@ test('a payment: its page says how it is put right, Delete takes it out at once,
   await open(page, look, '/?demo#/track/money'); await main(page).getByRole('link', { name: 'Every entry' }).click(); await expect(main(page).locator('.entry').first()).toBeVisible(); const row = main(page).locator('.entry a').first(); await row.click(); const title = main(page).locator('h1'); await expect(button(page, 'Delete')).toBeVisible(); const called = await title.innerText();
   await good(page); await button(page, 'Delete').click(); await expect(title).toHaveText(new RegExp(`^Deleted: `)); await expect(title).toBeFocused(); await good(page); await button(page, 'Undo').click(); await expect(title).toHaveText(called);
 });
+test('“Find it a place”: a tap on one of its free times puts it there, and Undo takes it away again', async ({ page, look }) => {
+  await open(page, look, '/?demo#/task/passport'); await button(page, 'Find it a place').click(); const box = main(page).getByRole('group', { name: 'When?' }); await expect(box).toBeVisible(); await good(page); const first = box.getByRole('button').first(), when = (await first.innerText()).trim(); await first.click();
+  await expect(main(page).getByText(`Planned: ${when}.`)).toBeFocused(); await expect(main(page).getByText(when, { exact: true })).toBeVisible(); await good(page); await button(page, 'Undo').click(); await expect(button(page, 'Find it a place')).toBeVisible();
+});

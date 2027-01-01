@@ -23,7 +23,7 @@ export const COPY = {
   restOfWeek: 'The rest of the week', timetable: 'Timetable', weekBefore: 'The week before', weekAfter: 'The week after',
   different: 'What was different', whatItIs: 'What', thatWeek: 'That week', usual: 'Usually', openWeek: 'Open that week',
   whatChanges: 'What changes', another: 'Show another way', used: 'What I used',
-  nowThis: 'Now', thenThis: 'Then', notToday: 'Not today', offToday: 'It is off today.', wasLast: 'Today was its last day.', moveTo: (what: string) => `Move ${what} to `,
+  nowThis: 'Now', thenThis: 'Then', notToday: 'Not today', offToday: 'It is off today.', wasLast: 'Today was its last day.', plannedFor: (when: string) => `Planned: ${when}.`,
   wordForWord: 'Word for word, with what each became.', quoted: 'Only your words are quoted back to you. What you write in Notes, Vidura reads only when you ask about it.',
   allYouSaid: 'All you said', toToday: 'Back to today', say: 'Say:', yourWords: 'Your words',
   snooze: 'Snooze', snoozeTill: 'Until when?', drag: 'Drag a block to move it, or say it.', move: 'Move', moveIt: 'Move it', anotherTime: 'Another time', setTime: 'Set it', day: 'Day', time: 'Time',

@@ -31,8 +31,10 @@ test('the bar grows with letters that grow while the page stands', async ({ page
   await expect.poll(() => bar.evaluate((a) => a.scrollHeight - a.clientHeight)).toBeLessThanOrEqual(1);
 });
 test('"What Vidura reads" has its name on it, as every page under You', async ({ page }) => { await page.goto('/?demo#/reads'); await expect(main(page).getByRole('heading', { level: 1 })).toHaveText('What Vidura reads'); await expect(main(page).getByText('Health Connect').first()).toBeVisible(); });
-test('"Find it a place" puts the task in the bar, and its day is left to the person', async ({ page }) => {
-  await page.goto('/?demo#/task/passport'); await page.getByRole('button', { name: 'Find it a place' }).click(); const bar = page.getByRole('textbox', { name: 'Tell Vidura, or ask' }); await expect(bar).toHaveValue('Move Passport form to '); await expect(bar).toBeFocused();
+test('"Find it a place" opens two free times and another time, in its place, and nothing is moved before one is tapped', async ({ page }) => {
+  await page.goto('/?demo#/task/passport'); await page.getByRole('button', { name: 'Find it a place' }).click(); const box = page.getByRole('group', { name: 'When?' }); await expect(box).toBeFocused(); await expect(box.getByRole('button')).toHaveCount(4); await expect(page.getByText('No day yet')).toBeVisible();
+  await box.getByRole('button', { name: 'Leave it' }).click(); await expect(box).toHaveCount(0); await expect(page.getByRole('button', { name: 'Find it a place' })).toBeFocused();
+  await page.getByRole('button', { name: 'Find it a place' }).click(); await box.getByRole('button', { name: 'Another time' }).click(); await expect(page.getByLabel('Day', { exact: true })).toBeVisible();
 });
 test('the form to move a task can be left: by its button, and by Escape, which does not leave the page', async ({ page }) => {
   await page.goto('/?demo#/task/review'); const move = page.getByRole('button', { name: 'Move', exact: true }), form = page.getByRole('form', { name: 'Move' });

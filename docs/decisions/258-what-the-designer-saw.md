@@ -2,7 +2,7 @@
 
 **1 January 2027. The owner, about the review:** "Agree with most here. Just see my questions in comments".
 
-Held by: `packages/engine/test/let-go.test.ts` "puts the cancelling on the list", "one Undo takes the task too", "keeps one quiet row", "it leaves no row"; `apps/web/e2e/agreed.spec.ts` "the card says who has to act", "keeps a quiet row on the day", "its page says how it is put right"; `packages/engine/test/one-day.test.ts` "deleted on its page at once", "goes alone", "the same mails are read again", "a second paper", "five days later", "only a half", "away for a week", "deleted on the device that is away", "brought back within the day", "change by change", "through a whole copy", "the app stops"; `packages/engine/test/put-right.test.ts` "the line stands on the page", "each of its sentences", "hears nothing of the page"
+Held by: `packages/engine/test/let-go.test.ts` "puts the cancelling on the list", "one Undo takes the task too", "keeps one quiet row", "it leaves no row"; `apps/web/e2e/agreed.spec.ts` "the card says who has to act", "keeps a quiet row on the day", "its page says how it is put right"; `packages/engine/test/one-day.test.ts` "deleted on its page at once", "goes alone", "the same mails are read again", "a second paper", "five days later", "only a half", "away for a week", "deleted on the device that is away", "brought back within the day", "change by change", "through a whole copy", "the app stops"; `packages/engine/test/put-right.test.ts` "the line stands on the page", "each of its sentences", "hears nothing of the page"; `packages/engine/test/free-times.test.ts` "two times on two days", "stays out of the hours of work", "never after its last day", "how long it takes is not known", "a full three weeks"; `apps/web/e2e/designer.spec.ts` "opens two free times"
 
 ## The choice
 
@@ -17,6 +17,8 @@ Held by: `packages/engine/test/let-go.test.ts` "puts the cancelling on the list"
   - **A sentence that deleted something and did something else** offers no Undo after the day, instead of one that brings back a half.
 - **A payment is deleted at once, with Undo and without a question,** on its page and when it is said. The bill that it paid stays done. Money that somebody owes is asked about first, as before. One that came from bank mail or a statement does not come back when the same mail or paper is read again, nor by a second paper that names it.
 - **The page of a payment says in one line what can be said to put it right,** and no form is offered. Before, that worked only in the half hour after it was said: now what is put right there, and names nothing else, is the payment whose page is open. That is decided on the device, and the AI is told nothing new.
+
+- **"Find it a place" offers the next two free times and "Another time".** Each of the two is on a day of its own, free in the plan and in the calendar, not after its last day, and by the same taste as a planned week. Nothing is put in before one is tapped. Of a task whose length nobody has said an hour is kept clear, and that is written nowhere.
 
 ## What the owner did not want
 

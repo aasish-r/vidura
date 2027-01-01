@@ -1,3 +1,4 @@
+import type { Clock, Day } from '@vidura/core';
 import type { Asks, FutureCard, Go, Line, Row, Text } from '../api.ts';
 import type { LimitsForm } from './day.ts';
 import type { Way } from '../deleting.ts';
@@ -13,6 +14,7 @@ export interface TaskViews {
     facts: { label: Text; value: Text; field?: string; raw?: unknown }[];         // field: may be edited with `edit`
     source?: { text: Text; go?: Go }; thread: { who: Text; when: Text; text: Text }[];
     buttons: { key: 'done' | 'early' | 'not-today' | 'place' | 'reopen' | 'focus'; label: Text; of?: string }[];   // of: that very dose, so that a press never means another one than the button named
+    free?: { ask: Text; times: { day: Day; at: Clock; label: Text }[]; other: Text };   // under `place`: the next free times. Nothing moves before one is tapped; then send `move` with its day and hour
     snooze?: SnoozeWay[];               // it can be put off, with `snooze`
     del?: { ask: Text; ways: Way[] };   // it can be deleted, with `delete`
     given?: Row[];                    // what was told to be spent on it: each entry leads to its own page

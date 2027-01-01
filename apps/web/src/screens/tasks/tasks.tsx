@@ -12,7 +12,6 @@ import { aboutDose, Facts, GroupHead, ListRow, Rows, TaskRow, useMarks } from '.
 import { Tags } from '../../parts/tags.tsx';
 import { Button, Field, Pair, StillTested, Title, Undo, useInPlace, useRefused, useSaid, Voice } from '../../parts/words.tsx';
 import { back, go } from '../../router.ts';
-import { offer } from '../../say/say-bar.tsx';
 import { withTicked } from './ticked.ts';
 
 type Group = Out<'tasks'>['groups'][number];
@@ -59,9 +58,10 @@ function OwnTasks({ at }: { at: Extract<Go, { to: 'tasks' }> }) {
 type Task = Out<'task'>;
 /** What can be done with it, and what was just done, with the way back. Another day or hour is a form here; saying it, or dragging its block on a laptop, does the same. */
 function Acts({ id, turn, v, onGone }: { id: string; turn?: string; v: Task; onGone: (d: Done) => void }) {
-  const did = useSignal<{ change?: string; said?: string }>({}), open = useSignal(false), until = useSignal(false), refused = useRefused(), place = useInPlace(), clock = useInPlace(), { line, say } = useSaid();
+  const did = useSignal<{ change?: string; said?: string }>({}), open = useSignal(false), until = useSignal(false), finding = useSignal(false), refused = useRefused(), place = useInPlace(), clock = useInPlace(), free = useInPlace(), { line, say } = useSaid();
   const press = async (key: Task['buttons'][number]['key'], of = id) => {
-    if (key === 'place') { void offer(COPY.moveTo(v.title)); return; }   // the day is theirs to say: an hour that nobody chose is not put in
+    // Its next free times, and nothing is put in before one of them is tapped. Where there is none the day is theirs to say.
+    if (key === 'place') { if (!v.free) { toMove(); return; } did.value = {}; refused.clear(); until.value = open.value = false; finding.value = true; free.opened(); return; }
     if (key === 'focus') { const d = refused.told(await run({ do: 'focus', id, how: 'start' })); if (d.ok) go({ to: 'today' }); return; }
     did.value = {};
     if (key === 'not-today') {
@@ -84,6 +84,10 @@ function Acts({ id, turn, v, onGone }: { id: string; turn?: string; v: Task; onG
     if (to === 'another') { until.value = false; toMove(); return; }
     const d = refused.told(await run({ do: 'snooze', id, to, ...(turn ? { turn } : {}) })); if (d.ok) { until.value = false; did.value = { change: d.change, said: d.line }; if (d.line) say(d.line); }
   };
+  const found = async (key: string) => {
+    const x = v.free?.times.find((y) => `${y.day} ${y.at}` === key); if (!x) { finding.value = false; toMove(); return; }
+    const d = refused.told(await run({ do: 'move', id, day: x.day, at: x.at })); if (d.ok) { finding.value = false; const said = [COPY.plannedFor(x.label), d.line].filter(Boolean).join(' '); did.value = { change: d.change, said }; say(said); }
+  };
   const move = async (e: SubmitEvent) => {
     e.preventDefault();
     const said = new FormData(e.currentTarget as HTMLFormElement), day = String(said.get('day')), at = String(said.get('time'));
@@ -92,22 +96,23 @@ function Acts({ id, turn, v, onGone }: { id: string; turn?: string; v: Task; onG
   };
   return (
     <div class="gutter-card">
-      {v.buttons.length > 0 && <Pair>{v.buttons.map((b, i) => <Button key={b.key} small look={b.key === 'early' ? 'text' : i === 0 ? 'main' : 'plain'} onClick={() => void press(b.key, b.of)}>{b.label}</Button>)}</Pair>}
+      {v.buttons.length > 0 && <Pair>{v.buttons.map((b, i) => <Button key={b.key} {...(b.key === 'place' ? { ref: free.button } : {})} small look={b.key === 'early' ? 'text' : i === 0 ? 'main' : 'plain'} onClick={() => void press(b.key, b.of)}>{b.label}</Button>)}</Pair>}
       {(!v.done || v.stop || v.del || did.value.change) && (
         <div class="moving">
           {did.value.said && !v.ended && <p class="undone" tabIndex={-1} ref={line}>{did.value.said}</p>}
           {did.value.change && <Undo key={did.value.change} change={did.value.change} look="text" onDone={() => { did.value = { change: did.value.change }; }} />}
-          {!open.value && !until.value && v.snooze && <Button look="text" ref={clock.button} onClick={() => { until.value = true; did.value = {}; refused.clear(); clock.opened(); }}>{COPY.snooze}</Button>}
+          {finding.value && v.free && <Until ask={v.free.ask} ways={[...v.free.times.map((x) => ({ key: `${x.day} ${x.at}`, label: x.label })), { key: 'another', label: v.free.other }]} refused={refused} box={free.box} onPick={(k) => void found(k)} onKeep={() => { finding.value = false; refused.clear(); free.closed(); }} />}
+          {!open.value && !until.value && !finding.value && v.snooze && <Button look="text" ref={clock.button} onClick={() => { until.value = true; did.value = {}; refused.clear(); clock.opened(); }}>{COPY.snooze}</Button>}
           {!open.value && until.value && v.snooze && <Until ways={v.snooze} refused={refused} box={clock.box} onPick={(k) => void snooze(k)} onKeep={() => { until.value = false; refused.clear(); clock.closed(); }} />}
-          {!open.value && !until.value && !v.done && !v.ended && <Button look="text" ref={place.button} onClick={toMove}>{COPY.move}</Button>}
+          {!open.value && !until.value && !finding.value && !v.done && !v.ended && <Button look="text" ref={place.button} onClick={toMove}>{COPY.move}</Button>}
           {open.value && (
             <form aria-label={COPY.move} tabIndex={-1} ref={place.box as { current: HTMLFormElement | null }} onSubmit={(e) => void move(e)} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); notMove(); } }}>
               <Pair><Field label={COPY.day} name="day" type="date" required defaultValue={status.value?.dayAt} /><Field label={COPY.time} name="time" type="time" /></Pair>
               <Pair><Button type="submit" small>{COPY.moveIt}</Button><Button small onClick={notMove}>{COPY.leaveIt}</Button></Pair>
             </form>
           )}
-          {!open.value && !until.value && v.stop && <div class="ending"><Button look="text" onClick={() => void stop()}>{v.stop}</Button></div>}
-          {!open.value && !until.value && v.del && <Delete ways={v.del.ways} ask={v.del.ask} onGone={onGone} />}
+          {!open.value && !until.value && !finding.value && v.stop && <div class="ending"><Button look="text" onClick={() => void stop()}>{v.stop}</Button></div>}
+          {!open.value && !until.value && !finding.value && v.del && <Delete ways={v.del.ways} ask={v.del.ask} onGone={onGone} />}
         </div>
       )}
       {!until.value && refused.line}

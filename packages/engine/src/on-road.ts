@@ -1,5 +1,5 @@
 // What the one reader is given from the records (#192), and which record each sign stands for. Lists, and no reading of what was said. What is sealed, and what somebody else wrote, is never on them.
-import { addDays, type Happening, type Id, instant, isDose, isThing, type Thing } from '@vidura/core';
+import { addDays, type Happening, type Id, instant, isDose, isThing, type Thing, keptForThem } from '@vidura/core';
 import type { OnRoad } from '@vidura/assistant';
 import { once } from './answers/rows.ts';
 import { hushed } from './hush.ts';
@@ -32,7 +32,7 @@ export function onRoad(c: Ctx, home: { currency: string; hours?: string }, said:
 }
 /** One turn of the last half hour in a line. What came of a bad day, or was a note or put one right, says only that there was one. */
 function told(c: Ctx, h: Happening): string[] {
-  const r = replyOf(h); if (!h.text || !h.when.start || !r || hushed(h) || r.state === 'reading' || instant(c.now, c.w.zone) - instant(h.when.start, c.w.zone) > FRESH) return []; if (r.deeds?.some((d) => d.do === 'note' || d.do === 'words' || c.s.find(d.id)?.role === 'note')) return ['They wrote a note.'];
+  const r = replyOf(h); if (!h.text || !h.when.start || !r || hushed(h) || r.state === 'reading' || instant(c.now, c.w.zone) - instant(h.when.start, c.w.zone) > FRESH) return []; if (r.deeds?.some((d) => d.do === 'note' || d.do === 'words' || (c.s.find(d.id)?.role === 'note' && !keptForThem(c.s.find(d.id))))) return ['They wrote a note.'];
   // What came from a calendar, a mail or a statement is not told on, also not as the answer to a question about it.
   const read = (r.show ?? []).some((x) => c.s.get(x)?.via === 'read') || c.s.between(addDays(c.today, -7), addDays(c.today, 60)).some((x) => x.via === 'read' && (x.text?.length ?? 0) > 3 && (r.line ?? '').includes(x.text!));
   if (read) return [`They said: ${h.text}. Vidura answered from their calendar or papers`];

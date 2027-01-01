@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { BrowserContext } from '@playwright/test';
 import { expect, type Page, test as base } from '../errors.ts';
+import { account, inside } from './google-played.ts';
 
 /** WORLD moves all the ports together, so that the parts of this file can run beside each other: `WORLD=4270 … --shard=1/3`. */
 const BASE = Number(process.env.WORLD ?? 4170), ONE = BASE + 11, TWO = BASE + 12, THREE = BASE + 13, SLOW = { timeout: 60_000 };
@@ -163,6 +164,9 @@ test('a device is let in with one touch, also when the lock is made only then', 
   await button(other, 'It is the same').click(); await button(page, 'It is the same').click(); await expect(says(page, 'It is in.')).toBeVisible(SLOW); await expect(says(other, /^You are in\./)).toBeVisible(SLOW); await hasTask(other, 'Water the plants');
   // The old one may be the one that is given away.
   await button(page, 'Close Vidura here').click(); await expect(says(page, 'This is the device you are holding.')).toBeVisible(); await one.close();
+});
+test('signed in with Google, also in Safari’s engine: what is said is copied, and nothing stops @anywhere', async ({ context }) => {
+  await account(context); const page = await context.newPage(); await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await inside(page); await say(page, 'Remind me to water the plants'); await goes(page, '#/devices'); await copied(page); await world('google');
 });
 test('a private window says that it keeps nothing, and does not use up the invite @anywhere', async ({ browser, browserName, context }) => {
   test.skip(browserName !== 'webkit', 'the private window of Chromium keeps things until it closes, so it can hold a vault that long');

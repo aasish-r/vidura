@@ -1,7 +1,7 @@
 // "Delete" (docs/decisions/243): a task, something that repeats, an appointment or a note goes at once, on every device, with one Undo that brings all of it back.
 // It is taken off and marked as deleted, and not forgotten yet: forgetting cannot be undone. When the days of the Undo are over, it is forgotten as anything else is (`leavings` in the core).
 // What stands in a calendar and what somebody else holds are never deleted here. A medicine goes with all its hours and the line that counts its doses.
-import { addDays, type Happening, type Id, isDose, isNight, isThing, planOf, pulls, type Rec, type Thing } from '@vidura/core';
+import { addDays, type Happening, type Id, isDose, isNight, isThing, planOf, pulls, type Rec, type Thing, keptForThem } from '@vidura/core';
 import type { Done } from './api.ts';
 import { ends, inCalendar, nameOf, turnNow } from './answers/rows.ts';
 import { goesWith, happening, stillSaid, wordsBehind } from './commands.ts';
@@ -18,7 +18,7 @@ const mine = (c: Ctx, t: Thing): boolean => t.holder === undefined || t.holder =
 export const paid = (h: Happening): boolean => h.effects.some((e) => e.kind === 'moves');
 /** May this be deleted by a tap? */
 function open(c: Ctx, t: Thing): boolean {
-  if (t.role === 'note') return true; if (!mine(c, t) || t.give === 'hold') return false;
+  if (t.role === 'note') return !keptForThem(t); if (!mine(c, t) || t.give === 'hold') return false;
   return t.role === 'task' || (t.role === 'rhythm' && t.by !== 'vidura' && t.via !== 'read' && (t.holder !== undefined || ends(t)));
 }
 /** An appointment that is nothing but itself: no payment, no reading, no night, and not from a calendar. */
@@ -42,7 +42,7 @@ export function withIt(c: Ctx, id: Id, itself = true, by?: Id): Id[] {
 }
 const off = (c: Ctx, ids: Id[]): Rec[] => ids.flatMap((id) => { const r = c.s.asWritten(id); return r ? [{ ...r, gone: true as const, deleted: true as const } as Rec] : []; });
 /** `also` of the command: what the answer before had named, and only of these kinds. A medicine is not among them: its history goes only where that was said. */
-const among = (c: Ctx, id: Id): boolean => { const r = c.s.get(id); return !!r && !isDose(c.s, r) && (isThing(r) ? (r.role === 'known' ? !r.sealed : open(c, r)) : (r.act === 'said' || r.act === 'do') && !inCalendar(r)); };
+const among = (c: Ctx, id: Id): boolean => { const r = c.s.get(id); return !!r && !isDose(c.s, r) && (isThing(r) ? keptForThem(r) || open(c, r) : (r.act === 'said' || r.act === 'do') && !inCalendar(r)); };
 
 /** Two devices deleted the same thing before they had met. Whoever takes one of the two back wants it to be there: the other one goes with it. */
 export function backAll(c: Ctx, undone: string[]): void {

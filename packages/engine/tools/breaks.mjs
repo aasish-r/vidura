@@ -20,6 +20,13 @@ async function main(only, since) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ["memories: an allergy among them warns nobody", "packages/engine/src/must-not.ts", "[...memories(c.s), ...c.s.things('known')", "[...c.s.things('known')", "memories", "said today, it is a note"],
+  ["memories: an allergy of the version before falls silent", "packages/core/src/schema.ts", "=> r.role === 'known' && !r.sealed && !r.with;", "=> r.role === 'known' && !!r.sealed && !r.with;", "memories", "written by an older version: it warns"],
+  ["memories: an allergy of the version before that was shared falls silent", "packages/engine/src/must-not.ts", "...c.s.things('known').filter((x) => !x.sealed)", "", "memories", "shared, in the form of a version before"],
+  ["memories: a line of the version before is written over, and since when it is about somebody is lost", "packages/core/src/schema.ts", "return { ...own, role: 'known',", "return { ...own, role: 'note',", "memories", "written by an older version: it warns"],
+  ["memories: an allergy in a note whose tag was taken off falls silent", "packages/engine/src/must-not.ts", "if (!keptForThem(t) && !t.gone", "if (!!t.tagWords && !t.gone", "memories", "the tag taken off"],
+  ["memories: what is under the lock is a memory", "packages/core/src/schema.ts", "=> r.role === 'known' && !r.sealed && !r.with;", "=> r.role === 'known' && !r.with;", "memories", "what is under the lock"],
+  ["memories: they are not there at the first look", "packages/engine/src/saved.ts", "(r.role === 'note' && !isMemory(r))", "r.role === 'note'", "memories", "the app was closed"],
   ["snooze: the turn of the next day is moved instead of this one", "packages/engine/src/snooze.ts", "if (h) { const at = hour(snoozes(c, h, ringsAt(c, h)!, turnAfter(c, h))); return at === undefined ? [] : later(c, h, to(at)); }", "if (h) { const at = hour(snoozes(c, h, ringsAt(c, h)!, turnAfter(c, h))); return at === undefined ? [] : moved(c, h.id, to(at).slice(0, 10) as Day, to(at).slice(11, 16)) as Rec[]; }", "snooze", "something that repeats: only this turn"],
   ["snooze: it goes past the next turn", "packages/engine/src/snooze.ts", "const last = next && next > when ? { last: ms(next) - MINUTE } : {}", "const last = {}", "snooze", "something that repeats: only this turn"],
   ["snooze: an appointment is moved with its reminder", "packages/engine/src/snooze.ts", "leadOf(c, h) !== undefined || !c.s.find(h.thing)", "false && !c.s.find(h.thing)", "snooze", "an appointment: only its reminder goes"],
@@ -93,7 +100,7 @@ const BREAKS = [
   ["history: one of earlier days rings", "packages/engine/src/deeds.ts", "give: 'skip', state: 'dropped', closed: wall(addDays(to, 1), '00:00'),", "give: 'skip',", "medicine-past", "unknown and not guessed"],
   ["history: one that is stopped is gone from the list", "packages/engine/src/medicine-past.ts", "if (!ends || (ends >= c.today && !shut) || ends < from) continue;", "if (!ends || shut || (ends >= c.today && !shut) || ends < from) continue;", "medicine-past", "one that is stopped is kept"],
   ["history: stopping by the bin takes the history along", "packages/engine/src/deleting.ts", "if (id.startsWith(STOP)) {", "if (id.startsWith(STOP)) return deleted(c, id.slice(STOP.length), also, by); if (id.startsWith('never')) {", "medicine-past", "deleting is for a mistake"],
-  ["history: a medicine goes beside something else that was deleted", "packages/engine/src/deleting.ts", "return !!r && !isDose(c.s, r) && (isThing(r) ? (r.role", "return !!r && (isThing(r) ? (r.role", "delete", "never goes beside something else"],
+  ["history: a medicine goes beside something else that was deleted", "packages/engine/src/deleting.ts", "return !!r && !isDose(c.s, r) && (isThing(r) ? keptForThem(r)", "return !!r && (isThing(r) ? keptForThem(r)", "delete", "never goes beside something else"],
   ["what is told beside a change becomes the name of the medicine", "packages/assistant/src/one-road.ts", "new_ = a.name,", "new_ = a.name ?? a.what,", "medicine-past", "is no new name"],
   ["last word: an Undo of an older change lets two hours ring, or none", "packages/engine/src/commands.ts", "bothParts(c); bothSaid(c); keepInLine(c); look();", "bothParts(c); bothSaid(c); look();", "last-word", "taken back in any order"],
   ["last word: two devices that meet ring at both hours", "packages/engine/src/host.ts", "if (inLine(bare()).length) try", "if (false) try", "last-word", "changes on two devices that are apart"],
@@ -796,7 +803,7 @@ const BREAKS = [
   ['the words that wait stand on the day', 'packages/engine/src/doubt.ts', '((until.get(id) ?? 0) > o.clock() ? { marks } : {})', '{ marks }', 'doubt', 'the app is closed before the answer'],
   ['a no is remembered', 'packages/engine/src/turns.ts', 'if (!r || !openStill(r)) o.doubts.done(id);', '', 'doubt', 'read like any other'],
   ['a record can say by itself that it was cleared', 'packages/engine/src/turns.ts', '!replyOf(h)?.cleared || o.doubts.cleared(h.id, h.text)', 'true', 'doubt', 'from another device'],
-  ['beside the version that is online: a new field says what an older one said', 'packages/core/src/schema.ts', 'if (isThing(r) || (r.did === undefined && r.lasts === undefined)) return r;', "if (isThing(r)) return r; if (r.did === undefined && r.lasts === undefined) return r.moves ? { ...r, state: 'done' as const } : r;", 'beside-online', 'in any order'],
+  ['beside the version that is online: a new field says what an older one said', 'packages/core/src/schema.ts', 'if (r.did === undefined && r.lasts === undefined) return r;', "if (r.did === undefined && r.lasts === undefined) return r.moves ? { ...r, state: 'done' as const } : r;", 'beside-online', 'in any order'],
   ['a reminder may come a minute late', 'packages/engine/src/agenda.ts', 'exact: true, soft: true, about, title, body', 'exact: false, soft: true, about, title, body', 'notice-goes', 'at that very minute'],
   ['a plain reminder is told to the phone as a medicine', 'packages/engine/src/agenda.ts', 'exact: true, soft: true, about, title, body', 'exact: true, about, title, body', 'notice-goes', 'at that very minute'],
   ['a reminder has only the short sound', 'packages/engine/src/agenda.ts', 'exact: true, soft: true, about, title, body', 'exact: true, soft: true, quiet: true, about, title, body', 'notice-goes', 'at that very minute'],
@@ -1070,7 +1077,7 @@ const BREAKS = [
   ['a device with a vault tidies by its own clock', 'packages/engine/src/host.ts', '!hasVault() ? o.clock() :', '!hasVault() || o.clock ? o.clock() :', 'host', 'the server says what is old'],
   // What was worked out and stored
   ['a rule for the index changes and nobody notices', 'packages/core/src/search.ts', ".replace(/sh/g, 's')", ".replace(/shh/g, 's')", 'remade', 'the alarm'],
-  ['a record is found under another day and nobody notices', 'packages/engine/src/saved.ts', "r.role === 'note' || r.state === 'done'", "r.state === 'done'", 'remade', 'the alarm'],
+  ['a record is found under another day and nobody notices', 'packages/engine/src/saved.ts', "(r.role === 'note' && !isMemory(r)) || r.state === 'done'", "r.state === 'done'", 'remade', 'the alarm'],
   ['a half-made index is asked', 'packages/engine/src/host.ts', '(o.sql && indexed ?', '(o.sql ?', 'remade', 'a sum over the name of a shop'],
   ['the index is made before the page', 'packages/engine/src/host.ts', '  const files = new Map<Id, Uint8Array>();', '  remake(); const files = new Map<Id, Uint8Array>();', 'remade', 'after an update every search'],
   ['after a stop the index is made from the beginning', 'packages/engine/src/saved.ts', "last?.by === NOW_BY ? last.below : undefined", 'undefined', 'remade', 'a stop loses one of them'],
@@ -1645,7 +1652,7 @@ const BREAKS = [
   ["records: a goal starts at nothing", 'packages/engine/src/deeds.ts', "shape: 'level' as const, kind: 'fund' as const }, page: 'money' as const }", "shape: 'level' as const, kind: 'fund' as const, start: 0 }, page: 'money' as const }", 'goals', "a new saving goal"],
   ["records: how much is there is no reading", 'packages/engine/src/deeds.ts', "    if (this.holds(x)) return;\n", "", 'goals', "how much is there is a reading"],
   ["records: a model words an investment", 'packages/assistant/src/answered.ts', "[first, refusal ?? reason(o.why) ?? o.line", "[first, reason(o.why) ?? o.line", 'balances', "an investment is not picked"],
-  ["records: a shared text is called a note of theirs", 'packages/engine/src/answers/rows.ts', "(r.via === 'read' && !(isThing(r) && r.role === 'known'))", "false", 'outside', "a text that was shared"],
+  ["records: a shared text is called a note of theirs", 'packages/engine/src/answers/rows.ts', "(r.via === 'read' && !keptForThem(r))", "false", 'outside', "a text that was shared"],
   ["records: the model is not told who wrote it", 'packages/assistant/src/speak.ts', "`, not their words, ${mask.hide(one(r.by, 60))}`", "''", 'outside', "the model is told whose words"],
   ["records: a line says they said it", 'packages/assistant/src/speak.ts', "if (!YOU_SAID.test(line)) return false;", "return false;", 'outside', "a line that calls them"],
   ["choices: a day has room beside a matter of the heart", "packages/assistant/src/speak.ts", "if (bareForm && !w.ways.length && OF_ROOM.test(written))", "if (false)", "../assistant/kinds", "with nothing on record there is no day"],
@@ -1780,7 +1787,7 @@ const BREAKS = [
   ['every lunch waits until fifty thousand records were looked through', 'packages/engine/src/must-not.ts', "as === 'unread' && !(askish(q.said) ||", "as === 'unread' && !c && !(askish(q.said) ||", 'must-not', 'looks through no record'],
   ['something to do for somebody allergic looks nowhere', 'packages/engine/src/must-not.ts', "as === 'task' ? !names.length && !he :", "as === 'task' ? !he :", 'must-not', 'to be done for somebody'],
   ['two things that were cancelled are "both kept" (068)', 'packages/assistant/src/confirm.ts', '[\'move\', \'done\', \'drop\', \'forget\'].includes(d.do)', '[\'move\', \'done\'].includes(d.do)', 'still-rings', 'said as they were done'],
-  ['a note about an allergy is not looked at', 'packages/engine/src/must-not.ts', "for (const t of c.s.things('note')) if (!t.gone", "for (const t of c.s.things('note')) if (t.gone", 'must-not', 'stands in a note'],
+  ['a note about an allergy is not looked at', 'packages/engine/src/must-not.ts', "for (const t of c.s.things('note')) if (!keptForThem(t) && !t.gone", "for (const t of c.s.things('note')) if (!keptForThem(t) && t.gone", 'must-not', 'stands in a note'],
   // Forgotten has to be true also for what was taken back
   ["what was taken back stays when its sentence is forgotten", 'packages/core/src/store.ts', "for (const id of this.leavings({ of: all })) all.add(id);", "", 'undone', "one and the same change"],
   ["what the other device had made of a forgotten sentence stays there", 'packages/engine/src/host.ts', "...life.store.owes(), ...(life.store.log.waits ? [] : life.store.leavings())", "...life.store.owes()", 'undone', "is away again"],

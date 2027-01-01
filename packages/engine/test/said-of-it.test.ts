@@ -6,6 +6,7 @@ import { createEngine, type Host } from '../src/host.ts';
 import type { Relay } from '../src/relay.ts';
 import { nodeSql, onDisk, whole } from './node-sql.ts';
 import { out, type Said } from './read-as.ts';
+import { memories } from '@vidura/core';
 
 const A = (d: Said['do'], m: Partial<Said> = {}): Said => ({ do: d, ...m }), DAY = 86_400_000, HOLDS = /lilies/i, ASKED = 'You asked me to forget something.';
 async function life() {
@@ -21,7 +22,7 @@ async function life() {
   const over = async () => { time += 31 * DAY; const left = () => [...e.store.recs.values()].some((r) => r.deleted); for (let i = 0; i < 200 && left(); i++) { e.tick(); await e.idle(); await new Promise((r) => { setTimeout(r, 5); }); } assert.ok(!left(), 'its days are over'); await e.idle(); };
   return { e, say, seen, gone, over, later(days: number) { time += days * DAY; } };
 }
-const known = (e: Host) => e.store.things('known').find((t) => HOLDS.test(t.name))!.id;
+const known = (e: Host) => memories(e.store).find((t) => HOLDS.test(t.name))!.id;
 const LINE = 'Asha likes lilies', forgetIt = A('forget', { what: LINE });
 
 test('a sentence that is the note itself goes with the note, also when it was added to it later', async () => {
@@ -60,7 +61,7 @@ test('what the offer names and is forgotten later goes from the offer too', asyn
 test('dice: said once or twice, noted, asked for and tapped in any order; when all that was offered is taken, no word of it is left', async () => {
   const step = fc.constantFrom('line', 'note', 'line and task', 'ask', 'ask and yes', 'page', 'days');
   await fc.assert(fc.asyncProperty(fc.array(step, { minLength: 2, maxLength: 9 }), async (steps) => {
-    const p = await life(), why = steps.join(', '), things = () => [...p.e.store.things('known'), ...p.e.store.things('note'), ...p.e.store.things('task')].filter((x) => HOLDS.test(`${x.name} ${x.text ?? ''}`)); let n = 0;
+    const p = await life(), why = steps.join(', '), things = () => [...p.e.store.things('note'), ...p.e.store.things('task')].filter((x) => HOLDS.test(`${x.name} ${x.text ?? ''}`)); let n = 0;
     const forget = async (id: string) => { const d = await p.e.run({ do: 'forget', id }); assert.ok(d.ok, why); const kept = [...p.e.store.haps()].filter((h) => h.act === 'said' && d.too?.ids.includes(h.id)); assert.equal(kept.length, d.too?.ids.length ?? 0, why); for (const x of d.too?.ids ?? []) await p.e.run({ do: 'forget', id: x }); };
     for (const s of steps) {
       const what = `Asha likes lilies ${++n}`; if (s === 'days') p.later(2); else if (s === 'line') await p.say(what, A('remember', { what })); else if (s === 'note') await p.say(`Note: ${what}`, A('note', { what })); else if (s === 'line and task') await p.say(`${what}, and buy a vase`, A('remember', { what }), A('task', { what: 'buy a vase' }));

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { balance, canon, type Happening, isThing, type Store, wrong } from '@vidura/core';
+import { balance, canon, type Happening, isThing, kindName, type Store, wrong } from '@vidura/core';
 import { IST, NOW } from '@vidura/core/demo';
 import type { Turn } from '../src/api.ts';
 import { demoEngine } from '../src/demo.ts';
@@ -41,7 +41,7 @@ const filed: [string, Said[], (e: Host, t: Turn) => void][] = [
   ['Weight 63.9', [A('log', { of: 'Weight', n: 63.9, unit: 'kg', day: '2026-12-17' })], (e, t) => assert.deepEqual(haps(e, t.id)[0].effects, [{ thing: 'weight', kind: 'reads', n: 63_900, unit: 'g' }])],
   ['Count my headaches', [A('track', { what: 'headaches' })], (e, t) => assert.deepEqual(things(e, t.id)[0].line, { unit: 'count', shape: 'sum', kind: 'body' })],
   ['Save 60,000 for a trip by March', [A('goal', { what: 'trip', sum: '60000', until: '2027-03-31' })], (e, t) => { const l = things(e, t.id).find((x) => x.role === 'line')!; assert.deepEqual([l.target?.value, l.target?.by, e.store.thing(l.parent!).role], [6_000_000, '2027-03-31', 'goal']); }],
-  ['Remember that Asha is vegetarian', [A('remember', { what: 'P4 is vegetarian', who: 'P4' })], (e, t) => assert.deepEqual([things(e, t.id)[0].role, things(e, t.id)[0].about], ['known', 'asha'])],
+  ['Remember that Asha is vegetarian', [A('remember', { what: 'P4 is vegetarian', who: 'P4' })], (e, t) => assert.deepEqual([kindName(things(e, t.id)[0]), things(e, t.id)[0].about], ['known', 'asha'])],
   ['Note: the blue tiles, not the green', [A('note', { what: 'the blue tiles, not the green' })], (e, t) => assert.equal(things(e, t.id)[0].role, 'note')],
   ['Plan tomorrow', [A('plan_day', { day: '2026-12-18' })], (e, t) => assert.ok(t.shows?.view === 'planned' && e.store.get('app1'))],
 ];

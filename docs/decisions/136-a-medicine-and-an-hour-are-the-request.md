@@ -1,5 +1,7 @@
 # 136. A medicine and an hour are the request
 
+Over since 1 January 2027, by [255](255-a-medicine-is-a-repeating-task.md): there is no card and no "Right" any more. An hour that was not said is still asked.
+
 *Since 27 December 2026 only the AI reads what a person says ([226](226-one-road.md)). A medicine goes onto a card with its hours, and nothing of it is on record before "Right".*
 
 **Who had to choose:** a simulated person said no to the model, then said "thyroid tablet at 6 before breakfast and BP tablet at 9 after breakfast". She was told twice that it is kept, and nothing would have rung. The lead's rule since: a medicine and an hour are the request, whoever begins the sentence and with whatever word.

@@ -7,7 +7,7 @@ const D = '2026-12-22', PAIRS = [['Vitamin D', 'Vitamin C'], ['Metformin', 'Metf
 const life = async (...set: Act[]) => { const l = await begin('2026-12-20T05:00'); await l.say('set', set); l.to(`${D}T20:05`); return l; };
 
 test('a new medicine is never filed as the one beside it: both ring, each at its hour', async () => {
-  for (const [a, b] of PAIRS) for (const [one, two] of [[a, b], [b, a]]) { const l = await life(set(one)), t = await l.asks('x', [set(two, '08:00')]); assert.deepEqual(l.open('2026-12-23'), [`23 20:00 ${one}`]); if (t.medicines!.rows[0].how === 'set') { await l.right(t); assert.deepEqual(l.open('2026-12-23'), [`23 08:00 ${two}`, `23 20:00 ${one}`], `${two} beside ${one}`); } else assert.fail(`${two} is drawn as a change of ${one}`); }
+  for (const [a, b] of PAIRS) for (const [one, two] of [[a, b], [b, a]]) { const l = await life(set(one)); await l.asks('x', [set(two, '08:00')]); assert.deepEqual(l.open('2026-12-23'), [`23 08:00 ${two}`, `23 20:00 ${one}`], `${two} beside ${one}`); }
 });
 test('taken, left out, moved and ended: what is said about one never lands on another, whether that one is on record or not', async () => {
   for (const [a, b] of PAIRS) for (const [one, two] of [[a, b], [b, a]]) for (const make of [(x: Act) => ({ do: 'med_taken', ...x }), (x: Act) => ({ do: 'med_missed', ...x }), (x: Act) => ({ do: 'med_skip', day: D, until: D, ...x }), (x: Act) => ({ do: 'med_stop', ...x })] as ((x: Act) => Act)[]) {
@@ -16,5 +16,5 @@ test('taken, left out, moved and ended: what is said about one never lands on an
   }
 });
 test('a brand and its substance are no two medicines: said again under its own name it is that one', async () => {
-  const l = await life(set('Metformin')); for (const name of ['Metformin', 'metformin']) { const t = await l.asks('x', [set(name, '08:00')]); assert.equal(t.medicines!.rows[0].how, 'change', name); assert.deepEqual(l.meds(), ['Metformin 20:00']); }
+  const l = await life(set('Metformin')); for (const name of ['Metformin', 'metformin']) { await l.asks('x', [set(name, '08:00')]); assert.deepEqual(l.meds(), ['Metformin 08:00+20:00']); }
 });

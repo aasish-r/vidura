@@ -543,7 +543,6 @@ export function createEngine(given: Options): Host {
       // A step of the coach: its own words are looked at first, and that is fetched with it. The evening's question has no sentence behind it.
       case 'answer': if (!cmd.id.startsWith('step:') && !/^(?:smaller|kept|missed)$/.test(cmd.key)) { const done = change(() => run(ctx(), cmd)); busy(pace()); return done; }
       { if (!mayCoach()) return { ok: false }; const m = await import('./coaching.ts').catch(() => { throw new NotRead('the coach did not come'); }), step = life.store.find(cmd.id), done = change(() => (step && (cmd.key === 'kept' || cmd.key === 'missed') ? m.stepDay(ctx(), step, cmd.key === 'kept') : cmd.key === 'smaller' ? step?.by === 'vidura' && step.state === 'open' ? m.smaller(ctx(), step) : { ok: false } : m.answerOffer(ctx(), cmd.id, cmd.key))); busy(pace()); return done; }
-      case 'medicines': return (await read()).turns.medicines(cmd.turn, cmd.rows);
       case 'choose': if ((cmd.key === 'kept' || cmd.key === 'missed') && life.store.find(cmd.turn)?.by === 'vidura') return perform({ do: 'answer', id: cmd.turn, key: cmd.key });
         if (cmd.turn === READ) return change(() => { const c = ctx(); if (!c.ends || c.ends.read) return { ok: false }; const ch = life.store.commit(me, [readIt(life.store, c.today, me, c.now)]), { ends } = ctx(); return { ok: true, change: ch.at, line: L.medicines.ended(f.day(ends!.day, { long: true })) }; });
       { onShow.add(cmd.turn); const done = await (await read()).turns.choose(cmd.turn, cmd.key, undefined, open); if (!hushed(life.store.get(cmd.turn))) onShow.delete(cmd.turn);   // an ordinary answer
@@ -633,7 +632,7 @@ export function createEngine(given: Options): Host {
   /** What the phone and the extension get of a focus. Fetched when one runs, and the list goes out once more with it. */
   let handing: typeof import('./focus-handed.ts') | undefined; const focusWords = async () => (handing ??= await import('./focus-handed.ts'));
   const withFocus = (c: Ctx, a: Agenda): Agenda => { if (!focusHere(c)) return a; if (!handing) { busy(focusWords().then(() => { if (!over) refresh(); }).catch(() => { /* the next look asks again. Without it nothing is asked over an app */ })); return a; } const f = handing.focusing(c); return f ? { ...a, focus: f } : a; };
-  const readMail = (r: MailRead): void => { diary.mail(r.end === 'all' ? 'all' : r.more ? 'more' : r.why ?? r.end, Math.floor(r.from / 60_000), r.read, r.of); };
+  const readMail = (r: MailRead): void => { if (r.skipped) return; diary.mail(r.end === 'all' ? (r.left ? 'search' : 'all') : r.more ? 'more' : r.why ?? r.end, Math.floor(r.from / 60_000), r.read, r.of); };
   /** One fact, in one transaction with the note that it was seen. */
   const file = async (f: Fact, bytes: (id: string) => Promise<Bytes | null>): Promise<void> => {
     if (taken.includes(f.id)) return; const hour = f.source === 'reminder' ? /^hour@(.+)$/.exec(f.body.about ?? '')?.[1] : undefined;

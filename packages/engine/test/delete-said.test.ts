@@ -96,15 +96,20 @@ test('the next sentence does not take the name of the note along to the AI', asy
   const l = await life(); await l.say(NOTE, { do: 'note', what: TILES }); await l.say(ASKED, ...SAVED); l.sent.length = 0; await l.say('Buy milk', { do: 'task', what: 'Buy milk' }); assert.equal(l.sent.length, 1); assert.match(l.sent[0], /Vidura deleted it/); assert.doesNotMatch(l.sent[0], /30 by 60/); l.e.stop();
 });
 
-test('what stays as it is: a medicine goes onto its card, and an allergy, a fact, a goal and what somebody else holds are asked about first', async () => {
-  const l = await life(), pill = await l.say('Thyronorm at 7 am every day', { do: 'med_set', name: 'Thyronorm', times: ['07:00'], every: 'day', medicine: 'yes' }); await l.e.run({ do: 'medicines', turn: pill.id, rows: pill.medicines!.rows.map((r) => ({ key: r.key })) });
+test('what stays as it is: a medicine is stopped and stays on record, and an allergy, a fact, a goal and what somebody else holds are asked about first', async () => {
+  const l = await life(); await l.say('Thyronorm at 7 am every day', { do: 'med_set', name: 'Thyronorm', times: ['07:00'], every: 'day', medicine: 'yes' });
   l.put({ id: 'p', role: 'person', name: 'Asha', ...T }, { id: 'nuts', role: 'note', name: 'For the school', text: 'Kiran is allergic to peanuts', ...T }, { id: 'pen', role: 'known', name: 'Divya must not have penicillin', about: 'me', ...T }, { id: 'lily', role: 'known', name: 'Asha likes lilies', about: 'p', ...T }, { id: 'goa', role: 'goal', name: 'Goa trip', state: 'open', ...T }, { id: 'cake', role: 'task', name: 'Order the cake', state: 'open', holder: 'p', with: 'p', ...T });
   const was = stands(l), hours = l.e.store.things('rhythm').length; assert.ok(hours);
-  const card = await l.say('Delete Thyronorm', { do: 'forget', of: 'Thyronorm' }); assert.deepEqual([card.state, card.change], ['asking', undefined]); assert.ok(card.medicines, 'its card, and nothing before "Right"'); assert.equal(stands(l), was);
-  const loose = await l.say('Delete Thyronorm', { do: 'forget', what: 'Thyronorm' }); assert.equal(loose.change, undefined); assert.equal(stands(l), was);
+  const off = await l.say('Delete Thyronorm', { do: 'forget', of: 'Thyronorm' }); assert.equal(off.line, 'Thyronorm is off. It does not ring any more.'); assert.ok(l.e.store.things('rhythm').every((t) => t.state === 'dropped' && !!t.closed && t.name === 'Thyronorm')); await l.undo(off); assert.equal(stands(l), was);
+  const loose = await l.say('Delete Thyronorm', { do: 'forget', what: 'Thyronorm' }); assert.match(loose.line!, /^Thyronorm is off\./, 'by its name alone as well'); await l.undo(loose); assert.equal(stands(l), was);
   for (const what of ['For the school', 'penicillin', 'lilies', 'Goa trip', 'Order the cake']) { const t = await l.say(`Delete ${what}`, { do: 'forget', what }); assert.equal(t.change, undefined, what); assert.equal(stands(l), was, `${what}: nothing goes before the tap`); if (t.question) assert.match(t.question.text, /^Shall I forget “/, what); else assert.equal(what, 'Order the cake'); }
   const all = await l.say('Forget everything'); assert.deepEqual([all.leaving, all.change], ['forget', undefined]); assert.equal(stands(l), was); l.e.stop();
 });
 test('a note whose own sentence tells of an allergy is asked about as well', async () => {
   const l = await life(); await l.say('Note for the school: Kiran is allergic to peanuts', { do: 'note', what: 'For the school' }); const t = await l.say('Delete the note for the school', { do: 'forget', what: 'For the school' }); assert.match(t.question!.text, /^Shall I forget “/); assert.equal((l.e.store.things('note')[0] as Thing).name, 'For the school'); l.e.stop();
+});
+test('a loose word stops no medicine and wipes none out: it is asked which one was meant', async () => {
+  const l = await life(); await l.say('Thyronorm at 7 am every day', { do: 'med_set', name: 'Thyronorm 50', times: ['07:00'], every: 'day', medicine: 'yes' }); const was = stands(l); for (const what of ['Thyronorm', 'the thyronorm reminder']) { const t = await l.say(`Delete ${what}`, { do: 'forget', what }); assert.match(t.line!, /which one/i, what); assert.equal(stands(l), was, what); }
+  // Taken today, and then the same words: the mark is not offered either, or the dose would be open again and ring.
+  const [h] = l.e.store.between(D, D).filter((x) => x.slot); assert.ok((await l.e.run({ do: 'tick', id: h.id, done: true })).ok); const marked = stands(l), t = await l.say('Forget Thyronorm', { do: 'forget', what: 'Thyronorm' }); assert.equal(t.question, undefined); assert.equal(stands(l), marked); l.e.stop();
 });

@@ -68,4 +68,13 @@ class MailGoesOnTest {
         val all = seen(); assertEquals("every mail", ALL, all.toSet().size); assertEquals("and none twice", ALL, all.size); assertTrue("only what was under way when it broke off is asked again: ${asked.values.sum()}", asked.values.sum() <= ALL + 10); until("nothing is planned any more", 30) { waits().all { it.isFinished } }
     }
     @Test fun aMailboxThatIsReadToItsEndPlansNothing() { Kept.of(ctx).edit().putStringSet("mail.have", (1..ALL).mapTo(HashSet()) { "m%04d".format(it) }).commit(); runBlocking { Follow.now(ctx) }; assertFalse(Mail.unfinished(ctx)); Follow.goOn(ctx); assertTrue("${waits()}", waits().none { !it.isFinished }) }
+    /** Google refuses one search (a phone, 1 January 2027). The rest is read to its end, what was left out is remembered over the end of the reading, and comes with the next one. */
+    @Test fun aSearchThatIsRefusedLeavesOutOneBankAndTheNextReadingAsksForIt() {
+        var bad = true; val searched = ConcurrentHashMap.newKeySet<String>()
+        Mail.played = { p -> if (p.startsWith("messages?")) { searched.add(p); if (bad && Regex("[( ]hdfcbank\\.net[) ]").containsMatchIn(java.net.URLDecoder.decode(p, "UTF-8"))) JSONObject().put("status", 400) else JSONObject().put("status", 200).put("body", JSONObject()) } else mailbox(p) }
+        val one = runBlocking { Mail.read(ctx, true) }!!; assertEquals("all", one.getString("end")); assertEquals(setOf("hdfcbank.net"), one.getJSONObject("left").keys().asSequence().toSet()); assertFalse("it is not tried again and again", Mail.unfinished(ctx))
+        val soon = runBlocking { Mail.read(ctx, false) }!!; assertTrue("nothing was asked, and it says so", soon.getBoolean("skipped"))
+        val first = one.getJSONObject("left").getLong("hdfcbank.net"); bad = false; searched.clear(); val two = runBlocking { Mail.read(ctx, true) }!!; assertFalse(two.has("left"))
+        assertTrue("from its own first day", searched.any { java.net.URLDecoder.decode(it, "UTF-8").contains("from:(hdfcbank.net) after:$first ") }); assertFalse(Kept.of(ctx).contains("mail.owed"))
+    }
 }

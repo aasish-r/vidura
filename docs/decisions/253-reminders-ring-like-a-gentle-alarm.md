@@ -8,8 +8,8 @@
 
 | | How it sounds |
 | --- | --- |
-| A task, an appointment with "an hour before", a tablet (once more after half an hour), the question about a tablet whose hour or day is open | the tone |
-| The last day of something, a question that only waits, "open Vidura once", news of a group | the phone's short sound, as before |
+| A task, an appointment with "an hour before", a tablet (once more after half an hour), a question about a tablet at an hour that was said | the tone |
+| The last day of something, a question that only waits, a tablet that has no hour yet, "open Vidura once", news of a group | the phone's short sound, as before |
 
 A question that waits, at an hour that is Vidura's own, popped up at the top of the screen until now. It stands in the list like the others of its row.
 

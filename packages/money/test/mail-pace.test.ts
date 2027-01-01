@@ -92,3 +92,38 @@ test('the line for the log holds kinds, counts, statuses and Google\'s word: no 
   const odd = await reads(playClock(), mails, { trouble: (_, n) => (n > 80 ? no(403, 'meera@mail.example') : undefined) }); assert.equal(mailLog(odd.r)!.replace(/\d+\/100/, 'n'), `Mail no n 403.other:${odd.r.said!['403.other']}`);
   assert.equal(mailLog({ end: 'later', why: 'Meera owes', read: 'Rs 5' as unknown as number, said: { 'meera@mail.example': 1, '403.Meera': 2, '403.other.x': 1, '0': 'x' as unknown as number, 500: 3 } }), 'Mail later 500:3'); assert.equal(mailLog({ end: 'all', read: 5, of: 5 }), undefined, 'nothing went wrong, nothing to note');
 });
+
+// A whole search that Google refuses (a phone, 1 January 2027): every reading ended after two seconds and never came to its end.
+const q = (p: string) => new URLSearchParams(p.split('?')[1]).get('q') ?? '', isList = (p: string) => p.startsWith('messages?'), namesOf = (p: string) => /from:\(([^)]*)\)/.exec(q(p))?.[1].split(' OR ') ?? [];
+const some = () => [...many(12), ...Array.from({ length: 3 }, (_, i) => mail('sbi.co.in', `Rs.${i + 1}.00 has been debited from account 1234 to SHOP SAMPLE on 17-12-26.`))], NOW = 1_790_000_000;
+test('a search that Google refuses is asked again in smaller parts: only whose mail it refuses is left out, that is handed over, and the reading comes to its end', async () => {
+  for (const status of [400, 404, 413, 302]) for (const bad of ['sbi.co.in', 'hdfcbank.net', 'ing.nl']) {
+    const { r, took } = await reads(playClock(), some(), { now: NOW, trouble: (p) => (isList(p) && namesOf(p).includes(bad) ? no(status, 'badRequest') : undefined) });
+    assert.deepEqual([r.end, r.why, r.failed, r.left], ['all', undefined, undefined, { [bad]: NOW - 90 * 86_400 }], `${status} ${bad}`); assert.ok(r.facts.length >= 12 || bad === 'hdfcbank.net'); assert.ok(took < 1, `${took}`); assert.ok(r.said![`${status}.badRequest`] > 4); assert.match(mailLog(r)!, new RegExp(`^Mail search \\d+/\\d+ ${status}\\.badRequest:\\d+$`));
+  }
+});
+test('a search that is only too long, or whose words Google does not like, leaves nobody out, and every mail is read once', async () => {
+  const mails = some();
+  for (const trouble of [(p: string) => (isList(p) && namesOf(p).length > 6 ? no(400, 'badRequest') : undefined), (p: string) => (isList(p) && q(p).includes('subject') ? no(400) : undefined), (() => { let n = 0; return (p: string) => (isList(p) && n++ < 4 ? no(400, 'failedPrecondition') : undefined); })()]) {
+    const { r } = await reads(playClock(), mails, { trouble }); assert.deepEqual([r.end, r.left, r.facts.length, new Set(r.facts.map((f) => f.id)).size], ['all', undefined, 15, 15]);
+  }
+});
+test('a later page that Google refuses is begun again in halves, and no mail is read twice', async () => {
+  const mails = some(), g = playGmail({ me: ME, mails }, { page: 5 }), asked: string[] = []; let n = 0;
+  const r = (await readBox(gmailReader({}), async (p) => { asked.push(p); return isList(p) && p.includes('pageToken=5') && !n++ ? no(400) : g.ask(p); }, async () => {}))!; assert.deepEqual([r.end, r.left, r.facts.length], ['all', undefined, 15]); const heads = asked.filter((p) => p.includes('format=metadata')); assert.equal(new Set(heads).size, heads.length); assert.equal(heads.length, 15);
+});
+test('what was left out is asked for by the next reading from its own first day, and nothing of it is lost', async () => {
+  const day = 86_400, mails = some().map((m, i) => ({ ...m, at: (NOW - 50 * day + i) * 1000 })), bad = (p: string) => (isList(p) && namesOf(p).includes('hdfcbank.net') ? no(400) : undefined), one = (await reads(playClock(), mails, { now: NOW, trouble: bad })).r; assert.deepEqual(Object.keys(one.left!), ['hdfcbank.net']);
+  const after = NOW - day, still = await reads(playClock(), mails, { now: NOW + day, after, have: one.seen, left: one.left, trouble: bad }); assert.deepEqual([still.r.end, still.r.left], ['all', one.left], 'it keeps its first day');
+  const well = await reads(playClock(), mails, { now: NOW + day, after, have: one.seen, left: one.left }); assert.deepEqual([well.r.end, well.r.left], ['all', undefined]); const ids = [...one.facts, ...well.r.facts].map((f) => f.id); assert.equal(new Set(ids).size, 15); assert.equal(ids.length, 15);
+  assert.ok(well.asked.filter(([, p]) => isList(p) && namesOf(p).includes('hdfcbank.net')).every(([, p]) => q(p).includes(`after:${NOW - 90 * day}`)));
+  let n = 0; const cut = await reads(playClock(), mails, { now: NOW + day, after, have: one.seen, left: one.left, trouble: (p) => (!isList(p) && ++n > 4 ? { status: 401 } : undefined) }); assert.deepEqual([cut.r.end, cut.r.left], ['ended', one.left], 'found and not read yet: it stays owed');
+  const odd = await reads(playClock(), mails, { left: { 'evil.example': 5, 'sbi.co.in) OR (x': 1, constructor: 1 } }); assert.ok(odd.asked.every(([, p]) => !/evil|OR\+?%20\(x|constructor/.test(p)), 'only names on our list are asked for');
+});
+test('Google refuses every search: that is no end and no few mails, it takes a moment, and nothing moves on', async () => {
+  const { r, took, asked } = await reads(playClock(), some(), { now: NOW, trouble: (p) => (isList(p) ? no(400, 'badRequest') : undefined) }); assert.deepEqual([r.end, r.why, r.left, r.read], ['later', 'search', undefined, 0]); assert.ok(took < 1.5, `${took}`); assert.ok(asked.length < 300, `${asked.length}`);
+  const owed = { 'sbi.co.in': NOW - 5 }; assert.deepEqual((await reads(playClock(), some(), { left: owed, trouble: (p) => (isList(p) ? no(400) : undefined) })).r.left, owed);
+});
+test('a search on which Google stumbles again and again is left out in the same way, within the time of one reading', async () => {
+  const { r, took } = await reads(playClock(), some(), { trouble: (p) => (isList(p) && namesOf(p).includes('ing.nl') ? { status: 500 } : undefined) }); assert.deepEqual([r.end, Object.keys(r.left ?? {})], ['all', ['ing.nl']]); assert.ok(took < 7, `${took}`);
+});

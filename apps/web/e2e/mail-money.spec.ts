@@ -1,7 +1,7 @@
 // Where bank mail stands, on the page of money (the owner, 1 January 2027): not connected, reading, stopped early, done, and an app that cannot read it. In every look, with Google and Gmail played.
 import type { Page } from '@playwright/test';
 import { gmailReader, readBox } from '@vidura/money';
-import { ME, playGmail } from '@vidura/money/fixtures';
+import { mail, ME, playGmail } from '@vidura/money/fixtures';
 import { atEleven } from './clock.ts';
 import { expect, test as base, usualWindow } from './errors.ts';
 import { google, playApp, playLeave, spent, TOKEN } from './played-mail.ts';
@@ -49,6 +49,14 @@ for (const [what, trouble, says] of [
   test.skip(look !== 'light', 'the words do not change with the look');
   await google(context, lot(30), 'yes', SITE, (_, n) => (n > 30 ? trouble : undefined)); await page.clock.install(); await money(page); await toGoogle(page); await until(page, new RegExp(says)); await expect(card(page)).toContainText('What I read is kept');
   await page.reload(); await money(page); await expect(card(page)).toContainText(says, { timeout: 15_000 }); await expect(button(page, 'Read on')).toBeVisible();
+});
+test('a search that Google refuses: the rest is there, and the page says whose mail was not looked for, now and later', async ({ page, context }, info) => {
+  const bad = (p: string) => (p.startsWith('messages?') && (new URLSearchParams(p.split('?')[1]).get('q') ?? '').includes('icicibank.com') ? { status: 400, body: { error: { code: 400, errors: [{ reason: 'badRequest' }] } } } : undefined);
+  await google(context, [], 'yes', SITE, bad); await money(page); await toGoogle(page); await expect(card(page)).toContainText('Google refused my search for mail from ICICI, so I may not have all of it.', { timeout: 20_000 }); await expect(card(page)).not.toContainText('a few of the mails'); await expect(card(page)).not.toContainText('read to the end');
+  await page.reload(); await money(page); await expect(card(page)).toContainText('Google refused my search for mail from ICICI'); await expect(button(page, 'Read on')).toBeVisible(); await shot(page, info.project.name, '3-refused');
+});
+test('mails were looked at and nothing was entered: the page says why, in one line', async ({ page, context }, info) => {
+  await google(context, [mail('hdfc', 'Rs.420.00 and Rs.560.00 were debited from account 1234 on 17-12-26.')]); await money(page); await toGoogle(page); await expect(card(page)).toContainText('I looked at 1 mail and made no new entry. 1 from your bank I could not read for certain.', { timeout: 20_000 }); await page.reload(); await money(page); await expect(card(page)).toContainText('made no new entry'); await shot(page, info.project.name, '4-why');
 });
 test('"Not now" is asked once: one small line stays, and mail can be connected from it', async ({ page, context }, info) => {
   const { went } = await google(context, []); await money(page); await button(page, 'Not now').click(); await expect(card(page)).toContainText('Bank mail is not connected.'); await expect(card(page)).not.toContainText('Bring in'); await expect(page.locator('.gap-card')).toHaveCount(0);

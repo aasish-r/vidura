@@ -14,8 +14,7 @@ test.afterEach(({ page }) => page.unrouteAll({ behavior: 'wait' }));
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: true });
 const clock = async (page: Page, at: string) => { await medicinesOpen(page); return playedClock(page, at); };
 const tell = async (page: Page, words: string, answer: string | RegExp) => { await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(words); await page.keyboard.press('Enter'); await expect(page.locator('main')).toContainText(answer); };
-/** A medicine rings only when its card was seen and touched. */
-const set = async (page: Page, words: string) => { await tell(page, words, 'Is this right?'); await page.locator('main').getByRole('button', { name: 'Right', exact: true }).click(); await expect(page.locator('.medicine-card')).toHaveCount(0); await expect(page.locator('.turn .voice').last()).toBeVisible(); };
+const set = async (page: Page, words: string) => { await tell(page, words, /every day at \d\d:\d\d|(?:each|every) (?:morning|afternoon|evening|night)/); await expect(page.locator('.turn .voice').last()).toBeVisible(); };
 const day = async (page: Page, of: string) => { await page.evaluate((of) => { location.hash = `#/day/${of}`; }, of); };
 const roomy = async (x: Locator) => { const b = (await x.boundingBox())!; expect(Math.round(b.height)).toBeGreaterThanOrEqual(44); expect(Math.round(b.width)).toBeGreaterThanOrEqual(44); };
 const fits = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);

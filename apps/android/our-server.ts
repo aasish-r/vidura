@@ -33,8 +33,8 @@ export async function ourServer(host: string, base = 4270, makers = ''): Promise
   return {
     other, ask, port: base + 11, told,
     async say(text, ...acts) {
-      await other.run({ do: 'connect', source: 'model', on: true }); next = acts; const t = await other.say(text); await other.idle(); next = undefined; const rows = t.medicines?.rows;
-      if (rows?.length) { const d = await other.run({ do: 'medicines', turn: t.id, rows: rows.map((r) => ({ key: r.key })) }); if (!d.ok) throw new Error(d.line ?? 'the card was refused'); } else if (!t.became.length) throw new Error(`"${text}" became nothing: ${JSON.stringify(t).slice(0, 300)}`);
+      await other.run({ do: 'connect', source: 'model', on: true }); next = acts; const t = await other.say(text); await other.idle(); next = undefined;
+      if (!t.became.length) throw new Error(`"${text}" became nothing: ${JSON.stringify(t).slice(0, 300)}`);
     },
     async answer({ requestId, request: q }) {
       const { pathname } = new URL(q.url), body = Buffer.concat((q.postDataEntries ?? []).map((x) => Buffer.from(x.bytes ?? '', 'base64')));

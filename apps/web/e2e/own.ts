@@ -6,8 +6,7 @@ import { said } from './said.ts';
 type Options = Parameters<typeof createEngine>[0];
 const relay: Relay = async (job, input) => (job === 'act' ? said(input, true) : undefined) ?? { ok: false, why: 'resting' };
 export const ownEngine = (o: Options): Host => createEngine({ relay, medicines: true, ...o });
-/** Said, with the yes to the AI given, and "Right" tapped where the card of a medicine comes. */
+/** Said, with the yes to the AI given. */
 export async function told(e: Host, words: string): Promise<void> {
-  await e.run({ do: 'connect', source: 'model', on: true }); const t = await e.say(words);
-  if (t.medicines) await e.run({ do: 'medicines', turn: t.id, rows: t.medicines.rows.map((r) => ({ key: r.key })) });
+  await e.run({ do: 'connect', source: 'model', on: true }); await e.say(words);
 }

@@ -17,7 +17,7 @@ test('the four rows: what is said to ring rings, and one medicine at one hour is
   const both = await five(); await both.say('tonight at nine', [to('21:00', tonight)]); assert.deepEqual(due(both).slice(0, 2), ['23 21:00', '24 20:00 skipped'], 'only tonight was said'); assert.equal(await first(both, M), `${D}T21:00`);
   const ten = await life('10:00'); await ten.say('for eight days', [to('20:00', { until: day(7) })]); assert.deepEqual([due(ten).length, due(ten).at(-1)], [8, '30 20:00']); ten.to('20:10'); await ten.say('taken', [{ do: 'med_taken', of: M }]); assert.equal(due(ten).filter((x) => x.startsWith('23')).join(), '23 20:10 done', 'one mark closes tonight');
   const set = await five(); await set.say('every day at eight, for eight days', [{ do: 'med_set', name: M, times: ['20:00'], until: day(7) }]); assert.equal(set.meds().length, 1); assert.equal(new Set(due(set)).size, due(set).length); assert.equal(await first(set, M), `${D}T20:00`);
-  const nine = await life('10:00'), t = await nine.asks('every day at nine for eight days', [{ do: 'med_set', name: M, times: ['21:00'], until: day(7) }]); assert.ok(t.medicines!.rows[0].unsure.includes('times'), 'instead or as well: it is looked at'); assert.deepEqual(t.medicines!.rows[0].now.times, ['20:00', '21:00'], 'and the one it has is not lost'); assert.equal(due(nine).length, 9);
+  const nine = await life('10:00'); await nine.asks('every day at nine for eight days', [{ do: 'med_set', name: M, times: ['21:00'], until: day(7) }]); assert.deepEqual(due(nine).slice(0, 2), ['23 20:00', '23 21:00'], 'said with its name alone it is one more, and the one it has is not lost');
 });
 test('one for tonight alone, taken, and said once more: it is the same one, and no second rings', async () => {
   const l = await life('10:00'); await l.say('crocin tonight', [crocin('21:00')]); assert.deepEqual(due(l, 'Crocin'), ['23 21:00']); await l.say('crocin tonight', [crocin('21:00')]); assert.deepEqual(due(l, 'Crocin'), ['23 21:00']);
@@ -38,7 +38,7 @@ test('by dice: the hour that the last line names is the one that rings next, not
     const l = await life(at); l.t.now += 30_000; const row: string[] = [at]; try {
       for (const i of steps) {
         if (!l.meds().length) return; const was = due(l), { line, change } = await l.say('x', [STEPS[i]]), is = due(l); row.push(`${JSON.stringify(STEPS[i])} ${line}`); const why = row.join('\n'), open = is.filter((x) => !/done|skipped/.test(x)); assert.equal(new Set(open).size, open.length, `two rings at one hour: ${why}`); assert.ok(l.meds().length <= 1, why); if (!change) assert.deepEqual(is, was, why);
-        const next = await first(l, M), said = /rings next (?:today|on \w+ (\d+)(?: Jan)?) at (\d\d:\d\d)\./.exec(line ?? ''); if (said) assert.equal(`${(said[1] ?? '23').padStart(2, '0')} ${said[2]}`, next?.slice(8).replace('T', ' '), why);
+        const next = await first(l, M), said = /Next: (\w+)(?: (\d+))?.* at (\d\d:\d\d)\./.exec(line ?? ''), days: Record<string, string> = { today: '23', tomorrow: '24', Friday: '25', Saturday: '26', Sunday: '27', Monday: '28', Tuesday: '29' }; if (said) assert.equal(`${days[said[1]] ?? said[2].padStart(2, '0')} ${said[3]}`, next?.slice(8).replace('T', ' '), why);
         // Whatever hour was set for good is there the day after the last day that anything else was said of.
         if (STEPS[i].do === 'med_set' && !STEPS[i].until && change) assert.ok(open.some((x) => x.slice(3) === STEPS[i].times![0]), `it rings no more: ${why}`);
       }

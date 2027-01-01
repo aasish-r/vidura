@@ -11,10 +11,12 @@ import type { Ctx } from './views/types.ts';
 const DAYS = 21;
 /** When it is brought up if no hour was said: as with anything that waits and has none. */
 export const NO_HOUR = ['10:00', '18:00'];
-/** `quiet`: it waits for an answer, and the hour is Vidura's own. The question about a medicine stands for the tablet itself, at an hour that was said, so it rings as the tablet would. */
+/** `quiet`: it waits for an answer, and the hour is Vidura's own, also where a medicine has none yet. The question about a medicine stands for the tablet itself, at an hour that was said, so it rings as the tablet would. */
 interface Asking { about: string; at: Wall[]; exact: boolean; quiet?: true; said: string }
 /** `behind`: the other medicines of the same sentence. Their questions come after this one, and ring as well. */
 export interface OpenHour extends Asking { h: Happening; r: Reply; behind: Asking[] }
+/** The hour of a medicine is asked for: it has no answers to tap but "Leave it". A phone asks at the minute, and not when it finds the time. */
+export const ofDose = (q: Asks): boolean => q.options.every((o) => (o as Option).stands);
 export const aboutHour = (id: string): string => `hour@${id}`;
 
 /** Nothing is filed yet: somebody asked to be reminded, and what is asked back is not the hour but the day, or how often: that question is brought up as well, or nothing would ever ring (079, #149).
@@ -26,7 +28,7 @@ export function broughtUp(q: Asks, said: string, now: Wall): Asks {
   const m = +first.slice(11, 13) * 60 + +first.slice(14, 16) - 15, before = m > 0 ? `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` : first.slice(11, 16); return { ...q, rings: [wall(today, before) > now ? before : first.slice(11, 16)] };
 }
 /** Brought up before its time by `broughtUp`, and about no medicine. In doubt it is no such thing, and rings. */
-const waitsOnly = (r: Reply, q: Asks | undefined): boolean => { const all = (q?.options ?? []).flatMap((o) => (o as Option).deeds ?? []); return !r.medicines && all.some((d) => d.do === 'task' || d.do === 'event') && !all.some((d) => d.dose); };
+const waitsOnly = (q: Asks): boolean => { const all = q.options.flatMap((o) => (o as Option).deeds ?? []); return all.some((d) => d.do === 'task' || d.do === 'event') && !all.some((d) => d.dose); };
 export function openHours(c: Ctx): { open: OpenHour[]; over: string[] } {
   const open: OpenHour[] = [], over: string[] = [];
   for (const h of c.s.between(addDays(c.today, -DAYS), c.today)) {
@@ -34,11 +36,11 @@ export function openHours(c: Ctx): { open: OpenHour[]; over: string[] } {
     const about = aboutHour(h.id), left = r.state === 'asking' ? r.question?.next ?? [] : [], asked = r.state === 'asking' ? r.question?.rings : undefined; if (r.hour) over.push(...[1, 2, 3].filter((i) => i > left.length).map((i) => `${about}:${i}`)); if (!asked) { if (r.hour) over.push(about); continue; }
     // "In 10 minutes", and never what: the day after, no sentence is an answer to it any more.
     if (r.pending?.need === 'what' && h.when.day < addDays(c.today, -1)) { over.push(about); continue; }
-    const one = (about: string, asked: string[], q: Asks | undefined): Asking => {
+    const one = (about: string, asked: string[], q: Asks): Asking => {
       const from = h.when.start!, first = from.slice(0, 10) as Day, next = (at: string): Wall => { const w = wall(first, at); return w > from ? w : wall(addDays(first, 1), at); };
-      return { about, at: asked.length ? [...new Set(asked)].map(next).sort() : [NO_HOUR.map(next).sort()[0]], exact: asked.length > 0, ...(waitsOnly(r, q) ? { quiet: true as const } : {}), said: words(c, asked) };
+      return { about, at: asked.length ? [...new Set(asked)].map(next).sort() : [NO_HOUR.map(next).sort()[0]], exact: asked.length > 0 || ofDose(q), ...(!asked.length || waitsOnly(q) ? { quiet: true as const } : {}), said: words(c, asked) };
     };
-    open.push({ h, r, ...one(about, asked, r.question), behind: left.flatMap((q, i) => (q.rings ? [one(`${about}:${i + 1}`, q.rings, q)] : [])) });
+    open.push({ h, r, ...one(about, asked, r.question!), behind: left.flatMap((q, i) => (q.rings ? [one(`${about}:${i + 1}`, q.rings, q)] : [])) });
   }
   return { open, over };
 }

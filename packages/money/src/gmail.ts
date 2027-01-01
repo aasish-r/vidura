@@ -30,6 +30,8 @@ export interface ReadBox {
   more?: true;
   /** Ids that Google did not hand over although all others came. They are asked for once more the next time (`hard`), and count as unread after that. */
   failed?: string[];
+  /** Whose mail Google would not search for, each from when on, in seconds (0: the last 90 days). All others were looked for. Whoever keeps this hands it to the next reading, so nothing of theirs is lost. */
+  left?: Record<string, number>;
   /** How many mails were looked at so far, and how many there are, once that is known. */
   read: number; of?: number;
   /** What Google said instead of an answer, and how often: "403.rateLimitExceeded". For the log on this device. */
@@ -53,8 +55,9 @@ const id = /^[\w-]{1,64}$/;
 const newest = (a: string, b: string): number => b.length - a.length || (a < b ? 1 : a > b ? -1 : 0);
 
 type Kind = keyof typeof COST;
+interface Seek { names: string[]; since: number; bare?: true }
 /** after: not before this moment. wins: how many answers had come when it first failed. */
-interface Job { path: string; is: Kind; id?: string; tries: number; after?: number; wins?: number; begun?: true }
+interface Job { path: string; is: Kind; /** A search: for whose mail, from when on, and whether it is the shortest there is. */ seek?: Seek; id?: string; tries: number; after?: number; wins?: number; begun?: true }
 export interface Reading {
   /** Seconds, for what is new since. Left out: the last 90 days. */
   after?: number;
@@ -64,6 +67,10 @@ export interface Reading {
   have?: Iterable<string>;
   /** Ids that Google did not hand over the last time. */
   hard?: Iterable<string>;
+  /** Whose mail Google would not search for the last time, each from when on. Each of these is asked for by itself. */
+  left?: Record<string, number>;
+  /** The time in seconds, so that what is left out keeps its first day. */
+  now?: number;
   most?: number;
   /** Hand over so many at a time. Left out: all of it at the end. */
   piece?: number;
@@ -71,16 +78,27 @@ export interface Reading {
   pace?: Pace;
 }
 export function gmailReader(o: Reading = {}) {
-  const most = o.most ?? MOST, speed = o.pace ?? pace(), have = new Set(o.have), hard = new Set(o.hard), since = o.after === undefined ? 'newer_than:90d' : `after:${Math.floor(o.after)}${o.before === undefined ? '' : ` before:${Math.ceil(o.before)}`}`;
+  const most = o.most ?? MOST, speed = o.pace ?? pace(), have = new Set(o.have), hard = new Set(o.hard), since = Math.floor(o.after ?? 0), owed = Object.fromEntries(Object.entries(o.left ?? {}).filter(([d, n]) => DOMAINS.includes(d) && Number.isFinite(n) && n >= 0));
   const wrote: NonNullable<ReadBox['wrote']> = {}, said: Record<string, number> = {}, failed: string[] = [], found = new Set<string>();
-  let out = { facts: [] as Told[], seen: [] as string[], opened: 0, others: 0 }, read = 0, begun = 0, cut = false, lost = false, over: Pick<ReadBox, 'end' | 'why'> | undefined;
+  let out = { facts: [] as Told[], seen: [] as string[], opened: 0, others: 0 }, read = 0, begun = 0, cut = false, over: Pick<ReadBox, 'end' | 'why'> | undefined;
   let me = '', now: Job[] = [], clock = -Infinity, hold = -Infinity, lanes = AT_ONCE, refused = 0, unsaid = 0, dead = 0, wins = 0;
   const wait: Record<Kind, Job[]> = { me: [{ path: 'profile?fields=emailAddress', is: 'me', tries: 0 }], probe: [], list: [], mail: [], top: [] };
-  const lists: string[] = []; for (let i = 0; i < DOMAINS.length; i += NAMES) lists.push(`messages?${query({ q: `from:(${DOMAINS.slice(i, i + NAMES).join(' OR ')}) ${since} -subject:(otp OR password OR "one time" OR "verification code")`, maxResults: '500', fields: 'messages/id,nextPageToken' })}`);
+  /** What Google would not search for in this reading. `answered`: it has answered a search at all. */
+  const first90 = o.now === undefined ? 0 : Math.floor(o.now) - 90 * 86_400, left: Record<string, number> = {}; let answered = false;
+  /** One search. The codes are left out of it already, but for the shortest form: there their subject keeps them closed (`SECRET`). */
+  const search = (seek: Seek, more: Partial<Job> = {}): Job => ({ is: 'list', tries: 0, seek, ...more, path: `messages?${query({ q: `from:(${seek.names.join(' OR ')}) ${seek.since ? `after:${seek.since}` : 'newer_than:90d'}${o.before === undefined ? '' : ` before:${Math.ceil(o.before)}`}${seek.bare ? '' : ' -subject:(otp OR password OR "one time" OR "verification code")'}`, maxResults: '500', fields: 'messages/id,nextPageToken' })}` });
+  const lists: Job[] = [], all = DOMAINS.filter((d) => !Object.hasOwn(owed, d)); for (let i = 0; i < all.length; i += NAMES) lists.push(search({ names: all.slice(i, i + NAMES), since })); for (const [d, n] of Object.entries(owed)) lists.push(search({ names: [d], since: n }));
+  /** Google answers this search with a no. What it does not like in it nobody knows, so it is asked again in halves, from the first page on, until only the part that it refuses is left out. What both halves find counts once. */
+  const halve = (j: Job, more: Partial<Job> = {}): void => {
+    const { names, since, bare } = j.seek!, mid = Math.ceil(names.length / 2); if (names.length > 1) wait.list.push(search({ names: names.slice(0, mid), since }, more), search({ names: names.slice(mid), since }, more)); else if (!bare) wait.list.push(search({ names, since, bare: true }, more)); else leave(j);
+  };
+  const leave = (j: Job): void => { for (const d of j.seek!.names) left[d] = j.seek!.since || first90; };
   /** How many there are is known when every list was read. */
-  const of = (): { of?: number } => (me && !wait.list.length && !now.some((j) => j.is === 'list') && !cut && !lost ? { of: found.size } : {});
-  const take = (end: Pick<ReadBox, 'end' | 'why' | 'more'>): ReadBox => { const got: ReadBox = { ...out, wrote: { ...wrote }, ...end, read, ...of(), ...(Object.keys(said).length ? { said: { ...said } } : {}), ...(failed.length && !end.more ? { failed: [...failed] } : {}) }; out = { facts: [], seen: [], opened: 0, others: 0 }; return got; };
-  const finish = (): Step => ({ done: take(over ?? (cut || wait.top.length ? { end: 'later', more: true } : failed.length || lost ? { end: 'later', why: 'some' } : { end: 'all' })) });
+  const of = (): { of?: number } => (me && !wait.list.length && !now.some((j) => j.is === 'list') && !cut ? { of: found.size } : {});
+  const take = (end: Pick<ReadBox, 'end' | 'why' | 'more'>): ReadBox => { const got: ReadBox = { ...out, wrote: { ...wrote }, ...end, read, ...of(), ...(Object.keys(said).length ? { said: { ...said } } : {}), ...(failed.length && !end.more ? { failed: [...failed] } : {}), ...owes(end) }; out = { facts: [], seen: [], opened: 0, others: 0 }; return got; };
+  /** Until all of it was read, what was owed before stays owed, because its mails may be older than where the next reading begins. Where no search was answered nothing moves on, so nothing new has to be remembered. */
+  const owes = (end: Pick<ReadBox, 'end'>): { left?: Record<string, number> } => { const x = end.end === 'all' ? left : answered ? { ...left, ...owed } : owed; return Object.keys(x).length ? { left: { ...x } } : {}; };
+  const finish = (): Step => ({ done: take(over ?? (cut || wait.top.length ? { end: 'later', more: true } : !answered ? { end: 'later', why: 'search' } : failed.length ? { end: 'later', why: 'some' } : { end: 'all' })) });
   const next = (): Step => {
     if (over) return finish();
     // The lists first, so that it is known how many there are. Then whole mails: a stop leaves the fewest that were looked at and not read.
@@ -94,11 +112,12 @@ export function gmailReader(o: Reading = {}) {
   const unread = (j: Job): void => { done(j); out.opened++; out.facts.push({ is: 'unread', id: `mail:${j.id}`, issuer: '' }); };
   const took = (j: Job, body: unknown): void => {
     const b = (body ?? {}) as Record<string, unknown>; if (j.is === 'probe') return;
-    if (j.is === 'me') { me = typeof b.emailAddress === 'string' ? b.emailAddress : ''; if (!me) { over = { end: 'later', why: 'line' }; return; } wait.list.push(...lists.map((path) => ({ path, is: 'list' as const, tries: 0 }))); return; }
+    if (j.is === 'me') { me = typeof b.emailAddress === 'string' ? b.emailAddress : ''; if (!me) { over = { end: 'later', why: 'line' }; return; } wait.list.push(...lists); return; }
     if (j.is === 'list') {
+      answered = true;
       const ids = (Array.isArray(b.messages) ? b.messages : []).map((m) => (m as { id?: unknown } | null)?.id).filter((x): x is string => typeof x === 'string' && id.test(x) && !have.has(x) && !found.has(x)), on = typeof b.nextPageToken === 'string' && !!b.nextPageToken;
       for (const x of new Set(ids)) { found.add(x); wait.top.push({ path: `messages/${x}?format=metadata&${HEADERS.map((h) => `metadataHeaders=${h}`).join('&')}&fields=id,payload/headers`, is: 'top', id: x, tries: 0 }); } wait.top.sort((x, y) => newest(x.id!, y.id!));
-      if (on && found.size >= LISTED) cut = true; else if (on) wait.list.push({ path: `${j.path.replace(/&pageToken=[^&]*/, '')}&pageToken=${encodeURIComponent(b.nextPageToken as string)}`, is: 'list', tries: 0 });
+      if (on && found.size >= LISTED) cut = true; else if (on) wait.list.push({ path: `${j.path.replace(/&pageToken=[^&]*/, '')}&pageToken=${encodeURIComponent(b.nextPageToken as string)}`, is: 'list', tries: 0, seek: j.seek! });
       return;
     }
     const m = fromGmail(b as unknown as Parameters<typeof fromGmail>[0]); if (b.id !== j.id) { done(j); return; }
@@ -112,7 +131,7 @@ export function gmailReader(o: Reading = {}) {
   };
   const reading = (m: Mail, me: string): Told | undefined => { const f = readMail(m, { me }); return f.is === 'nothing' ? undefined : f.is === 'unread' ? { is: 'unread', id: f.id, issuer: f.issuer } : f; };
   /** This one does not come, and the others do. */
-  const giveUp = (j: Job): void => { if (j.is === 'me' || j.is === 'probe') over = { end: 'later', why: 'line' }; else if (j.is === 'list') lost = true; else if (hard.has(j.id!)) unread(j); else failed.push(j.id!); };
+  const giveUp = (j: Job): void => { if (j.is === 'me' || j.is === 'probe') over = { end: 'later', why: 'line' }; else if (j.is === 'list') leave(j); else if (hard.has(j.id!)) unread(j); else failed.push(j.id!); };
   const again = (j: Job): void => { wait[j.is].push(j); };
   return {
     /** `at`: the time now, in milliseconds. Without a clock the waits themselves are the time. */
@@ -121,16 +140,16 @@ export function gmailReader(o: Reading = {}) {
     next(answers: Asked[], at = 0): Step {
       clock = Math.max(clock, at); const jobs = now, before = wins; now = []; speed.asked(clock); let fast = false, broke = false, mute = false;
       jobs.forEach((j, i) => {
-        const a = answers[i] ?? { status: 0 }; if (a.status === 200) { wins++; try { took(j, a.body); } catch { if (j.id && !out.seen.includes(j.id)) unread(j); } return; }                           // one mail that breaks a rule is unread, and stops no other
-        const reason = reasonOf(a.body), key = reason ? `${a.status}.${reason}` : `${a.status}`, is = refusal(a.status, reason); if (a.status !== 404) said[key] = (said[key] ?? 0) + 1;
+        const a = answers[i] ?? { status: 0 }; if (a.status === 200) { wins++; try { took(j, a.body); } catch { if (j.id && !out.seen.includes(j.id)) unread(j); else if (j.is === 'list') leave(j); } return; }                           // one mail that breaks a rule is unread, and stops no other
+        const reason = reasonOf(a.body), key = reason ? `${a.status}.${reason}` : `${a.status}`, is = refusal(a.status, reason); if (a.status !== 404 || !j.id) said[key] = (said[key] ?? 0) + 1;
         if (is === 'no') { over = { end: 'ended', why: a.status === 401 ? 'leave' : 'no' }; return; }
         if (is === 'today') { over ??= { end: 'later', why: 'limit' }; return; }
         if (is === 'fast') { fast = true; again(j); return; }                                                                 // it says nothing about this mail, so it is no try of its own
         // A no without a word may be too much in a minute. If it is still no after the waits, it was no: to all of it when nothing else came meanwhile, or to this mail.
         if (is === 'unsaid') { fast = mute = true; if (j.tries >= UNSAID && wins > (j.wins ?? wins)) giveUp(j); else again({ ...j, tries: j.tries + 1, wins: j.wins ?? wins }); return; }
-        if (is === 'lost') { if (a.status === 404 && j.id) done(j); else if (j.id) unread(j); else giveUp(j); return; }              // 404: thrown away in the meantime. 413: longer than a phone takes in one piece
+        if (is === 'lost') { if (a.status === 404 && j.id) done(j); else if (j.id) unread(j); else if (j.is === 'list') halve(j); else giveUp(j); return; }              // 404: thrown away in the meantime. 413: longer than a phone takes in one piece
         broke = true; const tries = j.tries + 1, first = j.wins ?? before;
-        if (tries >= TRIES && wins > first) { giveUp(j); return; }
+        if (tries >= TRIES && wins > first) { if (j.is === 'list') halve(j, { tries: j.tries, wins: first }); else giveUp(j); return; }
         // Is it this mail, or the line? One small question tells.
         if (tries >= TRIES && !wait.probe.length) wait.probe.push({ path: 'profile?fields=emailAddress', is: 'probe', tries: 0 });
         again({ ...j, tries, wins: first, after: clock + Math.min(MINUTE, 1000 * 2 ** tries) + Math.random() * 1000 });

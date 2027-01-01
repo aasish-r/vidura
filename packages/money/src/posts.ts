@@ -42,3 +42,6 @@ export function banksIn(words: string, loose = false): { id: string; name: strin
   // "SBI Card" is no word about SBI.
   return [...new Map(all.filter((x) => !all.some((y) => y.name !== x.name && y.name.includes(x.name))).map((x) => [x.id, { id: x.id, name: x.name }])).values()];
 }
+
+/** Whose domains these are, each once, and whether all of theirs are among them. */
+export const sendersOf = (domains: string[]): { id: string; name: string; whole: boolean }[] => [...new Map(POSTS.flatMap((p) => p.senders).filter((x) => x.signers.some((d) => domains.includes(d))).map((x) => [x.id, { id: x.id, name: x.name, whole: x.signers.every((d) => domains.includes(d)) }])).values()];

@@ -52,7 +52,7 @@ for (const says of ['added', 'no'] as const) test(`"Say it" is offered after the
 
 for (const [says, line] of [['yes', 'Good. I will ring you.'], ['no', 'Then I will not ring. It waits in your day.']] as const) test(`leave to ring is asked under the first thing with an hour, and when the phone answers "${says}" that is what is said`, async ({ page }) => {
   await medicinesOpen(page); await onPhone(page); await page.evaluate((x) => { (globalThis as unknown as { shell: Shell }).shell.ringSays = x; }, says);
-  await tell(page, 'Remind me to take my BP tablet at 8 every night'); await button(page, 'Right').click(); const offer = page.locator('.offer'); await expect(offer).toContainText('I need your phone'); await offer.getByRole('button', { name: 'Allow' }).click();
+  await tell(page, 'Remind me to take my BP tablet at 8 every night'); const offer = page.locator('.offer'); await expect(offer).toContainText('I need your phone'); await offer.getByRole('button', { name: 'Allow' }).click();
   await expect(offer).toHaveText(line);
 });
 

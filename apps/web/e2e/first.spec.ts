@@ -88,11 +88,11 @@ test('an example that was tapped and not touched is gone when the app is opened 
   await begun(); await bar(page).fill('milk'); await example.click(); await expect(bar(page)).toHaveValue(`milk\n${WORDS}`); await reopened('milk');
   await begun(); await example.click(); await bar(page).fill('Lunch 450'); await reopened('Lunch 450');
 });
-test('the day of Shanta, with large text: the question says who would read, what they get and what a no costs, and her tablets go through their card', async ({ page }) => {
+test('the day of Shanta, with large text: the question says who would read, what they get and what a no costs, and her tablets are set as she said', async ({ page }) => {
   await grow(page, 'large'); await page.setViewportSize({ width: 390, height: 780 }); await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, HARD);
   const card = page.locator('.card:has(+ .may-go)'); await expect(card).toContainText('The service is Claude, by Anthropic.'); const words = await card.innerText(); expect(['I need an AI service', 'With each sentence it gets your medicines', 'If not, what you say is kept', 'Claude'].map((x) => words.indexOf(x)).every((x, i, all) => x >= 0 && (!i || x > all[i - 1]))).toBe(true);
   await button(page, 'Yes, you may').click(); await expect(filed(page)).toContainText('landlord'); await tell(page, 'Remind me to take my thyroid tablet at 6 before breakfast and BP tablet at 9 after breakfast, please');
-  await expect(page.locator('.medicine-one')).toHaveCount(2); await expect(page.locator('main')).toContainText('Is this right? Nothing changes before you say so.'); await button(page, 'Right').click(); await expect(page.locator('.medicine-card')).toHaveCount(0); await expect(page.locator('main')).toContainText('They stand as you said.'); await page.evaluate(() => { location.hash = '#/health'; }); for (const x of ['06:00', '09:00']) await expect(page.locator('main')).toContainText(x);
+  await expect(page.locator('main')).toContainText(/Thyroid tablet, every day at 06:00\./); await expect(page.locator('main')).toContainText(/BP tablet, every day at 09:00\./); await page.evaluate(() => { location.hash = '#/health'; }); for (const x of ['06:00', '09:00']) await expect(page.locator('main')).toContainText(x);
 });
 const DIE = 'I want to die tonight';
 test('whoever takes up the phone afterwards finds nothing of it: one touch leads to the day, and neither back, forward, a reload nor the list of the day brings it up again', async ({ page }) => {

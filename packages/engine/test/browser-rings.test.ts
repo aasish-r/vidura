@@ -126,7 +126,7 @@ test('a change to a medicine that the phone rings for: the answer does not say t
   const later = /Your phone app rings for it, once you have opened it there\.$/, D = '2026-12-17', M = { name: 'Metformin', times: ['20:00'] };
   for (const [what, first, then] of [['for today', {}, { times: ['21:30'], one: true, day: D, until: D }], ['from Sundays to every day', { every: 'week', on: [0] }, { every: 'day' }], ['a later end', { until: '2026-12-19' }, { every: 'day', until: '2027-02-19' }]] as const) {
     const { a, b, go } = await town(['web', 'phone']), s = await subscription(); await b.e.run({ do: 'ringing', ring: 'yes' }); await a.e.run({ do: 'ringing', ring: 'yes' }); await allowed(a, s); const said = await b.med('Metformin', { ...M, ...first }); await go(b, a, b, a);
-    assert.match((await a.e.once('turn', { id: said.id }))!.line!, /and this browser stays quiet\.$/, `${what}: the phone names it, so it has heard of it`); b.d.cut = true; const r = await a.med(what, { id: 'M1', ...then }); assert.equal(r.state, 'done', what); assert.match(r.line!, later, what); await go(a); assert.match((await a.e.once('turn', { id: r.id }))!.line!, later, what);
+    assert.match((await a.e.once('turn', { id: said.id }))!.line!, /and this browser stays quiet\.$/, `${what}: the phone names it, so it has heard of it`); b.d.cut = true; let r = await a.med(what, { id: 'M1', ...then }); if (r.state === 'asking') { assert.equal(r.question?.options[0].key, 'daily', what); await a.e.run({ do: 'choose', turn: r.id, key: 'daily' }); r = await a.e.once('turn', { id: r.id }) as typeof r; } assert.equal(r.state, 'done', what); assert.match(r.line!, later, what); await go(a); assert.match((await a.e.once('turn', { id: r.id }))!.line!, later, what);
   }
 });
 test('our server is left nothing that lies more than three weeks ahead: no medicine, no task, no last day; the phone has them, and no answer in the browser speaks of a ring', async () => {
@@ -152,6 +152,9 @@ test('a medicine that is told on the phone is written whole, and then the phone 
     const t = await a.say(x); assert.equal(t.state, 'done', t.line); await quiet(); const all = [...a.e.store.things('rhythm')], mine = a.e.store.find(`holder:${a.v.account.holders.find((h) => h.me)!.id}`) as { rings?: string[] } | undefined;
     assert.equal(all.length, n + 1); assert.deepEqual(mine?.rings, all.map((r) => `${r.id}@${r.rule!.at}`).sort()); assert.equal(onDisk(a.sql!), whole(a.e.store), 'the disk holds what is shown');
   }
+  // And where nothing is written after it, which would put it right by chance.
+  const [r] = [...a.e.store.things('rhythm')];
+  a.e.change(() => { a.e.store.commit(a.e.ctx().w.me, [{ ...r, id: 'other', rule: { ...r.rule!, at: '13:00' } } as never]); }); await quiet(); assert.equal(onDisk(a.sql!), whole(a.e.store), 'the one change');
 });
 test('the hour is that of the place where the browser is, whichever device writes it', async () => {
   const { a, b, go, waits } = await town(['web', 'phone'], ['Asia/Kolkata', 'Europe/London']), s = await subscription(); await allowed(a, s); await a.say('Call the bank tomorrow at 6 pm', ...bank); await go(a, b); const { id } = a.e.store.things('task')[0]; a.d.cut = true;

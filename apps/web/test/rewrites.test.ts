@@ -20,7 +20,6 @@ test('it goes when the note is forgotten, when it is what stands there, and when
   assert.deepEqual(kept(), ['note:a', 'note:b', 'note:c']);
   draws.get('note:a')!({ title: '', words: undefined }); draws.get('note:b')!({ title: 'new words', words: 'new words' }); leave('note:c');
   assert.deepEqual(kept(), []); assert.equal(draws.size, 0, 'and nobody watches for it any more');
-  rewrite('fact:f', 'x', 'y'); await settled(); draws.get('fact:f')!({ text: '' }); assert.deepEqual(kept(), []);
   rewrite('note:d', 'the same', 'the same'); assert.deepEqual(kept(), [], 'the same words are no rewrite');
 });
 

@@ -21,7 +21,7 @@ import { EARLY, PRIVACY } from '../../privacy.ts';
 import { send } from '../../say/say.ts';
 import { KeptInvite } from '../first/invite.tsx';
 import { GoogleButton } from '../keys/google.tsx';
-import { Group } from './known.tsx';
+import { Group } from '../notes/memory.tsx';
 import { Speaks } from './speaks.tsx';
 import { Counted, TellMakers, WentWrong } from './makers.tsx';
 import { ShareRow } from './share.tsx';

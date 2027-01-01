@@ -94,8 +94,8 @@ test('the Undo of a block that was dragged is gone when another week is opened',
 
 /** Opens everything on a page that opens in place, then goes to a second page of the same kind. It has to look as if it had been opened first. */
 const KINDS: [string, string, string][] = [
-  ['task', '#/task/flights', '#/task/electricity'], ['note', '#/note/places', '#/note/rasam'], ['fact', '#/fact/garden', '#/fact/address'], ['line', '#/line/deep', '#/line/fund'], ['goal', '#/goal/goa', '#/goal/home'],
-  ['device', '#/device/laptop', '#/device/phone'], ['known', '#/known/amma', '#/known'], ['day', '#/day/2026-12-17', '#/day/2026-12-18'], ['week', '#/week/2026-12-17', '#/week/2026-12-24'], ['words', '#/words/2026-12-17', '#/words/2026-12-16'],
+  ['task', '#/task/flights', '#/task/electricity'], ['note', '#/note/places', '#/note/rasam'], ['memory', '#/note/garden', '#/note/address'], ['line', '#/line/deep', '#/line/fund'], ['goal', '#/goal/goa', '#/goal/home'],
+  ['device', '#/device/laptop', '#/device/phone'], ['person', '#/person/amma', '#/person/asha'], ['memories', '#/notes/tag:memory', '#/notes/tag:work'], ['day', '#/day/2026-12-17', '#/day/2026-12-18'], ['week', '#/week/2026-12-17', '#/week/2026-12-24'], ['words', '#/words/2026-12-17', '#/words/2026-12-16'],
   ['entries', '#/entries', '#/entries/-/2026-11'], ['track', '#/track/body', '#/track/money'], ['tasks', '#/tasks/tag:work', '#/tasks'],
 ];
 const shape = (page: Page) => page.locator('main').evaluate((m) => [...m.querySelectorAll('button, input, textarea, form, fieldset, details, h1, h2, .refused, .undone, .ways')].map((e) => `${e.tagName} ${e.getAttribute('aria-expanded') ?? ''}${(e as HTMLDetailsElement).open ? 'open' : ''} ${(e as HTMLInputElement).value ?? ''} ${(e.textContent ?? '').slice(0, 60)}`));

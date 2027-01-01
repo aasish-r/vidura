@@ -16,9 +16,9 @@ async function app() {
   const lunch = () => { const h = hands(); h.hear({ do: 'spend', what: 'Lunch', sum: '400' }); return demoEngine({ relay: h.relay }); };
   return { demoEngine, mustCome, labsLack, lunch, tries: (file: string) => asked.filter((x) => x === file).length };
 }
-test('the day, a sentence, a thing to do, the bell and a note need nothing of it, and what is watched is drawn at once', async () => {
+test('the day, a sentence, a thing to do, and the bell need nothing of it, and what is watched is drawn at once', async () => {
   const { demoEngine, mustCome } = await app(), e = demoEngine(), days: unknown[] = []; e.watch('day', { day: TODAY }, (d) => days.push(d)); assert.ok((await e.say('Lunch 400')).id); await settled(); assert.ok(days.length > 0);
-  for (const v of ['day', 'turn', 'tasks', 'task', 'bell', 'note', 'offer', 'reads'] as const) assert.equal(mustCome(v), false, v); for (const v of ['week', 'track', 'line', 'known', 'devices'] as const) assert.equal(mustCome(v), true, v); e.stop();
+  for (const v of ['day', 'turn', 'tasks', 'task', 'bell', 'offer', 'reads'] as const) assert.equal(mustCome(v), false, v); /* A note comes with the rest since January 2027: its page is that of a memory too, and nothing of the first minutes opens one. */ for (const v of ['week', 'track', 'line', 'note', 'person', 'devices'] as const) assert.equal(mustCome(v), true, v); e.stop();
 });
 test('a page of it is drawn when the file is there, like any other, and goes on being drawn; whoever has left it gets nothing', async () => {
   const { lunch } = await app(), e = lunch(), here: unknown[] = [], left: unknown[] = []; const stop = e.watch('track', { page: 'money' }, (t) => here.push(t)), leave = e.watch('week', { day: TODAY }, (w) => left.push(w)); leave(); assert.deepEqual(here, [], 'never during the call');

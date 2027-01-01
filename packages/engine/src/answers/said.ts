@@ -150,14 +150,15 @@ export const saidViews: Pick<Impl<DayViews>, 'words' | 'said' | 'turn' | 'couldS
     const hour = c.now.slice(11), notes = suggest(c, EXAMPLES.notes), first = !!c.s.haps().next().done, on = (go: Go | undefined): { hint: string; could: string[] } => {
       switch (go?.to) {
         case 'turn': { const r = replyOf(c.s.get(go.id) as Happening | undefined), of = r?.shows?.view === 'ahead' ? replyOf(c.s.get(r.shows.in.turn) as Happening | undefined) : undefined; return of?.look && !of.look.left && (!of.change || c.s.undone(of.change!)) ? { hint: L.hint[of.look.sure || of.look.way === 'no' ? 'look' : knowsNothing(c, of.look) ? 'promised' : of.look.told?.length ? 'moreTold' : 'look'], could: [] } : on(undefined); }
-        case 'note': return { hint: L.hint.addNote, could: notes };
+        case 'note': return keptForThem(c.s.find(go.id)) ? { hint: L.hint.putRight, could: [] } : { hint: L.hint.addNote, could: notes };
         case 'notes': return { hint: c.s.things('note').some((t) => !keptForThem(t)) ? L.hint.notes : L.hint.note, could: notes };
         case 'tasks': case 'task': return { hint: L.hint.any, could: suggest(c, EXAMPLES.tasks) };
         case 'track': return { hint: go.add === 'new' || go.add === 'goal' || (!go.add && !(['line', 'goal'] as const).some((r) => c.s.things(r).some((t) => t.state !== 'dropped'))) ? L.hint.track : L.hint.any, could: suggest(c, EXAMPLES[go.page ?? 'goals']) };
         case 'entries': case 'haveOwe': return { hint: asHere(c, EXAMPLES.money[0]), could: suggest(c, EXAMPLES.money) };
         case 'health': return { hint: L.hint.any, could: suggest(c, EXAMPLES.body) };
         case 'week': return { hint: c.model === 'yes' || c.model === 'ask' ? L.hint.week : L.hint.any, could: suggest(c, EXAMPLES.week) };
-        case 'known': case 'card': case 'fact': case 'you': return { hint: L.hint.any, could: suggest(c, EXAMPLES.you) };
+        case 'person': return { hint: L.hint.about(c.s.find(go.id)?.name ?? ''), could: [] };
+        case 'card': case 'you': return { hint: L.hint.any, could: suggest(c, EXAMPLES.you) };
         default: return first ? c.s.find('address') ? { hint: L.hint.begin, could: [] } : { hint: L.hint.any, could: [] } : { hint: L.hint.any, could: ours(c, hour) };
       }
     };

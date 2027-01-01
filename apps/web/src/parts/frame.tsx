@@ -18,7 +18,7 @@ room.addEventListener('change', () => { wide.value = room.matches; });
 const BASE = document.title;
 /** Money, Body and Time are places of their own to come back to; the first page of Track is Track. */
 /** What an opened page was called by its own first line, for the way back to it: "Deep work", and not "Line". Only on the screen and only until the app is closed: the window's name and the history never have it. */
-const titled = new Map<string, string>(), TITLED: Partial<Record<Place['to'], true>> = { task: true, line: true, goal: true, known: true, group: true };
+const titled = new Map<string, string>(), TITLED: Partial<Record<Place['to'], true>> = { task: true, line: true, goal: true, person: true, group: true };
 const backTo = (p: Place) => (TITLED[p.to] && titled.get(address(p))) || (wide.value && p.to === 'today' ? 'Week' : nameOf(p));
 const nameOf = (p: Place) => (p.to === 'track' && p.page && p.page !== 'goals' ? PAGES[p.page] : NAMES[p.to]);
 

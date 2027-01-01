@@ -76,18 +76,18 @@ test('Night shows the words of the day, also when a model read them and found no
 
 // ---- what is known
 test('a corrected line replaces the old one, which stays as history; the page follows to the new one', async () => {
-  const e = demoEngine(), d = await e.run({ do: 'edit', id: 'garden', set: { name: 'She gardens on the terrace.' } }), id = (d.go as { id: string }).id, f = await e.once('fact', { id }); assert.deepEqual([f.text, f.words, f.about, f.source, f.replaces[0].name], ['She gardens on the terrace.', 'She gardens on the terrace.', 'Amma', 'You told me', 'She gardens in pots on her balcony.']);
+  const e = demoEngine(), d = await e.run({ do: 'edit', id: 'garden', set: { name: 'She gardens on the terrace.' } }), id = (d.go as { id: string }).id, f = await e.once('note', { id }); assert.deepEqual([f.title, f.words, f.tags!.find((t) => t.person && t.on)?.name, f.memory!.source, f.memory!.before.map((r) => r.name)], ['She gardens on the terrace.', 'She gardens on the terrace.', 'Amma', 'You wrote, today', ['She gardens in pots on her balcony.', 'She has a small garden.']]);
   assert.equal(e.store.thing('garden').state, 'dropped'); assert.equal((await e.run({ do: 'edit', id, set: { name: 'She gardens on the terrace.' } })).ok, false, 'the same words change nothing');
-  assert.ok((await e.run({ do: 'edit', id: 'address', set: { name: 'Meera' } })).ok); assert.equal((await e.once('fact', { id: 'address' })).text, 'I call you Meera.');
+  assert.ok((await e.run({ do: 'edit', id: 'address', set: { name: 'Meera' } })).ok); assert.equal((await e.once('note', { id: 'address' })).title, 'I call you Meera.');
 });
 test('forgetting a line takes what it had replaced with it, and leaves the note, the sentences and the person', async () => {
   const relay: Relay = async (job, input) => job === 'act' ? { ok: true, out: out([A('ask_known', { what: 'garden' })], input) } as never : { ok: false, why: 'late' }, e = demoEngine({ relay }), t = await e.say('Where does she garden?');
-  const f = await e.once('fact', { id: 'garden' }); assert.match(f.ask, /what it replaced/); assert.match(f.foot, /Your note stays/); await e.run({ do: 'forget', id: 'garden' });
-  assert.deepEqual([e.store.get('garden'), e.store.get('garden0')], [undefined, undefined]); assert.ok(e.store.get('balcony')); assert.equal((e.store.get(t.id) as Happening).text, 'Where does she garden?'); assert.equal((await e.once('fact', { id: 'garden' })).text, '');
+  await e.run({ do: 'forget', id: 'garden' });
+  assert.deepEqual([e.store.get('garden'), e.store.get('garden0')], [undefined, undefined]); assert.ok(e.store.get('balcony')); assert.equal((e.store.get(t.id) as Happening).text, 'Where does she garden?'); assert.equal((await e.once('note', { id: 'garden' })).title, '');
 });
 test('about a person: what was told, and what the days show, which is counted and never kept', async () => {
-  const e = demoEngine(), k = await e.once('known', { about: 'amma' }); assert.equal(k.note, 'Your mother. Six things.'); assert.equal(k.kind, 'People'); assert.deepEqual(k.worked!.map((r) => [r.name, r.note]), [['Call Amma, most Thursdays at 21:00.', '11 of the last 13 weeks'], ['It takes about 25 minutes.', 'From your days']]);
-  const calls = [...e.store.haps()].filter((h) => h.text === 'Call Amma' && h.state === 'done'); for (const h of calls.slice(0, 6)) await e.run({ do: 'forget', id: h.id }); assert.equal((await e.once('known', { about: 'amma' })).worked, undefined, 'five of thirteen weeks is not most');
+  const e = demoEngine(), counted = async () => (await e.once('person', { id: 'amma' })).memories!.rows.filter((r) => r.id.startsWith('counted:')).map((r) => [r.name, r.note]), k = await e.once('person', { id: 'amma' }); assert.equal(k.note, 'Your mother. Five notes carry this tag.'); assert.deepEqual(k.notes.map((r) => r.name), ["Amma's balcony"]); assert.deepEqual(await counted(), [['Call Amma, most Thursdays at 21:00.', 'Counted today: 11 of the last 13 weeks']]);
+  const calls = [...e.store.haps()].filter((h) => h.text === 'Call Amma' && h.state === 'done'); for (const h of calls.slice(0, 6)) await e.run({ do: 'forget', id: h.id }); assert.deepEqual(await counted(), [], 'five of thirteen weeks is not most');
 });
 
 // ---- what an answer used
@@ -102,7 +102,7 @@ test('"right, but not for this": the line is left out when the same is asked aga
   assert.ok(!(await sent((await e.say(FILM)).id)).includes(quote)); assert.ok((await sent((await e.say('Is a concert with Asha on tonight a good idea? 600')).id)).includes(quote));
 });
 test('"this is wrong": the line is never used again', async () => {
-  const e = demoEngine({ relay: film }); assert.ok((await e.once('used', { answer: (await e.say(FILM)).id })).request!.includes('An evening out')); await e.run({ do: 'wrong', answer: 'said1', id: 'k8', how: 'untrue' }); const { before, note } = await e.once('known', { about: 'before' }); assert.ok(before.some((r) => r.id === 'k8'), note); assert.ok(!(await e.once('used', { answer: (await e.say(FILM)).id })).request!.includes('An evening out'));
+  const e = demoEngine({ relay: film }); assert.ok((await e.once('used', { answer: (await e.say(FILM)).id })).request!.includes('An evening out')); await e.run({ do: 'wrong', answer: 'said1', id: 'k8', how: 'untrue' }); assert.ok((await e.once('notes', { filter: 'memory:ended' })).memories!.rows.some((r) => r.id === 'k8')); assert.ok(!(await e.once('used', { answer: (await e.say(FILM)).id })).request!.includes('An evening out'));
 });
 
 // ---- what is read and what leaves
@@ -112,7 +112,7 @@ test('what cannot be done here is not offered: mail waits for its switch, and a 
 });
 test('what leaves: a locked copy is spoken of only when there is one', async () => {
   const text = (await demoEngine().once('leaves', {})).promises.find((p) => p.id === 'vault')!; assert.equal(text.when, 'Nothing yet'); assert.match(text.facts[0], /and nowhere else\.$/); assert.equal((await demoEngine().once('leaves', {})).now, 'Right now nothing you say or keep goes from this device.');
-  for (const v of ['leaves', 'fact', 'you'] as const) assert.ok(!/your other devices|locked copy both/i.test(canon(await demoEngine().once(v, { id: 'garden' } as never))), v);
+  for (const v of ['leaves', 'note', 'you'] as const) assert.ok(!/your other devices|locked copy both/i.test(canon(await demoEngine().once(v, { id: 'garden' } as never))), v);
 });
 test('what leaves: the yes to a model is shown as it stands, and is taken back and given again there', async () => {
   const at = async (e: Host) => { const p = (await e.once('leaves', {})).promises.find((x) => x.id === 'model')!; return [p.when, p.change?.on]; }, e = demoEngine({ relay: film });
@@ -129,7 +129,7 @@ test('nobody is offered everything as a file: no button, and an answer of a vers
 });
 test('the page says as many lines go with every answer as are sent, and how to address her is not one of them', async () => {
   const e = demoEngine({ relay: film }), t = await e.say(FILM), card = await e.once('card', {}), sent = (await e.once('used', { answer: t.id })).always!.note!, n = card.rows.length - 1;
-  assert.equal(card.rows[0].id, 'address'); assert.equal(n, 9); assert.match(sent, /^Nine lines /); assert.match(card.line, /^Nine lines go with every answer\. How I address you stays on this device\./); assert.match((await e.once('known', {})).always.note!, /^Nine lines /);
+  assert.equal(card.rows[0].id, 'address'); assert.equal(n, 9); assert.match(sent, /^Nine lines /); assert.match(card.line, /^Nine lines go with every answer\. How I address you stays on this device\./); assert.match((await e.once('notes', { filter: 'tag:memory' })).more!.find((r) => r.id === 'card')!.note!, /^Nine lines /);
 });
 test('"Forget everything": says first what goes and what stays, does nothing by being said, and is done by its one button, also where no AI can be reached', async () => {
   const [{ say: ALL }] = (await demoEngine().once('you', {})).exits; for (const relay of [film, undefined, (async () => ({ ok: false, why: 'offline' })) as Relay]) { const e = demoEngine(relay ? { relay } : {}), n = e.store.recs.size, t = await e.say(ALL); assert.equal(t.leaving, 'forget', t.line); assert.match(t.line!, /^This device will be empty\. There is no other copy/); assert.ok(!/provider/.test(t.line!), 'nothing was ever sent'); assert.ok(e.store.recs.size >= n); }

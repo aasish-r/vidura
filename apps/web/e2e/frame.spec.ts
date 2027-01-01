@@ -65,7 +65,7 @@ test('the window is only ever called by fixed words and dates, never by what is 
   test.skip(browserName !== 'chromium', 'what a window is called does not hang on the browser, and WebKit allows only a hundred steps in ten seconds');
   test.setTimeout(180_000);
   await open(page);
-  const todo = ['#/tasks/tag:work', '#/tasks', '#/track', '#/track/money', '#/track/body', '#/track/time', '#/track/time/week', '#/track/time/apps', '#/entries', '#/haveOwe', '#/health', '#/medicines', '#/notes', '#/you', '#/known', '#/card', '#/devices', '#/device/laptop', '#/bell', '#/reads', '#/leaves', '#/sealed', '#/recovery', '#/words/2026-12-17', '#/week/2026-12-17', '#/night/2026-12-16'];
+  const todo = ['#/tasks/tag:work', '#/tasks', '#/track', '#/track/money', '#/track/body', '#/track/time', '#/track/time/week', '#/track/time/apps', '#/entries', '#/haveOwe', '#/health', '#/medicines', '#/notes', '#/you', '#/notes/tag:memory', '#/card', '#/devices', '#/device/laptop', '#/bell', '#/reads', '#/leaves', '#/sealed', '#/recovery', '#/words/2026-12-17', '#/week/2026-12-17', '#/night/2026-12-16'];
   const seen = new Set<string>(), many = new Map<string, number>(), wrong: string[] = [];
   for (let at = todo.shift(); at; at = todo.shift()) {
     // The days go on for ever, and so do the months of entries.
@@ -78,7 +78,7 @@ test('the window is only ever called by fixed words and dates, never by what is 
     todo.push(...await page.locator('main a[href^="#/"]').evaluateAll((all) => all.map((a) => a.getAttribute('href')!)));
   }
   expect(wrong).toEqual([]);
-  for (const kind of ['task', 'goal', 'line', 'entries', 'note', 'fact', 'known', 'device']) expect(many.get(kind) ?? 0, kind).toBeGreaterThan(0);
+  for (const kind of ['task', 'goal', 'line', 'entries', 'note', 'person', 'device']) expect(many.get(kind) ?? 0, kind).toBeGreaterThan(0);
 });
 
 /** Hands the page the day once more, with another title, as a new minute does. */
@@ -336,7 +336,7 @@ test('a field on the page stands above the bar when the keyboard comes', async (
 /** The rule for the iPhone is behind a condition that no browser here fulfils. So it is taken out of the condition, in its own place, and then looked at. */
 test('on an iPhone every field has words of 16 px, so that Safari does not enlarge the page', async ({ page, look }) => {
   on(look, 'light');
-  for (const [at, act] of [['#/sealed'], ['#/known'], ['#/task/flights', 'Move'], ['#/note/places', 'Change it']]) {
+  for (const [at, act] of [['#/sealed'], ['#/notes/tag:memory'], ['#/task/flights', 'Move'], ['#/note/places', 'Change it']]) {
     await open(page, at);
     if (act) await inside(page, 'button').filter({ hasText: act }).first().click();
     const found = await page.evaluate(() => {
@@ -425,7 +425,7 @@ test('whatever can be pressed shows it, and what opens nothing does not', async 
   await presses('#/track', ['.lane figcaption a', '::after'], ['.sub-words a:not([aria-current])']);
   await presses('#/note/places', ['.chip'], ['a.link-card'], ['.back-bar button']);
   await presses('#/tasks', ['main a.row-in'], ['.group-head a', '::after']);
-  await presses('#/known', ['.card.dark']);
+  await presses('#/person/amma', ['main a.row-in']);
   await open(page, '#/sealed');
   expect(await tint(page.locator('div.row-in').first())).toBe('none');
   if (look !== 'light') return;
@@ -478,8 +478,8 @@ test('in high contrast the drawings, what is chosen and the focus can still be s
   await open(page, '#/track/time/week');
   expect(await ground('.bar b')).not.toBe(paper);
   await open(page, '#/note/places');
-  expect(await ground('.chip[aria-pressed=true]')).not.toBe(paper);
-  await open(page, '#/known');
+  expect(await ground('main .chip.on')).not.toBe(paper);
+  await open(page, '#/notes/tag:memory');
   await page.getByRole('searchbox').focus();
   expect(await page.locator('.find-box').evaluate((e) => getComputedStyle(e).outlineStyle)).toBe('solid');
 });
@@ -559,7 +559,7 @@ test('on a laptop how a day closed is told once, beside the day that stands at t
 test('on a laptop small lines begin where the words above them begin, and no line of Vidura touches a card', async ({ page, look }) => {
   test.skip(look !== 'laptop');
   const wrong: string[] = [];
-  for (const at of ['#/sealed', '#/leaves', '#/known/amma', '#/card', '#/reads', '#/recovery', '#/entries', '#/goal/goa', '#/goal/home', '#/fact/garden']) {
+  for (const at of ['#/sealed', '#/leaves', '#/person/amma', '#/card', '#/reads', '#/recovery', '#/entries', '#/goal/goa', '#/goal/home', '#/note/garden']) {
     await open(page, at);
     wrong.push(...await page.evaluate((at) => {
       const text = (e: Element) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); }, out: string[] = [], main = document.querySelector('main')!, lead = main.querySelector('.title h1, .voice');
@@ -578,7 +578,7 @@ test('whatever shows words is called by them, so that a voice can press it', asy
     const seen = ('placeholder' in e ? (e as HTMLInputElement).placeholder : [...e.childNodes].filter((n) => !(n instanceof Element && n.matches('.hidden, svg, [aria-hidden]'))).map((n) => n.textContent).join('')).trim().replace(/\s+/g, ' ');
     return !/\p{L}{2,}/u.test(seen) || name.toLowerCase().includes(seen.toLowerCase()) ? [] : [`${at} shows "${seen}" and is called "${name}"`];
   }), at));
-  for (const at of ['', '#/week/2026-12-17', '#/tasks', '#/track', '#/notes', '#/note/places', '#/entries', '#/known', '#/sealed', '#/reads', '#/you', '#/bell', '#/devices']) { await open(page, at); await look_(at || 'day'); }
+  for (const at of ['', '#/week/2026-12-17', '#/tasks', '#/track', '#/notes', '#/note/places', '#/entries', '#/notes/tag:memory', '#/note/garden', '#/person/amma', '#/sealed', '#/reads', '#/you', '#/bell', '#/devices']) { await open(page, at); await look_(at || 'day'); }
   await page.goto('/?demo=new'); await page.getByRole('button', { name: 'By my name' }).click(); await look_('hello, by name'); await page.goto('/?demo=new#/'); await page.reload(); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await expect(page.getByText('People say things like')).toBeVisible(); await look_('the first words');
   expect(wrong).toEqual([]);
 });

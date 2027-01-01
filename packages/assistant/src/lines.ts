@@ -134,7 +134,7 @@ export const LINES = table({
   notBack: { en: 'Nothing was taken back. Each answer has its own Undo.' },
   nowUsual: { en: 'These are now your usual hours. That they hold only {when} I cannot keep yet.' },
   cutAt: { en: 'This was long, and I read it only as far as “{words}”. Tell me the rest by itself.' },
-  onlyRemembered: { en: 'You did not say “{what}”. I only remember it from before, and nothing is written down yet. Shall I take it?' }, sayItFirst: { en: 'I only remember “{what}” from before, and you did not say it now. So I have done nothing. Tell me what to do with it.' }, yesThat: { en: 'Yes, {what}' },
+  onlyRemembered: { en: 'You did not say “{what}”. I only remember it from before, and nothing is written down yet. Shall I take it?' }, whichMedicine: { en: 'Which medicine is it, and at what hour? Nothing is written down yet.' }, sayItFirst: { en: 'I only remember “{what}” from before, and you did not say it now. So I have done nothing. Tell me what to do with it.' }, yesThat: { en: 'Yes, {what}' },
   whichSum: { en: 'Is it {one} or {two}? Nothing is written down yet.' },
   notUnderstood: { en: 'I did not understand “{words}”.' },
   remindsAt: { en: 'I will remind you {when}.' },

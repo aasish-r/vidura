@@ -35,7 +35,7 @@ async function play(x, ask) {
   const signed = (acts, i) => acts.map(({ of, ...a }) => ({ medicine: 'no', ...a, ...(of ? { id: sign(of, i) } : {}), ...(/^@/.test(a.who ?? '') ? { who: sign(a.who, i) } : {}), ...(/^@/.test(a.whose ?? '') ? { whose: sign(a.whose, i) } : {}) }));
   const relay = async (job, input) => {
     if (next) return job === 'act' ? { ok: true, out: { acts: signed(next, input), sure: true } } : { ok: false, why: 'late' };
-    if (job !== 'act') { if (x.of !== 'help-with-choices' && x.of !== 'memories') return { ok: false, why: 'late' }; const a = await ask(job, input); if (a.ok) besides[job] = a.out; return a; }
+    if (job !== 'act') { if (x.of !== 'help-with-choices' && x.of !== 'memories') return { ok: false, why: 'late' }; const a = await ask(job, input); if (a.ok) (besides[job] ??= []).push(a.out); return a; }
     const r = await ask(job, input, (acts) => signed(acts, input)); out = r;
     if (r.ok) on = (r.out.acts ?? []).map((a) => Object.fromEntries(Object.entries({ ...a, ...(a.id ? { of: a.id[0] === 'M' ? onRecord(e.ctx()).find((m) => m.sign === a.id)?.is.name : lists(input).find((l) => l.startsWith(`${a.id} `))?.replace(/^\S+ /, '').replace(/, (?:by )?20\d\d-.*$|, (?:they keep|money is).*$/, '') } : {}), who: person(a.who), whose: person(a.whose) }).filter(([, v]) => v !== undefined && v !== '' && !(Array.isArray(v) && !v.length)))); return r;
   }, person = (w) => (/^P\d+$/.test(w ?? '') ? named()[+w.slice(1) - 1]?.name : w);
@@ -112,7 +112,8 @@ export async function tries({ mode, send, opt, show, wide }) {
 export async function replay(file) {
   let red = 0, n = 0; const were = along.on; for (const l of fs.readFileSync(file, 'utf8').trim().split('\n').map((x) => JSON.parse(x))) {
     const x = rows.find((y) => y.id === l.id); if (!x || !l.out) continue; letMemoriesGo(were || x.of === 'memories'); const of = /^AI: (.*)$/m.exec(l.told[0])?.[1] ?? ''; n++;
-    const r = await play(x, async (job, _, signed) => (job !== 'act' ? (l.besides?.[job] ? { ok: true, out: l.besides[job] } : { ok: false, why: 'late' }) : { ok: true, out: { ...l.out, acts: l.out.acts.map((a, i) => { const name = a.id?.[0] === 'M' ? /"of":"([^"]+)"/.exec(of.split(' | ')[i] ?? '')?.[1] : undefined; return name ? signed([{ ...a, id: undefined, of: name }])[0] : a; }) } })), bad = wrong(x, r);
+    const turns = {}, next = (job) => { const all = l.besides?.[job] ?? [], i = turns[job] = (turns[job] ?? -1) + 1; return all[i] ?? all.at(-1); };      // a line that was worded twice has two
+    const r = await play(x, async (job, _, signed) => (job !== 'act' ? (l.besides?.[job] ? { ok: true, out: next(job) } : { ok: false, why: 'late' }) : { ok: true, out: { ...l.out, acts: l.out.acts.map((a, i) => { const name = a.id?.[0] === 'M' ? /"of":"([^"]+)"/.exec(of.split(' | ')[i] ?? '')?.[1] : undefined; return name ? signed([{ ...a, id: undefined, of: name }])[0] : a; }) } })), bad = wrong(x, r);
     if (bad.length) { red++; console.log(`${x.id} ${JSON.stringify(x.text)}: ${bad.join('; ')}\n     ${told(r).join('\n     ')}`); }
   }
   console.log(`${n - red} of ${n} real answers hold in the app as it is now.`); for (const e of open) e.stop(); return red;

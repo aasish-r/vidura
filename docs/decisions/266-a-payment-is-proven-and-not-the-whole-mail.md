@@ -1,0 +1,61 @@
+# 266: A payment is proven, and not the whole mail
+
+1 January 2027 · the Money reads team · the owner: "If the code is failing because of some regex based rules etc look at it comprehensively and fix the root cause"
+
+This replaces the two strict rules in point 3 of [170](170-bank-mail-is-read-on-the-device.md): "every word must be known", and "a mail that is not plain is unread". Who is believed, what is opened, and that no mail goes to a model stay as they are.
+
+**What happened.** The first real mailbox had several hundred mails from banks, and not one was understood. Four rules looked at the whole mail: the list of known words, the words for a failed payment, those for money that came back, and every "not" and "without". Real mails have a footer. "For more details on Service charges and Fees, click here" was enough to leave the mail out.
+
+**Choice.**
+
+1. **Find what tells of the payment first:** a sentence that has the sum, that money moved, and the person's own side; or else the table around the sum with the line above it. Only that is asked for proof.
+2. **Everything else has no say,** whatever words it has: footers, addresses, offers, balances, limits, questions, and what a mail says of itself.
+3. **One thing outside it may take the payment back:** a sentence, a heading or a cell that says so *of a payment*: "the amount has been reversed", "Payment failed", "Status: pending". Not a "not" that stands somewhere.
+4. **Three results.**
+
+| | When | What becomes of it |
+| --- | --- | --- |
+| Certain | Sum, side, direction and day are proven, and every word said about the payment is known | An entry |
+| Likely | The sum is one, money moved, and one doubt is left (below) | An entry with a question |
+| Out | No payment, or a doubt that can turn the sum or the direction round | Counted, with the step that gave up |
+
+**Which doubts are likely:** a word about the payment that nobody here knows; a direction that only "from your account" or "to your account" tells; a payment that failed and is said to be back; a second day within three; a table with parts and a total. In each of them the sum and the direction are still said in one way only.
+
+**Which are not:** two sums with nothing that tells them apart, a direction that is said both ways, a sum that is no clear figure ("1.5 lakh", cents set small beside it), somebody else's account, money between two own ones, a mail that looks back at an old payment, and whatever is still to come. There a guess would be wrong as often as right.
+
+5. **The device counts which step gave up,** for each bank: sum, sums, direction, day, taken back, other account. "What went wrong?" reads these numbers out, and no word of a mail.
+6. **When the reader learns, all of it is read once more.** The reader has a number (`EYES`). A device that finds an older one looks again at the mails of the last 90 days. The entries stay, and since each carries the id of its mail none is written twice. What was taken out stays out.
+
+## Counted
+
+Whole mails with footers and advertising, written from memory by agents who had not seen the reader, the answers first. Hardly any real wording could be reached in public, so **these are plausible mails and no real ones.** Only the nine layouts of the lead (`packages/money/test/make/whole.ts`, and the first set) are real.
+
+| First look at mails nobody had opened | Payments | Before: in | In | of these certain | Wrong, certain | Wrong, with a question |
+| --- | --- | --- | --- | --- | --- | --- |
+| The second half of the first writer, first look | 94 | 0 | 54 | 22 | 2 | 0 |
+| Half of that again, after mending | 46 | 0 | 33 | 17 | 2 | 2 |
+| A second writer, with harder footers | 150 | 1 | 63 | 19 | 2 | 0 |
+| Half of that again, after rule 3 was written | 78 | 1 | 55 | 12 | 0 | 3 |
+
+(Two of the four in the second line were a reminder read as a bill, which names a true sum and day and is no longer counted as wrong.) After mending, the five sets have 314 of 322 payments in, none wrong. That is practice and no clean figure. The eight older sets, made to mislead, have none wrong among the certain ones.
+
+Count again: `node evals/mail/tally.mjs real5 missed`. Which words are not known: `node evals/mail/strange.mjs real5`.
+
+## Weighed
+
+- *More words on the list.* The list is never finished: each bank has its own footer, and it changes.
+- *A form for each bank.* Exact until the bank changes it, and blind for the next one.
+- *A small AI that points at the sum.* It might read more of what is left. Whether that is needed is not known before a real mailbox was read with this. Nothing of it is built.
+
+## The four questions
+
+Nothing new can be read, and nothing leaves the device. New on the device: numbers for each bank. Who could misuse it: a bank's own mail that says something false, as before; the signature that Google checked is still the only reason to believe one. When it fails, a wrong entry stands there, and one that was not certain asks to be looked at.
+
+## What would change our mind
+
+One wrong sum or direction among the certain ones in a real mailbox: then the way it came through is closed first. More than one real payment in ten that stays out.
+
+Held by: `packages/money/test/mail.test.ts` "what stands in a footer changes nothing", "nobody has read before", "a whole mail, with its footer"
+Held by: `packages/money/test/mail-sets.test.ts` "goes in for certain"
+Held by: `packages/engine/test/bank-mail.test.ts` "the reader has learned", "at which step a mail was not understood"
+Held by: `apps/android/test/mail.test.ts` "which reader this is"

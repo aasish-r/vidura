@@ -1,10 +1,10 @@
-// The words of a plain alert, and no others. A mail counts only when nothing of its news is left over once the sum, the day, the names and these are taken out.
+// The words of a plain alert, and no others. A payment goes in for certain only when nothing of what the mail says about it is left over once the sum, the day, the names and these are taken out. What a footer says is not looked at (docs/decisions/266).
 // Tricks and special cases can be told in a hundred thousand ways; what a bank says when somebody simply paid is said in a few hundred words. So this is a list of what is understood, and not of what is suspicious.
 // Before a word is added: could it change who paid, how much, which way, when, or whether it happened at all? Then it does not belong here: limit, only, first, because, after, instead, on behalf, nominee, example, again, joint.
 const W = (s: string) => s.trim().split(/\s+/);
 export const PLAIN = new Set([
   ...W(`towards a an the this your you you've your's we we've us it is was were are be been has have had of on in at to from by for with via through using as and
-    account accounts acct ac a c card cards bank banking sb savings current checking classic personal retail visa mastercard rupay amex bobcard credit debit prepaid
+    important sum trf standing instruction instructions inward remittance asked instalment account accounts acct ac a c card cards bank banking sb savings current checking classic personal retail visa mastercard rupay amex bobcard credit debit prepaid
     amount sum total payment payments transaction transactions txn trxn purchase transfer withdrawal deposit charge charges fee fees refund cashback interest salary payroll emi loan instalment gst incl including taxes annual membership
     debited credited spent paid charged used made sent received withdrawn withdrew deposited transferred added posted deducted recovered collected refunded arrived taken processed carried out completed done bought gone landed
     successfully successful success status type mode channel date time number no ref reference id utr rrn umrn umn ifsc value details detail info remarks narration particulars message memo note alert confirmation notification receipt

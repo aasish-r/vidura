@@ -14,6 +14,8 @@ export type Says = Thing & { as?: unknown; sig?: unknown; ok?: unknown };
 /** `sure`: this is known. If not, `id` is the device's own, and `says` is only what it writes. */
 export interface Whose { id: Id; name: string; sure: boolean; says?: string }
 
+/** Open, and nobody has it or was asked for it. */
+export const waitsThere = (t: { role: string; done: boolean; holder?: unknown; asked?: unknown }): boolean => t.role === 'task' && !t.done && !t.holder && !t.asked;
 export const WHO = 'who:', DEV = 'dev:', YES = 'yes:', BYE = 'bye:';
 /** Whoever came in before that may have come with a version that knew no keys of persons: the device nobody has spoken for yet, and the person whose first device has gone. A group that this version made has no such time. */
 export const UNTIL = Date.parse('2027-01-15T00:00:00Z');

@@ -1,10 +1,10 @@
 // The relay's half of a job: the prompt, the shape of the answer, the whole request, and what it cost. Only workers/relay and the evals load this file.
 // The relay adds nothing about the person and logs nothing of what passes through.
-import { along, type Input, type Job, type JobName, jobs, written } from './jobs.ts';
+import { along, type Input, type Job, type JobName, jobs, knows, written } from './jobs.ts';
 import { MEMORIES } from './prompts/memories.ts';
 import { act } from './prompts/act.ts';
 import { DOES, EVERY, HOWS, KINDS as CANNOTS } from './acting.ts';
-import { look, recall, weigh } from './prompts/speak.ts';
+import { look, lookKnows, recall, weigh } from './prompts/speak.ts';
 import { careful, sort } from './prompts/careful.ts';
 import { KINDS } from './careful.ts';
 import { widen_search } from './prompts/small.ts';
@@ -51,8 +51,8 @@ const SCHEMA: Record<JobName, object> = {
   }),
 };
 
-/** The instructions and the form of a job. While memories go along, both say so. */
-const told = (name: JobName): string => PROMPT[name] + (along.on && (name === 'act' || name === 'weigh' || name === 'look') ? MEMORIES[name] : '');
+/** The instructions and the form of a job. While memories go along, both say so, and while the second look knows what the writer knew, its instructions do. */
+const told = (name: JobName): string => PROMPT[name] + (along.on && (name === 'act' || name === 'weigh' || name === 'look') ? MEMORIES[name] : '') + (knows.on && name === 'look' ? lookKnows : '');
 const USED = list({ type: 'string' }, 'Ids of memories and rules, such as K1.');
 function form(name: JobName): object { const s = SCHEMA[name] as { properties: object; required: string[] }; return !along.on || (name !== 'act' && name !== 'weigh') ? s : { ...s, properties: { ...s.properties, used: USED }, ...(name === 'weigh' ? { required: [...s.required, 'used'] } : {}) }; }
 

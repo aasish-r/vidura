@@ -1,4 +1,4 @@
-# 275: Somebody who is not in the group yet
+# 278: Somebody who is not in the group yet
 
 **1 January 2027, after the owner's sentence "Add milk to family group for my sister",** which ended in "I am not sure which one you mean". It goes with [212](212-sharing-between-people.md), [228](228-the-ai-hears-of-no-group.md) and [238](238-each-person-has-a-key-in-a-group.md).
 
@@ -18,7 +18,7 @@ Whoever then comes in by **that** link, after the six digits, is asked for the m
 
 ## The four questions
 
-- **What new can be read, by whom.** Whoever comes in by the link sees that they are asked. Nothing of the name or the thing stands in the link. Nothing more goes to the AI: that somebody is missing in a group, or that there is no group, stays out of the next request.
+- **What new can be read, by whom.** Whoever comes in by the link sees that they are asked. Nothing of the name or the thing stands in the link. Nothing more goes to the AI: that somebody is missing in a group, or that there is no group, stays out of the next request. Every answer about a group is marked as one, and that mark decides, not its words.
 - **Who could misuse it.** Somebody else who answers the link. The six digits and the lock before the page stand as they were.
 - **What stops the rest.** A medicine, a sum of money or a secret still goes to no group, also when it is for one person.
 - **When it fails.** The thing stands in the group, asked of nobody, and everybody there sees it.

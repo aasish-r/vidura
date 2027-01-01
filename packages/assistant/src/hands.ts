@@ -190,6 +190,7 @@ export interface Answer {
   /** For a choice: which way leads, and the costs on each side, the one that matters most first. */
   order?: { lead: string; yes: string[]; no: string[]; quote?: Id };
   from?: { on: string; id: Id }[];                                                        // things in groups that are the answer (shelf-said.ts)
+  ofGroup?: true;                // it is about what people share, whatever its line says: none of it goes along with the next sentence
   leads?: Leads;                 // a way on that stands as a button under the line
   on?: string;                   // the group in which something was just written: its list is drawn under the answer
   show?: string[];               // ids of the found lines to draw under an answer

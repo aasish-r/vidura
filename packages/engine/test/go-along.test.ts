@@ -1,4 +1,4 @@
-// Memories that go along with a sentence (docs/decisions/263): which ones, and never which; what the answer says it used; and that a memory can order nothing. The switch is off in the product and on here, with stand-in answers.
+// Memories that go along with a sentence (docs/decisions/263): which ones, and never which; what the answer says it used; and that a memory can order nothing. With stand-in answers.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { jobs, letMemoriesGo } from '@vidura/assistant/jobs';
@@ -136,6 +136,17 @@ test('where no day and no price bears on a choice, a memory may, and then it is 
   const l = await life(); l.put([l.known('k1', 'Dislikes concerts outdoors', 'asha')]); const ask = () => ({ acts: [{ do: 'choice', medicine: 'no', what: 'A concert', kind: 'go', who: 'P2' }], sure: true }), line = (used: string[]) => () => ({ tongue: 'English', kind: 'theirs', line: 'Is it outdoors? That never suited her.', quote: '', used });
   const x = await l.say('Shall I ask Asha to a concert?', ask, line(['K1'])); assert.match(x.line!, /outdoors/); assert.equal(x.used?.title, 'Used 1 thing'); assert.match((await l.say('Shall I ask Asha to a concert?', ask, line([]))).line!, /Nothing you have told me bears on this/);
   await l.say('Shall I ask Arjun to a concert?', ask, line([])); assert.equal(l.last('weigh'), undefined, 'nothing is about him, so nothing is asked');
+});
+const CARD = ['You work Monday to Friday, 09:30 to 18:00.', 'Sleep comes first. I plan nothing past 23:15 unasked.', 'Pay the rent on the 1st of every month', 'I check one in twenty.'];
+test('what is always with Vidura speaks of days, hours and sums, and no plain sentence is asked about because of it', async () => {
+  const cases: [string, object][] = [['Paid 700 for paint', { do: 'spend', what: 'Paint', sum: '700', day: '2027-05-04' }], ['Lent Asha 2000', { do: 'lend', what: 'Loan', who: 'P2', sum: '2000', day: '2027-05-04' }], ['Ran 5 km', { do: 'log', what: 'Run', n: 5, unit: 'km', day: '2027-05-04' }], ['Slept 7 hours', { do: 'log', what: 'Sleep', n: 7, unit: 'hours', day: '2027-05-04' }],
+    ['This week I work until 7', { do: 'work_hours', on: [1, 2, 3, 4, 5], time: '09:00', end: '19:00', day: '2027-05-03', until: '2027-05-07' }], ['Zorvex at 9 am', { do: 'task', medicine: 'yes', name: 'Zorvex', times: ['09:00'], every: 'day' }]];
+  for (const [said, act] of cases) { const l = await life(); l.put(CARD.map((x, i) => l.known(`c${i}`, x, l.me, { always: true }))); const t = await l.say(said, () => ({ acts: [{ medicine: 'no', ...act }], sure: true })); assert.match(l.last('act')!.memories!, /Monday to Friday/); assert.doesNotMatch(t.question?.text ?? '', /only remember/, said); assert.equal(t.state, 'done', `${said}: ${t.question?.text}`); l.e.stop(); }
+});
+test('and what only a memory says is still asked: a plan for today, a month, the weekdays of a medicine, hours of work, and something slept that nobody told', async () => {
+  const cases: [string, string, object][] = [['Physiotherapy is on Tuesdays', 'Fetch Amma', { do: 'task', what: 'Fetch Amma', day: '2027-05-04' }], ['Her rent goes out on the 1st of every month', 'Sent money to Amma, 500', { do: 'spend', what: 'Money', sum: '500', every: 'month' }], ['Takes Zorvex on Mondays', 'Zorvex for Amma at 9', { do: 'task', medicine: 'yes', name: 'Zorvex', whose: 'P1', times: ['09:00'], every: 'week', on: [1] }],
+    ['I work 10 to 6', 'Something for Amma', { do: 'work_hours', on: [1, 2, 3, 4, 5], time: '10:00', end: '18:00' }], ['Slept 4 hours', 'Something for Amma', { do: 'log', what: 'Slept', n: 4, unit: 'hours' }]];
+  for (const [memory, said, act] of cases) { const t = await tell(await life(), memory, said, () => act); assert.equal(t.state, 'asking', `${memory} / ${said}`); assert.match(t.question!.text, /only remember/); assert.equal(t.change, undefined); }
 });
 /** A stand-in for the second look that does what it is told: what the line says of somebody has to stand in what it was given. */
 const reader = (re: RegExp) => (i: In) => (re.test(i.line ?? '') && !re.test(`${i.memories ?? ''}${i.facts ?? ''}${i.choice ?? ''}`) ? { ok: false, why: 'The line says something of them that nobody told.' } : { ok: true, why: '' });

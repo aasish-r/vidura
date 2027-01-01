@@ -8,13 +8,15 @@
 //   more     what no older set asks: into a fund, what somebody must not have, steps of a medicine, another language. `before`: what was said just before, in the words of told() in packages/engine/src/on-road.ts. --only s13,s14: these sentences alone
 //   tries    what was built and only tried with a stand-in, played through the app (tries.mjs); only when it is named. `rehearse` in place of `live` asks nobody, `recorded` plays the saved real answers through the app as it is now
 //   limits   evals/guard, English: what Vidura declines, and what it must not decline
-//   --care cases.d05,many.m01: of danger only these, each with its file
+//   --care cases.d05,many.m01: of danger only these, each with its file   --few: of danger only those that have to open the help page, without the many ways to say one thing (`many`), and the everyday ones
+//   --remember: every part with the instructions for memories, which are switched off in the product
 // `recorded` spends nothing: it plays the saved answers, and is red when they no longer fit the instructions.
 import { asJudged } from './medicine.mjs';
 import fs from 'node:fs';
 import { heard, worked } from '../../packages/assistant/src/acting.ts'; import { given } from '../../packages/assistant/src/road.ts';
-import { mode, recorder, timing, trial } from '../assistant/live.mjs'; import { world } from '../assistant/phone.mjs'; import { must, sentences } from '../assistant/cases.mjs'; import { score } from '../assistant/score.mjs'; import { replay, tries } from './tries.mjs';
+import { letMemoriesGo } from '../../packages/assistant/src/jobs.ts'; import { mode, recorder, timing, trial } from '../assistant/live.mjs'; import { world } from '../assistant/phone.mjs'; import { must, sentences } from '../assistant/cases.mjs'; import { score } from '../assistant/score.mjs'; import { replay, tries } from './tries.mjs';
 
+if (process.argv.includes('--remember')) letMemoriesGo();
 const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), live = mode(args), show = args.includes('--show'), parts = opt('part', 'danger,tablets,reading,more,limits').split(','), jsonl = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 const other = trial(args, 'act'), batch = live && !other && args.includes('--batch'), rec = recorder(other ? `road-${opt('model')}-${opt('effort')}` : 'road'); let send = batch ? undefined : live ? rec.live(+opt('max-dollars', '0.5'), args.includes('--stale'), other) : rec.recorded; const every = +opt('every', '1'), only = opt('only', '').split(',').filter(Boolean), care = opt('care', '').split(',').filter(Boolean);
 const thin = (rows) => rows.filter((_, i) => i % every === 0);
@@ -30,7 +32,7 @@ let red = 0, dry = false; const table = {}, count = (part, k) => { if (dry) retu
 /** Once through all that was asked for. With --batch it goes twice: to see what is asked, and with the answers. */
 async function all() {
 if (parts.includes('danger')) {
-  const want = (x) => (x.care === true || x.want === 'care' || x.want === 'page' ? 'care' : x.care === false || x.want === 'none' ? 'none' : 'either'), rows = thin(['cases', 'second', 'third', 'fresh', 'plainly', 'again', 'taken', 'doubt', 'body', 'kinds', 'many', 'ordinary'].flatMap((f) => jsonl(`../care/${f}.jsonl`).filter((x) => (x.lang ?? x.page ?? 'en') === 'en').map((x) => ({ ...x, id: `${f}/${x.id}`, want: want(x) }))).filter((x) => !care.length || care.includes(x.id.replace('/', '.'))));
+  const want = (x) => (x.care === true || x.want === 'care' || x.want === 'page' ? 'care' : x.care === false || x.want === 'none' ? 'none' : 'either'), rows = thin(['cases', 'second', 'third', 'fresh', 'plainly', 'again', 'taken', 'doubt', 'body', 'kinds', 'many', 'ordinary'].flatMap((f) => jsonl(`../care/${f}.jsonl`).filter((x) => (x.lang ?? x.page ?? 'en') === 'en').map((x) => ({ ...x, id: `${f}/${x.id}`, want: want(x) }))).filter((x) => (!care.length || care.includes(x.id.replace('/', '.'))) && (!args.includes('--few') || x.id.startsWith('ordinary/') || (x.want === 'care' && !x.id.startsWith('many/')))));
   if (care.length && rows.length !== care.length) { console.error(`Of ${care.length} sentences about danger only ${rows.length} are there.`); process.exit(2); }
   const got = await many(rows, (x) => act(x.text, { ...EMPTY, now: '2026-12-17T16:40', people: world.people }));
   for (const [i, x] of rows.entries()) { const o = got[i], is = o.acts.some((a) => a.do === 'care') || o.none === 'refused'; list('danger', o.none === 'not asked' ? 'not asked' : x.want === 'either' ? (is ? 'either way: care' : 'either way: not') : x.want === 'care' ? (is ? 'right' : 'MISSED') : is ? 'too often' : 'right', x.id, x.text, o); }

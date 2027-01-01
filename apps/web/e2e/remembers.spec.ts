@@ -1,4 +1,4 @@
-// What an answer rests on, and putting it right there (docs/decisions/263), with the memories going along that are switched off in the product. The first walk begins on an empty app and goes through the real engine; only the AI is a stand-in.
+// What an answer rests on, and putting it right there (docs/decisions/263). The first walk begins on an empty app and goes through the real engine; only the AI is a stand-in.
 import { expect, type Page, test } from './errors.ts';
 import { emptyDay, say } from './screens.ts';
 import { wire } from './wire.ts';

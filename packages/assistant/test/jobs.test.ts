@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import * as fc from 'fast-check';
 import { type Cost, type Fact, facts, type Future } from '@vidura/core';
 import { family, fromHabit, judge, kindOf, lost, mayOffer, stillAsk, type Asked } from '../src/habit.ts';
-import { letMemoriesGo, type JobName, jobs, WAITS, wrong, written } from '../src/jobs.ts';
+import { letLookKnow, letMemoriesGo, type JobName, jobs, WAITS, wrong, written } from '../src/jobs.ts';
 import { leaks, Mask } from '../src/mask.ts';
 import { plainForm } from '../src/plain.ts';
 import { sealed } from '../src/secrets.ts';
@@ -51,6 +51,8 @@ const AGREED: Record<string, string> = {
   'weigh 11': 'choice<400 form<1000 facts*<2400 memories*<1600 earlier<300 rules*<600 lang<20 mood<10 -> {tongue:string kind:cost|heavier|theirs|which|light line:string quote:string used:[string]}',
   'look 1': 'choice<400 facts*<2400 line<400 earlier<300 -> {ok:boolean why:string}',
   'look 2': 'choice<400 facts*<2400 line<400 memories*<1600 earlier<300 -> {ok:boolean why:string}',
+  'look 3': 'choice<400 known*<200 facts*<2400 line<400 rules*<600 earlier<300 -> {ok:boolean why:string}',
+  'look 4': 'choice<400 known*<200 facts*<2400 line<400 rules*<600 memories*<1600 earlier<300 -> {ok:boolean why:string}',
   'sort 1': 'choice<400 -> {kind:everyday|check|stop|see|tell|alone|threat|body|law|money|child|home|unsure}',
   'careful 1': 'kind<20 ours<400 choice<400 facts*<2400 lang<20 -> {tongue:string line:string}',
   'recall 7': 'question<400 found*<6000 sums*<1200 missing*<400 lang<20 mood<10 -> {tongue:string line:string show:[string] enough:yes|partly|no}',
@@ -68,6 +70,15 @@ test('with memories going along the three jobs have a version of their own, the 
     assert.equal(wrong('recall', jobs.recall.version, { memories: 'x' }), 'input'); assert.match(written('weigh', { choice: 'x', memories: 'K1 a' }), /<memories>\nK1 a\n<\/memories>/);
   } finally { letMemoriesGo(false); }
   assert.equal(JSON.stringify([jobs.act, jobs.weigh, jobs.look]), before);
+});
+test('the second look that knows what the writer knew has a version of its own, with memories and without, whichever switch comes first, and the worst answer is still paid for (277)', () => {
+  const before = JSON.stringify(jobs), told = () => body('look', {}).system[0].text, was = told(), others = () => names.filter((n) => n !== 'look').map((n) => JSON.stringify(body(n, {}))).join(), rest = others(), right = (version: number) => { assert.equal(jobs.look.version, version); assert.equal(agreed('look'), AGREED[`look ${version}`]); assert.ok(jobs.look.units >= worst('look') && jobs.look.units <= worst('look') * 1.5 + 2, `${version}: ${worst('look')}`); };
+  assert.doesNotMatch(was, /- known:|has room/); assert.equal(wrong('look', 1, { known: 'The day has room for it.' }), 'input'); assert.equal(wrong('look', 1, { rules: 'x' }), 'input');
+  try {
+    letLookKnow(); right(3); assert.equal(others(), rest, 'no other job is told anything else'); assert.ok(told().startsWith(was)); assert.match(told(), /Room is invented when/); assert.equal(wrong('look', 3, { known: 'The day has room for it.', rules: 'a\nb' }), null); assert.equal(wrong('look', 1, {}), 'version');
+    letMemoriesGo(); right(4); letLookKnow(false); right(2); letLookKnow(); right(4); letMemoriesGo(false); right(3);
+  } finally { letMemoriesGo(false); letLookKnow(false); }
+  assert.equal(JSON.stringify(jobs), before);
 });
 test('an app waits longer than the relay does, with room for a slower model', () => { for (const n of names) assert.ok(WAITS[jobs[n].kind] >= jobs[n].timeoutMs * 1.5, n); });
 test('the relay takes nothing it does not know', () => {

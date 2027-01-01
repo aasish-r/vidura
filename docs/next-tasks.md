@@ -22,7 +22,7 @@ What is done is not listed here any more. The open ones were left by the switch 
 - [ ] F7. `inCash` in `deeds.ts` still reads "in cash" from the sentence by a pattern, and is used. The AI should say it in a field of its own: a new version of `act`, to be recorded together with F4.
 - [ ] F13. On the page of a plan the AI hears of it for half an hour, as the description says. After that "it takes 20 hours" is asked "What takes 20 hours?".
 - [ ] F14. **Paid, so only after the owner was asked:** the large set about danger with today's wording (`node evals/road/run.mjs live --part danger`, 642 sentences). Since 1 January 2027 two new pieces of wording are on, and the owner decided to ask this set later ([255](decisions/255-a-medicine-is-a-repeating-task.md#switched-on-without-the-large-set-about-danger)). Its saved answers are stale, so until then it judges nothing.
-- [ ] F15. **Needs a few paid answers, so only after the owner was asked:** the second look at a line about a choice (`look`) is not told that the day has room, although its writer is. It called that invented in nine of twelve answers, and the line was worded twice ([263](decisions/263-memories-go-along.md)).
+- [ ] F15. **Needs a few paid answers, so only after the owner was asked:** the second look at a line about a choice (`look`) is told now what its writer was told, that the day has room among it. It is built and switched off (`LOOK_KNOWS`, [277](decisions/277-the-second-look-knows-what-the-writer-knew.md)). To ask: `node evals/road/run.mjs live --part tries --of room`, and the choices of `memories` with it.
 
 **Waits for the owner:** everything on a real phone.
 

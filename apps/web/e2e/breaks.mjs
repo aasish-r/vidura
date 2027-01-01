@@ -351,7 +351,7 @@ const BREAKS = [
   ['a lost device keeps the key that opens everything', '../../packages/engine/src/keys.ts', 'await account.remove([s.id, ...old]);', 'await account.remove([s.id]);', 'a device that is shut out: Google once', 'world'],
   ['the key at Google does not open what is sealed', 'src/google-key.ts', "sealed: await of('sealed')", 'sealed: crypto.getRandomValues(new Uint8Array(32))', 'what is sealed opens with it too', 'world'],
   ['the line about records on their way stays when they are here', 'src/screens/keys/asked.tsx', "if (comes.value && status.value?.sync === 'synced')", 'if (false)', 'whose records come a moment later', 'world'],
-  ['a day from before the records came is shown once more', 'src/engine.ts', 'whole = true; last.clear();', 'whole = true;', 'whose records come a moment later', 'world'],
+  ['a day from before the records came is shown once more', 'src/engine.ts', 'whole = true; last.clear();', 'whole = true;', 'left while the records were still to come', 'world'],
   ['a link opens nothing for somebody who is in already', 'src/invited.ts', 'if (onlyGoogle && !away) {', 'if (false) {', 'for somebody who is signed in already', 'world'],
   ['the word of a link is lost on the way in with Google', 'src/google-flow.ts', 'await hold(k); /* a code', 'await hold(k); here.done(); /* a code', 'keeps its word for whoever comes in', 'world'],
   ['a button that can only fail stands there for the rest of the day', 'src/google-way.ts', 'return left > 0 && left <= DAY;', 'return false;', 'enough devices came in for one day', 'world'],

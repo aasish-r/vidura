@@ -142,6 +142,8 @@ export function turnsOf(o: Told): Turns {
     const hands: Hands = {
       ...(look && !look.left && !look.kept ? { onLook: async (acts, answers) => (await aheadOf()).onPlan(o.ctx(at), look, acts, answers) } satisfies Partial<Hands> : {}), me, f: o.ctx().f,
       async send<J extends JobName>(job: J, input: Input<J>, took?: Took[]) { if (alone) { why.last = 'no'; return { ok: false, why: 'no' }; } if (job === 'weigh' || job === 'careful' || job === 'recall') from(took?.flatMap((t) => t.of) ?? []); if (namesEvent(o.ctx(at), input as object, took)) { why.last = 'no'; return { ok: false, why: 'no' }; } const r = await send(id, job, input as Input, took); if (!r.ok) why.last = r.why; return r; },
+      /** Fetched when somebody says it. What is not there is then looked for as anything else. */
+      async brought(words) { return (await import('./brought.ts').catch(() => undefined))?.whereOut(o.ctx(at), words); },
       async find(words, among) { const c = o.ctx(at); return named(listed(c), words, among).map((n) => (inCalendar(happening(c, n.id)) ? { ...n, theirs: true as const } : n)); },
       async bin(x, day) { const { spokenWays } = await import('./delete-said.ts').catch(() => { throw new NotRead('what may go did not come'); }); return spokenWays(o.ctx(at), x, day); },
       async remove(ids, also) { return o.change((c) => { if (!get(id)) throw new Error('forgotten'); return deleted(c, ids[0], also ? ids : undefined, id); }); },

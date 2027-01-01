@@ -4,6 +4,7 @@ import { M } from '../../mail-copy.ts';
 import { came } from '../../mail-said.ts';
 import { MailAsks, MailMissing, type MailNow, MailSaid, useMail } from '../../parts/mail.tsx';
 import { Paper } from '../../parts/paper.tsx';
+import { TakeOut } from '../../parts/take-out.tsx';
 import { Button, Voice } from '../../parts/words.tsx';
 
 /** Mail in a browser: what Google will show is said before Google's page opens, and no is as easy as yes. Then one tap for each reading, and one to stop. */
@@ -21,6 +22,7 @@ export function MailRow({ r }: { r: MailNow }) {
     {m.asking.value && (!r.on || m.shut) && <MailAsks yes={() => void m.read()} no={() => { m.asking.value = false; }} />}
     {r.missing && !m.busy && !m.left.value && <MailMissing of={r.missing} />}
     {r.on && !m.busy && !(m.asking.value && m.shut) && <div class="ways"><Button small onClick={() => { if (m.shut) m.asking.value = true; else void m.read(); }}>{m.shut ? COPY.connect : M.again}</Button>{r.older && !m.shut && !m.unknown && <button type="button" class="used" onClick={() => void m.year()}>{M.year}</button>}<button type="button" class="used" onClick={() => void m.stop()}>{M.stop}</button></div>}
+    {!m.left.value && <TakeOut of="mail" onOut={() => { came.value = undefined; }} />}
     </li>
   );
 }

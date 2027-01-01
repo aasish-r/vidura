@@ -257,3 +257,18 @@ test('a dose of somebody who is on no record is theirs by the words that were sa
 test('who sees what they write is answered, and no page stands in front of the answer', async () => {
   const t = await (await life()).say('Does Amma see what I write here?', [{ do: 'help', what: 'privacy' }]); assert.match(t.line!, /^Nobody else sees what you write here, unless you share it with a group\./); assert.equal(t.go, undefined);
 });
+/** Telma at four, two shirts, and it is ten to four. */
+const shirts = async () => { const l = await life(), t = await l.say('telma 4 pm', [{ do: 'med_set', name: 'Telma', times: ['16:00'] }]); await l.e.run({ do: 'medicines', turn: t.id, rows: [{ key: 'm1' }] }); for (const x of ['Red shirt', 'Blue shirt']) { l.wait(2); await l.say(x, [{ do: 'note', what: x }]); } l.wait(20);
+  return { ...l, marks: () => l.haps().filter((h) => h.slot === '2026-12-27' && h.state === 'done').length, lunch: () => l.say('Lunch 450', [{ do: 'spend', what: 'Lunch', sum: '450' }]), undo: () => l.say('undo', [{ do: 'undo' }]) }; };
+test('a dose that was marked beside something else is not opened again by an "undo" of the tap that came later, nor is what was paid', async () => {
+  // "I took my Telma, lunch was 450, forget the shirt", with two shirts on record. The tap on one of them comes later, and its Undo is about the shirt.
+  for (const [wait, other] of [[1, false], [5, true], [20 * 60, false]] as const) {
+    const l = await shirts(), two = await l.say('had it, dinner 900, forget the shirt', [{ do: 'med_taken', id: 'M1' }, { do: 'spend', what: 'Dinner', sum: '900' }, { do: 'forget', what: 'shirt' }]), dinner = () => l.haps().filter((h) => h.effects.some((f) => f.n === -90_000)).length; assert.equal(l.marks(), 1); assert.equal(dinner(), 1);
+    l.wait(wait); if (other) await l.lunch(); const o = two.question?.options.find((x) => /Red/.test(x.label)); assert.ok(o, JSON.stringify(two.question)); assert.ok((await l.e.run({ do: 'choose', turn: two.id, key: o.key })).ok); assert.ok(!l.things().includes('Red shirt')); l.wait(1);
+    const u = await l.undo(); assert.equal(l.marks(), 1, u.line); assert.equal(dinner(), 1); assert.match(u.line!, /Red shirt/); assert.ok(l.things().includes('Red shirt'));
+  }
+});
+test('a dose that was marked in the breath of a deletion is named, and asked about once something else was said', async () => {
+  const l = await shirts(); await l.say('had it, forget the red shirt', [{ do: 'med_taken', id: 'M1' }, { do: 'forget', what: 'Red shirt' }]); assert.equal(l.marks(), 1); l.wait(1); await l.say('hello', [{ do: 'words', what: 'hello' }]); l.wait(1);
+  const u = await l.undo(); assert.equal(l.marks(), 1, u.line); assert.equal(u.state, 'asking'); assert.match(u.question!.text, /Telma/);
+});

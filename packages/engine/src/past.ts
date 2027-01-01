@@ -9,19 +9,21 @@ const MARK = /^(?:slept|steps|weight|cycle|moved):/, FIELDS = ['when', 'effects'
 /** A run that was planned, and that the phone saw being run. */
 const seenRun = (c: Ctx, h: Happening): boolean => !!h.slot && h.via === 'measured' && h.state === 'done' && !theirs(c, h.id, 'state') && h.effects.some((e) => goesBy(e.thing, 'exercise'));
 export const brought = (c: Ctx): Happening[] => [...c.s.haps()].filter((h) => !h.gone && h.via === 'measured' && (MARK.test(h.id) || seenRun(c, h)));
-/** From when to when it is, for the line under it. */
+/** From when to when it is, for its row under "What Vidura reads". */
 export function pastSpan(c: Ctx): { from: string; to: string } | undefined {
   const days = brought(c).map((h) => h.when.day).sort(), a = days[0], b = days.at(-1); return a && b ? { from: shortDate(c, a), to: shortDate(c, b) } : undefined;
 }
 /** A paper that was handed over, and no mail: a payment app writes both. */
 export const byPaper = (s: Source): boolean => (s.as === 'statement' || s.as === 'app') && !s.id.startsWith('mail:');
+/** The days of what was paid. Only where nothing was, those of a bill that is to come, or of a balance: that can be taken out too. */
+const daysOf = (all: Happening[]) => { const paid = all.filter((h) => h.act === 'do' && h.state === 'done'); return (paid.length ? paid : all).map((h) => h.when.day).sort(); };
 /** How many statements payments stand in, and from when to when. */
 export function paperSpan(c: Ctx): { n: number; from: string; to: string } | undefined {
-  const all = [...c.s.haps()].filter((h) => h.act === 'do' && h.from?.some(byPaper)), days = all.map((h) => h.when.day).sort(); return days[0] ? { n: new Set(all.flatMap((h) => h.from!.filter(byPaper).map((s) => s.id))).size, from: shortDate(c, days[0]), to: shortDate(c, days.at(-1)!) } : undefined;
+  const all = [...c.s.haps()].filter((h) => !h.gone && h.from?.some(byPaper)), days = daysOf(all); return days[0] ? { n: new Set(all.flatMap((h) => h.from!.filter(byPaper).map((s) => s.id))).size, from: shortDate(c, days[0]), to: shortDate(c, days.at(-1)!) } : undefined;
 }
 /** From when to when payments stand here that a bank's mail told of. */
 export function mailSpan(c: Ctx): { from: string; to: string } | undefined {
-  const days = [...c.s.haps()].filter((h) => h.act === 'do' && h.state === 'done' && h.from?.some((s) => s.id.startsWith('mail:'))).map((h) => h.when.day).sort(); return days[0] ? { from: shortDate(c, days[0]), to: shortDate(c, days.at(-1)!) } : undefined;
+  const days = daysOf([...c.s.haps()].filter((h) => !h.gone && h.from?.some((s) => s.id.startsWith('mail:')))); return days[0] ? { from: shortDate(c, days[0]), to: shortDate(c, days.at(-1)!) } : undefined;
 }
 type Next = Rec | { id: Id; gone: true };
 export function takenOut(c: Ctx): Next[] {

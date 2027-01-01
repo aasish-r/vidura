@@ -20,6 +20,9 @@ const VARIES: [RegExp, (m: RegExpExecArray, today: string, at: string) => Heard]
   [/^(?:it takes|takes) (\d+) hours$/i, (m) => [{ do: 'correct', n: +m[1], unit: 'hours' }]],
   [/^(?:paid|spent) (\d+)(?: euros)? (?:for|on|at) (?:the )?(.+?)(?: today)?$/i, (m) => [{ do: 'spend', what: m[2].replace(/ for the meridian website$/i, ''), sum: m[1], ...(/euros/.test(m[0]) ? { currency: 'EUR' } : {}), ...(/meridian website/i.test(m[2]) ? { of: 'Meridian website' } : {}) }]],
   [/^(lunch|chai)(?: with the team,)? (\d+)$/i, (m) => [{ do: 'spend', what: /team/.test(m[0]) ? 'Lunch with the team' : m[1], sum: m[2] }]],
+  // What was switched on, on 1 January 2027 (switched-on.spec.ts).
+  [/^delete (thyronorm), i typed that in by mistake$/i, (m) => [{ do: 'forget', of: named(m[1]), medicine: 'yes' }]], [/^i don't take (thyronorm) any more$/i, (m) => [{ do: 'drop', of: named(m[1]), medicine: 'yes' }]],
+  [/^this week i work until 7$/i, (_, today) => [{ do: 'work_hours', on: [1, 2, 3, 4, 5], time: '09:00', end: '19:00', in: 0, to: until('friday', today) }]],
   // The page with every medicine (medicines.spec.ts).
   [/^zorvex 20 mg at 8 am every day$/i, () => [{ do: 'task', name: 'Zorvex', dose: '20 mg', times: ['08:00'], every: 'day', medicine: 'yes' }]],
   [/^zorvex is 40 mg from now on, at 8 and at 20$/i, () => [{ do: 'move', id: 'M1', dose: '40 mg', times: ['08:00', '20:00'], medicine: 'yes' }]],

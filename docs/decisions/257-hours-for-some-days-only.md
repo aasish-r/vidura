@@ -2,7 +2,7 @@
 
 **1 January 2027. The owner decided it.** Asked whether "This week I work until 7" shall hold for that week only: "Obviously".
 
-Held by: `packages/engine/test/this-week.test.ts` "from an empty app", "each stretch holds on its own days", "said in the middle of the week", "from now on", "the later sentence holds", "a look ahead counts the same hours", "a day off stays one", "two devices", "switched off", "the version that is online beside ours"
+Held by: `packages/engine/test/this-week.test.ts` "from an empty app", "each stretch holds on its own days", "said in the middle of the week", "from now on", "the later sentence holds", "a look ahead counts the same hours", "a day off stays one", "two devices", "switched off", "the version that is online beside ours"; `apps/web/e2e/switched-on.spec.ts` "the usual hours stay"
 
 ## The choice
 
@@ -19,13 +19,15 @@ Held by: `packages/engine/test/this-week.test.ts` "from an empty app", "each str
 
 The record is marked with format 3 ([064](064-a-record-nobody-can-read.md)). An older version would lay both hours on top of each other, so it sets the record aside: it goes on with the usual hours, its bell says that a newer Vidura wrote something, and it never writes over it. Once it is updated it shows the stretch. New usual hours that are told on the older one arrive here, and the stretch stands.
 
-## Switched off
+## Switched on, 1 January 2027
 
-`SOME_DAYS` in `apps/web/src/some-days.ts`. Off, such hours become the usual ones as until now, and the answer says so. It goes on once the version that reads format 3 is online. What another device wrote counts either way.
+`SOME_DAYS` in `apps/web/src/some-days.ts`, and the switch of the same name for the wording in `packages/assistant/src/prompts/act.ts`. Both are on, or both are off. Off, such hours become the usual ones, and the answer says so. The version that reads format 3 was online before. What another device wrote counts either way.
+
+An app from before this, beside a relay with the new wording, still makes hours for some days the usual ones, as it did, and says so. So the app and the relay go online together.
 
 ## What the AI is told
 
-The form of its acts has all that is needed: `day`, `until` and `from`. In recorded answers it already gives the first and the last day of a week. Three things its instructions do not say: one day alone has both days, "from now on" has neither, and an hour that was not said is the usual one. The new wording lies beside the old one in `packages/assistant/src/prompts/act.ts`, with a switch of its own, off until a paid run has shown it. These sentences are for that run, each said by somebody who works Monday to Friday, 9 to 5, on Monday 28 December 2026:
+The form of its acts has all that is needed: `day`, `until` and `from`. In recorded answers it already gives the first and the last day of a week. Three things its instructions do not say: one day alone has both days, "from now on" has neither, and an hour that was not said is the usual one. The new wording lies beside the old one in `packages/assistant/src/prompts/act.ts`, with a switch of its own. These sentences were for the run that tried it, each said by somebody who works Monday to Friday, 9 to 5, on Monday 28 December 2026:
 
 | Sentence | What should come back |
 | --- | --- |
@@ -59,4 +61,4 @@ If many take a stretch back right after they said it, it is heard too often, and
 
 ## What the run with the real AI showed, 1 January 2027
 
-Nine of the ten held. "Normally I work 9 to 5, but this week until 7" gave only this week, because the usual hours were on record already. The instructions now say that this is two acts, and the sentence then held. The others were not asked again after that change. The ten stand as `week1` to `week10` in `evals/road/tries.jsonl`. Both switches are still off.
+Nine of the ten held. "Normally I work 9 to 5, but this week until 7" gave only this week, because the usual hours were on record already. The instructions now say that this is two acts, and the sentence then held. The others were not asked again after that change. The ten stand as `week1` to `week10` in `evals/road/tries.jsonl`. Both switches were off in that run's version and went on the same day, by the owner's decision, without another paid run: what was decided and what was not asked stands in [255](255-a-medicine-is-a-repeating-task.md#switched-on-without-the-large-set-about-danger).

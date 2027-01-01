@@ -7,7 +7,7 @@
 **Choice.**
 
 1. **On the page of money stands one question at a time,** under the bars that show how much is not sorted: the name with the largest sum, how many payments, the sum and the last day. It offers every kind of spending there is, in one order. Another order needs a reason: what somebody put other payments to this name under comes first, and rent where the same sum goes there once a month.
-2. **One answer sorts all payments to the name, earlier and later ones.** It says how many, how much and where, and its Undo takes back exactly that. The page of each payment says which answer it follows, and it can be changed there.
+2. **One answer sorts all payments to the name, earlier and later ones.** It says how many, how much and where, and its Undo takes back exactly that. The page of each payment says which answer it follows, and it can be changed there, or "Only this payment" sorted by itself: two readers who knew nothing of Vidura missed that for a person, who gets rent once and a gift the next time.
 3. **Skip is always there.** The name stays unsorted, and is not asked about by itself for 90 days. After a Skip no other name follows until somebody asks for it or opens the page again. Nothing reaches the bell, nothing rings, and nobody is told how much is left.
 4. **Worth a question** is a name with 500 rupees or more together (20 where money is counted in dollars, euros or pounds), paid within the last 90 days. Any payment can be sorted on its own page, however small.
 5. **The same name only where that is certain:** the same address of payment and the same first word, or the very same words. Two people with one name and two addresses are two, and the question says at which address. A hidden address, or none, goes with a whole one only where there is a single one it can be.
@@ -29,5 +29,5 @@
 
 **What would change our mind.** Names that people call the same and that are asked about twice, often.
 
-Held by: `packages/engine/test/names.test.ts` "the name with the largest sum", "one answer sorts the earlier payments", "the same address under another spelling", "a name that looks the same and is not", "a skipped name stays unsorted", "what somebody sorted by hand stays", "never asked about here", "while mail is being read", "can have been lent it", "two devices that answer differently", "is not changed by the other"
+Held by: `packages/engine/test/names.test.ts` "the name with the largest sum", "one answer sorts the earlier payments", "the same address under another spelling", "a name that looks the same and is not", "a skipped name stays unsorted", "what somebody sorted by hand stays", "one payment alone can be sorted", "never asked about here", "while mail is being read", "can have been lent it", "two devices that answer differently", "is not changed by the other"
 Held by: `apps/web/e2e/name-ask.spec.ts` "one name at a time"

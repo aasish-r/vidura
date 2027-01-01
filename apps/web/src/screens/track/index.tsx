@@ -266,7 +266,7 @@ export function LineScreen({ at }: { at: Extract<Go, { to: 'line' }> }) {
           <Hours key={`${at.id} hours`} hours={v.hours} />
           {v.testing && <StillTested line={v.testing} />}
           {v.links && <div class="gutter quiet-links"><Rows>{v.links.map((r) => <ListRow key={r.id} row={r} />)}</Rows></div>}
-          {v.name && <div class="gutter"><NameAsk key={`${at.id} name`} of={v.name} /></div>}
+          <NameAsk key={`${at.id} name`} of={v.name} />
           <Mailed key={`${at.id} mailed`} of={v.mailed} />
           {v.del && <div class="gutter under note-under"><Delete key={at.id} ask="" ways={v.del} onGone={(d) => { gone.value = { id: at.id, d }; }} /></div>}
           {v.forget && <div class="gutter under note-under"><Forget key={at.id} look="text" ask={v.forget.ask} onYes={async () => { const d = await run({ do: 'forget', id: v.forget!.id }); if (d.ok) back(); return d; }} /></div>}

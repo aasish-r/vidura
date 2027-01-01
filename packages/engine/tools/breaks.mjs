@@ -1364,6 +1364,7 @@ const BREAKS = [
   ["names: a skipped name never comes back", "packages/money/src/names.ts", "export const SKIPPED = 90;", "export const SKIPPED = 9000;", 'names', "a skipped name stays unsorted"],
   ["names: what was sorted by hand moves with the next answer", "packages/money/src/teach.ts", "byHand(h.effects).map(", "h.effects.map(", 'names', "what somebody sorted by hand stays"],
   ["names: what was said of one payment moves with the next answer", "packages/engine/src/deeds.ts", "effects: byHand(r.effects).map(", "effects: r.effects.map(", 'names', "is by hand"],
+  ["names: an answer for one payment alone sorts all of them", "packages/engine/src/name-asks.ts", "one ? { is: 'one', of: one[1], line: one[2] }", "one ? { is: 'line', line: one[2] }", 'names', "one payment alone can be sorted"],
   ["names: their own name is asked about here", "packages/money/src/names.ts", "return fits.includes('yes') || (fits", "return (fits", 'names', "their own name on a statement"],
   ["names: a card bill is asked about here", "packages/money/src/names.ts", " || (!!isLoose(d, h) && !!h.from?.some((s) => s.as === 'said' && s.id.startsWith('tap:')))", "", 'names', "their own name, a card bill"],
   ["names: a bank stands for a payee that it did not name", "packages/money/src/names.ts", " || none.has(words.join(' '))", "", 'names', "their own name, a card bill"],

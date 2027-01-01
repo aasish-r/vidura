@@ -6,9 +6,9 @@ import { COPY } from '../../copy.ts';
 import { run } from '../../engine.ts';
 import { Button, Undo, useRefused, Voice } from '../../parts/words.tsx';
 
-/** `next`: on the page of money, where another name may come after this one. */
+/** `next`: on the page of money, where another name may come after this one. It is there also without a question: what came of the last answer stands in it. */
 export function NameAsk({ of, next }: { of?: Out<'line'>['name']; next?: true }) {
-  const did = useSignal<Done | undefined>(undefined), rests = useSignal(false), anew = useSignal(false), refused = useRefused(), said = useRef<HTMLDivElement>(null);
+  const did = useSignal<Done | undefined>(undefined), rests = useSignal(false), anew = useSignal(false), single = useSignal(false), refused = useRefused(), said = useRef<HTMLDivElement>(null);
   /** The next name stands where this one stood, so a second tap of an impatient finger must not answer it. */
   const busy = useSignal(false);
   const answer = async (option: string) => {
@@ -18,13 +18,14 @@ export function NameAsk({ of, next }: { of?: Out<'line'>['name']; next?: true })
   };
   const open = !!of && !rests.value && (!of.now || anew.value); if (!of && !did.value) return null;
   return (
-    <section class="name-ask" aria-label={open ? of.asks.title : undefined}>
+    <section class={next ? 'name-ask' : 'name-ask gutter'} aria-label={open ? of.asks.title : undefined}>
       {did.value?.line && <div class="name-said" tabIndex={-1} ref={said}><Voice>{did.value.line}</Voice>{did.value.change && !rests.value && <Undo key={did.value.change} change={did.value.change} label={COPY.undoSorting} onDone={() => { did.value = undefined; }} />}</div>}
       {rests.value && next && of && <Button small look="text" onClick={() => { rests.value = false; did.value = undefined; }}>{COPY.nextName}</Button>}
       {of?.now && !anew.value && !did.value && <div class="name-said"><p class="second">{of.now.text}</p><Button small look="text" onClick={() => { anew.value = true; }}>{of.now.label}</Button></div>}
-      {open && <><h2 class="name-what" dir="auto">{of.asks.title}</h2><p dir="auto">{of.asks.text}</p>
-        <div class="name-ways">{of.asks.options.map((o) => <Button key={o.key} small disabled={busy.value} onClick={() => void answer(o.key)}>{o.label}</Button>)}</div>
-        <div class="name-foot"><p class="second">{of.asks.note}</p>{of.skip && <Button small look="text" disabled={busy.value} onClick={() => void answer('skip')}>{of.skip}</Button>}</div></>}
+      {open && <><h2 class="name-what" dir="auto">{of.asks.title}</h2><p dir="auto">{of.asks.text}</p>{!single.value && <p class="second">{of.asks.note}</p>}
+        {of.one && <label class="name-one"><input type="checkbox" checked={single.value} onChange={(e) => { single.value = e.currentTarget.checked; }} /><span>{of.one.label}</span></label>}
+        <div class="name-ways">{of.asks.options.filter((o) => !single.value || !o.key.includes(':') || o.key.startsWith('line:')).map((o) => <Button key={o.key} small disabled={busy.value} onClick={() => void answer(`${single.value ? of.one!.before : ''}${o.key}`)}>{o.label}</Button>)}</div>
+        {of.skip && <div class="name-foot"><p class="second">{of.skip.note}</p> <Button small look="text" disabled={busy.value} onClick={() => void answer('skip')}>{of.skip.label}</Button></div>}</>}
       {refused.line}
     </section>
   );

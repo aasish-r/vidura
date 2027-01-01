@@ -24,9 +24,15 @@ const SHOP = /(?<!\p{L})(?:stores?|shop|mart|traders?|enterprises?|agenc(?:y|ies
 // ---- which payments are to one name
 interface To { h: Happening; unit: string; name: string; first: string; whole?: string; end?: string }
 const WHOLE = /(?<![\p{L}\d._*•-])([\p{L}\d._-]{3,60})@([a-z][a-z\d]{1,30})(?![\p{L}\d.-]*\.\p{L}|[\p{L}\d-])/iu;
-const banks = (d: Draft): ReadonlySet<string> => new Set(POSTS.flatMap((p) => p.senders.map((x) => telling(x.name, noise(d)).join(' ') || fold(x.name))));
-/** Whom a payment went to, as its witnesses print it. Nothing where the bank named nobody: then its own name stands there, and that is no payee. */
+const senders = new WeakMap<object, ReadonlySet<string>>();
+const banks = (d: Draft): ReadonlySet<string> => { const had = senders.get(d.k.pack); if (had) return had; const all = new Set(POSTS.flatMap((p) => p.senders.map((x) => telling(x.name, noise(d)).join(' ') || fold(x.name)))); senders.set(d.k.pack, all); return all; };
+/** A record that changes is a new one, so what was read in it holds as long as it is there. With years of payments a page would wait for it otherwise. */
+const known = new WeakMap<Happening, { ends: string; to: To | undefined }>();
 function payee(d: Draft, h: Happening, none: ReadonlySet<string>): To | undefined {
+  const ends = h.effects.map((e) => d.thing(e.thing)?.ends ?? '').join(), had = known.get(h); if (had?.ends === ends) return had.to; const to = read(d, h, none); known.set(h, { ends, to }); return to;
+}
+/** Whom a payment went to, as its witnesses print it. Nothing where the bank named nobody: then its own name stands there, and that is no payee. */
+function read(d: Draft, h: Happening, none: ReadonlySet<string>): To | undefined {
   const name = fold(h.text ?? ''), words = telling(h.text ?? '', noise(d)), leg = h.effects.find((e) => e.kind === 'moves' && e.unit); if (!leg || !name || !words.length || none.has(words.join(' ')) || h.act !== 'do' || h.with) return undefined;
   const mine = h.effects.flatMap((e) => (e.kind === 'moves' ? d.thing(e.thing)?.ends ?? [] : [])), base = { h, unit: leg.unit!, name, first: words[0] };
   for (const s of [...h.from ?? []].sort((a, b) => Number(b.as === 'bank mail') - Number(a.as === 'bank mail'))) {
@@ -88,12 +94,14 @@ function handed(d: Draft): Map<Id, Id> {
 }
 
 // ---- the question
-export interface NameAsk {
+export interface NameAsk extends Short {
+  ways: { line: Id | LineId; name: string }[]; /** Somebody on record whose name this is. */ who?: { id: Id; name: string };
+}
+interface Short {
   /** The id under which an answer is kept. */
   id: Id; name: string; unit: string; n: number; sum: number; last: Day; /** Money that came back from there, and how often. */ back: number;
   /** Another payee has the same name: where this one is paid. */ at?: string; shop: boolean;
   /** An answer stands: its line. */ now?: Id;
-  ways: { line: Id | LineId; name: string }[]; /** Somebody on record whose name this is. */ who?: { id: Id; name: string };
 }
 interface Group { key: string; of: To[]; keys: Set<string> }
 function groups(d: Draft, names: Names): Map<string, Group> {
@@ -107,10 +115,11 @@ function elsewhere(d: Draft, h: Happening): boolean {
   const known = [...d.things('person')].some((t) => t.id !== d.k.me && t.state !== 'dropped' && fold(t.name) === fold(h.text ?? ''));
   return fits.includes('yes') || (fits.includes('maybe') && !known) || h.effects.some((e) => e.kind === 'uses' && isPlace(e.thing)) || (!!isLoose(d, h) && !!h.from?.some((s) => s.as === 'said' && s.id.startsWith('tap:')));
 }
-function about(d: Draft, names: Names, g: Group): NameAsk | undefined {
+const whole = (d: Draft, g: Group, x: Short): NameAsk => { const who = onRecord(d, x.name); return { ...x, ways: ways(d, g, x.unit), ...(who ? { who: { id: who.id, name: who.name } } : {}) }; };
+function about(d: Draft, names: Names, g: Group): Short | undefined {
   const all = open(d, g).filter(({ h }) => h.state === 'done').sort((a, b) => b.h.when.day.localeCompare(a.h.when.day) || a.h.id.localeCompare(b.h.id)), last = all[0]; if (!last) return undefined;
-  const sums = all.map(({ h }) => (isLoose(d, h) ?? h.effects.find((e) => e.kind === 'moves' && d.isSpend(e.thing)))?.n ?? 0), paid = sums.filter((n) => n > 0), name = last.h.text!, now = answerTo(d, [...g.keys])?.serves, who = onRecord(d, name); if (!paid.length) return undefined;
-  return { id: idOf(d, g.key), name, unit: last.unit, n: paid.length, sum: sums.reduce((a, b) => a + b, 0), last: all.find((_, i) => sums[i] > 0)!.h.when.day, back: sums.length - paid.length, ...(names.twice(last) && last.end ? { at: last.end } : {}), shop: SHOP.test(name), ...(now ? { now } : {}), ways: ways(d, g, last.unit), ...(who ? { who: { id: who.id, name: who.name } } : {}) };
+  const sums = all.map(({ h }) => (isLoose(d, h) ?? h.effects.find((e) => e.kind === 'moves' && d.isSpend(e.thing)))?.n ?? 0), paid = sums.filter((n) => n > 0), name = last.h.text!, now = answerTo(d, [...g.keys])?.serves; if (!paid.length) return undefined;
+  return { id: idOf(d, g.key), name, unit: last.unit, n: paid.length, sum: sums.reduce((a, b) => a + b, 0), last: all.find((_, i) => sums[i] > 0)!.h.when.day, back: sums.length - paid.length, ...(names.twice(last) && last.end ? { at: last.end } : {}), shop: SHOP.test(name), ...(now ? { now } : {}) };
 }
 /** One person on record whose whole name stands in this one. Nobody is added to the records for a question: who is on record goes along with what the AI is asked. */
 function onRecord(d: Draft, name: string): Thing | undefined {
@@ -128,22 +137,22 @@ const skipped = (d: Draft, g: Group): boolean => [...g.keys].some((k) => { const
 
 /** The one name worth a question now: of those that nobody sorted or skipped, the one with the largest sum. */
 export function askName(d: Draft): NameAsk | undefined {
-  const names = new Names(d), from = addDays(d.k.today, -LATELY); let best: NameAsk | undefined;
+  const names = new Names(d), from = addDays(d.k.today, -LATELY); let best: Short | undefined, of: Group | undefined;
   for (const g of groups(d, names).values()) {
     if (!g.of.some(({ h }) => isLoose(d, h)) || skipped(d, g) || !g.of.some(({ h }) => h.via === 'read') || g.of.some(({ h }) => elsewhere(d, h))) continue; const x = about(d, names, { ...g, of: g.of.filter(({ h }) => isLoose(d, h) || !byName(h.effects)) });
-    if (x && x.sum >= floorOf(x.unit) && x.unit === d.k.pack.unit && x.last >= from && (!best || x.sum > best.sum || (x.sum === best.sum && x.id < best.id))) best = x;
+    if (x && x.sum >= floorOf(x.unit) && x.unit === d.k.pack.unit && x.last >= from && (!best || x.sum > best.sum || (x.sum === best.sum && x.id < best.id))) { best = x; of = g; }
   }
-  return best;
+  return best && whole(d, of!, best);
 }
 /** The same about the name of one payment, whenever somebody opens it, however small it is. */
 export function nameOn(d: Draft, h: Happening): NameAsk | undefined {
-  if (!(isLoose(d, h) || byName(h.effects)) || toCheck(h)) return undefined; const names = new Names(d), t = names.all.find((x) => x.h.id === h.id); return t && about(d, names, groups(d, names).get(names.keys(t)[0])!);
+  if (!(isLoose(d, h) || byName(h.effects)) || toCheck(h)) return undefined; const names = new Names(d), t = names.all.find((x) => x.h.id === h.id); const g = t && groups(d, names).get(names.keys(t)[0]), x = g && about(d, names, g); return x && whole(d, g, x);
 }
 /** Names of payments that the page of every entry does not ask about one by one. */
 export const named = (d: Draft, h: Happening): boolean => h.via === 'read' && !!payee(d, h, banks(d));
 
 // ---- the answer
-export type Said = { is: 'line'; line: Id | LineId } | { is: 'skip' } | { is: 'lent' | 'back'; who: Id };
+export type Said = { is: 'line'; line: Id | LineId } | { is: 'one'; of: Id; line: Id | LineId } | { is: 'skip' } | { is: 'lent' | 'back'; who: Id };
 /** What came of it, to be said: how many payments, their sum, and where they stand now. */
 export interface Sorted { name: string; n: number; sum: number; back: number; unit: string; to?: string }
 export function answerName(d: Draft, id: Id, said: Said, now: string): Sorted | undefined {
@@ -151,8 +160,11 @@ export function answerName(d: Draft, id: Id, said: Said, now: string): Sorted | 
   const out = { name: x.name, n: x.n, sum: x.sum, back: x.back, unit: x.unit }, keep = (more: Partial<Thing>) => { for (const k of g.keys) { const at = idOf(d, k), old = d.thing(at), { state: _, closed: __, serves: ___, ...rest } = old ?? { id: at, role: 'service' as const, by: d.k.me, via: 'said' as const, made: now }; d.set({ ...rest, name: x.name, ...more } as Thing); } };
   if (said.is === 'skip') { if (x.now) return undefined; keep({ state: 'dropped', closed: now }); return out; }
   const all = open(d, g);
-  if (said.is === 'line') {
+  if (said.is === 'line' || said.is === 'one') {
+    const one = said.is === 'one' ? all.find(({ h }) => h.id === said.of)?.h : undefined; if (said.is === 'one' && !one) return undefined;
     const to = said.line in LINES ? d.line(said.line as LineId, x.unit) : said.line; if (!d.isSpend(to) || d.thing(to)!.line!.unit !== x.unit || to === d.find(UNSORTED, x.unit)) return undefined;
+    // Only this payment: that is by hand, and says nothing of the name.
+    if (one) { const e = one.effects.find((q) => q.kind === 'moves' && d.isSpend(q.thing))!; d.set({ ...one, effects: byHand(onto(d, one, to, idOf(d, g.key)).effects) }); return { ...out, n: 1, back: 0, sum: e.n!, to: d.thing(to)!.name }; }
     keep({ serves: to }); for (const { h } of all) d.set(onto(d, h, to, idOf(d, g.key))); return { ...out, to: d.thing(to)!.name };
   }
   // Lent, or given back: these payments and no later one. What the next one is for, nobody has said.

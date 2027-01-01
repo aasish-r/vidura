@@ -54,6 +54,8 @@
 .gutter-card { padding: 0 16px; }
 .facts + .gutter-card { padding-top: 12px; }
 
+.asked-about { display: grid; gap: 6px; margin: 10px 0; padding: 0; list-style: none; font: var(--type-body); overflow-wrap: anywhere; }
+.asked-rest summary { min-height: 44px; align-content: center; cursor: pointer; font: var(--type-meta); color: var(--ink-2); }
 .card { display: block; margin: 0 16px; background: var(--surface); border-radius: var(--radius-card); padding: 16px; }
 .card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
 .card-head h2 { font: var(--type-card); }

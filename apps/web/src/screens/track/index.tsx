@@ -20,6 +20,7 @@ import { Button, Field, Forget, Pair, StillTested, Title, Undo, useRefused, useS
 import { FileChip } from '../../parts/file.tsx';
 import { AppsLater, AskLater, TimeLater, WeekLater } from './begin.tsx';
 import { EntryRow } from './entry.tsx';
+import { Mailed } from './mailed.tsx';
 import { send } from '../../say/say.ts';
 import { handOver, offer } from '../../say/say-bar.tsx';
 
@@ -59,7 +60,7 @@ function Money({ v }: { v: Track }) {
       {/* Where mail can be read, its card offers a statement too, and nothing asks for one a second time. */}{v.past?.ask && !mailHere && <div class="cards"><Past p={v.past} hand={handOver} /></div>}
       {!drawn && v.coming.length > 0 && <section><h2 class="label">{COPY.comingUp}</h2><Rows>{v.coming.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>}
       {(v.went || v.last) && <div class="gutter entries">
-        {v.went && <section><h2 class="label">{v.went.title}</h2><Bars bars={v.went.bars} /></section>}
+        {v.went && <section><h2 class="label">{v.went.title}</h2><Bars bars={v.went.bars} />{v.went.note && <p class="second">{v.went.note}</p>}</section>}
         {v.last && <section><h2 class="label">{v.last.title}</h2><ul role="list">{v.last.rows.map((r) => <EntryRow key={r.id} row={r} />)}</ul></section>}
       </div>}
       {v.rows.length > 0 && <Rows>{v.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows>}
@@ -262,6 +263,7 @@ export function LineScreen({ at }: { at: Extract<Go, { to: 'line' }> }) {
           <Hours key={`${at.id} hours`} hours={v.hours} />
           {v.testing && <StillTested line={v.testing} />}
           {v.links && <div class="gutter quiet-links"><Rows>{v.links.map((r) => <ListRow key={r.id} row={r} />)}</Rows></div>}
+          <Mailed key={`${at.id} mailed`} of={v.mailed} />
           {v.del && <div class="gutter under note-under"><Delete key={at.id} ask="" ways={v.del} onGone={(d) => { gone.value = { id: at.id, d }; }} /></div>}
           {v.forget && <div class="gutter under note-under"><Forget key={at.id} look="text" ask={v.forget.ask} onYes={async () => { const d = await run({ do: 'forget', id: v.forget!.id }); if (d.ok) back(); return d; }} /></div>}
         </>

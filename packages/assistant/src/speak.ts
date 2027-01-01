@@ -127,9 +127,11 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   const began = performance.now(), soon = () => performance.now() - began < 6000;
   // Each has a sign, so that the answer can say what it rests on. Those that always go are the rules, as before, and the others are of this matter.
   const mine = lost || !h.me.along ? [] : numbered(h.me.along, (x) => mask.hide(tame(x)), (who) => { const p = h.me.people.find((x) => x.id === who); return p && mask.hide(p.name); }), always = mine.filter((x) => x.of.card), others = mine.filter((x) => !x.of.card), rules = h.me.along ? always.map((x) => ({ text: x.row, id: x.of.id as Id | undefined })) : h.me.rules.map((x, i) => ({ text: one(mask.hide(x), 200), id: h.me.from?.rules?.[i] }));
+  // What the writer really got of them, for whoever looks at the line after it: the same rows, and no other.
+  const ruled = lines(rules.map((x) => x.text), 600), seenBy = [...always.slice(0, ruled ? ruled.split('\n').length : 0), ...others];
   const r = await send('weigh', {
     choice: asks(asking, mask), form: `${asForm}${longAwake(said) ? ' They have been awake very long: what that means comes first.' : ''}`.slice(0, 260) + (lost ? '' : besides(said, asking, w, mask, h.me.currency)) + (before?.why ? ` Your last line could not be shown: ${one(before.line, 260)} The reason: ${one(before.why, 240)}. Write it anew, without that, and keep what was good in it.` : ''), ...(bareForm || !shownFacts.length ? {} : { facts: lines(w.facts.flatMap((f, i) => (shownFacts.includes(f) ? [row(f, i)] : [])), 2400) }),
-    ...(others.length ? { memories: others.map((x) => x.row).join('\n') } : {}), ...earlier, ...(rules.length ? { rules: lines(rules.map((x) => x.text), 600) } : {}), lang: 'English', mood: mood(gentle, lost),
+    ...(others.length ? { memories: others.map((x) => x.row).join('\n') } : {}), ...earlier, ...(rules.length ? { rules: ruled } : {}), lang: 'English', mood: mood(gentle, lost),
   }, [...took, ...rules.flatMap(({ id }, row) => (id ? [{ field: 'rules', row, of: [id] }] : [])), ...others.map((x, row) => ({ field: 'memories', row, of: [x.of.id] })), ...(before?.why && any.length ? [{ field: 'form', of: any }] : [])]);
   if (!r.ok) return { ...first, ...(bareForm ? { bare: true as const } : {}), why: r.why };
   const o = r.out as { kind?: unknown; line?: unknown; quote?: unknown; tongue?: unknown }, used = usedOf(r.out, mine.map((x) => x.of)), tongue = typeof o?.tongue === 'string' ? o.tongue.slice(0, 30) : '';
@@ -146,7 +148,7 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   // Beside a grave there is one soft sentence, and nobody looks at it again.
   // A good line is looked at once more, by a reader that did not write it. What it finds, the writer hears, once. Where nobody can look, the line stands as it is.
   if (!faults.length && !before && !(lost && p.form === 'lost') && soon()) {
-    const seen = await send('look', { choice: asks(asking, mask), ...(w.facts.length ? { facts: lines(w.facts.map(row), 2400) } : {}), line: one(written, 400), ...earlier }, [...took, ...(any.length ? [{ field: 'line', of: any }] : [])]), found = seen.ok ? (seen.out as { ok?: unknown; why?: unknown }) : undefined;
+    const seen = await send('look', { choice: asks(asking, mask), ...(w.facts.length ? { facts: lines(w.facts.map(row), 2400) } : {}), line: one(written, 400), ...(seenBy.length ? { memories: seenBy.map((x) => x.row).join('\n') } : {}), ...earlier }, [...took, ...seenBy.map((x, row) => ({ field: 'memories', row, of: [x.of.id] })), ...(any.length ? [{ field: 'line', of: any }] : [])]), found = seen.ok ? (seen.out as { ok?: unknown; why?: unknown }) : undefined;
     if (found?.ok === false && typeof found.why === 'string' && found.why.trim() && soon()) { const again = await weigh(asked, given, h, mask, send, v, { line: written, why: one(found.why, 240) }); if (!again.why) return again; }
   }
   // The model saw something heavier, and its line broke a rule: then the phone does not come with a chore instead. It says that it cannot weigh this, and asks about whoever is touched.

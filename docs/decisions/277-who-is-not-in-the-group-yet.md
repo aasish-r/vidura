@@ -1,4 +1,4 @@
-# 275: Somebody who is not in the group yet
+# 277: Somebody who is not in the group yet
 
 **1 January 2027, after the owner's sentence "Add milk to family group for my sister",** which ended in "I am not sure which one you mean". It goes with [212](212-sharing-between-people.md), [228](228-the-ai-hears-of-no-group.md) and [238](238-each-person-has-a-key-in-a-group.md).
 

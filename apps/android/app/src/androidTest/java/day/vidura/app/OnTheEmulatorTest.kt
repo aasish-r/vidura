@@ -195,8 +195,10 @@ class OnTheEmulatorTest {
         rings(due("button")); Bell.answer(ctx, "button", "button", "done", closes = false); sounds("a button", false, 2000); shows("and it is gone")
         rings(due("later", soft = false)); Bell.answer(ctx, "later", "later", "later", closes = true); sounds("a button that only closes it", false, 2000)
         rings(due("far")); Bell.set(ctx, agenda(over = listOf("far"))); sounds("answered on another device", false, 2000); shows("and it is gone there too")
+        // An older Android opens the app from here, and a newer one only for a finger. Whatever was opened is closed again, or the next test finds it there.
+        val opens = test.addMonitor(MainActivity::class.java.name, null, false)
         rings(due("tap")); notes.activeNotifications.single { it.tag == "tap" }.notification.contentIntent.send(); notes.cancel("tap", 1); sounds("opened", false, 3000)
-        shell("input keyevent 3")
+        test.waitForMonitorWithTimeout(opens, 8000)?.let { screen -> test.runOnMainSync { screen.finish() }; test.waitForIdleSync() }; test.removeMonitor(opens); shell("input keyevent 3")
     }
 
     @Test fun twoAtOneMinuteAreOneSoundStandAsTwoAndOneAnswerMakesBothQuiet() {

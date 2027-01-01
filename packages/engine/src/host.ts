@@ -40,7 +40,7 @@ import { bothParts, lostParts } from './both-parts.ts';
 import { owners } from './owner.ts';
 import { REPEATS, repeatWaits, toldByBank } from './bank.ts';
 import { answerBoth, BOTH, bothSaid, gaveWay, saidOnBoth } from './both-said.ts';
-import { inLine, keepInLine } from './every-turn.ts';
+import { inLine, keepInLine } from './in-line.ts';
 import type { Sql } from './sql.ts';
 import type * as Reading from './reading.ts';
 import type { Telling } from './telling.ts';

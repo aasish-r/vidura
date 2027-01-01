@@ -12,7 +12,7 @@ import { spoken, weekday } from './format.ts';
 import { goesWithPaper, goesWithPerson } from './answers/lab-records.ts';
 import { L } from './lines.ts';
 import { asItStood } from './medicine-past.ts';
-import { keepInLine } from './every-turn.ts';
+import { keepInLine } from './in-line.ts';
 import { AGAIN, AGREES, agrees, replyOf, WENT, wentMark } from './reply.ts';
 import { bothParts, partsBack } from './both-parts.ts';
 import { warns } from './warning.ts';

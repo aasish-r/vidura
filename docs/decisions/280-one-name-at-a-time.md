@@ -1,4 +1,4 @@
-# 278: One question about one name, and one answer for all its payments
+# 280: One question about one name, and one answer for all its payments
 
 2 January 2027 · the Sort names team · the owner, asked "Should Vidura ask you about one unsorted shop or person at a time, largest amount first?": "Yes, ask about one name at a time"
 

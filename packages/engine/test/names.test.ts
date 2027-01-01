@@ -1,4 +1,4 @@
-// One question at a time about a name that nobody sorted, and one answer for every payment to it (docs/decisions/278). From an empty app and mails of invented people to the sums on the page.
+// One question at a time about a name that nobody sorted, and one answer for every payment to it (docs/decisions/280). From an empty app and mails of invented people to the sums on the page.
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import { newLinkSecret } from '@vidura/crypto';

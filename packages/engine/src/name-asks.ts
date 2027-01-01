@@ -1,4 +1,4 @@
-// "What is Sharma Stores?": the one question about a name that nobody sorted, on the page of money, and the same on the page of each of its payments (docs/decisions/278). Worked out on this device, and no name goes anywhere for it.
+// "What is Sharma Stores?": the one question about a name that nobody sorted, on the page of money, and the same on the page of each of its payments (docs/decisions/280). Worked out on this device, and no name goes anywhere for it.
 import { accountUnit, EVENED, type Happening, type Id } from '@vidura/core';
 import { answerName, askName, Draft, type NameAsk, named, nameOn, type Said, sortNames } from '@vidura/money';
 import type { Asks, Done } from './api.ts';

@@ -1,4 +1,4 @@
-// "Yes, ask about one name at a time" (the owner, 2 January 2027): one question about a shop or a person that nobody sorted, one answer for all payments to it, with Undo and Skip (docs/decisions/278). From an empty app, in the browser, with invented mails.
+// "Yes, ask about one name at a time" (the owner, 2 January 2027): one question about a shop or a person that nobody sorted, one answer for all payments to it, with Undo and Skip (docs/decisions/280). From an empty app, in the browser, with invented mails.
 import { mail } from '@vidura/money/fixtures';
 import { expect, test as base, usualWindow } from './errors.ts';
 import type { Look } from './playwright.config.ts';

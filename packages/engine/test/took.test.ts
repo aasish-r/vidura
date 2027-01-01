@@ -22,7 +22,7 @@ test('skipped is skipped: it does not come back, and neither does one that was d
 test('not asked: what is small, what is long ago, and what a focus has counted already', async () => {
   using l = life(); l.task('s', 'Call the printer', { minutes: 10 }); await l.tick('s'); assert.equal((await l.page()).took, undefined);
   l.task('f', 'Write the pitch'); await l.e.run({ do: 'focus', id: 'f', how: 'start' }); l.wait(50); const id = [...l.e.ctx().s.haps()].find((x) => x.focus)!.id; await l.e.run({ do: 'focus', id, how: 'done' }); await l.tick('f'); assert.equal((await l.page()).took, undefined); assert.match((await l.page()).given[0].right!, /50m$/);
-  l.task('o', 'Old thing'); await l.tick('o'); assert.ok((await l.page()).took); l.wait(8 * 1440); assert.equal((await l.page()).took, undefined);
+  l.wait(1); l.task('o', 'Old thing'); await l.tick('o'); assert.ok((await l.page()).took); l.wait(8 * 1440); assert.equal((await l.page()).took, undefined);
 });
 test('an answer about nothing changes nothing', async () => {
   using l = life(); l.task('k', 'Home page text'); for (const [id, n] of [['k', 60], ['web', 60], ['nothing', 60]] as const) assert.equal((await l.took(id, n)).ok, false, id); await l.tick('k'); for (const n of [7, -60, 6000, Number.NaN]) assert.equal((await l.took('k', n)).ok, false, `${n}`);

@@ -96,7 +96,7 @@ test('the next sentence does not take the name of the note along to the AI', asy
   const l = await life(); await l.say(NOTE, { do: 'note', what: TILES }); await l.say(ASKED, ...SAVED); l.sent.length = 0; await l.say('Buy milk', { do: 'task', what: 'Buy milk' }); assert.equal(l.sent.length, 1); assert.match(l.sent[0], /Vidura deleted it/); assert.doesNotMatch(l.sent[0], /30 by 60/); l.e.stop();
 });
 
-test('what stays as it is: of a medicine it is asked which, one or all, and an allergy, a fact, a goal and what somebody else holds are asked about first', async () => {
+test('of a medicine it is asked which, one or all, as of anything that repeats; and an allergy, a fact, a goal and what somebody else holds are asked about first', async () => {
   const l = await life(); await l.say('Thyronorm at 7 am every day', { do: 'med_set', name: 'Thyronorm', times: ['07:00'], every: 'day', medicine: 'yes' });
   l.put({ id: 'p', role: 'person', name: 'Asha', ...T }, { id: 'nuts', role: 'note', name: 'For the school', text: 'Kiran is allergic to peanuts', ...T }, { id: 'pen', role: 'known', name: 'Divya must not have penicillin', about: 'me', ...T }, { id: 'lily', role: 'known', name: 'Asha likes lilies', about: 'p', ...T }, { id: 'goa', role: 'goal', name: 'Goa trip', state: 'open', ...T }, { id: 'cake', role: 'task', name: 'Order the cake', state: 'open', holder: 'p', with: 'p', ...T });
   const was = stands(l), hours = l.e.store.things('rhythm').length; assert.ok(hours);

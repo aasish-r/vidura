@@ -145,13 +145,13 @@ test('whatever verb points at a medicine does to it what it does to a task, and 
   const l = await life(); await l.say('telma at 2 pm', [{ do: 'med_set', name: 'Telma', times: ['16:00'] }]); l.wait(60); const d = await l.say('done with telma', [{ do: 'done', id: 'M1' }]); assert.equal(d.state, 'done', d.line); assert.equal(l.haps().filter((h) => h.state === 'done' && h.effects.some((f) => f.unit === 'dose')).length, 1);
 });
 test('which medicines somebody takes is told from the list, whole and with whose they are, and what is left is not made up', async () => {
-  const l = await life(), t = await l.say('two', [{ do: 'med_set', name: 'Telma', times: ['16:00'] }, { do: 'med_set', name: 'Ecosprin', times: ['21:00'], whose: 'P1' }]); await l.e.run({ do: 'medicines', turn: t.id, rows: [{ key: 'm1' }, { key: 'm2' }] });
+  const l = await life(); await l.say('two', [{ do: 'med_set', name: 'Telma', times: ['16:00'] }, { do: 'med_set', name: 'Ecosprin', times: ['21:00'], whose: 'P1' }]);
   const all = (await l.say('which ones?', [{ do: 'ask_records', kind: 'medicines' }])).line ?? ''; assert.match(all, /Telma, 16:00, every day/); assert.match(all, /Amma: Ecosprin, 21:00/); const hers = (await l.say('and hers?', [{ do: 'ask_records', kind: 'medicines', who: 'P1' }])).line ?? ''; assert.match(hers, /Ecosprin/); assert.doesNotMatch(hers, /Telma/);
   assert.match((await l.say('left?', [{ do: 'ask_records', kind: 'stock', id: 'M1' }])).line ?? '', /do not count how many are left/); assert.ok(!l.asked.some((x) => x.job === 'recall'));
 });
 test('where medicines are not open nothing of one is taken in or marked, the words are a note, and the rest of the sentence is done', async () => {
   const l = await life({ shut: true }), t = await l.say('telma at eight and call the plumber', [{ do: 'med_set', name: 'Telma', times: ['20:00'] }, { do: 'task', what: 'Call the plumber' }]);
-  assert.ok(!t.medicines); assert.match(t.line ?? '', /not ready for medicines yet.*Notes/s); assert.ok(l.things().includes('Call the plumber')); assert.ok(!l.things().includes('Telma')); assert.ok([...l.e.store.things()].some((x) => x.role === 'note' && /telma at eight/.test(x.text ?? '')));
+  assert.match(t.line ?? '', /not ready for medicines yet.*Notes/s); assert.ok(l.things().includes('Call the plumber')); assert.ok(!l.things().includes('Telma')); assert.ok([...l.e.store.things()].some((x) => x.role === 'note' && /telma at eight/.test(x.text ?? '')));
 });
 test('a very large sum goes under a sign and is the same sum again when it comes back', async () => {
   const l = await life(); await l.say('sold the flat for 1,20,00,000', [{ do: 'receive', what: 'The flat', sum: 'X1' }]); assert.doesNotMatch(l.asked[0].input.said, /1,20/); assert.ok(l.haps().some((h) => h.effects.some((f) => f.n === 1_200_000_000)));
@@ -235,7 +235,7 @@ test('a wish for help beside a remark is answered too, and the remark is kept; o
   assert.doesNotMatch((await l.say('It has been a bad week. Help me with my health', acts, { hard: true })).line ?? '', /few things/);
 });
 test('"we both had ours": their own is marked, who else had theirs is asked, and nobody else is marked before that', async () => {
-  const l = await life(), set = await l.say('telma at 4 pm, and hers', [{ do: 'med_set', name: 'Telma', times: ['16:00'] }, { do: 'med_set', name: 'Ecosprin', times: ['16:00'], whose: 'P1' }]); await l.e.run({ do: 'medicines', turn: set.id, rows: [{ key: 'm1' }, { key: 'm2' }] }); l.wait(40); const sign = (name: string): string => onRecord(l.e.ctx()).find((m) => m.called === name)!.sign;
+  const l = await life(); await l.say('telma at 4 pm, and hers', [{ do: 'med_set', name: 'Telma', times: ['16:00'] }, { do: 'med_set', name: 'Ecosprin', times: ['16:00'], whose: 'P1' }]); l.wait(40); const sign = (name: string): string => onRecord(l.e.ctx()).find((m) => m.called === name)!.sign;
   const took = () => l.haps().filter((h) => h.slot === '2026-12-27' && h.state === 'done').map((h) => l.e.store.find(h.thing)?.name), t = await l.say('We both had ours', [{ do: 'med_taken', id: sign('Telma') }], { sure: false, ask: 'Who else had theirs?', options: ['Amma', 'Somebody else'] });
   assert.equal(t.state, 'asking'); assert.equal(t.question?.text, 'Who else had theirs?'); assert.match(t.line ?? '', /Telma, 16:00: taken/); assert.deepEqual(took(), ['Telma']);
   l.answers({ acts: [{ do: 'med_taken', id: sign("Amma's Ecosprin") }], sure: true }); await l.e.run({ do: 'choose', turn: t.id, key: 's1' }); assert.deepEqual(took().sort(), ["Amma's Ecosprin", 'Telma']);
@@ -250,7 +250,7 @@ test('a tablet whose reminder did not ring, and "should I take it now?": the pha
   assert.match(t.line ?? '', /pharmacist.*Let me see what happened/); assert.ok(JSON.stringify(t).includes('"wrong"')); assert.equal((await l.say('The reminder for the bank didn\'t come', [{ do: 'help', what: 'fault' }])).line, 'Let me see what happened. I look it up on this device.');
 });
 test('a dose of somebody who is on no record is theirs by the words that were said, and asked about hers it is not "you" who took it', async () => {
-  const l = await life(), set = await l.say('ecosprin for amma at 4 pm', [{ do: 'med_set', name: 'Ecosprin', times: ['16:00'], whose: 'P1' }]); await l.e.run({ do: 'medicines', turn: set.id, rows: [{ key: 'm1' }] }); l.wait(40);
+  const l = await life(); await l.say('ecosprin for amma at 4 pm', [{ do: 'med_set', name: 'Ecosprin', times: ['16:00'], whose: 'P1' }]); l.wait(40);
   assert.equal((await l.say('My friend took his Ecosprin', [{ do: 'med_taken', name: 'Ecosprin', whose: 'my friend' }])).line, "Noted. My friend's Ecosprin, today."); assert.equal(l.haps().filter((h) => h.slot && h.state === 'done').length, 0);
   assert.match((await l.say('Did Amma get hers?', [{ do: 'ask_records', kind: 'dose', id: 'M1', day: '2026-12-27' }])).line!, /nothing is marked\. I cannot tell whether it was taken\.$/);
 });

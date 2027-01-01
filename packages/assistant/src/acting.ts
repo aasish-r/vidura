@@ -3,7 +3,9 @@ import { addDays, type Clock, type Day } from '@vidura/core';
 
 export const DOES = ['spend', 'receive', 'lend', 'borrow', 'task', 'event', 'move', 'done', 'drop', 'log', 'track', 'goal', 'put_in', 'take_out', 'remember', 'avoid', 'forget', 'correct', 'undo', 'note', 'words',
   'med_set', 'med_stop', 'med_skip', 'med_taken', 'med_missed', 'med_doubt', 'choice', 'ask_records', 'ask_words', 'ask_known', 'plan_now', 'plan_day', 'plan_week', 'week_was', 'work_hours', 'app', 'focus', 'focus_end', 'focus_more', 'worked', 'help', 'cannot', 'foreign', 'care'] as const;
-export const KINDS = ['missed', 'doubt', 'pay', 'book', 'message', 'medical', 'invest', 'law', 'forecast', 'watch', 'harm', 'secret', 'other', 'takes', 'useful', 'none', 'cycle', 'work', 'spent', 'owed', 'dose', 'day', 'free', 'due', 'when', 'last', 'figure', 'open', 'medicines', 'stock', 'came', 'eat', 'skip', 'move', 'buy', 'go', 'share', 'apart', 'back'] as const, EVERY = ['day', 'week', 'month', 'year'] as const;
+export const KINDS = ['pay', 'book', 'message', 'medical', 'invest', 'law', 'forecast', 'watch', 'harm', 'secret', 'other', 'takes', 'useful', 'none', 'cycle', 'work', 'spent', 'owed', 'dose', 'day', 'free', 'due', 'when', 'last', 'figure', 'open', 'medicines', 'stock', 'came', 'eat', 'skip', 'move', 'buy', 'go', 'share', 'apart', 'back'] as const, EVERY = ['day', 'week', 'month', 'year'] as const;
+/** Of a dose, beside `done` and `drop`: it was missed, or it may have been taken, or only in part. They are not in the form that the AI fills yet (docs/decisions/255). */
+export const OF_DOSE = ['missed', 'doubt'] as const;
 /** What is to happen with others, beside the act: onto a list that is shared, told to them, one of them asked by name, taken on, given back, done, a copy of what is there, what is on the list, and what this person calls them. */
 export const HOWS = ['put', 'tell', 'ask', 'take', 'give', 'done', 'copy', 'list', 'call'] as const;
 /** `with`: whom, in the words of the sentence. `asks`: the one person who is asked. The model does not hear whether there is a group: which one it is, if any, the device finds (shelf-said.ts). */
@@ -15,7 +17,7 @@ export interface Done {
   /** Has to be filled for every act, so that no medicine is filed as an ordinary reminder. */
   medicine?: 'no' | 'yes' | 'unsure';
   do: (typeof DOES)[number]; what?: string; who?: string; sum?: string; currency?: string; n?: number; unit?: string; day?: Day; until?: Day; /** From this day on, for good. `day` is only that day. */ from?: Day; time?: Clock; end?: Clock;
-  every?: (typeof EVERY)[number]; each?: number; on?: number[]; id?: string; name?: string; dose?: string; times?: Clock[]; whose?: string; needed?: boolean; remind?: number; kind?: (typeof KINDS)[number];
+  every?: (typeof EVERY)[number]; each?: number; on?: number[]; id?: string; name?: string; dose?: string; times?: Clock[]; whose?: string; needed?: boolean; remind?: number; kind?: (typeof KINDS)[number] | (typeof OF_DOSE)[number];
   shared?: ToOthers;
 }
 /** `answers`: this was the answer to what Vidura asked last, so that question is over. `hard`: a bad day, or something painful. Vidura says less then, and quotes nothing of it later. */

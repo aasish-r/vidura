@@ -54,6 +54,8 @@ export function changed(c: Ctx, of: Thing[], x: Change, id: () => Id): Next[] | 
     // The morning one begins tomorrow, because it was said at noon. Of two hours that become one it takes the place of the evening one from today on, or tonight would be silent.
     const lent = at && at >= '04:00' && !late(today, at) && !days(was, today, today).length ? all.find((g) => p.gone.includes(g.rule!.at!) && turns(c, [g], today).some((h) => h.state === 'planned' && (h.when.start ?? '') > now))?.rule!.from : undefined;
     const here = days(was, today, today).length > 0, rule = as(t, at, lent ? lent : x.rule ? (here || !at || !late(today, at) ? (x.rule.from > today ? x.rule.from : today) : addDays(today, 1)) : was.from); out.push(...atHour(c, t, rule, id));
+    // Fewer hours than before, and the one that stays had been left out for some days: on a day on which the other one would have rung it rings, or nothing would.
+    if (x.times && p.gone.length) for (const h of c.s.touching(t.id).filter((h) => h.thing === t.id && h.state === 'skipped' && !!h.slot && h.slot >= today && wall(h.slot, at ?? '00:00') > now)) if (turns(c, all, h.slot!).some((o) => o.state === 'planned' && p.gone.includes(all.find((r) => r.id === o.thing)!.rule!.at!))) out.push({ id: h.id, gone: true });
     // A single day that had been put elsewhere follows the new word about all of them.
     if (x.times || (x.at && at === x.at)) for (const h of own) if (h.state === 'planned') out.push({ id: h.id, gone: true });
   }

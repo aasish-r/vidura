@@ -1,7 +1,7 @@
 // "Delete" (docs/decisions/243): a task, something that repeats, an appointment or a note goes at once, on every device, with one Undo that brings all of it back.
 // It is taken off and marked as deleted, and not forgotten yet: forgetting cannot be undone. When the days of the Undo are over, it is forgotten as anything else is (`leavings` in the core).
 // What stands in a calendar and what somebody else holds are never deleted here. A medicine goes with all its hours and the line that counts its doses.
-import { type Happening, type Id, isDose, isNight, isThing, planOf, pulls, type Rec, type Thing } from '@vidura/core';
+import { addDays, type Happening, type Id, isDose, isNight, isThing, planOf, pulls, type Rec, type Thing } from '@vidura/core';
 import type { Done } from './api.ts';
 import { ends, inCalendar, nameOf, turnNow } from './answers/rows.ts';
 import { goesWith, happening, stillSaid, wordsBehind } from './commands.ts';
@@ -26,7 +26,7 @@ export const alone = (c: Ctx, h: Happening | undefined): boolean => !!h && h.act
 /** How it can be deleted, for whoever draws it. `turn`: the one it was opened from. */
 export function ways(c: Ctx, id: Id, turn?: Id): Way[] | undefined {
   const t = c.s.find(id); if (!t) return alone(c, happening(c, id)) ? [{ id, label: L.del }] : undefined; if (!open(c, t)) return undefined;
-  const from = turn ? happening(c, turn) : undefined, h = t.role !== 'rhythm' || t.state === 'dropped' ? undefined : from?.thing === id && from.state === 'planned' ? from : turnNow(c, t, true);
+  const from = turn ? happening(c, turn) : undefined, h = t.role !== 'rhythm' || t.state === 'dropped' ? undefined : from?.thing === id && from.state === 'planned' ? from : turnNow(c, t, true) ?? (isDose(c.s, t) ? c.s.between(c.today, addDays(c.today, 40)).find((x) => x.thing === id && x.state === 'planned' && !!x.slot) : undefined);
   return h ? [{ id: h.id, label: L.onlyOne(spoken(c.f, h.when.day, c.today)) }, { id, label: L.allOfThem }] : [{ id, label: L.del }];
 }
 

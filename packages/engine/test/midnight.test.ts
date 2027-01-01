@@ -85,6 +85,7 @@ test('beside an hour stands the day of the calendar: at 00:50 on a Sunday nothin
 
 test('said at ten past midnight, a tablet of midnight is filed; and what cannot be changed is said', async () => {
   const l = life('2026-12-18T00:10'), { e } = l; await e.run({ do: 'connect', source: 'model', on: true }); const t = await l.say('Ecosprin every night at midnight', act('med_set', { name: 'Ecosprin', times: ['00:00'], every: 'day' })); assert.equal(t.state, 'done'); assert.match(t.line!, /^Ecosprin, every day at 00:00\./);
-  // Only for the night of the 17th, at an hour that is over by the calendar.
-  const u = await l.say('Only tonight at one', act('med_set', { name: '', id: 'M1', times: ['01:00'], day: '2026-12-17', until: '2026-12-17' } as never)); assert.equal(u.change, undefined); assert.match(u.line!, /could not change/);
+  // One o'clock of this night is still to come, and it is the night of the 17th. Eleven of that night is over.
+  const at = (time: string) => act('med_set', { name: '', id: 'M1', times: [time], day: '2026-12-17', until: '2026-12-17' } as never), u = await l.say('Only tonight at one', at('01:00')); assert.match(u.line!, /^Ecosprin, tonight at 01:00\. Afterwards every day at 00:00/);
+  const v = await l.say('Only tonight at eleven', at('23:00')); assert.equal(v.change, undefined); assert.match(v.line!, /could not change/);
 });

@@ -29,12 +29,12 @@ test('how often something comes stands on record as it was said', async () => {
     const l = await life(), t = await l.say({ ...base, ...act }), [r] = l.things('rhythm'); assert.deepEqual([t.state, r?.rule?.freq, r?.rule?.every ?? 1], ['done', ...rule], `${JSON.stringify(act)}: ${t.line}`); if (act.on) assert.deepEqual(r.rule!.on, act.on); if (rule[0] === 'week') assert.ok(r.rule!.on?.length); if (act.day) assert.equal(r.rule!.monthDay, 5); l.e.stop();
   }
 });
-test('a measure, a payment that comes again and a debt are each forgotten once that was asked, and nothing else is; a tablet is not forgotten by a loose word', async () => {
+test('a measure, a payment that comes again and a debt are each forgotten once that was asked, and nothing else is; of a tablet it is asked which, and "Leave it" leaves it', async () => {
   for (const [act, what, left] of [[{ do: 'log', what: 'Weight', n: 64.1, unit: 'kg' }, 'weight', /Weight/], [{ do: 'spend', what: 'Rent', sum: '22000', every: 'month', day: '2027-01-01' }, 'rent', /Rent/], [{ do: 'lend', who: 'Ravi', sum: '500', kind: 'owed' }, 'Ravi owes', /Ravi/]] as [Said, string, RegExp][]) {
     const l = await life(), all = () => JSON.stringify([...l.e.store.haps()].filter((x) => x.act !== 'said').map((x) => x.text).concat(l.things('rhythm').map((r) => r.name))); await l.say(act); await l.say({ do: 'spend', what: 'Dinner', sum: '600' }); assert.match(all(), left); const t = await l.say({ do: 'forget', what }); assert.equal(t.state, 'asking', `${what}: ${t.line}`); assert.match(all(), left, 'nothing goes before the tap');
     await l.e.run({ do: 'choose', turn: t.id, key: t.question!.options.at(-2)!.key }); assert.doesNotMatch(all(), left, `${what}: gone`); assert.match(all(), /Dinner/, 'and nothing else is'); l.e.stop();
   }
-  const p = await life(); await p.say({ do: 'med_set', name: 'Metformin', times: ['20:00'] }); const t = await p.say({ do: 'forget', what: 'Metformin' }); if (t.question) await p.e.run({ do: 'choose', turn: t.id, key: t.question.options[0].key }); assert.equal(p.things('rhythm').length, 1);
+  const p = await life(); await p.say({ do: 'med_set', name: 'Metformin', times: ['20:00'] }); const t = await p.say({ do: 'forget', what: 'Metformin' }); assert.match(t.question!.text, /Metformin/); assert.equal(p.things('rhythm').length, 1, 'nothing goes before the tap'); await p.e.run({ do: 'choose', turn: t.id, key: 'leave' }); assert.equal(p.things('rhythm').length, 1);
 });
 test('one word that is put right never takes the place of a note with a sum in it: the sum stands nowhere else', async () => {
   const l = await life(), NOTE = 'The gardener gets 1200 for each visit'; await l.say({ do: 'note', what: NOTE }); const notes = () => l.things('note').map((t) => t.text ?? t.name);

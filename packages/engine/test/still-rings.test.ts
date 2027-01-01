@@ -12,7 +12,7 @@ test('told of a medicine that rings: whatever it is filed as, it rings as before
 test('told that it has ended: it ends at once, the answer says so, and one Undo brings it back', async () => {
   const l = await life(...MINE), was = l.open('2026-12-17', '2026-12-20'), t = await l.asks('the doctor stopped my metformin', [{ do: 'med_stop', of: 'Metformin' }]); assert.equal(t.line, 'Metformin is off. It does not ring any more.');
   assert.deepEqual(l.meds(), ['Telma 21:00']); assert.ok(!l.open('2026-12-17', '2026-12-20').some((x) => /Metformin/.test(x))); assert.ok(!(await l.rung()).some((x) => /Metformin/.test(x))); await l.undo(await l.turn(t.id)); assert.deepEqual(l.open('2026-12-17', '2026-12-20'), was);
-  const m = await life(...MINE), u = await m.asks('the doctor stopped my metformin', [{ do: 'med_stop', of: 'Metformin' }]); await m.tap(u, 'leave'); assert.deepEqual(m.meds(), BOTH, '"Not now" ends nothing');
+  const m = await life(...MINE), u = await m.asks('did the doctor stop my metformin?', [{ do: 'med_stop', of: 'Metformin' }], { sure: false, ask: 'Shall Metformin stop?', options: ['Yes', 'No'] }); assert.equal(u.question?.text, 'Shall Metformin stop?'); assert.deepEqual(m.meds(), BOTH, 'in doubt it is asked, and nothing ends before the answer');
 });
 test('whose it is counts: what is told of the one of Amma says nothing of mine', async () => {
   const l = await life({ do: 'med_set', name: 'Telma', times: ['22:00'] }, ...AMMA); await l.say("the doctor stopped Amma's telma", [{ do: 'med_stop', of: "Amma's Telma" }]); assert.deepEqual(l.meds(), ["Amma's Metformin 20:00", 'Telma 22:00']);

@@ -23,7 +23,7 @@ const dice = (seed: number) => () => { seed = (seed + 0x6D2B79F5) | 0; let t = M
 
 test('dice over whole lives: nothing that stands points at what an Undo or a better answer took away', async () => {
   let undone = 0, taps = 0;
-  for (let seed = 1; seed <= 220; seed++) {
+  for (let seed = 1; seed <= 300; seed++) {
     const roll = dice(seed), pick = <T,>(xs: T[]) => xs[Math.floor(roll() * xs.length)]; let acts: Said[] = [], now = Date.UTC(2026, 11, 17, 5, 0);
     const e = createEngine({ clock: () => (now += 7), random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: async (job, input) => (job === 'act' ? { ok: true, out: out(input && (input as { open?: string }).open !== undefined && acts.some((a) => a.of && !new RegExp(`^T\\d+ ${a.of}(?:,|$)`, 'm').test((input as { open: string }).open)) ? [{ do: 'words', what: 'x' }] : acts, input) } as never : { ok: false, why: 'late' }) }); await e.run({ do: 'connect', source: 'model', on: true });
     const log: string[] = [], changes: string[] = [], asks: Id[] = [];

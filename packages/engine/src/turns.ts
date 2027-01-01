@@ -22,7 +22,7 @@ import { deleted } from './deleting.ts';
 import { upper, weekday } from './format.ts';
 import { L, SEALS } from './lines.ts';
 import { earlier, named, notFor } from './look.ts';
-import { broughtUp, openHours } from './open-hour.ts';
+import { broughtUp, openHours, ofDose } from './open-hour.ts';
 import { paysNow } from './pays.ts';
 import { countryOf, nearby, currencyOf } from './place.ts';
 import type { Relay } from './relay.ts';
@@ -460,7 +460,7 @@ const beyond = (o: Option): boolean => !!o.deeds?.some(newerDeed) || (!DOES.some
 /** The question that stands open and that a sentence may answer: the one that was put last, a moment ago, or else the one hour of something that rings. What a newer Vidura asked is no question that could be answered here. */
 function askedBy(c: Ctx, id: Id): Id | undefined {
   const put = (x: Happening): string => c.s.wrote(x.id, 'reply') ?? '', fresh = (x: Happening): boolean => instant(c.now, c.w.zone) - Math.floor(timeOf(put(x)) / 60_000_000) <= FRESH, last = saidBefore(c, id).filter((x) => { const r = replyOf(x); return r?.state === 'asking' && !newerNeed(r.pending) && !r.question?.options.some((o) => beyond(o as Option)) && fresh(x); }).sort((a, b) => (put(a) < put(b) ? -1 : 1)).at(-1);
-  const open = last ? [] : openHours(c).open.filter((x) => x.h.id !== id && x.r.pending && !newerNeed(x.r.pending)); return last?.id ?? (open.length === 1 ? open[0].h.id : undefined);
+  const open = last ? [] : openHours(c).open.filter((x) => x.h.id !== id && (x.r.pending ? !newerNeed(x.r.pending) : ofDose(x.r.question!))); return last?.id ?? (open.length === 1 ? open[0].h.id : undefined);
 }
 /** What was said before this, the newest last. An hour is kept to the minute, and in the first minute of all several things are said: those stand in the order they were written. */
 const saidBefore = (c: Ctx, id: Id): Happening[] => { const own = c.s.wrote(id, 'act'); return c.s.between(addDays(c.today, -1), c.today).filter((h) => h.act === 'said' && h.id !== id && (h.when.start ?? '') <= c.now && !(own && h.when.start === c.now && (c.s.wrote(h.id, 'act') ?? '') > own)).map((h) => ({ h, at: `${h.when.start ?? ''} ${c.s.wrote(h.id, 'text') ?? ''}` })).sort((a, b) => (a.at < b.at ? -1 : 1)).map((x) => x.h); }; // one that was said later, in the same minute, is not before it

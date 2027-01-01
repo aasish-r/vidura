@@ -2,7 +2,7 @@
 import { addDays, canon, type Clock, type Day, doseName, dow, type Happening, type Id, isDose, type Rule, sameDose, type Thing } from '@vidura/core';
 import type { Deed } from '@vidura/assistant';
 import { ruleText } from './answers/rows.ts';
-import { spoken, upper } from './format.ts';
+import { spoken, tonight, upper } from './format.ts';
 import { L } from './lines.ts';
 import type { Ctx } from './views/types.ts';
 
@@ -38,14 +38,14 @@ export function onRecord(c: Ctx): OnRecord[] {
 }
 /** What rings after a deed about a medicine, read back from the records and not from what was asked for, so that an answer never promises what does not ring. */
 export function ringsNow(c: Ctx, d: Deed): string | undefined {
-  if (!d.dose || !['task', 'move', 'drop'].includes(d.do)) return undefined; const called = d.now?.name ?? d.dose, name = upper(called), m = onRecord(c).find((x) => sameDose(x.called, called)), R = L.rings, day = (x: Day): string => spoken(c.f, x, c.today), clock = (h: Happening): string => c.f.clock(h.when.start!), hours = (hs: Happening[]): string => [...new Set(hs.map(clock))].join(' and ');
+  if (!d.dose || !['task', 'move', 'drop'].includes(d.do)) return undefined; const called = d.now?.name ?? d.dose, name = upper(called), m = onRecord(c).find((x) => sameDose(x.called, called)), R = L.rings, day = (x: Day): string => spoken(c.f, x, c.today), on = (h: Happening): string => (tonight(h.when.start, c.today) ? 'tonight' : day(h.when.day)), clock = (h: Happening): string => c.f.clock(h.when.start!), hours = (hs: Happening[]): string => [...new Set(hs.map(clock))].join(' and ');
   if (!m) return R.off(name); if (m.is.needed) return R.needed(name); const ids = new Set(m.of.map((t) => t.id)), of = c.s.between(c.today, addDays(c.today, 120)).filter((h) => h.act === 'do' && !!h.slot && !!h.when.start && ids.has(h.thing!)), ahead = of.filter((h) => h.state === 'planned' && h.when.start! > c.now).sort((a, b) => (a.when.start! < b.when.start! ? -1 : 1)), [next] = ahead;
-  const [a, b] = [d.when.day ?? c.today, d.when.untilDay ?? d.when.day ?? c.today], rule = [...m.of].sort((x, y) => ((x.rule!.until ?? '9') > (y.rule!.until ?? '9') ? -1 : 1))[0].rule!, often = `${ruleText(c, rule)} at ${m.is.times.map((t) => c.f.clock(t)).join(' and ')}`, first = (x: Happening | undefined): string => (x && (x.when.day !== c.today || !m.is.times.includes(x.when.start!.slice(11, 16) as Clock)) ? R.next(day(x.when.day), clock(x)) : '');
+  const [a, b] = [d.when.day ?? c.today, d.when.untilDay ?? d.when.day ?? c.today], rule = [...m.of].sort((x, y) => ((x.rule!.until ?? '9') > (y.rule!.until ?? '9') ? -1 : 1))[0].rule!, often = `${ruleText(c, rule)} at ${m.is.times.map((t) => c.f.clock(t)).join(' and ')}`, first = (x: Happening | undefined): string => (x && (x.when.day !== c.today || !m.is.times.includes(x.when.start!.slice(11, 16) as Clock)) ? R.next(on(x), clock(x)) : '');
   // One day alone, or some days, and afterwards it is as before.
-  if (d.do === 'drop' && (d.when.day || d.when.untilDay)) return [R.out(name, a <= c.today && b === c.today ? 'today' : a === b ? day(a) : `${day(a < c.today ? c.today : a)} to ${day(b)}`, d.times?.map((t) => c.f.clock(t)).join(' and ')), next ? R.next(day(next.when.day), clock(next)) : R.none].join(' ');
-  if (d.do === 'drop' && d.from && !d.times) return [R.last(name, day(addDays(d.from, -1))), next ? R.next(day(next.when.day), clock(next)) : ''].filter(Boolean).join(' ');
-  const some = ahead.filter((h) => h.when.day >= a && h.when.day <= b); if ((d.when.day || d.when.untilDay) && !d.repeat && (d.times || d.when.at) && some.length) { const on = some.filter((h) => h.when.day === some[0].when.day), after = ahead.find((h) => h.when.day > b); return [`${name}, ${day(on[0].when.day)}${b > on[0].when.day ? ` to ${day(b)}` : ''} at ${hours(on)}.`, after ? R.after(often) : R.once].join(' '); }
-  if (rule.until === rule.from && next) return `${name}, ${day(next.when.day)} at ${clock(next)}. ${R.once}`;
+  if (d.do === 'drop' && (d.when.day || d.when.untilDay)) return [R.out(name, a <= c.today && b === c.today ? 'today' : a === b ? day(a) : `${day(a < c.today ? c.today : a)} to ${day(b)}`, d.times?.map((t) => c.f.clock(t)).join(' and ')), next ? R.next(on(next), clock(next)) : R.none].join(' ');
+  if (d.do === 'drop' && d.from && !d.times) return [R.last(name, day(addDays(d.from, -1))), next ? R.next(on(next), clock(next)) : ''].filter(Boolean).join(' ');
+  const said = d.times ?? (d.when.at ? [d.when.at] : []), at = (h: Happening) => h.when.start!.slice(11, 16) as Clock, some = ahead.filter((h) => h.when.day >= a && (h.when.day <= b || (h.when.day === addDays(b, 1) && at(h) < '04:00' && said.includes(at(h)) && m.of.some((t) => t.id === h.thing && (!!h.moves?.length || t.rule!.until === h.when.day))))) /* one at night is of the evening before */; if ((d.when.day || d.when.untilDay) && !d.repeat && (d.times || d.when.at) && some.length) { const of = some.filter((h) => h.when.day === some[0].when.day), after = ahead.find((h) => h.when.day > b && !some.includes(h)); return [`${name}, ${on(of[0])}${b > of[0].when.day ? ` to ${day(b)}` : ''} at ${hours(of)}.`, after ? R.after(`${ruleText(c, c.s.find(after.thing)?.rule ?? rule)} at ${hours(ahead.filter((h) => h.when.day === after.when.day))}`) : R.once].join(' '); }
+  if (rule.until === rule.from && next) return `${name}, ${on(next)} at ${clock(next)}. ${R.once}`;
   if (m.is.next && canon(m.is.next.times) !== canon(m.is.times)) return `${name}, ${often} ${R.until(day(addDays(m.is.next.from, -1)))}. ${R.then(day(m.is.next.from), m.is.next.times.map((t) => c.f.clock(t)).join(' and '))}`;
   // An hour that is over today rings the next time, and nobody waits for it tonight.
   return [`${name}, ${often}${m.is.until ? ` ${R.until(day(m.is.until))}` : ''}.`, next ? first(next) : R.none].filter(Boolean).join(' ');

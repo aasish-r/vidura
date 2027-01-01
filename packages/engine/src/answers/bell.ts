@@ -1,4 +1,4 @@
-import { addDays, type Future, instant, isDose, isThing, noDay, type Rec, isWork, type Thing, tooNew, weigh, livedOn } from '@vidura/core';
+import { addDays, type Future, type Happening, instant, isDose, isThing, noDay, type Rec, isWork, type Thing, tooNew, weigh, livedOn } from '@vidura/core';
 import { isRepeat } from '../bank.ts';
 import { count } from '@vidura/assistant/lines';
 import type { TaskViews } from '../views/tasks.ts';
@@ -60,8 +60,19 @@ const BLOCK = 20, ENOUGH = 10;                                                 /
 /** The last answers to questions of this kind, oldest first: was the guess right? */
 export const record = (c: Ctx, kind: string, last = BLOCK): boolean[] => c.s.things('question').filter((t) => t.question?.kind === kind && t.question.right !== undefined).sort((a, b) => ((a.closed ?? '') + a.id < (b.closed ?? '') + b.id ? -1 : 1)).slice(-last).map((t) => t.question!.right!);
 
-/** "Hotstar renews tomorrow" is no longer true once it was let go. */
-function lapsed(c: Ctx, q: Thing): string | undefined { const h = c.s.get(q.question!.of ?? ''), t = h && !isThing(h) && h.state === 'skipped' ? c.s.find(h.thing) : undefined; return renewal(q) && t && h && !isThing(h) ? `${t.name} lapses ${spoken(c.f, h.when.day, c.today)}` : undefined; }
+/** What lapses only when the person cancels it: it stands on their list with its last day, whoever decided it. `name`: without its sum. */
+export const errand = (c: Ctx, name: string, h: Happening, t: Thing): Thing => ({ id: `cancel:${h.id}`, role: 'task', name: `Cancel ${name}`, by: 'vidura', via: 'worked', made: c.now, state: 'open', ...(t.parent ? { parent: t.parent } : {}), due: { day: addDays(h.when.day, h.when.day > c.today ? -1 : 0) } });
+/** "Hotstar, 1499": the name without its sum, and the sum if there is one. */
+export const SUM = /,\s*([^\d\s,]{0,4}\s?(\d[\d,]*(?:\.\d+)?)(?:\s?[A-Z]{3})?)\s*$/u;
+export const bare = (name: string): string => { const m = SUM.exec(name); return m ? name.slice(0, m.index) : name; };
+/** The same task for somebody who chose "Let it lapse" as for somebody who was not asked. Nothing for a question of another kind, or one that renews. */
+export function lapsing(c: Ctx, q: Thing, label: string): Thing[] { const h = c.s.between(c.today, addDays(c.today, 60)).find((x) => x.id === q.question!.of), t = h && c.s.find(h.thing); return renewal(q) && q.question!.ways.find((w) => w.label === label)?.drop?.length && h && t ? [errand(c, bare(t.name), h, t)] : []; }
+
+/** "Hotstar renews tomorrow" is no longer true once it was let go, and "it lapses" only when they have cancelled it: until then the line says who has to act. */
+function lapsed(c: Ctx, q: Thing): string | undefined {
+  const h = c.s.get(q.question!.of ?? ''), t = h && !isThing(h) && h.state === 'skipped' ? c.s.find(h.thing) : undefined; if (!renewal(q) || !t || !h || isThing(h)) return undefined;
+  const day = spoken(c.f, h.when.day, c.today), todo = c.s.find(`cancel:${h.id}`), name = bare(t.name); return !todo ? L.letGo(name) : todo.state === 'done' ? L.lapses(name, day) : L.cancelIt(name, spoken(c.f, todo.due?.day ?? h.when.day, c.today), day);
+}
 const renewal = (q: Thing) => q.question!.kind.startsWith('renewal');
 export const bellViews: Pick<Impl<TaskViews>, 'bell'> = {
   bell(c) {

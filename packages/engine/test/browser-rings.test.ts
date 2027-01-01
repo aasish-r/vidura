@@ -6,6 +6,7 @@ import { Offline, type Seeds } from '@vidura/sync';
 import { MemoryServer } from '@vidura/sync/memory';
 import { TO_THE_MINUTE } from '@vidura/sync/to-the-minute';
 import { agendaOf } from '../src/agenda.ts';
+import { browsers, message } from '../src/browser-rings.ts';
 import { createEngine } from './ai.ts';
 import { meeting } from './meeting.ts';
 import { nodeSql, onDisk, whole } from './node-sql.ts';
@@ -20,7 +21,7 @@ async function subscription() {
   return { at: { url: URL1, key, auth }, async open(body: Uint8Array) {
     const b = new Uint8Array(body), salt = b.slice(0, 16), pub = b.slice(21, 86), shared = await crypto.subtle.deriveBits({ name: 'ECDH', public: await crypto.subtle.importKey('raw', pub, CURVE, false, []) }, pair.privateKey, 256), ikm = await hkdf(shared, auth, join(utf8('WebPush: info\0'), key, pub), 32);
     const cek = await hkdf(ikm, salt, utf8('Content-Encoding: aes128gcm\0'), 16), iv = await hkdf(ikm, salt, utf8('Content-Encoding: nonce\0'), 12), plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, await crypto.subtle.importKey('raw', cek, 'AES-GCM', false, ['decrypt']), b.slice(86)));
-    return (JSON.parse(new TextDecoder().decode(plain.slice(0, plain.lastIndexOf(2)))) as { notification: { title: string; navigate: string; tag: string } }).notification;
+    return (JSON.parse(new TextDecoder().decode(plain.slice(0, plain.lastIndexOf(2)))) as { notification: { title: string; body?: string; navigate: string; tag: string } }).notification;
   } };
 }
 const open: { stop(): void }[] = []; after(() => { for (const e of open) e.stop(); setTimeout(() => { process.exit(); }, 2000).unref(); });      // one that was shut out waits on in the clockwork of the test. Not at once: until Node has written down what failed, the end of this would say that all is well
@@ -46,12 +47,32 @@ const allowed = async (d: { e: ReturnType<typeof createEngine> }, s: Awaited<Ret
 
 test('a browser that was allowed to ring leaves its hours at the server, locked; and one moved or done on another device follows, while the browser is closed', async () => {
   const { a, b, go, space, waits } = await town(), s = await subscription(); await allowed(a, s); assert.equal(space.reminders.get(0)?.size, 1, 'one ring at once, to try it'); space.reminders.delete(0);
-  await a.say('Call the bank tomorrow at 6 pm', ...bank); await go(a); const one = await waits(s); assert.deepEqual(one.map((r) => [r.at, r.title]), [['12-18T18:00', 'A reminder, 18:00']]); const { id } = a.e.store.things('task')[0]; assert.equal(one[0].navigate, `https://app.example/#ring=${encodeURIComponent(JSON.stringify({ to: 'task', id }))}`);
-  const raw = JSON.stringify([...space.reminders.get(0)!.values()].map((r) => new TextDecoder().decode(r.body))); assert.ok(!/bank|reminder/i.test(raw));
-  await go(b); a.d.cut = true; await go(a); await b.e.run({ do: 'move', id, day: '2026-12-18', at: '19:00' }); await go(b); assert.deepEqual((await waits(s)).map((r) => [r.at, r.title]), [['12-18T19:00', 'A reminder, 19:00']]);
+  await a.say('Call the bank tomorrow at 6 pm', ...bank); await go(a); const one = await waits(s); assert.deepEqual(one.map((r) => [r.at, r.title]), [['12-18T18:00', 'Call the bank']]); const { id } = a.e.store.things('task')[0]; assert.equal(one[0].navigate, `https://app.example/#ring=${encodeURIComponent(JSON.stringify({ to: 'task', id }))}`);
+  const raw = JSON.stringify([...space.reminders.get(0)!.values()].map((r) => new TextDecoder().decode(r.body))); assert.ok(!/bank|18:00/i.test(raw));
+  await go(b); a.d.cut = true; await go(a); await b.e.run({ do: 'move', id, day: '2026-12-18', at: '19:00' }); await go(b); assert.deepEqual((await waits(s)).map((r) => [r.at, r.title]), [['12-18T19:00', 'Call the bank']]);
   await b.e.run({ do: 'tick', id, done: true }); await go(b); assert.deepEqual(await waits(s), []);
   // The one that was closed knows only of 18:00. It hears first what happened, and puts nothing back.
   a.d.calls.length = 0; await a.e.run({ do: 'write', text: 'Said without a connection' }); await go(a); assert.deepEqual(await waits(s), []); a.d.cut = false; await go(a); assert.deepEqual(await waits(s), []); assert.ok(!a.d.calls.includes('remind') || a.d.calls.indexOf('pull') < a.d.calls.indexOf('remind'));
+});
+// The owner, 1 January 2027: a ring in Chrome says what it is about. So the words lie at our server, and whoever holds all that it has must learn nothing from them.
+test('our server and its maker learn no word of a ring, not by its length, its name or its bytes; the browser shows them', async () => {
+  const { a, go, space, waits } = await town(), s = await subscription(), names = ['x', 'Call the bank', 'माँ को फ़ोन करना', `Ask Asha about ${'the loan, '.repeat(9)}please`, 'Say "no" to \\ 🙂🙂🙂']; await allowed(a, s); space.reminders.delete(0);
+  for (const [i, what] of names.entries()) await a.say(what, A('task', { what, day: 'tomorrow', time: `1${i}:00` })); await a.med('Sertraline', { name: 'Sertraline', times: ['20:00'], day: '2026-12-18', until: '2026-12-18' }); await go(a);
+  const all = await waits(s), there = [...space.reminders.get(0)!]; assert.deepEqual(all.map((r) => [r.title.toLowerCase(), r.body]), [...names.map((n, i) => [n.toLowerCase(), `1${i}:00`]), ['medicine, 20:00', 'Sertraline'], ['medicine, 20:00', 'Sertraline']]);
+  assert.equal(there.length, names.length + 2); assert.deepEqual([...new Set(there.map(([, r]) => r.body.length))], [1127], 'one length for all');
+  const raw = there.map(([id, r]) => `${id} ${r.at} ${Buffer.from(r.body).toString('utf8')} ${Buffer.from(r.body).toString('latin1')}`).join(' '); for (const w of ['bank', 'loan', 'फ़ोन', 'Sertraline', 'Medicine', 'title', 'app.example']) assert.ok(!raw.includes(w), w);
+  // The same words twice are not the same bytes, so two days cannot be held against each other.
+  const [one, two] = there.filter(([, r]) => r.at % 86_400 === (Date.parse('2026-12-18T14:30:00Z') / 1000) % 86_400 || r.at % 86_400 === (Date.parse('2026-12-18T15:00:00Z') / 1000) % 86_400).map(([, r]) => Buffer.from(r.body).toString('hex')); assert.ok(one && two && one !== two && one.slice(0, 32) !== two.slice(0, 32));
+  // Somebody guesses the words right, and everything else in the text too. Without the salt, which lies among the locked records, the number of the hour does not say that the guess is right.
+  const words = agendaOf(a.e.ctx()).entries.filter((e) => e.title === 'Call the bank'), rings = browsers(a.e.ctx())[0].rings; assert.equal(words.length, 1); const [e] = words, at = Math.floor(e.at / 1000), text = message(e, rings), number = async (salt: string) => new DataView(await crypto.subtle.digest('SHA-256', utf8(`${salt}${e.id} ${at} ${text}`))).getUint32(0), ids = there.map(([id]) => id);
+  assert.ok(ids.includes(await number(`${rings.salt} `)), 'the guess is right, and with the salt it would show'); for (const salt of ['', ' ', 'undefined ']) assert.ok(!ids.includes(await number(salt)));
+});
+test('a name that is too long is cut and the cut shows, and it rings: also in Hindi, in signs that take more room in the text, and for a tablet', async () => {
+  const { a, go, space, waits } = await town(), s = await subscription(); await allowed(a, s); space.reminders.delete(0); const names = ['फ़ोन करना '.repeat(60).trim(), `"\\${'"'.repeat(900)}`, 'word '.repeat(300).trim()];
+  a.e.change(() => a.e.store.commit(a.e.ctx().w.me, names.flatMap((name, i) => [{ id: `t${i}`, role: 'task', name, by: a.e.ctx().w.me, via: 'said', made: '2026-12-17T09:00', state: 'open' }, { id: `plan:t${i}`, act: 'do', by: a.e.ctx().w.me, via: 'said', thing: `t${i}`, state: 'planned', effects: [], when: { day: '2026-12-18', start: `2026-12-18T1${i}:00`, minutes: 30 } }]) as never)); await go(a);
+  const all = await waits(s); assert.equal(all.length, 3); for (const [i, r] of all.entries()) { assert.ok(r.title.endsWith('…') && r.title.length > 60, r.title); assert.ok(names[i].startsWith(r.title.slice(0, -1).trimEnd())); assert.equal(r.body, `1${i}:00`, 'its hour stays'); }
+  assert.deepEqual([...new Set([...space.reminders.get(0)!.values()].map((r) => r.body.length))], [1127]);
+  const r = browsers(a.e.ctx())[0].rings, pill = JSON.parse(message({ id: 'd', about: 'dose@2026-12-18T08:00#m', at: 1, until: 2, title: 'Tablet, 08:00', locked: 'Tablet, 08:00', body: `Amma: ${'Methyl'.repeat(300)}` }, r)).notification; assert.equal(pill.title, 'Tablet, 08:00'); assert.match(pill.body, /^Amma: Methyl.*…$/);
 });
 test('what has just had its hour, and the ring to try it, may be on their way still: a device that looks then does not take them off the server, unless they are done by now', async () => {
   const { t, a, b, go, space, waits } = await town(), s = await subscription(); await allowed(a, s); await a.say('Call the bank tomorrow at 6 pm', ...bank); await a.say('Pay the rent tomorrow at 5 pm', A('task', { what: 'pay the rent', day: 'tomorrow', time: '17:00' })); await go(a, b);
@@ -62,8 +83,8 @@ test('what has just had its hour, and the ring to try it, may be on their way st
 test('it rings at its own minute, also one that is a minute or two away; turned off, our server is told of no hour more finely than five minutes', async () => {
   const { t, a, go, space, waits } = await town(), s = await subscription(), mine = a.v.account.holders.find((h) => h.me)!.id, old = `bell:${mine}`; if (TO_THE_MINUTE) a.e.store.commit('meera', [{ id: old, role: 'service', name: 'bell', by: 'meera', via: 'said', made: '2026-12-17T09:00' } as never]); await allowed(a, s); assert.equal(!!a.e.store.find(old), !TO_THE_MINUTE, 'what a version from before left of this browser is gone');
   for (const [i, at] of ['10:01', '10:02', '10:04', '10:07'].entries()) await a.say(`Remind me ${i}`, A('task', { what: `thing ${i}`, day: 'today', time: at })); await go(a); const there = (await waits(s)).map((r) => [r.at, r.title]);
-  if (TO_THE_MINUTE) assert.deepEqual(there, [['12-17T10:01', 'A reminder, 10:01'], ['12-17T10:02', 'A reminder, 10:02'], ['12-17T10:04', 'A reminder, 10:04'], ['12-17T10:07', 'A reminder, 10:07']]);
-  else assert.deepEqual(there, [['12-17T10:05', 'A reminder, 10:07']], 'the nearer ones ring only from an open page (packages/phone/src/open-rings.ts)');
+  if (TO_THE_MINUTE) assert.deepEqual(there, [['12-17T10:01', 'Thing 0'], ['12-17T10:02', 'Thing 1'], ['12-17T10:04', 'Thing 2'], ['12-17T10:07', 'Thing 3']]);
+  else assert.deepEqual(there, [['12-17T10:05', 'Thing 3']], 'the nearer ones ring only from an open page (packages/phone/src/open-rings.ts)');
   assert.ok(t.now < ist('2026-12-17T10:01')); assert.ok(space.reminders.get(0)!.size === there.length + 1, 'and the ring to try it'); assert.ok([...space.reminders.get(0)!.values()].every((r) => r.at % (TO_THE_MINUTE ? 60 : 300) === 0));
 });
 test('one that has not heard of a move a moment ago takes it in first, and does not leave the old hour again', async () => {
@@ -85,9 +106,9 @@ type Town = Awaited<ReturnType<typeof town>>; const on = async (t: Town, s: Awai
 /** Two browsers, and Thyronorm at seven every day. The first one may ring and is closed afterwards. */
 async function pill(kinds?: ('web' | 'phone')[]) { const t = await town(kinds), s = await subscription(); await t.a.e.run({ do: 'ringing', ring: 'yes' }); await allowed(t.a, s); const said = await t.a.say(PILL); await t.go(t.a, t.b); return { ...t, s, said }; }
 
-test('a medicine rings in a browser, twice for each tablet and with no name in it, for three weeks, and then it asks to be opened', async () => {
-  const l = await pill(), all = await l.waits(l.s); assert.doesNotMatch(l.said.line ?? '', CANNOT); assert.deepEqual(all.slice(0, 2).map((r) => [r.at, r.title]), WHEN.map((at) => [at, 'Medicine, 07:00'])); assert.equal(all[0].tag, all[1].tag, 'the second takes the place of the first');
-  assert.equal(all.length, 21 * 2 + 1); assert.deepEqual(all.slice(-1).map((r) => [r.at, r.title]), [['01-07T08:30', 'Open Vidura once, so that I can go on reminding you.']]); assert.ok(!JSON.stringify(all).includes('Thyronorm'));
+test('a medicine rings in a browser, twice for each tablet and says which tablet, for three weeks, and then it asks to be opened', async () => {
+  const l = await pill(), all = await l.waits(l.s); assert.doesNotMatch(l.said.line ?? '', CANNOT); assert.deepEqual(all.slice(0, 2).map((r) => [r.at, r.title, r.body]), WHEN.map((at) => [at, 'Medicine, 07:00', 'Thyronorm'])); assert.equal(all[0].tag, all[1].tag, 'the second takes the place of the first');
+  assert.equal(all.length, 21 * 2 + 1); assert.deepEqual(all.slice(-1).map((r) => [r.at, r.title]), [['01-07T08:30', 'Open Vidura once, so that I can go on reminding you.']]); assert.ok(all.slice(0, -1).every((r) => r.body === 'Thyronorm'));
 });
 test('taken, left out, moved or stopped on another device: it does not ring in the browser that is closed. An Undo of that lets it ring again', async () => {
   const D = '2026-12-18', l = await pill(), { a, b, go, t, s } = l; a.d.cut = true; assert.deepEqual(await on(l, s, '12-18'), WHEN);
@@ -158,12 +179,12 @@ test('a medicine that is told on the phone is written whole, and then the phone 
 });
 test('the hour is that of the place where the browser is, whichever device writes it', async () => {
   const { a, b, go, waits } = await town(['web', 'phone'], ['Asia/Kolkata', 'Europe/London']), s = await subscription(); await allowed(a, s); await a.say('Call the bank tomorrow at 6 pm', ...bank); await go(a, b); const { id } = a.e.store.things('task')[0]; a.d.cut = true;
-  await b.e.run({ do: 'move', id, day: '2026-12-18', at: '19:00' }); await go(b); assert.deepEqual((await waits(s)).map((r) => [r.at, r.title]), [['12-18T19:00', 'A reminder, 19:00']]);
+  await b.e.run({ do: 'move', id, day: '2026-12-18', at: '19:00' }); await go(b); assert.deepEqual((await waits(s)).map((r) => [r.at, r.title]), [['12-18T19:00', 'Call the bank']]);
 });
 test('it may not ring any more: what waits is dropped, the bell says so, and a new yes brings all of it back', async () => {
   const { a, b, go, space, waits } = await town(), s = await subscription(); await allowed(a, s); await a.say('Call the bank tomorrow at 6 pm', ...bank); await go(a, b); await a.e.run({ do: 'ringHere', at: null }); await go(a, b);
   assert.equal(space.reminders.get(0)?.size ?? 0, 0); assert.match((await a.e.once('bell', {})).notice?.text ?? '', /stopped ringing/); assert.equal((await b.e.once('bell', {})).notice, undefined, 'only where it is so'); await a.e.run({ do: 'ringHere', at: null });
-  const again = await subscription(); await allowed(a, again); await go(a); assert.equal((await a.e.once('bell', {})).notice, undefined); assert.deepEqual((await waits(again)).map((r) => r.title), ['A reminder, 18:00']);
+  const again = await subscription(); await allowed(a, again); await go(a); assert.equal((await a.e.once('bell', {})).notice, undefined); assert.deepEqual((await waits(again)).map((r) => r.title), ['Call the bank']);
 });
 test('a browser that was shut out rings no more, and nobody leaves anything for it', async () => {
   const l = await town(), { a, b, go, space } = l, s = await subscription(); await b.e.run({ do: 'ringHere', at: s.at, page: 'https://app.example/' }); await a.say('Call the bank tomorrow at 6 pm', ...bank); await go(a, b); const dev = b.v.account.dev; assert.ok((space.reminders.get(dev)?.size ?? 0) > 0);

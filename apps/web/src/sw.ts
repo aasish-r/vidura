@@ -35,18 +35,18 @@ here.addEventListener('message', (e) => {
 });
 here.addEventListener('activate', (e) => { e.waitUntil(tidy(0).then(() => here.clients.claim())); });
 // An hour of theirs. The text came locked, and the browser has opened it: here it is only shown. Something is shown whatever came, or the browser takes its leave back.
-interface Ring { notification?: { title?: string; lang?: string; tag?: string; navigate?: string; data?: { until?: unknown; quiet?: unknown; entry?: unknown; buttons?: unknown; late?: { after?: number; words?: string } } } }
+interface Ring { notification?: { title?: string; body?: string; lang?: string; tag?: string; navigate?: string; data?: { until?: unknown; quiet?: unknown; entry?: unknown; buttons?: unknown; late?: { after?: number; words?: string } } } }
 const tell = async (what: object) => { for (const w of await here.clients.matchAll({ includeUncontrolled: true, type: 'window' })) w.postMessage(what); };
 here.addEventListener('push', (e) => {
   let n: NonNullable<Ring['notification']> = {}; try { n = (e.data?.json() as Ring | undefined)?.notification ?? {}; } catch { /* it is shown without words */ }
   // A tablet rings twice, half an hour apart, and the second takes the place of the first. Without `renotify` it would do so without a sound. One that comes long after its hour says so: it may be marked on another device by now.
-  const { after, words } = n.data?.late ?? {}, late = typeof after === 'number' && Date.now() > after && words ? { body: words } : {};
+  const { after, words } = n.data?.late ?? {}, late = typeof after === 'number' && Date.now() > after && words, body = [n.body, late && words].filter(Boolean).join('\n');
   e.waitUntil((async () => {
     // An open page rings by itself when this is long in coming (open-rings.ts). Then it stands there already, and is not heard twice.
     const until = n.data?.until, entry = n.data?.entry, actions = (Array.isArray(n.data?.buttons) ? n.data.buttons as { key?: unknown; label?: unknown }[] : []).flatMap((b) => (typeof b?.key === 'string' && typeof b.label === 'string' ? [{ action: b.key, title: b.label }] : [])), stands = !!n.tag && until !== undefined && (await here.registration.getNotifications({ tag: n.tag }).catch(() => [])).some((x) => (x.data as { until?: unknown } | null)?.until === until);
     // A reminder stands until somebody answers it, where the browser can do that, and an open page plays the tone beside it (docs/decisions/253). A note does neither.
     const loud = !!n.tag && n.data?.quiet !== true; await tell({ rang: [n.tag, until, loud && !stands] });
-    await here.registration.showNotification(n.title || 'Vidura', { ...(n.lang ? { lang: n.lang } : {}), ...(n.tag ? { tag: n.tag, renotify: !stands } : {}), ...(loud ? { requireInteraction: true } : {}), ...late, ...(actions.length ? { actions } : {}), icon: './apple-touch-icon.png', data: { navigate: n.navigate, until, entry } } as NotificationOptions);
+    await here.registration.showNotification(n.title || 'Vidura', { ...(n.lang ? { lang: n.lang } : {}), ...(n.tag ? { tag: n.tag, renotify: !stands } : {}), ...(loud ? { requireInteraction: true } : {}), ...(body ? { body } : {}), ...(actions.length ? { actions } : {}), icon: './apple-touch-icon.png', data: { navigate: n.navigate, until, entry } } as NotificationOptions);
     if (n.tag) await noteRang(n.tag);
   })());
 });

@@ -358,6 +358,13 @@ const BREAKS = [
   ['an evening with a concert in it is called free', 'packages/engine/src/answers/day.ts', 'if (big.length === 1 && !evening)', 'if (big.length === 1)', 'calendar', 'is not called free'],
   ['the week does not mark what is the calendar\'s', 'packages/engine/src/answers/week.ts', '...(inCalendar(h) ? { theirs: true as const } : {}), ', '', 'calendar', 'marked as the calendar'],
   ['a closed browser rings at the old hour', 'packages/engine/src/browser-rings.ts', 'drop = there.filter((x) => !want.has(x))', 'drop = there.filter(() => false)', 'browser-rings', 'while the browser is closed'],
+  ['a ring in a browser does not say what it is about', 'packages/engine/src/browser-rings.ts', 'let title = e.title || e.locked, body', 'let title = e.locked, body', 'browser-rings', 'our server and its maker learn no word'],
+  ['a tablet in a browser does not say which one', 'packages/engine/src/browser-rings.ts', "...(body ? { body } : {}), lang", 'lang', 'browser-rings', 'says which tablet'],
+  ['a reminder with a long name never rings in a browser', 'packages/engine/src/browser-rings.ts', 'over > 0 && long', 'over > 1e9 && long', 'browser-rings', 'a name that is too long is cut'],
+  ['the words of a ring lie open at our server', 'packages/engine/src/browser-rings.ts', 'body: await lockPush(h.text, pushKey(r)) })', 'body: new TextEncoder().encode(h.text.padEnd(1127)) })', 'browser-rings', 'our server and its maker learn no word'],
+  ['the length of a ring tells a short word from a long one', 'packages/engine/src/browser-rings.ts', 'body: await lockPush(h.text, pushKey(r)) })', 'body: await lockPush(h.text, pushKey(r), h.text.length * 3) })', 'browser-rings', 'our server and its maker learn no word'],
+  ['whoever guesses the words of a ring can test the guess at our server', 'packages/engine/src/browser-rings.ts', '`${salt} ${what}`', '`${what}`', 'browser-rings', 'our server and its maker learn no word'],
+  ['an open page does not say what a ring is about', 'packages/phone/src/open-rings.ts', 'e.title || e.locked', 'e.locked', '../phone/open-rings', 'the open page rings by itself'],
   ['a reminder that is three minutes away never comes', 'packages/sync/src/protocol.ts', 'TO_THE_MINUTE ? 60 : 300', 'TO_THE_MINUTE ? 300 : 300', 'browser-rings', 'it rings at its own minute'],
   ['turned off, our server is told the minute all the same', 'packages/sync/src/protocol.ts', 'TO_THE_MINUTE ? 60 : 300', 'TO_THE_MINUTE ? 60 : 60', 'five-minutes', 'it rings at its own minute'],
   ['what a version from before left goes on beside ours', 'packages/engine/src/host.ts', 'rings } as Thing & { rings: Rings }, ...before]', 'rings } as Thing & { rings: Rings }]', 'browser-rings', 'it rings at its own minute'],
@@ -1131,7 +1138,7 @@ const BREAKS = [
   // A medicine whose hour is still open is never silent.
   ["an open hour is silent", "packages/engine/src/agenda.ts", "  for (const { h, r, about, at, exact, quiet, said, behind }", "  if (false) for (const { h, r, about, at, exact, quiet, said, behind }", 'open-hour', "nobody answers for two days"],
   ["an open hour rings at one of the two only", "packages/engine/src/open-hour.ts", "at: asked.length ? [...new Set(asked)].map(next).sort() :", "at: asked.length ? [...new Set(asked)].map(next).sort().slice(0, 1) :", 'open-hour', "nobody answers for two days"],
-  ["the name of a medicine stands in the ring about its hour", "packages/engine/src/agenda.ts", "title: L.oneAnswer, locked: said, buttons, go", "title: r.question!.text, locked: said, buttons, go", "asked-first", "the notice about a card without an hour does not name the medicine"],
+  ["the name of a medicine stands in the ring about its hour", "packages/engine/src/agenda.ts", "...asks(said), buttons, go", "title: r.question!.text, locked: said, buttons, go", "asked-first", "the notice about a card without an hour does not name the medicine"],
   ["the question about the hour is not on the day", "packages/engine/src/answers/day.ts", "...(asks.length ? { asks } : {}),", "", 'open-hour', "nobody answers for two days"],
   ["answered in words, and the question stays open", "packages/engine/src/turns.ts", "const left = over(before,", "const left = ((..._: unknown[]): Asks[] => [])(before,", "typed-answer", "answered in words is over"],
   // Which days a medicine is on.

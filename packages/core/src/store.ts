@@ -363,6 +363,8 @@ export class Store {
   *haps(): Generator<Happening> { for (const r of this.recs.values()) if (!r.gone && !isThing(r) && !this.hidden(r)) yield r; }
   /** Every happening that is an occurrence of this thing, hangs on it, or has an effect on it. */
   touching(id: Id): Happening[] { return this.pick(this.byThing.get(this.next(id))) as Happening[]; }
+  /** The hours of this thing that were taken off it. */
+  takenOff(id: Id): Happening[] { return [...this.byThing.get(this.next(id)) ?? []].map((x) => this.recs.get(x)).filter((r): r is Happening => !!r?.gone && !r.deleted && !isThing(r) && r.thing === id); }
   /** Every record this sentence, mail or note stands behind. */
   witnessedBy(source: Id): Rec[] { return this.pick(this.bySource.get(this.next(source))); }
   private pick(ids: Iterable<Id> | undefined): Rec[] { return [...ids ?? []].map((id) => this.recs.get(id)!).filter((r) => !r.gone && !this.hidden(r)); }

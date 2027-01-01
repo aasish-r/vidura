@@ -2,7 +2,7 @@
 import { roomOf, isThing, addDays, canon, type Day, doseName, type Effect, EVENED, fold, type Future, type Happening, type Id, isDose, isMoney, isNight, LIMIT_IDS, planWeek, pulls, type Rec, sameDose, spotOf, type Thing, wall, goesBy } from '@vidura/core';
 import type { Asks } from '@vidura/assistant';
 import type { Command, Done } from './api.ts';
-import { bellKeys, guessed, offBell, record, waysOf, waysToPlace } from './answers/bell.ts';
+import { bellKeys, guessed, lapsing, offBell, record, waysOf, waysToPlace } from './answers/bell.ts';
 import { canTag, renamedTags, tagged } from './answers/tags.ts';
 import { inCalendar, nameOf, nextDay, spent, turnNow } from './answers/rows.ts';
 import { stopLine } from './answers/tasks.ts';
@@ -330,7 +330,7 @@ function answered(c: Ctx, id: Id, key: string): Done {
   }
   if (q?.role === 'question') {
     const way = q.state === 'open' ? waysOf(c, q).find((w) => w.key === key) : undefined; if (!way) return nothing;
-    const g = guessed(q); return save(c, [...toSave(c, way.f), { ...q, state: 'done', closed: c.now, question: { ...q.question!, answer: way.f.label, ...(g ? { right: g === way.f.label } : {}) } }]);
+    const g = guessed(q); return save(c, [...toSave(c, way.f), ...lapsing(c, q, way.f.label), { ...q, state: 'done', closed: c.now, question: { ...q.question!, answer: way.f.label, ...(g ? { right: g === way.f.label } : {}) } }]);
   }
   // Two devices wrote different words for one note. One of them stands, or both do, and either way the other is knowingly replaced.
   const other = q?.role === 'note' ? c.s.versions(id, 'text')[0]?.v : undefined;

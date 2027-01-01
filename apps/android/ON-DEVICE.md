@@ -85,5 +85,6 @@ These need time, not a script. Write `pass` or `fail` beside each.
 
 - [ ] Two medicines, one in the morning and one in the evening, with the phone lying unused. Both ring to the minute.
 - [ ] The battery page in the settings after a day: Vidura under 2%.
+- [ ] How a reminder sounds, which no simulated phone can tell: soft at first, heard from the next room after half a minute, heard with the phone on silent, and quiet at the press of its button.
 - [ ] A new version installed over the old one with `adb install -r --user 0`: the records are there and the evening's medicine still rings.
 - [ ] The release build: `apps/android/release.sh out/app-release.apk /tmp` prints its own `pass` and `fail` lines. Then look at the icon and the first picture, in light and in dark.

@@ -21,7 +21,7 @@ The ids are worked out from the sentence as they always were. Two devices that f
 
 ## Four questions
 
-What new can be read, and by whom: nothing, and nothing more leaves the device by this step. Who could misuse it: nobody new. What stops the worst, an allergy that falls silent: every line that warned still does, in the old form and the new one, and eight planted faults are about that. What happens when that fails: the same question is asked of the sentence itself, which is kept.
+What new can be read, and by whom: nothing, and nothing more leaves the device by this step. Who could misuse it: nobody new. What stops the worst, an allergy that falls silent: every line that warned still does, in the old form and the new one, and seven planted faults are about that. What happens when that fails: the same question is asked of the sentence itself, which is kept.
 
 ## Weighed
 

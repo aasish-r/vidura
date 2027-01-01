@@ -9,7 +9,6 @@ import { BackBar, Page } from '../../parts/frame.tsx';
 import { LockIcon } from '../../parts/icons.tsx';
 import { announce } from '../../parts/announce.tsx';
 import { Button, Forget, Card, FootNote, Pair, Title, Voice } from '../../parts/words.tsx';
-import { LockOffer } from './devices.tsx';
 import { useLock } from './gate.tsx';
 
 const S = COPY.keys.sealed;
@@ -76,7 +75,6 @@ export function SealedScreen() {
       ) : <p class="gutter second">{v.none}</p>)}
       {lock.gate}
       {v && status.value?.lock !== 'none' && <FootNote>{S.works}</FootNote>}
-      <LockOffer when={!!v && status.value?.lock === 'none' && status.value.sync !== 'none'} />
       {v && status.value?.lock !== 'none' && (
         <form class="to-lock" onSubmit={(e) => { e.preventDefault(); void seal(); }}>
           <p>{S.typed}</p>

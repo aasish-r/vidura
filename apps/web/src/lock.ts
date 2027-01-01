@@ -27,14 +27,19 @@ export const step = async (s: KeyStep): Promise<KeyBack> => {
   return back;
 };
 
-/** Can a passkey made here open the records? undefined: not known yet. A browser that has passkeys and cannot make secrets with them counts as no. */
+/** Is there a lock here that could open? undefined: not known yet. With Google: its key lies on this device. */
 export const passkeys = signal<boolean | undefined>(undefined);
+/** These records are from before Google and have a lock of their own, a fingerprint or a key on paper. It still opens what it opened, on a device that is in, and nowhere else (decision 270). */
+export const older = signal(false);
 /** What a passkey has to be asked. Fetched before the tap, because the browser opens its sheet only right after one. */
 let ask: KeyBack['ask'];
 export async function getReady() {
   const [{ ask: got }, can] = await Promise.all([step({ step: 'ask' }), shell || canPrf()]);
-  ask = got; passkeys.value = onlyGoogle ? !!(await held()) : can && !!got;
+  ask = got; older.value = !!got?.user && !got.has && (!!got.first || !onlyGoogle); passkeys.value = onlyGoogle && !older.value ? !!(await held()) : can && !!got;
 }
+
+/** The same for whoever has to know it now, and not only for what is drawn. */
+export const isOlder = async (): Promise<boolean> => { if (!ask) await getReady(); return older.value; };
 
 type Answer = NonNullable<Extract<KeyStep, { step: 'finger' }>['with']>;
 /** Hands the passkey's answer to one step. Its secrets are emptied here as soon as the worker has them. */
@@ -42,27 +47,15 @@ async function hand(a: Answer | null, to: (a: Answer) => KeyStep): Promise<KeyBa
   if (!a) return { ok: false, line: COPY.keys.nothing };
   try { return await step(to(a)); } finally { a.prf?.vault.fill(0); a.prf?.sealed.fill(0); }
 }
-/** Somebody tapped "I have used Vidura before". The page for coming in asks for the finger by itself then, once. */
-export const comingIn = signal(false);
 /** What is said on the day after somebody has come in. It goes with the first step away from there. */
 export const cameBack = signal('');
 /** That sentence says that the records are still to come. As soon as they are here it says so (issue 182). */
 export const comes = signal(false);
 /** Only straight from a tap. */
-export async function touch(to: (a: Answer) => KeyStep, coming?: true): Promise<KeyBack> {
+export async function touch(to: (a: Answer) => KeyStep): Promise<KeyBack> {
   // The key that Google keeps lies on this device too, so nobody is asked for anything.
-  if (onlyGoogle) { const k = await held(); return k ? hand(await touched(k) as Answer, to) : { ok: false, need: 'finger' }; }
+  if (onlyGoogle && !older.value) { const k = await held(); return k ? hand(await touched(k) as Answer, to) : { ok: false, need: 'finger' }; }
   if (!ask) { await getReady(); if (!ask) return { ok: false, line: COPY.keys.moved }; }
   const { input } = ask;
-  return hand(await (await phone).passkeys.get(input as PrfInput, coming).catch(() => null) as Answer | null, to);
+  return hand(await (await phone).passkeys.get(input as PrfInput).catch(() => null) as Answer | null, to);
 }
-/** `goOn`: the code of the device that waits for this lock. The touch that makes it lets that one in too. */
-export async function makePasskey(opened?: true, goOn?: string): Promise<KeyBack> {
-  if (!ask?.user) await getReady();
-  if (!ask?.user) return { ok: false, line: COPY.keys.moved };
-  // The lock first, and then the passkey: one that is made and not let in would lie about in the person's list for nothing.
-  if (ask.first && !opened) return { ok: false, need: 'finger' };
-  const { user, input } = ask;
-  return hand(await (await phone).passkeys.create(user as PrfInput['vault'], input as PrfInput).catch(() => null) as Answer | null, (made) => ({ step: 'passkey', made, ...(goOn ? { goOn } : {}) }));
-}
-

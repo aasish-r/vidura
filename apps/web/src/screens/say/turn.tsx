@@ -246,8 +246,6 @@ export function Answer({ t }: { t: Turn }) {
       {asksLeave && <MayGo words={t.mayGo!} onYes={() => { said.value = true; }} />}
       {said.value && !going && !t.question && <Older />}
       {t.unread === 'held' && t.state === 'kept' && !t.noTask && t.alone?.task && <div class="gutter"><MakeTask turn={t.id} words={t.alone.task} /></div>}
-      {/* With Google as the way in nobody needs an invite (decision 244), so this is said where there is another way. */}
-      {!onlyGoogle && t.unread === 'held' && status.value?.ready && !status.value.model && t.alone && !beside && <FootNote>{t.alone.invite} <To place={{ to: 'enter' }}>{t.alone.have}</To></FootNote>}
       {ask ? <KeepWords of={t.id} note={ask} /> : t.care && <Care care={t.care} of={t} />}
       {t.gives && <div class="gutter now-gives"><p class="second">{t.gives}</p><Undo key={t.change} change={t.change!} /></div>}
       {t.futures && t.state === 'choosing' && <Choosing t={t} futures={t.futures} />}

@@ -51,7 +51,6 @@ const PARTS: Part[] = [
   { what: 'our sentences for a careful choice', when: 'when a choice is a careful one', is: /^careful-lines-/, about: 1_500 },
   { what: 'what the phone says about a choice', when: 'with what weighs one', is: /^choice-lines-/, about: 3_500 },
   { what: 'the keys and the ways in', when: 'when one is looked after, or an invite is opened', is: /^keys-/, about: 12_000 },
-  { what: 'what is said about a key that nobody confirmed', when: 'when one is confirmed, or a device that came in with one is looked after', is: /^guest-lines-/, about: 2_000 },
   { what: 'locking a key to another holder', when: 'when somebody comes in, or the key changes', is: /^kem-/, about: 40_000 },
   { what: 'week, Track, a line and You', when: 'in the quiet after the first day', is: /^further-/, about: 79_000, quiet: true },
   { what: 'the coach’s step and the renewals', when: 'when they are open for this person (COACH in opens.ts), and then in the quiet', is: /^coaching-/, about: 16_000 },

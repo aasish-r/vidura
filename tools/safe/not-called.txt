@@ -13,6 +13,10 @@ packages/crypto/src/bytes.ts hex: writes the published test vectors
 packages/crypto/src/server.ts newChallenge: for the tests' server; the vault makes its own (challenge.ts)
 packages/crypto/src/bytes.ts unhex: reads the published test vectors
 packages/sync/src/account.ts Declined: what a test's phone throws; the app knows it by its message
+packages/sync/src/account.ts Account.askPaper: no page asks since 260. A version from before Google can, and our server takes it, so the tests do it in its place and hold that every device says so and can stop it
+packages/sync/src/account.ts Account.vouch: as askPaper: what an older version says of a device that came in with a key nobody confirmed
+packages/sync/src/account.ts Account.unanswered: as askPaper: who came in with such a key
+packages/sync/src/account.ts Account.remembered: the word that a key is on paper, which a group gives too, waits for a connection; the tests look whether it does
 packages/sync/src/protocol.ts PER_MINUTE: the tests' server counts by it, and a test holds the real one against it
 packages/sync/src/protocol.ts CALLS: a test goes through every call there is
 

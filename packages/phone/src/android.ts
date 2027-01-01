@@ -1,7 +1,7 @@
 // The phone's half that runs in the page. Each call crosses to a small Kotlin plugin in apps/android and back.
 import { b64url, unb64 } from './bytes.ts';
 import type { Agenda, Bytes, Drawer, Fact, Keys, Languages, Leave, Nudge, Opened, Phone, Reached, SourceName, Speech, Trouble } from './index.ts';
-import { passkeysOver, type Question, type Reply, RULES, type Sheet } from './passkeys.ts';
+import { passkeysOver, type Question, type Reply, type Sheet, TIMEOUT } from './passkeys.ts';
 import { facts, type Raw } from './readers.ts';
 
 /** What Capacitor's shell puts in the page before our first script. This is all of it that we use, so none of its own script is packed. */
@@ -29,24 +29,17 @@ type Json = Record<string, unknown>;
 const prfJson = (q: Question) => ({ prf: { eval: { first: b64url(q.prf.first), second: b64url(q.prf.second) } } });
 /** The answer of Android's Credential Manager is the standard's own JSON. */
 export function replyFrom(json: string): Reply {
-  const c = JSON.parse(json) as { rawId?: string; id: string; response?: { userHandle?: string; authenticatorData?: string }; clientExtensionResults?: { prf?: { results?: { first?: string; second?: string } } } };
-  const got = c.clientExtensionResults?.prf?.results, user = c.response?.userHandle, data = c.response?.authenticatorData ? unb64(c.response.authenticatorData) : undefined;
-  return { id: unb64(c.rawId ?? c.id), ...(data && data.length > 32 ? { flags: data[32] } : {}), ...(user ? { user: unb64(user) } : {}), ...(got?.first && got.second ? { prf: { first: unb64(got.first), second: unb64(got.second) } } : {}) };
+  const c = JSON.parse(json) as { rawId?: string; id: string; response?: { userHandle?: string }; clientExtensionResults?: { prf?: { results?: { first?: string; second?: string } } } };
+  const got = c.clientExtensionResults?.prf?.results, user = c.response?.userHandle;
+  return { id: unb64(c.rawId ?? c.id), ...(user ? { user: unb64(user) } : {}), ...(got?.first && got.second ? { prf: { first: unb64(got.first), second: unb64(got.second) } } : {}) };
 }
 
 export function androidPhone(host: string, bridge: Bridge = (globalThis as unknown as { Capacitor: Bridge }).Capacitor, also: readonly string[] = []): Phone {
   const call = <T = void>(plugin: string, method: string, o: object = {}) => bridge.nativePromise(plugin, method, o) as Promise<T>;
 
   const sheet: Sheet = {
-    async create(q) {
-      const json = JSON.stringify({
-        rp: { id: q.host, name: RULES.name }, user: { id: b64url(q.user), name: RULES.name, displayName: RULES.name }, challenge: b64url(q.challenge), timeout: RULES.timeout,
-        pubKeyCredParams: RULES.algorithms.map((alg) => ({ type: 'public-key', alg })), authenticatorSelection: RULES.selection, attestation: 'none', excludeCredentials: [], extensions: prfJson(q),
-      });
-      return replyFrom((await call<{ json: string }>('Passkeys', 'create', { json })).json);
-    },
     async get(q) {
-      const json = JSON.stringify({ rpId: q.host, challenge: b64url(q.challenge), timeout: RULES.timeout, userVerification: 'required', allowCredentials: q.only ? [{ type: 'public-key', id: b64url(q.only) }] : [], extensions: prfJson(q) });
+      const json = JSON.stringify({ rpId: q.host, challenge: b64url(q.challenge), timeout: TIMEOUT, userVerification: 'required', allowCredentials: [], extensions: prfJson(q) });
       const got = await call<{ json?: string }>('Passkeys', 'get', { json });
       return got.json ? replyFrom(got.json) : null;
     },

@@ -4,6 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Browser, BrowserContext } from '@playwright/test';
 import { decode, encode } from '../../../../packages/sync/src/cbor.ts';
 import { expect, type Page, test } from '../errors.ts';
+import { account, inside } from './google-played.ts';
 
 const BASE = Number(process.env.WORLD ?? 4170), ONE = BASE + 11, SLOW = { timeout: 60_000 };
 const world = async <T>(name: string, more = ''): Promise<T> => { const r = await fetch(`http://localhost:${BASE + 10}/${name}/${encodeURIComponent(more)}`); if (!r.ok) throw new Error(await r.text()); return (await r.json()) as T; };
@@ -21,11 +22,10 @@ const usual = { locale: 'en-IN', timezoneId: 'Asia/Kolkata', viewport: { width: 
 /** Everything a page keeps where somebody could find it later: its address, its history, and what it has stored outside the locked records. */
 const left = (page: Page) => page.evaluate(() => JSON.stringify([location.href, history.state, { ...sessionStorage }, { ...localStorage }]));
 
-/** Somebody with a browser of their own, an invite and a lock, for whom groups are switched on. */
+test.afterEach(async () => { await world('google'); });
+/** Somebody with a browser and a Google account of their own, for whom groups are switched on. */
 async function person(browser: Browser): Promise<{ page: Page; context: BrowserContext }> {
-  const context = await browser.newContext(usual); const page = await context.newPage(), cdp = await context.newCDPSession(page);
-  await cdp.send('WebAuthn.enable'); await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', ctap2Version: 'ctap2_1', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true, hasPrf: true } });
-  await page.goto(at(`i#${await world<string>('invite')}`)); await taken(page, () => button(page, 'I am 18 or over. Use my invite').click()); await say(page, 'Remind me to water the plants'); await goes(page, '#/devices'); await button(page, 'Lock it').click(); await expect(says(page, /^Locked with/)).toBeVisible(SLOW); return { page, context };
+  const context = await browser.newContext(usual); await account(context); const page = await context.newPage(); await page.goto(at(`i#${await world<string>('invite')}`)); await inside(page); await say(page, 'Remind me to water the plants'); await goes(page, '#/devices'); await expect(page.locator('.title p')).toHaveText(/^Last locked copy: /, SLOW); return { page, context };
 }
 async function makes(page: Page, name: string, from: string) { await goes(page, '#/groups'); await button(page, 'Make a group').click(); await page.getByLabel('What it is called').fill(name); await page.getByLabel('Your name, if you like').fill(from); await button(page, 'Make it').click(); await expect(page.getByRole('heading', { level: 1 })).toHaveText(name, SLOW); }
 /** The link as the other phone's camera would read it. The page has it only in its memory, so it is taken where it is sent. */

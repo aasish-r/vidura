@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { site } from '../front/build.ts';
 import { accountPdf, BIG, month } from '@vidura/money/fixtures';
+import { Finger, keyAt } from '../../packages/engine/test/finger.ts';
 import { NO_SERVER } from '../web/e2e/opens.ts';
 import { ASKED_FOR, type Group, GROUPS, share as shareOf } from './groups.ts';
 import { inFront, toRing } from './in-front.ts';
@@ -153,17 +154,19 @@ async function core(ask: { k: 'once' | 'run' | 'say' | 'agenda' | 'keys' } & Rec
   return askOf(worker, ask, seconds);
 }
 let listens = '';
+/** What is asked, as the page's own code. A key is made of bytes, and JSON knows none. */
+const written = (ask: object): string => JSON.stringify(ask, (_, v: unknown) => (v instanceof Uint8Array ? `bytes:${Buffer.from(v).toString('base64')}` : v)).replace(/"bytes:([\w+/=]*)"/g, (_, b: string) => `Uint8Array.from(atob('${b}'), (c) => c.charCodeAt(0))`);
 async function askOf(worker: string, ask: { k: string } & Record<string, unknown>, seconds: number): Promise<string> {
   // Held by name: a promise that only the debugging door waits for is thrown away with the next tidying of the memory.
   return page<string>(`self.asked = new Promise((ok) => { const real = self.postMessage, n = 1e9 + Math.random(); self.postMessage = (m, ...more) => { if (m.n !== n) return real.call(self, m, ...more); if (m.k === 'step') return; self.postMessage = real; ok(JSON.stringify(m)); };
-    self.dispatchEvent(new MessageEvent('message', { data: { ...${JSON.stringify(ask)}, n } })); })`, seconds, worker);
+    self.dispatchEvent(new MessageEvent('message', { data: { ...${written(ask)}, n } })); })`, seconds, worker);
 }
 /** The same, and what came of it. */
 const told = async <T>(ask: Parameters<typeof core>[0], seconds?: number): Promise<T> => { const m = JSON.parse(await core(ask, seconds)) as { k: string; what?: string; out: T }; must(m.k !== 'fault', `the core said ${m.what}`); return m.out; };
 /** One call to one of our Kotlin plugins, as `android.ts` makes it. */
 const kotlin = <T>(plugin: string, method: string, o: object = {}, seconds = 30) => page<T>(`Capacitor.nativePromise(${JSON.stringify(plugin)}, ${JSON.stringify(method)}, ${JSON.stringify(o)}).catch((e) => { throw e.code || e.message; })`, seconds);
 const bar = () => until('the page is drawn', 30, () => page<boolean>("document.querySelector('.say textarea') !== null && document.fonts.status === 'loaded'"));
-/** The first page has one button and no bar (#171), and an emulator has no Google account. So the trials begin with the ways from before, which are still in the app, switched off. */
+/** The first page has one button and no bar (#171), and an emulator has no Google account. So the trials say on the phone itself that nobody signs in here (`ways-before`, a name from when there were others): it shows pages and opens nothing. */
 const byGoogle = "document.querySelector('.one-way button') !== null && document.fonts.status === 'loaded'";
 const drawn = async () => {
   const is = await until('the page is drawn', 30, () => page<string | false>(`${byGoogle} ? 'google' : document.querySelector('.say textarea') !== null && document.fonts.status === 'loaded' && 'bar'`));
@@ -457,7 +460,7 @@ if (!byHand) {
   });
 }
 /** The person's own day, with the reader in the cloud switched off: what is said here is read on the phone. */
-/** The example has a bar as well. So it is said before the page is left that the ways from before are wanted, and the page is only looked at once it is another one: a slow phone still showed the example, and the first page came behind it (33bdf960). */
+/** The example has a bar as well. So it is said before the page is left that nobody signs in here, and the page is only looked at once it is another one: a slow phone still showed the example, and the first page came behind it (33bdf960). */
 async function ownDay() {
   await start(); const was = await page<number>('performance.timeOrigin'); await page("localStorage.setItem('ways-before', 'yes'); setTimeout(() => { location.href = '/'; }, 50); 1"); await wait(1500);
   await until("the person's own page", 30, async () => { await connect(); return await page<number>('performance.timeOrigin') !== was; }); await drawn(); if (ai) await through(ai.host); await told({ k: 'run', c: { do: 'connect', source: 'model', on: !!ai } });
@@ -707,7 +710,7 @@ await check('A photo shared from another app stands with the notes and opens the
   await start(); await example(); share('vidura-try-drawing.svg', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>'), 'image/svg+xml'); await wait(4000); must(!(await files()).length, 'an SVG was taken'); sh('rm /sdcard/Download/vidura-try-drawing.svg');
   // As a gallery says it: "image" and a star. What the file itself is counts.
   share('vidura-try-photo.jpg', photo, 'image/*'); const f = await until('the photo in the inbox', 15, async () => (await files())[0]); must(f.body.type === 'image/jpeg' && f.body.size === photo.length, JSON.stringify(f.body)); sh('rm /sdcard/Download/vidura-try-photo.jpg');
-  // The person's own day takes it over. Nobody is signed in on this phone, and then the app shows the way in and no note, so it goes by the ways from before, as the other checks do.
+  // The person's own day takes it over. Nobody is signed in on this phone, and then the app shows the way in and no note, so it says that nobody signs in here, as the other checks do.
   await ownDay(); await until('it is out of the inbox', 20, async () => !(await inbox()).length);
   await until('its note opens by itself', 20, () => page<boolean>("document.querySelector('main h1')?.textContent.includes('vidura-try-photo') && !!document.querySelector('.file-chip .file-name')")); await tap('.file-chip .file-name');
   await until('the photo is drawn', 30, () => page<boolean>("document.querySelector('.file-open img')?.naturalWidth === 8")); await picture('07-photo'); must((await records('notes')).includes('vidura-try-photo'), 'it is not among the notes'); return undefined;
@@ -733,11 +736,11 @@ if (!byHand) await check('A picture from another device opens on this phone, a p
   /** Somebody looks at the app again. Without internet the phone has no open line, and hears of others only then or after some minutes. */
   const looked = async () => page("self.dispatchEvent(new MessageEvent('message', { data: { k: 'front', at: performance.timeOrigin + performance.now() } }))", 30, await engine());
   try {
-    await fine(s.other.keys({ step: 'invite', code: await s.ask<string>('invite') })); const made = await s.other.keys({ step: 'paper' }); must(made.paper, 'no key on paper'); await fine(s.other.keys({ step: 'wrote' }));
+    await fine(s.other.keys({ step: 'invite', code: await s.ask<string>('invite') })); const key = new Finger(); await fine(keyAt(key).lay(s.other));
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFElEQVR4nGP8z8DAwMDAxMDAwMAAAA0DAQGvZt8wAAAAAElFTkSuQmCC', 'base64'); await fine(s.other.run({ do: 'file', name: 'ladder.png', type: 'image/png', bytes: new Uint8Array(png), here: { to: 'notes' } }));
     await until('the picture at the server', 30, async () => { await meet(); return await s.ask<number>('files') === 1; });
     // Whatever the checks before left on this phone would go to the server as well, once it belongs to somebody, and be counted there.
-    stop(); trySh(`pm clear --user 0 ${APP}`); internet(false); answers = s.answer; at = 'the switch'; await start(); await page("localStorage.setItem('files', 'try')"); await ownDay(); await through(host); at = 'the key on paper'; await fine(told({ k: 'keys', s: { step: 'enter', paper: made.paper } }, 120));
+    stop(); trySh(`pm clear --user 0 ${APP}`); internet(false); answers = s.answer; at = 'the switch'; await start(); await page("localStorage.setItem('files', 'try')"); await ownDay(); await through(host); at = 'the key at Google'; await fine(told({ k: 'keys', s: { step: 'enter', with: key.touch((await s.other.keys({ step: 'ask' })).ask!) } }, 120));
     at = 'the picture'; await page("location.hash = '#/notes'"); await until('the note on the phone', 60, () => page<boolean>("!!document.querySelector('.note-row a')")); await page("document.querySelector('.note-row a').click()");
     await until('it says where the file lies', 60, () => page<boolean>("/Kept encrypted, on all your devices/.test(document.querySelector('.file-open')?.textContent ?? '')")); await tap('.file-open .file-name');
     await until('the picture is drawn', 60, () => page<boolean>("document.querySelector('.file-open img')?.naturalWidth === 2")); await picture('08-file-from-another-device');
@@ -762,10 +765,10 @@ async function withComputer(at: { step: string }) {
   const { connect: to, createServer } = await import('node:net'), door = createServer((c) => { const t = to(s.port, '127.0.0.1'); for (const x of [c, t]) x.on('error', () => { c.destroy(); t.destroy(); }); c.pipe(t).pipe(c); });
   if (!execFileSync('ip', ['addr', 'show', 'lo']).includes(HERE)) execFileSync('sudo', ['ip', 'addr', 'add', `${HERE}/32`, 'dev', 'lo']); await new Promise<void>((go, no) => { door.on('error', no); door.listen(s.port, HERE, go); });
   try {
-    fine(await s.other.keys({ step: 'invite', code: await s.ask<string>('invite') })); const made = await s.other.keys({ step: 'paper' }); must(made.paper, 'no key on paper'); fine(await s.other.keys({ step: 'wrote' }));
+    fine(await s.other.keys({ step: 'invite', code: await s.ask<string>('invite') })); const key = new Finger(); fine(await keyAt(key).lay(s.other));
     at.step = 'the phone comes in'; stop(); emptied(); internet(false); answers = s.answer; await start(); await ownDay(); await through(host);
     serve(s.port); internet(true); await until('the phone has a connection', 90, () => /VALIDATED/.test(trySh('dumpsys connectivity')));
-    fine(await told({ k: 'keys', s: { step: 'enter', paper: made.paper } }, 120));
+    fine(await told({ k: 'keys', s: { step: 'enter', with: key.touch((await s.other.keys({ step: 'ask' })).ask!) } }, 120));
     at.step = 'our server knows the phone'; await until('the phone has looked for the first time', 90, async () => { await s.other.wake(); return asks() > 0; });
   } catch (e) {
     await picture(`computer-${at.step.replaceAll(' ', '-')}`); line(`note  our server was asked: ${[...new Set(s.told.map((l) => { const x = JSON.parse(l) as { route: string; code: number }; return `${x.route} ${x.code}`; }))].join(', ')}`);
@@ -910,13 +913,6 @@ if (byHand) {
     await please('Flight mode on. When you have pressed Enter, say: "Repu tommidi ki dentist undi, and then Amma ki call cheyali."');
     const h = await page<{ words: string; ended: string }>(`new Promise((ok) => { let words = ''; Capacitor.nativeCallback('Speech', 'listen', ${JSON.stringify(o)}, (m, e) => { if (m && m.words) words = m.words; if (e || m.ended !== undefined) ok({ words, ended: e ? 'error' : m.ended }); }); })`, 90);
     must(h.words, `nothing was heard (${h.ended || 'silence'})`); await yes(`It heard: "${h.words}". Is that near enough, with both languages in it?`); return h.words;
-  });
-  await check('Passkey, with the values that open the vault', async () => {
-    await please('Flight mode off. A passkey will be made for this test. You can delete it in Google Password Manager afterwards.');
-    const host = await page<string>("document.querySelector('meta[http-equiv=Content-Security-Policy]').content.match(/https:\\/\\/([\\w.-]+)/)[1]"), b = (n: number) => Buffer.alloc(32, n).toString('base64url'), prf = { prf: { eval: { first: b(1), second: b(2) } } };
-    const made = JSON.parse((await kotlin<{ json: string }>('Passkeys', 'create', { json: JSON.stringify({ rp: { id: host, name: 'Vidura' }, user: { id: b(3), name: 'Vidura test', displayName: 'Vidura test' }, challenge: b(4), pubKeyCredParams: [{ type: 'public-key', alg: -7 }], authenticatorSelection: { residentKey: 'required', userVerification: 'required' }, extensions: prf }) }, 120)).json) as { id: string };
-    const values = async () => (JSON.parse((await kotlin<{ json: string }>('Passkeys', 'get', { json: JSON.stringify({ rpId: host, challenge: b(6), userVerification: 'required', allowCredentials: [{ type: 'public-key', id: made.id }], extensions: prf }) }, 120)).json) as { clientExtensionResults?: { prf?: { results?: { first: string; second: string } } } }).clientExtensionResults?.prf?.results;
-    const one = await values(), two = await values(); must(one?.first && one.second, 'no values: this password manager cannot open a vault'); must(one.first === two?.first && one.first !== one.second, 'the values change'); return undefined;
   });
   await check('The tile, from a locked phone', async () => { await kotlin('Shell', 'offerTile', {}, 60); await lock(); await please('Pull down the quick settings on the locked phone, press "Say it", unlock, and speak a few words.'); await yes('Did the app open and was it already listening?'); return undefined; });
   await check('In the hand: keyboard, scrolling, large text, dark', async () => { await start(); await yes('Open and close the keyboard a few times, scroll the example day, try the largest text and the dark theme in the settings. Is it steady, with nothing cut off or hidden behind the bars?'); return undefined; });

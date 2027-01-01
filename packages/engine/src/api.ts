@@ -36,8 +36,8 @@ export type Go =
   // `add`: "What would you like to keep an eye on?", or the one question about what was tapped there. What is said from there is read by the device alone.
   | { to: 'track'; page?: 'goals' | 'money' | 'body' | 'time'; add?: 'new' | 'goal' | 'weight' | 'sleep' | 'spending' | 'savings' | 'exercise' | 'headaches' | 'apps' | 'week' } | { to: 'goal'; id: Id } | { to: 'line'; id: Id } | { to: 'entries'; line?: Id; month?: string } | { to: 'haveOwe' } | { to: 'health' } | { to: 'medicines'; /** Somebody else's. */ about?: Id }
   | { to: 'notes'; filter?: string } | { to: 'note'; id: Id } | { to: 'bell' }
-  | { to: 'you' } | { to: 'person'; id: Id } | { to: 'card' } | { to: 'used'; answer: Id } | { to: 'sealed' } | { to: 'reads' } | { to: 'leaves' } | { to: 'recovery' }
-  | { to: 'devices' } | { to: 'device'; id: string } | { to: 'link' } | { to: 'enter' }
+  | { to: 'you' } | { to: 'person'; id: Id } | { to: 'card' } | { to: 'used'; answer: Id } | { to: 'sealed' } | { to: 'reads' } | { to: 'leaves' }
+  | { to: 'devices' } | { to: 'device'; id: string }
   | { to: 'groups' } | { to: 'group'; id: string } | { to: 'groupInvite'; id: string } | { to: 'groupOut'; id: string; who: string } | { to: 'join' };   // link: let another device in, or come in from one. enter: "I have used Vidura before"
 
 /** One row that stands for a record, wherever it is listed. */
@@ -116,7 +116,7 @@ export interface Turn {
   /** `unread` is `unasked`: the question before any words go to a model, wholly in the language of the sentence. `yes` and `no` answer it with `connect`. */
   mayGo?: { ask: Line; what: Line; gets: Line; who: Line; more: Text; without: Line; yes: Text; no: Text };
   /** `unread` is `held`: what still helps. `task`: the button for `choose` with the key `task`, where the words may be something to do. */
-  alone?: { task?: Text; invite: Text; have: Text };
+  alone?: { task?: Text };
   /** No button for `task` under it: it asked about a tablet. */
   noTask?: true;
   first?: { title: Text; foot: Text };                                  // the first sentence that became something, on its day: its rows say where each thing went
@@ -214,11 +214,11 @@ export interface Status {
   ready: boolean; first: boolean;                                // first: nothing has ever been said here
   sync: 'none' | 'synced' | 'waiting' | 'resting' | 'offline'; waiting: number; lastSynced?: Text;
   goOn?: true;                     // `stopped` is one place that can be left out: `keys` goes on without it (step `goOn`)
-  stopped?: 'full' | 'lone' | 'copy' | 'update' | 'removed' | 'forgotten' | 'fault' | 'broken';   // sync has stopped, and waiting will not help. full: the vault is full. lone: make a paper key first. copy: a copy of another device, and `keys` lets it go on as one of its own (step `renew`). update: a newer Vidura is needed. removed: this device was taken out. forgotten: everything was forgotten from another device. fault: something does not add up, and `keys` can look once more (step `again`). broken: one piece of the copy does not open, and `keys` can go on without it (step `goOn`)
+  stopped?: 'full' | 'lone' | 'copy' | 'update' | 'removed' | 'forgotten' | 'fault' | 'broken';   // sync has stopped, and waiting will not help. full: the vault is full. lone: a copy of the only device, which has to sign in with Google first. copy: a copy of another device, and `keys` lets it go on as one of its own (step `renew`). update: a newer Vidura is needed. removed: this device was taken out. forgotten: everything was forgotten from another device. fault: something does not add up, and `keys` can look once more (step `again`). broken: one piece of the copy does not open, and `keys` can go on without it (step `goOn`)
   copy?: Text;                                                   // one ready sentence about the locked copy on the server. Absent in a window that can have none
   lock?: 'here' | 'passkey' | 'paper' | 'none';                  // what opens sealed facts on this device. here: the device asks for the finger by itself. The next two: the page asks, and hands it over with `keys`
   asked?: Line;                                                  // a new key on paper was asked for somewhere without a lock. Said at each opening until it is made or stopped (`keys`, step `stop`)
-  alone?: true;                                                  // nothing but this one device opens the records: no passkey, no key on paper, no second device
+  alone?: true;                                                  // nothing but this one device opens the records: no key at Google and no second device
   only?: true;                                                   // no other device holds the records, as far as this one has heard: nothing can be marked anywhere else
   model?: 'ask' | 'yes' | 'no';                                  // may words go to a model? ask: nobody has been asked. Absent while there is no way to one, because then there is nothing to ask
   tells?: true;                   // there is a way to the people who make Vidura: the answer to "Tell us what went wrong"

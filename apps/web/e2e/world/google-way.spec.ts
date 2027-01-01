@@ -48,15 +48,15 @@ test('a no at Google, a box that is not ticked, an answer nobody asked for, Goog
   f.down = true; await google(page); await expect(page.getByText('Google did not answer.').first()).toBeVisible(SLOW); expect(f.files.size).toBe(0); await context.close();
 });
 
-/** Records of the old kind, begun while the switch was off, in a browser that holds them still. `lock`: with a lock of their own, which holds the copy on the server. */
-async function before(context: BrowserContext, lock = false, code?: string) {
-  await world('google'); const page = await context.newPage(); if (lock) { const cdp = await context.newCDPSession(page); await cdp.send('WebAuthn.enable'); await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', ctap2Version: 'ctap2_1', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true, hasPrf: true } }); }
-  await page.goto(at(ONE, `i#${code ?? await world<string>('invite')}`)); await taken(page, () => button(page, 'I am 18 or over. Use my invite').click()); await expect.poll(() => page.url()).toBe(at(ONE)); await say(page, 'Remind me to paint the fence'); await goes(page, '#/devices'); if (lock) { await button(page, 'Lock it').click(); await expect(page.getByText(/^Locked with this computer’s lock/).first()).toBeVisible(SLOW); } await expect(page.locator('.title p')).toHaveText(/^Last locked copy: /, SLOW); return page;
+/** Records of the old kind, begun while the switch was off, in a browser that holds them still. Those with a lock of their own are made by the version that made them: e2e/two. */
+async function before(context: BrowserContext, code?: string) {
+  await world('google'); const page = await context.newPage();
+  await page.goto(at(ONE, `i#${code ?? await world<string>('invite')}`)); await taken(page, () => button(page, 'I am 18 or over. Use my invite').click()); await expect.poll(() => page.url()).toBe(at(ONE)); await say(page, 'Remind me to paint the fence'); await goes(page, '#/devices'); await expect(page.locator('.title p')).toHaveText(/^Last locked copy: /, SLOW); return page;
 }
 /** Records that Google does not open yet have the button on the page You. */
 const fromYou = async (page: Page) => { await goes(page, '#/you'); await expect(page.getByText('Then your records open on your other devices too.')).toBeVisible(SLOW); };
 test('records from before Google stay: whoever adds the account finds them on the next device, also when an invite was opened that is used already', async ({ browser }) => {
-  const context = await browser.newContext(window_), used = await world<string>('invite'), page = await before(context, false, used), was = Object.keys(await world<object>('changes')).length, f = await account(context);
+  const context = await browser.newContext(window_), used = await world<string>('invite'), page = await before(context, used), was = Object.keys(await world<object>('changes')).length, f = await account(context);
   await page.goto('about:blank'); await page.goto(at(ONE, `i#${used}`)); await hasTask(page, 'Paint the fence'); await fromYou(page); await google(page); await expect.poll(() => f.files.size, SLOW).toBe(1); await expect(page.locator('main')).toBeVisible(SLOW); await page.waitForTimeout(2000); await page.goto('about:blank'); await page.goto(at(ONE)); await hasTask(page, 'Paint the fence'); await goes(page, '#/you'); await expect(page.getByText('Forget everything').first()).toBeVisible(SLOW); await expect(button(page, 'Continue with Google')).toHaveCount(0);
   const next = await context.newPage(); await next.goto(at(TWO)); await inside(next); await hasTask(next, 'Paint the fence'); expect(Object.keys(await world<object>('changes')), 'no second vault').toHaveLength(was); await context.close();
 });
@@ -65,12 +65,12 @@ test('a folder that opens other records gets no second key beside them, and both
   await page.goto('about:blank'); await page.goto(at(ONE)); await fromYou(page); await google(page); await expect(page.getByText('This Google account opens other records already, so nothing was changed.').first()).toBeVisible(SLOW); expect(f.files.size).toBe(1); await button(page, 'Not now').click(); await hasTask(page, 'Paint the fence');
   const next = await other.newPage(); await next.goto(at(TWO)); await inside(next); await hasTask(next, 'Water the plants'); await other.close(); await context.close();
 });
-test('records from before Google stay whatever goes wrong: a no at Google, Google silent, no connection to us, a lock of their own', async ({ browser }) => {
-  const context = await browser.newContext(window_), page = await before(context, true), f = await account(context); await page.goto('about:blank'); await page.goto(at(ONE)); await hasTask(page, 'Paint the fence');
+test('records from before Google stay whatever goes wrong: a no at Google, Google silent, no connection to us', async ({ browser }) => {
+  const context = await browser.newContext(window_), page = await before(context), f = await account(context); await page.goto('about:blank'); await page.goto(at(ONE)); await hasTask(page, 'Paint the fence');
   f.how = 'no'; await fromYou(page); await google(page); await expect(page.getByText('You said no at Google.').first()).toBeVisible(SLOW); await button(page, 'Not now').click(); f.how = 'yes';
   f.down = true; await fromYou(page); await google(page); await expect(page.getByText('Google did not answer.').first()).toBeVisible(SLOW); await button(page, 'Go on').click(); f.down = false;
   await context.route('**/v1/**', (r) => r.abort()); await fromYou(page); await google(page); await expect(page.locator('main .voice').first()).toBeVisible(SLOW); await button(page, /^(Not now|Go on)$/).click(); await context.unroute('**/v1/**');
-  await fromYou(page); await google(page); await expect(button(page, /^(Not now|Go on)$/)).toBeVisible(SLOW); await button(page, /^(Not now|Go on)$/).click(); await expect.poll(() => f.files.size, 'a key that opens nothing does not stay in the folder').toBe(0); await hasTask(page, 'Paint the fence'); await context.close();
+  await expect.poll(() => f.files.size, 'a key that opens nothing does not stay in the folder').toBe(0); await hasTask(page, 'Paint the fence'); await context.close();
 });
 test('records that Google opens stay, and no other folder gets a key for them: not another account, not an empty folder, not without a connection to us', async ({ browser }) => {
   const context = await browser.newContext(window_), f = await account(context), page = await first(context); await say(page, 'Remind me to water the plants'); await hasTask(page, 'Water the plants'); const key = new Map(f.files);

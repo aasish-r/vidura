@@ -1,7 +1,5 @@
 package day.vidura.app
 
-import androidx.credentials.CreatePublicKeyCredentialRequest
-import androidx.credentials.CreatePublicKeyCredentialResponse
 import androidx.credentials.CredentialManager
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.GetPublicKeyCredentialOption
@@ -18,18 +16,12 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
-/** Hands the page's question to Android's Credential Manager and its answer back. Both are the standard's own JSON, and nothing in them is looked at here. */
+/** Hands the page's question to Android's Credential Manager and its answer back. Both are the standard's own JSON, and nothing in them is looked at here. None is made any more: one from before Google still opens what it opened (docs/decisions/270). */
 @CapacitorPlugin(name = "Passkeys")
 class PasskeysPlugin : Plugin() {
     private val scope = MainScope()
     private val manager by lazy { CredentialManager.create(context) }
     override fun handleOnDestroy() = scope.cancel()
-
-    @PluginMethod
-    fun create(call: PluginCall) = scope.answer(call) {
-        val made = manager.createCredential(activity, CreatePublicKeyCredentialRequest(call.getString("json")!!)) as CreatePublicKeyCredentialResponse
-        json("json" to made.registrationResponseJson)
-    }
 
     @PluginMethod
     fun get(call: PluginCall) = scope.answer(call) {

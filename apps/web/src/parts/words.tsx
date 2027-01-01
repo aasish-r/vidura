@@ -61,7 +61,6 @@ export function useInPlace() {
 }
 
 /** What is worth knowing and nobody has to read first. */
-export const Why = ({ children }: { children: ComponentChildren }) => <details class="why"><summary>{COPY.keys.why}</summary>{children}</details>;
 
 /** Undo sits where the change was made. After it, the button is gone and one line says so. */
 export function Undo({ change, label = COPY.undo, look = 'plain', onDone }: { change: string; label?: string; look?: 'plain' | 'text'; onDone?: () => void }) {

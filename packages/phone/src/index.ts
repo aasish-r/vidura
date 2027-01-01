@@ -76,13 +76,11 @@ export interface Keys {
 
 /** The two values a passkey turns into secrets. From @vidura/crypto, which owns them. */
 export interface PrfInput { vault: Bytes; sealed: Bytes }
-export interface PasskeyAnswer { credential: Bytes; host: string; vault: Bytes; /** true: it is on this device and nowhere else. false: its keeper has a second copy. Missing: the keeper did not say. */ stays?: boolean; prf?: { vault: Bytes; sealed: Bytes } }
-/** The same shape as `Passkeys` in @vidura/crypto. No part of the answer is ever sent anywhere: the `prf` values open the vault. */
+export interface PasskeyAnswer { credential: Bytes; host: string; vault: Bytes; prf?: { vault: Bytes; sealed: Bytes } }
+/** The half of `Passkeys` in @vidura/crypto that asks for one. No part of the answer is ever sent anywhere: the `prf` values open the vault. */
 export interface Passkeys {
-  /** `prf` is missing when the password manager gave none. Then the passkey opens nothing, and the app must say so. Throws when none was made, also when the person cancelled. */
-  create(vault: Bytes, input: PrfInput): Promise<PasskeyAnswer>;
-  /** null: the person cancelled, or has none. `coming`: somebody comes in, and nobody knows yet at which address of ours their passkey was made. */
-  get(input: PrfInput, coming?: boolean): Promise<PasskeyAnswer | null>;
+  /** null: the person cancelled, or has none. */
+  get(input: PrfInput): Promise<PasskeyAnswer | null>;
 }
 
 /** The hidden folder that Google Drive keeps for Vidura in the person's own account (docs/decisions/208, 247). What stands in our file is for the caller to know.

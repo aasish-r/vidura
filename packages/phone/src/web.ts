@@ -3,29 +3,19 @@ import type { OpenRings } from './open-rings.ts';
 import type { Ringer } from './ringer.ts';
 import type { Agenda, Bytes, Leave, News, Opened, Phone, Reached, Reminders, SourceName, Speech, Trouble } from './index.ts';
 import { SOURCES } from './index.ts';
-import { passkeysOver, type Question, type Reply, RULES, type Sheet } from './passkeys.ts';
+import { passkeysOver, type Question, type Reply, type Sheet, TIMEOUT } from './passkeys.ts';
 
 // ---- passkeys ----
 
-const known = (id: Bytes): PublicKeyCredentialDescriptor[] => [{ type: 'public-key', id }];
 function reply(c: PublicKeyCredential): Reply {
   const got = c.getClientExtensionResults().prf?.results, user = (c.response as AuthenticatorAssertionResponse).userHandle;
   const bytes = (b: BufferSource) => new Uint8Array(ArrayBuffer.isView(b) ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b) as Bytes;
-  // When one is made the same bytes are behind a call, which an older browser does not have.
-  const data = (c.response as AuthenticatorAssertionResponse).authenticatorData ?? (c.response as AuthenticatorAttestationResponse).getAuthenticatorData?.(), flags = data && data.byteLength > 32 ? new Uint8Array(data)[32] : undefined;
-  return { id: new Uint8Array(c.rawId), ...(flags === undefined ? {} : { flags }), ...(user?.byteLength ? { user: new Uint8Array(user) } : {}), ...(got?.first && got.second ? { prf: { first: bytes(got.first), second: bytes(got.second) } } : {}) };
+  return { id: new Uint8Array(c.rawId), ...(user?.byteLength ? { user: new Uint8Array(user) } : {}), ...(got?.first && got.second ? { prf: { first: bytes(got.first), second: bytes(got.second) } } : {}) };
 }
 const sheet: Sheet = {
-  async create(q) {
-    const made = await navigator.credentials.create({ publicKey: {
-      rp: { id: q.host, name: RULES.name }, user: { id: q.user, name: RULES.name, displayName: RULES.name }, challenge: q.challenge, timeout: RULES.timeout,
-      pubKeyCredParams: RULES.algorithms.map((alg) => ({ type: 'public-key', alg })), authenticatorSelection: RULES.selection, extensions: { prf: { eval: q.prf } },
-    } });
-    return reply(made as PublicKeyCredential);
-  },
   async get(q: Question) {
     try {
-      const got = await navigator.credentials.get({ publicKey: { rpId: q.host, challenge: q.challenge, timeout: RULES.timeout, userVerification: 'required', allowCredentials: q.only ? known(q.only) : [], extensions: { prf: { eval: q.prf } } } });
+      const got = await navigator.credentials.get({ publicKey: { rpId: q.host, challenge: q.challenge, timeout: TIMEOUT, userVerification: 'required', allowCredentials: [], extensions: { prf: { eval: q.prf } } } });
       return got && reply(got as PublicKeyCredential);
     } catch (e) { if ((e as Error).name === 'NotAllowedError') return null; throw e; }      // cancelled, or there is none: a browser does not say which
   },

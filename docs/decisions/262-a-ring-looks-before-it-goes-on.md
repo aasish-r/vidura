@@ -67,7 +67,12 @@ The December way is gone from the code. Analytics is not in it, nothing of it be
 
 ## What a simulated night costs
 
-A simulated phone lies still for three hours while this is joined. What comes of it is written here next.
+Three real hours on 1 January 2027: Android 17, the app closed, locked, unplugged, nobody touching it, nothing due to ring.
+
+- **Six looks in 180 minutes,** 18 to 33 minutes apart. Android holds back what was asked for every 15.
+- **The last four, which the phone's log still held, took between 0.03 and 0.5 seconds each.** At one of the six our server was asked twice; why was not looked into. Mostly there is nothing new.
+- **The phone slept only lightly.** It never came into its deepest sleep by itself, where such work waits for hours. So a real night has fewer looks than these numbers would give, and what was changed elsewhere is then heard of at the next ring.
+- **Battery: not measured.** A simulated phone has none, and its reckoning took the screen for lit all the time.
 
 ## Not covered
 

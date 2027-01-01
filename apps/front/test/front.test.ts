@@ -168,8 +168,8 @@ test('the way in with a Google account: one setting opens /g, there the files of
   assert.match(on._redirects, /^\/ga \/ 200$/m); assert.match(on._headers, /^\/ga\n {2}Cache-Control: no-store\n(?! )/m); const made = page(html, { way: ID }, 'vidura.day'); assert.match(made, new RegExp(`name="google-way" content="${ID}" data-at="https://vidura.day"`)); assert.match(made, /name="google-calendar" content=""/);
   assert.match(AT_WAY, /connect-src 'self' https:\/\/www\.googleapis\.com\/drive\/v3\/files https:\/\/www\.googleapis\.com\/drive\/v3\/files\/ https:\/\/www\.googleapis\.com\/upload\/drive\/v3\/files;/); assert.doesNotMatch(on._headers + on._redirects, /calendar/);
   assert.match(privacy(told, { way: ID }), /Whoever gets into your Google account gets into Vidura, and without that account your records cannot be opened\./); assert.doesNotMatch(privacy(told, {}), /gets into Vidura|data-(?:when|unless)/);
-  // Nobody is told of a passkey of theirs, or of a key on paper, where neither is offered; and without Google both stand there as before.
-  assert.doesNotMatch(privacy(told, { way: ID }), /your (?:passkey|key on paper|paper key)|data-(?:when|unless)/); assert.match(privacy(told, {}), /each time, your passkey or your key on paper opens it/); assert.match(privacy(told, {}), /The keys stay with your devices, your passkey and your paper key/);
+  // Nobody is told of a passkey of theirs, or of a key on paper: none is made any more.
+  for (const on of [{ way: ID }, {}]) assert.doesNotMatch(privacy(told, on), /your (?:passkey|key on paper|paper key)|data-(?:when|unless)/);
 });
 test('what is deployed today holds the owner’s client id for the calendar, and offers it to everybody in a browser (the lead, 27 December 2026)', () => {
   const now = readFileSync(new URL('../google.json', import.meta.url), 'utf8'), { calendar, for: whom } = JSON.parse(now) as { calendar: string; for: string }; assert.match(calendar, /^457833672633-/); assert.equal(whom, 'all');

@@ -16,8 +16,6 @@ import { futureCard } from './futures.ts';
 import { taskRow } from './rows.ts';
 import { type OpenLook, openLooks } from '../look-open.ts';
 
-/** Is a key on paper still to be confirmed? With Google as the one way in nobody is asked about one (issue 171). */
-const eightOf = (c: Ctx): boolean => !!c.place.eight && c.place.own !== 'google';
 export const ASIDE = 'aside';
 /** What a record that cannot be worked out was: its own words, or else the sentence it came from. */
 export function asideWords(c: Ctx, r: Rec): string { const o = r as unknown as Record<string, unknown>, own = [o.text, o.name].find((x) => typeof x === 'string' && x.trim()), from = Array.isArray(r.from) ? c.s.get(String((r.from[0] as { id?: unknown } | undefined)?.id)) : undefined; return String(own ?? (from && !isThing(from) ? from.text : undefined) ?? ''); }
@@ -38,7 +36,7 @@ const both = (c: Ctx) => notes(c).filter((q) => q.state === 'open' && !(q.questi
 const freshOf = (c: Ctx): number => c.place.told?.filter((t) => t.fresh).length ?? 0;
 /** Everything that stands in the bell can be taken off it, by a key that names it as it stands now: a task whose last day moves asks again, and so does a paper that asks something else. */
 const KEY = { task: (t: Thing) => `task:${t.id}:${t.due?.day ?? ''}`, look: (x: OpenLook) => `look:${x.id}`, step: (id: string) => `step:${id}`, ask: (q: Thing) => `ask:${q.id}`, decided: (q: Thing) => `decided:${q.id}:${q.closed}`,
-  sealed: (c: Ctx, k: string) => `apart:${k}:${sign(...sealedValues(c.s, k).map((v) => v.at).sort())}`, eight: (c: Ctx) => `${HERE}eight:${c.place.ways?.find((w) => w.unsure)?.id ?? ''}` };
+  sealed: (c: Ctx, k: string) => `apart:${k}:${sign(...sealedValues(c.s, k).map((v) => v.at).sort())}` };
 type PaperRow = { id: string; title: string; asks: Asks; key: string };
 /** All papers and doubts that ask something. Those that only this device has are remembered here. */
 function papersOf(c: Ctx): PaperRow[] {
@@ -52,13 +50,13 @@ const byAge = (a: Thing, b: Thing): number => ((a.question?.expires ?? '9') + a.
 /** Every open question, also one that was taken off the bell. What rings and what stands on the page of a thing go by this: the bell is a list, and clearing a list silences nothing. */
 export const openQuestions = (c: Ctx): Thing[] => c.s.things('question').filter((t) => t.state === 'open' && t.question?.kind !== BOTH && !isRepeat(t) && !(t.question?.expires && t.question.expires <= c.now)).sort(byAge);
 /** What waits for the person. The count on the bell and the list behind it both come from here. */
-export function waiting(c: Ctx): { questions: Thing[]; tasks: Thing[]; papers: PaperRow[]; away: { papers: PaperRow[]; questions: Thing[] }; eight: boolean; apart: string[]; looks: OpenLook[]; step?: NonNullable<NonNullable<Ctx['coach']>['line']>; count: number } {
+export function waiting(c: Ctx): { questions: Thing[]; tasks: Thing[]; papers: PaperRow[]; away: { papers: PaperRow[]; questions: Thing[] }; apart: string[]; looks: OpenLook[]; step?: NonNullable<NonNullable<Ctx['coach']>['line']>; count: number } {
   const open = openQuestions(c), questions = open.filter((t) => !isOff(c, KEY.ask(t)));
   const tasks = noDay(c.s, c.w.me, c.today).filter((t) => t.due && t.due.day <= addDays(c.today, 4) && !isOff(c, KEY.task(t))).sort((a, b) => (a.due!.day + a.id < b.due!.day + b.id ? -1 : 1));
   // Kinds that two devices sealed without knowing of each other. Only the name of the kind stands here, and never a value.
-  const every = papersOf(c), papers = every.filter((p) => !isOff(c, p.key)), apart = Object.keys(SEALS).filter((k) => sealedValues(c.s, k).length > 1 && !isOff(c, KEY.sealed(c, k))), eight = eightOf(c) && !isOff(c, KEY.eight(c));
+  const every = papersOf(c), papers = every.filter((p) => !isOff(c, p.key)), apart = Object.keys(SEALS).filter((k) => sealedValues(c.s, k).length > 1 && !isOff(c, KEY.sealed(c, k)));
   const looks = openLooks(c).filter((x) => !isOff(c, KEY.look(x))), step = c.coach?.line && !isOff(c, KEY.step(c.coach.line.id)) ? c.coach.line : undefined;
-  return { questions, tasks, papers, away: { papers: every.filter((p) => isOff(c, p.key)), questions: open.filter((t) => isOff(c, KEY.ask(t))) }, eight, apart, looks, ...(step ? { step } : {}), count: (step ? 1 : 0) + looks.length + questions.length + tasks.length + papers.length + apart.length + (eight ? 1 : 0) + freshOf(c) };
+  return { questions, tasks, papers, away: { papers: every.filter((p) => isOff(c, p.key)), questions: open.filter((t) => isOff(c, KEY.ask(t))) }, apart, looks, ...(step ? { step } : {}), count: (step ? 1 : 0) + looks.length + questions.length + tasks.length + papers.length + apart.length + freshOf(c) };
 }
 /** The one line on top, about the locked copy. */
 function noticeOf(c: Ctx): TaskViews['bell']['out']['notice'] { const text = c.place.notice; return text && !isOff(c, noticeKey(text)) ? { off: [noticeKey(text)], text, go: { to: 'devices' } } : undefined; }
@@ -91,7 +89,7 @@ function lapsed(c: Ctx, q: Thing): string | undefined {
 const renewal = (q: Thing) => q.question!.kind.startsWith('renewal');
 export const bellViews: Pick<Impl<TaskViews>, 'bell'> = {
   bell(c) {
-    const { questions, tasks, papers, away, eight, apart, looks, step } = waiting(c), notice = noticeOf(c), n = (step ? 1 : 0) + looks.length + questions.length + tasks.length + papers.length + apart.length + (eight ? 1 : 0), news = freshOf(c), told = c.place.told ?? [];
+    const { questions, tasks, papers, away, apart, looks, step } = waiting(c), notice = noticeOf(c), n = (step ? 1 : 0) + looks.length + questions.length + tasks.length + papers.length + apart.length, news = freshOf(c), told = c.place.told ?? [];
     const decided = c.s.things('question').filter((t) => t.state === 'done' && !!t.question!.ways.length && !!t.closed && livedOn(c.w, t.closed) === c.today && !isOff(c, KEY.decided(t)));
     const days = (q: Thing) => { const e = q.question?.expires?.slice(0, 10); return !e ? undefined : e <= addDays(c.today, 1) ? L.decideToday : `${L.decideBy} ${c.f.day(e, { from: c.today })}`; };
     const asked = (q: Thing) => ({ id: q.id, ...(days(q) ? { when: days(q)! } : {}), title: q.name, ...(guessed(q) ? { guess: L.guessSealed } : {}), ...c.coach?.why(c, q),
@@ -100,7 +98,7 @@ export const bellViews: Pick<Impl<TaskViews>, 'bell'> = {
       ...(notice ? { notice } : {}),
       ...(told.length ? { told: { rows: told.map(({ fresh: _, ...row }) => row), foot: L.keys.told.foot } } : {}),
       ...(away.papers.length || away.questions.length ? { away: [...away.papers.map(paper), ...away.questions.map(asked)] } : {}),
-      line: !n && news ? L.bellNew(news) : !n ? decided.length ? L.nothingMore : L.bellEmpty : L.bell(n, !!decided.length), tasks: [...(eight ? [{ off: [KEY.eight(c)], id: 'eight', name: L.recoveryKey, note: L.keys.eightAsk, go: { to: 'recovery' as const } }] : []), ...apart.map((k) => ({ off: [KEY.sealed(c, k)], id: `apart:${k}`, name: L.keys.twoSealed(SEALS[k]), note: L.keys.twoWhich, go: { to: 'sealed' as const } })), ...(step ? [{ ...c.coach!.row(step), off: [KEY.step(step.id)] }] : []), ...tasks.map((t) => ({ ...taskRow(c, t), off: [KEY.task(t)] })), ...looks.map((x) => ({ id: `look:${x.id}`, name: x.name, note: L.notInPlan, right: x.due === c.today ? L.todayLast : x.due < c.today ? L.wasDue(c.f.day(x.due, { from: c.today })) : L.byDay(c.f.day(x.due, { from: c.today })), ...(x.due <= c.today ? { tone: 'attention' as const } : {}), off: [KEY.look(x)], go: { to: 'turn' as const, id: x.id } }))],
+      line: !n && news ? L.bellNew(news) : !n ? decided.length ? L.nothingMore : L.bellEmpty : L.bell(n, !!decided.length), tasks: [...apart.map((k) => ({ off: [KEY.sealed(c, k)], id: `apart:${k}`, name: L.keys.twoSealed(SEALS[k]), note: L.keys.twoWhich, go: { to: 'sealed' as const } })), ...(step ? [{ ...c.coach!.row(step), off: [KEY.step(step.id)] }] : []), ...tasks.map((t) => ({ ...taskRow(c, t), off: [KEY.task(t)] })), ...looks.map((x) => ({ id: `look:${x.id}`, name: x.name, note: L.notInPlan, right: x.due === c.today ? L.todayLast : x.due < c.today ? L.wasDue(c.f.day(x.due, { from: c.today })) : L.byDay(c.f.day(x.due, { from: c.today })), ...(x.due <= c.today ? { tone: 'attention' as const } : {}), off: [KEY.look(x)], go: { to: 'turn' as const, id: x.id } }))],
       questions: [
         ...papers.map((p) => ({ ...paper(p), off: [p.key] })),
         ...questions.map((q) => ({ ...asked(q), off: [KEY.ask(q)] })),

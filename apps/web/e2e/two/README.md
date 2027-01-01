@@ -10,6 +10,7 @@ Played by hand before a version goes online. It runs in no workflow. Two whole a
 | Everything after the change | Tasks, days, hours, notes, medicines, money, what is sealed and a group: on the first device, updated; on a second one that is still old; on a third that comes in by Google alone |
 | Without a connection | What was said in the old version and never sent |
 | A phone that is signed in, a browser with records and no account | Both end with the same list |
+| An account from before Google | Its records, both its devices, its old lock, shutting out a lost device, a key on paper that is asked for, and a new device. The old version has to be one that still makes such accounts: the last one is the commit before decision 270 joined |
 | The way back | What ours wrote, read by the old version, and then ours again |
 
 Lines with GONE and CAME are what differs between two readings. **Read them: no test turns red for them.** What may not be lost is asked for by name, in `HOLDS`.

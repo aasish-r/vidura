@@ -1677,7 +1677,7 @@ const BREAKS = [
   ["the locked copy keeps words that came late", "packages/engine/src/host.ts", "met(); sayAgain(); filesGo(); }); }", "met(); filesGo(); }); }", "forgotten", "it is cleaned once more"],
   ["what came back keeps words that were forgotten", "packages/core/src/taken.ts", "const { got: _, ...rest } = x as", "const { nothing: _, ...rest } = x as", "forgotten", "takes its words out"],
   ["an answer keeps the words of what was forgotten", "packages/core/src/taken.ts", "for (const k of WORDED) delete out[k];", "", "forgotten", "an answer that was worded from it"],
-  ["a rule goes along without its name", "packages/assistant/src/speak.ts", ", ...(h.me.from?.rules ?? []).map((id, row) => ({ field: 'rules', row, of: [id] }))", "", "forgotten", "takes its words out"],
+  ["a rule goes along without its name", "packages/assistant/src/speak.ts", ", ...rules.flatMap(({ id }, row) => (id ? [{ field: 'rules', row, of: [id] }] : []))", "", "forgotten", "takes its words out"],
   ["an earlier sentence goes along without its name", "packages/assistant/src/speak.ts", ", ...(w.earlier ? [{ field: 'earlier', of: [w.earlier.id] }] : [])]", "]", "forgotten", "takes its words out"],
   ["what would move goes along without its name", "packages/assistant/src/speak.ts", "...w.facts.map((f, row) => ({ field: 'facts', row, of: w.of?.[f.id] ?? (f.about ? [f.about] : []) })), ", "", "forgotten", "takes its words out"],
   ["what was found goes along without its name", "packages/assistant/src/speak.ts", "...found.map((f, row) => ({ field: 'found', row, of: [f.id] })), ", "", "forgotten", "takes its words out"],

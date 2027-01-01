@@ -55,7 +55,7 @@ What the days themselves show ("You call Amma most Thursdays at nine") is counte
 
 ## When it is switched on
 
-`apps/web/privacy.html` has to say it as well, or `apps/web/test/remembers.test.ts` is red.
+`apps/web/privacy.html` has to say it as well, or `apps/web/test/privacy.test.ts` is red.
 
 ## What would change our mind
 

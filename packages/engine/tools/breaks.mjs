@@ -1173,7 +1173,7 @@ const BREAKS = [
   ['a film moves a dose', 'packages/core/src/futures.ts', '&& !isDose(s, h) && !p.drop', '&& !p.drop', 'medicine', 'a film over a medicine'],
   ['a proposal leaves a dose out', 'packages/core/src/futures.ts', 'drop: asked.drop.filter(own)', 'drop: asked.drop', 'medicine', 'a second door'],
   ['a proposal moves a dose', 'packages/core/src/futures.ts', 'move: asked.move.filter((m) => own(m.id))', 'move: asked.move', 'medicine', 'a second door'],
-  ["the assistant is not told what is a medicine: a dose has any name", "packages/engine/src/turns.ts", "medicines: medicinesOf(c),", "", "held", "one that was taken stays as it was taken"],
+  ["the assistant is not told what is a medicine: a dose has any name", "packages/engine/src/turns.ts", "medicines: medicinesOf(c),", "", "dose-mark", "each medicine has the day of its own part"],
   ['a cleared day silences a dose', 'packages/engine/src/commands.ts', '&& !isDose(c.s, h) && (t?.holder', '&& (t?.holder', 'medicine', 'by its brand alone'],
   ['"undo" reaches back to a medicine', 'packages/engine/src/take-back.ts', 'const medicine = (since.length > 0 && pill(x))', 'const medicine = false', 'medicine', 'reaches past it to a medicine only with a yes'],
   ['a reading marks a dose', 'packages/engine/src/deeds.ts', '&& !!c.s.find(h.thing) && !isDose(c.s, h) &&', '&& !!c.s.find(h.thing) &&', 'medicine', 'a reading, a test or an illness'],
@@ -1188,7 +1188,7 @@ const BREAKS = [
   ['a forgotten medicine goes on ringing: a dose of nothing', 'packages/engine/src/commands.ts', 'all = [id, ...hours, ...[id, ...hours]', 'all = [id, ...[id]', 'medicine', 'a medicine renamed'],
   // A medicine whose hour is still open is never silent.
   ["an open hour is silent", "packages/engine/src/agenda.ts", "  for (const { h, r, about, at, exact, quiet, said, behind }", "  if (false) for (const { h, r, about, at, exact, quiet, said, behind }", 'open-hour', "nobody answers for two days"],
-  ["an open hour rings at one of the two only", "packages/engine/src/open-hour.ts", "at: asked.length ? [...new Set(asked)].map(next).sort() :", "at: asked.length ? [...new Set(asked)].map(next).sort().slice(0, 1) :", 'open-hour', "nobody answers for two days"],
+  ["an open hour rings at one of the two only", "packages/engine/src/open-hour.ts", "at: asked.length ? [...new Set(asked)].map(next).sort() :", "at: asked.length ? [...new Set(asked)].map(next).sort().slice(0, 1) :", 'open-hour', "of two hours that it could be"],
   ["the name of a medicine stands in the ring about its hour", "packages/engine/src/agenda.ts", "...asks(said), buttons, go", "title: r.question!.text, locked: said, buttons, go", "asked-first", "the notice about a card without an hour does not name the medicine"],
   ["the question about the hour is not on the day", "packages/engine/src/answers/day.ts", "...(asks.length ? { asks } : {}),", "", 'open-hour', "nobody answers for two days"],
   ["answered in words, and the question stays open", "packages/engine/src/turns.ts", "const left = over(before,", "const left = ((..._: unknown[]): Asks[] => [])(before,", "typed-answer", "answered in words is over"],

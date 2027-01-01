@@ -23,3 +23,7 @@ test('without an hour the question rings once, and nothing is set before there i
 test('a phone does the ringing, so a browser beside it says nothing about it', async () => {
   const l = await life(), t = await l.asks('thyroid tablet', [{ do: 'task', medicine: 'yes', name: T }]); assert.equal(t.mayRing, true); await l.say('at 6', [at6], { answers: true } as never); assert.equal((await l.turn(t.id)).mayRing, undefined, 'filed: nothing is asked any more');
 });
+test('a question that an earlier version asked, of two hours that it could be: it rings at both until somebody answers', async () => {
+  const l = await life(), t = await l.asks('my tablets', [{ do: 'task', medicine: 'yes', name: T }]), h = l.e.store.get(t.id)! as { reply: { question: object } }; l.e.store.commit('vidura', [{ ...h, reply: { ...h.reply, question: { ...h.reply.question, rings: ['20:00', '08:00'] } } } as never]);
+  assert.deepEqual((await asked(l)).map(when), ['12-17T20:00', '12-18T08:00']); l.to(`${D}T21:00`); assert.deepEqual((await asked(l)).map(when), ['12-18T08:00']); l.e.stop();
+});

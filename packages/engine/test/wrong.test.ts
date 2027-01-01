@@ -158,4 +158,5 @@ test('a browser: not signed in, never asked, its hours waited at our server and 
 test('mail on a phone where nobody said yes: what went wrong does not repeat the reason that was none, whatever this phone had written down', async () => {
   const x = phone({ mail: {} }); await x.e.run({ do: 'connect', source: 'mail', on: true }); const none = { from: x.w.now, facts: [], seen: [], opened: 0, others: 0 };
   for (const end of ['ended', 'none'] as const) { await x.e.run({ do: 'mail', read: { ...none, end } }); const a = await x.ask('mail'); assert.match(a.line!, /^Your mail is not connected on this phone yet/); assert.doesNotMatch(text(a), /password|no longer/); }
+  x.e.stop(); assert.equal((kept<Mark[]>(x.sql, 'diary') ?? []).filter((m) => m.is === 'mail' && m.why !== 'ended').length, 0, 'it was no reading, and none is noted');
 });

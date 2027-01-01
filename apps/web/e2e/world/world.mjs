@@ -139,8 +139,11 @@ const eachVault = (dir, of) => Object.fromEntries(readdirSync(dir, { recursive: 
 const changesOf = (dir) => eachVault(dir, (db) => db.prepare('SELECT body FROM ring WHERE id < 1000000 ORDER BY id').all().map((r) => JSON.parse(Buffer.from(r.body).toString()).kind));
 /** How many parts of files each vault holds. */
 const filesOf = (dir) => Object.values(eachVault(dir, (db) => db.prepare('SELECT count(*) AS n FROM file').get().n)).reduce((a, b) => a + b, 0);
+const soon = async (work) => { for (let left = 50; ; left--) try { return await work(); } catch (e) { if (!left) throw e; await new Promise((r) => { setTimeout(r, 300); }); } };
+/** The server with other settings. Changed in the moment in which it has just begun, it says "fetch failed": then once more. */
+const anew = () => soon(async () => { await mf.setOptions(options()); await mf.ready; });
 /** Asks the server itself. It begins anew whenever a setting changes, and for that moment nobody is there: many planted faults were "caught" by that alone. After a quarter of a minute it is really gone. */
-async function inside(at, how) { for (let left = 50; ; left--) try { return await fetch(`http://127.0.0.1:${INSIDE}${at}`, how); } catch (e) { if (!left) throw e; await new Promise((r) => { setTimeout(r, 300); }); } }
+const inside = (at, how) => soon(() => fetch(`http://127.0.0.1:${INSIDE}${at}`, how));
 /** What the vault handed to the makers of browsers. */
 const pushed = [];
 const controls = {
@@ -167,16 +170,16 @@ const controls = {
   /** Is that box in the log, in the row where its words would lie? */
   lies: (start) => lies(kept, 'log', Buffer.from(start, 'hex')),
   /** Takes the key for the model away, or sets it. Nothing else is touched, as with `wrangler secret put`. */
-  key: async (has) => { if (key === (has === 'yes')) return; key = has === 'yes'; await mf.setOptions(options()); },
+  key: async (has) => { if (key === (has === 'yes')) return; key = has === 'yes'; await anew(); },
   /** So many of the next requests that make an account are ended half-way, as the runtime does it. */
-  ends: async (n) => { if (ends === Number(n)) return; ends = Number(n); await mf.setOptions(options()); },
+  ends: async (n) => { if (ends === Number(n)) return; ends = Number(n); await anew(); },
   /** 1: the page is one version ahead of the relay and says something that the vault does not take. -1: it is one behind the relay. 0: they fit. */
-  apart: async (n) => { if (apart === Number(n)) return; apart = Number(n); await mf.setOptions(options()); },
-  limits: async (json) => { if (Object.entries(JSON.parse(json)).every(([k, v]) => limits[k] === v)) return; Object.assign(limits, JSON.parse(json)); await mf.setOptions(options()); },
+  apart: async (n) => { if (apart === Number(n)) return; apart = Number(n); await anew(); },
+  limits: async (json) => { if (Object.entries(JSON.parse(json)).every(([k, v]) => limits[k] === v)) return; Object.assign(limits, JSON.parse(json)); await anew(); },
   /** The switches as wrangler.jsonc has them, but for the limits on one address: every test comes from one. */
   shipped: () => controls.limits(JSON.stringify({ ...SHIPPED, NEW_A_DAY: 'none', NEW_FROM_ONE: 'none', NEW_FROM_NET: 'none' })),
   /** Another day, for the whole server: so many milliseconds ahead of this machine. */
-  ahead: async (ms) => { ahead = Number(ms); await mf.setOptions(options()); await mf.ready; },
+  ahead: async (ms) => { ahead = Number(ms); await anew(); },
   /** Remember the server as it is now, and later put it back to that. Nothing else changes: the same address, the same keys. */
   async remember() { await mf.dispose(); rmSync(early, { recursive: true, force: true }); cpSync(kept, early, { recursive: true }); mf = new Miniflare(options()); await mf.ready; },
   async putBack() { await mf.dispose(); rmSync(kept, { recursive: true, force: true }); cpSync(early, kept, { recursive: true }); mf = new Miniflare(options()); await mf.ready; },

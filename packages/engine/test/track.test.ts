@@ -115,14 +115,15 @@ test('Every entry says where its entries come from, and mail is not read, so it 
   const v = await demoEngine().once('entries', {}); assert.match(v.line!, /statements/); assert.doesNotMatch(v.line!, /mail/);
 });
 const dose = (id: string, name: string, more: object = {}): Rec => ({ ...line(id, name, 'dose', 'sum'), ...more }) as Rec, daily = (id: string, more: object = {}): Rec => ({ id: `${id}day`, role: 'rhythm', name: id, by: 'me', via: 'said', serves: id, give: 'skip', rule: { freq: 'day', from: '2026-12-01', at: '08:00', ...more }, does: [{ thing: id, kind: 'reads', n: 1, unit: 'dose' }] }) as Rec;
-test('"Medicines today" stands on Track for somebody who has one due, and for nobody else (#142)', async () => {
+test('"Medicines today" stands under Body for somebody who has one due, and never on Goals (#142)', async () => {
   const e = empty(); assert.deepEqual((await e.once('track', {})).medicines ?? [], [], 'nobody has said a medicine'); assert.ok(!(await e.once('track', {})).rows.length);
   put(e, dose('inhaler', 'Inhaler')); assert.deepEqual((await e.once('track', {})).medicines ?? [], [], 'nothing waits for one that is taken when it is needed');
   put(e, dose('bp', 'BP tablet'), daily('bp'), dose('weekly', 'Vitamin D'), daily('weekly', { freq: 'week', days: [7] }));
   const t = await e.once('track', {}); assert.deepEqual(t.medicines!.map((r) => [r.name, r.right]), [['BP tablet', 'not marked'], ['Inhaler', 'when needed']]); assert.equal(t.line, undefined, 'and nobody is told to name a line');
   await e.run({ do: 'tick', id: t.medicines![0].id, done: true }); assert.notEqual((await e.once('track', {})).medicines![0].right, 'not marked', 'what is marked is said there');
-  // With money and a goal beside it Track still opens where today's medicines stand.
-  await e.say('Lunch 400'); assert.equal((await e.once('track', {})).medicines!.length, 2); put(e, { id: 'g', role: 'goal', name: 'Swim a mile', by: 'me', via: 'said' }); const g = await e.once('track', {}); assert.deepEqual([g.page, g.medicines!.length], ['goals', 2]);
+  // Goals never has them: without a goal it is the empty page that everybody has, and with one Track opens there (the owner, 1 January 2027).
+  const none = await e.once('track', { page: 'goals' }); assert.deepEqual([t.page, none.medicines, none.groups, none.rows, none.line], ['body', undefined, [], [], undefined]); assert.deepEqual(none.frame, (await empty().once('track', { page: 'goals' })).frame);
+  await e.say('Lunch 400'); assert.equal((await e.once('track', {})).medicines!.length, 2); put(e, { id: 'g', role: 'goal', name: 'Swim a mile', by: 'me', via: 'said' }); const g = await e.once('track', {}); assert.deepEqual([g.page, g.medicines, g.groups.map((x) => x.name)], ['goals', undefined, ['Swim a mile']]); assert.equal((await e.once('track', { page: 'body' })).medicines!.length, 2);
 });
 test('a medicine that is not due today is not lost: Track leads to all of them, with their hours, also one that is over (#142)', async () => {
   const e = empty(); put(e, dose('weekly', 'Vitamin D'), daily('weekly', { freq: 'week', days: [7] }), dose('old', 'Azithral'), daily('old', { until: '2026-12-10' }));

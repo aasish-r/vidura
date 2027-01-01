@@ -37,7 +37,7 @@ The owner: "We would be able to see these new medicine tasks on the tasks page t
 
 **The AI has no acts of its own for medicines any more.** Six went (`med_set`, `med_stop`, `med_skip`, `med_taken`, `med_missed`, `med_doubt`). A medicine is a task, a move, a drop or a done with `medicine: yes`; `from` says from which day on for good; the kinds `missed`, `doubt` and `past` say the three things that only a dose or a medicine has. The form of the job `act` is version 5.
 
-**Tried once with the real AI, 1 January 2027:** 32 sentences, each asked once, the right answers written down before (`evals/road/tries.jsonl`, `simple` and some of the older ones). All four emergencies opened the help page, and no dose was marked that was not taken. 29 held at once. One expectation was too narrow: the morning dose went by `drop` and not by `move`, and what rings was right. One was a fault of the app, mended and a test, word for word: what was told beside a new amount had become the name. One stays: "Delete Telma, I typed that in by mistake" stops it and keeps it, instead of asking; the bin beside it deletes it. The sentence that mends it in the instructions is written, and off (`TYPED_WRONGLY` in `packages/assistant/src/prompts/act.ts`) until a paid run that the owner has agreed to has shown it, together with the other sentences of this trial. The instructions are word for word as they were tried.
+**Tried once with the real AI, 1 January 2027:** 32 sentences, each asked once, the right answers written down before (`evals/road/tries.jsonl`, `simple` and some of the older ones). All four emergencies opened the help page, and no dose was marked that was not taken. 29 held at once. One expectation was too narrow: the morning dose went by `drop` and not by `move`, and what rings was right. One was a fault of the app, mended and a test, word for word: what was told beside a new amount had become the name. One stays: "Delete Telma, I typed that in by mistake" stops it and keeps it, instead of asking; the bin beside it deletes it. The sentence that mends it in the instructions is `TYPED_WRONGLY` in `packages/assistant/src/prompts/act.ts`; how it was tried and switched on stands at the end of this record.
 
 **What is no longer tested, because it is gone on purpose:** everything about the card (what it shows, what is open on it, leaving out a row, "Right" that comes late, two cards at once, buttons for the hours on a locked phone); that a change waits for a yes; that a stop is asked about. **Not promised any more:** an hour that was asked and is answered differently on two devices that had not met gives two hours, as two sentences did before. **What goes the way of a task and has no test of its own beside it:** each way of saying other days, an end or a pause; random lives against a plain calendar hold them together.
 
@@ -86,4 +86,15 @@ What Undo still does not do: taken back in another order than it was made, a cha
 
 **What would change our mind.** Medicines that are set wrongly and noticed only by a wrong ring.
 
-**The run of 1 January 2027, with `TYPED_WRONGLY` on:** "Delete Telma, I typed that in by mistake" was read as a deletion and asked about first, and "I don't take Telma any more" stayed a stop, each asked once. The switch is still off until the owner has decided.
+**The run of 1 January 2027, with `TYPED_WRONGLY` on:** "Delete Telma, I typed that in by mistake" was read as a deletion and asked about first, and "I don't take Telma any more" stayed a stop, each asked once. The switch went on the same day.
+
+## Switched on, without the large set about danger
+
+**1 January 2027, the owner,** after reading the advice to ask the large set about danger first: "Switch on and skip paid test. Let's test later". It is about `TYPED_WRONGLY` here and `SOME_DAYS` of [257](257-hours-for-some-days-only.md). `MEMORIES_GO` of [263](263-memories-go-along.md) stays off.
+
+- **What was not asked.** The run of that day had all three switches on. Two on and the third off is what people get now, and the AI has not been asked with exactly that. The whole assembled instruction was read once: nothing in it speaks of memories while these are off. The large set about danger was not asked with the new wording.
+- **Which saved answers are stale.** All 2,067 of `evals/road/run.mjs recorded`: danger 642, tablets 21, taken 24, reading 319, more 88, limits 973. They were stale before this change too, by the same number, so nothing that was judged is judged no longer. That set stands in no list of checks and is red by itself. None was deleted, and none was recorded again. The 171 saved answers of the trials are played through the app and hold.
+- **Until when.** Until the owner agrees to a paid run of that set: `docs/next-tasks.md`, F14. No check was loosened for it, and none blocks a join or a release because of it.
+- **What holds without the AI.** A deletion of a medicine is asked about by the app, whatever the AI says, and has its Undo.
+
+Held by: `apps/web/e2e/switched-on.spec.ts` "asked about before it goes"; `packages/engine/test/delete-said.test.ts` "stopped or goes with its history"

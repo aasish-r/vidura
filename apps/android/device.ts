@@ -596,28 +596,6 @@ await check('Two people\'s tablets at one hour are two notices, and "Taken: Amma
   await ownDay(); const day = await page<string>("new Intl.DateTimeFormat('en-CA').format(Date.now() - 4 * 3600e3)"), row = async (name: RegExp) => Object.values(await told<Record<string, unknown>>({ k: 'once', view: 'day', input: { day } })).flatMap((x) => (Array.isArray(x) ? x as { name?: string; tick?: string }[] : [])).find((x) => name.test(x.name ?? ''))?.tick;
   await until('hers is marked', 15, async () => await row(/BP tablet/) === 'done'); must(await row(/Metformin/) === 'open', 'mine is marked too'); must(lie().includes(m), 'mine left the screen when the app was opened'); for (const change of [mine, hers]) await told({ k: 'run', c: { do: 'undo', change } }); await until('nothing is left of them', 10, () => lie().length === 0); return undefined;
 });
-/** RED, and played only when it is asked for by name: on the simulated phone Google calls each address gone that it has just given, also after ten minutes (31 December 2026, docs/decisions/248). Nobody has tried it on a real phone. The switch CLOSED_PHONE waits for it.
- *  The first link alone, without our server: a key made for this one check, the address that Google's service on the phone gives for it, and Google's answer to an empty message there. */
-begins('google address');
-if (!byHand && process.env.ONLY?.includes('address that Google')) await check('The address that Google gives this phone is one that Google knows', async () => {
-  internet(true); await start(); await until('the phone has a connection', 90, () => /VALIDATED/.test(trySh('dumpsys connectivity')));
-  // As text, because the servers' files are looked at with types of their own.
-  const { pushKey, sendPush, wakePhone } = await import(String('../../workers/vault/src/webpush.ts')) as { pushKey(env: never): Uint8Array; sendPush(env: never, url: string, body: ArrayBuffer, now: number): Promise<string>; wakePhone(env: never, url: string, soon: boolean, now: number): Promise<string> };
-  const made = async () => {
-    const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']), env = { APP_HOST: 'localhost', VAPID: JSON.stringify(await crypto.subtle.exportKey('jwk', pair.privateKey)) } as never, key = pushKey(env);
-    return { env, key };
-  };
-  const said: string[] = [], words = { last: '' }, send = async (how: () => Promise<string>) => { const real = globalThis.fetch; globalThis.fetch = async (...a) => { const r = await real(...a); words.last = `${r.status} ${(await r.clone().text()).slice(0, 80).replaceAll('\n', ' ')}`; return r; }; try { return await how(); } finally { globalThis.fetch = real; } };
-  let { env, key } = await made(); const from = now(), gms = () => trySh('dumpsys package com.google.android.gms').match(/versionName=(\S+)/)?.[1] ?? '?';
-  // Two things are to be told apart: an address from before Google's service brought itself up to date, which a new phone does in its first minutes, and one that is only new. So two addresses are asked for, one at once and one three minutes later, and each is tried again and again.
-  const tries: { name: string; env: never; url: string }[] = [], ask = async (name: string) => { ({ env, key } = await made()); const { url } = await kotlin<{ url?: string }>('Reminders', 'reach', { key: Buffer.from(key).toString('base64url') }, 60); if (url) tries.push({ name, env, url }); said.push(`${Math.round((now() - from) / 1000)} s, service ${gms()}: ${name} address ${url ? 'given' : 'refused'}`); };
-  await ask('early'); for (const seconds of [0, 20, 60, 100, 0, 5, 10, 20, 30, 60, 120, 180]) {
-    await wait(seconds * 1000); if (tries.length === 1 && now() - from > 175_000) await ask('later');
-    for (const t of tries) { const how = await send(() => wakePhone(t.env, t.url, true, Date.now())); said.push(`${Math.round((now() - from) / 1000)} s ${t.name} ${how} ${words.last.slice(0, 3)}`); if (how === 'sent') return said.join('; '); }
-  }
-  for (const l of trySh("logcat -d -v time | grep -E ' [A-Z]/(GCM|GCM-GMS|Checkin|CheckinService|GmsPackageM|FirebaseInst)' | tail -40").split('\n')) line(`note  ${l.slice(0, 260)}`);
-  throw new Error(said.join('; '));
-});
 begins('not signed in', opened);
 await check('Somebody with records who is not signed in sees the one button, also after a tap on a reminder and with words shared; what was set rings, and the records are there afterwards (decision 240)', async () => {
   await ownDay(); const t = await told<Turn>({ k: 'say', text: 'Close the window' }), made = await told<{ ok: boolean; id?: string }>({ k: 'run', c: { do: 'choose', turn: t.id, key: 'task' } }); must(made.ok, 'no task was made');
@@ -761,27 +739,42 @@ if (!byHand) await check('A picture from another device opens on this phone, a p
   } catch (e) { await picture(`cloud-${at.replaceAll(' ', '-')}`); throw new Error(`${at}: ${(e as Error).message}`); } finally { answers = undefined; s.end(); stop(); trySh(`pm clear --user 0 ${APP}`); internet(true); await start(); await drawn(); }      // this phone belongs to nobody again
 });
 // An invented report. The LEAD's condition for switching this on (27 December): the whole way, from another app to an answer, and back out again.
+/** A phone and a computer of one person, with our own server between them. What the phone's page asks our server is answered by the test, and what the closed app asks goes to the same server on this computer: by the phone's own network and not by the cable, because Android holds back the one and not the other when the phone sleeps.
+ *  Android 17 lets an app reach no private address, such as the emulator's own for this computer. So the computer is given one from those that are kept for examples (RFC 5737), and the phone finds it as it finds any on the internet. */
+const HERE = '198.51.100.7';
+async function withComputer(at: { step: string }) {
+  sh('cmd alarm set-timezone Asia/Kolkata'); must(sh('getprop persist.sys.timezone') === 'Asia/Kolkata', 'the two devices are not in one zone');
+  const host = ourHost(), s = await ourServer(host, 4270), fine = (d: { ok: boolean; line?: string }) => { must(d.ok, d.line ?? 'refused'); }, asks = () => s.told.filter((l) => /"route":"left"/.test(l) && /"code":200/.test(l)).length; at.step = 'the other device begins';
+  const serve = (port: number) => { sh(`run-as ${APP} sh -c 'mkdir -p files && echo http://${HERE}:${port} > files/server'`); }, end = async () => { answers = undefined; door.close(); s.end(); stop(); emptied(); internet(true); await start(); await drawn(); };
+  const { connect: to, createServer } = await import('node:net'), door = createServer((c) => { const t = to(s.port, '127.0.0.1'); for (const x of [c, t]) x.on('error', () => { c.destroy(); t.destroy(); }); c.pipe(t).pipe(c); });
+  if (!execFileSync('ip', ['addr', 'show', 'lo']).includes(HERE)) execFileSync('sudo', ['ip', 'addr', 'add', `${HERE}/32`, 'dev', 'lo']); await new Promise<void>((go, no) => { door.on('error', no); door.listen(s.port, HERE, go); });
+  try {
+    fine(await s.other.keys({ step: 'invite', code: await s.ask<string>('invite/medicines') })); const made = await s.other.keys({ step: 'paper' }); must(made.paper, 'no key on paper'); fine(await s.other.keys({ step: 'wrote' }));
+    at.step = 'the phone comes in'; stop(); emptied(); internet(false); answers = s.answer; await start(); await ownDay(); await through(host);
+    serve(s.port); internet(true); await until('the phone has a connection', 90, () => /VALIDATED/.test(trySh('dumpsys connectivity')));
+    fine(await told({ k: 'keys', s: { step: 'enter', paper: made.paper } }, 120));
+    at.step = 'our server knows the phone'; await until('the phone has looked for the first time', 90, async () => { await s.other.wake(); return asks() > 0; });
+  } catch (e) {
+    await picture(`computer-${at.step.replaceAll(' ', '-')}`); line(`note  our server was asked: ${[...new Set(s.told.map((l) => { const x = JSON.parse(l) as { route: string; code: number }; return `${x.route} ${x.code}`; }))].join(', ')}`);
+    line(`note  the app reaches this computer: ${trySh(`run-as ${APP} sh -c 'cat files/server; ls no_backup; echo | nc -w 3 ${HERE} ${s.port} 2>&1; echo code $?'`).replace(/\s+/g, ' ')}`); line(`note  its leave: ${JSON.stringify(await kotlin('Reminders', 'leave').catch(String))}`);
+    for (const l of trySh(`dumpsys jobscheduler ${APP} | grep -E 'JOB #|Required|Satisfied|Unsatisfied|run time' | head -24`).split('\n')) line(`note  ${l.trim().slice(0, 200)}`);
+    for (const l of trySh("logcat -d -v time | grep -iE 'WM-|vidura' | grep -v ' V/' | tail -30").split('\n')) line(`note  ${l.slice(0, 260)}`); await end(); throw new Error(`${at.step}: ${(e as Error).message}`); }
+  return { s, host, fine, asks, serve, end, has: (name: string) => s.other.store.things('task').find((t) => t.name === name), at: (n: number) => { const d = new Date(Math.ceil(now() / 60_000) * 60_000 + n * 60_000 + 330 * 60_000).toISOString(); return { day: d.slice(0, 10), time: d.slice(11, 16) }; } };
+}
+const msOf = (x: { day: string; time: string }) => Date.parse(`${x.day}T${x.time}:00+05:30`);
 /** Whoever has a computer as well: what is said, moved, marked and stopped there has to be right on the phone, with the app closed and nobody touching it. */
 begins('closed phone', opened);
 if (!byHand) await check('A closed phone: what another device sets, moves, marks or stops is right on the locked screen at its minute', async () => {
-  sh('cmd alarm set-timezone Asia/Kolkata'); must(sh('getprop persist.sys.timezone') === 'Asia/Kolkata', 'the two devices are not in one zone');
-  const host = ourHost(), s = await ourServer(host, 4270, 'own'), fine = (d: { ok: boolean; line?: string }) => { must(d.ok, d.line ?? 'refused'); }; let step = 'the other device begins';
-  const at = (n: number) => { const d = new Date(Math.ceil(now() / 60_000) * 60_000 + n * 60_000 + 330 * 60_000).toISOString(); return { day: d.slice(0, 10), time: d.slice(11, 16) }; }, has = (name: string) => s.other.store.things('task').find((t) => t.name === name);
+  const on = { step: '' }, { s, host, fine, asks, end: over, has, at } = await withComputer(on); let step = '';
   try {
-    fine(await s.other.keys({ step: 'invite', code: await s.ask<string>('invite/medicines') })); const made = await s.other.keys({ step: 'paper' }); must(made.paper, 'no key on paper'); fine(await s.other.keys({ step: 'wrote' }));
-    step = 'the phone comes in'; stop(); emptied(); internet(false); answers = s.answer; await start(); await page("localStorage.hears = 'try'"); await ownDay(); await through(host);
-    // What its page asks our server is answered by the test, and what the closed app asks goes to the same server on this computer. Google is Google, and has to reach the phone.
-    adb('reverse', `tcp:${s.port}`, `tcp:${s.port}`); sh(`run-as ${APP} sh -c 'mkdir -p files && echo http://127.0.0.1:${s.port} > files/server'`); internet(true); await until('the phone has a connection', 90, () => /VALIDATED/.test(trySh('dumpsys connectivity')));
-    fine(await told({ k: 'keys', s: { step: 'enter', paper: made.paper } }, 120));
-    step = 'Google'; await until('our server has the address at which Google reaches this phone', 90, async () => { await s.other.wake(); return (await s.ask<string[]>('holds/fcm.googleapis.com')).length > 0; });
     step = 'three on the phone'; const first = at(5), old = Date.parse(`${first.day}T${first.time}:00+05:30`); for (const [what, n] of [['Call the bank', 90], ['Buy stamps', 5], ['Post the parcel', 5]] as const) await s.say(`Remind me: ${what}`, { do: 'task', what, ...(n === 5 ? first : at(n)) }); await s.other.wake();
     sh('input keyevent 3'); await wait(1500); sh(`am start -W -n ${SCREEN}`);
     await until('all three are to ring here', 60, async () => (await told<{ entries: Planned[] }>({ k: 'agenda' })).entries.filter((e) => ['Call the bank', 'Buy stamps', 'Post the parcel'].includes(e.title)).length === 3); await until('the alarm is set', 10, () => toRing(sh('dumpsys alarm'), APP) > 0);
-    step = 'closed'; await end(); await lock(); await wait(3000); must(!pid(), 'the app runs by itself'); const soon = at(2), minute = Date.parse(`${soon.day}T${soon.time}:00+05:30`);
+    step = 'closed'; await end(); await lock(); await wait(3000); must(!pid(), 'the app runs by itself'); const before = asks(), soon = at(2), minute = msOf(soon);
     await s.say('Remind me to open the window', { do: 'task', what: 'Open the window', ...soon }); const id = Object.fromEntries(['Open the window', 'Call the bank', 'Buy stamps', 'Post the parcel'].map((n) => [n, has(n)!.id]));
     fine(await s.other.run({ do: 'move', id: id['Call the bank'], day: soon.day as never, at: soon.time as never })); fine(await s.other.run({ do: 'tick', id: id['Buy stamps'], done: true })); fine(await s.other.run({ do: 'move', id: id['Post the parcel'], day: null })); await s.other.wake();
-    // Whether Google wakes the phone is a check of its own, below. Here it is woken by the cable, and all that follows is the same.
-    await wait(4000); sh(`am broadcast --include-stopped-packages -n ${APP}/day.vidura.app.LookNow`); await until('the phone has opened the list and said so', 60, () => s.told.filter((l) => /"route":"left"/.test(l) && /"code":200/.test(l)).length >= 2); must(now() < old - 5000, 'the hour from before was there too soon, so this would prove nothing');
+    // Whether Google wakes the phone is tried on a real one (docs/decisions/262). Here it is woken by the cable, and all that follows is the same.
+    await wait(4000); sh(`am broadcast --include-stopped-packages -n ${APP}/day.vidura.app.LookNow`); await until('the phone has opened the list and said so', 60, () => asks() >= before + 2); must(now() < old - 5000, 'the hour from before was there too soon, so this would prove nothing');
     const lies = () => { const all = ringing(); return Object.entries(id).filter(([, i]) => all.some((x) => x.key === i)).map(([n]) => n).sort().join(', ') || 'nothing'; };
     await wait(Math.max(0, minute - now()) + 30_000); const closed = lies(); await picture('09-closed-phone'); // What was ticked and what lost its hour stay silent at the hour they had.
     await wait(Math.max(0, old - now()) + 30_000); const later = lies();
@@ -792,7 +785,47 @@ if (!byHand) await check('A closed phone: what another device sets, moves, marks
       for (const l of trySh("logcat -d -v time | grep -iE 'GCM|c2dm|ElsewhereWorker|Elsewhere|WakeReceiver|BroadcastQueue.*vidura|cleartext|vidura.*(Exception|Error)' | grep -v ' V/' | tail -40").split('\n')) line(`note  ${l.slice(0, 260)}`);
     }
     must(closed === 'Call the bank, Open the window' && later === closed, said); return said;
-  } catch (e) { await picture(`closed-${step.replaceAll(' ', '-')}`); throw new Error(`${step}: ${(e as Error).message}`); } finally { answers = undefined; s.end(); try { adb('reverse', '--remove-all'); } catch { /* the phone is gone */ } stop(); emptied(); internet(true); await start(); await drawn(); }
+  } catch (e) { await picture(`closed-${step.replaceAll(' ', '-')}`); throw new Error(`${step}: ${(e as Error).message}`); } finally { await over(); }
+});
+begins('look at the ring', opened);
+if (!byHand) await check('At the moment of a ring a phone in its deepest sleep asks whether it was settled on the computer: then it goes quiet, what was not settled is heard, and without an answer or a connection it rings at its minute and goes on', async () => {
+  const on = { step: '' }, { s, fine, asks, serve, end: over, has, at } = await withComputer(on), said: string[] = []; const { createServer } = await import('node:net'), mute = createServer(() => {}); await new Promise<void>((go) => { mute.listen(0, HERE, go); });
+  /** Looks without a pause from before the minute until `seconds` after it: when each came on the screen and when it went, in seconds after the minute. */
+  const watch = async (minute: number, names: string[], seconds: number) => {
+    const ids = names.map((n) => has(n)!.id), came = new Map<string, number>(), went = new Map<string, number>(); await wait(Math.max(0, minute - now() - 3000));
+    while (now() < minute + seconds * 1000) { const all = ringing(), t = (now() - minute) / 1000; for (const [i, id] of ids.entries()) { const there = all.some((x) => x.key === id); if (there && !came.has(names[i])) came.set(names[i], t); if (!there && came.has(names[i]) && !went.has(names[i])) went.set(names[i], t); } await wait(150); }
+    for (const n of names) said.push(`${n}: ${came.has(n) ? `after ${came.get(n)!.toFixed(1)} s` : 'never'}${went.has(n) ? `, gone after ${went.get(n)!.toFixed(1)} s` : ''}`); return { came, went };
+  };
+  /** The app itself asks, without a ring: does our server hear it? */
+  const opens = async () => { const n = asks(); sh(`am broadcast --include-stopped-packages -n ${APP}/day.vidura.app.LookNow --ez once true`); await wait(10_000); return asks() > n; };
+  try {
+    on.step = 'on the phone'; const first = at(4), second = at(6), third = at(7), fourth = at(8); const all = [['Buy stamps', first], ['Open the window', first], ['Post the parcel', first], ['Water the plants', third], ['Call the bank', fourth]] as const;
+    for (const [what, when] of all) await s.say(`Remind me: ${what}`, { do: 'task', what, ...when }); await s.other.wake(); await until('all are to ring here', 60, async () => { const e = (await told<{ entries: Planned[] }>({ k: 'agenda' })).entries; return all.every(([n]) => e.some((x) => x.title === n)); }); await until('the alarm is set', 10, () => toRing(sh('dumpsys alarm'), APP) > 0);
+    on.step = 'asleep'; await end(); await lock(); must(await opens(), 'the closed app does not reach this computer, so nothing here would prove anything'); sh('dumpsys battery unplug'); must(/deep idle/i.test(sh('dumpsys deviceidle force-idle')), 'the phone does not sleep');
+    fine(await s.other.run({ do: 'tick', id: has('Buy stamps')!.id, done: true })); fine(await s.other.run({ do: 'move', id: has('Post the parcel')!.id, day: second.day as never, at: second.time as never })); await s.other.wake(); await wait(3000);
+    must(!await opens(), 'the phone sleeps, and the app reaches the network all the same: this would not prove that a ring lets it through'); const before = asks(); must(now() < msOf(first) - 5000, 'the hour was there too soon');
+    on.step = 'the first hour'; const a = await watch(msOf(first), ['Buy stamps', 'Open the window', 'Post the parcel'], 14), heard = sounds(); await picture('09-look-at-the-ring');
+    must(asks() > before, `nobody asked our server: ${said.join('; ')}`); must(a.came.has('Open the window') && !a.went.has('Open the window'), `what nobody settled does not ring: ${said.join('; ')}`); must(a.went.has('Buy stamps') && a.went.has('Post the parcel'), `what was settled goes on: ${said.join('; ')}`);
+    must(heard === 1, `${heard} sounds: what nobody settled stands there in silence`); must([...a.came.values()].every((t) => t < 5), `late: ${said.join('; ')}`);
+    on.step = 'the hour that it was moved to'; const b = await watch(msOf(second), ['Post the parcel'], 8); must(b.came.has('Post the parcel') && !b.went.has('Post the parcel'), said.join('; '));
+    // Ticked on the computer as well, but nobody tells the phone: the first asks a server that takes the line and never answers, the second has no connection.
+    on.step = 'no answer'; serve((mute.address() as { port: number }).port); for (const n of ['Water the plants', 'Call the bank']) fine(await s.other.run({ do: 'tick', id: has(n)!.id, done: true })); await s.other.wake();
+    const c = await watch(msOf(third), ['Water the plants'], 15); must(c.came.get('Water the plants')! < 5 && !c.went.size, said.join('; ')); on.step = 'no connection'; internet(false); const d = await watch(msOf(fourth), ['Call the bank'], 12); must(d.came.get('Call the bank')! < 5 && !d.went.size, said.join('; ')); return said.join('; ');
+  } catch (e) { await picture(`look-${on.step.replaceAll(' ', '-')}`); for (const l of trySh("logcat -d -v time | grep -iE 'vidura' | grep -v ' V/' | tail -40").split('\n')) line(`note  ${l.slice(0, 260)}`); throw new Error(`${on.step}: ${(e as Error).message}`); } finally { mute.close(); trySh('dumpsys deviceidle unforce'); trySh('dumpsys battery reset'); await over(); }
+});
+/** How often a phone that lies still looks by itself, how long that takes, and what Android counts for it. Asked for by name, with NIGHT: for so many minutes. */
+begins('night');
+if (!byHand && process.env.NIGHT) await check('A night on the table: how often the closed app looks', async () => {
+  const on = { step: '' }, { s, end: over } = await withComputer(on), many = Number(process.env.NIGHT), log = () => s.told.filter((l) => /"route":"left"/.test(l)).length, at: number[] = [], states: string[] = [];
+  try {
+    await end(); await lock(); sh('dumpsys battery unplug'); sh('dumpsys batterystats --reset'); trySh('logcat -c'); const from = now(); let had = log(), state = '';
+    while (now() < from + many * 60_000) {
+      await wait(5000); const n = log(), min = (now() - from) / 60_000; for (; had < n; had++) at.push(min);
+      if (Math.round(min * 12) % 12 === 0) { const is = trySh('dumpsys deviceidle get deep') + '/' + trySh('dumpsys deviceidle get light'); if (is !== state) { state = is; states.push(`${min.toFixed(0)}: ${is}`); } }
+    }
+    writeFileSync(join(folder, 'night-battery.txt'), trySh(`dumpsys batterystats --charged ${APP}`)); writeFileSync(join(folder, 'night-jobs.txt'), trySh(`dumpsys jobscheduler ${APP}`)); writeFileSync(join(folder, 'night-log.txt'), trySh("logcat -d -v time | grep -iE 'vidura|WM-' | tail -400"));
+    line(`note  sleep: ${states.join(', ')}`); line(`note  looks at minute ${at.map((m) => m.toFixed(1)).join(', ')}`); return `${at.length} looks in ${many} minutes`;
+  } finally { trySh('dumpsys battery reset'); await over(); }
 });
 begins('lab', opened);
 await check('A lab report shared from another app is read, asked about in the bell, kept after a yes, shown under Body, each value on its own line, and gone when it is forgotten', async () => {

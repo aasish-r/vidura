@@ -39,6 +39,10 @@ test('a reminder on the phone: it rang and when, once more, and that “Later”
   const which = await x.ask('reminder'); assert.deepEqual(which.which?.map((r) => [r.label, r.note]), [['Thyronorm', '08:00'], ['Thyronorm', 'yesterday at 08:00'], ['Thyronorm', 'Tue 15 at 08:00'], ['Another one', undefined]].slice(0, which.which!.length));
   const a = await x.ask('reminder', `thy@${D}`); assert.equal(a.line, 'It rang here at 08:00.'); assert.deepEqual(a.more?.slice(0, 2), ['It rang once more at 08:30.', '“Later” was tapped on it at 08:03.']); assert.doesNotMatch(text(a), /\btake\b|doctor|dose|should/i);
 });
+test('it rang, and went quiet because it was settled on another device: that is said, and of a ring that went on it is not', async () => {
+  const x = phone(); x.put(...tablet); await x.opens(); x.closes(); x.to(`${D}T08:00`); assert.doesNotMatch(text(await x.ask('reminder', `thy@${D}`)), /quiet/); x.noted.push({ at: x.w.now / MIN, is: 'elsewhere', id: `dose@${D}T08:00#thy` });
+  const a = await x.ask('reminder', `thy@${D}`); assert.equal(a.line, 'It rang here at 08:00.'); assert.ok(a.more?.includes('It went quiet at 08:00, because it was done or changed on another device of yours.'), text(a));
+});
 test('notifications were off at its hour: that is said, with the way to the settings; and once they are on again, that the next one can come', async () => {
   const x = phone(); x.put(...call()); await x.opens(); x.closes(); x.w.may = 'no'; x.to(`${D}T12:30`); await x.opens(); const a = await x.ask('reminder', 'plumber-at');
   assert.equal(a.line, 'Notifications were off for Vidura at 12:00, so nothing could be shown.'); assert.deepEqual(a.fix, { label: 'Open the settings', do: 'settings' }); x.w.may = 'yes'; await x.e.run({ do: 'ringing', ring: 'yes' }); const b = await x.ask('reminder', 'plumber-at'); assert.equal(b.fix, undefined); assert.match(text(b), /They are allowed now/);

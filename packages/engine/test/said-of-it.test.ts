@@ -17,7 +17,9 @@ async function life() {
     assert.doesNotMatch(whole(e.store) + onDisk(sql), HOLDS, why); assert.doesNotMatch(JSON.stringify(await e.once('find', { words: 'asha' })), HOLDS, why); went.length = 0;
     const t = await say('What did I say about Asha?', A('ask_words', { what: 'asha' })), u = await say('Hm, that other thing, the one from before', A('words', { what: 'x' })); assert.doesNotMatch(JSON.stringify([t, u]), HOLDS, why); assert.doesNotMatch(went.join('\n'), HOLDS, why);
   };
-  return { e, say, seen, gone, later(days: number) { time += days * DAY; } };
+  /** Deleted aloud, a note has thirty days in which Undo brings it back (243). Then it is forgotten by itself. */
+  const over = async () => { time += 31 * DAY; const left = () => [...e.store.recs.values()].some((r) => r.deleted); for (let i = 0; i < 200 && left(); i++) { e.tick(); await e.idle(); await new Promise((r) => { setTimeout(r, 5); }); } assert.ok(!left(), 'its days are over'); await e.idle(); };
+  return { e, say, seen, gone, over, later(days: number) { time += days * DAY; } };
 }
 const known = (e: Host) => e.store.things('known').find((t) => HOLDS.test(t.name))!.id;
 const LINE = 'Asha likes lilies', forgetIt = A('forget', { what: LINE });
@@ -25,8 +27,8 @@ const LINE = 'Asha likes lilies', forgetIt = A('forget', { what: LINE });
 test('a sentence that is the note itself goes with the note, also when it was added to it later', async () => {
   for (const aloud of [false, true]) {
     const p = await life(); await p.say('Note: Asha wants lilies in June', A('note', { what: 'Asha wants lilies in June' })); const id = p.e.store.things('note')[0].id;
-    let line: string | undefined; if (aloud) { const t = await p.say('Forget that Asha wants lilies in June', A('forget', { what: 'Asha wants lilies in June' })), key = t.question?.options[0].key ?? assert.fail(`${t.state}: ${t.line}`); const d = await p.e.run({ do: 'choose', turn: t.id, key }); line = d.line; assert.equal((await p.seen(t.id)).question, undefined); } else { const d = await p.e.run({ do: 'forget', id }); assert.equal(d.too, undefined); line = d.line; }
-    assert.match(line!, /^Forgotten/); assert.doesNotMatch(line!, /still stand/); await p.gone(`aloud: ${aloud}`);
+    let line: string | undefined; if (aloud) { const t = await p.say('Forget that Asha wants lilies in June', A('forget', { what: 'Asha wants lilies in June' })), d = await p.seen(t.id); line = d.line; assert.ok(d.change, 'with Undo'); assert.equal(d.question, undefined); await p.over(); } else { const d = await p.e.run({ do: 'forget', id }); assert.equal(d.too, undefined); line = d.line; }
+    assert.match(line!, aloud ? /^Deleted: / : /^Forgotten/); assert.doesNotMatch(line!, /still stand/); await p.gone(`aloud: ${aloud}`);
   }
   const p = await life(); await p.say('Note: tiles for Asha', A('note', { what: 'tiles for Asha' })); const id = p.e.store.things('note')[0].id; await p.e.say('Note: and white lilies', { to: 'note', id }); assert.match(p.e.store.find(id)!.text!, HOLDS); await p.e.run({ do: 'forget', id }); await p.gone('added to it');
 });
@@ -65,6 +67,6 @@ test('dice: said once or twice, noted, asked for and tapped in any order; when a
       else if (s === 'page') { if (things()[0]) await forget(things()[0].id); }
       else { const x = things()[0]; if (!x) continue; const t = await p.say(`Forget that ${x.name}`, A('forget', { what: x.name })), key = t.question?.options[0]?.key; if (s === 'ask' || !key) continue; await p.e.run({ do: 'choose', turn: t.id, key }); const o = (await p.seen(t.id)).question; if (o?.options[0]?.key === 'too') await p.e.run({ do: 'choose', turn: t.id, key: 'too' }); }
     }
-    for (let i = 0; i < 40 && things()[0]; i++) await forget(things()[0].id); await p.gone(why);
+    for (let i = 0; i < 40 && things()[0]; i++) await forget(things()[0].id); await p.over(); await p.gone(why);
   }), { numRuns: Number(process.env.RUNS ?? 25) });
 });

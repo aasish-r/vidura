@@ -23,7 +23,7 @@ const BEFORE = 592_000;      // One KB more since 1 January 2027: several mends 
 const EVERY = 960_000;      // 596 less on 27 December 2026: the old reading of sentences has left, and one small file finds the secrets (#192).
 /** All that an opening fetches, the quiet after the first day included.
  * The owner's phone (Pixel 7) took 0.52 s from nothing at 1,473 KB, the middle of eleven, on 25 December 2026. */
-const ALL = 1_060_000;      // 596 less on 27 December 2026, for the same.
+const ALL = 1_061_000;      // One KB more since 1 January 2027: what was deleted by saying it is one answer with one Undo, and its sentence goes when the thirty days are over, unless it warned of something (docs/decisions/243). `main` had 403 bytes left. What decides what may go, and asks which, is fetched when somebody says it. 596 less on 27 December 2026, for the same.
 
 interface Part {
   what: string; when: string; is: RegExp; most: number;
@@ -65,6 +65,7 @@ const PARTS: Part[] = [
   { what: 'what was different in a week', when: 'when somebody goes back to a week that is over, or asks about one', is: /^different-/, most: 14_500 },
   { what: 'the one road', when: 'when a sentence is said (#192)', is: /^one-road-/, most: 43_500 },   // 3 KB more since it keeps the longest day of work, compares a sum with the sentence and says where it stopped reading; the four rows that grew hold what every opening had fetched before the old reading left; an opening is 470 KB lighter for it (#192)
   { what: 'what the one reader is given', when: 'with that', is: /^on-road-/, most: 4_300 },   // a plan that is on the screen is told as one
+  { what: 'deleting by saying it', when: 'when it is said', is: /^off-the-list-/, most: 2_000 }, { what: 'what may be deleted by saying it', when: 'with that', is: /^delete-said-/, most: 1_000 },
   { what: 'a question on the one road', when: 'when one is asked there', is: /^road-answers-/, most: 4_000 },
   { what: 'the card of a medicine', when: 'when a sentence speaks of one', is: /^medicine-card-/, most: 26_500, without: [PAPER] },
   { what: "what stands on one's own days", when: 'when somebody asks about them', is: /^own-days-/, most: 9_000, without: [PAPER] },

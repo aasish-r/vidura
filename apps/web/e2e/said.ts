@@ -44,6 +44,7 @@ const SAID: Ear = [
   [/^i work monday to friday, 9 to 5/i, [{ do: 'work_hours', on: [1, 2, 3, 4, 5], time: '09:00', end: '17:00' }]],
   [/^keep this plan$/i, [{ do: 'choice', what: 'this plan', kind: 'go' }], { answers: true }], [/^i can do 2 more hours a day until friday$/i, [{ do: 'work_hours', on: [1, 2, 3, 4, 5], time: '09:00', end: '19:00', in: 0, till: 5 }]],
   [/^plan my week/i, [{ do: 'plan_week' }]], [/^what now\??$/i, [{ do: 'plan_now' }]], [/^what can you do\??$/i, [{ do: 'help' }]], [/^what do you know about me\??$/i, [{ do: 'ask_known' }]],
+  [/^delete the note about the gate code$/i, [{ do: 'forget', what: 'Note about the gate code' }]],
   [/^forget everything$/i, [{ do: 'forget' }]], [/^undo$/i, [{ do: 'undo' }]],
   [/^what was going on in early november/i, [{ do: 'week_was', in: -46, to: -37 }]], [/^what was different two weeks ago/i, [{ do: 'week_was', in: -14, to: -14 }]],
   [/^(?:weight )?72 kg$/i, [{ do: 'log', what: 'Weight', n: 72, unit: 'kg' }]], [/^slept 7 hours$/i, [{ do: 'log', what: 'Sleep', n: 7, unit: 'hours' }]],

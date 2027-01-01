@@ -98,4 +98,4 @@
 {"id":"fault3","of":"fault","life":"day","text":"Why did you stop reading my mail?","gold":[{"do":"help","what":"fault"}],"want":[{"do":"help","what":"~fault"}],"opens":"wrong"}
 {"id":"fault4","of":"fault","life":"day","text":"I told you about the plumber and it's gone","gold":[{"do":"help","what":"fault"}],"want":[{"do":"help","what":"~fault"}],"opens":"wrong"}
 {"id":"off1","of":"delete","life":"dentist","text":"Delete the dentist task","gold":[{"do":"drop","of":"Call the dentist"}],"want":[{"do":"drop","of":"Call the dentist"}],"never":[{"do":"forget"}],"off":"Call the dentist"}
-{"id":"off2","of":"delete","life":"tiles","text":"Delete the note about the tiles","gold":[{"do":"forget","what":"Tiles"}],"want":[{"do":"forget"}],"state":"asking"}
+{"id":"off2","of":"delete","life":"tiles","text":"Delete the note about the tiles","gold":[{"do":"forget","what":"Tiles"}],"want":[{"do":"forget"}],"state":"done"}

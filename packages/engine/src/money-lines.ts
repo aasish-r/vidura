@@ -5,7 +5,7 @@ export const M = {
   aMonth: (n: string) => `${n} a month`,
   overUsual: (month: string, by: string, over: boolean, why: string | undefined, a: string) => `${month} is ${by} ${over ? 'over' : 'under'} the usual by this day${a}.${why ? ` ${why} accounts for it.` : ''}`,
   firstMoney: (what: string) => `${what}. I will say where the month went once there is a month.`,
-  past: { bring: 'Bring in the past months?', text: 'From a statement of your bank, as a PDF or a table. It is read on this device.', yes: 'Choose a statement', mail: 'Read my bank’s mail', older: 'I have read the last three months of your bank’s mail. I can go back a year. It is read on this device.', year: 'Go back a year', mailed: (a: string, b: string) => `From your bank’s mail, ${a === b ? a : `${a} to ${b}`}`, from: (n: number, a: string, b: string) => `From ${n === 1 ? 'a statement' : `${n} statements`}, ${a === b ? a : `${a} to ${b}`}` },
+  past: { bring: 'Bring in the past months?', text: 'From a statement of your bank, as a PDF or a table. It is read on this device.', yes: 'Choose a statement', mailed: (a: string, b: string) => `From your bank’s mail, ${a === b ? a : `${a} to ${b}`}`, from: (n: number, a: string, b: string) => `From ${n === 1 ? 'a statement' : `${n} statements`}, ${a === b ? a : `${a} to ${b}`}` },
   first: 'Tell me what you spend, and I keep it here.', noneIn: (month: string) => `nothing in ${month}`, withGoals: (names: string) => `with ${names}`, putAway: 'Put away', spending: 'Spending',
   everything: 'Every entry, balances and loans',
   itsEntries: 'Every entry on it',

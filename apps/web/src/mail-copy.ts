@@ -7,9 +7,15 @@ export const M = {
   without: 'Only Gmail can be read. If your bank writes to another address, or not at all, hand over a statement or tell me: both work without this.', more: 'What else helps',
   on: 'Go on to Google', no: 'Not now', again: 'Read new mail', year: 'Go back a year', stop: 'Stop reading mail', busy: (far?: { read: number; of?: number }) => `Reading${far?.of ? `, ${far.read} of ${far.of} read` : far?.read ? `, ${far.read} read` : ''}. You can use the other pages meanwhile. Keep this window open.`,
   /** In the phone's app, where the phone reads. */
-  busyPhone: 'Reading. You can close the app: your phone goes on by itself.', busyYear: 'Reading the past year. Keep the app open for this.', yearBroke: 'I have not read the whole year yet. What I read is kept, and the rest comes when you ask for it again.',
-  unknown: 'Google does not know this app for mail yet, so I read none. Everything else goes on as before, and you stay signed in. In a browser I can read it.',
+  busyPhone: (far?: { read: number; of?: number }) => `Reading${far?.of ? `, ${far.read} of ${far.of} read` : far?.read ? `, ${far.read} read` : ''}. You can close the app: your phone goes on by itself.`, busyYear: 'Reading the past year. Keep the app open for this.', yearBroke: 'I have not read the whole year yet. What I read is kept, and the rest comes when you ask for it again.',
+  unknown: 'Google does not know this app for mail yet, so I read none. A phone without Google gives the same answer. In a browser I can read it, and you stay signed in here.',
   elsewhere: 'Another window is reading your mail already. Go back to that one, and it goes on.',
   notAsked: 'Google sent an answer that this window did not ask for, so I have done nothing with it.', refused: 'Then I read no mail. Statements go on working.', failed: 'Google did not let me in just now. Nothing was changed.', notGiven: 'The box for reading mail was not ticked at Google, so I have read nothing.',
   late: 'That took too long, so I have stopped. What I read is kept, and the next reading goes on from there.', gaveBack: 'Google has taken the leave back. I can no longer read your mail.', notBack: 'I no longer read your mail here. Google did not confirm that the leave is gone, so please take it back there yourself.', atGoogle: 'Your connections at Google',
+  /** On the page of money. */
+  money: {
+    title: 'Bring in your payments from bank mail?', brings: 'Most banks write a mail for each payment. I can read those in your Gmail, on this device, and put the payments here. A statement brings them too, as a PDF or a table.',
+    read: 'Read my bank’s mail', paper: 'Choose a statement', off: 'Bank mail is not connected.', name: 'Bank mail', goOn: 'Read on', cannot: 'This app cannot read bank mail', open: (host: string) => `Open ${host}`, bell: 'Open the bell',
+    failed: 'Your phone could not read your mail just now. What was read before is kept.', far: 'How far the reading is',
+  },
 };

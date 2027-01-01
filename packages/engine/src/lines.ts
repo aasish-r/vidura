@@ -7,7 +7,6 @@ export const to = (address: string): string => address ? `, ${address}` : '';
 
 const things = (n: number) => (n === 1 ? '1 thing' : `${n} things`);
 /** What is for today is named, the first two of them, and the rest is counted. */
-const forToday = (today: string[]): string => { const [a, b] = today, more = today.length - 2; return !a ? 'None is for today.' : !b ? `Only ${a} is for today.` : more > 0 ? `${upper(a)}, ${b} and ${inWords(more)} more are for today.` : `${upper(a)} and ${b} are for today.`; };
 export const L = {
   notWritten: 'I could not write that down. Nothing was changed.',
   tooLong: 'That is more than I can take in at once, so nothing was changed. A statement for half the time will do.',
@@ -177,10 +176,10 @@ export const L = {
   waitingFor: (why: string) => why === 'limit' || why === 'resting' ? 'Kept. I will read it later.' : why === 'unasked' || why === 'held' ? 'kept, and not read' : 'waiting to be read',
   // tasks
   pile: (n: number, was: number | undefined, a: string) => `${firstWord(n)} of your own${a}.${was === undefined ? '' : n === was ? ' The same as a month ago.' : ` ${upper(inWords(Math.abs(n - was)))} ${n > was ? 'more' : 'fewer'} than a month ago.`}`,
-  /** All of them, where something is for today: that is named, and how the pile grows waits for a day without (the owner, 1 January 2027). */
-  pileToday: (n: number, today: string[], a: string) => `${firstWord(n)} of your own${a}. ${forToday(today)}`,
-  atWork: (n: number, today: string[], a: string) => `${firstWord(n)} at work${a}. ${forToday(today)}`,
-  underTag: (n: number, tag: string, today: string[], a: string) => `${firstWord(n)} under ${tag}${a}. ${forToday(today)}`,
+  /** What is for today stands under "Today" and is not said twice. Without such a group the line says that there is none (the owner, 1 January 2027). */
+  atWork: (n: number, none: boolean, a: string) => `${firstWord(n)} at work${a}.${none ? ' None is for today.' : ''}`,
+  underTag: (n: number, tag: string, none: boolean, a: string) => `${firstWord(n)} under ${tag}${a}.${none ? ' None is for today.' : ''}`,
+  forToday: 'Today',
   noneHere: 'Nothing waiting here.',
   comesAgain: 'Comes again', onlyAgain: (n: number, a: string) => `Only what comes again${a}, ${inWords(n)} in all.`,
   notInPlan: 'not in your plan yet', todayLast: 'today, last day', wasDue: (d: string) => `was due ${d}`, byDay: (d: string) => `by ${d}`, lastDayToday: 'Today is the last day.', putOff: 'put off', itsLastDay: 'last day',

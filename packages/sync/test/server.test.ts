@@ -9,7 +9,7 @@ import { type Got, QUESTIONS } from './suite.ts';
 
 for (const [name, ask] of QUESTIONS) test(`in memory: ${name}`, async (t) => {
   // One clock for the server and for whoever asks: a change to a ring says when it was made.
-  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2036, 11, 17, 12) }); let from = 0; const server = new MemoryServer(); server.forAll = ['choices'];
+  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2036, 11, 17, 12) }); let from = 0; const server = new MemoryServer();
   await ask({
     host: server.host, invite: async (days, opens) => server.invite(days, opens), join: (how, all = 1000, one = 1000) => { server.join = how; server.newADay = { all, one }; }, later: (ms) => { t.mock.timers.setTime(Date.now() + ms); }, is: (got, want, note) => { assert.deepEqual(got, want, note); }, minute: () => { server.perMinute = PER_MINUTE; },
     call: async (call, body, as, address = `one of its own, ${from++}`) => {

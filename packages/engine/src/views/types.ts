@@ -1,4 +1,3 @@
-import type { Ends } from '../opens.ts';
 import type { MailNow } from './you.ts';
 import type { Store, Thing, World } from '@vidura/core';
 import type { Message } from '@vidura/assistant/counting';
@@ -34,8 +33,6 @@ export interface Ctx { s: Store; w: World; /** The money this person counts in. 
   wrote?(at: string): { where: string; when: string };
   /** This device has a place in a vault, so a locked copy goes there. */
   joined?: true;
-  /** Medicines are not open for this person (opens.ts). closed: none is taken in. still: nor does one that is on record ring. Absent: open. `ends`: the server has said no, and what is on record ends on that day, if they have read it. */
-  medicines?: 'closed' | 'still'; ends?: Ends;
   /** Sentences that wait for the answer to "Is there a secret in this?". */
   doubts?(): Open[];
   /** What this person shares with others. Absent: the switch is off. `from`: whose words an answer is made of, once the pages about groups are here. */

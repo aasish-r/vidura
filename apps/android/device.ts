@@ -451,10 +451,10 @@ async function ownDay() {
   await start(); const was = await page<number>('performance.timeOrigin'); await page("localStorage.setItem('ways-before', 'yes'); setTimeout(() => { location.href = '/'; }, 50); 1"); await wait(1500);
   await until("the person's own page", 30, async () => { await connect(); return await page<number>('performance.timeOrigin') !== was; }); await drawn(); if (ai) await through(ai.host); await told({ k: 'run', c: { do: 'connect', source: 'model', on: !!ai } });
 }
-/** Medicines are open only for whom the server says, and this phone has none: until the app ends, or `ownDay` comes again, it plays that there never was one. After that they are closed, and what stands on record has to ring all the same. */
+/** No word of a server stands before a medicine any more (docs/decisions/265). Without an AI this phone still plays, until the app ends or `ownDay` comes again, that there never was a server, as the trials after it expect. With one it is looked whether a tablet rings at all. */
 async function openMedicines() {
-  // Our own server opened them, and says so a moment after somebody has come in. A tablet said before that is only written down, so one is said until it is to ring, and taken back.
-  if (ai) { await until('our server opens the medicines', 60, async () => { const change = await say('Vitamin C every day', await tablet('Vitamin C', 600)), rings = JSON.stringify(await told({ k: 'agenda' })).includes('dose@'); await told({ k: 'run', c: { do: 'undo', change } }); if (!rings) await wait(1500); return rings; }); return; }
+  // One is said until it is to ring, and taken back.
+  if (ai) { await until('a tablet is to ring', 60, async () => { const change = await say('Vitamin C every day', await tablet('Vitamin C', 600)), rings = JSON.stringify(await told({ k: 'agenda' })).includes('dose@'); await told({ k: 'run', c: { do: 'undo', change } }); if (!rings) await wait(1500); return rings; }); return; }
   // Behind `ownDay`, which opens a new line to the page: what a page is given beforehand goes with the old one.
   await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: NO_SERVER }); workers = []; await send('Page.reload'); await wait(1000);
   await until('the page is there again', 60, () => page<boolean>("document.readyState === 'complete' && !!document.querySelector('.say form')", 5));

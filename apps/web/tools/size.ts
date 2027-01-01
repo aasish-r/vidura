@@ -18,7 +18,7 @@ console.log(`First screen's script: ${(total / 1000).toFixed(1)} KB compressed, 
 
 // What the engine loads: every number of its own stands in one row of one of the two tables, so that two branches that add a file do not meet in the same line.
 // 699 KB was the engine on the morning of 22 December 2026. Six hours and some hundred languages of word lists later it was 1,152, and the first day took half as long again (decision 073).
-const BEFORE = 591_000;      // One KB more since 31 December: what asks whether one of somebody's phones hears of other devices (248) has to be there from the start, and the rest of it is fetched. 700 until 27 December 2026. The lists below came down to what they hold on the same day, with a little room (E4).
+const BEFORE = 592_000;      // One KB more since 1 January 2027: several mends came in side by side and were 76 bytes over together, none of them by itself; the first day opens as fast as before (`start.mjs`). One KB more since 31 December: what asks whether one of somebody's phones hears of other devices (248) has to be there from the start, and the rest of it is fetched. 700 until 27 December 2026. The lists below came down to what they hold on the same day, with a little room (E4).
 /** What the first day and a sentence need. */
 const EVERY = 960_000;      // 596 less on 27 December 2026: the old reading of sentences has left, and one small file finds the secrets (#192).
 /** All that an opening fetches, the quiet after the first day included.
@@ -71,7 +71,7 @@ const PARTS: Part[] = [
   { what: 'what is said of a medicine to somebody for whom they are not open', when: 'when they speak of one', is: /^not-ready-/, most: 500, without: [PAPER] },
   { what: 'how long something takes, and its last day', when: 'when a sentence names either', is: /^work-said-/, most: 6_000 },
   { what: 'a look ahead', when: 'when one is opened', is: /^ahead-/, most: 52_000 },
-  { what: 'what people share', when: 'after the first day, for somebody who is in a group (docs/decisions/212)', is: /^groups-/, most: 32_800 },   // 3.4 KB more since each person has a key of their own there (docs/decisions/238), and 0.3 since a group comes to all devices of the one who made it
+  { what: 'what people share', when: 'after the first day, for somebody who is in a group (docs/decisions/212)', is: /^groups-/, most: 34_500 },   // 1.7 KB more since what a group's copy brings is looked at more strictly before it is taken: that is a protection, and it stays. 3.4 KB more since each person has a key of their own there (docs/decisions/238), and 0.3 since a group comes to all devices of the one who made it
   { what: 'sentences about what is shared', when: 'with the first sentence of somebody who is in a group', is: /^shelf-said-/, most: 12_500 },   // half a KB more since a name that nobody there has is asked about once (docs/decisions/231)
   { what: 'when somebody works, said back', when: 'when hours of work are filed', is: /^work-hours-/, most: 1_500 },
   { what: 'the record of the hours of work', when: 'when somebody tells them, or a look ahead is opened', is: /^hours-record-/, most: 3_000 },

@@ -128,10 +128,12 @@ export class Mask {
     if (plain.text !== text) for (const [t, m] of this.made) { const i = before.has(t) || m.text === t ? -1 : plain.text.indexOf(m.text); const typed = i < 0 ? '' : plain.typed(i, i + m.text.length); if (typed && plainForm(typed).text === m.text) m.text = typed; }
     return out;
   }
-  /** Stand-ins run into what was typed beside them can look like a password together ("MenonP1EMAIL1$1"), and the last gate stops that. The whole word goes under one mark. */
+  /** What looks like a password only now, and would be stopped by the last gate: stand-ins run into what was typed beside them ("MenonP1EMAIL1$1"), and a word of the next line, which stands behind "pw" since the two lines are one. It goes under a mark, whole. */
   private shaped(sent: string): string {
-    for (const h of secret(sent, this.known.cleared)) if (h.kind === 'password' && h.doubt && TOKEN.test(h.text)) { TOKEN.lastIndex = 0; const { text, bad } = this.show(h.text); if (!bad.length) sent = sent.replaceAll(h.text, (_, at: number) => this.number(text, `shaped|${sent}|${at}`, (t) => t)); }
-    TOKEN.lastIndex = 0; return sent;
+    for (let i = 0, was = ''; i < 4 && was !== sent; i++) {
+      was = sent; for (const h of secret(sent, this.known.cleared)) if (h.kind === 'password' && h.doubt) { const { text, bad } = this.show(h.text), line = sent; if (!bad.length) sent = sent.replace(new RegExp(`(?<![\\p{L}\\p{N}])${literal(h.text)}(?![\\p{L}\\p{N}])`, 'gu'), (_, at: number) => this.number(text, `shaped|${line}|${at}`, (t) => t)); }
+    }
+    return sent;
   }
   /** "P1" typed by the person stands for itself, and our own numbers start after it. */
   private own(text: string): void {

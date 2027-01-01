@@ -113,6 +113,10 @@ test('a figure behind a stand-in does not run into it when the words come back',
 test('stand-ins that look like a password together with what stands beside them go under one mark', () => {
   for (const s of ['MenonP1x@y.com$1', 'MenonP1x@y.com$1 and Asha']) { const m = new Mask(me), t = m.hide(s); assert.match(t, /^NUMBER1(?: and P2)?$/); assert.deepEqual(leaks(t, me), []); assert.deepEqual(m.show(t), { text: s, bad: [] }); }
 });
+test('what stands behind the name of a password once two lines are one goes under a mark too', () => {
+  // Seed -1531349232: the first sign is read as "pW".
+  for (const s of ['㎺ Asha \n ㎑/', 'pw Asha \n kHz/']) { const m = new Mask(me), t = m.hide(s); assert.match(t, /^pw ••• NUMBER1$/i); assert.deepEqual(leaks(t, me), []); assert.deepEqual(m.show(t).bad, []); }
+});
 test('what belongs to somebody keeps its ending, also in capitals', () => {
   // Found while the dice of #62 were thrown harder: "Asha'S" came back as "Asha".
   for (const [s, back] of [["ASHA'S PLACE", "Asha'S PLACE"], ['lunch at KIRAN’S', 'lunch at Kiran’S'], ["Asha'S", "Asha'S"], ["Asha's place", "Asha's place"]]) { const m = new Mask(me), t = m.hide(s); assert.doesNotMatch(t, /asha|kiran/i); assert.deepEqual(m.show(t), { text: back, bad: [] }); assert.deepEqual(leaks(t, me), []); }

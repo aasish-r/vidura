@@ -15,12 +15,12 @@ async function life(have: Rec[], at: string) {
   return { e, say: (...acts: Says[]) => ai.say(e, 'about my tablets', acts), marks, tomorrow, asked: ai.asked };
 }
 test('a tablet that was given is marked for the one it was given to, and for nobody else, and the name of that person does not leave with the name of the medicine', async () => {
-  const l = await life(BOTH(), '20:15'); await l.say({ do: 'med_taken', of: "P1's Metformin" }); assert.deepEqual(l.marks(), ["Amma's Metformin 1"]); assert.match(JSON.stringify(l.asked), /P1's Metformin/); assert.doesNotMatch(JSON.stringify(l.asked), /Amma/); l.e.stop();
+  const l = await life(BOTH(), '20:15'); await l.say({ do: 'done', medicine: 'yes', of: "P1's Metformin" }); assert.deepEqual(l.marks(), ["Amma's Metformin 1"]); assert.match(JSON.stringify(l.asked), /P1's Metformin/); assert.doesNotMatch(JSON.stringify(l.asked), /Amma/); l.e.stop();
 });
 test('two of a medicine are marked, the number is said back and stands with the mark, and it goes with the mark', async () => {
   for (const n of [2, 1]) {
-    const l = await life(MINE(), '15:00'), t = await l.say({ do: 'med_taken', of: 'Metformin', ...(n > 1 ? { n } : {}) }); assert.equal(t.line, `Metformin, 14:00: taken${n > 1 ? `, ${n}` : ''}.`); assert.deepEqual(l.marks(), [`Metformin ${n}`]);
+    const l = await life(MINE(), '15:00'), t = await l.say({ do: 'done', medicine: 'yes', of: 'Metformin', ...(n > 1 ? { n } : {}) }); assert.equal(t.line, `Metformin, 14:00: taken${n > 1 ? `, ${n}` : ''}.`); assert.deepEqual(l.marks(), [`Metformin ${n}`]);
     const row = (await l.e.once('line', { id: 'metformin' })).doses?.find((r) => r.tick === 'done'); assert.equal(/, 2$/.test(row?.right ?? ''), n > 1, row?.right); await l.e.run({ do: 'tick', id: row!.id, done: false } as never); assert.deepEqual(l.marks(), []); await l.e.run({ do: 'tick', id: row!.id, done: true } as never); assert.deepEqual(l.marks(), ['Metformin 1']); l.e.stop();
   }
-  const l = await life(MINE(), '15:00'); await l.say({ do: 'med_taken', of: 'Metformin', n: 2 }, { do: 'med_taken', of: 'Telma' }); assert.deepEqual(l.marks().sort(), ['Metformin 2', 'Telma 1']); l.e.stop();
+  const l = await life(MINE(), '15:00'); await l.say({ do: 'done', medicine: 'yes', of: 'Metformin', n: 2 }, { do: 'done', medicine: 'yes', of: 'Telma' }); assert.deepEqual(l.marks().sort(), ['Metformin 2', 'Telma 1']); l.e.stop();
 });

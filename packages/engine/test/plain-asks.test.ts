@@ -17,7 +17,7 @@ test('what goes to the model that words an answer about money is the sum of the 
 });
 test('the tablets of a week: what is marked, left out and not marked, each with its day, and never "not taken"', async () => {
   const l = await life(); l.e.change(() => l.e.store.commit(l.e.ctx().w.me, [...medicine('BP tablet', '09:00')])); const MED = { of: 'BP tablet' };
-  l.to('2027-01-05T09:10'); await l.say({ do: 'med_taken', ...MED }); l.to('2027-01-06T09:12'); await l.say({ do: 'med_taken', ...MED }); l.to('2027-01-07T09:12'); await l.say({ do: 'med_missed', ...MED }); l.to('2027-01-09T07:20');
+  l.to('2027-01-05T09:10'); await l.say({ do: 'done', medicine: 'yes', ...MED }); l.to('2027-01-06T09:12'); await l.say({ do: 'done', medicine: 'yes', ...MED }); l.to('2027-01-07T09:12'); await l.say({ do: 'drop', medicine: 'yes', kind: 'missed', ...MED }); l.to('2027-01-09T07:20');
   const ask = async (more: Partial<Said>) => (await l.say({ do: 'ask_records', kind: 'dose', ...MED, ...more })).line!, week = await ask({ day: '2027-01-05', until: '2027-01-10' });
   assert.match(week, /Tue 5, 09:00: marked at 09:10\. BP tablet, Wed 6, 09:00: marked at 09:12\. BP tablet, Thu 7, 09:00: left out\. BP tablet, Fri 8, 09:00: nothing is marked\./); assert.match(week, /I cannot tell whether you took it/); assert.doesNotMatch(week, /Sun 10|not taken/);
   assert.doesNotMatch(await ask({ day: '2027-01-06' }), /Tue 5|Thu 7/); assert.match(await ask({ day: '2026-12-20' }), /I cannot tell/); assert.ok(!l.h.asked.some((x) => x.job === 'recall' || x.job === 'widen_search'), 'and no model words it');

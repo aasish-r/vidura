@@ -31,10 +31,10 @@ async function two(times: string[] | 'needed' | 'none' = ['08:00'], n = 2, from 
   const undo = async (i: number, change: string) => { const d = await all[i].e.run({ do: 'undo', change }); assert.ok(d.ok); return d; };
   /** Every mark of that day as it stands on this device: its hour, and "tick" where it is one of the rule's. */
   const marks = (i: number, day = D) => all[i].e.store.between(day, day).filter((h) => h.act === 'do' && h.state === 'done').map((h) => `${h.when.start?.slice(11) ?? 'no hour'}${h.slot ? ' tick' : ''}`).sort(), both = (want: string[], why = '', day = D) => { for (const i of all.keys()) assert.deepEqual(marks(i, day), want, `${why}, device ${i + 1}`); };
-  if (times === 'needed') await say(0, 'Dolo 650, only when it hurts', [{ do: 'med_set', name: 'Dolo 650', needed: true }]); else if (times !== 'none') await say(0, `Metformin every day at ${times.join(' and ')}`, [{ do: 'med_set', name: 'Metformin', dose: '500 mg', times: times as never }]); await meet(); cut();
+  if (times === 'needed') await say(0, 'Dolo 650, only when it hurts', [{ do: 'task', medicine: 'yes', name: 'Dolo 650', needed: true }]); else if (times !== 'none') await say(0, `Metformin every day at ${times.join(' and ')}`, [{ do: 'task', medicine: 'yes', name: 'Metformin', dose: '500 mg', times: times as never }]); await meet(); cut();
   return { e: all.map((d) => d.e), at, say, undo, meet, cut, marks, both, t };
 }
-const took = (time?: string, more: Partial<Done> = {}): Partial<Done>[] => [{ do: 'med_taken', id: 'M1', ...(time ? { time: time as never } : {}), ...more }];
+const took = (time?: string, more: Partial<Done> = {}): Partial<Done>[] => [{ do: 'done', medicine: 'yes', id: 'M1', ...(time ? { time: time as never } : {}), ...more }];
 
 test('on the day the medicine was begun, the same dose told on two devices apart stands there once, on both', async () => {
   for (const [a, b, want] of [['08:10', '08:10', '08:10'], [undefined, undefined, 'no hour'], ['08:10', undefined, '08:10'], [undefined, '08:10', '08:10']] as const) {
@@ -61,7 +61,7 @@ test('one without its hour, then the devices meet, then both tell the one of 08:
   for (const [a, b] of [[1, 0], [0, 1]]) { const l = await two(); await l.say(0, 'took it', took()); await l.meet(); l.cut(); for (const i of [a, b]) await l.say(i, 'at 8:40', took('08:40')); await l.meet(); l.both(['08:40', 'no hour'], `${a} first`); await l.meet(); l.both(['08:40', 'no hour'], 'and it stays so'); }
 });
 test('a dose that was left out is no dose that was taken', async () => {
-  const l = await two(), left: Partial<Done>[] = [{ do: 'med_missed', id: 'M1' }]; await l.say(0, 'missed it', left); await l.say(1, 'took it', took()); await l.meet(); for (const i of [0, 1]) assert.equal(l.marks(i).length, 2);
+  const l = await two(), left: Partial<Done>[] = [{ do: 'drop', medicine: 'yes', kind: 'missed', id: 'M1' }]; await l.say(0, 'missed it', left); await l.say(1, 'took it', took()); await l.meet(); for (const i of [0, 1]) assert.equal(l.marks(i).length, 2);
   const k = await two(); for (const i of [0, 1]) await k.say(i, 'missed it', left); await k.meet(); for (const i of [0, 1]) assert.equal(k.marks(i).length, 1);
 });
 test('told where it was ticked on the other device already: the tick stands, and nothing beside it', async () => {
@@ -69,21 +69,21 @@ test('told where it was ticked on the other device already: the tick stands, and
 });
 test('the medicine itself was told on both while apart, on one before its hour and on the other after it: the dose is the tick of the first, once', async () => {
   for (const time of ['08:10', undefined]) for (const first of [0, 1]) {
-    const l = await two('none', 2, '07:00'), set: Partial<Done>[] = [{ do: 'med_set', name: 'Metformin', dose: '500 mg', times: ['08:00' as never] }]; await l.say(first, 'Metformin at 8', set); l.at(`${D}T09:00`); await l.say(1 - first, 'Metformin at 8', set);
+    const l = await two('none', 2, '07:00'), set: Partial<Done>[] = [{ do: 'task', medicine: 'yes', name: 'Metformin', dose: '500 mg', times: ['08:00' as never] }]; await l.say(first, 'Metformin at 8', set); l.at(`${D}T09:00`); await l.say(1 - first, 'Metformin at 8', set);
     const ticked = await l.say(first, 'took it', took(time)); await l.say(1 - first, 'took it', took(time)); await l.meet(); l.both([`${time ?? '09:00'} tick`], `${time}, ${first}`);
     // The tick is taken back, and the other device had told the dose too: its record is there again, so nobody takes it for a dose that nobody told.
     const u = await l.undo(first, ticked); assert.match(u.line ?? '', /except Metformin, 500 mg/); await l.meet(); l.both([time ?? 'no hour'], `taken back, ${time}, ${first}`);
   }
 });
 test('the medicine was told on both while apart, on one before its hour and on the other after it, and only the second heard that it was taken: nothing rings for it any more, and an Undo of that lets it ring again', async () => {
-  const left = async (e: Host) => (await new Promise<Agenda>((yes) => { e.agenda(yes); })).entries.filter((x) => x.about?.startsWith(`dose@${D}`)).length, set: Partial<Done>[] = [{ do: 'med_set', name: 'Metformin', dose: '500 mg', times: ['08:00' as never] }];
+  const left = async (e: Host) => (await new Promise<Agenda>((yes) => { e.agenda(yes); })).entries.filter((x) => x.about?.startsWith(`dose@${D}`)).length, set: Partial<Done>[] = [{ do: 'task', medicine: 'yes', name: 'Metformin', dose: '500 mg', times: ['08:00' as never] }];
   for (const first of [0, 1]) for (const time of ['08:05', undefined]) {
     const l = await two('none', 2, '07:00'), why = `${first}, ${time}`; await l.say(first, 'Metformin at 8', set); l.at(`${D}T08:03`); await l.say(1 - first, 'Metformin at 8', set); l.at(`${D}T08:10`); const took1 = await l.say(1 - first, 'took it', took(time)); assert.equal(await left(l.e[first]), 2, 'both rings stand there');
     await l.meet(); for (const e of l.e) assert.equal(await left(e), 0, why); await l.undo(1 - first, took1); await l.meet(); for (const e of l.e) assert.equal(await left(e), 2, `taken back, ${why}`);
   }
   // One more that was taken in the evening of a medicine with two hours a day is not known to be this one, so it rings.
-  const k = await two('none', 2, '07:00'), twice: Partial<Done>[] = [{ do: 'med_set', name: 'Metformin', dose: '500 mg', times: ['08:00' as never, '20:00' as never] }]; await k.say(0, 'Metformin at 8 and 8', twice); k.at(`${D}T08:03`); await k.say(1, 'Metformin at 8 and 8', twice); k.at(`${D}T08:10`); await k.say(1, 'took it', took('08:05')); await k.meet(); for (const e of k.e) assert.equal(await left(e), 4, 'in doubt it rings');
-  const m = await two('none', 2, '07:00'); await m.say(0, 'Metformin at 8', set); m.at(`${D}T08:03`); await m.say(1, 'Metformin at 8', set); m.at(`${D}T08:10`); await m.say(1, 'missed it', [{ do: 'med_missed', id: 'M1' }]); await m.meet(); for (const e of m.e) assert.equal(await left(e), 2, 'left out is not taken');
+  const k = await two('none', 2, '07:00'), twice: Partial<Done>[] = [{ do: 'task', medicine: 'yes', name: 'Metformin', dose: '500 mg', times: ['08:00' as never, '20:00' as never] }]; await k.say(0, 'Metformin at 8 and 8', twice); k.at(`${D}T08:03`); await k.say(1, 'Metformin at 8 and 8', twice); k.at(`${D}T08:10`); await k.say(1, 'took it', took('08:05')); await k.meet(); for (const e of k.e) assert.equal(await left(e), 4, 'in doubt it rings');
+  const m = await two('none', 2, '07:00'); await m.say(0, 'Metformin at 8', set); m.at(`${D}T08:03`); await m.say(1, 'Metformin at 8', set); m.at(`${D}T08:10`); await m.say(1, 'missed it', [{ do: 'drop', medicine: 'yes', kind: 'missed', id: 'M1' }]); await m.meet(); for (const e of m.e) assert.equal(await left(e), 2, 'left out is not taken');
 });
 test('taken back on one device it still stands, because the other one told it too, and the person hears so. Taken back on both it is gone, and an Undo of that brings it back', async () => {
   for (const first of [0, 1]) for (const time of ['08:10', undefined]) {

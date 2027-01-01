@@ -128,8 +128,8 @@ const pill = (d: Host): Rule[] => d.store.things('rhythm').filter((r) => r.name 
 /** The hours at which it rings, for eight days from tomorrow. */
 const rings = (d: Host): string => d.store.between('2026-12-18', '2026-12-25').filter((h) => h.slot && h.state === 'planned' && h.effects.some((e) => e.unit === 'dose')).map((h) => `${h.when.day.slice(8)} ${h.when.start!.slice(11)}`).join(', ');
 type Word = [said: string, act: Says]; const of = 'Metformin';
-const FIRST: Word = ['Take Metformin every day at 8 pm', { do: 'med_set', name: 'Metformin', times: ['20:00'], every: 'day' }], MONDAYS: Word = ['Metformin only on Mondays and Thursdays, at 8 pm', { do: 'med_set', of, times: ['20:00'], every: 'week', on: [1, 4] }];
-const NINE: Word = ['Metformin at 9 pm from now on', { do: 'med_set', of, times: ['21:00'] }], DAILY: Word = ['Metformin every day at 9 pm', { do: 'med_set', of, times: ['21:00'], every: 'day' }], LAST: Word = ['Stop Metformin after Saturday', { do: 'med_stop', of, until: '2026-12-19' }];
+const FIRST: Word = ['Take Metformin every day at 8 pm', { do: 'task', medicine: 'yes', name: 'Metformin', times: ['20:00'], every: 'day' }], MONDAYS: Word = ['Metformin only on Mondays and Thursdays, at 8 pm', { do: 'move', medicine: 'yes', of, times: ['20:00'], every: 'week', on: [1, 4] }];
+const NINE: Word = ['Metformin at 9 pm from now on', { do: 'move', medicine: 'yes', of, times: ['21:00'] }], DAILY: Word = ['Metformin every day at 9 pm', { do: 'move', medicine: 'yes', of, times: ['21:00'], every: 'day' }], LAST: Word = ['Stop Metformin after Saturday', { do: 'drop', medicine: 'yes', of, from: '2026-12-20' }];
 test('in sentences: the days of a medicine and its hour, its last day and its hour, on two devices that had not met', async () => {
   const ROWS: [Word, Word, string][] = [[MONDAYS, NINE, '21 21:00, 24 21:00'], [LAST, DAILY, '18 21:00, 19 21:00'], [NINE, LAST, '18 21:00, 19 21:00']];
   for (const [first, then, want] of ROWS) for (const turn of [false, true]) {

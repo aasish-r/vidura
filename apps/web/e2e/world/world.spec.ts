@@ -82,7 +82,7 @@ for (const form of ['text', 'base64']) test(`if words did leave a device unlocke
 test('two browsers, one life: what is said in one is in the other, and the server can read neither', async ({ context }) => {
   const page = await signedIn(context); await comeIn(page, TWO); await hasTask(page, 'Water the plants');
   const one = await context.newPage(); await one.goto(at(ONE)); await say(one, 'Remind me to call the bank'); await hasTask(page, 'Call the bank'); await say(page, 'Remind me to oil the door'); await hasTask(one, 'Oil the door');
-  await goes(one, '#/devices'); await expect(one.getByRole('heading', { name: 'Devices', exact: true })).toBeVisible(); await expect(one.locator('.list-row')).toHaveCount(2);
+  await goes(one, '#/devices'); await expect(one.getByRole('heading', { name: 'Devices', exact: true })).toBeVisible(); await expect(one.locator('section').filter({ has: one.getByRole('heading', { name: 'Devices', exact: true }) }).locator('.list-row')).toHaveCount(2);
   await onlyLocked('Water the plants', 'Call the bank', 'Oil the door');
   await goes(one, '#/bell'); await expect(one.getByRole('heading', { name: 'Who can open your records' })).toBeVisible(SLOW); await expect(one.getByRole('link', { name: /^Chrome on \w+ came in/ })).toBeVisible();
 });

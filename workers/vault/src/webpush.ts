@@ -23,7 +23,7 @@ export async function sendPush(env: Env, endpoint: string, body: ArrayBuffer, no
   if (endpoint.startsWith(APP_AT_GOOGLE)) return 'no';      // an app is never told an hour, only to look
   return ask(endpoint, body, { authorization: await authorisation(env, new URL(endpoint).origin, now), 'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream', ttl: '3600', urgency: 'high' });
 }
-/** Where Google's own library reaches an app: not a place at which one may knock with our signature, but a name that is told to Google (docs/decisions/258). It stands behind this, and nobody fetches it. */
+/** Where Google's own library reaches an app: not a place at which one may knock with our signature, but a name that is told to Google (docs/decisions/262). It stands behind this, and nobody fetches it. */
 export const APP_AT_GOOGLE = 'https://fcm.googleapis.com/app/';
 /** "Wake up and look", to a phone whose app is closed. It carries nothing of anybody. Google keeps it for a phone without a connection, and only the last one. `soon`: also a phone that sleeps is woken for it.
  *  THE SWITCH for Google's wake-up: without the secret WAKE_KEY nothing is sent, and Google is asked nothing. */

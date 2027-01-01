@@ -1,4 +1,4 @@
-// What people have until Google's wake-up has worked once on the owner's own phone (docs/decisions/258).
+// What people have until Google's wake-up has worked once on the owner's own phone (docs/decisions/262).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';

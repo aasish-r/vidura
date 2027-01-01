@@ -773,7 +773,7 @@ if (!byHand) await check('A closed phone: what another device sets, moves, marks
     step = 'closed'; await end(); await lock(); await wait(3000); must(!pid(), 'the app runs by itself'); const before = asks(), soon = at(2), minute = msOf(soon);
     await s.say('Remind me to open the window', { do: 'task', what: 'Open the window', ...soon }); const id = Object.fromEntries(['Open the window', 'Call the bank', 'Buy stamps', 'Post the parcel'].map((n) => [n, has(n)!.id]));
     fine(await s.other.run({ do: 'move', id: id['Call the bank'], day: soon.day as never, at: soon.time as never })); fine(await s.other.run({ do: 'tick', id: id['Buy stamps'], done: true })); fine(await s.other.run({ do: 'move', id: id['Post the parcel'], day: null })); await s.other.wake();
-    // Whether Google wakes the phone is tried on a real one (docs/decisions/258). Here it is woken by the cable, and all that follows is the same.
+    // Whether Google wakes the phone is tried on a real one (docs/decisions/262). Here it is woken by the cable, and all that follows is the same.
     await wait(4000); sh(`am broadcast --include-stopped-packages -n ${APP}/day.vidura.app.LookNow`); await until('the phone has opened the list and said so', 60, () => asks() >= before + 2); must(now() < old - 5000, 'the hour from before was there too soon, so this would prove nothing');
     const lies = () => { const all = ringing(); return Object.entries(id).filter(([, i]) => all.some((x) => x.key === i)).map(([n]) => n).sort().join(', ') || 'nothing'; };
     await wait(Math.max(0, minute - now()) + 30_000); const closed = lies(); await picture('09-closed-phone'); // What was ticked and what lost its hour stay silent at the hour they had.

@@ -1,4 +1,4 @@
-# 258: A phone asks at each ring whether it was settled elsewhere, and Google's wake-up goes through Google's own library
+# 262: A phone asks at each ring whether it was settled elsewhere, and Google's wake-up goes through Google's own library
 
 **1 January 2027.** The owner, asked whether the phone may look by itself about every half hour: "Let's do every 5 minutes?" And then: "Then how are whatsapp type apps working? Maybe we can also send events instead of polling". It goes on from [248](248-a-closed-phone-hears-of-other-devices.md).
 

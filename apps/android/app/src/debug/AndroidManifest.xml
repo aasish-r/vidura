@@ -8,7 +8,7 @@
     <uses-permission android:name="android.permission.health.WRITE_MENSTRUATION" />
     <uses-permission android:name="android.permission.health.WRITE_EXERCISE" />
 
-    <!-- To be woken by Google when another device changed what is to ring here (decision 258). Switched off for people: the library, its right (c2dm.permission.RECEIVE, which it brings itself) and its receiver are in this app alone. -->
+    <!-- To be woken by Google when another device changed what is to ring here (decision 262). Switched off for people: the library, its right (c2dm.permission.RECEIVE, which it brings itself) and its receiver are in this app alone. -->
     <application android:networkSecurityConfig="@xml/debug_network">
         <!-- Nothing of Google's library begins by itself, and it collects nothing. -->
         <provider android:name="com.google.firebase.provider.FirebaseInitProvider" android:authorities="${applicationId}.firebaseinitprovider" tools:node="remove" />

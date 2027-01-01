@@ -12,7 +12,7 @@ import com.google.firebase.messaging.RemoteMessage
 import java.util.concurrent.TimeUnit
 
 /**
- * Where Google reaches this phone, with Google's own library for messages and nothing else of Firebase (docs/decisions/258). Switched off for people: it is in the debug app alone.
+ * Where Google reaches this phone, with Google's own library for messages and nothing else of Firebase (docs/decisions/262). Switched off for people: it is in the debug app alone.
  * It begins only here and only when it is asked, never by itself, and without the four names of a project in apps/android/wake.json not at all.
  */
 object Woken {

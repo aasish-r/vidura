@@ -1,7 +1,8 @@
 // What Vidura knows, in a line each: how it reads, where it came from, and what an answer took of it. Apart from the page You (you.ts), because an answer and a note need these on any day.
-import { type Day, type Happening, isThing, type Thing, goesBy, livedOn, memories, isMemory } from '@vidura/core';
+import { type Day, type Happening, type Id, isThing, type Thing, goesBy, livedOn, memories, isMemory } from '@vidura/core';
 import type { Row } from '../api.ts';
 import { spoken } from '../format.ts';
+import { called } from '../called.ts';
 import { L } from '../lines.ts';
 import { replyOf } from '../reply.ts';
 import type { Ctx } from '../views/types.ts';
@@ -27,6 +28,15 @@ export function whence(c: Ctx, t: Thing): string {
   return of && isThing(of) && of.role === 'note' ? outsider(c, of) ? L.fromShared(of.name) : L.fromNote(of.name) : day ? L.said(day) : L.youToldMe;
 }
 export const factRow = (c: Ctx, t: Thing): Row => ({ id: t.id, name: factText(c, t), note: whence(c, t), go: { to: 'note', id: t.id } });
+
+/** Called wrong, rewritten by the person, or deleted: what rested on it holds no more. One that only ended, because something newer was told, was true then. */
+const takenBack = (c: Ctx, id: Id): boolean => { const t = c.s.find(id); if (!t) return true; if (!isMemory(t) || live(t)) return false; const next = memories(c.s).find((x) => x.replaces === id); return !next || !!next.own; };
+/** What the answer itself says it rests on, and is not drawn under it already. `off`: one of these memories holds no more, so what was worded from it is taken back. */
+export function restsOn(c: Ctx, h: Happening, drawn: ReadonlySet<Id>): { rows: Row[]; off: boolean } {
+  const r = replyOf(h), sent = sentOf(h).map((x) => x.job); if (!r || !sent.length) return { rows: [], off: false }; const found = sent.includes('recall'), ids = [...new Set(found ? r.show ?? [] : r.uses ?? [])], wrong = ids.filter((id) => isMemory(c.s.find(id)) && takenBack(c, id));
+  const rows = found ? [] : ids.filter((id) => !drawn.has(id) && !wrong.includes(id)).flatMap((id): Row[] => { const x = c.s.get(id), m = c.s.find(id), go = goTo(c, x); return !x || !go ? [] : [isMemory(m) ? { ...factRow(c, m), name: called(c, m) } : { id, name: isThing(x) ? x.name : x.act === 'said' ? L.quote(x.text ?? '') : nameOf(c.s, x), note: isThing(x) ? kindOf(x) : L.saidOn(spoken(c.f, x.when.day, c.today)), go }]; });
+  return { rows, off: wrong.length > 0 && sent.some((j) => j === 'weigh' || j === 'recall') };
+}
 
 /** Everything an answer took, by record and by figure. The count under the answer is the length of this. */
 export function usedIn(c: Ctx, h: Happening): { card: Row[]; rows: Row[] } {

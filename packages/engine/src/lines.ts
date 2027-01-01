@@ -93,6 +93,7 @@ export const L = {
   copyNeedsApp: 'A newer Vidura is needed before anything is copied. Update the app on this phone.',
   notEmptied: 'This browser would not let go of the records, so they are still here. Clear this site’s data in its settings, and they are gone.',
   whichOne: (name: string) => `Which ${name} do you mean?`, warnDel: 'This warns of something somebody must not have. Delete it all the same?', warnStays: 'This warns of something, so it stays where I can say it. If it is not so, delete it or write what is right.', rightNow: 'Noted. It stays.', quietNow: 'I will not bring it up, and it goes along with no answer.', loudNow: 'It may come up again.',
+  usedThings: (many: string) => `Used ${many}`, leftAsAsked: (n: number) => `${n} left out, as you asked.`, restedOn: 'What I said here rested on something that is not so any more. I have taken it back. Ask me once more.',
   notUsedAgain: 'Noted. I will not use it again.', notForSuch: 'Noted. I will leave it out when you ask this again.',
   // a future, and what it costs
   cost: {

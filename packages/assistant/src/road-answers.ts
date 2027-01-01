@@ -32,7 +32,7 @@ export async function answersTo(all: Query[], asked: string, medicine: string[],
   if (!any() && !seen.missing.length) { const r = await send('widen_search', { question: mask.hide(asked).slice(0, 400) }), other = r.ok ? (r.out as { words?: unknown } | null)?.words : [], more = Array.isArray(other) ? other.filter((x): x is string => typeof x === 'string' && x.length > 1 && x.length < 31).slice(0, 6) : []; if (more.length) await look({ ...q, what: more.join(' ') }); }
   const first = seen.must?.length ? neverLine({ warn: seen.must, lifted: [], asked: false }, quiet) : ''; if (!any()) return { ...done, line: [first, say('notTold', {}, quiet)].filter(Boolean).join(' ') };
   h.step({ state: 'done', show: seen.found.map((f) => f.id) }); const o = await (await speak()).recall(asked, seen, h, mask, send, v);
-  return { ...done, line: [first, o.why === 'limit' ? say('wordsUsed', { time: fresh(h) }, v) : o.why === 'resting' ? say('restingWords', {}, quiet) : o.line].filter(Boolean).join(' '), show: o.show, uses: a.sent.some((s) => s.job === 'recall') ? seen.found.slice(-30).map((f) => f.id) : [] };
+  return { ...done, line: [first, o.why === 'limit' ? say('wordsUsed', { time: fresh(h) }, v) : o.why === 'resting' ? say('restingWords', {}, quiet) : o.line].filter(Boolean).join(' '), show: o.show, uses: [...new Set([...a.uses, ...(a.sent.some((s) => s.job === 'recall') ? seen.found.slice(-30).map((f) => f.id) : [])])] };
 }
 /** Whether a tablet was taken is the most dangerous line there is, so no model says it, and there is no yes and no no in it: only the marks, with name, day and hour, and what was said since and not read. */
 function doses(seen: DoseSeen, of: string[], days: Day[], h: Hands, v: Voice, whose: string[]): string {

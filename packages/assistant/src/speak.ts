@@ -1,6 +1,6 @@
 // The two places where a model's words reach the page: a choice, and a question about the past.
 // It sees ids where figures are. The phone fills them in, and falls back to a fixed sentence when a line breaks a rule.
-import type { Day, Fact } from '@vidura/core';
+import type { Day, Fact, Id } from '@vidura/core';
 import type { Found, Hands, Looked, Reply, Took, Weighed } from './hands.ts';
 import { readsOut, tame, wayOut } from './guard.ts';
 
@@ -8,6 +8,7 @@ import { asThing, COMES_BACK, LENT, byWeight, fixedLine, forGood, longAwake, not
 import { count, fillAddress, say, type Voice } from './lines.ts';
 import { atSight, type Careful, kindOf, ours, unfit, words as carefulWords } from './careful.ts';
 import { askBack } from './ask-back.ts';
+import { written as numbered, usedOf } from './memories.ts';
 import { empty, leavesOpen } from './nameless.ts';
 import { cap, plainVoice } from './confirm.ts';
 import { gone, type Mask, STAND_IN } from './mask.ts';
@@ -66,7 +67,7 @@ const shownAs = (f: Fact, h: Near, said = ''): Said | undefined => {
 const sort = (f: Fact, said: Said | undefined) => (f.theirs ? EVENT : !f.value ? '' : 'n' in f.value ? (f.value.unit === 'min' ? 'a length of time' : /\)$/.test(said?.text ?? '') ? 'an amount of money with its months and their sum' : 'an amount of money') : `a day, "${said?.text}"`);
 /** `bare`: the line alone, with no two ways and no buttons under it: nothing hangs on it, or somebody has died and a ledger would hurt. `what`: nothing was named, and the line asks. */
 /** `tongue`: the language of the question, as the model names it. */
-export interface Weighing { tongue?: string; line: string; lead: string; yes: string[]; no: string[]; quote: boolean; bare?: true; what?: true; why?: string; /** The kind, where it is a careful choice, and what the model wrote behind our sentence. */ careful?: Careful; wrote?: string }
+export interface Weighing { tongue?: string; line: string; lead: string; yes: string[]; no: string[]; quote: boolean; /** The memories that the line says it rests on. */ used?: Id[]; bare?: true; what?: true; why?: string; /** The kind, where it is a careful choice, and what the model wrote behind our sentence. */ careful?: Careful; wrote?: string }
 /** What the model is told of the form. Code has already settled it: see `plan`. */
 const FORM = {
   one: () => 'one sentence: what it costs. Nothing else is lost by leaving it.',
@@ -94,7 +95,7 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   // A name comes without the endings of their language: it is hidden then like any other, and the line has it as it stands on record.
   const known = h.me.people.map((x) => x.name), plainName = (s: string) => bareNames(s, known), said = plainName(asked), w: Weighed = { ...given, facts: given.facts.map((f) => ({ ...f, text: plainName(tame(f.text)) })) };
   // All of it once before any of it is used, so that a name that is hidden in one line is hidden in every line, even where it is typed in small letters.
-  for (const t of [said, ...w.facts.filter((f) => !f.theirs).map((f) => toldFact(f, h.me)), w.earlier?.text ?? '', ...h.me.rules]) mask.hide(t);
+  for (const t of [said, ...w.facts.filter((f) => !f.theirs).map((f) => toldFact(f, h.me)), w.earlier?.text ?? '', ...h.me.rules, ...(h.me.along ?? []).map((m) => m.text)]) mask.hide(t);
   const side = (s: Fact['side']) => w.facts.filter((f) => f.side === s), asking = mask.hide(said), lost = mask.mourned || grief(`${said} ${w.facts.map((f) => f.text).join(' ')}`) || (LEFT.test(said) && h.me.people.some((x) => gone(x.is))) || (given.hard !== false && notReady(said)), p = plan(w, said, lost ? h.me : undefined);
   const gentle = lost || w.tender || tender(said) || w.facts.some((f) => f.kind === 'below' || TENDER.test(f.text)), speaker = gentle ? plainVoice(v) : v;
   // The way that moves the fewest things leads. The first of two that are level.
@@ -120,20 +121,22 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
     : p.form === 'waits' ? FORM.waits(p.news.concat(side('yes')).find((f) => f.kind === 'clash')!.id, ids0) : p.form === 'unknown' ? `${FORM.unknown()} ${who} can tell.`
     : p.form === 'either' && matter && !p.losses.length ? `they ask about two things. Say what the one costs. What the other would mean is not known: say that, and that ${who} can tell.` : FORM[p.form](ids0);
   // A line may hold the words of any of them. So a line that goes along once more leaves with each of them, when it is forgotten.
-  const any = [...new Set([...w.facts.flatMap((f) => w.of?.[f.id] ?? (f.about ? [f.about] : [])), ...(w.earlier ? [w.earlier.id] : []), ...(h.me.from?.rules ?? [])])];
+  const any = [...new Set([...w.facts.flatMap((f) => w.of?.[f.id] ?? (f.about ? [f.about] : [])), ...(w.earlier ? [w.earlier.id] : []), ...(h.me.from?.rules ?? []), ...(h.me.along ?? []).map((m) => m.id)])];
   const earlier = w.earlier ? { earlier: `S1 "${one(mask.hide(w.earlier.text), 280)}"` } : {}, took: { field: string; row?: number; of: string[] }[] = [...w.facts.map((f, row) => ({ field: 'facts', row, of: w.of?.[f.id] ?? (f.about ? [f.about] : []) })), ...(w.earlier ? [{ field: 'earlier', of: [w.earlier.id] }] : [])];
   /** Six seconds are what somebody waits for a line. When they are over, the one that is there stands, and nothing more is asked about it. */
   const began = performance.now(), soon = () => performance.now() - began < 6000;
+  // Each has a sign, so that the answer can say what it rests on. Those that always go are the rules, as before, and the others are of this matter.
+  const mine = lost || !h.me.along ? [] : numbered(h.me.along, (x) => mask.hide(tame(x))), always = mine.filter((x) => x.of.card), others = mine.filter((x) => !x.of.card), rules = h.me.along ? always.map((x) => ({ text: x.row, id: x.of.id as Id | undefined })) : h.me.rules.map((x, i) => ({ text: one(mask.hide(x), 200), id: h.me.from?.rules?.[i] }));
   const r = await send('weigh', {
     choice: asks(asking, mask), form: `${asForm}${longAwake(said) ? ' They have been awake very long: what that means comes first.' : ''}`.slice(0, 260) + (lost ? '' : besides(said, asking, w, mask, h.me.currency)) + (before?.why ? ` Your last line could not be shown: ${one(before.line, 260)} The reason: ${one(before.why, 240)}. Write it anew, without that, and keep what was good in it.` : ''), ...(bareForm || !shownFacts.length ? {} : { facts: lines(w.facts.flatMap((f, i) => (shownFacts.includes(f) ? [row(f, i)] : [])), 2400) }),
-    ...earlier, ...(h.me.rules.length ? { rules: lines(h.me.rules.map((x) => one(mask.hide(x), 200)), 600) } : {}), lang: 'English', mood: mood(gentle, lost),
-  }, [...took, ...(h.me.from?.rules ?? []).map((id, row) => ({ field: 'rules', row, of: [id] })), ...(before?.why && any.length ? [{ field: 'form', of: any }] : [])]);
+    ...(others.length ? { memories: others.map((x) => x.row).join('\n') } : {}), ...earlier, ...(rules.length ? { rules: lines(rules.map((x) => x.text), 600) } : {}), lang: 'English', mood: mood(gentle, lost),
+  }, [...took, ...rules.flatMap(({ id }, row) => (id ? [{ field: 'rules', row, of: [id] }] : [])), ...others.map((x, row) => ({ field: 'memories', row, of: [x.of.id] })), ...(before?.why && any.length ? [{ field: 'form', of: any }] : [])]);
   if (!r.ok) return { ...first, ...(bareForm ? { bare: true as const } : {}), why: r.why };
-  const o = r.out as { kind?: unknown; line?: unknown; quote?: unknown; tongue?: unknown }, tongue = typeof o?.tongue === 'string' ? o.tongue.slice(0, 30) : '';
+  const o = r.out as { kind?: unknown; line?: unknown; quote?: unknown; tongue?: unknown }, used = usedOf(r.out, mine.map((x) => x.of)), tongue = typeof o?.tongue === 'string' ? o.tongue.slice(0, 30) : '';
   // Nothing was named, in words that nobody here has on a list. The phone asks, with its own question.
   if (bareForm && !lost && o?.kind === 'which') return { ...first, line: say(askBack(asking), {}, plainVoice(v)), bare: true, what: true, tongue };
   const ids = bareForm ? [] : w.facts.filter((f) => f.value || f.theirs).map((f) => f.id), written = lighter(softly(quiet(stops(typeof o?.line === 'string' ? o.line.trim() : ''), !p.losses.length), lost && p.form !== 'lost'), w.facts, Boolean(heavy) || o?.kind === 'heavier');
-  const put = mask.show(written), shown = { ...put, text: readable(put.text) }, faults = [...(await checking()).lineFaults(written, ids, w.earlier ? [mask.hide(w.earlier.text)] : [], [...told, asking, daysNamed(said, codeOf(tongue)), ...(w.earlier ? [mask.hide(w.earlier.text)] : []), ...h.me.rules.map((x) => mask.hide(x))], asking), ...shown.bad, ...unfounded(written, w.facts, said), ...misspoken(written, w.facts, said, lost, p.form === 'either'), ...(strays(theirs(written, asked)) ? ['another language'] : [])];
+  const put = mask.show(written), shown = { ...put, text: readable(put.text) }, faults = [...(await checking()).lineFaults(written, ids, w.earlier ? [mask.hide(w.earlier.text)] : [], [...told, asking, daysNamed(said, codeOf(tongue)), ...(w.earlier ? [mask.hide(w.earlier.text)] : []), ...h.me.rules.map((x) => mask.hide(x)), ...others.map((x) => mask.hide(tame(x.of.text.replace(/\S*\d\S*/g, ' '))))], asking), ...shown.bad, ...unfounded(written, w.facts, said), ...misspoken(written, w.facts, said, lost, p.form === 'either'), ...(strays(theirs(written, asked)) ? ['another language'] : [])];
   faults.push(...wayOut(fill(shown.text, values, speaker)), ...readsOut(shown.text, w.facts.map((f) => f.text)));
   if (!w.ways.length && /\bfits?\b|\bthere is (?:room|time)\b|\bjagah hai\b/i.test(written.replace(/\b(not|nothing|never|cannot|no|nahi|nahin)\b[^.]{0,30}?\bfits?\b|\bfit nah\w+/gi, ''))) faults.push('says it fits');
   // An illness is somebody's. Whose it is has to stand in what was said, or it is said in their own words.
@@ -151,7 +154,7 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   if (ill && ownIllness(asked)) first.line = `${first.line} ${say('yourWords', { words: ownIllness(asked) }, plainVoice(v))}`;
   if (faults.length && p.form === 'either' && matter && !p.losses.length) first.line = `${first.line} ${say('restNotKnown', { who: whoKnows(said, v) }, plainVoice(v))}`;
   if (bareForm && !w.ways.length && OF_ROOM.test(written)) faults.push('speaks of room where there is none to speak of');
-  return { tongue, ...(faults.length ? { ...first, ...(bareForm ? { bare: true as const } : {}) } : { ...first, line: alone(once(fill(shown.text, values, speaker)), o.kind === 'theirs' && !lost, v), ...cards(written), ...(bareForm ? { bare: true as const } : {}) }), quote: Boolean(w.earlier) && (o.quote === 'S1' || /["“]/.test(written)), ...(faults.length ? { why: faults.join('; ') } : {}) };
+  return { tongue, ...(used.length && !faults.length ? { used } : {}), ...(faults.length ? { ...first, ...(bareForm ? { bare: true as const } : {}) } : { ...first, line: alone(once(fill(shown.text, values, speaker)), o.kind === 'theirs' && !lost, v), ...cards(written), ...(bareForm ? { bare: true as const } : {}) }), quote: Boolean(w.earlier) && (o.quote === 'S1' || /["“]/.test(written)), ...(faults.length ? { why: faults.join('; ') } : {}) };
 }
 /** For somebody to whom help with choices is not open: what stands on that day and what is due, by name, and nothing about a yes or a no. No model is asked. Four at most. */
 export function known(w: Weighed, h: Pick<Hands, 'me'>, v: Voice): string {

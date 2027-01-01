@@ -6,6 +6,7 @@ import type { Deed, Money, Query, When } from './acts.ts';
 import type { CareScreen } from './care.ts';
 import type { Input, JobName } from './jobs.ts';
 import type { Known } from './mask.ts';
+import type { Memory } from './memories.ts';
 import type { OnRecord } from './road.ts';
 import type { Rhythm } from './rhythm.ts';
 
@@ -17,6 +18,7 @@ export interface Me extends Known {
   name?: string;
   hours: string;                 // "Monday to Friday 10:00 to 19:00"
   rules: string[];               // what they put first. Goes to `weigh` only
+  /** What goes along of what Vidura knows, chosen by the engine (go-along.ts), while the switch for it is on. */ along?: Memory[];
   open: Named[];                 // open tasks, events and rhythms
   medicines?: Medicine[];        // what the records say is a medicine. Never leaves the phone, and is never offered to a model to choose from
   noMedicines?: true;             // medicines are not open for this person: none is taken in, and none is marked (not-ready.ts)

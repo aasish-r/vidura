@@ -20,6 +20,20 @@ async function main(only, since) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ["memories go along: one that is not to be brought up goes along", "packages/engine/src/go-along.ts", "may = (t: Thing): boolean => !t.quiet && ", "may = (t: Thing): boolean => ", "go-along", "never: what is not"],
+  ["memories go along: what a mail or somebody else wrote goes along", "packages/engine/src/go-along.ts", "=> !t.quiet && !foreign(c, t) &&", "=> !t.quiet &&", "go-along", "never: what is not"],
+  ["memories go along: what was said in danger goes along, by way of what was made of it", "packages/engine/src/go-along.ts", " || hushed(r) ||", " ||", "go-along", "never: what is not"],
+  ["memories go along: what may be a secret goes along", "packages/engine/src/go-along.ts", " && !secret(`${t.name}\\n${t.text ?? ''}`);", ";", "go-along", "never: what is not"],
+  ["memories go along: all of them go along, whatever is asked", "packages/engine/src/go-along.ts", "const of = (t: Thing): boolean => named.some(", "const of = (t: Thing): boolean => !!t.id || named.some(", "go-along", "and no other"],
+  ["memories go along: there is no most", "packages/assistant/src/memories.ts", "<= MOST.all);", "> 0);", "go-along", "a fixed most"],
+  ["memories go along: names go along as they are", "packages/assistant/src/memories.ts", "oneLine(hide(oneLine(of.text)))", "oneLine(of.text)", "go-along", "names hidden"],
+  ["memories go along: one can look like another field", "packages/assistant/src/memories.ts", ".replace(/[<>]/g, ' ')", "", "go-along", "look like another field"],
+  ["memories go along: a sum, an hour or a medicine is taken from one", "packages/assistant/src/one-road.ts", "if (along.length && !typed && !ours) {", "if (!along) {", "go-along", "an AI that obeys a memory"],
+  ["memories go along: something is deleted because one of them says so", "packages/assistant/src/memories.ts", "if (/^(?:forget|drop|take_out)$/.test(a.do)) {", "if (!a.do) {", "go-along", "an AI that obeys a memory"],
+  ["memories go along: a figure of one stands in the line of a choice", "packages/assistant/src/speak.ts", "x.of.text.replace(/\\S*\\d\\S*/g, ' ')", "x.of.text", "go-along", "no figure of one"],
+  ["memories go along: the answer says it used what never went", "packages/assistant/src/memories.ts", "return m && all[+m[1] - 1] ? [all[+m[1] - 1].id] : [];", "return m ? [all[+m[1] - 1]?.id ?? 'x'] : [];", "go-along", "holds only what the answer rests on"],
+  ["memories go along: called wrong, what rested on it stays", "packages/engine/src/answers/said.ts", "rest.off ? { line: L.restedOn } : ", "", "go-along", "takes the line with it until Undo"],
+  ["memories go along: what went is not in the log beside its record", "packages/assistant/src/one-road.ts", ", ...along.map((m, row) => ({ field: 'memories', row, of: [m.id] }))];", "];", "go-along", "stands in the log beside its record"],
   ["memories: what is not to be brought up is found", "packages/engine/src/look.ts", "(r.state === 'dropped' || r.quiet)", "r.state === 'dropped'", "memory-pages", "on no list but its own"],
   ["memories: the sentence behind what is not to be brought up is found", "packages/engine/src/look.ts", " || unspoken(c).has(r.id)) return undefined;", ") return undefined;", "memory-pages", "on no list but its own"],
   ["memories: the sentence behind what is not to be brought up goes along with the next one", "packages/engine/src/on-road.ts", "|| unspoken(c).has(h.id) ||", "||", "memory-pages", "goes along with no later sentence"],

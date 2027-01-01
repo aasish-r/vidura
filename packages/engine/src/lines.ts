@@ -117,7 +117,7 @@ export const L = {
   guessNote: (right: number, of: number) => `Right ${right} of the last ${of}.`,
   stopAsking: (a: string) => `Should I stop asking about these${a}? I would still check one in twenty.`,
   stopped: (kind: string) => `I do not ask about ${kind}. I check one in twenty.`,
-  kinds: { task: 'task', rhythm: 'repeats', line: 'line', goal: 'goal', project: 'project', note: 'note', known: 'something I know', question: 'question', card: 'card', file: 'file' } as Record<string, string>, leftForNow: 'It has no day for now. The plan for the week after takes it up again.',
+  once: 'once', kinds: { task: 'task', rhythm: 'repeats', line: 'line', goal: 'goal', project: 'project', note: 'note', known: 'something I know', question: 'question', card: 'card', file: 'file' } as Record<string, string>, leftForNow: 'It has no day for now. The plan for the week after takes it up again.',
   nothingAhead: 'Nothing else is fixed today.',
   // what a sentence became
   became: {
@@ -187,7 +187,9 @@ export const L = {
   /** Before Android's own question. What leaves, to whom, and what is not kept. No promise about what Google does with it: nobody says. */
   whyPlace: 'To notice this while Vidura is closed, your phone has to allow your location all the time. Google\'s location service on it is given a circle around the place. I keep where the place is, never where you have been.',
   placeKnown: (name: string) => `Noted. I know ${!COMMON_PLACE.test(name) ? name : /^home$/i.test(name) ? 'home' : `${/^(?:room|hostel|flat)$/i.test(name) ? 'your' : 'the'} ${name.toLowerCase()}`} now.`,
-  reminder: (at: string) => `A reminder, ${at}`, oneAnswer: 'One thing needs an answer', oneEnds: 'One thing has its last day today', paid: 'I have paid it',
+  /** Under a notice, and where a thing stands in the app. */
+  snooze: { hour: 'In 1 hour', evening: 'This evening', tomorrow: 'Tomorrow', start: 'When it starts', another: 'Another day' }, snoozed: (name: string, when: string) => `${name.replace(/[.!?]+$/, '')}: snoozed until ${when}.`, snoozedRing: (name: string, when: string) => `${name.replace(/[.!?]+$/, '')}: I remind you again ${/^\d/.test(when) ? `at ${when}` : when}. Its own hour stays.`,
+  aReminder: 'A reminder', reminder: (at: string) => `A reminder, ${at}`, oneAnswer: 'One thing needs an answer', oneEnds: 'One thing has its last day today', paid: 'I have paid it',
   hour: { what: (at?: string) => `You asked me to remind you${at ? ` at ${at}` : ''}. I have a question about it.` },
   ringStopped: 'This browser has stopped ringing. Once it may show notifications again, I ring as before.', ringsLikeThis: 'This is how I ring.', lateTablet: 'This comes late. Look here first whether you have taken it.', openAgain: 'Open Vidura once, so that I can go on reminding you.',
   noDayYet: 'It has no day yet.',

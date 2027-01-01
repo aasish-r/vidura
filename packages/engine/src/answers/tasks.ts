@@ -9,8 +9,9 @@ import { happening } from '../commands.ts';
 import { stillTested } from '../tested.ts';
 import { L, to } from '../lines.ts';
 import { alone, ways } from '../deleting.ts';
+import { snoozeRow, snoozeWays } from '../snooze.ts';
 import { F, focusHere } from '../focus-now.ts';
-import { dueDose, earlyDose, ends, goTo, heldBy, inSentence, isDone, isOften, nameOf, oftenRow, nextDay, nextDose, planned, ruleText, taskRow, turnNow, outsider } from './rows.ts';
+import { once, dueDose, earlyDose, ends, goTo, heldBy, inSentence, isDone, isOften, nameOf, oftenRow, nextDay, nextDose, planned, ruleText, taskRow, turnNow, outsider } from './rows.ts';
 
 const own = (c: Ctx, t: Thing) => t.holder === undefined || t.holder === c.w.me;
 /** How many of these were open at the end of that day. Unknown if any of them never said when it was made. */
@@ -50,7 +51,7 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
     const word = filter && !tags.has(filter) ? tagUnder(c, filter) : undefined; if (word && !plansOf(c.s).some((g) => tagKey(g.name) === tagKey(word))) tags.set(filter!, { name: word, n: 0 });
     const at = tags.has(filter ?? '') ? filter! : '', under = (t: Thing) => (at === work ? isWork(t) : !at || (on.get(t.id) ?? tagShelves(c, t)).some((x) => x.key === at)), shown = all.filter(under), mine = shown.filter((t) => own(c, t));
     const [first, ...rest] = [...tags].map(([k, x]) => ({ key: k, name: x.name, count: x.n }));
-    const marks = (t: Thing) => { const more = on.get(t.id)!.filter((x) => x.key !== at).map((x) => x.name), del = ways(c, t.id); return { ...(del ? { del } : {}), ...(more.length ? { tags: more } : {}) }; }, row = (t: Thing): Row => ({ ...taskRow(c, t), ...marks(t) }), again = often.filter((x) => under(x.t)).map((x) => ({ ...x.row, ...marks(x.t) }));
+    const marks = (t: Thing) => { const more = on.get(t.id)!.filter((x) => x.key !== at).map((x) => x.name), del = ways(c, t.id), put = snoozeRow(c, t.id); return { ...(del ? { del } : {}), ...(put ? { snooze: put } : {}), ...(more.length ? { tags: more } : {}) }; }, row = (t: Thing): Row => ({ ...taskRow(c, t), ...marks(t) }), again = often.filter((x) => under(x.t)).map((x) => ({ ...x.row, ...marks(x.t) }));
     const groups = new Map<string, Thing[]>();
     for (const t of shown) { const key = planOf(c.s, t)?.id ?? ''; groups.set(key, [...groups.get(key) ?? [], t]); }
     const loose = groups.get(''), rows = rowsOf(c, shown, row); groups.delete('');
@@ -69,7 +70,7 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
   },
 
   task(c, { id, turn }) {
-    const t = c.s.find(id), h0 = t ? undefined : happening(c, id), del = ways(c, id, turn), delOf = del ? { del: { ask: L.whichDel, ways: del } } : {};
+    const t = c.s.find(id), h0 = t ? undefined : happening(c, id), del = ways(c, id, turn), put = snoozeWays(c, id, turn), delOf = { ...(del ? { del: { ask: L.whichDel, ways: del } } : {}), ...(put ? { snooze: put } : {}) };
     // An appointment is one happening and no thing. Its page says when it is, and there it is moved or deleted.
     if (h0 && alone(c, h0)) return { title: nameOf(c.s, h0), done: h0.state === 'done', notes: [], thread: [], buttons: [], ...delOf, ...(source(c, h0.from) ? { source: source(c, h0.from)! } : {}), facts: [{ label: h0.state === 'done' ? 'Done' : 'Planned', value: `${upper(spoken(c.f, h0.when.day, c.today, h0.when.start))}${h0.when.start ? `, ${c.f.clock(h0.when.start)}` : ''}` }, ...(h0.when.minutes ? [{ label: 'Takes', value: planned(c, h0.when.minutes) }] : [])] };
     if (!t) return { title: '', done: false, notes: [], facts: [], thread: [], buttons: [] };   // forgotten, perhaps on another device while the page was open
@@ -85,7 +86,7 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
       ...(due ? [{ label: 'Due', value: day(due) + (t.due!.at ? `, ${t.due!.at}` : ''), field: 'due', raw: t.due }] : []),
       ...(h && !(h.when.day === due && !h.when.start) ? [{ label: 'Planned', value: h.when.start ? `${upper(spoken(c.f, h.when.day, c.today, h.when.start))}, ${c.f.clock(h.when.start)}` : upper(spoken(c.f, h.when.day, c.today)) }] : []),
       ...(done && t.rule ? [{ label: 'Done', value: 'Today' }] : []),                       // before what it repeats by, because "You said it yesterday" under the card is about that
-      ...(t.give === 'hold' && t.rule?.at ? [{ label: L.limits.hoursOf, value: `${t.rule.on?.length ? [...t.rule.on].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => weekday(addDays('2026-12-27', d)).slice(0, 3)).join(', ') : ruleText(c, t.rule)}, ${c.f.clock(`${c.today}T${t.rule.at}`)} to ${c.f.clock(endClock(t.rule.at, t.rule.minutes ?? 0))}` }] : t.rule ? [{ label: t.state === 'dropped' ? 'Repeated' : 'Repeats', value: `${upper(ruleText(c, t.rule))}${t.rule.at ? `, ${c.f.clock(`${c.today}T${t.rule.at}`)}` : ''}` }] : []),
+      ...(t.give === 'hold' && t.rule?.at ? [{ label: L.limits.hoursOf, value: `${t.rule.on?.length ? [...t.rule.on].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => weekday(addDays('2026-12-27', d)).slice(0, 3)).join(', ') : ruleText(c, t.rule)}, ${c.f.clock(`${c.today}T${t.rule.at}`)} to ${c.f.clock(endClock(t.rule.at, t.rule.minutes ?? 0))}` }] : t.rule ? [{ label: once(t) ? upper(L.once) : t.state === 'dropped' ? 'Repeated' : 'Repeats', value: `${upper(ruleText(c, t.rule))}${t.rule.at ? `, ${c.f.clock(`${c.today}T${t.rule.at}`)}` : ''}` }] : []),
       ...(t.minutes ? [{ label: 'Takes', value: planned(c, t.minutes), field: 'minutes', raw: t.minutes }] : []),
       ...(paid ? [{ label: 'Spent', value: paid.sum }] : []),
       ...(t.text ? [/^for /i.test(t.text) ? { label: 'For', value: upper(t.text.slice(4)), field: 'text', raw: t.text } : { label: 'About', value: t.text, field: 'text', raw: t.text }] : []),

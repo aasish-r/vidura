@@ -5,6 +5,7 @@ import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { COPY } from '../copy.ts';
 import { run } from '../engine.ts';
+import { go } from '../router.ts';
 import { Chevron, Tick } from './icons.tsx';
 import { FileChip } from './file.tsx';
 import { wide } from './frame.tsx';
@@ -66,7 +67,7 @@ function Mark({ row }: { row: Row }) {
 
 /** A row of the day. `when` stands in the time's place for a thing with a day and no hour. */
 export const DayRow = ({ row, when, marks, by }: { row: Row; when?: string; marks?: boolean; by?: Deleting }) => (
-  <DeletableRow id={row.id} name={row.name} ways={row.del} by={by} class={`row day-row tone-${row.tone ?? 'plain'}${row.time ? '' : ' no-hour'}${marks && marking(row) ? ' marks' : ''}${aboutDose(row)}`}>
+  <DeletableRow id={row.id} name={row.name} ways={row.del} later={row.snooze} another={() => { if (row.go) go(row.go); }} by={by} class={`row day-row tone-${row.tone ?? 'plain'}${row.time ? '' : ' no-hour'}${marks && marking(row) ? ' marks' : ''}${aboutDose(row)}`}>
     {inside(row, <>
       <span class={when === COPY.anyTime && !row.time ? 'time any' : 'time'}>{row.time ? row.time.from : when}</span>
       {row.under ? <Invitation row={row} /> : <Name row={row} />}
@@ -133,7 +134,7 @@ export function TaskRow({ row, onTick, by }: { row: Row; onTick?: (id: string) =
   const tick = (to: boolean) => { ask(to); const back = () => { ask(undefined); }; run({ do: 'tick', id: row.of ?? row.id, done: to }).then((d) => { if (row.of && d.ok && d.change) { last.value = { id: row.id, change: d.change, focus: true }; announce(d.line ?? `${row.name}: ${row.mark ? COPY.taken : COPY.done}`); } back(); }, back); };
   const takeBack = (change: string) => void run({ do: 'undo', change }).then((d) => { if (d.ok) { last.value = undefined; announce(COPY.undone); } });
   return (
-    <DeletableRow id={row.id} name={row.name} ways={row.del} by={by} class={`row task-row tone-${row.tone ?? 'plain'}${done ? ' ticked' : ''}${row.tick ? '' : ' held-row'}${aboutDose(row)}`}>
+    <DeletableRow id={row.id} name={row.name} ways={row.del} later={done ? undefined : row.snooze} another={() => { if (row.go) go(row.go); }} by={by} class={`row task-row tone-${row.tone ?? 'plain'}${done ? ' ticked' : ''}${row.tick ? '' : ' held-row'}${aboutDose(row)}`}>
       {row.tick
         ? <label class="ring"><input type="checkbox" checked={done} aria-label={`${row.mark ?? 'Done'}: ${row.name}${row.mark ? `, ${row.right}` : ''}`} onChange={(e) => { if (!row.of) onTick?.(row.id); tick(e.currentTarget.checked); }} /><i>{done && <Tick />}</i></label>
         : <span class="ring held"><i /></span>}

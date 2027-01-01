@@ -11,6 +11,7 @@ import { inWords, tonight, upper, weekday } from '../format.ts';
 import { focusCard, focusOffer } from '../focus-now.ts';
 import { L, to } from '../lines.ts';
 import { ways } from '../deleting.ts';
+import { snoozeRow } from '../snooze.ts';
 import { READ } from '../opens.ts';
 import { calendarLine, reads } from './reads.ts';
 import { dayRow, ends, goTo, inCalendar, inSentence, nameOf, standsAt, strip } from './rows.ts';
@@ -102,7 +103,7 @@ export const dayViews: Pick<Impl<DayViews>, 'day'> = {
   day(c, { day: d }) {
     const all = dayOf(c.w, d), isToday = d === c.today, on = isToday ? focusCard(c) : undefined, hid = new Set(c.s.between(addDays(d, -1), addDays(d, 1)).flatMap((h) => (h.focus && h.state !== 'skipped' ? [...(h.focus.block ? [h.focus.block] : []), ...(h.id === on?.card.id ? [h.id] : [])] : []))), rid = (hs: Happening[]) => (hid.size ? hs.filter((h) => !hid.has(h.id)) : hs), parts = { ...all, above: rid(all.above), notMarked: rid(all.notMarked), below: rid(all.below) }, night = nightBefore(c, d);
     const above = [...parts.above.filter((h) => !isSleep(h) && !inPassing(c, h)), ...parts.notMarked].sort((x, y) => (standsAt(c, x) ?? '') < (standsAt(c, y) ?? '') ? -1 : 1);
-    const below = parts.below.filter((h) => !isNight(c.s, h) && (giveOf(c.s, h) !== 'hold' || d > c.today)), frame = (h: Happening) => { const t = c.s.find(h.thing); return !!t && (giveOf(c.s, h) === 'squeeze' || !!t.sameDay || !!t.serves); }, can = (h: Happening) => (h.state === 'planned' && !frame(h) ? ways(c, h.thing ?? h.id, h.id) : undefined), rows = (hs: Happening[]): Row[] => hs.map((h) => { const del = can(h); return { ...dayRow(c, h), ...(del ? { del } : {}) }; });   // what is done is deleted on its own page: the past of a day is there to be read, and dinner is its frame
+    const below = parts.below.filter((h) => !isNight(c.s, h) && (giveOf(c.s, h) !== 'hold' || d > c.today)), frame = (h: Happening) => { const t = c.s.find(h.thing); return !!t && (giveOf(c.s, h) === 'squeeze' || !!t.sameDay || !!t.serves); }, can = (h: Happening) => (h.state === 'planned' && !frame(h) ? ways(c, h.thing ?? h.id, h.id) : undefined), rows = (hs: Happening[]): Row[] => hs.map((h) => { const del = can(h), put = isToday && h.state === 'planned' && !frame(h) ? snoozeRow(c, h.thing ?? h.id, h.id) : undefined; return { ...dayRow(c, h), ...(del ? { del } : {}), ...(put ? { snooze: put } : {}) }; });   // what is done is deleted on its own page: the past of a day is there to be read, and dinner is its frame
     // One thing at most stands out: the longest task still ahead of her today.
     const chief = isToday ? below.filter((h) => c.s.find(h.thing)?.role === 'task' && (h.when.minutes ?? 0) >= 45).sort((x, y) => y.when.minutes! - x.when.minutes!)[0] : undefined;
     // While the hour of a medicine is open, nobody is told that nothing is fixed.

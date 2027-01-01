@@ -61,7 +61,7 @@ const PARTS: Part[] = [
   { what: 'what explains when something went wrong', when: 'when somebody asks', is: /^wrong-/, about: 18_000, files: 0 },
   { what: 'what was different in a week', when: 'when somebody goes back to a week that is over, or asks about one', is: /^different-/, about: 14_500 },
   { what: 'the one road', when: 'when a sentence is said (#192)', is: /^one-road-/, about: 43_500 },
-  { what: 'what the one reader is given', when: 'with that', is: /^on-road-/, about: 4_300 },
+  { what: 'what the one reader is given', when: 'with that', is: /^on-road-/, about: 4_350 },
   { what: 'a question on the one road', when: 'when one is asked there', is: /^road-answers-/, about: 4_000 },
   { what: 'the card of a medicine', when: 'when a sentence speaks of one', is: /^medicine-card-/, about: 26_500, without: [PAPER] },
   { what: "what stands on one's own days", when: 'when somebody asks about them', is: /^own-days-/, about: 9_000, without: [PAPER] },

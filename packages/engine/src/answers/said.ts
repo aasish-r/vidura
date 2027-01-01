@@ -17,7 +17,7 @@ import { anySent, sentOf } from '../went.ts';
 import type { Ctx, Impl } from '../views/types.ts';
 import { copied, isFirst, placeRow, understood } from './first.ts';
 import { shortDate } from './drawing.ts';
-import { nextDay, dayRow, fromWhom, goTo, outsider, spent, suggest, taskRow, asHere } from './rows.ts';
+import { nextDay, dayRow, fromWhom, goTo, kindOf, outsider, spent, suggest, taskRow, asHere } from './rows.ts';
 import { aboutFile, joined } from '../beside.ts';
 import { stillTested } from '../tested.ts';
 import { causedBy } from '../twins.ts';
@@ -55,7 +55,7 @@ const madeBy = (c: Ctx, id: Id): Rec[] => folded(made(c, id));
 /** The rows of what a sentence made or changed. */
 export const becameRows = (c: Ctx, id: Id): Row[] => {
   const made = madeBy(c, id), there = new Set(made.map((r) => r.id)), all = [...there, ...changedIds(c, id, true).filter((x) => { const h = c.s.get(x); return !(h && isThing(h) && h.line && isDose(c.s, h)) && !(h && !isThing(h) && h.state === 'planned' && h.thing && there.has(h.thing)); })];
-  return [...new Set(all)].map((x) => c.s.get(x)).filter((r): r is Rec => !!r).map((r) => isThing(r) ? r.role === 'task' ? c.s.touching(r.id).some((h) => h.thing === r.id && h.state === 'planned' && !!h.byPlace) ? placeRow(c, r) : taskRow(c, r) : { id: r.id, name: r.name, note: L.kinds[r.role] ?? r.role, ...opens(c, r), ...(isDose(c.s, r) ? { dose: true as const } : {}), ...(goTo(c, r) ? { go: goTo(c, r)! } : {}) } : { ...dayRow(c, r), ...(r.when.day !== c.today ? { note: tonight(r.when.start, c.today) ? 'tonight' : c.f.day(r.when.day, { from: c.today }) } : {}) });
+  return [...new Set(all)].map((x) => c.s.get(x)).filter((r): r is Rec => !!r).map((r) => isThing(r) ? r.role === 'task' ? c.s.touching(r.id).some((h) => h.thing === r.id && h.state === 'planned' && !!h.byPlace) ? placeRow(c, r) : taskRow(c, r) : { id: r.id, name: r.name, note: kindOf(r), ...opens(c, r), ...(isDose(c.s, r) ? { dose: true as const } : {}), ...(goTo(c, r) ? { go: goTo(c, r)! } : {}) } : { ...dayRow(c, r), ...(r.when.day !== c.today ? { note: tonight(r.when.start, c.today) ? 'tonight' : c.f.day(r.when.day, { from: c.today }) } : {}) });
 };
 const NO_ENTRY = /^(?:never ?mind|nothing|yes|no(?:pe|thing)?|nah|nahi+n?|haa?n?|kuch nahi|rehne do|chhodo|leave it|forget it|cancel|ok(?:ay)?|thanks?(?: you)?|shukriya|nada|d[ée]ja(?:lo)?|deixa|gracias|obrigad[oa]|rien|merci|nichts|danke|niente|grazie)[.! ]*$/iu;
 /** "Kept." and nothing else: what was kept, and where? The words themselves are the row then, as with every other entry, and lead to where they stand (#182 D).
@@ -130,7 +130,7 @@ export function foundRow(c: Ctx, r: Rec): Row {
   if (!isThing(r) ? r.act === 'said' : r.role === 'note') { const at = isThing(r) ? r.made && livedOn(c.w, r.made) : r.when.day; return { id: r.id, name: isThing(r) ? r.name : L.quote(r.text ?? ''), ...(at ? { lead: at === c.today ? 'today' : shortDate(c, at) } : {}), ...fromWhom(c, r), ...(go ? { go } : {}) }; }
   // Of a task that is open the day that matters is the one on which it is to be done, if there is one, and never the one on which it was told.
   const day = isThing(r) ? (r.role === 'task' && r.state !== 'done' ? nextDay(c, r)?.when.day ?? r.due?.day : r.made && livedOn(c.w, r.made)) : r.when.day, right = day ? { right: c.f.day(day, { from: c.today }) } : {};
-  return { id: r.id, name: isThing(r) ? r.name : r.text ?? dayRow(c, r).name, ...(isThing(r) ? { note: L.kinds[r.role] ?? r.role } : {}), ...(isDose(c.s, r) ? { dose: true as const } : {}), ...right, ...(go ? { go } : {}) };
+  return { id: r.id, name: isThing(r) ? r.name : r.text ?? dayRow(c, r).name, ...(isThing(r) ? { note: kindOf(r) } : {}), ...(isDose(c.s, r) ? { dose: true as const } : {}), ...right, ...(go ? { go } : {}) };
 }
 
 /** What a person could say now. In the first weeks only what can be answered: a choice needs a yes to the model and a week with something in it. */

@@ -448,13 +448,14 @@ if (!mine.length) { console.log('No break is in this share, so nothing is proven
 const lanes = Math.min(place === 'world' ? 3 : 6, mine.length, Math.max(1, availableParallelism() - 1)), home = mkdtempSync(path.join(tmpdir(), 'breaks-'));
 process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(1));
-/** Each lane breaks a copy of its own, as the files stand now, so nothing here is changed. */
+/** The ports of the world begin at 4230 and not at 4170: the second lane then had 4190, which is on the list of ports that every `fetch` refuses. Its server could not be asked, and a third of these faults were "caught" by that alone until 1 January 2027.
+ *  Each lane breaks a copy of its own, as the files stand now, so nothing here is changed. */
 function copy(i) {
   const at = path.join(home, `${i}`), files = execFileSync('git', ['ls-files', '-coz', '--exclude-standard'], { cwd: root, encoding: 'utf8' }).split('\0').filter((f) => f && existsSync(path.join(root, f)));
   for (const f of files) cpSync(path.join(root, f), path.join(at, f), { verbatimSymlinks: true });
   // Links and not copies where the disk allows it: nothing here writes into a package that is there.
   try { execFileSync('cp', ['-al', path.join(root, 'node_modules'), at], { stdio: 'pipe' }); } catch { rmSync(path.join(at, 'node_modules'), { recursive: true, force: true }); execFileSync('cp', ['-a', path.join(root, 'node_modules'), at]); }
-  return { here: path.join(at, 'apps/web'), env: { ...process.env, PORT: `${4173 + i}`, ...(place === 'world' ? { WORLD: `${4170 + 20 * i}` } : {}) } };
+  return { here: path.join(at, 'apps/web'), env: { ...process.env, PORT: `${4173 + i}`, ...(place === 'world' ? { WORLD: `${4230 + 20 * i}` } : {}) } };
 }
 const run = (lane, ...a) => new Promise((done) => execFile('npx', a, { cwd: lane.here, env: lane.env, encoding: 'utf8', maxBuffer: 1 << 28 }, (e, out, err) => done({ ok: !e, out: `${out}${err}` })));
 const config = (project) => (project === 'world' ? ['-c', 'e2e/world/world.config.ts', '--project', 'chromium'] : ['-c', 'e2e/playwright.config.ts', '--project', project, '--workers', '1']);

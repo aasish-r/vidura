@@ -90,6 +90,10 @@ test('what a box unpacks to is counted while it unpacks', async () => {
   const big = new Uint8Array([1, ...deflateRawSync(new Uint8Array(400_000_000))]), before = process.memoryUsage().arrayBuffers; await assert.rejects(boxIn(big), Unfit); await assert.rejects(partIn(big), Unfit); assert.ok(process.memoryUsage().arrayBuffers - before < 3 * UNPACKED.part, 'and never held as a whole');
   const most = new Uint8Array(UNPACKED.box - 100), ok = await boxOut({ changes: [most] }); assert.equal((await boxIn(ok)).changes[0].length, most.length); await assert.rejects(boxIn(pack({ changes: [new Uint8Array(UNPACKED.box)] })), Unfit);
 });
+test('packing and unpacking read no Blob: in Safari’s engine a page that came back from Google cannot, and copying stopped right after signing in', async () => {
+  const real = Blob.prototype.stream; Blob.prototype.stream = () => { throw new DOMException('The I/O read operation failed.', 'NotReadableError'); };
+  try { for (const n of [0, 10, 65_536, 65_537, 300_000]) { const one = crypto.getRandomValues(new Uint8Array(Math.min(n, 65_536))), change = new Uint8Array(n).map((_, i) => one[i % one.length]); assert.deepEqual((await boxIn(await boxOut({ changes: [change] }))).changes[0], change, `${n}`); } } finally { Blob.prototype.stream = real; }
+});
 test('many boxes that are small and hold much are opened a few at a time, and what is taken in is written down before the next', async () => {
   const w = new World(), [a, , third] = w.devices, c = new Changed(third), big = pack({ changes: [new Uint8Array(UNPACKED.box - 100)] }); for (let i = 0; i < 12; i++) await c.send(big); await c.good('after'); w.sent.length = 0;
   const lumps: number[] = [], real = a.merge.receive.bind(a.merge); a.merge.receive = (cs, from) => { lumps.push(cs.reduce((n, x) => n + x.length, 0)); return real(cs, from); }; let writes = 0; const write = a.disk.write.bind(a.disk); a.disk.write = (x) => { writes++; write(x); };

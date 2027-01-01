@@ -378,6 +378,11 @@ test('an account from before Google: its key on paper is typed where the lock is
   await field.press('B'); await expect(field).not.toHaveAttribute('aria-invalid', 'true'); await expect(page.getByText('A letter or two are not right in that key.')).toHaveCount(0);
 });
 
+test('an account from before Google in a browser without passkeys: only its key on paper is asked for', async ({ page }) => {
+  await page.addInitScript(() => { delete (globalThis as { PublicKeyCredential?: unknown }).PublicKeyCredential; });
+  await wire(page, { views: { sealed: { rows: [{ kind: 'pan', name: 'PAN', use: '', set: true }] } }, keys: { ask: { ok: true, ask: { user: new Uint8Array(32), input: {}, first: true } }, hear: { ok: true }, show: { ok: false, need: 'finger' } } });
+  await page.goto('/?demo#/sealed'); await button(page, 'Show PAN').click(); await expect(page.getByLabel('Your key on paper')).toBeVisible(); await expect(page.getByRole('button', { name: /^Use / })).toHaveCount(0);
+});
 test('closing Vidura on this device: the page names the device that is relied on, and closes nothing before that is answered', async ({ page }) => {
   await wire(page, { views: { device: { name: 'Phone', note: 'This one', thisOne: true, is: 'device', lost: [] } }, run: { leaveHere: { ok: false, still: 'x', line: 'Your records stay on Kiran’s laptop. Do you still have it? Nothing is closed yet.' } } });
   await page.goto('/?demo#/device/x'); await expect(button(page, 'Yes, close this one')).toHaveCount(0); await button(page, 'Close Vidura here').click(); await expect(page.locator('main').getByText('Your records stay on Kiran’s laptop.')).toBeVisible(); await expect(button(page, 'Yes, close this one')).toBeEnabled(); await expect(button(page, 'Close Vidura here')).toHaveCount(0); await expect(button(page, 'Not now')).toBeVisible(); await picture(page, 'CloseHere');

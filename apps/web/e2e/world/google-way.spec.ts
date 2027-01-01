@@ -116,6 +116,13 @@ test('whoever looked at something else while their records came meets no day fro
   await hold.again(); await goes(page, '#/'); await expect(task).toHaveCount(0); await expect(page.getByText(OLD)).toHaveCount(0, { timeout: 1 });
   await hold.free(); await expect(page.getByRole('heading', { name: /\d+ \w+$/ }).first()).toBeVisible(SLOW); await context.close();
 });
+test('a day that was left while the records were still to come does not stand there again with its old line', async ({ browser }) => {
+  // The day that is open when they come draws itself anew. One that was left before is only remembered, and that is what would be shown again for a moment.
+  const context = await browser.newContext(window_); await account(context); await first(context).then((x) => say(x, 'Remind me to water the plants')); const { page, said } = await slowly(context);
+  let held = true; await context.route(`http://localhost:${TWO}/v1/pull*`, (r) => (held ? r.abort() : r.continue())); await page.goto(at(TWO)); await expect(button(page, 'Continue with Google')).toBeVisible(SLOW); await google(page); await expect(says(page, 'You are in. Your records are still on their way, and need a connection.')).toBeVisible(SLOW);
+  await goes(page, '#/tasks'); await goes(page, '#/'); await expect(page.getByText('on their way').first()).toBeVisible(SLOW); await goes(page, '#/tasks'); held = false; await hasTask(page, 'Water the plants');
+  said.length = 0; await goes(page, '#/'); await expect(page.getByRole('heading', { name: /\d+ \w+$/ }).first()).toBeVisible(); await page.waitForTimeout(1500); expect(said.filter((x) => x.includes('on their way'))).toEqual([]); await context.close();
+});
 const sayYes = async (page: Page) => { await goes(page, '#/leaves'); await button(page, 'Yes, my words may go').click(); await expect(button(page, 'Stop sending my words')).toBeVisible(); mayGoAlready(page); }, ASKS = 'Can I say yes to forty costumes?', CLOSED = 'I do not help with choices yet';
 test('a link that opens help with choices does so for somebody who is signed in already, at once and without Google', async ({ browser }) => {
   await world('limits', JSON.stringify({ OPEN_FOR_ALL: '' }));       // as it was before they were open for everybody

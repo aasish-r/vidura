@@ -3,7 +3,7 @@ import type { FunctionComponent } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { COPY } from './copy.ts';
 import { emptied, failed, known, status, stillHere, tookBack } from './engine.ts';
-import { inShell } from './offline.ts';
+import { inShell, newerLine } from './offline.ts';
 import { Announcer } from './parts/announce.tsx';
 import { CannotShow, Safe, TryAgain } from './parts/cannot-show.tsx';
 import { AppLine } from './parts/app-line.tsx';
@@ -140,7 +140,7 @@ const shut = new Set<string>([...(onlyGoogle ? SHUT : []), ...(groupsOn ? [] : [
 effect(() => { if (shut.has(place.value.to)) go({ to: 'today' }, { replace: true }); });
 export function App() {
   const at = place.value, first = beginning.value, asks = askingInvite.value && !!invited.value && at.to !== 'enter' && at.to !== 'link', open = over.value && !draft.value && !first, faded = open && !byKeys.value, laptop = wide.value && !first && !asks;
-  const trouble = status.value?.trouble;
+  const trouble = status.value?.trouble, Newer = newerLine.value;
   useSameField();
   if (emptied.value !== undefined) return <Emptied line={emptied.value} />;
   if (now.value) return <GooglePage n={now.value} />;
@@ -166,7 +166,7 @@ export function App() {
       <div key="page" class={`${laptop ? 'laptop' : 'phone'}${first || asks ? ' beginning' : ''}${faded ? ' faded' : ''}`} inert={faded} onFocusIn={() => { if (open) uncover(); }}>
         {laptop && <header key="words"><span class="wordmark">Vidura</span><Words /></header>}
         {laptop && <section key="day" class="day-side" aria-label="The day"><Safe of={at}><DayScreen at={at.to === 'day' ? at : { to: 'today' }} /></Safe></section>}
-        <main key="main">{tookBack.value && !first && !asks && <p class="undone took-back" dir="auto">{tookBack.value}</p>}<CannotShow />{asks ? <Safe key="invite"><InvitePage /></Safe> : first ? <Safe key="first"><FirstMinute /></Safe> : <><CameBack /><AppLine on="day" /><AskedCard /><Safe key="screen" of={at}><Screens /></Safe></>}</main>
+        <main key="main">{tookBack.value && !first && !asks && <p class="undone took-back" dir="auto">{tookBack.value}</p>}<CannotShow />{asks ? <Safe key="invite"><InvitePage /></Safe> : first ? <Safe key="first"><FirstMinute /></Safe> : <><CameBack />{Newer && <Newer />}<AppLine on="day" /><AskedCard /><Safe key="screen" of={at}><Screens /></Safe></>}</main>
       </div>
       <Announcer key="heard" />
       {!wide.value && <SayBar key="bar" />}

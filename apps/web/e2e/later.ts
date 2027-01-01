@@ -2,6 +2,8 @@
 //   node e2e/later.ts <folder>
 // With a third word it is this version with one mistake of ours in it: `view`, `page` or `start`. Or with none, and it tells the site what trace it finds: `seen`. The app itself has no way to show that.
 //   node e2e/later.ts <folder> view
+// `online`: a version like those that were online until 1 January 2027, as far as its files go: a newer one waits there until every window is closed, and the page asks for none.
+import { readFileSync } from 'node:fs';
 import { build, type Plugin } from 'vite';
 
 const outDir = process.argv[2], wrong = process.argv[3];
@@ -18,6 +20,12 @@ let found = false;
 const later: Plugin = {
   name: 'vidura-later', enforce: 'pre',
   transform(code, id) {
+    if (wrong === 'online') {
+      if (id.endsWith('/apps/web/src/sw.ts')) { found = true; return readFileSync(`${import.meta.dirname}/online-sw.txt`, 'utf8'); }
+      if (!id.endsWith('/apps/web/src/offline.ts')) return undefined;
+      const FOLLOWS = ".then(() => import('./newest.tsx')).then((n) => { n.follow(navigator.serviceWorker); })"; if (!code.includes(FOLLOWS)) throw new Error('that line is not where it was');
+      return code.replace(FOLLOWS, '');
+    }
     if (wrong) {
       const [file, where, more] = WRONG[wrong]; if (!id.endsWith(file)) return undefined;
       const out = code.replace(where, (x) => x + more); if (out === code) throw new Error('that line is not where it was');

@@ -9,7 +9,8 @@ import { maySpeak, type Stands } from '@vidura/phone/may-speak';
 import { join, type Reader, reader } from '@vidura/phone/join';
 import { demoAt, keep, readAll } from './keep.ts';
 import { doorIn, placeIn } from './opened.ts';
-import { came } from './mail-said.ts';
+import { byPhone } from './google-on.ts';
+import { came, reading } from './mail-said.ts';
 import { speaksOften } from './say/spoken.ts';
 import { go } from './router.ts';
 import { address, placeAt } from './routes.ts';
@@ -121,6 +122,13 @@ export function rowState(source: Row, all = sources.value): RowState | undefined
 }
 /** Somebody may have been in the phone's settings meanwhile, or the phone gives now what it refused before. */
 export const lookAgain = (asked?: true) => desk?.again(asked) ?? Promise.resolve();
+/** Can the phone read mail at all? Asked when somebody wants it, and before anything is switched on. A phone that does not answer soon is not waited for. */
+export const cannotMail = async (): Promise<boolean> => (await Promise.race([phone.then((p) => p.sources.leave(['mail'])).catch(() => undefined), new Promise<undefined>((go) => { setTimeout(go, 4000); })]))?.mail === 'cannot';
+/** The phone, and the page knows while it reads mail. Only where it may: a look at a leave that is not there is no reading. */
+const told = (p: Phone): Phone => (!byPhone ? p : { ...p, sources: { ...p.sources, read: async (names, days, asked) => {
+  if (!names.includes('mail') || (await p.sources.leave()).mail !== 'yes') return p.sources.read(names, days, asked);
+  reading.value = true; try { return await p.sources.read(names, days, asked); } finally { reading.value = false; }
+} } });
 /** "Connect" on a source that is switched on and that this phone does not allow: its own question, or its settings once it will not ask again. */
 export async function askPhone(source: Row): Promise<void> {
   const p = await phone, may = await p.sources.leave(), names = READS[source].filter((n) => may[n] !== 'yes' && may[n] !== 'cannot');
@@ -159,7 +167,7 @@ export async function joinPhone(engine: Promise<Engine>, offer: (words: string) 
     ...(e.news ? { news: (draw: Parameters<NonNullable<Engine['news']>>[0]) => e.news!(draw) } : {}),
     agenda: (draw) => e.agenda((a) => { draw(a); tell(may); void mayRing(p, a); }),   // said again each time: the engine may be a new one
   });
-  const read = reader(p, (facts) => e.take(facts, none), (states) => { sources.value = states; if (states.mail === 'failed') void e.run({ do: 'mailFailed' }).catch(() => { /* it is only a note */ }); }, (gone) => { void import('./mail-copy.ts').then(({ M }) => { came.value = gone ? { line: M.gaveBack } : { line: M.notBack, revoke: true }; }); });
+  const read = reader(told(p), (facts) => e.take(facts, none), (states) => { sources.value = states; if (states.mail === 'failed') void e.run({ do: 'mailFailed' }).catch(() => { /* it is only a note */ }); }, (gone) => { void import('./mail-copy.ts').then(({ M }) => { came.value = gone ? { line: M.gaveBack } : { line: M.notBack, revoke: true }; }); });
   desk = read;
   void counter.then(async (c) => { if (!c || !await c.there()) return; counts.value = true; const tell = () => { void c.tell((ids) => e.once('sites', { ids })).catch(() => { /* its window goes by our first guess */ }); }; tell(); document.addEventListener('visibilitychange', () => { if (document.hidden) tell(); }); }).catch(() => {});
   e.watch('reads', {}, ({ rows }) => { void read.list(rows.filter((r) => r.on).flatMap((r) => READS[r.source])); });

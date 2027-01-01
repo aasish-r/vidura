@@ -54,6 +54,27 @@ Held by: `packages/engine/test/bank-mail.test.ts` "a long reading in pieces"
 Held by: `packages/engine/test/bank-mail.test.ts` "the page is closed in the middle"
 Held by: `apps/android/test/mail.test.ts` "step by step as Kotlin goes"
 
+## Where it stands is said on the page of money (1 January 2027)
+
+The owner: "the mail reading should be shown on the money screen so that users know what they have to do to get this data. Also progress of reading mail should be shown on money screen".
+
+**Choice.** One card, first on the page and always there, wherever mail can be read: what it brings and how to connect it, how far a reading is, why it stopped and one tap to go on, when it was last read and how much was found, or that this app cannot read mail and what works in its place. It took the place of two questions that stood there before.
+
+- **One source.** `MailNow` in the engine says how it stands, `parts/mail.tsx` holds what can be done. The row under "What Vidura reads" and the card only draw it.
+- **Google's page leads back to where it was begun,** to one of two places. What the page kept is never followed anywhere else.
+- **"Not now" is asked once.** One line stays. Whoever stopped mail is not asked either.
+- **The phone counts only what it has handed over,** a piece of 50 mails at a time. Before the first piece the card says that it reads, and no number. What Kotlin knows in between would need a new way from the phone to the page.
+- **An app that Google does not know for mail** is asked before anybody is led to Google, and only at a tap. It cannot tell that from a phone without Google, and says so.
+- **Why a reading stopped is kept on the device,** one word of a fixed list, beside the day on which it stopped.
+- **`reading` in `apps/web/src/mail-said.ts`** says that mail is being read in this window. Nothing may load the page afresh while it is true.
+
+**The four questions.** Nothing new can be read, and nothing more leaves the device. Google is asked for nothing new; the phone asks it a moment earlier whether the app may read mail, and only after a tap. When the word for a stop is missing, the card says that it has not come to the end.
+
+Held by: `apps/web/e2e/mail-money.spec.ts` "from an empty page of money to the first payment"
+Held by: `apps/web/e2e/mail-money.spec.ts` "says so at the first tap"
+Held by: `apps/web/e2e/mail-money.spec.ts` "the phone reads by itself"
+Held by: `packages/engine/test/bank-mail.test.ts` "the row says how far a reading is"
+
 ## Counted
 
 Invented mails, one set to practise on and the others written by somebody who had not seen the rules. The first look at each is the clean figure; after that the rules were mended because of it, and the set is practice.

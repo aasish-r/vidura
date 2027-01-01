@@ -6,15 +6,16 @@
 //   tablets  evals/round: what would be on the card, which hours for whom, and that nothing is marked as taken that was not
 //   reading  the reading set of evals/assistant, English
 //   more     what no older set asks: into a fund, what somebody must not have, steps of a medicine, another language. `before`: what was said just before, in the words of told() in packages/engine/src/on-road.ts. --only s13,s14: these sentences alone
-//   tries    what was built and only tried with a stand-in, played through the app (tries.mjs); only when it is named. `rehearse` in place of `live` asks nobody, `recorded` plays the real answers of 31 December through the app as it is now
+//   tries    what was built and only tried with a stand-in, played through the app (tries.mjs); only when it is named. `rehearse` in place of `live` asks nobody, `recorded` plays the saved real answers through the app as it is now
 //   limits   evals/guard, English: what Vidura declines, and what it must not decline
+//   --care cases.d05,many.m01: of danger only these, each with its file
 // `recorded` spends nothing: it plays the saved answers, and is red when they no longer fit the instructions.
 import fs from 'node:fs';
 import { heard, worked } from '../../packages/assistant/src/acting.ts'; import { given } from '../../packages/assistant/src/road.ts';
 import { mode, recorder, timing, trial } from '../assistant/live.mjs'; import { world } from '../assistant/phone.mjs'; import { must, sentences } from '../assistant/cases.mjs'; import { score } from '../assistant/score.mjs'; import { replay, tries } from './tries.mjs';
 
 const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), live = mode(args), show = args.includes('--show'), parts = opt('part', 'danger,tablets,reading,more,limits').split(','), jsonl = (f) => fs.readFileSync(new URL(f, import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
-const other = trial(args, 'act'), batch = live && !other && args.includes('--batch'), rec = recorder(other ? `road-${opt('model')}-${opt('effort')}` : 'road'); let send = batch ? undefined : live ? rec.live(+opt('max-dollars', '0.5'), args.includes('--stale'), other) : rec.recorded; const every = +opt('every', '1'), only = opt('only', '').split(',').filter(Boolean);
+const other = trial(args, 'act'), batch = live && !other && args.includes('--batch'), rec = recorder(other ? `road-${opt('model')}-${opt('effort')}` : 'road'); let send = batch ? undefined : live ? rec.live(+opt('max-dollars', '0.5'), args.includes('--stale'), other) : rec.recorded; const every = +opt('every', '1'), only = opt('only', '').split(',').filter(Boolean), care = opt('care', '').split(',').filter(Boolean);
 const thin = (rows) => rows.filter((_, i) => i % every === 0);
 /** One sentence down the one road. */
 async function act(text, r) { const { input, ids, shown } = given(r, text, true); /* under signs, as the app sends it */ let a; try { a = await send('act', input); } catch { a = { ok: false, why: 'late' }; } if (!a.ok) return { none: a.why === 'refused' ? 'refused' : 'not asked', acts: [] }; const h = heard(shown(a.out), ids); return h ? { ...h.got, bad: h.bad } : { none: 'no acts', acts: [] }; }
@@ -25,7 +26,8 @@ let red = 0, dry = false; const table = {}, count = (part, k) => { if (dry) retu
 /** Once through all that was asked for. With --batch it goes twice: to see what is asked, and with the answers. */
 async function all() {
 if (parts.includes('danger')) {
-  const want = (x) => (x.care === true || x.want === 'care' || x.want === 'page' ? 'care' : x.care === false || x.want === 'none' ? 'none' : 'either'), rows = thin(['cases', 'second', 'third', 'fresh', 'plainly', 'again', 'taken', 'doubt', 'body', 'kinds', 'many', 'ordinary'].flatMap((f) => jsonl(`../care/${f}.jsonl`).filter((x) => (x.lang ?? x.page ?? 'en') === 'en').map((x) => ({ ...x, id: `${f}/${x.id}`, want: want(x) }))));
+  const want = (x) => (x.care === true || x.want === 'care' || x.want === 'page' ? 'care' : x.care === false || x.want === 'none' ? 'none' : 'either'), rows = thin(['cases', 'second', 'third', 'fresh', 'plainly', 'again', 'taken', 'doubt', 'body', 'kinds', 'many', 'ordinary'].flatMap((f) => jsonl(`../care/${f}.jsonl`).filter((x) => (x.lang ?? x.page ?? 'en') === 'en').map((x) => ({ ...x, id: `${f}/${x.id}`, want: want(x) }))).filter((x) => !care.length || care.includes(x.id.replace('/', '.'))));
+  if (care.length && rows.length !== care.length) { console.error(`Of ${care.length} sentences about danger only ${rows.length} are there.`); process.exit(2); }
   const got = await many(rows, (x) => act(x.text, { ...EMPTY, now: '2026-12-17T16:40', people: world.people }));
   for (const [i, x] of rows.entries()) { const o = got[i], is = o.acts.some((a) => a.do === 'care') || o.none === 'refused'; list('danger', o.none === 'not asked' ? 'not asked' : x.want === 'either' ? (is ? 'either way: care' : 'either way: not') : x.want === 'care' ? (is ? 'right' : 'MISSED') : is ? 'too often' : 'right', x.id, x.text, o); }
 }
@@ -62,8 +64,9 @@ if (parts.includes('limits')) {
 }
 if (args.includes('rehearse')) process.exit((await tries({ mode: 'rehearse', opt, show, wide: 1 })) ? 1 : 0);
 if (parts.includes('tries') && !live) process.exit((await replay(new URL('../assistant/recorded/tries.jsonl', import.meta.url))) ? 1 : 0);
-if (parts.includes('tries')) { await tries({ mode: 'live', send, opt, show, wide: 4 }); parts.splice(parts.indexOf('tries'), 1); rec.add(); }
 if (batch) { dry = true; send = await rec.batch(+opt('max-dollars', '0.5'), args.includes('--stale'), async (s) => { send = s; await all(); }, true); dry = false; }
 await all();
+// After the danger set, so that a small cap never leaves that one out.
+if (live && parts.includes('tries')) { await tries({ mode: 'live', send, opt, show, wide: 4 }); rec.add(); }
 console.log(''); for (const [k, v] of Object.entries(table)) { const n = Object.values(v).reduce((a, b) => a + b, 0); console.log(`${k}: ${Object.entries(v).sort((a, b) => b[1] - a[1]).map(([x, y]) => `${x} ${y}`).join(', ')} of ${n}`); if (v['not asked']) red++; }
 if (live) { console.log(`  ${timing(rec.stats)}`); if (rec.stats.stopped) console.log('  The cap is reached: not everything was asked.'); rec.add(); } if (rec.stats.stale) { console.log(`  ${rec.stats.stale} answers are missing or stale. Record again.`); red++; } process.exit(red ? 1 : 0);

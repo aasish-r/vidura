@@ -147,7 +147,7 @@ export function androidPhone(host: string, bridge: Bridge = (globalThis as unkno
       now: async () => { const { lat, lon } = await call<{ lat?: number; lon?: number }>('Places', 'now'); return lat === undefined || lon === undefined ? null : { lat, lon }; },
     },
     sources: {
-      leave: () => call<Record<SourceName, Leave>>('Sources', 'leave', { names: [] }),
+      leave: (names = []) => call<Record<SourceName, Leave>>('Sources', 'leave', { names }),
       ask: (names) => call<Record<SourceName, Leave>>('Sources', 'ask', { names }),
       read: async (names, days = 30, asked = false) => { const raw = JSON.parse((await call<{ raw: string }>('Sources', 'read', { names, days, asked })).raw) as Raw; return { facts: facts(raw), refused: (raw.refused ?? []) as SourceName[] }; },
       past: (since) => call('Sources', 'past', { since }),

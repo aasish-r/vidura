@@ -2,7 +2,7 @@
 // rings must be as they were, on the device and on the server. A new method of Account has to be put in one of the two lists below, or this fails.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { type Bytes, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, apply, b64, hash, holder, newLinkSecret, ownerId, packRing, rand, unpackRing } from '@vidura/crypto';
+import { type Bytes, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, apply, b64, hash, holder, mailboxName, newLinkSecret, ownerId, packRing, rand, sealNote, unpackRing } from '@vidura/crypto';
 import { Account, CameIn, Copied, Declined, NotThat, Refused, type Seeds, Shut, Strange } from '../src/account.ts';
 import { encode } from '../src/cbor.ts';
 import { MemoryServer } from '../src/memory.ts';
@@ -43,6 +43,12 @@ const STEPS: Record<string, (s: Scene) => Promise<unknown>> = {
   newPaper: (s) => s.a.newPaper(),
   wroteDown: (s) => s.a.wroteDown(),
   linkOther: (s) => s.a.linkOther(newLinkSecret()),
+  linkWaits: (s) => s.a.linkWaits(),
+  // Somebody has answered a link that waits for a day, and the digits are there. To let them in is what passes the gate.
+  linkLook: async (s) => {
+    const secret = newLinkSecret(), old1 = encode([s.a.vault!, s.a.lock.ring.ring, s.t.rings.sealed.ring?.ring ?? null]) as Bytes, w = { secret, key: rand(32), old1, until: s.t.time + DAY }, fresh = await s.t.open(new Phone()); let pin: Bytes | undefined; const look = () => s.a.linkLook(w, pin, (x) => { pin = x; });
+    s.t.server.boxes.set(b64(mailboxName(secret)), { until: w.until, notes: new Map([['old1', sealNote(secret, 'old1', old1)]]), day: true }); await fresh.linkAnswer(secret); await look(); await fresh.linkAnswer(secret); const r = await look(); assert.ok(r.is === 'digits'); await r.letIn(() => true);
+  },
   renew: (s) => s.a.renew(true),
   vouch: (s) => s.a.vouch(mine(s.other), number(s.a, mine(s.other))),
   'renew, when nobody is looking': (s) => s.a.renew(),
@@ -56,7 +62,7 @@ const STEPS: Record<string, (s: Scene) => Promise<unknown>> = {
   comeBack: async (s) => { const k = new Key(); k.vault = s.key.vault; await s.a.comeBack(k); },
 };
 /** What changes nobody's way in. `askPaper` and `stopPaper` write a line in the ring that opens nothing: they have tests of their own below. */
-const REST = ['constructor', 'lock', 'vault', 'dev', 'others', 'holders', 'now', 'told', 'asked', 'strange', 'remembered', 'unanswered', 'keyBehind', 'alike', 'saysMine', 'said', 'letInBy', 'hollow', 'hasGoogle', 'early', 'asNew', 'holderOf', 'alone', 'guarded', 'guest', 'opensSealed', 'sealedGone', 'begin', 'call', 'listen', 'follow', 'refresh', 'unlock', 'shut', 'half', 'reveal', 'sealAnew', 'finish', 'erase', 'reading', 'assure', 'take', 'enterWithPaper', 'opensAny', 'hadGoogle', 'onlyHere', 'linkHere', 'askPaper', 'stopPaper'];
+const REST = ['constructor', 'linkDrop', 'linkAnswer', 'linkPlaced', 'linkShown', 'linkCome', 'linkNo', 'lock', 'vault', 'dev', 'others', 'holders', 'now', 'told', 'asked', 'strange', 'remembered', 'unanswered', 'keyBehind', 'alike', 'saysMine', 'said', 'letInBy', 'hollow', 'hasGoogle', 'early', 'asNew', 'holderOf', 'alone', 'guarded', 'guest', 'opensSealed', 'sealedGone', 'begin', 'call', 'listen', 'follow', 'refresh', 'unlock', 'shut', 'half', 'reveal', 'sealAnew', 'finish', 'erase', 'reading', 'assure', 'take', 'enterWithPaper', 'opensAny', 'hadGoogle', 'onlyHere', 'linkHere', 'askPaper', 'stopPaper'];
 test('every method of Account stands in one of the two lists', () => {
   const named = new Set([...Object.keys(STEPS).map((x) => x.split(',')[0]), ...REST]);
   assert.deepEqual(Object.getOwnPropertyNames(Account.prototype).filter((x) => !named.has(x)), [], 'does it change who can open the records? Then it belongs in STEPS'); assert.deepEqual([...named].filter((x) => !Object.hasOwn(Account.prototype, x)), [], 'gone from Account');
@@ -91,7 +97,7 @@ for (const [name, web, shut] of SHUT) for (const sealed of [true, false]) test(`
 });
 test('the same steps go through once the lock is open, so the table above says something', async () => {
   for (const web of [true, false]) for (const [step, go] of Object.entries(STEPS)) {
-    if (/^(conceal|comeBack|enterWithPasskey|linkOther|vouch)$/.test(step) || step.includes('nobody')) continue;
+    if (/^(conceal|comeBack|enterWithPasskey|linkOther|linkWaits|vouch)$/.test(step) || step.includes('nobody')) continue;
     const s = await scene(web, true); if (web) await s.a.unlock(s.paper); const n = s.t.rings.vault.ring!.n + s.t.rings.sealed.ring!.n; await go(s);
     if (step !== 'sealed') assert.ok(s.t.rings.vault.ring!.n + s.t.rings.sealed.ring!.n > n, step);
   }

@@ -114,7 +114,7 @@ export interface Options {
   labs?: true;
   /** Whether hours of work that are named for some days hold for those days only. Off, unless it is said: then they become the usual ones, and the answer says so. These records carry a later format, which the version before sets aside (docs/decisions/257). What another device wrote counts either way. */
   someDays?: true;
-  /** One question at a time about a shop or a person that nobody sorted, on the page of money (docs/decisions/277). Off, unless it is said. An answer that another device wrote holds either way. */
+  /** One question at a time about a shop or a person that nobody sorted, on the page of money (docs/decisions/278). Off, unless it is said. An answer that another device wrote holds either way. */
   names?: true;
   /** What it takes to read a statement: another thread for each file, and the sealed facts that passwords are made of. Left out: a paper is kept and not read. */
   papers?: Pick<Reader, 'thread' | 'secrets' | 'rules'>;

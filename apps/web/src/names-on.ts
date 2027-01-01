@@ -1,3 +1,3 @@
-// THE SWITCH for the one question about a shop or a person that nobody sorted, on the page of money (decision 277). Off until the release of 2 January 2027 is out: an older version shows what was sorted, and reads the answers without harm.
+// THE SWITCH for the one question about a shop or a person that nobody sorted, on the page of money (decision 278). Off until the release of 2 January 2027 is out: an older version shows what was sorted, and reads the answers without harm.
 // What another device sorted counts either way.
 export const NAMES_ON: boolean = true;

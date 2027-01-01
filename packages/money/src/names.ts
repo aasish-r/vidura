@@ -1,4 +1,4 @@
-// One answer about a name sorts every payment to it, earlier and later ones (docs/decisions/277). The answer is a record, and each payment that it sorted leans on it, so that it can be changed and a payment sorted by hand is told apart.
+// One answer about a name sorts every payment to it, earlier and later ones (docs/decisions/278). The answer is a record, and each payment that it sorted leans on it, so that it can be changed and a payment sorted by hand is told apart.
 // Two payments are to one name only where that is certain: the same address of payment, or the same words. Nothing here guesses who somebody is, and nothing leaves the device.
 import { addDays, type Day, type Effect, EVENED, type Happening, type Id, type Thing, toCheck } from '@vidura/core';
 import { balanceOf, type Draft } from './draft.ts';

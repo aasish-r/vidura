@@ -5,7 +5,7 @@ import { b64, keyedId, newLinkSecret, personOf, saysLeft, saysTheirs, unb64 } fr
 import type { Clockwork, Seeds, Transport } from '@vidura/sync';
 import { keep, kept, type Life, load, save, type Statement } from './saved.ts';
 import { apart, dropped } from './shelf-sql.ts';
-import { BYE, DEV, type Known, type Mine, type Says, WHO, whoseOn, YES } from './shelf-whose.ts';
+import { BYE, DEV, type Known, type Mine, type Says, waitsThere, WHO, whoseOn, YES } from './shelf-whose.ts';
 import type { Sql } from './sql.ts';
 import type { Watched } from './news.ts';
 import { openVault, type Vault } from './vault.ts';
@@ -27,8 +27,6 @@ export interface Shelf { id: string; name: string; called?: string; over?: 'left
 export interface Offer { from: string; shelf: string; /** How much stood there when it was sent. */ things?: number }
 /** Somebody named in a sentence who is not in the group yet, by the name this person has for them, and what is asked of them once they are. */
 export interface Wanted { as: string; of: Id[] }
-/** Open, and nobody has it or was asked for it. */
-export const waitsThere = (t: ShelfItem): boolean => t.role === 'task' && !t.done && !t.holder && !t.asked;
 export interface Meeting { digits: string; yes(): Promise<void>; no(): Promise<void> }
 /** Why something was not done. `code`: the server took no invite. `full`: this person has made as many as there may be for now. `many`: eight people are there. `long`: longer than others would be shown. `over`: nothing goes there any more. `finger`: the lock did not open. */
 export class NotShared extends Error { override name = 'NotShared'; readonly why: 'code' | 'full' | 'many' | 'long' | 'over' | 'link' | 'none' | 'finger'; constructor(why: NotShared['why']) { super(why); this.why = why; } }

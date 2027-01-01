@@ -16,7 +16,7 @@ const everyOf = (r: Rule): Stands['every'] => (r.freq === 'month' ? { n: r.every
 const onOf = (r: Rule): number[] => (r.freq === 'week' ? [...(r.on?.length ? r.on : [dow(r.from)])].sort() : []);
 /** Somebody else's bears their name in front of its own, and how much of it is taken stands behind it, so that two amounts of one medicine are two things that ring. Both are known as fields, so they are taken off by their length and not by reading. */
 function apart(called: string, whoName: string, dose: string): string { const own = whoName ? [whoName, whoName.split(' ')[0]].flatMap((n) => [`${n}'s `, `${n}’s `]).find((x) => called.startsWith(x)) : undefined, front = own ? called.slice(own.length) : called; return dose && front.endsWith(`, ${dose}`) ? front.slice(0, -dose.length - 2) : front; }
-export const calledOf = (x: Pick<Stands, 'name' | 'dose' | 'whoName'>): string => `${x.whoName ? `${x.whoName}'s ` : ''}${x.name}${x.dose ? `, ${x.dose}` : ''}`;
+const calledOf = (x: Pick<Stands, 'name' | 'dose' | 'whoName'>): string => `${x.whoName ? `${x.whoName}'s ` : ''}${x.name}${x.dose ? `, ${x.dose}` : ''}`;
 
 /** Every medicine that rings or will ring, one entry for all hours of it. The signs follow the order in which they were made, so that they are the same while an answer is on its way. */
 export function onRecord(c: Ctx): OnRecord[] {
@@ -46,7 +46,7 @@ export function ringsNow(c: Ctx, d: Deed): string | undefined {
   if (d.do === 'drop' && d.from && !d.times) return [R.last(name, day(addDays(d.from, -1))), next ? R.next(on(next), clock(next)) : ''].filter(Boolean).join(' ');
   const said = d.times ?? (d.when.at ? [d.when.at] : []), at = (h: Happening) => h.when.start!.slice(11, 16) as Clock, some = ahead.filter((h) => h.when.day >= a && (h.when.day <= b || (h.when.day === addDays(b, 1) && at(h) < '04:00' && said.includes(at(h)) && m.of.some((t) => t.id === h.thing && (!!h.moves?.length || t.rule!.until === h.when.day))))) /* one at night is of the evening before */; if ((d.when.day || d.when.untilDay) && !d.repeat && (d.times || d.when.at) && some.length) { const of = some.filter((h) => h.when.day === some[0].when.day), after = ahead.find((h) => h.when.day > b && !some.includes(h)); return [`${name}, ${on(of[0])}${b > of[0].when.day ? ` to ${day(b)}` : ''} at ${hours(of)}.`, after ? R.after(`${ruleText(c, c.s.find(after.thing)?.rule ?? rule)} at ${hours(ahead.filter((h) => h.when.day === after.when.day))}`) : R.once].join(' '); }
   if (rule.until === rule.from && next) return `${name}, ${on(next)} at ${clock(next)}. ${R.once}`;
-  if (m.is.next && canon(m.is.next.times) !== canon(m.is.times)) return `${name}, ${often} ${R.until(day(addDays(m.is.next.from, -1)))}. ${R.then(day(m.is.next.from), m.is.next.times.map((t) => c.f.clock(t)).join(' and '))}`;
+  if (m.is.next && canon(m.is.next.times) !== canon(m.is.times)) return `${name}, ${often} ${R.until(day(addDays(m.is.next.from, -1)))}. ${R.later(day(m.is.next.from), m.is.next.times.map((t) => c.f.clock(t)).join(' and '))}`;
   // An hour that is over today rings the next time, and nobody waits for it tonight.
   return [`${name}, ${often}${m.is.until ? ` ${R.until(day(m.is.until))}` : ''}.`, next ? first(next) : R.none].filter(Boolean).join(' ');
 }

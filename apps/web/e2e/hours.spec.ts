@@ -15,7 +15,7 @@ async function phone(page: Page, ring: 'yes' | 'no') {
     w.Capacitor.nativePromise = async (p, m, o) => { if (p === 'Reminders' && m === 'leave') return { ring: w.leave, exact: true }; if (p === 'Shell' && m === 'settings') { w.asked.push(JSON.stringify(o)); return {}; } return before(p, m, o); };
   }, ring);
 }
-async function begin(page: Page) { await medicinesOpen(page); await page.goto('/'); await page.getByRole('button', { name: 'Madam' }).click(); await expect(page.getByText('People say things like')).toBeVisible(); await tell(page, 'Metformin at 8 pm every day'); await page.locator('main').getByRole('button', { name: 'Right', exact: true }).click(); await expect(page.locator('.medicine-card')).toHaveCount(0); await expect(page.locator('main')).toContainText('20:00'); }
+async function begin(page: Page) { await medicinesOpen(page); await page.goto('/'); await page.getByRole('button', { name: 'Madam' }).click(); await expect(page.getByText('People say things like')).toBeVisible(); await tell(page, 'Metformin at 8 pm every day'); await expect(page.locator('main')).toContainText('20:00'); }
 const tell = async (page: Page, words: string) => { await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(words); await page.keyboard.press('Enter'); }, settings = (page: Page) => page.getByRole('button', { name: 'Open settings' });
 
 test('notifications are off: the answer says so itself, with the way to switch them on, and no longer once they are on', async ({ page, look: _ }, info) => {

@@ -4,7 +4,7 @@ import { addDays, dow, fold, nightOf, type Day } from '@vidura/core';
 import type { Deed, When } from './acts.ts';
 import type { Hands } from './hands.ts';
 import { count, say, type Voice } from './lines.ts';
-import { onDays, rhythmText } from './rhythm.ts';
+import { rhythmText } from './rhythm.ts';
 
 export type Speaker = Pick<Hands, 'f' | 'me'>;
 const OFTEN = { daily: 'daily', weekdays: 'on weekdays', weekly: 'weekly', monthly: 'monthly' };
@@ -30,7 +30,6 @@ export function partLine(p: { to: string; n: number; from: string; stays: { day:
   const len = (n: number): string => (n < 60 ? `${n} min` : n === 60 ? 'one hour' : `${Math.round(n / 15) / 4} hours`), day = (d: string): string => whenText({ day: d as Day }, h);
   return `${say('partNow', { when: cap(day(p.to)), n: len(p.n), day: day(p.from) }, v)} ${say('partStays', { list: p.stays.map((x) => `${day(x.day)}: ${len(x.n)}`).join(', ') }, v)}`;
 }
-export const dayIn = (h: Speaker) => (x: Day): string => { const other = x.slice(0, 4) !== h.me.today.slice(0, 4); return `${h.f.day(x)}${other && !/\d{4}/.test(h.f.day(x)) ? ` ${x.slice(0, 4)}` : ''}`; };   // another year is always written
 /** Nothing about a body, a debt or a loss carries the address. */
 const PLAIN = new Set(['log', 'track', 'borrow', 'forget', 'words', 'note']);
 export const plainVoice = (v: Voice): Voice => ({ ...v, address: '' });

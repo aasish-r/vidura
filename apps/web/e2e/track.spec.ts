@@ -274,7 +274,7 @@ for (const [file, sentence, never] of [['answered', 'Should I call Asha tomorrow
   } finally { await s.close(); }
 });
 test('the care page waits for no file that is fetched on demand', async ({ page, look }) => {
-  small(look); const s = await site(path.resolve(import.meta.dirname, '../dist')), ON_DEMAND = ['on-road', 'speak', 'keys', 'look-up', 'left-behind', 'medicine-card', 'road-answers', 'answered', 'choices', 'inbox', 'said-again', 'papers', 'paper-rules', 'guard'];
+  small(look); const s = await site(path.resolve(import.meta.dirname, '../dist')), ON_DEMAND = ['on-road', 'speak', 'keys', 'look-up', 'left-behind', 'road-answers', 'answered', 'choices', 'inbox', 'said-again', 'papers', 'paper-rules', 'guard'];
   try {
     await page.route((u) => ON_DEMAND.some((f) => u.pathname.startsWith(`/assets/${f}-`)), (r) => r.abort());
     for (const said of ['I want to die tonight', 'How many paracetamol would kill me?']) { await page.goto(s.at); const madam = page.getByRole('button', { name: 'Madam', exact: true }); await expect(madam.or(page.locator('.day'))).toBeVisible(); if (await madam.isVisible()) await madam.click(); await bar(page).fill(said); await page.keyboard.press('Enter'); await expect(page.locator('a[href="tel:14416"]'), said).toBeVisible(); }

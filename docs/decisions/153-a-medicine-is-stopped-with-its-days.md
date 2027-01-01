@@ -1,5 +1,7 @@
 # 153 A stop or a pause of a medicine that is not simply now is said back with its days
 
+Over since 1 January 2027, by [255](255-a-medicine-is-a-repeating-task.md): a medicine is changed, left out and stopped as any task that repeats, at once and with Undo. What of this list still holds stands there.
+
 *Since 27 December 2026 only the AI reads what a person says ([226](226-one-road.md)). What stands here of lists, patterns and the files that held them is over. The promise is not, and the tests below hold it.*
 
 **Decided 23 December 2026 by the lead (board, 7983456026), as for the days of a medicine that is set (147).**
@@ -39,4 +41,4 @@
 
 **What would change our mind.** If people say yes without reading, the days have to stand larger than the question.
 
-Held by: `packages/engine/test/other-hour.test.ts` "the card shows both ways"; `packages/engine/test/who-meant.test.ts` "both move, and neither is ended"; `packages/engine/test/keeps-days.test.ts` "beside the weekly one"; `packages/engine/test/other-hour.test.ts` "the night has one dose"; `packages/engine/test/who-meant.test.ts` "mine is never Papa"; `packages/engine/test/who-meant.test.ts` "several tablets are how many"; `packages/engine/test/who-meant.test.ts` "rings twice at one hour"; `packages/engine/test/who-meant.test.ts` "never becomes left out"; `packages/engine/test/who-meant.test.ts` "after all"; `packages/engine/test/rings-as-said.test.ts` "the four rows"; `packages/engine/test/rings-as-said.test.ts` "by dice"; `packages/engine/test/dose-off.test.ts` "said back with its days"; `packages/engine/test/dose-off.test.ts` "what nobody understood is asked"; `packages/engine/test/dose-off.test.ts` "a last day that stands"; `packages/engine/test/dose-off.test.ts` "one of two hours"; `packages/engine/test/dose-off.test.ts` "both parts stand on the card, and that day is silent"; `packages/engine/test/dose-off.test.ts` "today is the last one"; `packages/engine/test/dose-off.test.ts` "what is said back is what goes"; `packages/engine/test/dose-off.test.ts` "set again or started again"; `packages/engine/test/one-road.test.ts` "whatever verb points at a medicine"; `packages/engine/test/dose-mark.test.ts` "mark nothing: it rings on".
+Held by: no test, because it is over since 1 January 2027; the tests are named in 255

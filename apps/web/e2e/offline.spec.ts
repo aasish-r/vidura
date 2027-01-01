@@ -57,7 +57,7 @@ test('nothing for a later day is fetched while the first screen waits for its re
   const kept = await page.evaluate(async () => { const all: string[] = []; for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) all.push(new URL(r.url).pathname); return all; });
   expect(kept).toContain('/'); expect(kept.some((f) => f.includes('pdf-thread')), 'a statement can be read with no connection').toBe(true);
   expect(kept.filter((f) => /example/.test(f))).toEqual([]); expect(kept.filter((f) => /assets\/reading-/.test(f)).length, 'the rules are there with no connection, and once').toBe(1);
-  for (const name of ['one-road', 'on-road', 'medicine-card', 'road-answers', 'look-up', 'answered', 'choices', 'papers']) expect(kept.filter((f) => f.includes(`assets/${name}-`)).length, `what is fetched on demand is there with no connection: ${name}`).toBeGreaterThan(0);
+  for (const name of ['one-road', 'on-road', 'road-answers', 'look-up', 'answered', 'choices', 'papers']) expect(kept.filter((f) => f.includes(`assets/${name}-`)).length, `what is fetched on demand is there with no connection: ${name}`).toBeGreaterThan(0);
 });
 
 test('the two fonts of the first words are asked for by the page itself, once', async ({ page }) => {

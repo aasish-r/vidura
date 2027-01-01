@@ -1,6 +1,6 @@
 # 158. What somebody must not have is said wherever a thing is filed, for oneself too
 
-Held by: `packages/engine/test/must-not.test.ts` "whichever road filed it", "loses no warning, for oneself", "no needless warning", "by its own part of the sentence", "stays when the question is answered"
+Held by: `packages/engine/test/must-not.test.ts` "whichever act filed it", "loses no warning, for oneself", "no needless warning", "by its own part of the sentence", "stays when the question is answered"
 
 **Choice.** Proposal 064. "I am allergic to penicillin", then "Take Penicillin every day at 8 pm": it was filed and rang, and nothing was said. Now the medicine is filed as before (rule 9: Vidura judges nothing), and what was told stands beside it, word for word.
 

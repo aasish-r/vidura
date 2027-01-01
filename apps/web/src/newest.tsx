@@ -6,7 +6,7 @@ import { emptied, tookBack, underWay } from './engine.ts';
 import { now } from './google-way.ts';
 import { askingInvite } from './invited.ts';
 import { demoAt, settled } from './keep.ts';
-import { reading } from './mail.ts';
+import { came, reading } from './mail-said.ts';
 import { letIn, type Workers } from './newer.ts';
 import { front, loadNewest, newerLine } from './offline.ts';
 import { Button } from './parts/words.tsx';
@@ -39,7 +39,7 @@ const may = () => {
     && !reading.value && !handed.value.some((h) => !h.done);       // a mail or a file is being read
 };
 /** Nothing half typed, nothing spoken, nothing open, nothing being read, everything written. */
-const quiet = () => may() && !draft.value && !hearing.value && !over.value && !underWay.value && !tookBack.value && !handed.value.length && !main()?.querySelector(OPEN) && !document.querySelector('dialog[open]');
+const quiet = () => may() && !draft.value && !hearing.value && !over.value && !underWay.value && !tookBack.value && !came.value && !handed.value.length && !main()?.querySelector(OPEN) && !document.querySelector('dialog[open]');
 
 /** The version that is here and is not this window's. */
 const newer = signal<string | undefined>(undefined);

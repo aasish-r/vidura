@@ -1,30 +1,30 @@
 // Reading bank mail in a browser (docs/decisions/170). None of Google's scripts is here. The whole page goes to Google and comes back to /m with the leave behind the `#`,
 // which no browser sends to a server. /m is the one address of ours whose policy lets it speak to Gmail, and when the mail is read the app is loaded afresh without that right.
 // The leave is in no record, in no storage and in no message to our server. It stays in this file for as long as one reading takes.
-import { signal } from '@preact/signals';
-import type { Command, Done, Engine } from '@vidura/engine';
+import type { Command, Done, Engine, Go } from '@vidura/engine';
 import type { Pace, ReadBox } from '@vidura/money/gmail';
 type MailBody = NonNullable<Extract<Command, { do: 'mail' }>['read']>;
 import { arrived } from './arrival.ts';
 import { M } from './mail-copy.ts';
 import { mailClient as client } from './google-on.ts';
-import { came } from './mail-said.ts';
+import { came, far, reading } from './mail-said.ts';
 import { go, place } from './router.ts';
 import { hearing } from './say/draft.ts';
 
-/** What is going on, for the row of "What Vidura reads". */
-export const reading = signal(false);
-/** How many mails were looked at, and how many there are once that is known. */
-export const far = signal<{ read: number; of?: number } | undefined>(undefined);
-
 const ASKED = 'mail-asked', CAME = 'mail-came', OLD = 600_000, MINUTE = 60_000, STILL = 20_000;
 type How = 'read' | 'year' | 'stop';
-interface Asked { how: How; state: string; at: number }
+/** The page on which it was begun, and to which the person comes back. One of these two: what a page kept is never followed anywhere else. */
+export type From = 'reads' | 'money';
+const AT: Record<From, { go: Go; hash: string }> = { reads: { go: { to: 'reads' }, hash: '#/reads' }, money: { go: { to: 'track', page: 'money' }, hash: '#/track/money' } };
+let begun: From = 'reads';
+/** They look at a place that says what came of it. */
+const looksOn = (): boolean => { const p = place.value; return p.to === 'reads' || (begun === 'money' && p.to === 'track' && p.page === 'money'); };
+interface Asked { how: How; state: string; at: number; from?: From }
 const fresh = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 
 /** Off to Google. `year`: for what the bank wrote before that. `stop`: only to give the leave back, and Google shows no page for that. */
-export async function toGoogle(how: How): Promise<void> {
-  const { LEAVE } = await import('@vidura/money/gmail'), state = fresh(); sessionStorage.setItem(ASKED, JSON.stringify({ how, state, at: Date.now() } satisfies Asked));
+export async function toGoogle(how: How, from: From = 'reads'): Promise<void> {
+  const { LEAVE } = await import('@vidura/money/gmail'), state = fresh(); sessionStorage.setItem(ASKED, JSON.stringify({ how, state, at: Date.now(), from } satisfies Asked));
   location.assign(`https://accounts.google.com/o/oauth2/v2/auth?${new URLSearchParams({ client_id: client, redirect_uri: `${location.origin}/m`, response_type: 'token', scope: LEAVE, state, ...(how === 'stop' ? { prompt: 'none' } : {}) })}`);
 }
 
@@ -34,6 +34,7 @@ async function answer(): Promise<{ how: How; leave?: string; line?: string } | u
   let asked: Asked | undefined; try { asked = JSON.parse(sessionStorage.getItem(ASKED) ?? 'null') as Asked ?? undefined; sessionStorage.removeItem(ASKED); } catch { /* then nobody asked */ }
   const g = new URLSearchParams(said), one = (k: string) => (g.getAll(k).length === 1 ? g.get(k)! : ''), age = asked ? Date.now() - asked.at : NaN;
   if (!client || !asked?.state || one('state') !== asked.state || !(age >= 0 && age <= OLD)) return { how: 'read', line: M.notAsked };
+  if (asked.from === 'money') begun = 'money';
   const { how } = asked, { LEAVE } = await import('@vidura/money/gmail'); if (g.has('error') || !one('access_token')) return { how, line: g.get('error') === 'access_denied' ? M.refused : M.failed };
   // The leave is the one that was asked for: no less, no more and no other. Less is a box that was not ticked.
   if (one('scope') !== LEAVE || one('token_type').toLowerCase() !== 'bearer') return { how, line: M.notGiven };
@@ -41,12 +42,12 @@ async function answer(): Promise<{ how: How; leave?: string; line?: string } | u
 }
 
 /** The end of it: what came of it is said by an app that was loaded afresh and can no longer speak to Google. */
-function afresh(x: NonNullable<typeof came.value>): void { try { sessionStorage.setItem(CAME, JSON.stringify(x)); } catch { /* then it is not said */ } history.replaceState(null, '', `/${location.hash.startsWith('#/') ? location.hash : '#/reads'}`); location.reload(); }
+function afresh(x: NonNullable<typeof came.value>): void { try { sessionStorage.setItem(CAME, JSON.stringify(x)); } catch { /* then it is not said */ } history.replaceState(null, '', `/${location.hash.startsWith('#/') ? location.hash : AT[begun].hash}`); location.reload(); }
 /** While it reads, somebody may be on any other page of ours. The page has to be loaded afresh at the end, because only that takes away its right to speak to Google; the leave itself is forgotten before. So that waits for a moment in which
  *  nobody loses anything: they look at the mail again, or they put the app away or touch nothing for a while, and write and say nothing. Not beyond `end`: the wider right has its limit. They come back to the place where they were. */
 async function quiet(end: number, touched: () => number): Promise<void> {
   const writes = () => { const at = document.activeElement; return hearing.value || (at instanceof HTMLElement && (at.isContentEditable || ((at instanceof HTMLInputElement || at instanceof HTMLTextAreaElement) && !!at.value))); };
-  while (Date.now() < end && (writes() || (place.value.to !== 'reads' && !document.hidden && Date.now() - touched() < STILL))) await new Promise((go) => { setTimeout(go, 500); });
+  while (Date.now() < end && (writes() || (!looksOn() && !document.hidden && Date.now() - touched() < STILL))) await new Promise((go) => { setTimeout(go, 500); });
 }
 /** When somebody last touched this page. */
 function touches(): () => number { let at = Date.now(); const now = () => { at = Date.now(); }; for (const x of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'scroll']) addEventListener(x, now, { capture: true, passive: true }); return () => at; }
@@ -61,7 +62,7 @@ export async function turnedAway(first: Promise<unknown>): Promise<void> {
   back = await answer(); if (!back || back.leave) return; await first.catch(() => {}); afresh({ line: back.line!, ...(back.how === 'stop' ? { revoke: true } : {}) }); await new Promise(() => {}); }
 /** Back from Google with the leave. `engine`: the records, once they are open. */
 export async function fromGoogle(engine: Promise<Engine>): Promise<void> {
-  const a = back; back = undefined; if (!a?.leave) return; go({ to: 'reads' }, { replace: true }); let leave: string | undefined = a.leave; delete a.leave;
+  const a = back; back = undefined; if (!a?.leave) return; go(AT[begun].go, { replace: true }); let leave: string | undefined = a.leave; delete a.leave;
   // Whatever becomes of it, this page does not keep its wider right. A minute before that the reading ends by itself, and says how far it came.
   const began = Date.now(), until = began + 14 * MINUTE, touched = touches();
   const late = setTimeout(() => { leave = undefined; afresh({ line: M.late }); }, 15 * MINUTE);

@@ -24,6 +24,8 @@ A mistake is mended in the instructions, in what the model is given, in the form
 
 - **What is said on the page of a plan** (31 December 2026, asked of the real AI): the AI hears that a plan is looked at, before the words that asked for it. A yes to it is `choice` with "this plan", `go` and `answers`. Longer days come as `plan_week` with a length or as `work_hours` with an end, and both change only the picture. The app goes by the form of the acts, and the same sentence elsewhere is what it always was. Held by: `packages/engine/test/look-told.test.ts` "keeps it like the button", `packages/engine/test/look-told.test.ts` "the usual hours are what they were".
 
+- **Something that went wrong** (1 January 2027, asked of the real AI): `help` with the word `fault` says that Vidura did not do as it should, and the device looks up what happened. With "should I take it now?" in the same sentence the AI gives both, and the pharmacist is said first. A question beside a doubt about a dose is put, as beside a dose. Held by: `packages/engine/test/one-road.test.ts` "the pharmacist comes first", `packages/engine/test/one-road.test.ts` "which ones is asked when the AI asks it".
+
 Held by: `packages/engine/test/one-road.test.ts` "settles the debt", "is one payment", "does not hold up", "does not ring on the 4th", "who else had theirs", "who is on no record".
 
 ## Weighed

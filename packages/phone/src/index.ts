@@ -234,7 +234,8 @@ export const SOURCES: readonly SourceName[] = ['calendar', 'sleep', 'steps', 'we
  *  failed: it could not be read just now. The rest is the leave itself. Only `had` may be called connected. */
 export type SourceState = 'had' | 'empty' | 'refused' | 'failed' | Exclude<Leave, 'yes'>;
 export interface Sources {
-  leave(): Promise<Record<SourceName, Leave>>;
+  /** `names`: the person wants these now. Mail alone needs it: Google is asked about it only for somebody who wants it read. */
+  leave(names?: SourceName[]): Promise<Record<SourceName, Leave>>;
   /** Ask for what the person just spoke of and nothing beside it. For `screen` this opens a page of the settings, and the answer comes with the next `leave`. */
   ask(names: SourceName[]): Promise<Record<SourceName, Leave>>;
   /** Read now. The facts are to be handed on like those from the inbox. refused: the phone's own service said no to these, which it may also do while `leave` says yes. */

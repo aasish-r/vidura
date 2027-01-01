@@ -1073,7 +1073,7 @@ const BREAKS = [
   ['a proposal moves a dose', 'packages/core/src/futures.ts', 'move: asked.move.filter((m) => own(m.id))', 'move: asked.move', 'medicine', 'a second door'],
   ["the assistant is not told what is a medicine: a dose has any name", "packages/engine/src/turns.ts", "medicines: medicinesOf(c),", "", "held", "one that was taken stays as it was taken"],
   ['a cleared day silences a dose', 'packages/engine/src/commands.ts', '&& !isDose(c.s, h) && (t?.holder', '&& (t?.holder', 'medicine', 'by its brand alone'],
-  ['"undo" reaches back to a medicine', 'packages/engine/src/take-back.ts', 'const medicine = since.length > 0 &&', 'const medicine = false &&', 'medicine', 'reaches past it to a medicine only with a yes'],
+  ['"undo" reaches back to a medicine', 'packages/engine/src/take-back.ts', 'const medicine = (since.length > 0 && pill(x))', 'const medicine = false', 'medicine', 'reaches past it to a medicine only with a yes'],
   ['a reading marks a dose', 'packages/engine/src/deeds.ts', '&& !!c.s.find(h.thing) && !isDose(c.s, h) &&', '&& !!c.s.find(h.thing) &&', 'medicine', 'a reading, a test or an illness'],
   ['a run from the phone marks a dose', 'packages/engine/src/inbox.ts', '&& !isDose(c.s, h) && (h.state', '&& (h.state', 'medicine', 'a reading, a test or an illness'],
   ["a dose that was left out counts as taken", "packages/engine/src/deeds.ts", "x.left ? [{ ...it, state: 'skipped' }] :", "", "medicine", "taken and left out are plain records of the dose that is meant"],

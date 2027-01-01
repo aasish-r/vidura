@@ -16,7 +16,7 @@ Why it is so: [decision 239](decisions/239-one-place-to-get-the-phone-app.md). T
 
 1. **`main` is green.** Actions, **Android**, on `main`, with `release`. It plays all the tests, and walks the whole way once with a key that it throws away.
 2. **The owner approves `signing`.** The app is signed, and held against the certificate. The run keeps it as `release`, with its number in the summary.
-3. **Try that very file on the Pixel:** download `release` from the run, install it, sign in, look at your records. An app with the test key has to be taken off first, because Android lets no other key over it; its records come back with Google.
+3. **Try that very file on the Pixel:** download `release` from the run, install it, sign in, look at your records. Where a test build stands, first the way below.
 4. **Actions, Publish the app,** with the number of that run (the long one in its address). **The owner approves once more.** It looks at everything again, refuses a number that is not higher than all before, and keeps the file at GitHub. Its summary has a line for the next step. Still nobody is offered anything.
 5. **Put that line into `apps/front/android.json`**, in the place of `"app"`, and join.
 6. **Deploy** ([going-online.md](going-online.md)). The build fetches the file, compares it to the byte and looks at its signature. From then on `https://vidura.day/vidura.apk` is this app, the line stands on Android phones, and apps with a lower number say within a day that there is a newer one.
@@ -26,3 +26,15 @@ Why it is so: [decision 239](decisions/239-one-place-to-get-the-phone-app.md). T
 ## The test builds
 
 They are signed with a key that is no secret, and are offered to nobody. Never put one at the address above.
+
+### A phone that has a test build
+
+It has the same name and another key, so Android refuses the app for people while it is there, and taking it away takes its records along. First all of it has to lie in the account:
+
+1. **The test build of the same version goes over the old one,** as an update: `app-release.apk` from `apks` of that run. Nothing is taken off, and no data are cleared.
+2. **Signed in?** Whoever sees *Continue with Google* and "There are records on this device that are not in your account yet" taps it. The site does not name a test build, so the app first asks for one setting: open links of `vidura.day` in the app.
+3. **You, Your devices** says "Last locked copy" with the hour of now, and no "Waiting to be copied". **The contents of files go up after that** and are not counted there: a file is up when "Kept encrypted, on all your devices" stands under it.
+4. **The same account at `https://vidura.day` in a browser:** everything is there, and photos and papers open.
+5. **Only then** the test build is taken off, and `app-release.apk` from `release` is installed. *Continue with Google*, and the records come. What the phone allowed the old app, it asks for once more.
+
+Held by: `apps/android/device.ts` "From the old test build to the app with the final key", on an emulator: from the build of 28 December, once with records that were never in an account and once with words that were said without a connection. Android, **on a branch or `main`:** `way`, with `app` the number of the run whose app is new and `from` that of the run that built the old one.

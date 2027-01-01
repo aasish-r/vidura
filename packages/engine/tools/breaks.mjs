@@ -1246,6 +1246,7 @@ const BREAKS = [
   ['mail: no search was answered, and that is the end of the mailbox', 'packages/money/src/gmail.ts', "!answered ? { end: 'later', why: 'search' } : ", "", '../money/mail-pace', 'Google refuses every search'],
   ['mail: a reading without one of the banks is called whole', 'packages/engine/src/bank-mail.ts', "whole ? (k.unsought ? ", "whole ? (false ? ", 'bank-mail', 'a search that Google refuses'],
   ['mail: what was left out is forgotten by the engine', 'packages/engine/src/bank-mail.ts', "...(k.owed ? { left: k.owed } : {})", "", 'bank-mail', 'a search that Google refuses'],
+  ['mail: what became of the mails is not counted', 'packages/engine/src/bank-mail.ts', "opened: k.opened + counts.opened", "opened: k.opened", 'bank-mail', 'the numbers say what became of every mail'],
   ['mail: a look a moment later makes a reading whole', 'packages/engine/src/bank-mail.ts', "if (r.skipped) {", "if (false) {", 'bank-mail', 'asks nothing, so it does not'],
   ['mail: nothing was entered because it was taken out, and that is not said', 'packages/engine/src/bank-mail.ts', "(r.gone ? gone : here)", "here", 'bank-mail', 'nothing was entered'],
   ['mail: an old number is blamed for a new stop', 'packages/engine/src/answers/wrong.ts', "of === why ? rest", "true ? rest", 'wrong', 'an older line is not blamed'],

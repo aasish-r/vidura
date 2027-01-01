@@ -88,10 +88,12 @@ async function giveCode() {
 }
 /** Finds a word on the screen, whichever app drew it, and presses it. */
 async function press(words: string, seconds = 12) {
+  // Android's reader of the screen says with a word that it could not, and ends as if all were well. Then the file of the look before lies there still, and the same old screen was read again and again. So that file goes first, and when nothing is found it is said what the last look gave.
+  let looks = 0, last = '';
   const at = await until(`"${words}" on the screen`, seconds, () => {
-    sh('uiautomator dump /data/local/tmp/window.xml'); const m = sh('cat /data/local/tmp/window.xml').match(new RegExp(`(?:text|content-desc)="${words}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`, 'i'));
+    looks++; sh('rm -f /data/local/tmp/window.xml'); const said = trySh('uiautomator dump /data/local/tmp/window.xml 2>&1'), seen = trySh('cat /data/local/tmp/window.xml'); last = seen ? [...seen.matchAll(/(?:text|content-desc)="([^"]+)"/g)].map((x) => x[1]).join(' | ').slice(0, 300) : `no look at it: ${said.slice(0, 200)}`; const m = seen.match(new RegExp(`(?:text|content-desc)="${words}"[^>]*bounds="\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]"`, 'i'));
     return m?.slice(1).map(Number);
-  });
+  }).catch((e: Error) => { throw new Error(`${e.message}. ${looks} looks, and the last one saw: ${last}`); });
   sh(`input tap ${(at[0] + at[2]) / 2} ${(at[1] + at[3]) / 2}`);
 }
 /** Presses a part of the page with a finger, and not with script. */

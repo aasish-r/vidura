@@ -32,7 +32,11 @@ test('an empty page of tasks and of notes offers one sentence; a tap puts it int
   }
 });
 test('what leaves: what goes now stands before everything else, and each part begins with how it stands', async ({ page, look }) => {
-  await open(page, look, '/?demo#/leaves'); await expect(main(page).locator('.leaves > *').first()).toHaveText(/^Right now /); const parts = main(page).locator('.leaves section'); await expect(parts.first().locator('h2 + p')).toHaveClass(/plan/); await expect(main(page)).not.toContainText(/\bvault\b|\bmodel\b/i); await good(page);
+  await open(page, look, '/?demo#/leaves'); await expect(main(page).locator('.leaves > *').first()).toHaveText(/^Right now /); const parts = main(page).locator('.leaves section'); await expect(parts.first().locator('h2 + p')).toHaveClass(/plan/); await expect(main(page).getByRole('link', { name: 'Privacy, in plain words' })).toHaveCount(1); await expect(main(page)).not.toContainText(/\bvault\b|\bmodel\b/i); await good(page);
+});
+test('what is for today stands on top, each with its goal, and a tick leaves it there', async ({ page, look }) => {
+  await open(page, look, '/?demo#/tasks'); const today = main(page).locator('section').first(), rows = today.locator('.task-row'); await expect(today.getByRole('heading')).toHaveText('Today'); await expect(rows).toHaveCount(3); await expect(rows.filter({ hasText: 'Review: Q4 plan' }).locator('.row-tags')).toContainText('Q4 plan'); await expect(main(page).locator('.task-row').filter({ hasText: 'Review: Q4 plan' })).toHaveCount(1); await good(page);
+  await rows.filter({ hasText: 'electricity bill' }).getByRole('checkbox').check({ force: true }); await expect(rows).toHaveCount(3); await expect(rows.first()).toContainText('electricity bill'); await expect(rows.first().getByRole('checkbox')).toBeChecked(); await good(page);
 });
 test('the offer of longer days is a button with a ring, and says when it is taken', async ({ page, look }) => {
   await open(page, look, '/?demo'); await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill('Take on the Meridian website, 40 hours, due the 24th'); await page.keyboard.press('Enter'); const offer = main(page).locator('button.look-longer'); await expect(offer.locator('.pick')).toBeVisible(); await expect(offer.locator('svg')).toHaveCount(0); expect(await offer.evaluate((x) => getComputedStyle(x).fontStyle)).toBe('normal'); await good(page);

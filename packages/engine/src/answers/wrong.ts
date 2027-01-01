@@ -22,11 +22,11 @@ import { becameRows, causes, onlyWords } from './said.ts';
 type Out = WrongViews['wrong']['out'];
 type Said = Pick<Out, 'line' | 'more' | 'fix'>;
 /** How things stand on this device at this moment. `heard`: when something of each device last came here. */
-interface Here { marks: Mark[]; sync: string; copy?: string; stopped: boolean; unsent: number; copied?: number; heard: { id: string; at: number }[]; mail?: { on: boolean; /** What the log on this device has of the last reading that did not go well. */ log?: string; after?: number; part?: number; ended?: number; none?: true } }
+interface Here { marks: Mark[]; sync: string; copy?: string; stopped: boolean; unsent: number; copied?: number; heard: { id: string; at: number }[]; mail?: { on: boolean; /** What the log on this device has of the last reading that did not go well. */ log?: string; after?: number; part?: number; ended?: number; none?: true; gave?: MailKept['gave'] } }
 function standing(c: Ctx, g: Given): Here {
   const { vault, status: v, sql } = g, was = sql ? kept<MailKept>(sql, 'mail') : undefined, k = was && mended(was), copied = vault?.copied() ?? (sql && kept<number>(sql, 'copied')), last = new Map<string, number>();
   for (const [tag, at] of g.seen) { const id = vault?.account.holderOf(tag), ms = timeOf(at) / 1000; if (id && ms > (last.get(id) ?? 0)) last.set(id, ms); }
-  return { marks: g.marks, sync: v?.sync ?? 'offline', ...(v?.copy ? { copy: v.copy } : {}), stopped: !!v?.stopped, unsent: vault?.unsent() ?? 0, ...(copied ? { copied } : {}), heard: [...last].map(([id, at]) => ({ id, at })), ...(g.reads ? { mail: { ...(sql ? { log: (kept<Mistake[]>(sql, 'mistakes') ?? []).findLast((x) => x.what.startsWith('Mail '))?.what ?? '' } : {}), on: c.s.find('reads:mail')?.state === 'open', ...(k?.after === undefined ? {} : { after: k.after }), ...(k?.part === undefined ? {} : { part: k.part }), ...(k?.ended ? { ended: k.ended.at } : {}), ...(k?.none ? { none: true as const } : {}) } } : {}) };
+  return { marks: g.marks, sync: v?.sync ?? 'offline', ...(v?.copy ? { copy: v.copy } : {}), stopped: !!v?.stopped, unsent: vault?.unsent() ?? 0, ...(copied ? { copied } : {}), heard: [...last].map(([id, at]) => ({ id, at })), ...(g.reads ? { mail: { ...(sql ? { log: (kept<Mistake[]>(sql, 'mistakes') ?? []).findLast((x) => x.what.startsWith('Mail '))?.what ?? '' } : {}), on: c.s.find('reads:mail')?.state === 'open', ...(k?.after === undefined ? {} : { after: k.after }), ...(k?.part === undefined ? {} : { part: k.part }), ...(k?.ended ? { ended: k.ended.at } : {}), ...(k?.none ? { none: true as const } : {}), ...(k?.gave ? { gave: k.gave } : {}) } } : {}) };
 }
 const DAYS = 3, WEEK = 7, MOST = 8, OTHER = 'other', LONGEST = 80;
 /** A browser is told the hour in steps of five minutes, and a phone rings within one or two. */
@@ -115,7 +115,9 @@ function device(c: Ctx, here: Here): Said {
 const answered = (log: string | undefined, why: string): string => {
   const [, of, ...rest] = (log ?? '').split(' '), all = of === why ? rest.flatMap((x) => { const m = /^(\d{1,3})(?:\.([A-Za-z_]{1,40}))?:(\d+)$/.exec(x); return m ? [{ status: m[1], ...(m[2] ? { word: m[2] } : {}), n: Number(m[3]) }] : []; }) : []; return all.length ? R.google(all) : '';
 };
-function mail(c: Ctx, here: Here): Said {
+/** Which step gave up, for each bank, so that it can be read out to the people who mend it. Numbers, and no word of a mail. */
+function mail(c: Ctx, here: Here): Said { const x = stopped(c, here), gave = here.mail?.on ? here.mail.gave : undefined; return gave ? { ...x, more: [...x.more ?? [], R.gaveUp(Object.entries(gave))] } : x; }
+function stopped(c: Ctx, here: Here): Said {
   const { mail: k } = here, on: Fix = { label: R.readOn, do: 'mail' }, m = here.marks.findLast((x) => x.is === 'mail' && x.why !== 'ended');     // an end is known by `ended` alone, as long as it lasts
   if (!k?.on) return { line: R.noMail, fix: { label: R.openReads, do: 'go', go: { to: 'reads' } } };
   if (k.none) return { line: R.mailNone, more: [R.mailNoneMore], fix: { label: R.openReads, do: 'go', go: { to: 'reads' } } };

@@ -6,6 +6,7 @@ import type { Message, Words } from '@vidura/assistant/counting';
 import { DAYS_KEPT } from '@vidura/engine/diary';
 import { CLOSED_PHONE } from '@vidura/engine/closed-phone';
 import { ON as GROUPS } from '@vidura/engine/shelves';
+import { along } from '@vidura/assistant/jobs';
 import { LINES } from '@vidura/assistant/lines';
 import { TO_THE_MINUTE } from '@vidura/sync/to-the-minute';
 import { COPY } from '../src/copy.ts';
@@ -45,3 +46,4 @@ test('the page says that a diary of what Vidura did is kept on the device, and f
   const all = page.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
   assert.match(all, new RegExp(`keeps a diary of what Vidura itself did there[^.]*none of your words, stays on that device, and each entry goes ${DAYS_KEPT} days after`));
 });
+test('the page speaks of memories that go along exactly when they do: whoever switches them on writes it there first (docs/decisions/263)', () => { assert.equal(/tag Memory/.test(page), along.on); });

@@ -62,7 +62,7 @@ test('a wrong line is corrected on its page, and the old one stays as what was b
 test('a line that was used can be left out of the next answer', async ({ page }) => {
   await page.goto('/?demo');
   await tell(page, 'Asha wants to see a film tonight. Should I say yes?');
-  await page.getByRole('link', { name: 'What I used' }).click();
+  await page.getByRole('button', { name: 'Used 1 thing' }).click(); await page.getByRole('link', { name: 'All that went to the AI' }).click();
   const row = page.locator('.used-row').filter({ hasText: 'I never regret an evening with Asha.' });
   await row.getByRole('button').first().click();
   await row.getByRole('button', { name: 'Right, but not for this' }).click();

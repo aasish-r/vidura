@@ -12,14 +12,19 @@ const google = (page: Page) => page.getByRole('button', { name: 'Continue with G
 /** All there is to press or to follow. */
 const ways = (page: Page) => page.locator('button:visible, a:visible, input:visible, textarea:visible').allInnerTexts();
 
-test('the first page: who this is, one button, the page about privacy, and nothing else to press', async ({ page, context }) => {
-  // And, since anybody may come by the link (decision 244): what Vidura is, that it is early, and the way to the terms.
+test('the first page: who this is, one button, a word on privacy, two small links, and nothing else to press', async ({ page, context }) => {
+  // And, since anybody may come by the link (decision 244): what Vidura is. Since 1 January 2027 without the warnings: they stand in the terms.
   await oneWay(context); await page.goto('/'); await expect(page.getByRole('heading', { level: 1 })).toHaveText('You rule your day. Vidura counsels.'); await expect(page.locator('main')).toContainText('I am Vidura.'); await expect(google(page)).toBeVisible();
-  expect((await ways(page)).map((x) => x.trim())).toEqual(['Continue with Google', 'What it cannot do yet, and the terms', 'Privacy, in plain words']); await expect(page.locator('main')).toContainText('It knows what else is on your plate, and shows how your plan changes.'); await expect(page.locator('main')).toContainText('This is an early version. Please do not rely on it alone.'); await expect(page.locator('main')).not.toContainText(/invite/i); await expect(page.locator('main')).not.toContainText(OLD);
-  for (const words of ['software that uses AI', 'adults, 18 and over', 'the key lies in your own Google account', 'before you say yes']) await expect(page.locator('.notice')).toContainText(words);
+  expect((await ways(page)).map((x) => x.trim())).toEqual(['Continue with Google', 'Privacy', 'Terms']); await expect(page.locator('main')).toContainText('It knows what else is on your plate, and shows how your plan changes.'); await expect(page.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', './privacy'); await expect(page.getByRole('link', { name: 'Terms' })).toHaveAttribute('href', './early#terms'); await expect(page.locator('main')).not.toContainText(/invite/i); await expect(page.locator('main')).not.toContainText(OLD);
+  for (const words of ['“Dentist on Tuesday at four”', '“Paid 600 for dinner”', '“Slept 7 hours”', 'Your life stays yours. Your records and files are locked on your device before they are copied, and we don’t have the key.', 'No ads, and nothing is sold.']) await expect(page.locator('main')).toContainText(words);
+  await expect(page.locator('main')).not.toContainText(/early version|18 and over|for adults|rely on|software that uses AI/i);
   const box = (await google(page).boundingBox())!; expect(box.height).toBeGreaterThanOrEqual(44); expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   // By keyboard the button is the first thing.
   await page.keyboard.press('Tab'); if (test.info().project.name.startsWith('chromium')) await expect(google(page)).toBeFocused();
+});
+for (const [width, height] of [[320, 568], [360, 640]] as const) test(`the button is in sight without scrolling at ${width} by ${height}`, async ({ page, context }, info) => {
+  test.skip(!/-(?:light|dark|narrow)$/.test(info.project.name), 'The size is the one of a small phone, with the text as it comes');
+  await page.setViewportSize({ width, height }); await oneWay(context); await page.goto('/'); await expect(google(page)).toBeVisible(); await page.evaluate(() => document.fonts.ready); const b = (await google(page).boundingBox())!; expect(b.y + b.height).toBeLessThanOrEqual(height);
 });
 test('an invite is only a link: the same page, its code is out of the address, and nothing is used up before Google', async ({ page, context }) => {
   const sent: string[] = []; page.on('request', (r) => { if (r.method() !== 'GET') sent.push(r.url()); });

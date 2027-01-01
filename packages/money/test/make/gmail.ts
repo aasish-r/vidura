@@ -7,7 +7,7 @@ const b64 = (s: string) => Buffer.from(s).toString('base64url');
 export const idOf = (m: Mail) => m.id.replace(/^mail:/, '');
 export const headerOf = (m: Mail, name: string) => m.headers.find(([k]) => k.toLowerCase() === name.toLowerCase())?.[1] ?? '';
 
-export function playGmail(box: Box, o: { page?: number; trouble?: (path: string, nth: number) => Asked | undefined; /** The hour it is. Without it "the last 90 days" are all days. */ now?: number } = {}) {
+export function playGmail(box: Box, o: { page?: number; trouble?: (path: string, nth: number) => Asked | undefined; /** The hour it is. Without it "the last 90 days" are all days. */ now?: number; /** A search without a hit is answered with 204 and nothing else, whatever was asked for. */ bare?: true } = {}) {
   const asked: string[] = [], opened = new Set<string>(); let gone = false;
   return {
     asked, opened, revoke() { gone = true; },
@@ -20,7 +20,9 @@ export function playGmail(box: Box, o: { page?: number; trouble?: (path: string,
         const query = q.get('q') ?? '', names = /from:\(([^)]*)\)/.exec(query)![1].split(' OR '), after = o.now !== undefined && query.includes('newer_than:90d') ? o.now - 90 * 86_400_000 : Number(/after:(\d+)/.exec(query)?.[1] ?? 0) * 1000, before = Number(/before:(\d+)/.exec(query)?.[1] ?? Infinity) * 1000, size = o.page ?? Number(q.get('maxResults')), from = Number(q.get('pageToken') ?? 0);
         // Gmail looks for these names in the From that a mail shows, which anybody can write.
         const all = box.mails.filter((m) => names.some((n) => headerOf(m, 'From').toLowerCase().includes(n)) && (m.at ?? Number.MAX_SAFE_INTEGER) > after && (before === Infinity || (m.at ?? Number.MAX_SAFE_INTEGER) < before) && !/\b(?:otp|password)\b/i.test(headerOf(m, 'Subject')));
-        return { status: 200, body: { ...(all.length ? { messages: all.slice(from, from + size).map((m) => ({ id: idOf(m) })) } : {}), ...(from + size < all.length ? { nextPageToken: String(from + size) } : {}) } };
+        // Nothing found, and nothing asked for that is always there: Google sends 204 and no body.
+        if (!all.length && (o.bare || !(q.get('fields') ?? '').includes('resultSizeEstimate'))) return { status: 204 };
+        return { status: 200, body: { resultSizeEstimate: all.length, ...(all.length ? { messages: all.slice(from, from + size).map((m) => ({ id: idOf(m) })) } : {}), ...(from + size < all.length ? { nextPageToken: String(from + size) } : {}) } };
       }
       const m = box.mails.find((x) => idOf(x) === id); if (!m) return { status: 404 };
       const wanted = q.getAll('metadataHeaders').map((h) => h.toLowerCase()), headers = m.headers.filter(([k]) => q.get('format') !== 'metadata' || wanted.includes(k.toLowerCase())).map(([name, value]) => ({ name, value }));

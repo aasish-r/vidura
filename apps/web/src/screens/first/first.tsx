@@ -17,7 +17,7 @@ import { Older } from '../keys/older.tsx';
 import { forgetHere } from '../keys/forget-here.ts';
 import type { Outside } from '../../signed-in.ts';
 import { ON as FIRST_PAGE, STORY } from '../../first-page.ts';
-import { EARLY, PRIVACY } from '../../privacy.ts';
+import { PRIVACY, TERMS } from '../../privacy.ts';
 import { askingName } from '../../say/first.ts';
 import { focusSay, offer } from '../../say/say-bar.tsx';
 
@@ -94,7 +94,9 @@ function Anew() {
   const lock = useLock(true);
   return <><p class="second">{G.anew}</p><Forget ask={G.forgetHere} onYes={async () => { const d = await forgetHere(); if (!d.need) return d; lock.ask(forgetHere); return { ok: true }; }} />{lock.gate}</>;
 }
-/** Google is the one way in (issue 171): who this is, one button, and the small print. Nothing can be told to it before, because nothing would keep it.
+/** The two small links at the foot of a first page. Google asks for the one to privacy where people sign in. */
+export const Foot = () => <p class="notice foot-links"><a href={PRIVACY}>{COPY.story.short}</a> <a href={TERMS}>{COPY.story.terms}</a></p>;
+/** Google is the one way in (issue 171): who this is, one button, a word on privacy, and two links. What it is not and for whom stands in the terms and at the question about the AI (the owner, 1 January 2027). Nothing can be told to it before, because nothing would keep it.
  *  Whoever has records here already reads that they are here and what becomes of them, and whoever was in reads why they are not any more (decision 240). */
 /** `before`: they came by the address of a way in from before Google. */
 export function SignIn({ why, before }: { why: Outside; before: boolean }) {
@@ -108,15 +110,16 @@ function SignInHere({ why, before }: { why: Outside; before: boolean }) {
       {v && (
         <div class="first hello one-way">
           {/* The owner's line stands here too (31 December 2026). Whoever was in and is not any more reads why, and nothing before it. */}
-          {why === 'none' ? <><h1 class="the-line" tabIndex={-1}>{STORY.line.map((x) => <span key={x}>{x} </span>)}</h1><Voice>{enough ? G.enough : v.line}</Voice>{!enough && <p class="second">{STORY.knows}</p>}</> : <Voice heading first>{enough ? G.enough : why === 'key' ? G.keyGone : s?.copy ?? ''}</Voice>}
+          {why === 'none' ? <><h1 class="the-line" tabIndex={-1}>{STORY.line.map((x) => <span key={x}>{x} </span>)}</h1><Voice>{enough ? G.enough : v.line}</Voice>{!enough && <><p class="second">{STORY.knows}</p><section class="said-like" aria-labelledby="like"><h2 id="like">{STORY.like}</h2><ul role="list">{STORY.say.map((x) => <li key={x}>“{x}”</li>)}</ul></section></>}</> : <Voice heading first>{enough ? G.enough : why === 'key' ? G.keyGone : s?.copy ?? ''}</Voice>}
           {(here || why === 'removed') && <p class="second">{here ? G.here : G.backIn}</p>}
           <div class="ways">{enough ? <GoogleButton look="plain">{G.another}</GoogleButton> : <GoogleButton />}</div>
           {before && <Older />}
           {why === 'forgotten' && <Anew />}
           {arrived.group && <p class="second">{COPY.groups.first}</p>}
-          {why === 'none' && <p class="second"><strong>{COPY.invite.early}</strong> {COPY.invite.alone} <a class="in-line" href={EARLY}>{COPY.story.terms}</a></p>}
-          <p class="notice">{G.about} {s?.forgets && COPY.forgets} <a href={PRIVACY}>{COPY.privacy}</a></p>
+          {s?.forgets && <p class="second">{COPY.forgets}</p>}
+          {why === 'none' && <p class="second trust"><strong>{STORY.trust[0]}</strong> {STORY.trust[1]}</p>}
           <AppLine on="first" />
+          <Foot />
         </div>
       )}
     </Page>

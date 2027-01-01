@@ -1,5 +1,5 @@
 // Groups (issue 169), walked by two people with an app of their own each and our own server between them: from the tap on "Make a group" to a thing that both see, and out again.
-import { mayGo } from './may-go.ts';
+import { mayGo, taken } from './may-go.ts';
 import AxeBuilder from '@axe-core/playwright';
 import type { Browser, BrowserContext } from '@playwright/test';
 import { decode, encode } from '../../../../packages/sync/src/cbor.ts';

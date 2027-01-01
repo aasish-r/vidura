@@ -93,7 +93,8 @@ export interface Turn {
   foot?: Text;                    // where it looked, and what of it went to the model
   could?: { title: Text; say: Text[] }[];                               // "What can you do?": sentences to try. A tap puts one in the bar, and sends nothing
   leaving?: 'forget';             // the way out. The page shows the buttons for `forgetEverything`, which is asked here and nowhere else
-  used?: { count: number; go: Go };                                     // "What I used"
+  /** What the answer rests on. `rows`: each opens where it can be put right. `left`: what stayed behind because they asked for that, and never which. `go`: all that went, word for word. */
+  used?: { count: number; go: Go; rows?: Row[]; title?: Text; left?: Text };
   /** The view that is this answer's page, when rows are not enough. The screen watches it under Vidura's line. */
   shows?: { view: 'changed' | 'planned'; in: { change: string } } | { view: 'whatNow'; in: Record<string, never> } | { view: 'ahead'; in: { turn: Id } } | { view: 'group'; in: { id: string } } | { view: 'different'; in: { day: Day } };
   /** The answer is from what people share: whose words, and from which group. Drawn under the line. */

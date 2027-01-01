@@ -9,7 +9,7 @@ import { Page } from '../../parts/frame.tsx';
 import { Chevron } from '../../parts/icons.tsx';
 import { Rows } from '../../parts/rows.tsx';
 import { Button, Voice } from '../../parts/words.tsx';
-import { EARLY, PRIVACY } from '../../privacy.ts';
+import { Foot } from './first.tsx';
 import { useInvite } from '../../use-invite.ts';
 
 const I = COPY.invite;
@@ -35,11 +35,10 @@ export function InvitePage() {
         <p class="wordmark">Vidura</p>
         <Voice heading first>{I.have}</Voice>
         <div class="told">
-          <p><strong>{I.adults}</strong></p>
-          <p><strong>{I.early}</strong> {I.alone} <a class="in-line" href={EARLY}>{COPY.story.terms}</a></p>
-          <p class="second">{I.copy} <a class="in-line" href={PRIVACY}>{COPY.privacy}</a></p>
+          <p>{I.copy}</p>
         </div>
         <div class="ways"><Button look="main" disabled={busy.value} onClick={() => void use()}>{I.use}</Button><Button onClick={() => { show(false); }}>{I.notNow}</Button></div>
+        <Foot />
       </div>
     </Page>
   );

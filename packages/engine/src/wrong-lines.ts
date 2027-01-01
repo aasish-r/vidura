@@ -2,6 +2,8 @@
 import { inWords, upper } from './format.ts';
 
 const changes = (n: number) => (n === 1 ? 'One change from here has' : `${upper(inWords(n))} changes from here have`);
+/** The step at which a mail was not understood any more. */
+const STEP: Record<string, string> = { sum: 'no clear sum', sums: 'more than one sum', way: 'in or out not clear', day: 'no clear day', back: 'taken back, on its way or told twice', other: 'another account', form: 'not noted why' };
 export const R = {
   ask: 'What went wrong?', note: 'I look it up on this device. Nothing leaves it for this.', which: 'Which one?', other: 'Another one',
   kinds: { reminder: 'A reminder did not come, or came late', device: 'Something is missing on another device', mail: 'Mail stopped before the end', told: 'Something I told you is not where I expect it' },
@@ -43,6 +45,8 @@ export const R = {
   far: (n: number, of?: number) => (of !== undefined && of >= n ? `It had looked at ${n} of ${of} mails.` : `It had looked at ${n} ${n === 1 ? 'mail' : 'mails'}.`), still: (at: string) => `I am still reading. It began ${at}.`,
   broke: (from: string, at: string) => `The reading that began ${from} was last heard of ${at}, and did not come to an end.`, brokeWhy: 'That is how it looks when the page or the app is closed meanwhile. Whether that was it, I do not know.', kept: 'What I read is kept, and the next reading goes on from there.',
   mailWhy: { limit: 'Google’s limit for one hour was used up.', line: 'The line to Google broke.', time: 'The time for one reading was over. One page may read for a quarter of an hour.', leave: 'Google’s leave ran out. It lasts an hour.', no: 'Google did not let me read this mailbox.', some: 'Google did not hand over a few of the mails. I ask for them once more.', search: 'Google refused a search for mail, so I could not look everywhere.', failed: 'The phone could not read it. Why, it did not say.', later: 'Why, I do not know.' } as Record<string, string>,
+  /** Of each bank: how many mails were not understood, and at which step. */
+  gaveUp: (all: [string, Record<string, number>][]) => `Mails I could not read: ${all.toSorted(([, a], [, b]) => Object.values(b).reduce((n, x) => n + x, 0) - Object.values(a).reduce((n, x) => n + x, 0)).map(([bank, by]) => `${bank || 'unknown sender'} ${Object.values(by).reduce((n, x) => n + x, 0)} (${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([step, n]) => `${STEP[step] ?? STEP.form} ${n}`).join(', ')})`).join('; ')}.`,
   /** What Google said instead of an answer, as the log of this device has it: its number, its own word for it, and how often. */
   google: (all: { status: string; word?: string; n: number }[]) => `Google’s answer was ${all.map((x) => `${x.status === '0' ? 'none at all' : `number ${x.status}`}${x.word && x.word !== 'other' ? ` (${x.word})` : ''}${x.n > 1 ? `, ${x.n} times` : ''}`).join('; ')}.`,
   notToEnd: (at: string) => `The last reading, ${at}, did not come to the end. Why, I do not know: I have no notes from it.`, noReading: 'I know of no reading of mail on this device yet.', lastRead: (at: string) => `Your mail was last read to the end ${at}.`,

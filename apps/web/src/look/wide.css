@@ -33,6 +33,7 @@
 .laptop .sub-words a { min-height: 40px; }
 .laptop .sub-words.chips { flex-wrap: wrap; }
 .laptop .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; align-items: start; }
+.laptop .card.for-today { margin: 0 0 12px; padding: 14px 14px 6px; }
 .laptop .columns .card { margin: 0; padding: 14px 14px 6px; }
 .columns .group-head { flex-direction: column; align-items: flex-start; gap: 2px; padding-bottom: 8px; }
 .columns .task-row { align-items: flex-start; min-height: 0; }

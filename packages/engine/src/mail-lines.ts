@@ -25,6 +25,8 @@ export const M = {
       of(n.out, 'tells of an entry that was taken out before. It does not come back from mail, but a statement can bring it.', 'tell of entries that were taken out before. These do not come back from mail, but a statement can bring them.'), of(n.here, 'tells of an entry that is here already.', 'tell of entries that are here already.'), of(n.apart, 'is from a payment app alone, and I wait for the bank’s word.', 'are from a payment app alone, and I wait for the bank’s word.'), counted ? of(silent, 'told of no payment that was made.', 'told of no payment that was made.') : '',
       of(n.others, 'was written to another address, so I left it closed.', 'were written to another address, so I left them closed.'), counted ? of(rest, 'was a code, or not proven to come from a bank, so I left it closed.', 'were codes, or not proven to come from a bank, so I left them closed.') : rest > 0 ? `What became of ${rest === n.seen ? 'them' : `the other ${rest}`} I did not count then.` : ''].filter(Boolean).join(' ');
   },
+  /** The reader has learned, and everything is looked at once more by itself. */
+  looksAgain: 'I can read more of your bank’s mail now. The next reading looks at all of it once more.', better: (n: number) => `I can read more of your bank’s mail now, so I looked at all of it once more: ${n ? `${n} new ${n === 1 ? 'entry' : 'entries'}` : 'no new entry'}.`,
   kept: 'What I read is kept.', goesOn: 'What I read is kept, and the next reading goes on from there.',
   nothingOlder: 'I found nothing more from your bank in the past year.', restLater: 'I have not read the whole year yet. The rest comes when you ask for it again.',
   wrote: (bank: string) => `${bank || 'A bank'} wrote to you.`, notYours: 'Then nothing of it counts.',

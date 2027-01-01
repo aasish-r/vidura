@@ -69,7 +69,7 @@ The bar at the top of every screen has four words: Day, Tasks, Track and Notes. 
 
 A task shows in the hours where it will be done. It also shows once on the Tasks page, with every other open task, grouped by the goal or project it serves.
 
-The page opens on everything, under “All”. Beside it stand her tags: Work first, because her working hours rest on it, then her own words, the most used first, and Shared last. A tap on a tag shows only that. So a task for the Goa trip can be work too: “Ask for leave” is both. The owner chose this on 31 December 2026 in place of the three words Work, Personal and Shared. The first line names what is for today: “Fifteen of your own, madam. Only the review is for today.” On a day without, it says whether the pile is growing: “Three more than a month ago.”
+The page opens on everything, under “All”. Beside it stand her tags: Work first, because her working hours rest on it, then her own words, the most used first, and Shared last. A tap on a tag shows only that. So a task for the Goa trip can be work too: “Ask for leave” is both. The owner chose this on 31 December 2026 in place of the three words Work, Personal and Shared. What is for today stands together on top, each task with its goal beside it, and below it the goals with the rest. On a day without, the first line says whether the pile is growing: “Three more than a month ago.”
 
 ### Planning is said
 

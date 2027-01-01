@@ -2,7 +2,7 @@
 // A mail is believed for one reason only, the domain that signed it. Nothing written in it is ever followed.
 import type { Day, Id } from '@vidura/core';
 import { dayOfText } from './dates.ts';
-import { readAlert } from './alert.ts';
+import { type Doubt, type Gave, readAlert } from './alert.ts';
 import type { Money } from './money.ts';
 import { POSTS, type Post, type Sender } from './posts.ts';
 import { header, signers, under, whole, writtenTo } from './signed.ts';
@@ -13,13 +13,13 @@ export interface Mail { id: Id; headers: [string, string][]; html?: string; text
 /** name: what the sender is called. home: the currency its accounts are in. app: a payment app, which never makes an entry by itself. */
 interface From { id: Id; issuer: string; name: string; home: string; ends?: string; on: 'account' | 'card'; app?: true }
 export type MailFact =
-  | { is: 'entry'; unit: string; line: Line } & From
+  | { is: 'entry'; unit: string; line: Line; /** Most likely a payment, and not certain: it is filed with a question. */ doubt?: Doubt } & From
   | { is: 'coming' | 'bill'; money: Money; day: Day; payee: string; words: string } & From
   | { is: 'nothing'; id: Id; why: 'not proven' | 'not to you' | 'code' | 'failed' | 'offer' | 'asked' | 'no money' }
-  | { is: 'unread'; id: Id; issuer: string; text?: string };                                          // from a known sender, and not proved. The text is dropped as soon as it was counted
+  | { is: 'unread'; id: Id; issuer: string; /** Which step gave up. */ why?: Gave; text?: string };                                          // from a known sender, and not proved. The text is dropped as soon as it was counted
 
 // ---- text
-const ENTITY: Record<string, string> = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#8377': '₹', '#x20b9': '₹', '#39': "'", rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', ndash: '–', mdash: '–', hellip: '…', euro: '€', pound: '£', reg: '', bull: '•', middot: '·' };
+const ENTITY: Record<string, string> = { nbsp: ' ', zwnj: '', zwj: '', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#8377': '₹', '#x20b9': '₹', '#39': "'", rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', ndash: '–', mdash: '–', hellip: '…', euro: '€', pound: '£', reg: '', bull: '•', middot: '·' };
 /** A mail as one line of plain text. Walked once from left to right, so that a mail made to be slow is not. */
 export function plain(m: Mail): string {
   if (!m.html) return clean((m.text ?? '').slice(0, 40_000).replace(/\r/g, '').replace(/[ \t]*\n(?:[ \t]*\n)+/g, ' | ').replace(/\n(?=[^\n]{0,40}?:|[-*•]|\p{Lu}[^\n]{0,28}\n)/gu, ' | '), 4000);
@@ -27,7 +27,7 @@ export function plain(m: Mail): string {
   for (let i = 0; i < s.length && out.length < 40_000;) {
     const open = s.indexOf('<', i); if (open < 0) { out += s.slice(i); break; }
     out += s.slice(i, open); const hide = ['<style', '<script', '<!--'].find((t) => low.startsWith(t, open)), until = hide === '<!--' ? '-->' : hide ? `</${hide.slice(1)}` : '>', end = low.indexOf(until, open + 1); if (end < 0) break;
-    const close = hide && hide !== '<!--' ? s.indexOf('>', end) : end + until.length - 1; if (close < 0) break; out += BLOCK.test(low.slice(open, open + 12)) ? ' | ' : /^<\/?(?:b|i|u|a|em|strong|span|font|sup|sub|small)\b/.test(low.slice(open, open + 9)) ? (/\d$/.test(out) && /^<(?:sup|sub|small|font|span)\b/.test(low.slice(open, open + 6)) && /^\s*\d/.test(s.slice(close + 1, close + 9)) ? ' ' : '') : ' '; i = close + 1;
+    const close = hide && hide !== '<!--' ? s.indexOf('>', end) : end + until.length - 1; if (close < 0) break; out += BLOCK.test(low.slice(open, open + 12)) ? ' | ' : /^<\/?(?:b|i|u|a|em|strong|span|font|sup|sub|small)\b/.test(low.slice(open, open + 9)) ? (/\p{Ll}$/u.test(out) && /^(?:[\p{Lu}₹\d]|&(?:#8377|#[xX]20[bB]9|nbsp);)/u.test(s.slice(close + 1, close + 9)) ? ' ' : /\d$/.test(out) && /^<(?:sup|sub|small|font|span)\b/.test(low.slice(open, open + 6)) && /^\s*\d/.test(s.slice(close + 1, close + 9)) ? ' ' : '') : ' '; i = close + 1;
   }
   return clean(out.replace(/&(#?\w{1,8});/g, (all, e: string) => ENTITY[e.toLowerCase()] ?? all), 8000).replace(/ ?\|(?: ?\|)+ ?/g, ' | ').replace(/^ ?\| | \| ?$/g, '').slice(0, 4000);
 }
@@ -47,11 +47,11 @@ export function readMail(m: Mail, o: { me?: string } = {}): MailFact {
   const nothing = (why: Extract<MailFact, { is: 'nothing' }>['why']): MailFact => ({ is: 'nothing', id: m.id, why });
   if (!senderOf(m)) return nothing('not proven'); if (o.me !== undefined && !toMe(m, o.me)) return nothing('not to you');
   const text = plain(m), from = senderOf(m, text)!, { post, sender } = from, sent = dayOfHead(header(m, 'date')), r = readAlert(text, clean(header(m, 'subject'), 300), sent, post, sender);
-  if (r.is === 'nothing') return nothing(r.why); if (r.is === 'unread') return { is: 'unread', id: m.id, issuer: sender.id, text };
+  if (r.is === 'nothing') return nothing(r.why); if (r.is === 'unread') return { is: 'unread', id: m.id, issuer: sender.id, why: r.why, text };
   const common = { id: m.id, issuer: sender.id, name: sender.name, home: post.unit, on: r.on, ...(r.ends ? { ends: r.ends } : {}), ...(sender.app ? { app: true as const } : {}) }, payee = r.payee || sender.name;
   if (r.is !== 'entry') return { is: r.is, ...common, money: r.money, day: r.day, payee, words: r.words };
   const n = r.way === 'in' ? r.money.n : -r.money.n, foreign = r.home ? { n, unit: r.money.unit } : undefined, own = r.home ?? r.money;
-  return { is: 'entry', ...common, unit: own.unit, line: { day: r.day, n: r.way === 'in' ? own.n : -own.n, words: r.words, payee, ...(r.ref ? { ref: r.ref } : {}), ...(r.at ? { at: r.at } : {}), kind: r.kind, ...(foreign ? { foreign } : {}) } };
+  return { is: 'entry', ...common, ...(r.doubt ? { doubt: r.doubt } : {}), unit: own.unit, line: { day: r.day, n: r.way === 'in' ? own.n : -own.n, words: r.words, payee, ...(r.ref ? { ref: r.ref } : {}), ...(r.at ? { at: r.at } : {}), kind: r.kind, ...(foreign ? { foreign } : {}) } };
 }
 /** Its signature covers the address, and that address is this mailbox. */
 export const toMe = (m: Mail, me: string): boolean => writtenTo(m, me) && signers(m).some((d) => POSTS.some((p) => p.senders.some((x) => x.signers.some((s) => under(d, s)))) && whole(m, d));

@@ -107,7 +107,7 @@ export function ruleText(c: Ctx, r: Rule): string {
 /** One tablet of one day is kept as a rule that begins and ends on that day. Nothing about it repeats, and nothing may say so. */
 export const once = (t: Thing): boolean => t.role === 'rhythm' && !!t.rule?.until && t.rule.until === t.rule.from;
 /** What a thing is, in one word beside its name. */
-export const kindOf = (t: Thing): string => (once(t) ? L.once : L.kinds[t.role] ?? t.role);
+export const kindOf = (t: Thing): string => (once(t) ? L.once : t.forDays ? L.someDays : L.kinds[t.role] ?? t.role);
 /** The next planned day of a task, if it has one. */
 export const nextDay = (c: Ctx, t: Thing): Happening | undefined => c.s.touching(t.id).filter((h) => h.act === 'do' && h.thing === t.id && h.state === 'planned' && h.when.day >= c.today).sort((a, b) => (a.when.start ?? a.when.day).localeCompare(b.when.start ?? b.when.day))[0];
 

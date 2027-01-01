@@ -1,5 +1,6 @@
 // What a browser can do. For the rest it says `cannot`, and the screens say so in turn.
 import type { OpenRings } from './open-rings.ts';
+import type { Ringer } from './ringer.ts';
 import type { Agenda, Bytes, Leave, News, Opened, Phone, Reached, Reminders, SourceName, Speech, Trouble } from './index.ts';
 import { SOURCES } from './index.ts';
 import { passkeysOver, type Question, type Reply, RULES, type Sheet } from './passkeys.ts';
@@ -85,6 +86,8 @@ const files = async () => (canRing() ? navigator.serviceWorker.getRegistration()
 const where = (s: PushSubscription | null | undefined): Reached | null => { const key = s?.getKey('p256dh'), auth = s?.getKey('auth'); return s && key && auth ? { url: s.endpoint, key: new Uint8Array(key), auth: new Uint8Array(auth) } : null; };
 const ring = (): Leave => (!canRing() ? 'cannot' : Notification.permission === 'granted' ? 'yes' : Notification.permission === 'denied' ? 'no' : 'ask');
 let own: OpenRings | undefined, mine: Agenda['entries'] = [], sure = (_medicine: boolean): boolean => true, noted = (_id: string): void => {}; const heard = new Set<(tag: string) => void>();
+/** The tone, beside the notice. Where the browser lets no sound out the notice stands alone. */
+let tone: Promise<Ringer | undefined> | undefined; const sounds = (tag: string): void => { tone ??= import('./ringer.ts').then((x) => x.ringer(), () => undefined); void tone.then((t) => t?.start(tag)); }, stops = (tag: string): void => { void tone?.then((t) => t?.stop(tag)); };
 /** The name of the one ring to try it (browser-rings.ts). */
 const TRY = 'once';
 const reminders: Reminders = {
@@ -93,9 +96,9 @@ const reminders: Reminders = {
   ask: async () => { if (canRing()) await Notification.requestPermission().catch(() => {}); return { ring: ring(), exact: false }; },
   // The engine leaves the hours at the server. Here only what rang already is put right: what is marked or done by now goes from the screen, or somebody takes a second tablet for a notice that was left standing.
   async set({ over, entries }) {
-    mine = entries; const gone = new Set(over); for (const n of await (await files())?.getNotifications() ?? []) if (gone.has(n.tag)) n.close();
+    mine = entries; const gone = new Set(over); for (const n of await (await files())?.getNotifications() ?? []) if (gone.has(n.tag)) n.close(); for (const tag of gone) stops(tag);
     // While it is open the page rings by itself for what does not come from its maker.
-    if (ring() === 'yes' && entries.length) own ??= (await import('./open-rings.ts').catch(() => undefined))?.openRings({ files, may: () => ring() === 'yes', sure: (medicine) => sure(medicine), rang: (id) => noted(id), lang: 'en', home: new URL('./', location.href).href }); own?.set(mine);
+    if (ring() === 'yes' && entries.length) own ??= (await import('./open-rings.ts').catch(() => undefined))?.openRings({ files, may: () => ring() === 'yes', sure: (medicine) => sure(medicine), rang: (id, quiet) => { noted(id); if (!quiet) sounds(id); }, lang: 'en', home: new URL('./', location.href).href }); own?.set(mine);
   },
   came: () => new Promise((yes) => { const hear = (tag: string) => { if (tag === TRY) { heard.delete(hear); yes(); } }; heard.add(hear); }),
   async reach(key) {
@@ -132,7 +135,7 @@ export const webPhone = (host: string, also: readonly string[] = [], speaks: (me
   kind: 'web',
   start: async () => ({ opened: opened(), facts: 0 }),
   // A ring was tapped while a window was open: the thread that showed it says so.
-  on(hear) { const got = ({ data }: MessageEvent<{ ring?: unknown; rang?: unknown; pressed?: unknown }>) => { if (data?.pressed === true) hear({ is: 'facts' }); if (Array.isArray(data?.rang)) { const [tag, until] = data.rang as [string, unknown]; own?.came(`${tag} ${String(until)}`); for (const f of heard) f(tag); } if (typeof data?.ring === 'string') hear({ is: 'opened', opened: { by: 'reminder', entry: '', go: data.ring } }); }, w = canRing() ? navigator.serviceWorker : undefined; w?.addEventListener('message', got); return () => { w?.removeEventListener('message', got); }; },
+  on(hear) { const got = ({ data }: MessageEvent<{ ring?: unknown; rang?: unknown; gone?: unknown; pressed?: unknown }>) => { if (data?.pressed === true) hear({ is: 'facts' }); if (Array.isArray(data?.rang)) { const [tag, until, loud] = data.rang as [string, unknown, unknown]; if (loud === true && typeof tag === 'string') sounds(tag); own?.came(`${tag} ${String(until)}`); for (const f of heard) f(tag); } if (typeof data?.gone === 'string') stops(data.gone); if (typeof data?.ring === 'string') hear({ is: 'opened', opened: { by: 'reminder', entry: '', go: data.ring } }); }, w = canRing() ? navigator.serviceWorker : undefined; w?.addEventListener('message', got); return () => { w?.removeEventListener('message', got); }; },
   speech, passkeys: passkeysOver(sheet, host, also),
   // All that comes in by itself here is a button under a ring. The thread that showed it has put it away.
   inbox: { take: async () => (await pressed.all()).map(({ id, at, entry, about, button }) => ({ id, at, source: 'reminder' as const, kind: 'answered' as const, body: { entry, about, button } })), done: (ids) => pressed.done(ids), bytes: async () => null },

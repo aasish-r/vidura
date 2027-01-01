@@ -138,6 +138,7 @@ class Filing {
   one(given: Deed): void {
     const t = given.dose === undefined && given.id && ['move', 'drop', 'done'].includes(given.do) ? this.c.s.find(given.id) : undefined, x: Deed = t && isDose(this.c.s, t) ? { ...given, dose: doseName(this.c.s, t) } : given;
     if (x.replaces && x.money && x.repeat && !x.dose && this.payInstead(x)) return;
+    if (t?.give === 'hold' && !x.turns && !x.from && this.ofThatDay(x, t)) return;
     switch (x.do) {
       case 'spend': case 'receive': case 'lend': case 'borrow': this.money(x); break;
       case 'task': this.task(x); if (x.dose && !x.needed && !x.past) this.oneNight(x); break;
@@ -340,6 +341,13 @@ class Filing {
   }
   /** "Paid the rent", with no sum: what it did to an account was done by the plan. */
   private paidNow(): void { for (const r of this.d.records()) if (!('gone' in r && r.gone) && !isThing(r) && r.act === 'do' && r.state === 'done' && !!r.thing && r.effects.some((e) => e.kind === 'moves')) this.closed(r.id); }
+  /** "No work on Tuesday", "work from ten on Tuesday", in a week that has hours of its own: what holds on that day is meant, and the usual hours behind it go as well where there is to be no work. */
+  private ofThatDay(x: Deed, t: Thing): boolean {
+    const { c } = this, a = x.when.day && x.when.day > c.today ? x.when.day : c.today, b = x.when.untilDay ?? x.when.day, only = c.s.hoursOnly(a, b && b > a ? b : a);
+    if (x.do === 'move') { const [of] = only.get(a) ?? []; if (!of || of === t.id) return false; this.move({ ...x, id: of }); return true; }
+    if (x.do !== 'drop') return false; if (!b) { this.change(c.s.things('rhythm').filter((r) => r.forDays && r.id !== t.id && r.state !== 'dropped' && r.rule!.until! >= c.today).map((r) => ({ ...r, state: 'dropped' as const, closed: c.now }))); return false; }
+    if (!only.size) return false; for (let d = a; d <= b; d = addDays(d, 1)) this.change(c.s.hoursOf(d).map((h) => ({ ...h, state: 'skipped' as const }))); return true;
+  }
   private drop(x: Deed): void {
     const { c } = this, h = x.id ? happening(c, x.id) : undefined, t = c.s.find(x.id);
     const all = this.every(x).filter((r) => !x.times || x.times.includes(r.rule!.at!)), ids = new Set(all.map((r) => r.id));

@@ -1,5 +1,6 @@
 // When somebody works, said back in one line (#148). Fetched when hours of work are filed.
-import type { Clock } from '@vidura/core';
+import { addDays, type Clock, type Day, dayNo, dow } from '@vidura/core';
+import type { Hands, HoursTold } from './hands.ts';
 import type { Voice } from './lines.ts';
 
 /** `on`: 0 is Sunday. */
@@ -10,5 +11,13 @@ export function daysSaid(on: number[]): string {
   if (on.length === 7) return 'every day'; const from = on.find((d) => !on.includes((d + 6) % 7))!, run = Array.from({ length: on.length }, (_, i) => (from + i) % 7), name = (d: number) => DAYS[d];
   if (on.length > 2 && run.every((d) => on.includes(d))) return `${name(from)} to ${name(run.at(-1)!)}`; const all = [...on].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map(name); return all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all.at(-1)}` : all[0];
 }
+const endOf = (x: { at: Clock; minutes: number }): Clock => { const end = (+x.at.slice(0, 2) * 60 + +x.at.slice(3) + x.minutes) % 1440; return `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}` as Clock; };
 /** Said back, in the words of the lead: "Work, Monday to Friday, 10:00 to 18:00." */
-export const hoursLine = (w: WorkHours & { on: number[] }, clock: (c: Clock) => string, v: Voice): string => { const part = (x: { at: Clock; minutes: number }) => { const end = (+x.at.slice(0, 2) * 60 + +x.at.slice(3) + x.minutes) % 1440, to = `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}` as Clock; return `${clock(x.at)} to ${clock(to)}`; }, hours = [w, ...(w.more ? [w.more] : [])].map(part).join(' and '); return `Work, ${daysSaid(w.on)}, ${hours}.`; };
+export const hoursLine = (w: WorkHours & { on: number[] }, clock: (c: Clock) => string, v: Voice): string => { const part = (x: { at: Clock; minutes: number }) => `${clock(x.at)} to ${clock(endOf(x))}`, hours = [w, ...(w.more ? [w.more] : [])].map(part).join(' and '); return `Work, ${daysSaid(w.on)}, ${hours}.`; };
+/** Hours for some days only, with the days: "This week until 19:00. From Monday as before." So whoever meant their usual hours sees at once that it was heard otherwise. */
+export function onlyLine(x: { told: HoursTold[]; back?: Day; stays?: Day }, f: Hands['f'], today: Day): string {
+  const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1), day = (d: Day): string => { const n = dayNo(d) - dayNo(today); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n < 7 ? DAYS[dow(d)] : f.day(d, { from: today }); };
+  const span = (ds: Day[]): string => { const a = ds[0], b = ds.at(-1)!; if (ds.length < 2) return day(a); if (ds.length === 2 && addDays(a, 1) !== b) return `${day(a)} and ${day(b)}`; const named = `${day(a)} to ${day(b)}`, on = [...new Set(ds.map(dow))]; return dayNo(b) - dayNo(a) + 1 === ds.length ? named : `${named}, ${daysSaid(on)}`; };
+  const one = (t: HoursTold): string => { const [name, on] = t.whole ? [`${t.whole} week`, ''] : span(t.days).split(/, (.*)/); return `${upper(name)}${on ? `, ${on},` : t.starts ? '' : ','} ${t.starts ? `until ${f.clock(endOf(t))}` : `${f.clock(t.at)} to ${f.clock(endOf(t))}`}.${t.off ? ` ${upper(t.off.map(day).join(' and '))} stay${t.off.length > 1 ? '' : 's'} free.` : ''}`; };
+  return [...x.told.filter((t) => t.days.length).map(one), x.back ? `From ${x.told.length === 1 && x.told[0].whole === 'this' ? DAYS[dow(x.back)] : day(x.back)} as before.` : '', x.stays ? `The other hours that you named for days up to ${f.day(x.stays, { from: today })} stay.` : ''].filter(Boolean).join(' ');
+}

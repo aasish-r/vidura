@@ -7,11 +7,14 @@ import { openRings } from '../src/open-rings.ts';
 
 const T = Date.UTC(2026, 11, 28, 10, 28), MIN = 60_000, e = (about: string, at: number, more: Partial<Entry> = {}): Entry => ({ id: `${about}/${at}`, at, until: at + 180 * MIN, exact: true, about, title: 'Call the bank', locked: `A reminder, ${about}`, buttons: [], go: '{"to":"day"}', ...more });
 function page(t: TestContext) {
-  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: T }); const on: { tag: string; title: string; data: unknown }[] = [], shown: string[] = [], is = { may: true, sure: (_: boolean) => true };
-  const rings = openRings({ lang: 'en', home: 'https://app.example/', may: () => is.may, sure: (m) => is.sure(m), files: async () => ({ getNotifications: async () => [...on] as never, showNotification: async (title: string, o?: NotificationOptions) => { shown.push(title); on.push({ tag: o?.tag ?? '', title, data: o?.data }); } }) });
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: T }); const on: { tag: string; title: string; data: unknown; stays?: boolean }[] = [], tones: string[] = [], shown: string[] = [], is = { may: true, sure: (_: boolean) => true };
+  const rings = openRings({ lang: 'en', home: 'https://app.example/', may: () => is.may, rang: (id, quiet) => { if (!quiet) tones.push(id); }, sure: (m) => is.sure(m), files: async () => ({ getNotifications: async () => [...on] as never, showNotification: async (title: string, o?: NotificationOptions) => { shown.push(title); on.push({ tag: o?.tag ?? '', title, data: o?.data, stays: o?.requireInteraction }); } }) });
   const go = async (ms: number) => { for (let left = ms; left > 0; left -= 10_000) { t.mock.timers.tick(Math.min(left, 10_000)); for (let i = 0; i < 8; i++) await Promise.resolve(); await new Promise((r) => { setImmediate(r); }); } };
-  return { rings, on, shown, is, go };
+  return { rings, on, shown, tones, is, go };
 }
+test('a reminder stands until it is answered and has the tone; what Vidura thought of by itself, and a question that waits, have neither', async (t) => {
+  const p = page(t); p.rings.set([e('a', T + MIN), e('last day', T + MIN, { exact: false }), e('doubt', T + MIN, { quiet: true })]); await p.go(2 * MIN); assert.deepEqual(p.on.map((n) => [n.tag, n.stays]).sort(), [['a', true], ['doubt', false], ['last day', false]]); assert.deepEqual(p.tones, ['a']);
+});
 test('nothing came from its maker twenty seconds after the hour: the open page rings by itself, once, and a tap knows where to', async (t) => {
   const p = page(t); p.rings.set([e('a', T + MIN), e('b', T + 5 * MIN)]); await p.go(MIN + 10_000); assert.deepEqual(p.shown, []); await p.go(20_000); assert.deepEqual(p.shown, ['A reminder, a']); assert.match(String((p.on[0].data as { navigate: string }).navigate), /^https:\/\/app\.example\/#ring=%7B/);
   p.on.length = 0; p.rings.set([e('a', T + MIN), e('b', T + 5 * MIN)]); await p.go(2 * MIN); assert.deepEqual(p.shown, ['A reminder, a'], 'taken from the screen, it does not come again'); await p.go(3 * MIN); assert.deepEqual(p.shown, ['A reminder, a', 'A reminder, b']);

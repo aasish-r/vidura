@@ -407,7 +407,7 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
     w.later(TIMES.mailbox + 1); w.is(await w.call('linkGet', { name, slot: 'new1' }), { no: 'unknown' });
   }],
   ...(DAY_LINK ? [] : [['the switch for a link of a day is off: the server knows neither the longer wait nor the call that ends it', async (w) => {
-    const l = await begun(w), name = rand(16); await l.letIn('passkey'); w.is(isCall('linkDrop'), false); w.is(await l.call('linkOpen', { name, day: true }), { no: 'bad' }); w.is(await w.call('linkGet', { name, slot: 'old1' }), { no: 'unknown' });
+    const l = await begun(w), name = rand(16); await l.letIn('passkey'); const g = await shelfOf(w, l); w.is(isCall('linkDrop'), false); w.is(await g.call('linkOpen', { name, day: true }), { no: 'bad' }); w.is(await w.call('linkGet', { name, slot: 'old1' }), { no: 'unknown' });
   }] as [string, (w: World) => Promise<void>]]),
   ...(!DAY_LINK ? [] : [['a mailbox for a day: only for what several people share, small, ten in a day, and gone after it or when it is ended', async (w) => {
     const l = await begun(w), name = rand(16), other = rand(16), ten = rand(16), note = rand(100); await l.letIn('passkey'); w.is(await l.call('linkOpen', { name, day: true }), { no: 'bad' }, 'a person\u2019s own next device never gets a day'); w.is(await l.call('linkDrop', { name }), { no: 'bad' });

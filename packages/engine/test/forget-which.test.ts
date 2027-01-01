@@ -22,11 +22,10 @@ test('two facts in the same words: the buttons say whom each is about, and the t
   await e.run({ do: 'choose', turn: t.id, key: t.question!.options[i].key });
   assert.equal(e.store.find('f-tara'), undefined); assert.equal(e.store.find('f-kabir')?.name, NAME); e.stop();
 });
-test('the name that was said decides, and the question before it says whose it is', async () => {
+test('the name that was said decides, and the line says whose it was, with Undo', async () => {
   for (const [who, goes, stays] of [['Tara', 'f-tara', 'f-kabir'], ['Kabir', 'f-kabir', 'f-tara']]) {
-    const e = life(TWO, who), t = await e.say(`Forget that ${who} is getting divorced`); assert.equal(t.state, 'asking'); assert.match(t.question!.text, new RegExp(who)); assert.deepEqual(t.question!.options.map((o) => o.key), ['f1', 'leave']);
-    assert.ok(e.store.find(goes), 'nothing goes before the tap'); await e.run({ do: 'choose', turn: t.id, key: 'f1' });
-    assert.equal(e.store.find(goes), undefined); assert.ok(e.store.find(stays)); e.stop();
+    const e = life(TWO, who), t = await e.say(`Forget that ${who} is getting divorced`); assert.match(t.line!, new RegExp(`^Deleted: ${who}`)); assert.equal(e.store.find(goes), undefined); assert.ok(e.store.find(stays));
+    await e.run({ do: 'undo', change: t.change! }); assert.ok(e.store.find(goes)); e.stop();
   }
 });
 test('two about one person in the same words are told apart by their day', async () => {

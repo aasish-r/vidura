@@ -217,7 +217,7 @@ export function turnsOf(o: Told): Turns {
     // What was just forgotten leaves its name here neither in the deed nor in the question that asked for it.
     const forgot = a.deeds.some((d) => d.do === 'forget'), deeds = a.deeds.filter((d) => d.do !== 'forget'), idsOf = (ds: { id?: Id }[] | undefined) => (ds ?? []).flatMap((d) => (d.id ? [d.id] : []));
     const of = namesOf(o.ctx().s, [...forgot ? [] : [...kept.of ?? [], ...was?.of ?? []], ...idsOf(deeds), ...idsOf(was?.deeds), ...a.question?.options.flatMap((x) => [...idsOf(x.deeds), ...(x.gives ? [x.gives.id] : [])]) ?? []]);
-    const choosing = a.state === 'choosing', change = a.change || undefined, page = a.opens === 'known' || a.opens === 'leaves' || a.opens === 'reads' ? { to: a.opens } as Go : undefined, leaving = a.opens === 'forgetEverything' ? 'forget' as const : undefined, held = caught.get(id);
+    const choosing = a.state === 'choosing', change = a.change || undefined, page: Go | undefined = a.opens === 'known' ? { to: 'notes', filter: 'tag:memory' } : a.opens === 'leaves' || a.opens === 'reads' ? { to: a.opens } : undefined, leaving = a.opens === 'forgetEverything' ? 'forget' as const : undefined, held = caught.get(id);
     return {
       state: a.state, ...(a.opens === 'export' ? { line: L.noFile } : a.line ? { line: a.line } : {}), ...(change ? { change } : {}), ...(deeds.length ? { deeds } : {}),
       ...(a.question ? { question: (({ pending: _, ...q }) => q)(change ? withOwners(knowsWhat(a.question, deeds)) : broughtUp(withOwners(knowsWhat(a.question, deeds)), get(id)?.text ?? '', o.ctx().now)), ...(a.question.pending ? { pending: a.question.pending } : {}) } : {}),
@@ -248,7 +248,7 @@ export function turnsOf(o: Told): Turns {
     const old = get(id), here = from ?? replyOf(old)?.here; if (old && replyOf(old)?.state !== 'reading') return draw(id);                                  // the same id is one sentence: this is its answer
     const c = o.ctx(), free = o.doubts.cleared(id, text) ? text : undefined, keep = blank(text, free), at = old?.when.start ? { day: old.when.day, now: old.when.start } : was ? { day: was.day, now: was.now } : undefined, hit = free === undefined ? sealed(text)[0] : undefined;
     if (old && causes(c, id).changed.length) { finish(c, id); return draw(id); }                       // it was filed, and the app ended before the answer was written
-    if (!old) o.change((x) => { x.s.commit(x.w.me, [{ id, act: 'said', seed: x.id(), by: x.w.me, via: 'said', text: keep, state: 'done', effects: [], when: { day: was?.day ?? x.today, start: was?.now ?? x.now }, reply: { state: 'reading', ...(free === undefined ? {} : { cleared: true }), ...(isNoting(here) ? { here: here as unknown as string } : {}) } }]); });
+    if (!old) o.change((x) => { x.s.commit(x.w.me, [{ id, act: 'said', seed: x.id(), by: x.w.me, via: 'said', text: keep, state: 'done', effects: [], when: { day: was?.day ?? x.today, start: was?.now ?? x.now }, reply: { state: 'reading', ...(free === undefined ? {} : { cleared: true }), ...(isNoting(x, here) ? { here: here as unknown as string } : {}) } }]); });
     if (was) o.doubts.drop(id);
     // A PIN and a code that works once are "code" to the reader, and no statement code. They are offered no place, whatever the page has room for.
     if (hit && ['pan', 'card', 'lock'].includes(hit.kind) && o.canSeal()) caught.set(id, { kind: hit.kind, value: hit.kind === 'card' ? (hit.as ?? hit.text).replace(/\D/g, '').slice(-4) : hit.kind === 'lock' ? sealed(text).map((x) => x.as ?? x.text).join(', ') : hit.as ?? hit.text, over: !!sealedAt(o.ctx().s, hit.kind).thing?.sealed });
@@ -443,7 +443,7 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
   // The last sentence set up one medicine and no other: whose it is can be put right (#147).
   const hoursNow = (name: string) => things.filter((t) => t.role === 'rhythm' && t.state !== 'dropped' && isDose(s, t) && fold(doseName(s, t)) === fold(name));
   const setUp = (changed?.made ?? []).map((x) => s.get(x.id)).filter((x): x is Thing => !!x && isThing(x) && x.role === 'rhythm' && isDose(s, x)), oneSetUp = !!it && setUp.some((x) => x.id === it.id) && new Set(setUp.map((x) => doseName(s, x))).size === 1 && hoursNow(doseName(s, setUp[0])).every((t) => setUp.some((x) => x.id === t.id)) && !(touched ?? []).some((x) => !setUp.includes(x as Thing));
-  const rules = things.filter((t) => !out.has(t.id) && t.always && t.state !== 'dropped' && !t.sealed && !goesBy(t.id, 'address'));
+  const rules = things.filter((t) => !out.has(t.id) && t.always && !t.quiet && t.state !== 'dropped' && !t.sealed && !goesBy(t.id, 'address'));
   const open = things.filter((t) => (isTask(t) || (t.role === 'rhythm' && !goesBy(t.serves, 'sleep') && t.give !== 'hold') || t.role === 'goal') && t.state !== 'done' && t.state !== 'dropped').sort((a, b) => ((b.made ?? '') + b.id < (a.made ?? '') + a.id ? -1 : 1));
   const asked = replyOf(s.get(askedBy(c, id) ?? '') as Happening | undefined)?.question, waits = [asked, ...asked?.next ?? []].flatMap((q) => q?.waits ?? []);
   const inCare = here?.to === 'care' || (here?.to === 'turn' && replyOf(s.get(here.id) as Happening | undefined)?.state === 'care');
@@ -452,7 +452,7 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
     hours: hours ? `${hours.on?.length === 5 && !hours.on.includes(0) && !hours.on.includes(6) ? 'Monday to Friday' : (hours.on ?? []).map((d) => weekday(addDays('2026-12-20', d))).join(', ')} ${hours.at} to ${clockAt(mins(hours.at!) + (hours.minutes ?? 0))}` : '',
     rules: rules.map((t) => t.name), open: open.map((t) => ({ id: t.id, name: t.name })),
     medicines: medicinesOf(c), ...page,
-    ...(last ? { last: { ...last, ...ringsFor(c, it!), text: it && isThing(it) && it.role === 'note' && !keptForThem(it) ? 'Noted.' : r?.line ?? '', ...(paidIn ? { in: paidIn } : {}), ...(onPlan ? { plan: true as const } : {}), ...(once ? { once } : {}), ...(oneSetUp ? { fresh: true as const } : {}), ...(it && isThing(it) && isDose(s, it) ? { medicine: true as const } : {}) } } : {}), from: { hours: hoursOf ? [hoursOf.id] : [], rules: rules.map((t) => t.id), last: prev && last ? [prev.id, last.id, ...r?.of ?? [], ...r?.uses ?? []] : [], asked: prev ? [prev.id] : [] }, ...(on ? { here: on } : {}), ...(inCare ? { inCare: true as const } : {}), ...(isNoting(here) ? { noting: true as const } : {}),
+    ...(last ? { last: { ...last, ...ringsFor(c, it!), text: it && isThing(it) && it.role === 'note' && !keptForThem(it) ? 'Noted.' : r?.line ?? '', ...(paidIn ? { in: paidIn } : {}), ...(onPlan ? { plan: true as const } : {}), ...(once ? { once } : {}), ...(oneSetUp ? { fresh: true as const } : {}), ...(it && isThing(it) && isDose(s, it) ? { medicine: true as const } : {}) } } : {}), from: { hours: hoursOf ? [hoursOf.id] : [], rules: rules.map((t) => t.id), last: prev && last ? [prev.id, last.id, ...r?.of ?? [], ...r?.uses ?? []] : [], asked: prev ? [prev.id] : [] }, ...(on ? { here: on } : {}), ...(inCare ? { inCare: true as const } : {}), ...(isNoting(c, here) ? { noting: true as const } : {}),
     ...(waits.length ? { waits } : {}), ...(o.weighs?.() === false ? { unweighed: true as const } : {}),
   };
 }
@@ -482,8 +482,8 @@ export function medicinesOf(c: Ctx): Medicine[] {
   const doses = dosesNow(c, hours), left = s.between(c.today, c.today).filter((h) => h.act === 'do' && h.state === 'planned' && !!h.slot && isDose(s, h)), now = (t: Thing) => { const mine = left.filter((h) => h.thing === t.id); return { ...(mine.length ? { waits: true as const } : {}), ...(mine.some((h) => (h.when.start ?? h.when.day) <= c.now) ? { due: true as const } : {}) }; };
   return [...hours.flatMap((t) => [...new Set([doseName(s, t), t.name])].map((name) => ({ id: t.id, name, ...daily(t), ...over(t), ...now(t), ...(t.rule?.at && t.state !== 'done' && t.rule.until !== t.rule.from && !(t.rule.until && t.rule.until < c.today) ? { at: t.rule.at, ...often(t), says: `${ruleText(c, t.rule)}, ${c.f.clock(`${c.today}T${t.rule.at}`)}` } : {}), ...((d) => (d.length ? { doses: d } : {}))(doses.filter((x) => x.of === t.id).map(({ of: _, ...x }) => x)) }))), ...open.filter((t) => t.line && !had.has(t.id)).map((t) => ({ id: t.id, name: t.name }))];
 }
-/** The two pages where words are a note, whatever they say. */
-const isNoting = (here: Go | undefined): boolean => here?.to === 'notes' || here?.to === 'note';
+/** The two pages where words are a note, whatever they say. On the page of something Vidura knows they say what is right, and are read. */
+const isNoting = (c: Ctx, here: Go | undefined): boolean => here?.to === 'notes' || (here?.to === 'note' && !keptForThem(c.s.find(here.id)));
 const clockAt = (m: number): string => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const undone = (c: Ctx, at: string): boolean => c.s.undone(at);
 /** A question that waits behind another keeps what had been filed when it was asked. One that was carried over from an earlier answer knows it already. */

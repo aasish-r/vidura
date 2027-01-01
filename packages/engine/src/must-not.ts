@@ -46,7 +46,8 @@ function standing(c: Ctx, h: Happening): boolean {
   if (h.act !== 'said' || h.gone || !h.text?.trim() || outsider(c, h)) return false; const r = replyOf(h);
   if (TAKES.test(bare(h.text.trim())) || r?.deeds?.some((d) => d.do === 'forget') || (r?.change && c.s.undone(r.change))) return false;
   // Something that was made of it is forgotten. If it was a fact, the words went with it. If it was a task beside the warning, the warning still stands.
-  return !(r?.lost && [1, 2, 3, 4, 5, 6].some((n) => c.s.forgotten.has(madeOf(seedOf(c, h.id), 'known', n))));
+  // Deleted, and it can still be had back: as long as that holds the words are still with it, and an Undo brings back both.
+  return ![1, 2, 3, 4, 5, 6].map((n) => madeOf(seedOf(c, h.id), 'known', n)).some((id) => (!!r?.lost && c.s.forgotten.has(id)) || !!c.s.asWritten(id)?.deleted);
 }
 /** And it says something: no question, and not about a bad day. */
 function tells(c: Ctx, h: Happening): boolean {

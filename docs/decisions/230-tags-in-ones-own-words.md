@@ -1,5 +1,7 @@
 # 230: Tags are a person's own words, and one that is called like a goal links to it
 
+Holds in part: since 1 January 2027 ([260](260-a-tag-opens-a-page.md)). A tag that names a person, a goal, a project or a note opens its page and holds which one is meant, and a tap on one that is on no longer takes it off.
+
 **31 December 2026, asked for by the owner.** The code is in `packages/core/src/tags.ts`, `packages/engine/src/answers/tags.ts` and `apps/web/src/parts/tags.tsx`.
 
 Held by: `packages/engine/test/tags.test.ts` "takes several tags in any words", "is the link to it", "is taken off by the same tap", "takes no tag"; `apps/web/e2e/owner-look.spec.ts` "a task gets tags in any words", "puts the task under that goal"

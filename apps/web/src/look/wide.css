@@ -46,6 +46,9 @@
 .laptop .back-bar { padding: 0 4px; position: static; min-height: 48px; }
 .laptop .back-bar + * { max-width: 640px; }
 .laptop main .page-in:has(> .back-bar) { max-width: 640px; }
+.laptop main .page-in:has(.two-columns) { max-width: none; }
+.laptop main .two-columns { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 0 20px; align-items: start; }
+.laptop main .two-columns .row-in[aria-current] .name { font-weight: 600; }
 .laptop .title, .laptop .gutter { padding-inline: 4px; }
 .laptop .day.alone { max-width: 640px; }
 .laptop .gutter-card, .laptop .turn, .laptop .bell-list, .laptop .apart { padding-inline: 0; }

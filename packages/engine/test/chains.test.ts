@@ -15,7 +15,7 @@ async function life() { let now = START; const e = createEngine({ clock: () => (
 test('a thing that would stand under itself stands on its own, and every page opens', { timeout: 20_000 }, async () => {
   for (const two of [false, true]) {
     const e = await life(), [t] = e.store.things('rhythm'), { rule } = e.store; e.store.rule = undefined; e.store.commit('me', [{ ...t, parent: two ? 'p2' : t.id }, { id: 'p2', role: 'task', name: 'Tiles', by: 'me', via: 'said', state: 'open', parent: t.id }]); e.store.rule = rule;
-    assert.equal([...upwards(e.store, e.store.thing(t.id))].length, 1, 'under nothing'); await e.once('week', { day: '2026-12-24' }); await e.once('known', {}); await e.once('tasks', {}); assert.ok((await e.once('day', { day: '2026-12-24' })).title); e.stop();
+    assert.equal([...upwards(e.store, e.store.thing(t.id))].length, 1, 'under nothing'); await e.once('week', { day: '2026-12-24' }); await e.once('notes', { filter: 'tag:memory' }); await e.once('tasks', {}); assert.ok((await e.once('day', { day: '2026-12-24' })).title); e.stop();
   }
 });
 test('changes that name each other are looked at once, and every page opens; an Undo counts whatever its clock says', { timeout: 20_000 }, async () => {
@@ -46,7 +46,7 @@ for (const [what, damage] of [['itself', (s: Store) => circles(s, 1)], ['one oth
   const got = received(damage), sql = nodeSql(), life = load(sql, at, () => 'aaaa'); life.store.join(got.snapshot()); save(sql, life);
   const acts = [{ do: 'choice', what: 'take on the Meridian website, 14 hours', gloss: '', who: '', amount: '', day: '', time: '', until: '2026-12-24', repeat: '' }], relay = async (job: string) => (job === 'understand' ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: 'late' });
   for (const e of [engine({ records: got, relay }), engine({ sql, relay })]) {
-    const { store } = e, all = things(store); assert.ok(all.length > 20); for (const t of all) simply(store, t); const byId = ['task', 'note', 'goal', 'line', 'device', 'fact'] as const;
+    const { store } = e, all = things(store); assert.ok(all.length > 20); for (const t of all) simply(store, t); const byId = ['task', 'note', 'goal', 'line', 'device', 'note'] as const;
     for (const [view, inputs] of ALL) for (const input of inputs) await assert.doesNotReject(async () => e.once(view, input as never), `${view} ${JSON.stringify(input)}`); for (const view of byId) for (const { id } of all) await assert.doesNotReject(async () => e.once(view as 'goal', { id }), `${view} ${id}`);
     await e.run({ do: 'connect', source: 'model', on: true }); const t = await e.say('Should I take on the Meridian website, 14 hours, due the 24th?'); assert.equal(t.shows?.view, 'ahead', 'a look ahead'); assert.ok((await e.once('ahead', { turn: t.id })).line); await e.once('ahead', { turn: 'none' }); await e.idle();
     assert.deepEqual([...(store as unknown as { left: Map<Id, Rec> }).left], [], 'and nothing was left out for it: a page that opens without what is on record is no page'); e.stop();

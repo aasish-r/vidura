@@ -16,9 +16,13 @@ export const taggedAs = (t: Thing, name: string): boolean => !!t.tagWords?.some(
 export const isWork = (t: Thing | undefined): boolean => !!t && (t.give === 'hold' || taggedAs(t, WORK));
 /** The goals and projects a tag can stand for: one's own, and still going on. */
 export const plansOf = (s: Store): Thing[] => s.things().filter((t) => isPlan(t) && !t.with && !t.sealed && t.state !== 'done' && t.state !== 'dropped').sort((a, b) => (a.name + a.id < b.name + b.id ? -1 : 1));
+/** Whom and what its tags name, as they are called today. What is gone since is left out. */
+export const linksOf = (s: Store, t: Thing): Thing[] => [...new Set((t.linkWords ?? []).map((id) => s.find(id)).filter((x): x is Thing => !!x && !x.with && !x.sealed))];
+/** Does it carry the tag of this person, goal, project or note? A memory about somebody does by itself, and a plan also by its name, when the tag was there before it. */
+export const carries = (s: Store, t: Thing, of: Thing): boolean => t.about === of.id || t.parent === of.id || linksOf(s, t).includes(of) || (isPlan(of) && taggedAs(t, of.name));
 /** What a note or a task belongs to: what it hangs on, or else the first goal that one of its tags names. */
 export function planOf(s: Store, t: Thing): Thing | undefined {
-  const up = s.find(t.parent); if (isPlan(up)) return up; if (!t.tagWords?.length) return undefined;
+  const up = s.find(t.parent); if (isPlan(up)) return up; const on = linksOf(s, t).find(isPlan); if (on) return on; if (!t.tagWords?.length) return undefined;
   const all = plansOf(s); for (const w of t.tagWords) { const g = all.find((x) => tagKey(x.name) === tagKey(w)); if (g) return g; } return undefined;
 }
 /** All that Vidura knows, also what is no longer in use (`dropped`). */

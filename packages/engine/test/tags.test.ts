@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { begun } from './begun.ts';
 import { hands } from './hands.ts';
+import type { Tag } from '../src/views/notes.ts';
 
+/** What a chip says, without where it leads. */
+const said = (tags: Tag[] | undefined) => tags!.map(({ go: _, of: __, ...t }) => t);
 const life = async () => { const { e } = await begun(), me = e.ctx().w.me; await e.run({ do: 'write', text: 'Ask about the night train' }); const id = e.store.things('note')[0].id;
   e.change(() => e.store.commit(me, [{ id: 'book', role: 'task', name: 'Book the train', by: me, via: 'said', state: 'open', tagWords: ['Work'] }]));
   const goal = (name: string, gid = 'goa') => e.change(() => e.store.commit(me, [{ id: gid, role: 'goal', name, by: me, via: 'said', state: 'open' }]));
@@ -16,16 +19,16 @@ test('a note takes several tags in any words, once each, and each is a filter of
 });
 test('a tag that is called like a goal is the link to it, also when the goal comes later, and goals are proposed first', async () => {
   const l = await life(); await l.tag(l.id, 'goa trip'); assert.equal((await l.e.once('note', { id: l.id })).goal, undefined); l.goal('Goa trip'); assert.equal((await l.e.once('note', { id: l.id })).goal!.name, 'Goa trip');
-  assert.deepEqual((await l.task()).tags, [{ name: 'Work', on: true }, { name: 'Goa trip', on: false, goal: true }]); await l.tag('book', 'Goa trip'); const g = await l.e.once('goal', { id: 'goa' }); assert.deepEqual([g.todo.map((t) => t.name), g.notes.map((n) => n.name)], [['Book the train'], ['Ask about the night train']]);
+  assert.deepEqual(said((await l.task()).tags), [{ name: 'Work', on: true }, { name: 'Goa trip', on: false, goal: true }]); await l.tag('book', 'Goa trip'); const g = await l.e.once('goal', { id: 'goa' }); assert.deepEqual([g.todo.map((t) => t.name), g.notes.map((n) => n.name)], [['Book the train'], ['Ask about the night train']]);
   const t = await l.e.once('tasks', { filter: 'tag:work' }); assert.deepEqual(t.groups.map((x) => [x.name, x.rows.length]), [['Goa trip', 1]], 'it stays with work, under its goal');
   await l.e.run({ do: 'edit', id: 'goa', set: { name: 'Goa in May' } }); assert.deepEqual(await l.on(), ['Goa in May'], 'a goal that is renamed keeps its links'); await l.tag('book', 'Goa in May', false); assert.deepEqual((await l.e.once('goal', { id: 'goa' })).todo, []);
 });
 test('a project is proposed like a goal, and is said to be a project', async () => {
-  const l = await life(); const me = l.e.ctx().w.me; l.e.change(() => l.e.store.commit(me, [{ id: 'recipes', role: 'project', name: 'Recipes', by: me, via: 'said', state: 'open' }])); assert.deepEqual((await l.task()).tags, [{ name: 'Work', on: true }, { name: 'Recipes', on: false, goal: true, project: true }]);
+  const l = await life(); const me = l.e.ctx().w.me; l.e.change(() => l.e.store.commit(me, [{ id: 'recipes', role: 'project', name: 'Recipes', by: me, via: 'said', state: 'open' }])); assert.deepEqual(said((await l.task()).tags), [{ name: 'Work', on: true }, { name: 'Recipes', on: false, goal: true, project: true }]);
 });
 test('a task that hung on a goal from the beginning is taken off by the same tap', async () => {
-  const l = await life(); l.goal('Goa trip'); await l.e.run({ do: 'edit', id: 'book', set: { parent: 'goa' } }); assert.deepEqual((await l.task()).tags!.filter((t) => t.on), [{ name: 'Goa trip', on: true, goal: true }, { name: 'Work', on: true }]);
-  await l.tag('book', 'Goa trip', false); assert.equal(l.e.store.thing('book').parent, undefined); assert.deepEqual((await l.task()).tags!.filter((t) => t.on), [{ name: 'Work', on: true }]);
+  const l = await life(); l.goal('Goa trip'); await l.e.run({ do: 'edit', id: 'book', set: { parent: 'goa' } }); assert.deepEqual(said((await l.task()).tags!.filter((t) => t.on)), [{ name: 'Goa trip', on: true, goal: true }, { name: 'Work', on: true }]);
+  await l.tag('book', 'Goa trip', false); assert.equal(l.e.store.thing('book').parent, undefined); assert.deepEqual(said((await l.task()).tags!.filter((t) => t.on)), [{ name: 'Work', on: true }]);
 });
 test('what is shared, sealed or no note and no task takes no tag', async () => {
   const l = await life(); l.goal('Goa trip'); const me = l.e.ctx().w.me; l.e.change(() => l.e.store.commit(me, [{ id: 'arjun', role: 'person', name: 'Arjun', by: me, via: 'said' }, { id: 'ours', role: 'task', name: 'Bins', by: me, via: 'said', state: 'open', with: 'arjun', holder: me }]));
@@ -37,7 +40,7 @@ const HOURS = { do: 'work_hours', time: '10:00', end: '18:00', every: 'week', on
 const own = async () => { const l = await begun(hands()), e = l.e, find = (name: string) => [...e.store.things()].find((t) => t.name === name)!; return { ...l, find, put: (name: string, tag: string, on = true) => e.run({ do: 'tag', id: find(name).id, name: tag, on }), rows: async (filter?: string) => (await e.once('tasks', filter ? { filter } : {})).groups.flatMap((g) => g.rows), names: async (filter?: string) => (await e.once('tasks', filter ? { filter } : {})).groups.flatMap((g) => g.rows.map((r) => String(r.name))) }; };
 test('Work is there on an empty app, a task gets it by a tap, and only then may it lie in the hours of work', async () => {
   const l = await own(); await l.say('I work Monday to Friday, 10 to 6', [HOURS]); await l.say('Write the report, 2 hours', [{ do: 'task', what: 'Write the report', n: 2, unit: 'hours' }]); await l.say('Oil the door, 2 hours', [{ do: 'task', what: 'Oil the door', n: 2, unit: 'hours' }]);
-  const { id } = l.find('Write the report'); assert.deepEqual((await l.e.once('task', { id })).tags, [{ name: 'Work', on: false }]); assert.deepEqual(await l.names('tag:work'), []); assert.ok((await l.put('Write the report', 'work')).ok); assert.deepEqual(l.find('Write the report').tagWords, ['Work']); assert.deepEqual([await l.names('tag:work'), (await l.names()).sort()], [['Write the report'], ['Oil the door', 'Write the report']]);
+  const { id } = l.find('Write the report'); assert.deepEqual(said((await l.e.once('task', { id })).tags), [{ name: 'Work', on: false }]); assert.deepEqual(await l.names('tag:work'), []); assert.ok((await l.put('Write the report', 'work')).ok); assert.deepEqual(l.find('Write the report').tagWords, ['Work']); assert.deepEqual([await l.names('tag:work'), (await l.names()).sort()], [['Write the report'], ['Oil the door', 'Write the report']]);
   await l.e.run({ do: 'place', ids: 'all', from: '2026-12-28', to: '2026-12-31' }); const at = (name: string) => [...l.e.store.haps()].find((h) => h.thing === l.find(name).id && h.state === 'planned')!.when.start!.slice(11); assert.ok(at('Write the report') > '08:00' && at('Write the report') < '18:00', at('Write the report')); const oil = at('Oil the door'); assert.ok(oil <= '08:00' || oil >= '18:00', oil);
   await l.put('Write the report', 'Work', false); assert.deepEqual(await l.names('tag:work'), []); assert.equal(l.find('Write the report').tagWords, undefined);
 });
@@ -48,7 +51,7 @@ test('the page by tags counts each tag that is in use, Work first, and a task th
 });
 test('a goal called Work that gets another name leaves the tag Work where it is, and its tasks stay with it', async () => {
   const l = await own(); await l.say('Draw the plan', [{ do: 'task', what: 'Draw the plan' }]); await l.put('Draw the plan', 'Work'); const me = l.e.ctx().w.me; l.e.change(() => l.e.store.commit(me, [{ id: 'g', role: 'goal', name: 'Work', by: me, via: 'said', state: 'open' }])); assert.ok((await l.e.run({ do: 'edit', id: 'g', set: { name: 'The studio' } })).ok);
-  assert.deepEqual(l.find('Draw the plan').tagWords, ['Work', 'The studio']); assert.deepEqual(await l.names('tag:work'), ['Draw the plan']); assert.deepEqual((await l.e.once('goal', { id: 'g' })).todo.map((t) => t.name), ['Draw the plan']);
+  assert.deepEqual([l.find('Draw the plan').tagWords, l.find('Draw the plan').linkWords], [['Work'], ['g']]); assert.deepEqual(await l.names('tag:work'), ['Draw the plan']); assert.deepEqual((await l.e.once('goal', { id: 'g' })).todo.map((t) => t.name), ['Draw the plan']);
 });
 test('a routine takes tags too, and neither a medicine nor the hours of work do', async () => {
   const l = await own(); await l.say('Water the plants every day at 7 pm', [{ do: 'task', what: 'Water the plants', time: '19:00', every: 'day' }]); await l.say('I work Monday to Friday, 10 to 6', [HOURS]); assert.ok((await l.put('Water the plants', 'Garden')).ok); assert.equal((await l.put('Work', 'Garden')).ok, false);

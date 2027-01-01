@@ -143,14 +143,14 @@ export function TaskRow({ row, onTick, by }: { row: Row; onTick?: (id: string) =
       {row.tick
         ? <label class="ring"><input type="checkbox" checked={done} aria-label={`${row.mark ?? 'Done'}: ${row.name}${row.mark ? `, ${row.right}` : ''}`} onChange={(e) => { onTick?.(row.id); tick(e.currentTarget.checked); }} /><i>{done && <Tick />}</i></label>
         : <span class="ring held"><i /></span>}
-      {inside(row, <><Name row={row} />{row.tags && <RowTags tags={row.tags} />}{row.right && <span class="right">{row.right}</span>}</>)}
+      {inside(row, <><Name row={row} />{row.tags ? <span class="row-end"><RowTags tags={row.tags} />{row.right && <span class="right">{row.right}</span>}</span> : row.right && <span class="right">{row.right}</span>}</>)}
       {undo && <Button look="text" ref={way} aria-label={`${COPY.undo}: ${row.name}`} onClick={() => takeBack(undo)}>{COPY.undo}</Button>}
     </DeletableRow>
   );
 }
 
-export const GroupHead = ({ name, kind, go }: { name: string; kind?: string; go?: Row['go'] }) => (
-  <div class="group-head"><h2>{go ? <To place={go}>{name}</To> : name}</h2>{kind && <span>{kind}</span>}</div>
+export const GroupHead = ({ name, kind }: { name: string; kind?: string }) => (
+  <div class="group-head"><h2>{name}</h2>{kind && <span>{kind}</span>}</div>
 );
 
 /** What is known about a thing: a label and a value, one under the other. */

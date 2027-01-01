@@ -20,7 +20,7 @@ test('a note takes several tags in any words, once each, and each is a filter of
 test('a tag that is called like a goal is the link to it, also when the goal comes later, and goals are proposed first', async () => {
   const l = await life(); await l.tag(l.id, 'goa trip'); assert.equal((await l.e.once('note', { id: l.id })).goal, undefined); l.goal('Goa trip'); assert.equal((await l.e.once('note', { id: l.id })).goal!.name, 'Goa trip');
   assert.deepEqual(said((await l.task()).tags), [{ name: 'Work', on: true }, { name: 'Goa trip', on: false, goal: true }]); await l.tag('book', 'Goa trip'); const g = await l.e.once('goal', { id: 'goa' }); assert.deepEqual([g.todo.map((t) => t.name), g.notes.map((n) => n.name)], [['Book the train'], ['Ask about the night train']]);
-  const t = await l.e.once('tasks', { filter: 'tag:work' }); assert.deepEqual(t.groups.map((x) => [x.name, x.rows.length]), [['Goa trip', 1]], 'it stays with work, under its goal');
+  const t = await l.e.once('tasks', { filter: 'tag:work' }); assert.deepEqual(t.groups.map((x) => [x.name, x.rows.map((r) => r.tags)]), [['Later', [['Goa trip']]]], 'it stays with work, and says its goal');
   await l.e.run({ do: 'edit', id: 'goa', set: { name: 'Goa in May' } }); assert.deepEqual(await l.on(), ['Goa in May'], 'a goal that is renamed keeps its links'); await l.tag('book', 'Goa in May', false); assert.deepEqual((await l.e.once('goal', { id: 'goa' })).todo, []);
 });
 test('a project is proposed like a goal, and is said to be a project', async () => {
@@ -57,10 +57,10 @@ test('a routine takes tags too, and neither a medicine nor the hours of work do'
   const l = await own(); await l.say('Water the plants every day at 7 pm', [{ do: 'task', what: 'Water the plants', time: '19:00', every: 'day' }]); await l.say('I work Monday to Friday, 10 to 6', [HOURS]); assert.ok((await l.put('Water the plants', 'Garden')).ok); assert.equal((await l.put('Work', 'Garden')).ok, false);
   const me = l.e.ctx().w.me; l.e.change(() => l.e.store.commit(me, [{ id: 'm', role: 'line', name: 'Metformin', by: me, via: 'said', line: { unit: 'dose', shape: 'sum' } }, { id: 'm1', role: 'rhythm', name: 'Metformin', serves: 'm', by: me, via: 'said', rule: { freq: 'day', from: '2026-12-28', at: '08:00' } }])); assert.equal((await l.e.run({ do: 'tag', id: 'm1', name: 'Garden', on: true })).ok, false);
 });
-test('each row carries its tags, Work first, without the one the list is open on and the goal it stands under', async () => {
+test('each row carries its tags, Work first, its goal before them, without the one the list is open on', async () => {
   const l = await own(); await l.say('Ask for leave', [{ do: 'task', what: 'Ask for leave' }]); const me = l.e.ctx().w.me, tags = async (filter?: string) => (await l.rows(filter)).map((r) => r.tags); assert.deepEqual(await tags(), [undefined]);
   for (const g of ['Goa trip', 'Home']) l.e.change(() => l.e.store.commit(me, [{ id: g, role: 'goal', name: g, by: me, via: 'said', state: 'open' }])); for (const w of ['Papers', 'Goa trip', 'Home', 'Work']) assert.ok((await l.put('Ask for leave', w)).ok);
-  assert.deepEqual(await tags(), [['Work', 'Papers', 'Home']]); assert.deepEqual(await tags('tag:work'), [['Papers', 'Home']]); assert.deepEqual(await tags('tag:papers'), [['Work', 'Home']]);
+  assert.deepEqual(await tags(), [['Goa trip', 'Work', 'Papers', 'Home']]); assert.deepEqual(await tags('tag:work'), [['Goa trip', 'Papers', 'Home']]); assert.deepEqual(await tags('tag:papers'), [['Goa trip', 'Work', 'Home']]); assert.deepEqual(await tags('Goa trip'), [['Work', 'Papers', 'Home']]);
 });
 test('every tag in use has its list, however many there are, and the count of Work is what its list holds', async () => {
   const l = await own(), many = Array.from({ length: 11 }, (_, i) => `Kind ${i}`); await l.say('Mend the gate', [{ do: 'task', what: 'Mend the gate' }]); for (const w of [...many, 'Work']) assert.ok((await l.put('Mend the gate', w)).ok, w); assert.equal((await l.put('Mend the gate', 'One more')).ok, false);

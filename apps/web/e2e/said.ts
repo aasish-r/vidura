@@ -34,6 +34,7 @@ const VARIES: [RegExp, (m: RegExpExecArray, today: string, at: string) => Heard]
   [/^what did i say about (?:the )?(.+)\?$/i, (m) => [{ do: 'ask_words', what: m[1] }]],
   [/^(drink water) reminder (\d+) minutes$/i, (m, _, at) => [{ do: 'task', what: m[1], in: 0, time: new Date(Date.parse(`2026-01-01T${at}:00Z`) + +m[2] * 60_000).toISOString().slice(11, 16) }]],
   [/^(call .+?) tomorrow(?: at ([1-9]) pm)?$/i, (m) => [{ do: 'task', what: m[1], in: 1, ...(m[2] ? { time: `${+m[2] + 12}:00` } : {}) }]],
+  [/^remind me to (.+?) by (monday|tuesday|wednesday|thursday|friday|saturday|sunday|\d{1,2} \p{L}{3,})$/iu, (m, today) => [{ do: 'task', what: m[1], to: until(m[2], today) }]],
   [/^remind me to (.+?)(?: (tomorrow))?$/i, (m) => [{ do: 'task', what: m[1], ...(m[2] ? { in: 1 } : {}) }]],
 ];
 const SAID: Ear = [

@@ -67,7 +67,7 @@ The bar at the top of every screen has four words: Day, Tasks, Track and Notes. 
 
 ### Tasks, seen twice
 
-A task shows in the hours where it will be done. It also shows once on the Tasks page, with every other open task, grouped by the goal or project it serves.
+A task shows in the hours where it will be done. It also shows once on the Tasks page, with every other open task, in one list with today on top. The goal or project it serves is a tag on it, and a word above the list.
 
 The page opens on everything, under “All”. Beside it stand her tags: Work first, because her working hours rest on it, then her own words, the most used first, and Shared last. A tap on a tag shows only that. So a task for the Goa trip can be work too: “Ask for leave” is both. The owner chose this on 31 December 2026 in place of the three words Work, Personal and Shared. What is for today stands together on top, each task with its goal beside it, and below it the goals with the rest. On a day without, the first line says whether the pile is growing: “Three more than a month ago.”
 
@@ -482,7 +482,7 @@ Vidura gets more powerful by making a few parts do more, never by adding screens
 | A forecaster | In a test on real records, forecasts could not be trusted for spending or tasks. Only commitments and a plan’s own path are drawn ahead. |
 | A scorekeeper | Streaks, points and badges reward opening the app, not living better. |
 | A balance checker | A figure for “available” changes nothing. The useful answer is when, and what would have to move. |
-| A project manager | Tasks group under a goal or a project, and that is all. There are no boards, stages or priorities to keep up. |
+| A project manager | A task has its goal or project as a tag, and that is all. There are no boards, stages or priorities to keep up. |
 | A planner with a planning screen | Planning is said, or offered on the week that needs it. A planning screen would be a second place for what the say bar already does. |
 | A journal to fill in | Nobody is asked to write. What you say while using it is kept, and your own words are the journal. |
 | A memory that tidies itself | What it knows is never merged or summarised on its own. A model that rewrites its own memory can make it worse. |

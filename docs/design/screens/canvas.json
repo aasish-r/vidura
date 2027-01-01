@@ -831,7 +831,7 @@
    "y": 4600,
    "w": 390,
    "fill": "gray",
-   "text": "Changed on 31 December 2026: tags took the place of Work and Personal, and the page opens on All (docs/decisions/233). As it was drawn before: you said Work and Personal are enough, so there is no All. The Day is the view of everything. A task you share shows who else is on it: a dark letter holds the task, a plain letter shares it, a dashed ring means no one has it yet. Tasks someone else holds are grey and are not in your count. A chore needs no goal."
+   "text": "Changed on 1 January 2027: a goal is a word in the row on top, like Work, and a tag on its tasks. No goal is a heading any more: the page is one list, today first (docs/decisions/273). Changed on 31 December 2026: tags took the place of Work and Personal, and the page opens on All (docs/decisions/233). As it was drawn before: you said Work and Personal are enough, so there is no All. The Day is the view of everything. A task you share shows who else is on it: a dark letter holds the task, a plain letter shares it, a dashed ring means no one has it yet. Tasks someone else holds are grey and are not in your count. A chore needs no goal."
   },
   "n_TasksWork": {
    "x": 1410,
@@ -1237,7 +1237,7 @@
    "y": 19540,
    "w": 520,
    "fill": "gray",
-   "text": "Why: with the room, each goal or project is a column. The columns are what the tasks serve, not how far along they are. Work, Personal and Shared are the same three words as on the phone."
+   "text": "Changed on 1 January 2027: the columns are gone. The laptop has the same row of words and the same one list as the phone (docs/decisions/273). As it was drawn before: Why: with the room, each goal or project is a column. The columns are what the tasks serve, not how far along they are. Work, Personal and Shared are the same three words as on the phone."
   },
   "n_how": {
    "x": -1000,

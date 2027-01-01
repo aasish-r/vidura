@@ -185,9 +185,10 @@ class Filing {
     const p = this.thing('person', upper(who.name)); this.put(p); return p.id;
   }
   private goalHere(): Id | undefined { const h = this.here, at = this.c.s.find(h && 'id' in h ? h.id : h?.to === 'notes' ? h.filter : undefined); return at && (at.role === 'goal' || at.role === 'project') ? at.id : undefined; }
-  /** Said on a goal's page it belongs to the goal; in the list under a tag it has that tag; on the page of a task at work it is work too. Said anywhere else it has none. */
-  private under(what = ''): Pick<Thing, 'parent' | 'tagWords'> {
+  /** Said on a goal's page it belongs to the goal; in the list under a tag it has that tag, or belongs to whom or what the word names; on the page of a task at work it is work too. Said anywhere else it has none. */
+  private under(what = ''): Pick<Thing, 'parent' | 'tagWords' | 'linkWords'> {
     const h = this.here, g = this.goalHere(); if (g) return { parent: g };
+    const x = h?.to === 'tasks' ? this.c.s.find(h.filter) : undefined; if (x && !x.sealed) { if (x.role === 'goal' || x.role === 'project') return { parent: x.id }; if (!x.with && (x.role === 'person' || x.role === 'note')) return { linkWords: [x.id] }; }
     const w = h?.to === 'tasks' ? tagUnder(this.c, h.filter) : undefined; if (w) return { tagWords: [w] };
     // Told on the page of a look at work, as what else is promised: that is work too, unless its words say otherwise. What is for somebody by name is work also in a kitchen.
     const l = h?.to === 'turn' ? lookOn(this.c, h.id) : undefined, more = !!l && !l.wants.every((x) => x.home) && (!HOME.test(what) || /(?<!\p{L})(?:for|para|pour|für|per|ke liye) (?:the )?\p{Lu}/u.test(what));

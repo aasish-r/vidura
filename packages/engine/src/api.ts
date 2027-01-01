@@ -217,6 +217,7 @@ export interface Status {
   lock?: 'here' | 'passkey' | 'paper' | 'none';                  // what opens sealed facts on this device. here: the device asks for the finger by itself. The next two: the page asks, and hands it over with `keys`
   asked?: Line;                                                  // a new key on paper was asked for somewhere without a lock. Said at each opening until it is made or stopped (`keys`, step `stop`)
   alone?: true;                                                  // nothing but this one device opens the records: no passkey, no key on paper, no second device
+  only?: true;                                                   // no other device holds the records, as far as this one has heard: nothing can be marked anywhere else
   model?: 'ask' | 'yes' | 'no';                                  // may words go to a model? ask: nobody has been asked. Absent while there is no way to one, because then there is nothing to ask
   tells?: true;                   // there is a way to the people who make Vidura: the answer to "Tell us what went wrong"
   older?: Line;                                                  // after a yes: sentences from before it wait, and are read only with `readOlder`

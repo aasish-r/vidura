@@ -18,12 +18,12 @@ console.log(`First screen's script: ${(total / 1000).toFixed(1)} KB compressed, 
 
 // What the engine loads: every number of its own stands in one row of one of the two tables, so that two branches that add a file do not meet in the same line.
 // 699 KB was the engine on the morning of 22 December 2026. Six hours and some hundred languages of word lists later it was 1,152, and the first day took half as long again (decision 073).
-const BEFORE = 592_000;      // One KB more since 1 January 2027: several mends came in side by side and were 76 bytes over together, none of them by itself; the first day opens as fast as before (`start.mjs`). One KB more since 31 December: what asks whether one of somebody's phones hears of other devices (248) has to be there from the start, and the rest of it is fetched. 700 until 27 December 2026. The lists below came down to what they hold on the same day, with a little room (E4).
+const BEFORE = 594_000;      // Two KB more, here and in the two sums below, since 1 January 2027: the next ring of what lies more than three weeks ahead is looked up with every list (packages/engine/src/far-ahead.ts). One KB more since 1 January 2027: several mends came in side by side and were 76 bytes over together, none of them by itself; the first day opens as fast as before (`start.mjs`). One KB more since 31 December: what asks whether one of somebody's phones hears of other devices (248) has to be there from the start, and the rest of it is fetched. 700 until 27 December 2026. The lists below came down to what they hold on the same day, with a little room (E4).
 /** What the first day and a sentence need. */
-const EVERY = 960_000;      // 596 less on 27 December 2026: the old reading of sentences has left, and one small file finds the secrets (#192).
+const EVERY = 962_000;      // 596 less on 27 December 2026: the old reading of sentences has left, and one small file finds the secrets (#192).
 /** All that an opening fetches, the quiet after the first day included.
  * The owner's phone (Pixel 7) took 0.52 s from nothing at 1,473 KB, the middle of eleven, on 25 December 2026. */
-const ALL = 1_061_000;      // One KB more since 1 January 2027: a bill that is said or ticked is held against what the bank told. It was full to the last byte. 596 less on 27 December 2026, for the same.
+const ALL = 1_063_000;      // 596 less on 27 December 2026, for the same.
 
 interface Part {
   what: string; when: string; is: RegExp; most: number;

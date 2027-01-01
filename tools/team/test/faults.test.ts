@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { careful } from '../../safe/changed.ts';
-import { green, LISTS, touchesApp } from '../faults.ts';
+import { covers, green, LISTS, touchesApp } from '../faults.ts';
 import { RULES } from '../../safe/quick.ts';
 
 const real = path.resolve(import.meta.dirname, '../../..');
@@ -43,10 +43,10 @@ function place(github = '{"workflow_runs":[]}') {
   git(dir, 'init', '-q', '--bare', '-b', 'main', bare); git(dir, 'clone', '-q', bare, here); for (const l of LISTS) { mkdirSync(path.dirname(path.join(here, l.script)), { recursive: true }); writeFileSync(path.join(here, l.script), SCRIPT); }
   const first = put('packages/engine/src/a.ts', 'one'); git(here, 'push', '-q', 'origin', 'HEAD:refs/heads/main'); git(here, 'switch', '-qc', 'mine');
   // The board is empty; what is asked about runs gets the answer of this test, with the commit that was asked for.
-  writeFileSync(path.join(dir, 'gh'), `#!/bin/sh\necho "$*" >> '${dir}/asked'\ncase "$2" in *workflows/engine.yml*status=success*) cat '${dir}/earlier' 2>/dev/null || echo '{}';; *workflows/engine.yml*) sha=$(echo "$2" | sed 's/.*head_sha=\\([0-9a-f]*\\).*/\\1/'); echo '${github}' | sed "s/SHA/$sha/";; *workflows*) echo '{}';; *) echo '[]';; esac\n`); chmodSync(path.join(dir, 'gh'), 0o755);
+  writeFileSync(path.join(dir, 'gh'), `#!/bin/sh\necho "$*" >> '${dir}/asked'\ncase "$2" in *workflows/long.yml*status=success*) cat '${dir}/earlier' 2>/dev/null || echo '{}';; *workflows/long.yml*|*workflows/engine.yml*) sha=$(echo "$2" | sed 's/.*head_sha=\\([0-9a-f]*\\).*/\\1/'); echo '${github}' | sed "s/SHA/$sha/";; *workflows*) echo '{}';; *) echo '[]';; esac\n`); chmodSync(path.join(dir, 'gh'), 0o755);
   const run = (tool: string, ...a: string[]) => { const r = spawnSync(path.join(real, 'tools/team', tool), a, { cwd: here, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 'T', GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 'T', GIT_COMMITTER_EMAIL: 't@example.invalid', PATH: `${dir}:${process.env.PATH}`, BOARD: 'owner/repo' } }); return { code: r.status, said: r.stdout }; };
   const started = () => (existsSync(path.join(dir, 'asked')) ? readFileSync(path.join(dir, 'asked'), 'utf8') : '').split('\n').filter((l) => l.includes('POST')).map((l) => /workflows\/([\w.]+)\/dispatches -f ref=main$/.exec(l)?.[1] ?? l);
-  const earlier = (...shas: string[]) => { writeFileSync(path.join(dir, 'earlier'), JSON.stringify({ workflow_runs: shas.map((head_sha) => ({ head_sha, conclusion: 'success', display_title: 'Engine' })) })); };
+  const earlier = (...shas: string[]) => { writeFileSync(path.join(dir, 'earlier'), JSON.stringify({ workflow_runs: shas.map((head_sha) => ({ head_sha, conclusion: 'success', display_title: 'Long run' })) })); };
   return { dir, head: () => git(here, 'rev-parse', 'HEAD'), put, run, started, earlier, first, onMain: () => git(bare, 'rev-parse', 'main'), gone: () => rmSync(dir, { recursive: true, force: true }) };
 }
 const inside = (f: (p: ReturnType<typeof place>) => void, github?: string) => { const p = place(github); try { f(p); } finally { p.gone(); } };
@@ -75,10 +75,10 @@ test('a list that ends early without a word is not green, and one that cannot co
   p.put('packages/engine/src/a.ts', 'mute'); assert.equal(p.run('push').code, 2); assert.equal(p.onMain(), p.first);
 }));
 test('tests, tools and words alone go through', () => inside((p) => { p.put('docs/a.md', 'word'); const last = p.put('packages/engine/test/a.test.ts', 'test'); const yes = p.run('push'); assert.equal(yes.code, 0, yes.said); assert.equal(p.onMain(), last); }));
-const RUN = (o: object) => JSON.stringify({ workflow_runs: [{ head_sha: 'SHA', conclusion: 'success', display_title: 'Engine', ...o }] });
+const RUN = (o: object) => JSON.stringify({ workflow_runs: [{ head_sha: 'SHA', conclusion: 'success', display_title: 'Long run', ...o }] });
 test('a whole green run on GitHub for this commit counts, and a part, a red one or one of another commit does not', () => {
   inside((p) => { const c = p.put('packages/engine/src/a.ts', 'two'); assert.equal(p.run('push').code, 0); assert.equal(p.onMain(), c); }, RUN({}));
-  for (const o of [{ conclusion: 'failure' }, { head_sha: 'another' }, { display_title: 'Web app, only speed' }]) inside((p) => { p.put('packages/engine/src/a.ts', 'two'); assert.equal(p.run('push').code, 4, JSON.stringify(o)); }, RUN(o));
+  for (const o of [{ conclusion: 'failure' }, { head_sha: 'another' }, { display_title: 'Long run, only world' }, { display_title: 'Long run, only syncing + servers + lives' }]) inside((p) => { p.put('packages/engine/src/a.ts', 'two'); assert.equal(p.run('push').code, 4, JSON.stringify(o)); }, RUN(o));
 });
 test('a planted fault about something else holds no push, and is played when somebody asks for all', () => inside((p) => {
   const c = p.put('packages/engine/src/a.ts', 'plain'); assert.match(p.run('faults').said, /no careful planted fault/); assert.match(p.run('faults', '--all').said, /green engine: 2 of 2/); assert.match(p.run('faults', '--all').said, /Nothing to play/);
@@ -105,4 +105,14 @@ test('one command takes main in and goes on when main moves in between, and a cl
     const yes = p.run('join'); assert.equal(yes.code, 0, yes.said); assert.match(yes.said, /main has moved on[\s\S]*main taken in/); assert.equal(p.onMain(), p.head()); });
   inside((p) => { ready(p); p.put('docs/same.md', 'mine'); other(p, 'docs/same.md', 'theirs'); const was = p.head(), no = p.run('join'); assert.equal(no.code, 3, no.said); assert.match(no.said, /docs\/same\.md/); assert.equal(p.head(), was); assert.notEqual(p.onMain(), was); });
   inside((p) => { ready(p, 'false'); p.put('docs/mine.md', 'x'); assert.equal(p.run('join').code, 5); assert.equal(p.onMain(), p.first); });
+});
+test('a run of one list counts for that list and for no other', () => {
+  for (const l of LISTS) { assert.ok(covers('Long run', l.name)); assert.ok(covers(`Long run, only ${l.name}`, l.name)); for (const o of LISTS) if (o !== l) assert.ok(!covers(`Long run, only ${o.name}`, l.name), `${o.name} for ${l.name}`); }
+  assert.ok(covers('Long run, only syncing + servers + lives', 'servers')); assert.ok(!covers('Long run, only syncing + servers + lives', 'engine')); assert.ok(!covers('Long run, only ', 'engine'));
+});
+test('the long run plays every list that tools/team/faults sends to it, all shares of it, and can be asked for one', () => {
+  const yml = readFileSync(path.join(real, '.github/workflows/long.yml'), 'utf8'), options = /options: \[([^\]]*)\]/.exec(yml)![1].split(', ');
+  for (const l of LISTS.filter((x) => x.run === 'long.yml')) { assert.ok(options.includes(l.name), l.name); const job = yml.split(/^(?= {2}[\w-]+:$)/m).filter((j) => j.includes(`inputs.only == '${l.name}'`)); assert.equal(job.length, 1, l.name); assert.ok(job[0].includes(`node ${l.script}${l.place ? ` ${l.place}` : ''}`), l.name); }
+  for (const m of yml.matchAll(/share: \[([^\]]*)\]/g)) { const s = m[1].split(', ').map((x) => x.split('/').map(Number)); assert.deepEqual(s, s.map((_, i) => [i, s.length])); }
+  assert.match(yml, /- cron|cron: '/); assert.equal([...yml.matchAll(/^ {2}[\w-]+:\n {4}if: /gm)].length, yml.split(/^jobs:$/m)[1].match(/^ {2}[\w-]+:$/gm)!.length, 'a job plays whatever was asked for');
 });

@@ -16,7 +16,8 @@ on:
       way: { description: 'The whole way of the app to people, with a key that is made in the run and thrown away. With release it is walked by itself', type: boolean, default: false }
 permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
-concurrency: { group: 'phone-${{ github.ref }}${{ inputs.again }}', cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
+# A run that is to be signed waits for the owner, for days if need be, and holds nobody else up meanwhile. What it has tested stays the very file that is signed.
+concurrency: { group: "phone-${{ github.ref }}${{ inputs.again }}${{ inputs.release && format('-release-{0}', github.run_id) || '' }}", cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
 jobs:
   # A commit that its team has tested whole is not tested again when it comes to main.
   seen:
@@ -29,6 +30,8 @@ jobs:
     if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && !inputs.app }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # The app that is tried from outside, and the one for people, on a machine each: one after the other they took four minutes. The Kotlin tests and lint play beside them, in `tests`.
+    strategy: { fail-fast: false, matrix: { kind: [debug, release] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -36,16 +39,14 @@ jobs:
       - uses: ./.github/actions/gradle
       - run: npm run build -w @vidura/web && node apps/android/build.ts
 
-      # Only what the phones wait for. The Kotlin tests and lint play beside it, in `tests`.
       - name: Build
         working-directory: apps/android
-        env: { BUILD_NUMBER: '${{ github.run_number }}' }
-        run: ../../tools/again.sh ./gradlew assembleDebug assembleRelease assembleDebugAndroidTest --console=plain
-      - name: What came out
-        working-directory: apps/android/app/build
-        run: mkdir -p "$GITHUB_WORKSPACE/out" && cp outputs/apk/debug/app-debug.apk outputs/apk/release/app-release.apk outputs/apk/androidTest/debug/app-debug-androidTest.apk "$GITHUB_WORKSPACE/out/"
+        env: { BUILD_NUMBER: '${{ github.run_number }}', KIND: '${{ matrix.kind }}' }
+        run: |
+          if [ "$KIND" = release ]; then set -- assembleRelease; else set -- assembleDebug assembleDebugAndroidTest; fi
+          ../../tools/again.sh ./gradlew "$@" --console=plain && mkdir -p ../../out && find app/build/outputs/apk -name '*.apk' -exec cp {} ../../out/ \; && ls -l ../../out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: unsigned, path: out/*.apk, retention-days: 3 }
+        with: { name: 'unsigned-${{ matrix.kind }}', path: out/*.apk, if-no-files-found: error, retention-days: 30 }
 
   # The tests that need no phone, and lint. Nothing is signed for people while they are red.
   tests:
@@ -95,7 +96,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: unsigned, path: out }
+        with: { pattern: 'unsigned-*', merge-multiple: true, path: out }
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with: { path: ~/test.keystore, key: android-test-key-1 }
       - name: A new test key, asked for by hand
@@ -124,7 +125,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: ./.github/actions/packages
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: unsigned, path: way, run-id: '${{ inputs.app || github.run_id }}', github-token: '${{ github.token }}' }
+        with: { name: unsigned-release, path: way, run-id: '${{ inputs.app || github.run_id }}', github-token: '${{ github.token }}' }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: next, path: way, run-id: '${{ inputs.app || github.run_id }}', github-token: '${{ github.token }}' }
       - name: Signed, looked at, and put into the site
@@ -157,11 +158,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { name: unsigned, path: out }
+        with: { name: unsigned-release, path: out }
       - name: Sign with the real key
         env: { KEYSTORE: '${{ secrets.ANDROID_KEYSTORE }}', KEYSTORE_PASSWORD: '${{ secrets.ANDROID_KEYSTORE_PASSWORD }}', ALIAS: '${{ secrets.ANDROID_KEY_ALIAS }}' }
         run: |
-          rm -f out/app-debug*.apk
           [ -n "$KEYSTORE" ] || { rm -f out/*.apk; echo "::notice::There is no real key yet, so there is no app for people."; exit 0; }
           key=$(mktemp); trap 'rm -f "$key"' EXIT
           echo "$KEYSTORE" | base64 -d > "$key"
@@ -171,22 +171,6 @@ jobs:
         run: '[ ! -f out/app-release.apk ] || apps/android/final.sh out/app-release.apk "$GITHUB_RUN_NUMBER" | tee -a "$GITHUB_STEP_SUMMARY"'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: release, path: out/*.apk, if-no-files-found: ignore, retention-days: 90 }
-
-  # Breaks one rule at a time and expects a Kotlin test to fail.
-  breaks:
-    needs: seen
-    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && !inputs.only && !inputs.app }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - uses: ./.github/actions/packages
-      - uses: ./.github/actions/gradle
-      # Fetched first, so that a download that is refused is not taken for a test that fails.
-      - run: ../../tools/again.sh ./gradlew compileDebugUnitTestKotlin --console=plain
-        working-directory: apps/android
-      - run: node apps/android/breaks.mjs
 
   # Once. Ten times, each on a phone that was never started before, when asked for by hand or in the commit message: for a check that fails at random.
   emulator:

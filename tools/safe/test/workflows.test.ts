@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { KINDS } from '../../team/six.ts';
+import { JOBS } from '../green.ts';
 import { faults } from '../workflows.ts';
 
 const root = path.resolve(import.meta.dirname, '../../../.github');
@@ -56,6 +57,11 @@ const SPOILED: [string, string, string | RegExp, string, RegExp][] = [
   ['a cache filled by a setup action', 'deploy.yml', '{ node-version: 24 }', '{ node-version: 24, cache: npm }', /lets a setup action fill a cache/],
   ['caches filled from any branch', 'caches.yml', "    if: github.ref == 'refs/heads/main'\n", '', /another branch than main/],
   ['an app that is published and nobody is asked', 'app.yml', '    environment: signing\n', '', /does not wait for the approval of signing/],
+  ['a version that nobody has checked goes online', 'deploy.yml', " || needs.check.result == 'success')", " || needs.check.result != 'failure')", /does not wait for what has to be green/],
+  ['a version goes online whatever the check says', 'deploy.yml', /\n {4}if: \$\{\{ !cancelled\(\) && github\.ref == 'refs\/heads\/main' && needs\.build[^\n]*/, '', /does not wait for what has to be green/],
+  ['another branch goes online', 'deploy.yml', "github.ref == 'refs/heads/main' && needs.build", 'needs.build', /does not wait for what has to be green/],
+  ['the live site is walked through although nothing went online', 'deploy.yml', "needs.deploy.result == 'success'", "needs.deploy.result != 'failure'", /does not wait for what has to be green/],
+  ['an app is signed while its tests are red', 'android.yml', " && needs.tests.result == 'success'", '', /does not wait for what has to be green/],
   ['a program of ours beside the right to publish', 'app.yml', 'apps/android/final.sh out', 'node apps/android/build.ts && apps/android/final.sh out', /more than git/],
   ['a build beside the right to write', 'shots.yml', '      - name: Keep the new', '      - run: node tools/shots/render.mjs\n      - name: Keep the new', /more than git/],
 ];
@@ -67,8 +73,9 @@ for (const [what, file, from, to, found] of SPOILED) test(`it is found: ${what}`
 
 test('each of the six kinds starts when it is asked for, for a commit that the lead names, and never at a push', () => { for (const f of KINDS) { const on = read(f).split(/^on:$/m)[1].split(/^\w/m)[0]; assert.match(on, /^ {2}workflow_dispatch:/m, f); assert.doesNotMatch(on, /^ {2}push:/m, f); } });
 test('every run on main first looks whether its commit was tested already, and each says which file it is', () => {
-  for (const f of KINDS) { const y = read(f); assert.match(y, new RegExp(`uses: \\./\\.github/workflows/seen\\.yml\\n    with: \\{ file: ${f.replace('.', '\\.')} \\}`), f);
-    const jobs = y.split(/^jobs:$/m)[1].split(/^(?= {2}[\w-]+:)/m).slice(1).filter((j) => !j.startsWith('  seen:')); assert.ok(jobs.length > 1);
+  // The check starts at no push at all any more, and Deploy asks for its result in a stricter way (green.ts).
+  for (const f of KINDS.filter((k) => k !== 'check.yml')) { const y = read(f); assert.match(y, new RegExp(`uses: \\./\\.github/workflows/seen\\.yml\\n    with: \\{ file: ${f.replace('.', '\\.')} \\}`), f);
+    const jobs = y.split(/^jobs:$/m)[1].split(/^(?= {2}[\w-]+:)/m).slice(1).filter((j) => !j.startsWith('  seen:')); assert.ok(jobs.length > 0);
     // A job that waits for nothing has to ask, or it would run all the same.
     for (const j of jobs) if (!/^ {4}needs: /m.test(j)) assert.match(j, /^ {4}if: \$\{\{ inputs\.others \}\}$/m, `${f}: ${j.slice(0, 40)}`); else { assert.match(j, /^ {4}if: \$\{\{ !cancelled\(\) && needs\./m, `${f}: ${j.slice(0, 40)} is passed over in silence when "seen" is`); assert.match(j, /^ {4}needs: \[?seen/m.test(j) ? /needs\.seen\.outputs\.green != 'yes'/ : /needs\.\w+\.(result == 'success'|outputs\.\w+ == 'yes')/, `${f}: ${j.slice(0, 40)}`); } }
 });
@@ -78,4 +85,10 @@ test("Safari's engine, Firefox and the Mac run only when somebody asks", () => {
     const always = l.replace(/inputs\.(?:safari|others) && '[^']*'/g, '').replace(/\$\{SAFARI:\+[^}]*\}/g, ''); if (!/^ {4}if: \$\{\{ inputs\.others \}\}$/m.test(job)) assert.doesNotMatch(always, /webkit|firefox|runs-on: macos/i, `${f}: ${l.trim()}`);
   }
   assert.match(read('web.yml'), /safari: \{[^\n]*default: false/); assert.match(read('engine.yml'), /others: \{[^\n]*default: false/);
+});
+test('the jobs of the check that Deploy asks for by name are all that there are', () => {
+  const jobs = read('check.yml').split(/^jobs:$/m)[1].split(/^(?= {2}[\w-]+:$)/m).slice(1).flatMap((j) => { const name = /[\w-]+/.exec(j)![0], shares = /matrix: \{ share: \[([^\]]*)\] \}/.exec(j)?.[1].split(',').map((s) => s.trim()); assert.equal(/matrix:/.test(j), !!shares, name); return shares ? shares.map((s) => `${name} (${s})`) : [name]; });
+  assert.deepEqual(jobs.sort(), [...JOBS].sort());
+  for (const [job, from] of [['tests', 1], ['guards', 0]] as const) { const s = JOBS.filter((j) => j.startsWith(`${job} (`)).map((j) => /\((\d+)\/(\d+)\)/.exec(j)!.slice(1).map(Number)); assert.deepEqual(s, s.map((_, i) => [i + from, s.length]), `${job}: a share is missing`); }
+  assert.doesNotMatch(read('deploy.yml'), /continue-on-error/); assert.doesNotMatch(read('check.yml'), /continue-on-error/);
 });

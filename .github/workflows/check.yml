@@ -3,19 +3,15 @@ on:
   # Not at a push to main (the owner and the lead, 27 December): `tools/team/six <commit>` starts all six kinds for a commit that the lead names.
   pull_request:
   workflow_dispatch:
+  workflow_call:        # Deploy plays it where nobody has checked exactly its commit
 permissions: { contents: read }
-concurrency: { group: 'check-${{ github.ref }}', cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
+# The name of the workflow that called stands in it, so that a Deploy does not wait for a check that somebody started beside it.
+concurrency: { group: 'check-${{ github.workflow }}-${{ github.ref }}', cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
+# A pull request from one of our own branches was tested where it was written. One from outside was not.
+# Every job stands in tools/safe/green.ts too: Deploy takes a run over only when all of them were green.
 jobs:
-  # A commit that its team has tested whole is not tested again when it comes to main.
-  seen:
-    if: github.event_name == 'push'
-    permissions: { contents: read, actions: read }
-    uses: ./.github/workflows/seen.yml
-    with: { file: check.yml }
-  check:
-    # A pull request from one of our own branches was tested where it was written. One from outside was not.
-    needs: seen
-    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork) }}
+  rules:
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -31,24 +27,30 @@ jobs:
       - name: What the very first sentence costs, beside a fixed work (no limit yet)
         if: ${{ !cancelled() }}   # a red above, over a size for instance, hides nothing here
         run: node packages/engine/tools/first-say.ts
-      - name: Take one protection away at a time, and expect its test to fail
-        if: ${{ !cancelled() }}   # a red above, over a size for instance, hides nothing here
-        run: node tools/safe/breaks.mjs
-      - name: The help page for ending one's own life stays, and each fault in it is noticed
-        if: ${{ !cancelled() }}   # a red above, over a size for instance, hides nothing here
-        run: node packages/engine/tools/breaks.mjs "the page that stays"
-  # Every file of `npm test`, dealt out to four machines. Together they run what one ran before, as often as before.
-  tests:
-    # A pull request from one of our own branches was tested where it was written. One from outside was not.
-    needs: seen
-    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork) }}
+  # Takes one protection away at a time, and expects its test to fail.
+  guards:
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy: { fail-fast: false, matrix: { share: [1, 2, 3, 4] } }
+    strategy: { fail-fast: false, matrix: { share: [0/2, 1/2] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: ./.github/actions/packages
-      # The share goes before the files: Node takes no notice of it behind them.
+      - run: node tools/safe/breaks.mjs
+        env: { SHARE: '${{ matrix.share }}' }
+      - name: The help page for ending one's own life stays, and each fault in it is noticed
+        if: ${{ !cancelled() && matrix.share == '0/2' }}
+        run: node packages/engine/tools/breaks.mjs "the page that stays"
+  # Every file of `npm test`, dealt out to five machines by the time each took. Together they run what one ran before, as often as before.
+  tests:
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { share: [1/5, 2/5, 3/5, 4/5, 5/5] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
       - run: npm test
-        env: { SHARD: '${{ matrix.share }}/4' }
+        env: { SHARD: '${{ matrix.share }}' }

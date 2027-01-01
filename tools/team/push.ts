@@ -31,6 +31,6 @@ if (import.meta.main) {
   const p = run('git', 'push', 'origin', `${sha}:refs/heads/main`); if (!p.ok) stop(3, 'The push was refused. Somebody was quicker, or it is not allowed here. Nothing was pushed.', p.err);
   if (run('git', 'status', '--porcelain', '--untracked-files=no').out) process.stdout.write('Changes that are in no commit stayed here.\n');
   const place = path.join(top, '.github/workflows'), all = existsSync(place) ? readdirSync(place).filter((f) => KINDS.includes(f)).map((name) => ({ name, text: readFileSync(path.join(place, name), 'utf8') })) : [];
-  if (/\[(?:skip ci|ci skip|no ci|skip actions|actions skip)\]/i.test(said)) for (const w of startsOn(files, all)) process.stdout.write(onGitHub(repo, w, sha) ? `${w}: green already for this commit\n` : run('gh', 'api', '-X', 'POST', `repos/${repo}/actions/workflows/${w}/dispatches`, '-f', 'ref=main').ok ? `${w}: started on main\n` : `${w} could NOT be started on main. Start it by hand\n`);
+  if (/\[(?:skip ci|ci skip|no ci|skip actions|actions skip)\]/i.test(said)) for (const w of startsOn(files, all)) process.stdout.write(onGitHub(repo, { name: '', run: w }, sha) ? `${w}: green already for this commit\n` : run('gh', 'api', '-X', 'POST', `repos/${repo}/actions/workflows/${w}/dispatches`, '-f', 'ref=main').ok ? `${w}: started on main\n` : `${w} could NOT be started on main. Start it by hand\n`);
   stop(0, `${sha.slice(0, 9)} is on main.`);
 }

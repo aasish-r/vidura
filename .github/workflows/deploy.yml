@@ -10,18 +10,36 @@ permissions: { contents: read }
 concurrency: { group: deploy, cancel-in-progress: false }
 env: { WRANGLER_SEND_METRICS: 'false' }
 jobs:
-  # Everything that needs many packages happens here, where no secret is.
+  # Was exactly this commit checked already? What may count as that is in tools/safe/green.ts, and the summary names the run.
+  green:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs: { green: '${{ steps.look.outputs.green }}' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - id: look
+        run: node tools/safe/green.ts
+        env: { GH_TOKEN: '${{ github.token }}', AT: '${{ github.repository }}', SHA: '${{ github.sha }}' }
+  # Nobody has, or nobody can say so: then it is checked here, in parts side by side.
+  check:
+    needs: green
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.green.outputs.green != 'yes' }}
+    uses: ./.github/workflows/check.yml
+  # The page is built beside that, from nothing. Everything that needs many packages happens here, where no secret is.
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 40   # the unit tests alone take 13 minutes on one machine (27 December 2026), and the whole check has to end
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24 }
       - run: npm ci --ignore-scripts
-      - run: npm run check
       - run: npm run build --workspace apps/web
       # The phone app that the settings name lies beside the page, at one address of ours. Without it, or with another file, nothing goes online.
       - run: apps/front/fetch-app.sh
@@ -31,7 +49,9 @@ jobs:
         with: { name: site, path: apps/front/dist, include-hidden-files: true, if-no-files-found: error, retention-days: 7 }
   # Beside the token run only wrangler and what it brings, and our own script, which starts it.
   deploy:
-    needs: build
+    needs: [green, check, build]
+    # Never without a green check of exactly this commit: the one that was found, or the one that was played here. One of them has always been passed over, so GitHub's own rule would pass this over too.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.build.result == 'success' && (needs.green.result == 'success' && needs.green.outputs.green == 'yes' || needs.check.result == 'success') }}
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 20
@@ -69,7 +89,7 @@ jobs:
   # Beside the owner's key run our own files and what they use for keys and signatures.
   live:
     needs: deploy
-    if: inputs.what == 'go'
+    if: ${{ !cancelled() && needs.deploy.result == 'success' && inputs.what == 'go' }}
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 10

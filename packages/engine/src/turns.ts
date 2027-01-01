@@ -9,7 +9,7 @@ import { mustNot } from './must-not.ts';
 import { ruleText, inCalendar, nameOf } from './answers/rows.ts';
 import { dosesNow, oftenOf } from './doses.ts';
 import { addDays, canon, isMoney, type Day, deviceOf, doseName, fold, type Future, givesWay, type Happening, type Id, instant, isDose, isTask, isThing, mins, type Rec, sentField, spotOf, type Stamp, type Thing, timeOf, wall, goesBy, keptForThem } from '@vidura/core';
-import { type Deed, type Answer, askFirst, blank, firstHour, type Hands, type Input, type JobName, keptNone, type Me, type Medicine, type Standing, type Named, notTold, type Option, say, sealed, secretKind, type Sent, type Took, type Voice, whoseIs, type Why, without, type Asks, type Pending, voiceFor, saysMedicine, namedIn, WRITES } from '@vidura/assistant';
+import { type Deed, type Answer, askFirst, blank, dangerAlone, firstHour, type Hands, type Input, type JobName, keptNone, type Me, type Medicine, type Standing, type Named, notTold, type Option, say, sealed, secretKind, type Sent, type Took, type Voice, whoseIs, type Why, without, type Asks, type Pending, voiceFor, saysMedicine, namedIn, WRITES } from '@vidura/assistant';
 import type { Open } from '@vidura/sync';
 import type { Doubts, Held } from './doubt.ts';
 import { COMMON_PLACE } from '@vidura/assistant/remind';
@@ -67,6 +67,8 @@ export interface Told {
   labs?: true;
   /** Whether hours that are named for some days hold for those only: see `Options`. */
   someDays?: true;
+  /** What waits is about to be read, as soon as the other devices were heard. */
+  soon?(): Promise<unknown> | undefined;
   /** Work on a sentence has ended. What another device wrote about it meanwhile is looked at now. */
   met(): void;
 }
@@ -245,7 +247,7 @@ export function turnsOf(o: Told): Turns {
   const lookUp = () => import('./look-up.ts').catch(() => { throw new NotRead('the rules for looking up did not come'); });
 
   /** `was`: it waited for the answer to "Is there a secret in this?", and this is the answer. `typed`: a form says what it is, so nobody reads it and nothing of it goes to the AI. */
-  async function answer(id: Id, text: string, from: Go | undefined, onStep?: (t: Turn) => void, was?: Held, typed?: Typed): Promise<Turn> {
+  async function answer(id: Id, text: string, from: Go | undefined, onStep?: (t: Turn) => void, was?: Held, typed?: Typed, ahead?: Promise<unknown>): Promise<Turn> {
     // Asked before anything is written down, and before anything else is asked of anybody.
     if (!was && !get(id)) {
       if (o.doubts.get(id)) return draw(id); const marks = askFirst(text, meOf(o, id, from, undefined), o.doubts.marks());
@@ -259,6 +261,7 @@ export function turnsOf(o: Told): Turns {
     // A PIN and a code that works once are "code" to the reader, and no statement code. They are offered no place, whatever the page has room for.
     if (hit && ['pan', 'card', 'lock'].includes(hit.kind) && o.canSeal()) caught.set(id, { kind: hit.kind, value: hit.kind === 'card' ? (hit.as ?? hit.text).replace(/\D/g, '').slice(-4) : hit.kind === 'lock' ? sealed(text).map((x) => x.as ?? x.text).join(', ') : hit.as ?? hit.text, over: !!sealedAt(o.ctx().s, hit.kind).thing?.sealed });
     const show = (r: Partial<Reply>) => { const h = get(id); if (h && onStep) onStep(turnOf(o.ctx(), { ...h, reply: { ...h.reply, ...r } })); }; show({});
+    await ahead;
     const { hands, kept, why } = handsFor(id, here, at, show, !!typed);
     const before = askedBy(o.ctx(at), id);
     // What is said while the care page is open stands in no list either, whatever it is read as (hush.ts).
@@ -391,6 +394,8 @@ export function turnsOf(o: Told): Turns {
   /** What a no came after waits for the person, here and on every other device, and says so where it stands. */
   const hold = () => { const c = o.ctx(), hs = recent(c).filter((h) => waits(h) && !isHeld(h) && !covered(c.s, h)); if (hs.length) o.change((x) => { x.s.commit(x.w.me, hs.map((h) => ({ ...h, reply: { ...h.reply, waits: 'held', ...(h.reply?.state === 'kept' ? { line: say('notReadHere', {}, voice(x)) } : {}) } }))); }); };
   const run = (id: Id, work: () => Promise<Turn>): Promise<Turn> => { const had = working.get(id); if (had) return had; begin(id); const p = work().finally(() => { working.delete(id); back.delete(id); began.delete(id); o.met(); }); working.set(id, p); return p; };
+  /** What was said before and is still being read. The next sentence may speak of it ("assign it to Kiran"), so it is read after that, and six seconds later at the latest: an answer that does not come holds up nobody. Danger that the short list hears waits for nothing. */
+  const ahead = (): Promise<unknown> | undefined => { const all = [...working.values(), ...[rereading, o.soon?.()].filter((x) => x !== undefined)]; if (!all.length) return undefined; let late: ReturnType<typeof setTimeout>; return Promise.race([Promise.allSettled(all), new Promise((r) => { late = setTimeout(r, 6000); })]).finally(() => { clearTimeout(late); }); };
   let rereading: Promise<void> | undefined, notBefore = 0, failed = 0, spentToday = false;
   /** After a failure the next try waits a minute, then two, up to an hour. Once the day's readings are used up, it waits for the next day of the relay. */
   const rest = (why: Waits | undefined) => { const now = o.clock(); failed++; spentToday = why === 'limit'; notBefore = why === 'limit' ? (Math.floor(now / 864e5) + 1) * 864e5 : now + Math.min(60, 2 ** (failed - 1)) * 60_000; };
@@ -398,7 +403,7 @@ export function turnsOf(o: Told): Turns {
     busy: (id) => working.has(id) || began.has(id),
     async answered(yes) { if (yes) { if (!spentToday) notBefore = 0; failed = 0; } hold(); },
     release() { if (!spentToday) notBefore = 0; const c = o.ctx(), yes = c.s.writes(CONSENT).at(-1), hs = recent(c).filter((h) => isHeld(h) && !hushed(h)); if (yes && hs.length) o.change((x) => { x.s.commit(x.w.me, hs.map((h) => ({ ...h, reply: { ...h.reply, waits: 'offline', yes } }))); }); },
-    say: (text, here, onStep, id, typed) => run(id, () => answer(id, text, here, onStep, undefined, typed)), choose,
+    say: (text, here, onStep, id, typed) => run(id, () => answer(id, text, here, onStep, undefined, typed, typed || dangerAlone(text) ? undefined : ahead())), choose,
     again(now) {
       if (now && !spentToday) { notBefore = 0; failed = 0; }
       // One is under way that began when there was no reason to try. What is new gets its turn after it.

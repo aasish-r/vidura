@@ -2,7 +2,7 @@
 
 **1 January 2027.** Android plays the sound of one notice at a time, for all apps together. A reminder rings for nearly a minute ([253](253-reminders-ring-like-a-gentle-alarm.md)). When the message of another app comes in meanwhile, its short sound takes the place of our tone, and the tone does not come back. The notice stands there, and a tablet has rung for two seconds.
 
-It was seen in the big test of the third release, on a simulated Android 12: "it rings: it is silent". Repeated, 1 of 40 was red, and Android's own log showed what came between: a notice of Google's, half a second after ours.
+It was seen in the big test of the third release, on a simulated Android 12: "it rings: it is silent". Repeated, 1 of 40 was red, and Android's own log showed what came between: a notice of Google's, half a second after ours. With a message sent on purpose the tone was lost for good 40 times of 40 on Android 12, and on Android 17 each of the 32 times of 40 that the message was heard.
 
 ## The choice
 
@@ -29,7 +29,7 @@ Now each such word says which minute it is about. A reminder that came later and
 
 **The four questions.** New that can be read: whether any app plays an alarm at this moment. It is asked while one of ours rings, written down nowhere, and needs no leave. Who could misuse it: another app that sends notices on and on can make it begin anew six times; before, one notice made it silent. What leaves the device: nothing. When the look fails, it is as it was.
 
-**What is not solved.** Somebody whose screen stays lit, on a charger for instance, hears nothing more until it goes dark. And up to five seconds are silent.
+**What is not solved.** Somebody whose screen stays lit, on a charger for instance, hears nothing more until it goes dark. And the silence lasts until the next look, about five seconds, and ten on a busy phone. Since Android 15 the phone may also play several messages in a row more softly; whether that touches a ring that begins again is not known.
 
 **What would change our mind.** Somebody who is rung at again after reading it, or a phone that sends so many messages that six are not enough. Then a player of our own is drawn and shown to the owner.
 

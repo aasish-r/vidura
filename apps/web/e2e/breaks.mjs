@@ -168,6 +168,8 @@ const BREAKS = [
   ['what is taken off the bell has no way back', 'src/screens/bell/bell.tsx', 'gone.value = [{ change: d.change, title }, ...gone.value]; ', '', 'taken off the bell'],
   ['a task of a day that is over cannot be moved', 'src/parts/timetable.tsx', " || (b.kind === 'unmarked' && !b.dose)", '', 'from a day that is over', 'chromium-laptop'],
   ['a file on a note lies loose', 'src/say/hand.ts', '...(here ? { here } : {})', '...(here ? {} : { here })', 'stands on that note'],
+  ['nothing shows that a row can be deleted', 'src/look/parts.css', '.row-del { flex: none;', '.row-del { opacity: 0; flex: none;', 'on the page of tasks: deleted where it stands'],
+  ['a row of the day cannot be deleted', '../../packages/engine/src/answers/day.ts', '...(del ? { del } : {})', '', 'on the day: the same bin'],
   ['a deleted row jumps away before its Undo is there', 'src/parts/delete.tsx', 'going.current.add(id);', '', 'deleted where it stands'],
   ['what repeats is deleted whole without a question', 'src/parts/delete.tsx', 'if (ways.length === 1) void send', 'if (ways.length) void send', 'asks once which'],
   ['forgetting does not ask', 'src/parts/words.tsx', 'onClick={() => { setAsking(true); opened(); }}', 'onClick={() => void onYes()}', 'takes the place of its button gets the focus'],

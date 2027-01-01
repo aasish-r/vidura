@@ -26,7 +26,7 @@ export const atOf = (l: Line): string => (l.at ? `${l.day} ${l.at}` : l.day);
 const ENDS: Partial<Record<Line['kind'], readonly string[]>> = { 'card-payment': ['loan', 'bills'], loan: ['loan', 'person', 'bills'], save: ['fund'], salary: ['income'], fee: ['charges', 'bills'] };
 /** What the line at the other end is. Undefined: an account of theirs, or nobody knows yet, and then it may be anything. */
 function endOf(d: Draft, id: Id, unit: string): string | undefined {
-  const t = d.thing(id), k = t?.line?.kind; if (k === 'spend') return id === d.find(UNSORTED, unit) ? undefined : (['bills', 'charges'] as const).find((x) => d.find(x, unit) === id) ?? 'spend';
+  const t = d.thing(id), k = t?.line?.kind; if (k === 'spend') return id === d.find(UNSORTED, unit) ? undefined : id === d.find('card-bills', unit) ? 'bills' : (['bills', 'charges'] as const).find((x) => d.find(x, unit) === id) ?? 'spend';
   return k === 'account' ? undefined : k === 'loan' && t!.about ? 'person' : k;
 }
 /** Does the kind of this line say that it is another payment, whatever its sum? A card bill that is paid is no deposit in a fund. */
@@ -37,7 +37,7 @@ function against(d: Draft, h: Happening, l: Line, unit: string): boolean {
 /** The kind of a payment that was filed from a bank's line, by where it went: for what is said about it afterwards. */
 export function kindFrom(d: Draft, h: Happening, n: number, unit: string): Line['kind'] {
   const to = h.effects.find((e) => e.kind === 'moves' && Math.sign(e.n!) === -Math.sign(n))?.thing ?? '', k = endOf(d, to, unit), is = (...spots: Parameters<Draft['find']>[0][]) => spots.some((x) => d.find(x, unit) === to);
-  return is('card-payments') || (k === 'loan' && !!d.thing(to)!.ends?.length) ? 'card-payment' : is('loan-payments') || k === 'loan' ? 'loan' : is('put-away') || k === 'fund' ? 'save' : is('salary') ? 'salary' : is('charges') ? 'fee' : 'spend';
+  return is('card-payments', 'card-bills') || (k === 'loan' && !!d.thing(to)!.ends?.length) ? 'card-payment' : is('loan-payments') || k === 'loan' ? 'loan' : is('put-away') || k === 'fund' ? 'save' : is('salary') ? 'salary' : is('charges') ? 'fee' : 'spend';
 }
 
 /** Is this a place where money of theirs lies? What is said in another currency stands as cash, because nobody knows which account it left. */
@@ -58,6 +58,8 @@ export function fit(d: Draft, h: Happening, l: Line, account: Id, unit: string, 
   const hers = h.via === 'said' && h.state === 'done' && (h.from ?? []).some((s) => s.words && s.at !== undefined);
   // Asked last: most payments have another figure, and comparing names is what takes the time.
   let knows: boolean | undefined; const same = () => knows ??= (!hers && alike(nameOf(d, h), l.payee, noise(d))) || (h.from ?? []).some((s) => s.words && (s.words === l.words || alike(s.words, l.payee, noise(d))));
+  // Money between two of their own places, told so far by the one it left: the mail of the other, about its coming in, is the second half of it.
+  if (told.length === 1 && l.n > 0 && here === l.n && days <= 3 && h.effects.some((e) => e.kind === 'moves' && e.unit === unit && e.n! < 0 && e.thing !== account && d.isHeld(e.thing))) return 'yes';
   if (told.length && !(told.length === 1 && h.effects.filter((e) => e.kind === 'moves' && d.isHeld(e.thing)).length > 1)) return l.at && told.some((s) => s.at === atOf(l)) && same() && (here === l.n || foreign(h, l, unit)) ? 'yes' : 'no';
   if (h.state === 'planned') return planned(d, h, l, account, unit, same);
   // The bank writes on the day and books on that day or later. A line that was booked before the payment was made is another payment.

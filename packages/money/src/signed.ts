@@ -32,4 +32,6 @@ export function writtenTo(m: Mail, me: string): boolean {
   const to = all(m, 'to'), mine = plainAddress(me); if (!mine || long(m, 'to') || to.length !== 1 || /* a quoted name with a sign that hides its end */ to[0].includes('\\') || all(m, 'from').length > 1) return false;
   const named = [...to[0].replace(/"[^"]*"/g, ' ').matchAll(/[^\s<>,;:"()]+@[^\s<>,;:"()]+/g)].map((x) => plainAddress(x[0])); return named.length === 1 && named[0] === mine;
 }
+/** The name that stands beside the person's own address in a mail the bank signed: how their bank writes them. Nothing where it greets "Customer". Only for a mail that was written to them (`writtenTo`). */
+export function toName(m: Mail): string | undefined { const s = (all(m, 'to')[0] ?? '').replace(/<[^>]*>/g, ' ').replace(/"/g, ' ').replace(/\s+/g, ' ').trim(); return s.length <= 60 && /^\p{L}[\p{L}\p{M}.'’ -]+$/u.test(s) && !/(?<!\p{L})(?:customer|client|member|user|sir|madam|card ?holder)(?!\p{L})/iu.test(s) ? s : undefined; }
 export const header = (m: Mail, name: string): string => all(m, name)[0] ?? '';

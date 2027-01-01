@@ -10,8 +10,8 @@ type In = Record<string, string | undefined>;
 letMemoriesGo();
 const ZONE = 'Asia/Kolkata';
 async function life() {
-  const t = { now: ms('2027-05-04T16:42') }, sent: { job: string; input: In }[] = []; let act: (i: In) => object = () => ({ acts: [], sure: true }), weigh: (i: In) => object | undefined = () => undefined;
-  const relay = async (job: string, input: unknown) => { const i = input as In; sent.push({ job, input: i }); const out = job === 'act' ? act(i) : job === 'weigh' ? weigh(i) : job === 'sort' ? { kind: 'everyday' } : job === 'look' ? { ok: true, why: '' } : undefined; return out ? { ok: true, out } : { ok: false, why: 'late' }; };
+  const t = { now: ms('2027-05-04T16:42') }, sent: { job: string; input: In }[] = []; let act: (i: In) => object = () => ({ acts: [], sure: true }), weigh: (i: In) => object | undefined = () => undefined, look: (i: In) => object = () => ({ ok: true, why: '' });
+  const relay = async (job: string, input: unknown) => { const i = input as In; sent.push({ job, input: i }); const out = job === 'act' ? act(i) : job === 'weigh' ? weigh(i) : job === 'sort' ? { kind: 'everyday' } : job === 'look' ? look(i) : undefined; return out ? { ok: true, out } : { ok: false, why: 'late' }; };
   const e = createEngine({ clock: () => (t.now += 7), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: ZONE, locale: 'en-IN', place: () => ({ kind: 'phone' as const }), relay: relay as never });
   await e.run({ do: 'connect', source: 'model', on: true });
   const me = e.ctx().w.me, put = (recs: object[]) => { e.change(() => e.store.commit(me, recs.map((r) => ({ by: me, via: 'said', made: '2027-03-04T10:00', ...r }) as Rec))); };
@@ -19,7 +19,7 @@ async function life() {
   const known = (id: string, name: string, about: string, more: object = {}) => ({ id, role: 'note', tagWords: ['Memory'], name, text: name, about, ...more });
   return {
     e, t, sent, me, put, known, turn: (id: Id) => e.once('turn', { id }), on: (a: typeof act, w?: typeof weigh) => { act = a; if (w) weigh = w; },
-    async say(words: string, a?: typeof act, w?: typeof weigh) { if (a) act = a; if (w) weigh = w; sent.length = 0; const x = await e.say(words); await e.idle(); return e.once('turn', { id: x.id }); },
+    async say(words: string, a?: typeof act, w?: typeof weigh, k?: typeof look) { if (a) act = a; if (w) weigh = w; if (k) look = k; sent.length = 0; const x = await e.say(words); await e.idle(); return e.once('turn', { id: x.id }); },
     last: (job: string) => sent.filter((x) => x.job === job).at(-1)?.input, now: () => clockOf(t.now),
   };
 }
@@ -137,7 +137,24 @@ test('where no day and no price bears on a choice, a memory may, and then it is 
   const x = await l.say('Shall I ask Asha to a concert?', ask, line(['K1'])); assert.match(x.line!, /outdoors/); assert.equal(x.used?.title, 'Used 1 thing'); assert.match((await l.say('Shall I ask Asha to a concert?', ask, line([]))).line!, /Nothing you have told me bears on this/);
   await l.say('Shall I ask Arjun to a concert?', ask, line([])); assert.equal(l.last('weigh'), undefined, 'nothing is about him, so nothing is asked');
 });
+/** A stand-in for the second look that does what it is told: what the line says of somebody has to stand in what it was given. */
+const reader = (re: RegExp) => (i: In) => (re.test(i.line ?? '') && !re.test(`${i.memories ?? ''}${i.facts ?? ''}${i.choice ?? ''}`) ? { ok: false, why: 'The line says something of them that nobody told.' } : { ok: true, why: '' });
+const DINNER = { id: 'phy', act: 'do', text: 'Dinner at home', state: 'planned', effects: [], when: { day: '2027-05-20', start: '2027-05-20T20:00', end: '2027-05-20T21:00' } }, TICKETS = 'Asha has concert tickets for the 20th. Can I go?', words = (line: string) => ({ tongue: 'English', kind: 'cost', line, quote: '', used: ['K1'] });
+test('the second look at a line is given the memories that its writer was given, under the same signs and no more, so a true one is not called invented', async () => {
+  const l = await life(); l.put([DINNER, l.known('k0', 'Sleep comes first', l.me, { always: true }), l.known('k1', 'Cannot stand loud places, says Arjun', 'asha'), l.known('k2', 'Hidden quarrel of hers', 'asha', { quiet: true }), l.known('k3', 'Likes lilies', 'amma')]);
+  const x = await l.say(TICKETS, concert, () => words('Dinner at home gives way, and loud places do not suit P1.'), reader(/loud/)), w = l.last('weigh')!, k = l.last('look')!; assert.equal(l.sent.filter((s) => s.job === 'weigh').length, 1, 'nothing is worded twice'); assert.match(x.line!, /loud places/);
+  assert.equal(k.memories, [w.rules, w.memories].filter(Boolean).join('\n')); assert.match(k.memories!, /^K1 Sleep comes first\nK2 P1: Cannot stand loud places, says P2$/); assert.doesNotMatch(everything(l), /quarrel|lilies|Arjun/);
+  const log = async () => (await l.e.once('used', { answer: x.id })).request ?? ''; await l.e.run({ do: 'forget', id: 'k1' }); assert.doesNotMatch(JSON.stringify([...l.e.store.haps()].map((h) => h.reply)) + await log(), /loud places, says/);
+});
+test('a memory that really is invented is still caught: the writer hears why, and writes once more', async () => {
+  const l = await life(); l.put([DINNER, l.known('k1', 'Starts a new job in Pune', 'asha')]);
+  const x = await l.say(TICKETS, concert, (i) => words(/could not be shown/.test(i.form ?? '') ? 'Dinner at home gives way.' : 'Dinner at home gives way, and loud places do not suit P1.'), reader(/loud/)); assert.equal(l.sent.filter((s) => s.job === 'weigh').length, 2); assert.match(l.last('weigh')!.form!, /nobody told/); assert.doesNotMatch(x.line!, /loud/); assert.match(x.line!, /gives way/);
+});
+test('a long card: the second look gets the rows of it that the writer got, and not those that found no room', async () => {
+  const l = await life(); l.put([DINNER, ...Array.from({ length: 5 }, (_, i) => l.known(`c${i}`, `Rule ${i} ${'long words '.repeat(15)}`, l.me, { always: true })), l.known('k1', 'Cannot stand loud places', 'asha')]); await l.say(TICKETS, concert, () => words('Dinner at home gives way.')); const w = l.last('weigh')!;
+  assert.ok(w.rules!.split('\n').length < 5); assert.equal(l.last('look')!.memories, `${w.rules}\n${w.memories}`);
+});
 test('switched off, nothing of it goes, and both sides agree on what they did before', async () => {
-  letMemoriesGo(false); try { assert.deepEqual([jobs.act.version, jobs.weigh.version, 'memories' in jobs.act.fields, 'memories' in jobs.weigh.fields], [5, 10, false, false]); const l = await life(); l.put([l.known('k1', 'Likes lilies', 'amma')]); await l.say('Shall I call Amma?'); assert.doesNotMatch(everything(l), /lilies|memories/); } finally { letMemoriesGo(); }
-  assert.deepEqual([jobs.act.version, jobs.weigh.version], [6, 11]);
+  letMemoriesGo(false); try { assert.deepEqual([jobs.act.version, jobs.weigh.version, 'memories' in jobs.act.fields, 'memories' in jobs.weigh.fields, jobs.look.version, 'memories' in jobs.look.fields], [5, 10, false, false, 1, false]); const l = await life(); l.put([l.known('k1', 'Likes lilies', 'amma')]); await l.say('Shall I call Amma?'); assert.doesNotMatch(everything(l), /lilies|memories/); l.put([l.known('k2', 'Dislikes concerts', 'asha'), { id: 'phy', act: 'do', text: 'Dinner at home', state: 'planned', effects: [], when: { day: '2027-05-20', start: '2027-05-20T20:00', end: '2027-05-20T21:00' } }]); await l.say('Asha has concert tickets for the 20th. Can I go?', (i) => ({ ...concert(i), used: undefined }), () => ({ tongue: 'English', kind: 'cost', line: 'Dinner at home gives way.', quote: '' })); assert.ok(l.last('look'), 'the second look was asked'); assert.doesNotMatch(everything(l), /Dislikes|memories/); } finally { letMemoriesGo(); }
+  assert.deepEqual([jobs.act.version, jobs.weigh.version, jobs.look.version], [6, 11, 2]);
 });

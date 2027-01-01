@@ -22,9 +22,9 @@ Held by: `packages/engine/test/let-go.test.ts` "puts the cancelling on the list"
 
 - **Three of our own words are shown to nobody any more:** the vault is "our server", the model is "the AI", the say bar is "the field below". Among ourselves they keep their names.
 - **The question about the AI no longer says that everything can be filled in by hand,** because a medicine or something that repeats cannot. It says what is so: what you say is kept in Notes, and you can make a task of it. The page about privacy says the same.
-- **The page about what leaves the device begins with what goes at this moment,** in one sentence. Each part begins with how it stands now, and then says everything that it said before, one thing in a line. Shorter since the same day: [266](266-what-leaves-in-few-words.md).
+- **The page about what leaves the device begins with what goes at this moment,** in one sentence. Each part begins with how it stands now, and then says everything that it said before, one thing in a line. Shorter since the same day: [268](268-what-leaves-in-few-words.md).
 - **An empty page of tasks or notes offers one sentence to tap.** It goes into the field below, and nothing is sent by the tap. Where nothing would read it, none is offered.
-- **The first line of Tasks names what is for today,** two things at most and how many more. Whether the pile grows is said on a day without any. Since the same day a group "Today" says it in place of the line: [266](266-what-leaves-in-few-words.md).
+- **The first line of Tasks names what is for today,** two things at most and how many more. Whether the pile grows is said on a day without any. Since the same day a group "Today" says it in place of the line: [268](268-what-leaves-in-few-words.md).
 - **The offer of longer days looks like something to tap:** a button with a ring that fills, and no longer a sentence in italics.
 
 ## What the owner did not want

@@ -1,4 +1,4 @@
-# 266: What leaves in few words, and today on top of Tasks
+# 268: What leaves in few words, and today on top of Tasks
 
 **1 January 2027. The owner:** "What leaves your device - I really like the idea but text needs changing because app changed a lot. Rewrite text in same style you suggested. Keep it very short else people won't read. Long form is for the privacy page". And: "Since goals also create default tags with same name would it make sense to show those tasks grouped?"
 

@@ -4,8 +4,9 @@ import { test } from 'node:test';
 import type { Rec } from '@vidura/core';
 import { createEngine } from './ai.ts';
 
+/** Each look at the clock is a moment later. A short one: with a whole second the minutes of a focus hung on how often the app looks. */
 function life() {
-  let t = Date.parse('2026-12-22T10:00:00+05:30'); const e = createEngine({ clock: () => (t += 1000), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }) });
+  let t = Date.parse('2026-12-22T10:00:00+05:30'); const e = createEngine({ clock: () => (t += 10), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'phone' as const }) });
   const write = (...recs: object[]) => e.ctx().s.commit(e.ctx().w.me, recs.map((r) => ({ by: e.ctx().w.me, via: 'said', ...('role' in r ? { made: e.ctx().now } : {}), ...r }) as Rec)); write({ id: 'web', role: 'project', name: 'Meridian website' });
   return { e, write, wait: (min: number) => { t += min * 60_000; }, page: () => e.once('goal', { id: 'web' }), task: (id: string, name: string, more: object = {}) => write({ id, role: 'task', name, parent: 'web', ...more }), tick: (id: string, done = true) => e.run({ do: 'tick', id, done }), took: (id: string, minutes: number) => e.run({ do: 'took', id, minutes }), [Symbol.dispose]: () => e.stop() };
 }

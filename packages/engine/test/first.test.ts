@@ -47,7 +47,7 @@ test('a payment of another month is not counted "in this month": the answer name
 });
 test('empty, with no way to a model: the first two sentences, and a restart', async () => {
   const sql = nodeSql(), clock = () => Date.parse('2026-12-22T08:43:00+05:30'), made = () => createEngine({ sql, clock, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN' });
-  const a = made(); await a.say('Dentist on Friday at four'); const lunch = await a.say('Lunch 400'); assert.deepEqual([lunch.line, lunch.unread, lunch.provisional], ['₹400, lunch, today.', undefined, undefined]);
+  const a = made(); await a.say('Dentist on Friday at four'); const lunch = await a.say('Lunch 400'); assert.deepEqual([lunch.line, lunch.unread], ['₹400, lunch, today.', undefined]);
   for (const e of [a, made()]) { const d = await e.once('day', { day: '2026-12-22' }); assert.equal(d.waiting, undefined); assert.equal(d.empty, undefined); assert.equal(d.line, 'The dentist is on Friday. Nothing is fixed today.'); assert.ok(![...d.above, ...d.below].some((r) => /waiting/.test(r.right ?? '')) ); }
 });
 test('the first answer says what will happen now with each thing, from the records, with the address just chosen', async () => {

@@ -28,9 +28,9 @@ export const middle = (v) => { const s = v.filter(Number.isFinite).sort((a, b) =
 // ---- What was saved
 
 export function load(names) {
-  const by = new Map(); for (const dir of ['trials/', 'recorded/']) for (const f of fs.existsSync(at(dir)) ? fs.readdirSync(at(dir)).sort() : []) {
-    const m = /^ways-([a-z0-9-]+)\.jsonl$/.exec(f); if (!m || (names.length && !names.includes(m[1])) || (dir === 'recorded/' && fs.existsSync(at(`trials/${f}`)))) continue;
-    for (const l of fs.readFileSync(at(dir + f), 'utf8').trim().split('\n')) { const r = JSON.parse(l), k = `${r.way} ${r.q}`; if (!by.has(k)) by.set(k, []); by.get(k).push(r); }
+  const by = new Map(); for (const f of fs.readdirSync(at('recorded/')).sort()) {
+    const m = /^ways-([a-z0-9-]+)\.jsonl$/.exec(f); if (!m || (names.length && !names.includes(m[1]))) continue;
+    for (const l of fs.readFileSync(at(`recorded/${f}`), 'utf8').trim().split('\n')) { const r = JSON.parse(l), k = `${r.way} ${r.q}`; if (!by.has(k)) by.set(k, []); by.get(k).push(r); }
   }
   return by;
 }

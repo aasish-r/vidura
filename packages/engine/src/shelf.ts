@@ -73,11 +73,12 @@ export function shelvesOf(o: Around) {
   const tag = () => Array.from(o.random(6), (x) => (x % 36).toString(36)).join(''), newId = (): Id => Array.from(o.random(16), (x) => (x % 32).toString(32)).join('');
   const now = (one?: One) => wallAt(Math.floor((one?.vault.now() ?? o.clock()) / 60_000), o.zone);
 
+  // No search asks a shelf, so its words go into no index (`save`, the last word).
   async function begin(n: number, sid?: string): Promise<One> {
     const sql = apart(o.sql, n), clock = () => one.vault?.now() ?? o.clock(), one = { n, sql, held: new Map(), ...(sid ? { sid } : {}) } as One; one.life = load(sql, clock, tag);
     // The device's keys for this shelf lie under the lock of the file, as the records do. Whether it may be used is asked of the person before, by whoever calls: here nobody is asked again.
     const seeds: Seeds = { async load(w) { const s = kept<string>(sql, `seed.${w}`); return s === undefined ? null : unb64(s); }, async save(w, s) { sql.transaction([keep(`seed.${w}`, b64(s))]); }, async prove() { return 'yes'; } };
-    one.vault = await openVault({ first: keyedId, seeds, transport: o.transport, host: o.host, clock: o.clock, sql, life: () => one.life, refresh() { delete one.at; if (!over) { o.refresh(); tendSoon(); } }, land(more) { save(sql, one.life, more); }, ...(o.clockwork ? { clockwork: o.clockwork } : {}), ...(o.wait ? { wait: o.wait } : {}) });
+    one.vault = await openVault({ first: keyedId, seeds, transport: o.transport, host: o.host, clock: o.clock, sql, life: () => one.life, refresh() { delete one.at; if (!over) { o.refresh(); tendSoon(); } }, land(more) { save(sql, one.life, more, false); }, ...(o.clockwork ? { clockwork: o.clockwork } : {}), ...(o.wait ? { wait: o.wait } : {}) });
     open.set(n, one); return one;
   }
   const next = () => Math.max(0, ...list().map((x) => x.n)) + 1;
@@ -87,7 +88,7 @@ export function shelvesOf(o: Around) {
   /** One change on a shelf: memory, then the disk with the parcel that carries it, or nothing. */
   function change(one: One, work: (s: Store) => Change): Stamp {
     if (over) throw new NotShared('over'); const had = one.life.store.seen.get(one.life.store.device) ?? '';
-    try { const c = work(one.life.store), all = one.life.store.written(had); if (all.some(tooLarge)) throw new NotShared('long'); save(one.sql, one.life, one.vault.send(all) as Statement[]); return c.at; }
+    try { const c = work(one.life.store), all = one.life.store.written(had); if (all.some(tooLarge)) throw new NotShared('long'); save(one.sql, one.life, one.vault.send(all) as Statement[], false); return c.at; }
     catch (e) { one.life = load(one.sql, () => one.vault.now(), tag); one.vault.reopened(); throw e; } finally { delete one.at; o.refresh(); }
   }
   const holdersOf = (one: One) => one.vault.account.holders, meOf = (one: One) => holdersOf(one).find((h) => h.me)?.id;
@@ -239,7 +240,7 @@ export function shelvesOf(o: Around) {
     /** `take`: I do it. `give`: nobody has it. Whichever it is, whoever was asked has their answer. */
     mark(sid: string, id: Id, how: 'done' | 'open' | 'take' | 'give'): string { const { one, who } = ready(sid), t = one.life.store.find(id); if (!live(t)) throw new NotShared('none'); return token(sid, change(one, (s) => s.commit(who, [{ ...t, meant: undefined, ...(how === 'done' || how === 'open' ? { state: how } : { holder: how === 'take' ? who : null }) } as Asking as Thing]))); },
     edit(sid: string, id: Id, set: { name?: string; text?: string }): string { const { one, who } = ready(sid), t = one.life.store.find(id); if (!live(t)) throw new NotShared('none'); if ((set.name?.length ?? 0) > LONGEST_NAME || (set.text?.length ?? 0) > LONGEST_TEXT) throw new NotShared('long');
-      return token(sid, change(one, (s) => { let c = s.commit(who, [{ ...t, ...set }]); for (const f of ['name', 'text'] as const) if (set[f] !== undefined && s.versions(id, f).length) c = s.settle(who, id, f, set[f]); return c; })); },      // of two that were written apart the one they chose stands, also when it is the one on top
+      return token(sid, change(one, (s) => { const said = Object.entries(set).filter(([, v]) => v !== undefined); return said.some(([f]) => s.versions(id, f).length) ? s.settleAll(who, id, Object.fromEntries(said)) : s.commit(who, [{ ...t, ...set }]); })); },      // of two that were written apart the one they chose stands, also when it is the one on top. One change, or Undo would take back half of it
     /** Off the shelf for everybody. What somebody has read they have read. */
     forget(sid: string, id: Id): void { const { one, who } = ready(sid); if (!live(one.life.store.find(id))) throw new NotShared('none'); change(one, (s) => s.forget([id], who)); },
     /** The change that `add`, `mark` or `edit` answered with. */

@@ -27,3 +27,8 @@ export const ASK: [string, string[]][] = [
   ['coffee grinder', ['gift']], ['what to get Arjun', ['gift']], ['quiet place for anniversary', ['anniv']], ['insurance zero dep', ['ins']], ['darji blouse', ['tail']],
   ['janmdin amma', ['bday']], ['bachat is saal', ['bachat']], ['money for the trip', ['goa1', 'goa2', 'goa3']], ['headache', ['sar', 'mig']], ['what did I decide about tea', ['chai']],
 ];
+/** A table to search in. The engine has its own (`saved.ts`), with the same three letters. */
+export const SQL = {
+  make: `CREATE VIRTUAL TABLE words USING fts5(text, fold, id UNINDEXED, day UNINDEXED, act UNINDEXED, tokenize = 'trigram')`,
+  find: `SELECT id, day, text, fold, bm25(words, 2.0, 1.0) AS score FROM words WHERE words MATCH ? AND day BETWEEN ? AND ? ORDER BY score LIMIT 60`,
+};

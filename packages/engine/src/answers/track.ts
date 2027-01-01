@@ -190,12 +190,12 @@ const signOf = (c: Ctx): string => c.f.money(100, c.unit ?? spending(c.s, c.toda
 /** On Body a figure that is read comes before an average, and an average before a count. */
 const ORDER = (t: Thing): number => (t.line!.unit === 'cycle' ? 4 : t.line!.shape === 'sum' ? 0 : t.line!.shape === 'level' ? 1 : t.line!.unit === 'min' ? 2 : 3);
 /** Thirty days that a phone has just brought are drawn over thirty days, until anything on Body is older than that. */
-const bodyOver = (c: Ctx): Stretch => { const old = addDays(c.today, -31); return (pastSpan(c, 'health') || asksPhone(c)) && !linesOn(c, 'body').some((t) => (daysRead(c, t)[0] ?? c.today) < old) ? thirtyDays(c.today) : sixMonths(c.today); };
+const bodyOver = (c: Ctx): Stretch => { const old = addDays(c.today, -31); return (pastSpan(c) || asksPhone(c)) && !linesOn(c, 'body').some((t) => (daysRead(c, t)[0] ?? c.today) < old) ? thirtyDays(c.today) : sixMonths(c.today); };
 /** Goals that have only just begun, and none of them with a day it is to be reached by or money that is on its way: thirty days. Over six months two mornings on the scales are one tick (the owner, 31 December). All lanes share one scale. */
 const goalsOver = (c: Ctx): Stretch => { const all = [...goalsWithLines(c).flatMap((g) => g.lines), ...c.s.things('line').filter((t) => t.target && t.state !== 'dropped' && mineAlone(t) && !isLabLine(t))]; return all.length && all.every((t) => !t.target && !held(t) && t.line!.unit !== 'cycle' && young(c, t)) ? thirtyDays(c.today) : sixMonths(c.today); };
 /** The question whether the phone's last thirty days are to be brought in, once, or the line that says where they came from. */
 function bodyPast(c: Ctx): { past?: Past } {
-  const span = pastSpan(c, 'health'); if (span) return { past: { of: 'health', line: P.past.health(span.from, span.to), out: P.past.out } };
+  const span = pastSpan(c); if (span) return { past: { of: 'health', line: P.past.health(span.from, span.to), out: P.past.out } };
   if (asksPhone(c)) return { past: { of: 'health', ask: { title: P.past.bring, text: P.past.bringText, yes: P.past.yes, no: P.past.no } } };
   // A browser cannot read any of it, so it says what can, and leads there. With a phone among the devices the yes is said on that phone.
   if (c.place.kind === 'phone' || !unasked(c)) return {}; const phone = c.place.devices?.some((d) => !d.closed && d.phone === true);

@@ -1,5 +1,7 @@
 # 123: The small model does not read the sentence, alone or first
 
+Holds in part: the job `understand` is gone, and nobody has measured this for `act`, see [226](226-one-road.md).
+
 **M1, 22 December 2026. Closed by the lead** for `understand`, until there is a newer small model.
 
 **Choice.** `claude-haiku-5-5` stays with the short jobs. With thinking it reads much better than without (decision 041 had 70 to 73% on unseen sentences), and still not well enough.

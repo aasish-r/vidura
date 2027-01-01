@@ -1,6 +1,7 @@
 // Money is a whole number of the currency's smallest unit, plus its ISO code. Never a decimal number, never a bare figure.
 // The number of decimals comes from this pinned table (ISO 4217, list of 17 September 2026) and not from Intl: Intl gives display
 // habits (HUF 0, IDR 0, IQD 0), and a browser update could change them, which would change what a stored number means.
+// Core has the decimals too. This file does not ask it: the mail reader runs where there is only a language, and core needs more. A test holds the two to the same.
 export interface Money { n: number; unit: string }
 
 const ISO: Record<number, string> = {
@@ -41,9 +42,6 @@ function scale(n: number, from: string, to: string, mul: string, div = '1'): num
   if (!Number.isSafeInteger(q)) throw new Error('too large');
   return num < 0n && q ? -q : q;
 }
-/** One currency into another at a dated rate. `rate` is text: one unit of the money's own currency is worth that many of `to`. */
-export const convert = (m: Money, to: string, rate: string): Money => ({ n: scale(m.n, m.unit, to, rate), unit: to });
-
 /** A day's table, fetched whole so that the request does not show where someone travelled. `per`: how many of each currency one `base` buys. */
 export interface Rates { day: string; base: string; source: string; per: Record<string, string> }
 /** An estimate, always to be shown with "about": a card's own rate has a markup in it. Undefined when the table does not have the currency. */
@@ -51,14 +49,4 @@ export function estimate(m: Money, to: string, r: Rates): Money | undefined {
   if (m.unit === to) return m;
   const of = (u: string) => (u === r.base ? '1' : r.per[u]), a = of(m.unit), b = of(to);
   return a && b ? { n: scale(m.n, m.unit, to, b, a), unit: to } : undefined;
-}
-
-/** Shares that add up to exactly the whole: ₹100 in three is 33.34, 33.33, 33.33. The leftover goes to the largest remainders, first come first. */
-export function split(n: number, weights: number[]): number[] {
-  const W = weights.reduce((a, b) => a + b, 0), abs = BigInt(Math.abs(n));
-  if (!weights.length || !weights.every((w) => Number.isSafeInteger(w) && w >= 0) || W <= 0) throw new Error('weights must be whole numbers, with one above zero');
-  const raw = weights.map((w) => abs * BigInt(w)), out = raw.map((r) => Number(r / BigInt(W)));
-  const left = Math.abs(n) - out.reduce((a, b) => a + b, 0), rest = raw.map((r, i) => [r % BigInt(W), i] as const).sort((a, b) => (a[0] === b[0] ? a[1] - b[1] : a[0] > b[0] ? -1 : 1));
-  for (const [, i] of rest.slice(0, left)) out[i]++;
-  return n < 0 ? out.map((x) => (x ? -x : 0)) : out;
 }

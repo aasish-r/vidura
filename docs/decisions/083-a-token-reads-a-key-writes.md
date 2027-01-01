@@ -1,5 +1,7 @@
 # 083 · A token reads, a key writes
 
+Holds in part: point 3 is changed: a paper key counts once it is confirmed on a device that was in before, see [085](085-one-gate-for-who-can-open.md); the key from Google is the way in now, see [211](211-google-is-the-way-in.md).
+
 22 December 2026 · team V3 · changes point 2 of [081](081-sign-in-with-the-ring.md) · the code is in `packages/crypto/src/session.ts`, `packages/sync/src/server.ts` and `workers/vault/src/vault.ts`
 
 **Choice.**

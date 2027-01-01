@@ -1,5 +1,7 @@
 # 130 · Which languages are listened for, and what is shown when none can be
 
+Holds in part: the microphone listens as written here, but what is heard in another language than English is only kept, see [214](214-english-only-for-now.md).
+
 E1, 22 December 2026. Both halves are built: the languages on `build/ear` by E1, the say bar by U1 from this page.
 
 ## The person says which languages they speak

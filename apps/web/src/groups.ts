@@ -12,8 +12,10 @@ export const step = async (s: GroupStep): Promise<GroupBack> => (await engine).g
 export const base = (): string => joins()?.base ?? location.origin;
 /** The link this window was opened with. */
 const NAME = 'group-link', GOOD = 600_000;
-/** `opened` does not take it away yet: a page that is drawn twice while the records open would lose it. `linkRead` does, once it stands there. */
-export const opened = async (): Promise<string | undefined> => arrived.group ?? await waited(), linkRead = async (): Promise<void> => { delete arrived.group; await keep(NAME, undefined); };
+/** What was read and not answered yet. Only in this page's memory, and no longer than a link is good: whoever looks at something else first and comes back finds the invitation again. */
+let unanswered: { link: string; at: number } | undefined;
+/** `opened` does not take it away yet: a page that is drawn twice while the records open would lose it. `linkRead` takes it off the device, once it stands there, and `linkOver` forgets it: they joined, said no, or it led nowhere. */
+export const opened = async (): Promise<string | undefined> => arrived.group ?? (unanswered && Date.now() - unanswered.at < GOOD ? unanswered.link : undefined) ?? await waited(), linkRead = async (link: string): Promise<void> => { unanswered = { link, at: unanswered?.link === link ? unanswered.at : Date.now() }; delete arrived.group; await keep(NAME, undefined); }, linkOver = (): void => { unanswered = undefined; };
 /** Before somebody goes to Google. */
 export const linkWaits = async (): Promise<void> => { if (arrived.group) await keep(NAME, { link: arrived.group, at: Date.now() }); };
 /** The link that waited. One that is too old is thrown away: the other phone does not wait for it any more. */

@@ -1,5 +1,7 @@
 # 208: "Continue with Google" in the Android app
 
+Holds in part: the app signs in through Google's page in the phone's browser, not Google's sheet, see [247](247-the-app-signs-in-through-the-browser-and-reads-mail.md).
+
 **Google's sheet and the choice of the account in it are replaced by [247](247-the-app-signs-in-through-the-browser-and-reads-mail.md), 31 December 2026:** the app signs in through Google's page in the browser. What stands here of the folder, of the leave outside the page and of the four things the page can ask for stays true.
 
 Issue 171. The owner, 27 December 2026: "I only want sign in with google." This record is about the phone's half. What stands in the file and which one counts belongs to the web part.

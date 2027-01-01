@@ -21,7 +21,7 @@
 
 ## Google, the same day
 
-Asked for by the owner and the lead. Same instructions, same short form, invented sentences of used sets only, `store: false`, no tools and no files. **None comes through, and nothing in the product knows of them.** Who may read what people say is decision 050, and this page changes nothing there.
+Asked for by the owner and the lead. Same instructions, same short form, invented sentences of used sets only, `store: false`, no tools and no files. **None comes through, and nothing in the product knows of them.** This page changes nothing about who may read what people say.
 
 | Understanding a sentence | Right | Strict rows missed | Middle, 95th wait |
 | --- | --- | --- | --- |

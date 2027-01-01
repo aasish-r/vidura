@@ -36,3 +36,12 @@ test('whatever long number, in whatever groups: no four figures of it in a row a
 test('of a long page the beginning goes, and a number that stands where it is cut is not left half open', () => {
   for (const n of [1180, 1190, 1195, 1198, 3990, 3995]) { const { input } = sent(`${'word '.repeat(n / 5)}98450 12345 and more ${'word '.repeat(4000)}`); assert.ok(input.said!.length <= 1200); assert.doesNotMatch(input.said!, /\d{3}/, String(n)); }
 });
+test('a long list of people goes and comes back as a short one does', () => {
+  const many = { ...R, people: Array.from({ length: 60 }, (_, i) => ({ name: `Zed${'abcdefghij'[i % 10]}${'klmnop'[Math.floor(i / 10)]}`, also: [`Yod${'abcdefghij'[i % 10]}${'klmnop'[Math.floor(i / 10)]}`] })) };
+  for (const i of [0, 39, 40, 59]) for (const n of [many.people[i]!.name, many.people[i]!.also[0]!]) { const s = `call ${n.toLowerCase()} at six`, { all, input, shown } = sent(s, { ...many, open: [{ name: `Write to ${n}` }] }); assert.doesNotMatch(all, /zed|yod/i, s); assert.match(shown(input.said!), /call (?:Zed|Yod)\w+ at six/); }
+});
+test('what somebody typed that looks like a sign of ours comes back as they typed it, and never as a person, a place or a number', async () => {
+  for (const s of ['Park at P2 and meet at gate X1', 'Call 98450 12345 about the BMW X1', 'Level L1, then P1, X2 and P9', 'L2']) { const { input, shown } = sent(s); assert.equal(shown({ what: input.said }).what, s); }
+  assert.equal(sent('Ashi waits at P1').input.said, 'P1 waits at X1');
+  await fc.assert(fc.property(fc.array(fc.oneof(fc.stringMatching(/^[PLX][1-9]\d?$/), fc.constantFrom('meet', 'at', '98450 12345', 'zed@evil.example')), { minLength: 2, maxLength: 8 }), (w) => { const s = `so ${w.join(', ')}`, { input, shown } = sent(s); assert.equal(shown(input.said), s); }));
+});

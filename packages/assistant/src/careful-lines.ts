@@ -1,6 +1,5 @@
-// Our first sentence for each kind of careful choice, in all seven languages: English, Hindi, Spanish, Portuguese, French, German, Italian.
+// Our first sentence for each kind of careful choice.
 // A file of its own, fetched when a choice is a careful one (`words` in careful.ts).
-// NOBODY WHO GREW UP WITH THESE LANGUAGES HAS READ THEM YET, but for the English.
 export const CAREFUL = {
   askBody: 'Before you decide, a doctor, a nurse or a pharmacist can tell what this means.',
   askLaw: 'Before you sign, answer or hand anything over, a lawyer or the office itself can tell what follows from it.',

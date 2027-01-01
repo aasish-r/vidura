@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { at, H, IST, meera, NOW, pay, rs, T, TODAY, world } from '../src/meera.ts';
-import { choose, stay, ways, weigh, type Cost, type Future } from '../src/futures.ts';
+import { stay, ways, weigh, type Cost, type Future } from '../src/futures.ts';
 import { balance } from '../src/lines.ts';
 import { instant, span, wall } from '../src/time.ts';
 import { isThing, wrong, type Happening, type Proposal, type Rec, type Thing } from '../src/schema.ts';
@@ -27,7 +27,7 @@ test('the Goa film, exactly as drawn (Ask, Fit)', () => {
   assert.ok(!go.costs.some((c) => c.k === 'sleep'), 'lights out stays 23:15');
   assert.deepEqual(stay(film()).costs, [{ k: 'without', name: 'Film with Asha' }]);
   // Choosing is one change; undo is exact.
-  const before = s.face(), c = choose(s, 'meera', go); assert.notEqual(s.face(), before);
+  const before = s.face(), c = s.commit('meera', go.does); assert.notEqual(s.face(), before);
   assert.deepEqual(s.undo(c.at, 'meera').kept, []); assert.equal(s.face(), before);
 });
 test('a better evening than the drawn one exists when the cinema is near: start the review now', () => {

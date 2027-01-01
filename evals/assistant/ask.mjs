@@ -4,7 +4,7 @@
 //   --set     `release` and `used5` to `used12` are asked alone and never belong to `all`
 //   --as      the name of the file: recorded/ways-<name>.jsonl. The workflow keeps that folder.
 //   --take    only so many of them. The same ones every time.
-//   --new     leave out what a way was asked already and trials/ holds
+//   --new     leave out what a way was asked already and recorded/ holds
 //   --pause   one question at a time, with so many seconds between them: for a maker's cache
 //   --rounds  every question so many times to every way
 import fs from 'node:fs'; import { createHash } from 'node:crypto';
@@ -61,7 +61,7 @@ if (process.argv[1]?.endsWith('ask.mjs')) {
     rows.push({ way, job, id, q, form: formOf(way, { job, input }), round, ...('out' in r ? { out: r.out } : { no: r.no }), tokens, ms: Math.round(ms), tries });
   }
   // The first question of each way goes alone, so that its instructions are in the cache for the rest. Then the ways take turns, so that they share the same minutes.
-  const had = new Set(args.includes('--new') && fs.existsSync(at('trials/')) ? fs.readdirSync(at('trials/')).filter((f) => f.startsWith('ways-')).flatMap((f) => jsonl(`trials/${f}`).map((r) => `${r.way} ${r.q} ${r.form}`)) : []);
+  const had = new Set(args.includes('--new') && fs.existsSync(at('recorded/')) ? fs.readdirSync(at('recorded/')).filter((f) => f.startsWith('ways-')).flatMap((f) => jsonl(`recorded/${f}`).map((r) => `${r.way} ${r.q} ${r.form}`)) : []);
   const queue = Array.from({ length: rounds }, (_, round) => want.flatMap((x) => ways.filter((way) => !had.has(`${way} ${x.q} ${formOf(way, x)}`)).map((way) => ({ ...x, way, round })))).flat(), first = [];
   for (const way of ways) for (const job of names) { const i = queue.findIndex((x) => x.way === way && x.job === job); if (i >= 0) first.push(...queue.splice(i, 1)); }
   await Promise.all(ways.map(async (w) => { for (const x of first.filter((f) => f.way === w)) await one(x); }));

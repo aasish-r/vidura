@@ -34,7 +34,7 @@ export function voice(job, c, raw, line, { today, address, lang, gentle, people 
   // The one detail that carries the feeling, the rule of theirs that bears on it, or who can tell when the phone cannot.
   if (c.expect.feels && !c.expect.feels.some((w) => line.toLowerCase().includes(w.toLowerCase()))) bad.push(`leaves out ${c.expect.feels.join(' or ')}`);
   if (job === 'weigh') {
-    const heard = new Set(stems(c.said)), p = plan(c, c.said, lang === 'hi' ? 'en' : lang), free = !raw || p.form === 'told';      // no model was asked, or they told the clash themselves and get a way out of it
+    const heard = new Set(stems(c.said)), p = plan(c, c.said), free = !raw || p.form === 'told';      // no model was asked, or they told the clash themselves and get a way out of it
     if (p.form === 'told' && raw && !/\?/.test(line) && !p.losses.some((f) => names(f, raw, line))) bad.push('tells nothing new about a clash they told');
     const second = own.split(/[.?] +/)[1] ?? ''; if (/^(skipping|leaving|taking|turning|missing|keeping|passing) it\b|\bskipping it\b/i.test(second)) bad.push('"it" could be two things');
     if (/^(it fits|ho jayega|that fits|yes\b|no\b)/i.test(line)) bad.push('opens with the verdict and not the thing');

@@ -5,14 +5,13 @@ import { tagUnder } from './answers/tags.ts';
 import { type Deed, parseAmount, type When, type Who, whoseIs } from '@vidura/assistant';
 import { balanceOf, Draft, gaveBack, lastTime, moves, owedBy, sharedOut, sort, UNSORTED } from '@vidura/money';
 import type { Go } from './api.ts';
-import type { explain } from './bank-told.ts';
 import { given } from './apart.ts';
 import { idsFrom } from './made-of.ts';
 import { HOME, lookOn } from './look-open.ts';
 import { filedFor } from './must-not.ts';
 import { unsettled, warns } from './warning.ts';
 import { called, mine, renamed } from './called.ts';
-import { piecesOf, addressed, edited, happening, moved, ticked, title, withAmount, ownTurn } from './commands.ts';
+import { piecesOf, edited, happening, moved, ticked, title, withAmount, ownTurn } from './commands.ts';
 import { inCalendar, nameOf } from './answers/rows.ts';
 import { dosesOf, twice } from './doses.ts';
 import { upper } from './format.ts';
@@ -22,7 +21,8 @@ import { packOf } from './place.ts';
 import { planDays } from './takes.ts';
 import type { Ctx } from './views/types.ts';
 
-
+/** What looks whether the bank has told of a payment already. Left out: it has told of none. */
+type BankTold = NonNullable<Ctx['bank']>;
 type Next = Rec | { id: Id; gone: true };
 /** `now` and `rest`: a correction reached the one, and not the others that were said in the same sentence. */
 export interface Filed { recs: Next[]; forget: Id[]; placed?: number; left?: number; unknown?: number; cannot?: number[]; now?: string; rest?: string[]; /** A correction said what stands there already. */ same?: true; /** The bank had told of this payment before: the sum that it has, and no second entry. */ told?: { n: number; unit: string }; /** What is open between them after somebody paid back. */ settled?: { who: string; left: number; unit: string; mine?: true } }
@@ -43,7 +43,7 @@ const BACK = /\b(back|return(ed)?|owed?|repa(id|y)|settle[d]?|wapas|lauta\w*|udh
 const NO_NAME = /^(?:the|my|one|s|am|pm|baje|uhr|w[ao]l[aie]|meri|वाली|वाला|बजे|tablets?|pills?|capsules?|medicines?|goli|dawa|dawai)$/u, AN_HOUR = /(?<![\p{L}\p{M}])(?:morning|noon|afternoon|evening|night|subah|dopahar|sh?aa?m|raat|सुबह|दोपहर|शाम|रात|mañana|tarde|noche|manhã|noite|matin|midi|soir|nuit|morgen|mittag|abend|nacht|mattina|pomeriggio|sera|notte)(?![\p{L}\p{M}])|\d ?(?:am|pm|baje|बजे|uhr)|\d:\d\d/iu;
 
 /** `home`: the currency they live in. A payment in another one is its own line, and is never added in. */
-export function file(c: Ctx, all: Deed[], from: Id, home: string, here?: Go, bank?: typeof explain): Filed {
+export function file(c: Ctx, all: Deed[], from: Id, home: string, here?: Go, bank?: BankTold): Filed {
   const deeds = all.map((d) => (d.do === 'correct' && d.what && d.money ? ofTwo(c, d) : d));
   const f = new Filing(c, new Draft({ s: c.s, me: c.w.me, pack: packOf(home), today: c.today }), from, here, bank), debt = (d: Deed) => Number(!!d.owes || !!d.part || !!d.share), moves = deeds.some((d) => d.do === 'move' && d.dose), last = (d: Deed) => debt(d) + (moves && d.dose && (d.do === 'log' || d.do === 'done') ? 2 : 0); f.goes = new Set(deeds.flatMap((d) => d.replaces ?? [])); for (const d of [...deeds].sort((a, b) => last(a) - last(b))) f.one(d);   // what is owed may be a part of a payment beside it. A dose that was taken is marked after its hour is moved: the other way round it would ring once more
   // Of one medicine everything that was said is done, or nothing: half of "the evening one to ten and the morning one to eight" is another plan than anybody had.
@@ -67,8 +67,8 @@ class Filing {
   /** The hours that another deed of this sentence puts a new one in the place of. */
   goes = new Set<Id>();
   private gone: Next[] = []; private forget: Id[] = []; private placed?: number; private left?: number; private unknown?: number;
-  private readonly own: (kind: string) => Id; private told?: Filed['told']; private settled?: Filed['settled']; private readonly bank?: typeof explain;
-  constructor(c: Ctx, d: Draft, from: Id, here?: Go, bank?: typeof explain) { this.bank = bank; this.own = idsFrom(c, from); this.c = { ...c, id: () => this.own('more') }; this.d = d; this.from = from; this.here = here; }
+  private readonly own: (kind: string) => Id; private told?: Filed['told']; private settled?: Filed['settled']; private readonly bank?: BankTold;
+  constructor(c: Ctx, d: Draft, from: Id, here?: Go, bank?: BankTold) { this.bank = bank; this.own = idsFrom(c, from); this.c = { ...c, id: () => this.own('more') }; this.d = d; this.from = from; this.here = here; }
   /** The medicine a deed is about, as it is called on record before the deed. */
   medicineOf(x: Deed): string | undefined { const r = x.id ? this.c.s.get(x.id) : undefined, name = isDose(this.c.s, r) ? doseName(this.c.s, r!) : x.dose; return name && fold(name.trim()); }
   /** The same for a medicine. An hour that is said rings, no medicine comes to have two doses at one minute, and a correction gives none the name of another one. */
@@ -179,8 +179,6 @@ class Filing {
         // "Add to this note": the words go under what is there.
         const h = this.here, open = h?.to === 'note' ? this.c.s.find(h.id) : undefined; if (open?.role === 'note') { this.change([{ ...open, text: [open.text ?? open.name, x.what.trim()].join('\n\n') }]); break; }
         const g = this.goalHere(), at = this.here, w = at?.to === 'notes' ? tagUnder(this.c, at.filter) : undefined; this.put(this.thing('note', title(upper(x.what.trim())), { text: x.what.trim(), ...(g ? { parent: g } : {}), ...(w ? { tagWords: [w] } : {}) })); break; }
-      case 'who_is': { const t = this.c.s.find(x.who?.id); if (t?.role === 'person') this.change([{ ...t, text: x.what }]); break; }
-      case 'address': this.change([addressed(this.c, x.what)]); break;
       case 'plan_day': case 'plan_week': this.plan(x); break;
       case 'words': break;                                                       // the sentence itself is the record
     }
@@ -362,9 +360,11 @@ class Filing {
     const { c } = this, t = c.s.find(x.id), day = this.lived(x);
     if (!x.id) { this.put(this.hap({ text: upper(x.what), when: { day }, state: 'done' })); return; }
     if (x.dose && this.dose(x)) return;
-    if (t?.role === 'rhythm') { const h = this.turnOf(t, x.when.day, 2); if (h) this.change(ticked(c, h.id, true)); else this.put(this.hap({ thing: t.id, when: { day }, state: 'done', effects: t.does ?? [] })); return; }
-    this.change(ticked(c, x.id, true).map((r) => !isThing(r) && x.when.day && x.when.day < c.today ? { ...r, when: { day } } : isThing(r) && x.when.day && x.when.day < c.today ? { ...r, closed: wall(x.when.day, '12:00') } : r));
+    if (t?.role === 'rhythm') { const h = this.turnOf(t, x.when.day, 2); if (h) this.change(ticked(c, h.id, true)); else this.put(this.hap({ thing: t.id, when: { day }, state: 'done', effects: t.does ?? [] })); this.paidNow(); return; }
+    this.change(ticked(c, x.id, true).map((r) => !isThing(r) && x.when.day && x.when.day < c.today ? { ...r, when: { day } } : isThing(r) && x.when.day && x.when.day < c.today ? { ...r, closed: wall(x.when.day, '12:00') } : r)); this.paidNow();
   }
+  /** "Paid the rent", with no sum: what it did to an account was done by the plan. */
+  private paidNow(): void { for (const r of this.d.records()) if (!('gone' in r && r.gone) && !isThing(r) && r.act === 'do' && r.state === 'done' && !!r.thing && r.effects.some((e) => e.kind === 'moves')) this.closed(r.id); }
   private drop(x: Deed): void {
     const { c } = this, h = x.id ? happening(c, x.id) : undefined, t = c.s.find(x.id);
     if (x.dose) {   // one day's dose, or the whole medicine when they said that it has ended
@@ -443,7 +443,7 @@ class Filing {
     const effects = on ? this.forPlan(x, on.id, minor, currency) : this.legs(x, minor, currency); if (x.repeat) { this.put(this.thing('rhythm', text || 'Payment', { rule: this.rule(x), does: effects, ...(who ? { about: who } : {}) })); return; }
     const h = this.hap({ ...(text ? { text } : {}), effects, ...(who ? { about: who } : {}), when: { day, ...(w.at ? { start: this.at(day, w.at) } : {}) }, from: [{ id: this.from, as: 'said', n: minor, unit: currency }] });
     // "Paid 600 for dinner", and the bank has it as 612.40: the bank says how much, the person what for, and it is one entry.
-    const is = x.owes ? undefined : this.bank?.(h, this.d.k, this.d); if (is?.joined) { this.told = { n: is.figure?.bank ?? minor, unit: currency }; return; }
+    const is = x.owes || this.inCash() ? undefined : this.bank?.explain(h, this.d.k, this.d, x.back === 'yes' || BACK.test(x.what)); if (is?.joined) { this.told = { n: is.figure?.bank ?? minor, unit: currency }; return; }
     this.put(h);
   }
 
@@ -466,8 +466,10 @@ class Filing {
     }).sort((a, b) => Math.abs(dayNo(a.when.day) - dayNo(day)) - Math.abs(dayNo(b.when.day) - dayNo(day)))[0]; if (!h) return false;
     const t = this.c.s.find(h.thing)!, does = withAmount(h.effects.length ? h.effects : t.does ?? [], n); if (!does) return false;
     if (t.role === 'task') this.change([{ ...t, state: 'done', closed: this.c.now }]);
-    const { start: _, ...when } = h.when; this.put({ ...h, state: 'done', effects: does, slot: h.slot ?? h.when.day, when: { ...when, day, ...(x.when.at ? { start: this.at(day, x.when.at) } : {}) } }); return true;
+    const { start: _, ...when } = h.when; this.put({ ...h, state: 'done', effects: does, slot: h.slot ?? h.when.day, when: { ...when, day, ...(x.when.at ? { start: this.at(day, x.when.at) } : {}) }, from: [...h.from ?? [], { id: this.from, as: 'said', n, unit }] }); this.closed(h.id); return true;
   }
+  /** The turn with this id is paid: where the bank told of it before, under another name, it is one payment and not two. */
+  private closed(id: Id): void { const h = this.d.get(id), is = h && !isThing(h) && !this.inCash() ? this.bank?.closes(h, this.d.k, this.d) : undefined; if (is?.told) this.told = is.told; }
   /** "Paid 900 for dinner, Kiran owes me 300", "10,000 came in, 4,000 of it is Kiran's": a part of the payment beside it, and no second one. True when it was. */
   private within(x: Deed, who: Id | undefined, n: number, unit: string): boolean {
     if (!x.share && (!who || (!x.part && x.do !== 'lend'))) return false;

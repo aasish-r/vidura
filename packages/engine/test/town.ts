@@ -1,6 +1,6 @@
 // Some devices of one person, each used alone until it is linked, and what the tests about them ask: what rings, what stands, a mark.
 import assert from 'node:assert/strict';
-import type { Act } from '@vidura/assistant';
+import type { Act } from './old-act.ts';
 import { newLinkSecret } from '@vidura/crypto';
 import { Offline, type Seeds } from '@vidura/sync';
 import { MemoryServer } from '@vidura/sync/memory';

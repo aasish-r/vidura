@@ -1,5 +1,7 @@
 # 161 Careful choices have a fixed shape
 
+Holds in part: our sentences are in English only, see [214](214-english-only-for-now.md).
+
 *Since 25 December 2026 (#142) there is no sentence for a danger to somebody any more: such a choice is still not weighed, and it says whom to ask ([what was taken out](../kept.md)).*
 
 **Choice.** Before a choice is weighed, the phone settles what kind it is. An everyday one is weighed as before. Where a life, health, papers, somebody's money, a child or a home is at stake, the first sentence is ours, word for word: what to do now, or whom to ask first. Behind it stands at most one sentence of a model's. Nothing is held against anything else.

@@ -13,8 +13,8 @@ The best ideas come from whoever has their hands in the work. The owner wants th
 
 ## What you get back
 
-- An answer within the hour while the unblocker runs, with your team's name and a reason: **yes, now** · **yes, later, when ...** · **no, because ...**, and what would change that.
-- A yes becomes a task at once, before lesser things that are already waiting. You may take it yourself.
+- An answer with a reason: **yes, now** · **yes, later, when ...** · **no, because ...**, and what would change that.
+- A yes is a task at once. You may take it yourself.
 - Your team's name stands in the issue, in the commit (`Idea: U3`) and in the owner's review, with what came of it, also when it did not work out.
 
 ## What makes one worth it

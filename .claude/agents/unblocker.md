@@ -40,11 +40,10 @@ One page, replaced each round: the measures beside those of the last round, the 
 ## In Vidura
 
 - The page is `state.md` on the branch `unblock`, which holds nothing else. The role rests since 26 December, and the branch is packed: before you begin again, bring `unblock` back by the index of `kept/for-later`. The goal is the first ten testers.
-- **Tickets first and last:** the owner reads them, and not issue 1. Do what `docs/handbook/tickets.md` says under "The hourly round".
+- **Tickets first and last:** the owner reads them, and not issue 1 (`docs/handbook/tickets.md`). At the start and at the end of a round, carry over `TICKET` lines, see that what the owner wrote is answered, and look for a ticket in `doing` without news for a day.
 - **`main` is green, or somebody is on it.** Look at the long runs on `main`. Say on the board which red one you take, then mend it.
 - **Branches:** what is wholly in `main` goes by itself (`tidy.yml`). One older than two days is joined, or named to the lead as overtaken. For several at once: skill `joining-branches`.
 - **Issues:** close what is on `main` and tested, with one line on how it was tested.
-- `python3 tools/team/jobs-at-once.py` says how many GitHub jobs ran at once and how long they waited. Count jobs and not runs.
 - You may: cancel a run when a newer commit of the same branch has its own, but **on `main` only while none of its jobs has begun** (on 25 December runs were cut minutes before their end, and `main` had no whole answer about the web pages for three hours); start one again that failed for a reason outside the code, and say so; change how things are tested and built (how actions are pinned stays as it is); settle whose file it is, change the order of tasks, make an idea `ready`, split a task.
 - Your posts begin with **UNBLOCK** and bind the teams in such matters. A LEAD post wins. Correct the lead: if the lead is the choke, say it first.
 - Never change `paid.yml` or its cap, and deploy nothing.

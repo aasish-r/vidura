@@ -1,5 +1,7 @@
 # 202: What stands on somebody's days is told by code, whole
 
+Holds in part: code still tells the day whole; the AI reads the question, see [226](226-one-road.md), and the answer is in English, see [214](214-english-only-for-now.md).
+
 **C4, 26 December 2026.** For issue 153, from the architect's proposal 080. Somebody told Vidura their week, asked "What do I have on Friday?", and got a note, or one thing of two and a night that was called free.
 
 Held by: `packages/engine/test/own-days.test.ts` "a day is told whole, with its last days", "a model that read the question words no answer", "hours are called free only", "more than twelve", "everything that the page of a day shows", "what is no question about their days"

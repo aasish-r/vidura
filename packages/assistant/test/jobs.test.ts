@@ -246,8 +246,8 @@ test('"you two" counts nobody, and an order somebody gave themselves is not ours
 });
 
 test('a line in another language than the question is not shown', () => {
-  for (const l of ['Nahi to subah ki bus roz neend leti rahegi.', 'El turno es a la misma hora que la cresima.']) assert.ok(strays(l, 'en'), l);
-  for (const l of ['The film takes {F1} from the Goa fund.', 'As I said, "kal nahi aana hai", and so it was.']) assert.ok(!strays(l, 'en'), l);
+  for (const l of ['Nahi to subah ki bus roz neend leti rahegi.', 'El turno es a la misma hora que la cresima.']) assert.ok(strays(l), l);
+  for (const l of ['The film takes {F1} from the Goa fund.', 'As I said, "kal nahi aana hai", and so it was.']) assert.ok(!strays(l), l);
 });
 
 // ---- The sealed guess
@@ -264,4 +264,8 @@ test('after permission it still asks one in twenty, and two misses end it', () =
   assert.ok(!stillAsk([], '2026-01-01', '2026-01-02')); assert.ok(stillAsk(asked(19, 19), '2026-01-01', '2026-01-02')); assert.ok(!stillAsk([...asked(1, 1, { checked: true }), ...asked(18, 18)], '2026-01-01', '2026-01-02')); assert.ok(stillAsk([], '2026-01-01', '2026-04-03'));
   assert.ok(lost(asked(2, 0, { checked: true }))); assert.ok(!lost(asked(1, 0, { checked: true }))); assert.ok(lost(asked(2, 2, { undone: true }))); assert.ok(!lost([...asked(2, 0, { checked: true }), ...asked(20, 20)]));
   assert.ok(mayOffer({ health: false, shared: false, aboveBand: false, undoable: true })); for (const x of [{ health: true }, { shared: true }, { aboveBand: true }, { undoable: false }]) assert.ok(!mayOffer({ health: false, shared: false, aboveBand: false, undoable: true, ...x }));
+});
+test('two names that differ only by an accent are two names, and each comes back as it was typed', () => {
+  for (const s of ['Should I invite José and Jose?', 'Zoë or Zoe, who comes?', 'ask Renée, then Renee, then Renée again']) { const m = new Mask({ people: [], places: [] }), sent = m.hide(s); assert.equal(m.show(sent).text, s); assert.equal(new Set(sent.match(/\b[PN]\d/g)).size, 2, sent); }
+  const m = new Mask({ people: [], places: [] }); assert.doesNotMatch(m.hide('Should I invite José? I owe jose a dinner'), /jos/i, 'hidden once, hidden everywhere, with the accent or without it');
 });

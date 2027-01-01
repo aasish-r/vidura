@@ -8,7 +8,7 @@ import { Page } from '../../parts/frame.tsx';
 import { Button, FootNote, Forget, Voice } from '../../parts/words.tsx';
 import { useSignal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
-import { onlyGoogle } from '../../google-on.ts';
+import { livesAt, onlyGoogle } from '../../google-on.ts';
 import { begun } from '../../invited.ts';
 import { enoughToday } from '../../google-way.ts';
 import { useLock } from '../keys/gate.tsx';
@@ -17,11 +17,10 @@ import { forgetHere } from '../keys/forget-here.ts';
 import type { Outside } from '../../signed-in.ts';
 import { comingIn } from '../../lock.ts';
 import { go } from '../../router.ts';
-import { firstPage, STORY } from '../../first-page.ts';
+import { ON as FIRST_PAGE, STORY } from '../../first-page.ts';
 import { EARLY, PRIVACY } from '../../privacy.ts';
 import { askingName } from '../../say/first.ts';
 import { focusSay, offer } from '../../say/say-bar.tsx';
-import { opens } from '../left.ts';
 
 const G = COPY.keys.google;
 type Way = Out<'hello'>['ways'][number];
@@ -44,19 +43,19 @@ function Ruled({ v }: { v: Out<'hello'> }) {
         {v.ways.map((w) => <Button key={w.label} onClick={() => pick(w)}>{w.label}</Button>)}
       </section>
       <p class="promise">{status.value?.forgets ? COPY.forgets : COPY.story.locked} {COPY.story.asks} <a href={PRIVACY}>{COPY.privacy}</a></p>
-      {!onlyGoogle && opens({ to: 'enter' }) && <button type="button" class="used back-again" onClick={() => { comingIn.value = true; go({ to: 'enter' }); }}>{COPY.first.before}</button>}
+      {!onlyGoogle && <button type="button" class="used back-again" onClick={() => { comingIn.value = true; go({ to: 'enter' }); }}>{COPY.first.before}</button>}
     </div>
   );
 }
 function Hello() {
   const v = useView('hello', {});
-  if (firstPage() && !onlyGoogle) return <Page ready={!!v}>{v && <Ruled v={v} />}</Page>;
+  if (FIRST_PAGE && !onlyGoogle) return <Page ready={!!v}>{v && <Ruled v={v} />}</Page>;
   return (
     <Page ready={!!v}>
       {v && (
         <div class="first hello">
           {/* First of all, to the eye and to a screen reader: whoever comes back has read the rest before. */}
-          {!onlyGoogle && opens({ to: 'enter' }) && <button type="button" class="used back-again" onClick={() => { comingIn.value = true; go({ to: 'enter' }); }}>{COPY.first.before}</button>}
+          {!onlyGoogle && <button type="button" class="used back-again" onClick={() => { comingIn.value = true; go({ to: 'enter' }); }}>{COPY.first.before}</button>}
           {/* Whoever came in with Google has read who this is and the small print, before the button. */}
           <Voice heading first>{onlyGoogle ? COPY.keys.google.first : v.line}</Voice>
           {!onlyGoogle && <p class="notice">{v.about} <a href={PRIVACY}>{COPY.privacy}</a></p>}
@@ -99,6 +98,10 @@ function Anew() {
 /** Google is the one way in (issue 171): who this is, one button, and the small print. Nothing can be told to it before, because nothing would keep it.
  *  Whoever has records here already reads that they are here and what becomes of them, and whoever was in reads why they are not any more (decision 240). */
 export function SignIn({ why }: { why: Outside }) {
+  if (livesAt) return <Page ready><div class="first hello one-way"><h1 class="the-line" tabIndex={-1}>{STORY.line.map((x) => <span key={x}>{x} </span>)}</h1><p class="second">{STORY.knows}</p><p>{G.livesAt}<a class="used" href={livesAt}>{new URL(livesAt).host}</a>.</p></div></Page>;
+  return <SignInHere why={why} />;
+}
+function SignInHere({ why }: { why: Outside }) {
   const v = useView('hello', {}), s = status.value, enough = enoughToday(), here = why === 'none' && !s?.start;
   return (
     <Page ready={!!v}>

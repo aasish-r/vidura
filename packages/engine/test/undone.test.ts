@@ -2,7 +2,7 @@
 // Looked for word by word in everything a device holds, on both devices, on its disk, and on one that is linked much later.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Act } from '@vidura/assistant';
+import type { Act } from './old-act.ts';
 import { History, type Rec, Store } from '@vidura/core';
 import { newLinkSecret } from '@vidura/crypto';
 import { Offline, type Seeds } from '@vidura/sync';

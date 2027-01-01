@@ -12,7 +12,7 @@ import { priceOf, request, weight } from './ways.mjs';
 const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d); args.push('--max-dollars', String(+opt('max-tokens', '0') / HUNDREDTH));
 if (!mode(args)) { console.error('This one only asks. choices.mjs shows what is saved.'); process.exit(2); }
 const as = opt('as', ''), only = opt('only', '').split(',').filter(Boolean), other = opt('model', ''), purse = budget(+opt('max-dollars', '0')); if (!/^[a-z0-9-]+$/.test(as) || (other && other !== 'claude-opus-5-5')) process.exit(2);
-const saved = new Map(); for (const f of opt('from', '').split(',').filter(Boolean)) for (const r of jsonl(`trials/ways-${f}.jsonl`)) if (r.out && (r.job !== 'look' || r.flow)) saved.set(`${r.q} ${r.form}`, r.out);
+const saved = new Map(); for (const f of opt('from', '').split(',').filter(Boolean)) for (const r of jsonl(`recorded/ways-${f}.jsonl`)) if (r.out && (r.job !== 'look' || r.flow)) saved.set(`${r.q} ${r.form}`, r.out);
 const client = new (await import('@anthropic-ai/sdk')).default({ maxRetries: 1, logLevel: 'off' }), rows = [], spent = {}; let stopped = 0, busy = 0;
 /** What one choice may cost at the most: the kind, two lines and a look. A careful one costs less. It is put aside before the choice begins, so a call never waits for the purse, and the seconds that are counted are those a phone would wait. */
 const WHOLE = 2 * jobs.weigh.units + jobs.look.units + jobs.sort.units;

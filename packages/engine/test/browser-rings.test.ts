@@ -1,10 +1,11 @@
 // What rings in a browser that is closed (#67): two whole engines and a server. The test holds the other half of the browser's key, and reads what waits as that browser would.
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
-import type { Act } from '@vidura/assistant';
+import type { Act } from './old-act.ts';
 import { Offline, type Seeds } from '@vidura/sync';
 import { MemoryServer } from '@vidura/sync/memory';
 import { TO_THE_MINUTE } from '@vidura/sync/to-the-minute';
+import { agendaOf } from '../src/agenda.ts';
 import { createEngine } from './ai.ts';
 import { meeting } from './meeting.ts';
 import { nodeSql, onDisk, whole } from './node-sql.ts';
@@ -26,14 +27,15 @@ const open: { stop(): void }[] = []; after(() => { for (const e of open) e.stop(
 async function town(kinds: ('web' | 'phone')[] = ['web', 'web'], zones = ['Asia/Kolkata', 'Asia/Kolkata']) {
   const t = { now: ist('2026-12-17T10:00') }, server = new MemoryServer(() => t.now), m = meeting();
   const make = async (kind: 'web' | 'phone', zone: string) => {
-    const d = { acts: undefined as Act[] | undefined, cut: false, calls: [] as string[] }, sql = kind === 'phone' ? nodeSql() : undefined, seeds = wallet(kind === 'web'), transport = server.transport((call, _, after) => { m.heard(call, after); if (!after) d.calls.push(call); if (d.cut) throw new Offline('cut'); });
+    const d = { acts: undefined as Act[] | undefined, /** What the AI gives for a medicine. */ road: undefined as object[] | undefined, cut: false, calls: [] as string[] }, sql = kind === 'phone' ? nodeSql() : undefined, seeds = wallet(kind === 'web'), transport = server.transport((call, _, after) => { m.heard(call, after); if (!after) d.calls.push(call); if (d.cut) throw new Offline('cut'); });
     const clockwork = { now: () => t.now, random: () => 0.5, after: () => 0, cancel: () => {} }, wait = m.waits();
-    const e = createEngine({ medicines: true, clock: () => ++t.now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone, locale: 'en-IN', place: () => ({ kind }), ...(sql ? { sql } : {}), relay: async (job: string) => (job === 'understand' && d.acts ? { ok: true, out: { acts: d.acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never, joins: { base: 'https://app.example', host: 'app.example', name: kind, seeds, transport, clockwork, wait, post: (async () => { throw new Offline('none'); }) as never, send: async () => ({}) } });
-    open.push(e); const v = await e.vault({ seeds, host: 'app.example', transport, clockwork, wait }); return { d, e, v, sql, say: async (s: string, ...acts: Act[]) => { d.acts = acts.length ? acts : undefined; const x = await e.say(s); await e.idle(); return x; } };
+    const e = createEngine({ medicines: true, clock: () => ++t.now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone, locale: 'en-IN', place: () => ({ kind }), ...(sql ? { sql } : {}), relay: async (job: string) => (job === 'act' && d.road ? { ok: true, out: { acts: d.road, sure: true } } : job === 'understand' && d.acts ? { ok: true, out: { acts: d.acts, unsure: 'none' } } : { ok: false, why: 'late' }) as never, joins: { base: 'https://app.example', host: 'app.example', name: kind, seeds, transport, clockwork, wait, post: (async () => { throw new Offline('none'); }) as never, send: async () => ({}) } });
+    open.push(e); const v = await e.vault({ seeds, host: 'app.example', transport, clockwork, wait }); return { d, e, v, sql, med: async (s: string, act: object) => { d.road = [{ do: 'med_set', ...act }]; const x = await e.say(s); d.road = undefined; await e.idle(); return x; }, say: async (s: string, ...acts: Act[]) => { d.acts = acts.length ? acts : undefined; const x = await e.say(s); await e.idle(); return x; } };
   };
   const a = await make(kinds[0], zones[0]), b = await make(kinds[1], zones[1]); await a.v.account.begin(server.invite()); await a.v.go(); const paper = await a.v.account.newPaper(); await a.v.account.wroteDown();
 assert.ok(await b.v.account.enterWithPaper(paper)); type Dev = typeof a;
-  const quiet = async () => { for (let i = 0; i < 40; i++) await new Promise((r) => { setTimeout(r, 2); }); }, go = async (...ds: Dev[]) => { for (let i = 0; i < 2; i++) for (const d of ds) { await d.v.go().catch(() => {}); await d.e.idle(); } await quiet(); };
+  // Quiet is when nobody has asked the server for a while. After a fixed time it was not, on a busy machine: one test failed there in 5 of 11 runs (1 January 2027).
+  const quiet = async () => { const asked = () => a.d.calls.length + b.d.calls.length; for (let i = 0, was = asked(), most = was + 60; i < 60 && was < most; i++) { await new Promise((r) => { setTimeout(r, 2); }); if (asked() !== was) { was = asked(); i = 0; } } }, go = async (...ds: Dev[]) => { for (let i = 0; i < 2; i++) for (const d of ds) { await d.v.go().catch(() => {}); await d.e.idle(); } await quiet(); };
   await a.e.run({ do: 'connect', source: 'model', on: true }); await go(a, b); const space = [...server.spaces.values()][0];
   /** What waits for this browser, opened. */
   const waits = async (of: Awaited<ReturnType<typeof subscription>>, dev = 0) => Promise.all([...space.reminders.get(dev) ?? []].map(async ([, r]) => ({ when: r.at, ring: await of.open(r.body) }))).then((x) => x.filter((r) => r.ring.title !== 'This is how I ring.').sort((p, q) => p.when - q.when).map((r) => ({ at: new Date(r.when * 1000 + 19_800_000).toISOString().slice(5, 16), ...r.ring })));
@@ -119,6 +121,29 @@ test('beside the app on a phone the tablet rings there and not in the browser, o
   b.d.cut = true; t.now += 22 * 864e5; a.e.tick(); await go(a);
   // waits: on a busy machine the ring reaches the server up to a tenth of a second after everything else is quiet. Two runs in 24 looked before it (31 December 2026).
   for (let i = 0; i < 100 && !(await first()).length; i++) await new Promise((r) => { setTimeout(r, 50); }); assert.equal((await first()).length, 1);
+});
+test('a change to a medicine that the phone rings for: the answer does not say that the phone rings for it before it was opened there', async () => {
+  const later = /Your phone app rings for it, once you have opened it there\.$/, D = '2026-12-17', M = { name: 'Metformin', times: ['20:00'] };
+  for (const [what, first, then] of [['for today', {}, { times: ['21:30'], one: true, day: D, until: D }], ['from Sundays to every day', { every: 'week', on: [0] }, { every: 'day' }], ['a later end', { until: '2026-12-19' }, { every: 'day', until: '2027-02-19' }]] as const) {
+    const { a, b, go } = await town(['web', 'phone']), s = await subscription(); await b.e.run({ do: 'ringing', ring: 'yes' }); await a.e.run({ do: 'ringing', ring: 'yes' }); await allowed(a, s); const said = await b.med('Metformin', { ...M, ...first }); await go(b, a, b, a);
+    assert.match((await a.e.once('turn', { id: said.id }))!.line!, /and this browser stays quiet\.$/, `${what}: the phone names it, so it has heard of it`); b.d.cut = true; const r = await a.med(what, { id: 'M1', ...then }); assert.equal(r.state, 'done', what); assert.match(r.line!, later, what); await go(a); assert.match((await a.e.once('turn', { id: r.id }))!.line!, later, what);
+  }
+});
+test('our server is left nothing that lies more than three weeks ahead: no medicine, no task, no last day; the phone has them, and no answer in the browser speaks of a ring', async () => {
+  const { t, a, go, space, waits } = await town(), s = await subscription(); await a.e.run({ do: 'ringing', ring: 'yes' }); await allowed(a, s); await go(a);
+  const said = [await a.med('the vaccination', { name: 'Vaccine', times: ['09:00'], day: '2027-01-26', until: '2027-01-26' }), await a.med('the injection', { name: 'B12', times: ['09:00'], every: 'month', day: '2027-01-20' }), await a.say('Call the bank on 26 January at 6 pm', A('task', { what: 'call the bank', day: '2027-01-26', time: '18:00' }))]; a.e.change(() => a.e.store.commit(a.e.ctx().w.me, [{ id: 'tax', role: 'task', name: 'Pay the tax', by: a.e.ctx().w.me, via: 'said', made: '2026-12-17T10:00', state: 'open', due: { day: '2027-03-15' } } as never])); await go(a);
+  assert.deepEqual(await waits(s), []); assert.ok([...space.reminders.get(0)?.values() ?? []].every((r) => r.at * 1000 < t.now + 22 * 864e5)); const c = a.e.ctx(), phone = agendaOf({ ...c, place: { kind: 'phone' } }).entries; assert.ok(phone.filter((e) => e.at > t.now + 22 * 864e5).length >= 5, 'a phone holds them');
+  for (const x of said) { assert.equal(x.state, 'done'); const now = await line(a, x.id); assert.doesNotMatch(now, /remind you|ring/i); assert.notEqual((await a.e.once('offer', { turn: x.id, device: { ring: 'ask' } })).offer?.key, 'ring', 'and it is not asked for leave with that hour'); }
+  // Once it is near enough it waits there.
+  t.now = ist('2027-01-06T10:00'); a.e.tick(); await go(a); assert.deepEqual((await waits(s)).filter((r) => r.title.startsWith('Medicine')).map((r) => r.at), ['01-20T09:00', '01-20T09:30', '01-26T09:00', '01-26T09:30']);
+});
+test('more hours than the server takes for one browser: the nearest wait there, and after them the line to open Vidura', async () => {
+  const { a, go, space, waits } = await town(), s = await subscription(); await allowed(a, s); for (const [i, n] of ['Telma', 'Pan', 'Ecosprin', 'Metformin', 'Folic'].entries()) await a.med(n, { name: n, times: [`0${i + 5}:10`, `1${i + 5}:10`] }); await go(a);
+  const all = await waits(s); assert.ok(space.reminders.get(0)!.size <= 200, `${space.reminders.get(0)!.size}`); assert.ok(all.length > 180, `${all.length}`); assert.match(all.at(-1)!.title, /^Open Vidura/);
+});
+test('a page knows whether another device holds the records: only without one may it speak of a tablet while it is out of touch', async () => {
+  const l = await town(), { a, b, go } = l, only = async (d: Town['a']) => { let x: unknown; const stop = d.e.status((s) => { x = s.only; }); await new Promise((r) => { setTimeout(r, 20); }); stop(); return x; };
+  assert.deepEqual([await only(a), await only(b)], [undefined, undefined]); assert.ok(await a.v.account.unlock(l.paper)); await a.v.account.remove([b.v.account.holders.find((h) => h.me)!.id]); await go(a); assert.equal(await only(a), true); a.d.cut = true; await go(a); assert.equal(await only(a), true); await go(b); assert.equal(await only(b), undefined, 'one that was taken out knows that there is another');
 });
 // Seen on an emulator on 28 December 2026: the phone wrote down that it rings while the medicine itself was still being written. The card said "I could not write that down", and the medicine was not on the disk.
 test('a medicine that is told on the phone is written whole, and then the phone says that it rings for it', async () => {

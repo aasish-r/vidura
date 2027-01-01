@@ -13,7 +13,7 @@ async function weigh(tree) {
   const look = () => ({ name: 'weighs', generateBundle(_, all) { for (const c of Object.values(all)) if (c.type === 'chunk') of[path.basename(c.fileName)] = Object.entries(c.modules).map(([id, m]) => [id.replace(`${tree}/`, '').replace(`${here}/`, ''), m.code?.length ?? 0]); } });
   await build({ ...conf, configFile: false, root: web, logLevel: 'error', plugins: [...conf.plugins ?? [], look()], worker: { ...conf.worker, plugins: () => [...conf.worker?.plugins?.() ?? [], look()] }, build: { ...conf.build, outDir: out, emptyOutDir: true } });
   // The same walk as in size.ts: what the engine needs, and what it asks for without a row of its own there.
-  const own = [...readFileSync(path.join(web, 'tools/size.ts'), 'utf8').matchAll(/is: \/(.*?)\/, most/g)].map((x) => new RegExp(x[1])), assets = path.join(out, 'assets'), size = (f) => statSync(path.join(assets, f)).size, all = new Set();
+  const own = [...readFileSync(path.join(web, 'tools/size.ts'), 'utf8').matchAll(/is: \/(.*?)\/, about/g)].map((x) => new RegExp(x[1])), assets = path.join(out, 'assets'), size = (f) => statSync(path.join(assets, f)).size, all = new Set();
   const walk = (f) => { if (all.has(f)) return; all.add(f); const s = readFileSync(path.join(assets, f), 'utf8'); for (const m of s.matchAll(NEEDS)) walk(m[1]); for (const m of s.matchAll(ASKS)) if (!own.some((r) => r.test(m[1]))) walk(m[1]); };
   walk(readdirSync(assets).filter((f) => /^worker-.*\.js$/.test(f)).sort((a, b) => size(b) - size(a))[0]);
   const total = [...all].reduce((n, f) => n + size(f), 0), by = new Map(); for (const f of all) for (const [id, n] of of[f] ?? []) by.set(id, (by.get(id) ?? 0) + n); rmSync(out, { recursive: true, force: true }); return { total, by };

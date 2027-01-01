@@ -41,7 +41,7 @@ test('the address goes in once, cleanly, or not at all', () => {
   assert.equal(say('fitsFree', {}, { address: '' }), 'There is time for it.');
   assert.equal(say('firstSay', {}, { address: 'sir' }), 'Sir, then. What should I keep an eye on? One thing is enough, or everything at once.');
   assert.equal(fillAddress('{address}, it fits, {address}, today.', 'sir'), 'sir, it fits today.');
-  assert.equal(say('several', { n: count(3, 'en') }, { address: 'Kaku' }), 'Three things, all kept, Kaku.');
+  assert.equal(say('several', { n: count(3) }, { address: 'Kaku' }), 'Three things, all kept, Kaku.');
   assert.equal(say('goalNoAmount', { thing: 'Goa' }, { address: '' }), 'Goa. How much would it take?');
 });
 test('the care screen: fixed, with a number only where one was checked', () => {

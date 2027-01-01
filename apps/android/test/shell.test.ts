@@ -95,9 +95,10 @@ test('the app for people: signed with the one certificate that the site names, w
       ['another name', { name: 'day.vidura.app.debug' }, /name is/], ['open over USB', { open: true }, /open to a computer/], ['another number', { ask: ['513'] }, /number is 512/]] as const) { const r = run(how as Parameters<typeof run>[0]); assert.ok(!r.ok, what); assert.match(r.said, why, what); }
   } finally { rmSync(home, { recursive: true, force: true }); }
 });
-test('the app for people is looked at after it is signed and before it is kept, and is made only after its way was walked with a key that is thrown away', () => {
+test('the app for people is looked at after it is signed and before it is kept, and is made only on main, after the build, its tests and lint, and with the approval of its environment', () => {
   const flow = read('../../.github/workflows/android.yml'), release = flow.slice(flow.indexOf('\n  release:'), flow.indexOf('\n  breaks:')), way = flow.slice(flow.indexOf('\n  way:'), flow.indexOf('\n  release:'));
-  assert.ok(release.indexOf('sign.sh') < release.indexOf('final.sh') && release.indexOf('final.sh') < release.indexOf('upload-artifact')); assert.match(release, /needs\.way\.result == 'success'/); assert.match(release, /needs: \[emulator, way, tests\]/); for (const j of ['emulator', 'way', 'tests']) assert.match(release, new RegExp(`if: .*&& needs\\.${j}\\.result == 'success' &&`), j);
+  assert.ok(release.indexOf('sign.sh') < release.indexOf('final.sh') && release.indexOf('final.sh') < release.indexOf('upload-artifact')); assert.match(release, /^ {4}needs: \[build, tests, green, check\]$/m); for (const j of ['build', 'tests']) assert.match(release, new RegExp(`if: .*&& needs\\.${j}\\.result == 'success' &&`), j); assert.match(release, /^ {4}environment: signing$/m);
+  const quick = flow.slice(flow.indexOf('\n  tests:'), flow.indexOf('\n  next:')); assert.match(quick, /gradlew testDebugUnitTest lintRelease /);
   assert.doesNotMatch(way, /secrets\.|environment:/); assert.match(way, /path: pictures/); assert.equal(way.split('upload-artifact').length, 2, 'neither the key nor an app that is signed with it is kept');
 });
 test('the app installs nothing by itself: it asks Android for no leave to, and the browser gets the file', () => { assert.doesNotMatch(manifest, /INSTALL_PACKAGES|UPDATE_PACKAGES|DOWNLOAD_WITHOUT/); });

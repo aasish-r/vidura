@@ -15,6 +15,7 @@ export const CalendarIcon = () => <Icon size={20}><rect x="4" y="5.5" width="16"
 export const LockIcon = () => <Icon size={20}><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></Icon>;
 export const EnvelopeIcon = () => <Icon size={18}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 8l9 6 9-6" /></Icon>;
 export const SearchIcon = () => <Icon size={18}><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></Icon>;
+export const BinIcon = () => <Icon size={18}><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10.3 11v5M13.7 11v5" /></Icon>;
 export const PlusIcon = () => <Icon size={18}><path d="M12 5v14" /><path d="M5 12h14" /></Icon>;
 export const FileIcon = () => <Icon size={18}><path d="M13.5 3H7a1.5 1.5 0 0 0-1.5 1.5v15A1.5 1.5 0 0 0 7 21h10a1.5 1.5 0 0 0 1.5-1.5V8z" /><path d="M13.5 3v5h5" /></Icon>;
 const TURNS = { right: 'M6 3l5 5-5 5', left: 'M10 3L5 8l5 5', down: 'M3 6l5 5 5-5' } as const;

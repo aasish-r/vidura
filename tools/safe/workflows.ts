@@ -19,7 +19,7 @@ export const ASKED: Record<string, string> = { 'app.yml/publish': 'signing' };
 export const AFTER: Record<string, string> = {
   'deploy.yml/deploy': "!cancelled() && github.ref == 'refs/heads/main' && needs.build.result == 'success' && (needs.green.result == 'success' && needs.green.outputs.green == 'yes' || needs.check.result == 'success')",
   'deploy.yml/live': "!cancelled() && needs.deploy.result == 'success' && inputs.what == 'go'",
-  'android.yml/release': "!cancelled() && needs.emulator.result == 'success' && needs.way.result == 'success' && needs.tests.result == 'success' && github.ref == 'refs/heads/main' && inputs.release",
+  'android.yml/release': "!cancelled() && needs.build.result == 'success' && needs.tests.result == 'success' && (needs.green.result == 'success' && needs.green.outputs.green == 'yes' || needs.check.result == 'success') && github.ref == 'refs/heads/main' && inputs.release",
 };
 /** What `npx` may start: programs that package-lock.json holds, so that nothing is fetched by name. */
 const PROGRAMS = ['playwright', 'vite', 'wrangler'];

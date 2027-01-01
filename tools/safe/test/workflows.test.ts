@@ -62,6 +62,7 @@ const SPOILED: [string, string, string | RegExp, string, RegExp][] = [
   ['another branch goes online', 'deploy.yml', "github.ref == 'refs/heads/main' && needs.build", 'needs.build', /does not wait for what has to be green/],
   ['the live site is walked through although nothing went online', 'deploy.yml', "needs.deploy.result == 'success'", "needs.deploy.result != 'failure'", /does not wait for what has to be green/],
   ['an app is signed while its tests are red', 'android.yml', " && needs.tests.result == 'success'", '', /does not wait for what has to be green/],
+  ['an app is signed that nobody has checked', 'android.yml', " || needs.check.result == 'success')", " || needs.check.result != 'failure')", /does not wait for what has to be green/],
   ['a program of ours beside the right to publish', 'app.yml', 'apps/android/final.sh out', 'node apps/android/build.ts && apps/android/final.sh out', /more than git/],
   ['a build beside the right to write', 'shots.yml', '      - name: Keep the new', '      - run: node tools/shots/render.mjs\n      - name: Keep the new', /more than git/],
 ];
@@ -77,7 +78,7 @@ test('every run on main first looks whether its commit was tested already, and e
   for (const f of KINDS.filter((k) => k !== 'check.yml')) { const y = read(f); assert.match(y, new RegExp(`uses: \\./\\.github/workflows/seen\\.yml\\n    with: \\{ file: ${f.replace('.', '\\.')} \\}`), f);
     const jobs = y.split(/^jobs:$/m)[1].split(/^(?= {2}[\w-]+:)/m).slice(1).filter((j) => !j.startsWith('  seen:')); assert.ok(jobs.length > 0);
     // A job that waits for nothing has to ask, or it would run all the same.
-    for (const j of jobs) if (!/^ {4}needs: /m.test(j)) assert.match(j, /^ {4}if: \$\{\{ inputs\.others \}\}$/m, `${f}: ${j.slice(0, 40)}`); else { assert.match(j, /^ {4}if: \$\{\{ !cancelled\(\) && needs\./m, `${f}: ${j.slice(0, 40)} is passed over in silence when "seen" is`); assert.match(j, /^ {4}needs: \[?seen/m.test(j) ? /needs\.seen\.outputs\.green != 'yes'/ : /needs\.\w+\.(result == 'success'|outputs\.\w+ == 'yes')/, `${f}: ${j.slice(0, 40)}`); } }
+    for (const j of jobs) if (!/^ {4}needs: /m.test(j)) assert.match(j, /^ {4}if: \$\{\{ inputs\.others \}\}$/m, `${f}: ${j.slice(0, 40)}`); else { assert.match(j, /^ {4}if: \$\{\{ !cancelled\(\) && needs\./m, `${f}: ${j.slice(0, 40)} is passed over in silence when "seen" is`); assert.match(j, /^ {4}needs: \[?seen/m.test(j) ? /needs\.seen\.outputs\.green != 'yes'/ : /needs\.\w+\.(result == 'success'|outputs\.\w+ [!=]= 'yes')/, `${f}: ${j.slice(0, 40)}`); } }
 });
 test("Safari's engine, Firefox and the Mac run only when somebody asks", () => {
   for (const f of KINDS) for (const job of read(f).split(/^jobs:$/m)[1].split(/^(?= {2}[\w-]+:)/m)) for (const l of job.split('\n').map((x) => x.replace(/(^|\s)#.*$/, ''))) {

@@ -127,6 +127,12 @@ const records = (view: string, input: object = {}) => core({ k: 'once', view, in
 /** Anything the page itself may ask of the core, asked in the page's place. The steps of an answer that is still being found are passed over. */
 async function core(ask: { k: 'once' | 'run' | 'say' | 'agenda' | 'keys' } & Record<string, unknown>, seconds = 30): Promise<string> {
   const worker = await engine();
+  // The browser keeps what the page sends to a thread that is still reading its own code, and not what is said here by hand: asked 0.15 seconds after its start, the thread never heard it, and the check waited 30 seconds for nothing (1 January 2027). So it is asked for something that changes nothing until it answers.
+  if (listens !== worker) { await until('the records listen', 30, () => askOf(worker, { k: 'agenda' }, 2)); listens = worker; }
+  return askOf(worker, ask, seconds);
+}
+let listens = '';
+async function askOf(worker: string, ask: { k: string } & Record<string, unknown>, seconds: number): Promise<string> {
   // Held by name: a promise that only the debugging door waits for is thrown away with the next tidying of the memory.
   return page<string>(`self.asked = new Promise((ok) => { const real = self.postMessage, n = 1e9 + Math.random(); self.postMessage = (m, ...more) => { if (m.n !== n) return real.call(self, m, ...more); if (m.k === 'step') return; self.postMessage = real; ok(JSON.stringify(m)); };
     self.dispatchEvent(new MessageEvent('message', { data: { ...${JSON.stringify(ask)}, n } })); })`, seconds, worker);

@@ -1,7 +1,7 @@
 // A file and a sentence that come in one breath belong together, whichever comes first: the report, and "I was tired, so I had some tests done".
 // The file names the sentence among its witnesses. That is the whole link, so forgetting either, an Undo and every other device need nothing new.
 import { type Id, isThing, type Thing } from '@vidura/core';
-import { say, voiceFor } from '@vidura/assistant/lines';
+import { say } from '@vidura/assistant/lines';
 import type { Done, Turn } from './api.ts';
 import type { Reply } from './reply.ts';
 import type { Ctx } from './views/types.ts';
@@ -41,9 +41,9 @@ export function besideOf(o: Beside) {
 }
 
 /** What an answer adds about a file that was handed over with the sentence. Drawn from the records each time, so that a sentence that is read again later still speaks of both. */
-export function aboutFile(c: Ctx, said: Id, words: string, r: Reply): string {
+export function aboutFile(c: Ctx, said: Id, r: Reply): string {
   if (!['done', 'kept', 'asking'].includes(r.state)) return ''; const files = c.s.witnessedBy(said).filter((x): x is Thing => isThing(x) && x.role === 'file' && x.page !== 'body'); if (!files.length) return '';
-  return say('fileBeside', { thing: files.map((x) => x.name).join(', ') }, voiceFor('', words));
+  return say('fileBeside', { thing: files.map((x) => x.name).join(', ') }, { address: '' });
 }
 /** "Kept." says nothing more once the other sentence is there. */
 export const joined = (line: string | undefined, more: string): string => !line || /^(?:Kept|Noted|Rakh liya|Likh liya)\.$/.test(line) ? more : `${line.replace(/([^.!?…])$/u, '$1.')} ${more}`;

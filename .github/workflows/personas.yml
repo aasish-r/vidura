@@ -12,7 +12,7 @@ jobs:
   rehearse:
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    strategy: { fail-fast: false, matrix: { part: [stage, google, before, group, play] } }
+    strategy: { fail-fast: false, matrix: { part: [stage, google, group, play] } }
     env: { CHROME: /usr/bin/google-chrome }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -22,7 +22,7 @@ jobs:
         working-directory: apps/web
       - if: matrix.part == 'stage'
         run: node evals/personas/rehearse.mjs
-      - if: contains(fromJSON('["google","before","group"]'), matrix.part)
+      - if: contains(fromJSON('["google","group"]'), matrix.part)
         run: node evals/personas/rehearse-second.mjs "$PART"
         env: { PART: '${{ matrix.part }}' }
       - if: matrix.part == 'play'

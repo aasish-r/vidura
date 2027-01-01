@@ -146,13 +146,13 @@ export function load(sql: Sql, clock: () => number, tag: () => string, rows?: Ro
   const joining = read<Joining>('joining'); return { store, ...(joining ? { joining } : {}) };
 }
 
-/** The statements that bring the disk up to the store. `more` goes in the same transaction: a file's bytes, or what sync must remember with it. */
-export function save(sql: Sql, { store, joining }: Life, more: Statement[] = []): void {
+/** The statements that bring the disk up to the store. `more` goes in the same transaction: a file's bytes, or what sync must remember with it. `found`: the words go into the search index. */
+export function save(sql: Sql, { store, joining }: Life, more: Statement[] = [], found = true): void {
   const { recs, log, seen } = store.drain(), out: Statement[] = [];
   for (const id of recs) {
     out.push({ sql: 'DELETE FROM words WHERE rowid = (SELECT n FROM rec WHERE id = ?)', args: [id] });
     if (store.forgotten.has(id)) { out.push({ sql: 'DELETE FROM rec WHERE id = ?', args: [id] }, { sql: 'DELETE FROM file WHERE id = ?', args: [id] }, { sql: 'INSERT OR IGNORE INTO forgotten VALUES (?)', args: [id] }); continue; }
-    const r = store.recs.get(id), text = r && sound(r) ? searchable(r) : '';
+    const r = store.recs.get(id), text = found && r && sound(r) ? searchable(r) : '';
     out.push({ sql: 'INSERT INTO rec(id, body, stamps, day) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET body = excluded.body, stamps = excluded.stamps, day = excluded.day', args: [id, r ? JSON.stringify(store.asWritten(id)) : null, written(store.regs.get(id) ?? {}), r ? dayOf(r) : null] });
     if (text) out.push({ sql: 'INSERT INTO words(rowid, text, fold) SELECT n, ?, ? FROM rec WHERE id = ?', args: [text, fold(text), id] });
   }

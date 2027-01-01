@@ -37,7 +37,7 @@ export function saidAgain(given: Deed[], h: Hands, v: Voice): { deeds: Deed[] } 
     // A button that was tapped: what it names may be stopped, paid or of another sum by now, also through the answer before this one.
     const tapped = replaces ? has.find((p) => p.id === replaces) : undefined; if (tapped && was && sum(tapped.money, h) === sum(was, h)) { deeds.push(instead(d, tapped)); continue; }
     if (!has.length) { deeds.push(d); continue; }
-    const rest = [...deeds, ...given.slice(i + 1)], day = (at: string) => whenText({ day: at as Day }, h, quiet), tell = (y: Deed, who = '') => [sum(y.money, h), who, daysText(y, h, quiet)].filter(Boolean).join(', '), name = cap(has[0].name), same = has.find((p) => p.same);
+    const rest = [...deeds, ...given.slice(i + 1)], day = (at: string) => whenText({ day: at as Day }, h), tell = (y: Deed, who = '') => [sum(y.money, h), who, daysText(y, h)].filter(Boolean).join(', '), name = cap(has[0].name), same = has.find((p) => p.same);
     const had = (p: Paying) => [p.before && `${sum(p.before.money, h)}, ${day(p.before.day)}`, tell(onItsDays({ ...d, money: p.money }, p.often, p.next, p.until))].filter(Boolean).join('; ');
     if (same) return { rest, kept: line('stands', v, { thing: name, had: had(same) }) };
     const two = new Set(has.map((p) => sum(p.money, h))).size < has.length, fresh = inPlaceOf(d, has[0]);

@@ -1,6 +1,6 @@
 // From a proven paper to records. Everything a paper changes is one list, for one change and one undo.
 // Who is believed: the paper says how much, when, where and to whom. She says what it was for. A question is asked only when nothing can be filed without the answer.
-import { type Day, type Happening, type Id, type Rec, type Source, type Thing, balance, rescale, trust } from '@vidura/core';
+import { type Day, type Effect, type Happening, type Id, type Rec, type Source, type Thing, balance, rescale, trust } from '@vidura/core';
 import { past, shopKey, sort, type Past } from './categories.ts';
 import { UNSORTED } from './unsorted.ts';
 import { addDays, Draft, gap, balanceOf, leg, moves, reading, total, whole, type Known, type PaperKnown, type Spot } from './draft.ts';
@@ -200,7 +200,7 @@ function settle(d: Draft, h: Happening, l: Line, account: Id, w: As, seen: Past,
   const next: Happening = { ...h, state: 'done', from: [...(h.from ?? []), src] };
   if (h.state === 'planned') out.counts.paid++; else if (here === l.n || was === n || about || !wins) out.counts.agreed++; else { out.counts.corrected++; out.corrected.push({ id: h.id, was, now: n, unit: w.unit }); }
   if (wins && here !== l.n) {
-    if (!was) next.effects = land(d, l, account, w, seen).effects;                                                                                           // only dollars were known until now
+    if (!was) next.effects = atHome(d, h, land(d, l, account, w, seen).effects, w.unit);                                                                      // only dollars were known until now
     else {
       const sign = Math.sign(l.n), scaled = rescale(h.effects, n, w.unit), side = scaled.filter((e) => e.kind === 'moves' && Math.sign(e.n!) === sign), from = side.find((e) => d.isHeld(e.thing)) ?? side[0];
       next.effects = side.length === 1 || side.every((e) => d.isHeld(e.thing)) ? [{ ...from, thing: account, n: l.n }, ...scaled.filter((e) => !side.includes(e))] : scaled.map((e) => (e === from ? { ...e, thing: account } : e));
@@ -215,11 +215,20 @@ function settle(d: Draft, h: Happening, l: Line, account: Id, w: As, seen: Past,
   return next;
 }
 
+/** Only its dollars were known, and now the paper prints what it cost here. What they said it was for stays. One that was shared with somebody stays as it is: they owe dollars. */
+function atHome(d: Draft, h: Happening, now: Effect[], unit: string): Effect[] {
+  const abroad = h.effects.filter((e) => e.kind === 'moves'), sum = abroad.reduce((n, e) => n + Math.max(0, e.n!), 0), here = now.reduce((n, e) => n + (e.kind === 'moves' ? Math.max(0, e.n!) : 0), 0); if (!sum) return now; if (abroad.length > 2) return h.effects;
+  const was = d.thing(abroad.find((e) => d.isSpend(e.thing))?.thing ?? ''), own = was && [...d.things('line')].find((t) => t.line!.kind === 'spend' && t.line!.unit === unit && !t.with && fold(t.name) === fold(was.name) && t.id !== d.find(UNSORTED, unit));
+  return [...now.map((e) => (own && e.kind === 'moves' && d.isSpend(e.thing) ? { ...e, thing: own.id } : e)), ...h.effects.filter((e) => e.kind === 'serves').map((e) => ({ ...e, n: Math.round(e.n! / sum * here), unit }))];
+}
+
 /** A payment nobody had mentioned: where the other end of the money is. Moving money between her own places is never spending. */
 function land(d: Draft, l: Line, account: Id, w: As, seen: Past): Happening {
-  const n = Math.abs(l.n), out = l.n < 0, at = (s: Spot) => d.line(s, w.unit), base: Happening = { id: '', act: 'do', state: 'done', ...d.base([sourceOf(l, w)]), text: l.payee, when: { day: l.day }, effects: [] };
-  if (!n) return base;                                                                                                                                       // paid abroad, with no rate for the day: written down, and not in any total yet
-  const make = (other: Id, more: Partial<Happening> = {}): Happening => ({ ...base, effects: out ? moves(account, other, n, w.unit) : moves(other, account, n, w.unit), ...more });
+  // Paid abroad, with no rate for the day: it stands in its own money, on the lines of home, and is in no total of home.
+  const { n: signed, unit } = l.n || !l.foreign ? { n: l.n, unit: w.unit } : l.foreign;
+  const n = Math.abs(signed), out = signed < 0, at = (s: Spot) => d.line(s, w.unit), base: Happening = { id: '', act: 'do', state: 'done', ...d.base([sourceOf(l, w)]), text: l.payee, when: { day: l.day }, effects: [] };
+  if (!n) return base;
+  const make = (other: Id, more: Partial<Happening> = {}): Happening => ({ ...base, effects: out ? moves(account, other, n, unit) : moves(other, account, n, unit), ...more });
   const mine = ownAccount(d, l, account, w.unit); if (mine) return make(mine);
   switch (l.kind) {
     case 'card-payment': { const cards = d.lines('loan', w.unit).filter((t) => t.id !== account && (l.ends ? t.ends?.includes(l.ends) : t.ends?.length)); return make(out && cards.length === 1 ? cards[0].id : at('card-payments')); }
@@ -228,16 +237,25 @@ function land(d: Draft, l: Line, account: Id, w: As, seen: Past): Happening {
     // Part of an instalment is interest, so it is not taken off what is owed. The loan's own statement says what is left.
     case 'loan': { const loans = d.lines('loan', w.unit).filter((t) => !t.ends?.length && alike(t.name, l.words, new Set([...noise(d), 'loan', 'emi']))); if (loans.length !== 1) return make(at('loan-payments')); const id = d.free(`paid:${loans[0].id}`); if (!d.get(id)) d.set({ id, role: 'line', name: `Paid on ${loans[0].name}`, serves: loans[0].id, ...d.base(), line: { unit: w.unit, shape: 'sum' } }); return make(id); }
     case 'emi-made': return make(at('instalments'));                                                                                                         // the purchase counted on its own day
-    case 'emi-paid': { const plan = d.thing(at('instalments'))!, owed = -balanceOf(d, plan); return make(owed >= n ? plan.id : at('outside')); }
+    case 'emi-paid': { const plan = d.thing(at('instalments'))!, owed = -balanceOf(d, plan); return make(unit === w.unit && owed >= n ? plan.id : at('outside')); }
     case 'salary': return make(at('salary')); case 'interest': return make(out ? at('charges') : at('interest'));
     case 'fee': return make(at('charges')); case 'cashback': return make(at('cashback'));
     case 'refund': {
-      const buy = d.between(addDays(l.day, -120), l.day).filter((h) => h.state === 'done' && h.act === 'do' && total(h, w.unit) >= n && h.effects.some((e) => e.kind === 'moves' && e.n! > 0 && d.isSpend(e.thing)) && alike(nameOf(d, h), l.payee, noise(d))).sort((a, b) => Number(total(b, w.unit) === n) - Number(total(a, w.unit) === n) || b.when.day.localeCompare(a.when.day))[0];
+      const buy = d.between(addDays(l.day, -120), l.day).filter((h) => h.state === 'done' && h.act === 'do' && total(h, unit) >= n && h.effects.some((e) => e.kind === 'moves' && e.n! > 0 && d.isSpend(e.thing)) && alike(nameOf(d, h), l.payee, noise(d))).sort((a, b) => Number(total(b, unit) === n) - Number(total(a, unit) === n) || b.when.day.localeCompare(a.when.day))[0];
       const bought = buy?.effects.find((e) => e.kind === 'moves' && e.n! > 0 && d.isSpend(e.thing)), line = bought?.thing ?? sort(d, l.payee, w.unit, seen)?.line ?? at(UNSORTED), h = make(line); return buy ? { ...h, effects: [...h.effects, { thing: buy.id, kind: 'uses' }] } : h;   // never income
     }
-    case 'receive': { const owes = [...d.things()].find((t) => t.id.startsWith('owed:') && t.about && t.line?.unit === w.unit && sameName(d.thing(t.about)?.name ?? '', l.payee) && balanceOf(d, t) >= n); const h = make(owes?.id ?? at('money-in')); return owes ? { ...h, effects: [...h.effects, { thing: owes.id, kind: 'uses' }] } : h; }
-    default: return make(sort(d, l.payee, w.unit, seen)?.line ?? at(UNSORTED));
+    case 'receive': { const owes = [...d.things()].find((t) => t.id.startsWith('owed:') && t.about && t.line?.unit === unit && sameName(d.thing(t.about)?.name ?? '', l.payee) && balanceOf(d, t) >= n); const h = make(owes?.id ?? at('money-in')); return owes ? { ...h, effects: [...h.effects, { thing: owes.id, kind: 'uses' }] } : h; }
+    default: {
+      const owed = l.kind === 'spend' ? owedTo(d, l, n, unit) : undefined; if (owed) { const h = make(owed.id); return { ...h, effects: [...h.effects, { thing: owed.id, kind: 'uses' }] }; }
+      return make(sort(d, l.payee, w.unit, seen)?.line ?? at(UNSORTED));
+    }
   }
+}
+/** What she owes to whoever was paid here, and was owing by that day: what it was for was counted when it was lent. Only where nobody else on record goes by that name. "Kiran Stores" may be a shop, so more than the bare name has to come with the very sum. */
+function owedTo(d: Draft, l: Line, n: number, unit: string): Thing | undefined {
+  const who = [...d.things('person')].filter((t) => t.id !== d.k.me && sameName(t.name, l.payee)); if (who.length !== 1) return undefined;
+  const t = [...d.things('line')].find((x) => x.id.startsWith('owed:') && x.about === who[0].id && x.line!.unit === unit && x.state !== 'dropped'), owes = t ? -balanceOf(d, t) : 0; if (!t || owes < n || -(balance(d.k.s, t, l.day) ?? 0) < n) return undefined;
+  const name = fold(who[0].name).split(' '); return owes === n || fold(l.payee).split(' ').every((x) => name.includes(x)) ? t : undefined;
 }
 /** One of her own accounts, named by its number at the other end. Her name there is not enough, and neither is an equal amount. */
 function ownAccount(d: Draft, l: Line, account: Id, unit: string): Id | undefined {

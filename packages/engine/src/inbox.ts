@@ -28,7 +28,7 @@ export function filed(c: Ctx, f: Fact, bytes?: Uint8Array | null): Id | undefine
   const measured = (id: Id, when: Happening['when'], text: string, effects: Effect[]): Happening => ({ id, act: 'do', by: c.w.me, via: 'measured', state: 'done', text, when, effects });
   const off = (source: string) => c.s.find(`reads:${source}`)?.state === 'dropped';
   switch (f.source) {
-    case 'reminder': { const next = answered(c, f.body.about ?? '', f.body.button, f); if (next.length) c.s.commit(c.w.me, next); return; }
+    case 'reminder': { const recs = answered(c, f.body.about ?? '', f.body.button, f), next = f.body.button === 'done' && c.bank ? c.bank.tickedToo(c, recs, true).next : recs; if (next.length) c.s.commit(c.w.me, next); return; }
     case 'share': {
       // A stranger's text. It is kept as a note to be read by the person, and no one takes an order from it.
       const base = { id: `in:${f.id}`, by: c.w.me, via: 'read' as const, made: c.now };

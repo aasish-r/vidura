@@ -1,5 +1,7 @@
 # 192 The rules are written shorter in the finished files
 
+Holds in part: there are no nine languages of danger words in an opening any more, which was the reason; the build still shortens the files, see [226](226-one-road.md) and [214](214-english-only-for-now.md).
+
 **Chosen:** the build writes each piece that the rules repeat once, and a sign that no rule uses in its place (`apps/web/tools/short.ts`). The sources stay as they are.
 
 **Why:** every opening reads the rules for danger, for limits and for secrets, and none of the rules for danger may come later (the lead). With the table of what the care page is opened by, an opening was 1,555 KB of 1,480. The rules are long expressions made of the same few pieces.

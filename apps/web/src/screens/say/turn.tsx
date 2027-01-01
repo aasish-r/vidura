@@ -23,7 +23,6 @@ import { answers, bar, onItsWay, putAway, show, shut } from '../../say/say.ts';
 import { focusSay, offer } from '../../say/say-bar.tsx';
 import { useLock } from '../keys/gate.tsx';
 import { ForAdults, WentWrong } from '../you/makers.tsx';
-import { opens } from '../left.ts';
 import { LookAhead } from './ahead.tsx';
 
 /** Runs a choice made on this page. If it leads somewhere, the page follows. */
@@ -119,7 +118,7 @@ function Choosing({ t, futures }: { t: Turn; futures: NonNullable<Turn['futures'
       <Futures futures={futures} level={2} lead size={t.quote ? 'usual' : 'large'} stacked={!t.quote} onChoose={choose} between={t.quote && <Quote q={t.quote} />} />
       <div class="under">
         {t.another && <Button look="text" class="quiet" onClick={() => choose('another')}>{COPY.another}</Button>}
-        {t.used && opens(t.used.go) && <To place={t.used.go}>{COPY.used}</To>}
+        {t.used && <To place={t.used.go}>{COPY.used}</To>}
       </div>
     </div>
   );
@@ -243,7 +242,7 @@ export function Answer({ t }: { t: Turn }) {
       {asksLeave && <MayGo words={t.mayGo!} onYes={() => { said.value = true; }} />}
       {said.value && !going && !t.question && <Older />}
       {t.unread === 'held' && t.state === 'kept' && !t.noTask && t.alone?.task && <div class="gutter"><MakeTask turn={t.id} words={t.alone.task} /></div>}
-      {t.unread === 'held' && status.value?.ready && !status.value.model && opens({ to: 'enter' }) && t.alone && !beside && <FootNote>{t.alone.invite} {!onlyGoogle && <To place={{ to: 'enter' }}>{t.alone.have}</To>}</FootNote>}
+      {t.unread === 'held' && status.value?.ready && !status.value.model && t.alone && !beside && <FootNote>{t.alone.invite} {!onlyGoogle && <To place={{ to: 'enter' }}>{t.alone.have}</To>}</FootNote>}
       {ask ? <KeepWords of={t.id} note={ask} /> : t.care && <Care care={t.care} of={t} />}
       {t.gives && <div class="gutter now-gives"><p class="second">{t.gives}</p><Undo key={t.change} change={t.change!} /></div>}
       {t.futures && t.state === 'choosing' && <Choosing t={t} futures={t.futures} />}
@@ -265,7 +264,7 @@ export function Answer({ t }: { t: Turn }) {
       {(t.state === 'done' || t.became.length > 0) && !care && !t.apart && t.shows?.view !== 'ahead' && <OfferCard key={t.id} turn={t.id} />}
       {t.testing && <StillTested line={t.testing} />}
       {(t.first?.foot ?? t.foot) && <FootNote>{t.first?.foot ?? t.foot}</FootNote>}
-      {t.used && opens(t.used.go) && t.state !== 'choosing' && <div class="gutter"><To place={t.used.go} class="used">{COPY.used}</To></div>}
+      {t.used && t.state !== 'choosing' && <div class="gutter"><To place={t.used.go} class="used">{COPY.used}</To></div>}
       {!care && !t.apart && !asksLeave && t.state !== 'reading' && t.state !== 'choosing' && <><ForAdults turn={t.id} /><WentWrong key={t.id} {...(t.wrong ? { at: t.wrong } : {})} /></>}
     </>
   );

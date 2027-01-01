@@ -27,13 +27,13 @@ export function againAt(a: Again, now: number, zone: string): number | undefined
 /** Only the reminder can be put off here: it was asked for so long before, or the thing is an appointment. */
 const onlyRing = (c: Ctx, h: Happening): boolean => leadOf(c, h) !== undefined || !c.s.find(h.thing) || c.s.find(h.thing)?.give === 'fixed';
 /** What may be pressed under a ring that comes at `when`. `next`: when this rings by its rule the next time. */
-export function snoozes(c: Ctx, h: Happening, when: Wall, next?: Wall): Button[] {
+export function snoozes(c: Ctx, h: Happening, when: Wall, next?: Wall, /** It lies so far ahead that nobody has looked for the next one. */ unseen = false): Button[] {
   const ms = (w: Wall) => instant(w, c.w.zone) * MINUTE, clock = when.slice(11, 16) as Clock;
   if (onlyRing(c, h)) {
     const begins = ms(h.when.start ?? wall(h.when.day, clock)), left = Math.round((begins - ms(when)) / MINUTE), start = button('start', { at: begins }), tomorrow = button('tomorrow', { tomorrow: clock, last: begins });
     if (left <= 0) return []; if (!h.when.start) return [tomorrow]; return left <= HOUR ? [start] : [button('hour', { in: HOUR, last: begins }), left > DAY ? tomorrow : start];
   }
-  const last = next && next > when ? { last: ms(next) - MINUTE } : {}, far = !next || next > when && dayNo(next.slice(0, 10)) - dayNo(when.slice(0, 10)) > 1;
+  const last = next && next > when ? { last: ms(next) - MINUTE } : {}, far = next === undefined ? !unseen : next > when && dayNo(next.slice(0, 10)) - dayNo(when.slice(0, 10)) > 1;
   return [button('hour', { in: HOUR, bare: true, ...last }), ...(far ? [button('tomorrow', { tomorrow: clock, bare: true, ...last })] : [])];
 }
 /** Of a day without an hour: what ends today, brought up by Vidura. */

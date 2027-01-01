@@ -23,7 +23,7 @@ export async function answersTo(all: Query[], asked: string, medicine: string[],
   for (const x of all) await look(x);
   if (q.about === 'owed' && !seen.found.length && !seen.sums.length) return { ...done, line: q.who ? say('nothingOpen', { who: q.who.name }, quiet) : say('nobodyOwes', {}, quiet) };
   // Whole days are told whole, by code: a model that words them could leave out the dentist.
-  if (seen.plan && h.days) { const told = (await import('./asked-days.ts')).daysLine(seen.plan as DaysAbout, await h.days(seen.plan), h, v); if (told) return { ...done, ...told }; }
+  if (seen.plan && h.days) { const told = (await import('./asked-days.ts')).daysLine(seen.plan as DaysAbout, await h.days(seen.plan), h); if (told) return { ...done, ...told }; }
   if (seen.never) return { ...done, show: seen.found.map((f) => f.id), line: neverLine(seen.never, quiet) };
   if (seen.apart) return { ...done, line: say('twoSay', { a: seen.apart[0], b: seen.apart.slice(1).join('", "') }, quiet), show: seen.found.map((f) => f.id) };
   const any = () => seen.found.length || seen.sums.length;

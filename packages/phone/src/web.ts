@@ -78,9 +78,9 @@ const speech: Speech = {
 const apple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 /** Where Vidura rings with the app closed. The page "This is an early version" says the same, and a test holds the two together (apps/web/test/early.test.ts). `iphone`: true on the day its app is with people, and not before. */
 export const WHERE_IT_RINGS = { android: true, iphone: false, browser: true } as const satisfies Record<string, boolean>;
-/** THE SWITCH for a browser is `browser` above, on since 27 December 2026 by the owner's word. No hour goes to the server before the person has allowed it under an answer. Seen in a real Chrome with its real maker since 28 December (e2e/chrome). While it is off nobody is asked, and `localStorage.rings = 'try'` turns it on in one browser. */
-const RINGS: boolean = WHERE_IT_RINGS.browser, tried = (): boolean => { try { return localStorage.getItem('rings') === 'try'; } catch { return false; } };
-const canRing = () => (RINGS || tried()) && 'Notification' in globalThis && 'PushManager' in globalThis && 'serviceWorker' in navigator && !apple();
+/** THE SWITCH for a browser is `browser` above, on since 27 December 2026 by the owner's word. No hour goes to the server before the person has allowed it under an answer. Seen in a real Chrome with its real maker since 28 December (e2e/chrome). While it is off nobody is asked. */
+const RINGS: boolean = WHERE_IT_RINGS.browser;
+const canRing = () => RINGS && 'Notification' in globalThis && 'PushManager' in globalThis && 'serviceWorker' in navigator && !apple();
 const files = async () => (canRing() ? navigator.serviceWorker.getRegistration().catch(() => undefined) : undefined);
 const where = (s: PushSubscription | null | undefined): Reached | null => { const key = s?.getKey('p256dh'), auth = s?.getKey('auth'); return s && key && auth ? { url: s.endpoint, key: new Uint8Array(key), auth: new Uint8Array(auth) } : null; };
 const ring = (): Leave => (!canRing() ? 'cannot' : Notification.permission === 'granted' ? 'yes' : Notification.permission === 'denied' ? 'no' : 'ask');

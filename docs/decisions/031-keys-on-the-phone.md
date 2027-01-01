@@ -1,5 +1,7 @@
 # 031: Which keys the phone keeps, and when they work
 
+Holds in part: what was sealed comes back by the key in the Google account, not by a passkey or a key on paper, see [211](211-google-is-the-way-in.md).
+
 **Proposed by B7. For the lead to accept.** Code: `Locks.kt`, `Secrets.kt` and `Inbox.kt` in `apps/android`.
 
 **Choice.** Four keys live in the phone's hardware and never leave it.

@@ -46,7 +46,7 @@ class Cloud implements Hands {
     if (all.startsWith('deploy --dry-run')) return this.size;
     if (all.startsWith('pages deployment list')) return JSON.stringify(all.includes('preview') ? this.previews : [this.source, ...this.earlier].map((Source, i) => ({ Id: `${i}`, Source })));
     if (all.startsWith('r2 bucket')) { if (!this.made) throw new Error('The specified bucket does not exist.'); return all.includes('dev-url') ? this.bucket : all.includes('domain') ? this.domains : 'name: vidura-files'; }
-    this.did.push(all); if (all.includes('/anew/')) { this.filled = 0; return ''; }
+    this.did.push(all);
     if (all.startsWith('pages deploy')) this.#put('front', this.version); else if (all.startsWith('deploy --config')) this.#put(which, /VERSION:(\w+)/.exec(all)![1]); else throw new Error(`nobody taught me ${all}`);
     return '';
   }
@@ -102,11 +102,10 @@ test('before anything is changed: whatever is not right ends it, and nothing was
     ['a bucket with a public address', (c) => { c.bucket = 'Public access is enabled at https://x.r2.dev'; }, /public r2\.dev address/], ['a bucket with a domain', (c) => { c.domains = 'domain: files.example.com\nenabled: Yes'; }, /may answer at a public name/],
     ['a new address that leads nowhere', (c) => { c.instead = (at) => { if (at.startsWith('https://vidura.day')) throw new TypeError('fetch failed'); return undefined; }; }, /vidura\.day does not lead to our project yet: no answer.*it has to say Active/], ['a new address with something else behind it', (c) => { c.instead = (at) => (at.startsWith('https://vidura.day') ? new Response('{"origins":[]}') : undefined); }, /vidura\.day does not lead to our project yet: something else/],
     ['the old address sends people on', (c) => { c.instead = (at) => (at.startsWith('https://vidura-app.pages.dev/.well') ? new Response(null, { status: 301, headers: { location: 'https://vidura.day/' } }) : undefined); }, /does not say whose passkeys may be used: status 301.*nothing may send people on/],
-    ['a preview', (c) => { c.previews = [{ Id: 'x' }]; }, /is a preview deployment/], ['vaults that would be shut out', (c) => { c.filled = 2; }, /2 vaults with something in them.*start again with --anew 2/], ['vaults that nobody can count', (c) => { c.counts = false; }, /did not say whether there are vaults/],
-    ['the wrong number', (c) => { c.filled = 2; c.plan.anew = 1; }, /There are 2 with something in them, and not 1/], ['starting anew, and nobody knows what is online', (c) => { c.source = ''; c.plan.anew = 0; }, /not known which version is online/],
+    ['a preview', (c) => { c.previews = [{ Id: 'x' }]; }, /is a preview deployment/], ['vaults that would be shut out', (c) => { c.filled = 2; }, /2 vaults with something in them.*This version has to read them, or it does not go online/], ['vaults that nobody can count', (c) => { c.counts = false; }, /did not say whether there are vaults/],
   ];
   for (const [what, spoil, says] of wrong) { const c = new Cloud(); spoil(c); const said = await run(c); assert.match(said, says, what); assert.deepEqual(c.did, [], what); }
-  const good = new Cloud(); assert.equal(await look(good, good.plan), false); await good.down(); assert.ok(good.said.some((x) => /the bucket vidura-files is there/.test(x)));
+  const good = new Cloud(); await look(good, good.plan); await good.down(); assert.ok(good.said.some((x) => /the bucket vidura-files is there/.test(x)));
 });
 test('once a day: what can change by itself is looked at without a build, and a token is told of two weeks before it ends', { timeout: 120_000 }, async () => {
   const at = async (spoil: (c: Cloud) => void, how: (h: Hands, p: Plan) => Promise<unknown> = day) => { const c = new Cloud(); rmSync(path.join(c.root, 'apps/front/dist'), { recursive: true }); if (how !== day) site(c.root, c.version); spoil(c); try { await how(c, c.plan); return c.said.join('\n'); } catch (e) { if (e instanceof Stop) return `STOPPED ${e.message}`; throw e; } finally { await c.down(); assert.deepEqual(c.did, []); } };
@@ -137,14 +136,10 @@ test('started once more after it stopped half-way: the chains of what was online
   const c = new Cloud(); c.names = { vault: c.version, relay: '28761d1' }; c.old = () => OLD.steps; c.line('28761d1');
   try { assert.match(await theChains(c, c.version), /what 28761d1 wrote down/); await assert.rejects(theChains(c), /chains of abcdef1, which is online, are not kept/); c.line('b28c0db'); await assert.rejects(theChains(c, c.version), /chains of b28c0db/); } finally { await c.down(); }
 });
-test('starting anew: only with the number that was counted, and never again once this version is online', { timeout: 120_000 }, async () => {
-  const c = new Cloud(); c.filled = 2; c.plan.anew = 2; assert.equal(await run(c), 'all is online'); assert.match(c.did[0], /workers\/vault\/anew\/wrangler\.jsonc/); assert.equal(c.did.length, 4);
-  // After the opening somebody went back to the old version, so that one answers and says no name.
-  const back = new Cloud(); back.filled = 2; back.plan.anew = 2; back.earlier = ['1012ca0']; assert.match(await run(back), /people's, and they go on/); assert.deepEqual(back.did, []);
-  // The next deployment. The vault says itself which version it is, whatever Pages thinks.
-  c.did = []; c.filled = 2; assert.match(await run(c), /not known which version|people's, and they go on/); assert.deepEqual(c.did, []);
+test('the next deployment: the vaults go on, and what was written down about who may open has to be among the tests', { timeout: 120_000 }, async () => {
+  const c = new Cloud(); c.filled = 2; assert.match(await run(c), /2 vaults with something in them, which this version cannot read/); assert.deepEqual(c.did, [], 'nothing was changed, and nothing can be deleted'); c.filled = 0; assert.equal(await run(c), 'all is online');
   // A later version, over one that the script put there and that knows its own name.
-  const at = path.join(c.root, 'workers/vault/src/tables.ts'), text = readFileSync(at, 'utf8'); c.old = () => text; c.plan.anew = 2; assert.match(await run(c), /people's, and they go on/); c.plan.anew = undefined;
+  c.did = []; c.filled = 2; const at = path.join(c.root, 'workers/vault/src/tables.ts'), text = readFileSync(at, 'utf8'); c.old = () => text;
   // Before the next one follows, what this one wrote down about who may open has to be among the tests.
   const { version } = c.plan; c.plan.version = 'bcdef12'; site(c.root, 'bcdef12'); assert.match(await run(c), new RegExp(`The chains of ${c.version}, which is online, are not kept`)); assert.deepEqual(c.did, []); c.plan.version = version; site(c.root, version);
   // The same version once more is asked for the one before it, which the line still names.

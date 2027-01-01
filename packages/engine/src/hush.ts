@@ -19,7 +19,7 @@ function without(s: Store, to?: Day): Store {
   const recs = { get: (id: Id) => one(s.recs.get(id)), has: (id: Id) => s.recs.has(id), get size() { return s.recs.size; }, *values() { for (const r of s.recs.values()) if (open(r)) yield r; } };
   const own: Record<string, unknown> = {
     recs, get: (id: Id) => one(s.get(id)), *haps(): Generator<Happening> { for (const h of s.haps()) if (open(h)) yield h; },
-    between: (a: Day, b: Day) => s.between(a, b).filter(open), touching: (id: Id) => s.touching(id).filter(open), witnessedBy: (id: Id) => s.witnessedBy(id).filter(open),
+    between: (a: Day, b: Day) => s.between(a, b).filter(open), stored: (a: Day, b: Day) => s.stored(a, b).filter(open), touching: (id: Id) => s.touching(id).filter(open), witnessedBy: (id: Id) => s.witnessedBy(id).filter(open),
   };
   const out = new Proxy(s, { get(t, k) { if (typeof k === 'string' && Object.hasOwn(own, k)) return own[k]; const v = Reflect.get(t, k, t) as unknown; return typeof v === 'function' ? v.bind(t) : v; } });
   if (to === undefined) seen.set(s, out); else { days.set(to, out); seenTo.set(s, days); } return out;

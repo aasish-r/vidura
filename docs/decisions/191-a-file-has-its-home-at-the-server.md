@@ -1,5 +1,7 @@
 # 191 · A file has its home at the server, locked
 
+Holds in part: nobody needs an invite: a file stays on one device only for whoever has not signed in, see [244](244-the-door-is-open.md).
+
 25 December 2026 · team V3 · issue 127, part 1 · the code is in `packages/engine/src/files.ts`. Held by: `packages/engine/test/files.test.ts` "goes out by itself, locked, and opens on the other device"; `packages/engine/test/files.test.ts` "never leaves the device that has it"; `packages/engine/test/files.test.ts` "while the other sends"; `packages/engine/test/files.test.ts` "it goes everywhere"; `apps/web/test/privacy.test.ts` "the page says where a file lies".
 
 **The question.** The bytes of a file lay on the one device where it was handed over. A second device knew its name and had nothing to open, and a lost phone took the file with it. The way to the bucket ([087](087-files-in-a-bucket.md)) was built, and nothing called it.

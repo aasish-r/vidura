@@ -1,8 +1,8 @@
 # 180: one tablet of one person is one notice
 
-**The choice.** Every tablet has a notice of its own, and its "Taken" marks that tablet and nothing beside it. Until now everything due at one minute was one notice, "Two medicines, 20:00", and one press marked all of it, also when one of them was Amma's (#84, a).
+Holds in part: since 1 January 2027 an open phone always says which tablet, and so does a lock screen that its owner lets show everything ([254](254-a-ring-can-be-put-off.md)).
 
-*Since 1 January 2027 an open phone always says which tablet, and a lock screen that its owner lets show everything does too ([254](254-a-ring-can-be-put-off.md)).*
+**The choice.** Every tablet has a notice of its own, and its "Taken" marks that tablet and nothing beside it. Until now everything due at one minute was one notice, "Two medicines, 20:00", and one press marked all of it, also when one of them was Amma's (#84, a).
 
 **What was weighed**
 1. **One notice for each tablet.** Any number works, each can be answered later than the other, and the phone's part stays as it is.

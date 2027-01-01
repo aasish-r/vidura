@@ -1,5 +1,7 @@
 # 148: Who paid, who owes, and what a balance knows
 
+Holds in part: the table of who owes holds; what kind of sentence it was is said by the AI, no longer by words on the device, see [226](226-one-road.md).
+
 By O2, 23 December 2026, for issue #73, numbers 7 and 8 and the balance, and #75, 29 to 33. Accepted by the lead.
 
 Held by: `packages/engine/test/owes.test.ts` "who paid, who owes"; `packages/engine/test/owes.test.ts` "a balance knows what was told before it"; `packages/engine/test/owes.test.ts` "a bill that is ticked after it"; `packages/engine/test/owes.test.ts` "the first word about an account"; `packages/engine/test/owes.test.ts` "with several accounts a balance that names none"; `packages/engine/test/owes.test.ts` "who owes whom is answered"; `packages/engine/test/owes.test.ts` "never the answer about another"; `packages/engine/test/owes.test.ts` "a loan taken back"; `packages/engine/test/owes.test.ts` "lowers what is owed to Kiran"; `packages/engine/test/owes.test.ts` "a rent that was paid before its day"; `packages/engine/test/owes.test.ts` "what is put into a fund"

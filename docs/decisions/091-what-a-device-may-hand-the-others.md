@@ -1,5 +1,7 @@
 # 091 · What a device may hand the others
 
+Holds in part: it speaks of one person's own devices; what others of a group write is held closer, see [212](212-sharing-between-people.md) and [238](238-each-person-has-a-key-in-a-group.md).
+
 Decided by V3 with the lead, 22 December 2026.
 
 **The question.** Every device that is in holds the key, so what it writes opens on all others. It may have a broken app, or a changed one. What may it make the others do?

@@ -7,7 +7,7 @@ import { COPY } from '../../copy.ts';
 import { run, status } from '../../engine.ts';
 import { byPhone, mailClient, onlyGoogle } from '../../google-on.ts';
 import { invited } from '../../invited.ts';
-import { firstPage } from '../../first-page.ts';
+import { ON as FIRST_PAGE } from '../../first-page.ts';
 import { keep, read } from '../../keep.ts';
 import { announce } from '../../parts/announce.tsx';
 import { EARLY } from '../../privacy.ts';
@@ -65,7 +65,7 @@ export function WentWrong({ at }: { at?: { of?: string } }) {
 
 /** Somebody without an invite has met no page that says whom Vidura is for. So it stands once, under the first answer, with the way to the terms, and never beside a hard moment. Somebody with an invite reads it before it is used. */
 export function ForAdults({ turn }: { turn: string }) {
-  const at = useSignal<string | undefined>(undefined), mine = firstPage() && (status.value?.sync ?? 'none') === 'none' && !invited.value;
+  const at = useSignal<string | undefined>(undefined), mine = FIRST_PAGE && (status.value?.sync ?? 'none') === 'none' && !invited.value;
   useEffect(() => { if (mine) void read<string>('for-adults').then((was) => { at.value = was ?? turn; if (!was) void keep('for-adults', turn); }); }, [turn, mine]);
   return mine && at.value === turn ? <FootNote>{COPY.story.adults} <a class="in-line whole" href={EARLY}>{COPY.story.terms}</a></FootNote> : null;
 }

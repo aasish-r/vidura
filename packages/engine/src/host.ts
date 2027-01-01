@@ -496,7 +496,7 @@ export function createEngine(given: Options): Host {
     const start = c.place.coming || !store.haps().next().done ? undefined : store.find('address') ? 'say' as const : 'hello' as const;
     // In an account that did not open here, for want of a file or an answer: that is no reason to say that there is none.
     const closed = !!o.joins && looked && !keyless && hasSlot('vault');
-    return { ready: true, first: !c.place.coming && nothingSaid(store), ...(c.counts ? { tells: true as const } : {}), ...(vault?.status(c) ?? { sync: closed ? 'offline' as const : 'none' as const, ...(o.joins && !looked && hasSlot('vault') ? { opening: true as const } : {}), ...(o.joins ? { copy: closed ? L.copy.closed : L.copy.none, lock: lockHere() } : {}) }), ...(keyless ? { stopped: 'fault' as const, copy: L.copy.stopped.fault } : {}), waiting: still.length - older, ...(m === 'alone' ? {} : { model: m }), ...(m === 'yes' && older ? { older: older === 1 ? say('olderOne', {}, calm) : say('olderMany', { n: count(older) }, calm) } : {}), ...(start ? { start } : {}), moment: `${f.day(c.now.slice(0, 10), { long: true }).replace(/,? .*/, '')}, ${f.clock(c.now)}`, bell: waiting(listed(c)).count + (c.ends && !c.ends.read ? 1 : 0), ...(c.place.asked ? { asked: c.place.asked.line } : {}), address: c.address, initial: name.charAt(0).toUpperCase(), locale: o.locale, dayAt: c.today, ...o.about?.() };
+    return { ready: true, first: !c.place.coming && nothingSaid(store), ...(c.counts ? { tells: true as const } : {}), ...(vault?.status(c) ?? { sync: closed ? 'offline' as const : 'none' as const, ...(o.joins && !looked && hasSlot('vault') ? { opening: true as const } : {}), ...(o.joins ? { copy: closed ? L.copy.closed : L.copy.none, lock: lockHere() } : {}) }), ...(keyless ? { stopped: 'fault' as const, copy: L.copy.stopped.fault } : {}), waiting: still.length - older, ...(vault && !vault.stopped() && vault.account.holders.some((h) => h.me) && vault.account.holders.every((h) => h.kind !== 'device' || h.me || closedAt(store, h.id) !== undefined) ? { only: true as const } : {}), ...(m === 'alone' ? {} : { model: m }), ...(m === 'yes' && older ? { older: older === 1 ? say('olderOne', {}, calm) : say('olderMany', { n: count(older) }, calm) } : {}), ...(start ? { start } : {}), moment: `${f.day(c.now.slice(0, 10), { long: true }).replace(/,? .*/, '')}, ${f.clock(c.now)}`, bell: waiting(listed(c)).count + (c.ends && !c.ends.read ? 1 : 0), ...(c.place.asked ? { asked: c.place.asked.line } : {}), address: c.address, initial: name.charAt(0).toUpperCase(), locale: o.locale, dayAt: c.today, ...o.about?.() };
   };
   let lastAsked = -Infinity; const AGAIN = 5 * 60_000;
   /** These need more than the records: a lock, a file's bytes, everything at once. */
@@ -620,7 +620,10 @@ export function createEngine(given: Options): Host {
       case 'offered': return change(() => { const c = ctx(), rs = cmd.key === 'wish' ? wished(c, cmd.turn, cmd.how) : noted(c, cmd.key, cmd.how); if (rs.length) c.s.commit(me, rs); return { ok: true }; });
       case 'putAway': onShow.delete(cmd.turn); refresh(); return { ok: true };
       case 'readOlder': (await read()).turns.release(); readWaiting(); return { ok: true };
-      default: if (ctx().medicines === 'still' && marksOne(life.store, cmd)) return { ok: false, line: L.medicines.still }; return change(() => { const c = ctx(); if (cmd.do === 'undo' && o.mail && o.sql) { const all = kept<MailKept>(o.sql, 'mail')?.reading; if (all) c.along = all; } return run(c, cmd); });
+      default: if (ctx().medicines === 'still' && marksOne(life.store, cmd)) return { ok: false, line: L.medicines.still };
+        // A bill that is ticked may be a payment that the bank told of before. A tick is never lost over that, and a tablet does not wait for it.
+        if (cmd.do === 'tick' && !bank && !marksOne(life.store, cmd) && toldByBank(ctx(), true)) await bankTold().catch(() => undefined);
+        return change(() => { const c = ctx(); if (cmd.do === 'undo' && o.mail && o.sql) { const all = kept<MailKept>(o.sql, 'mail')?.reading; if (all) c.along = all; } return run(c, cmd); });
     }
   };
   /** The first drawing is never made during the call, here or through a worker, so a screen meets one order of events. */
@@ -641,6 +644,7 @@ export function createEngine(given: Options): Host {
     const shared = f.source === 'share' && f.kind === 'file' ? await bytes(f.id) : undefined;
     // Fetched with the first fact. When it does not come the fact stays in the phone's inbox, and is handed over again.
     const { filed } = await import('./inbox.ts'), paper = shared && String.fromCharCode(...shared.subarray(0, 5)) === '%PDF-' ? await paperwork() : undefined;
+    if (f.source === 'reminder' && f.body.button === 'done' && !bank && toldByBank(ctx(), true)) await bankTold();
     const focus = f.source === 'focus' ? await focusWords() : undefined, now = Math.floor(Math.min(f.at, o.clock()) / 60_000), then = ctx({ day: dayToday({ ...ctx().w, now }), now: wallAt(now, o.zone) }), next = [...taken, f.id].slice(-1000); let id: Id | undefined;
     change(() => { if (focus && f.source === 'focus') { const recs = focus.handed(then, f); if (recs.length) then.s.commit(me, recs); } else id = filed(then, f, shared); }, () => [keep('taken', next), ...(id && shared ? stored(id, shared) : []), ...(paper && id ? [paper.toRead(id)] : [])]); taken = next;
     if (f.source === 'screen' && f.kind === 'day' && !f.body.whole && f.body.day === wallAt(now, o.zone).slice(0, 10)) { soFar = { day: f.body.day, apps: f.body.apps.filter((a) => a.id && a.at) }; refresh(); }

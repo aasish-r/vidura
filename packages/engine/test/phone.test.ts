@@ -1,13 +1,15 @@
 // The phone's side: facts are filed once and whole, a source never undoes what a person did, and what rings is right, private and ends.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canon, type Rec, type Thing } from '@vidura/core';
+import { type Happening, canon, type Rec, type Thing } from '@vidura/core';
 import { demoEngine } from '../src/demo.ts';
 import { createEngine } from './ai.ts';
 import type { Host } from '../src/host.ts';
 import type { Agenda, Bytes, Fact, What } from '../src/phone.ts';
 import { nodeSql, onDisk, whole } from './node-sql.ts';
 
+import { agendaOf } from '../src/agenda.ts';
+import { listed } from '../src/hush.ts';
 const ist = (day: string, clock: string) => Date.parse(`${day}T${clock}:00+05:30`), NOW = ist('2026-12-17', '16:42'), none = async () => null;
 const life = (o: { at?: () => number; sql?: ReturnType<typeof nodeSql>; place?: 'web' | 'phone' } = {}): Host => createEngine({ clock: o.at ?? (() => NOW), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: o.place ?? 'phone' }), ...(o.sql ? { sql: o.sql } : {}) });
 let n = 0; const fact = (w: What, at = NOW, id = `f${++n}`): Fact => ({ id, at, ...w } as Fact);
@@ -61,6 +63,29 @@ test('medicines: exact, twice and then silence, three weeks ahead, and the last 
   const e = life(); put(e, ...tablet()); const a = await agenda(e), rings = a.entries.filter((x) => x.about?.startsWith('dose@')); assert.equal(rings[0].at, ist('2026-12-18', '08:00')); assert.equal(rings[1].at, ist('2026-12-18', '08:30')); assert.equal(rings[0].about, rings[1].about); assert.ok(rings.every((x) => x.exact && x.until > x.at));
   assert.equal(rings.length, 2 * 21); assert.ok(rings.at(-1)!.at > NOW + 14 * 86_400_000); const last = a.entries.at(-1)!; assert.match(last.title, /^Open Vidura/); assert.ok(last.at > rings.at(-1)!.at); assert.deepEqual(rings[0].buttons, [{ key: 'taken', label: 'Taken', whileLocked: true }, { key: 'hour', label: 'In 1 hour', whileLocked: true, again: { in: 60, last: ist('2026-12-19', '07:30'), stays: true } }]);
 });
+const ringsOf = (a: Agenda) => a.entries.map((x) => `${new Date(x.at + 19_800_000).toISOString().slice(0, 16)} ${x.id.startsWith('open/') ? 'open' : x.title}`);
+test('what lies more than three weeks away rings as well: the next ring of each thing that has none before, and where it goes on after that, the line that Vidura must be opened', async () => {
+  const dose = (rule: Partial<NonNullable<Thing['rule']>>) => tablet('b12', '09:00', { rule: { freq: 'month', from: '2026-12-16', at: '09:00', ...rule } as never }), of = async (...r: Rec[]) => { const e = life(); put(e, ...r); return (await agenda(e)).entries.map((x) => [new Date(x.at + 19_800_000).toISOString().slice(0, 16), x.id.startsWith('open/')] as const); };
+  assert.deepEqual(await of(...dose({})), [['2027-01-16T09:00', false], ['2027-01-16T09:30', false], ['2027-01-16T10:30', true]], 'an injection of each month');
+  assert.deepEqual(await of(...dose({ from: '2027-01-26', until: '2027-01-26' })), [['2027-01-26T09:00', false], ['2027-01-26T09:30', false]], 'one on a single day, and nothing goes on after it');
+  assert.deepEqual(await of(...dose({ freq: 'day', until: '2026-12-20' })), ['18', '19', '20'].flatMap((d) => [[`2026-12-${d}T09:00`, false], [`2026-12-${d}T09:30`, false]]), 'a course that ends leaves nothing to open for');
+  assert.deepEqual(await of(...dose({ from: '2028-02-01' })), [], 'not more than a year ahead');
+  assert.deepEqual(await of({ id: 'call', role: 'task', name: 'Call the bank', ...base, state: 'open' }, { id: 'plan:call', act: 'do', by: 'me', via: 'said', thing: 'call', state: 'planned', effects: [], when: { day: '2027-01-11', start: '2027-01-11T18:00', minutes: 30 } }), [['2027-01-11T18:00', false]], 'a task in 25 days');
+  assert.deepEqual(await of({ id: 'tax', role: 'task', name: 'Pay the tax', ...base, state: 'open', due: { day: '2027-03-15' } }), [['2027-03-15T10:00', false]], 'a last day');
+  assert.deepEqual(await of({ id: 'filter', role: 'rhythm', name: 'Change the filter', ...base, give: 'move', rule: { freq: 'month', from: '2026-12-10', at: '11:00' } }), [['2027-01-10T11:00', false], ['2027-01-10T12:00', true]], 'what repeats and is no medicine');
+});
+test('beside what rings every day, what lies far ahead has its one ring and the line to open Vidura stays where the daily ones end', async () => {
+  const e = life(); put(e, ...tablet(), ...tablet('b12', '09:00', { rule: { freq: 'month', from: '2026-12-16', at: '09:00' } })); const all = ringsOf(await agenda(e)); assert.equal(all.length, 2 * 21 + 1 + 2); assert.match(all[42], /^2027-01-07T09:30 open$/); assert.deepEqual(all.slice(43).map((x) => x.slice(0, 16)), ['2027-01-16T09:00', '2027-01-16T09:30']);
+});
+test('far ahead, a dose that was left out or moved by hand is none or rings where it was put, and a medicine that was stopped is silent', async () => {
+  const e = life(), at = async () => ringsOf(await agenda(e)).filter((x) => !x.endsWith('open')).map((x) => x.slice(0, 16)).filter((_, i) => i % 2 === 0); put(e, ...tablet('b12', '09:00', { rule: { freq: 'month', from: '2026-12-16', at: '09:00' } })); const next = (d: string): Happening => e.ctx().s.between(d, d).find((h) => h.thing === 'b12')!;
+  put(e, { ...next('2027-01-16'), state: 'skipped' }); assert.deepEqual(await at(), ['2027-02-16T09:00']); put(e, { ...next('2027-02-16'), when: { day: '2027-02-18', start: '2027-02-18T10:00' } }); assert.deepEqual(await at(), ['2027-02-18T10:00']);
+  put(e, { ...e.store.thing('b12'), state: 'dropped', closed: '2026-12-17T16:42' }); assert.deepEqual(await at(), []);
+});
+test('where medicines have ended here, none of them rings far ahead either', async () => {
+  const e = life(); put(e, ...tablet('b12', '09:00', { rule: { freq: 'month', from: '2026-12-16', at: '09:00' } })); const c = e.ctx(), moved = c.s.between('2027-01-16', '2027-01-16').find((h) => h.thing === 'b12')!; put(e, { ...moved, when: { day: '2027-01-17', start: '2027-01-17T10:00' } });
+  assert.ok(agendaOf(listed(e.ctx())).entries.length > 0); assert.deepEqual(agendaOf(listed({ ...e.ctx(), medicines: 'still' as never })).entries, []);
+});
 test('a locked phone shows no name, and one "Taken" answers one tablet, also where two are due at one minute', async () => {
   const e = life({ at: () => ist('2026-12-17', '07:00') }); put(e, ...tablet(), ...tablet('bp'), ...tablet('evening', '20:00')); const a = await agenda(e), at8 = a.entries.filter((x) => x.about?.startsWith('dose@2026-12-17T08:00#')); assert.deepEqual(at8.map((x) => x.locked), Array(4).fill('Tablet, 08:00')); assert.equal(new Set(at8.map((x) => x.about)).size, 2);
   assert.ok(!/thyroid/i.test(canon(a.entries.map((x) => [x.locked, x.title, x.go, x.buttons.map((b) => b.label)])))); const press = fact({ source: 'reminder', kind: 'answered', body: { entry: at8[0].id, about: at8[0].about!, button: 'taken' } }, ist('2026-12-17', '07:00')); await e.take([press], none);
@@ -79,7 +104,7 @@ test('what was given an hour rings, what Vidura placed and what merely repeats d
   const e = life(); await e.run({ do: 'write', text: 'x' }); put(e, { id: 'call', role: 'task', name: 'Call the bank', ...base, state: 'open' }, { id: 'plan:call', act: 'do', by: 'me', via: 'said', thing: 'call', state: 'planned', effects: [], when: { day: '2026-12-21', start: '2026-12-21T15:00', minutes: 30 } },
     { id: 'shelf', role: 'task', name: 'Fix the shelf', ...base, state: 'open' }, { id: 'plan:shelf', act: 'do', by: 'vidura', via: 'worked', thing: 'shelf', state: 'planned', effects: [], when: { day: '2026-12-21', start: '2026-12-21T16:00', minutes: 30 } }, { id: 'guitar', role: 'rhythm', name: 'Guitar', ...base, rule: { freq: 'day', from: '2026-12-01', at: '19:00' } }, { id: 'plants', role: 'rhythm', name: 'Water the plants', ...base, give: 'move', rule: { freq: 'week', on: [0], from: '2026-12-01', at: '09:00' } },
     { id: 'bill', role: 'task', name: 'Pay the electricity bill', ...base, state: 'open', due: { day: '2026-12-17' } });
-  const a = await agenda(e), list = a.entries.filter((x) => x.about !== 'bill').map((x) => [x.title, x.at, x.locked]); assert.deepEqual(list.filter(([t]) => t !== 'Water the plants'), [['Call the bank', ist('2026-12-21', '15:00'), 'A reminder, 15:00']]); assert.equal(list.filter(([t]) => t === 'Water the plants').length, 3);
+  const a = await agenda(e), list = a.entries.filter((x) => x.about !== 'bill' && !x.id.startsWith('open/')).map((x) => [x.title, x.at, x.locked]); assert.deepEqual(list.filter(([t]) => t !== 'Water the plants'), [['Call the bank', ist('2026-12-21', '15:00'), 'A reminder, 15:00']]); assert.equal(list.filter(([t]) => t === 'Water the plants').length, 3); assert.match(a.entries.at(-1)!.title, /^Open Vidura once/, 'the plants go on');
   const morning = life({ at: () => ist('2026-12-17', '09:00') }); morning.change(() => morning.store.join(e.store.snapshot())); const bill = (await agenda(morning)).entries.filter((x) => x.about === 'bill'); assert.deepEqual(bill.map((x) => [x.at, x.locked, x.body]), [[ist('2026-12-17', '10:00'), 'One thing has its last day today', 'Today is the last day.']]);
   await morning.take([fact({ source: 'reminder', kind: 'answered', body: { entry: bill[0].id, about: 'bill', button: 'done' } }, ist('2026-12-17', '09:00'))], none); const after = await agenda(morning); assert.ok(!after.entries.some((x) => x.about === 'bill')); assert.ok(after.over.includes('bill')); assert.equal(morning.store.thing('bill').state, 'done');
 });

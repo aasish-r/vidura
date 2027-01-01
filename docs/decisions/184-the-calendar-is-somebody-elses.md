@@ -1,5 +1,7 @@
 # 184. The calendar is somebody else's
 
+Holds in part: a browser can read a Google calendar too, see [200](200-a-calendar-at-google-in-a-browser.md).
+
 **Choice.** An event that was read from a person's calendar is shown and planned around, and Vidura never changes it (#140).
 - **It looks like it:** a line at its side and quieter words, on the day and in the week. Nobody asks whether a meeting was done.
 - **A tap or a sentence that would move, tick, rename or drop it** is answered with "That stands in your calendar, and I change nothing there. Change it there, and I follow." The filing refuses as well, so that a new way of saying something cannot get round it.

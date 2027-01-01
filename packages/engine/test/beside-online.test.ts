@@ -1,7 +1,7 @@
 // The version that people have beside the one that is to go online: two whole engines with one life. Weeks can pass before a phone is updated.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Act } from '@vidura/assistant';
+import type { Act } from './old-act.ts';
 import type { Happening, Rec } from '@vidura/core';
 import { newLinkSecret } from '@vidura/crypto';
 import { Offline, type Seeds } from '@vidura/sync';

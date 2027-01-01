@@ -21,7 +21,7 @@ const BREAKS = [
   ['opened, the notice says the words of an older ring', 'Rings.kt', '.maxByOrNull { it.value.at }?.let { s ->', '.minByOrNull { it.value.at }?.let { s ->'],
   ['what was put off never rings', 'Rings.kt', ' + later.values.filter { it.id !in shown }', ''],
   ['put off, it rings again and again', 'Rings.kt', 'later.values.filter { it.id !in shown }', 'later.values'],
-  ['what was put off is lost when the phone restarts', 'Rings.kt', 'o.optJSONObject("later")?.map(Ring::of).orEmpty()', 'emptyMap()'],
+  ['what was put off is lost when the phone restarts', 'Rings.kt', 'o.optJSONObject("later")?.map(Ring::of).orEmpty()', 'emptyMap<String, Ring>()'],
   ['a new list loses what was put off', 'Rings.kt', 'seen, stays)', 'seen)'],
   ['taken, and the ring that was put off comes', 'Rings.kt', ', later = later - key)', ')'],
   ['done elsewhere, and the ring that was put off comes', 'Rings.kt', 'key !in over && (', '('],

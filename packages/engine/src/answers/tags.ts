@@ -1,5 +1,5 @@
 // The tags of a note, a task or a routine, as chips: what it has, and what it could have. Goals come first, because a tag with a goal's name is the link to it. Work is always there to be chosen.
-import { asTag, isPlan, plansOf, planOf, tagKey, TAGS_MOST, type Thing, WORK } from '@vidura/core';
+import { asTag, isDose, isPlan, MEDICINE, plansOf, planOf, tagKey, TAGS_MOST, type Thing, WORK } from '@vidura/core';
 import type { Ctx } from '../views/types.ts';
 import type { Tag } from '../views/notes.ts';
 
@@ -22,6 +22,6 @@ export function tagged(c: Ctx, t: Thing, name: string, on: boolean): Thing | und
 /** A goal under another name takes the tags along that link to it. Where another goal keeps the old name they stay. Work stays too, or the hours of work would lose what is laid into them: the new name comes beside it. */
 export const renamedTags = (c: Ctx, was: Thing, name: string): Thing[] => (!isPlan(was) || tagKey(was.name) === tagKey(name) || plansOf(c.s).some((g) => g.id !== was.id && tagKey(g.name) === tagKey(was.name)) ? [] : [...c.s.things()].filter((t) => canTag(t) && t.tagWords?.some((w) => tagKey(w) === tagKey(was.name))).map((t) => ({ ...t, tagWords: t.tagWords!.flatMap((w) => (tagKey(w) !== tagKey(was.name) ? [w] : tagKey(w) === tagKey(WORK) ? [WORK, asTag(name)] : [asTag(name)])) })));
 /** What a list is put together by: the goal it belongs to, and each tag that is no goal. */
-export const tagShelves = (c: Ctx, t: Thing): { key: string; name: string }[] => { const plans = plansOf(c.s), at = planOf(c.s, t); return (t.tagWords ?? []).flatMap((w) => { const g = plans.find((x) => tagKey(x.name) === tagKey(w)); return g?.id === at?.id && g ? [] : [g ? { key: g.id, name: g.name } : { key: `tag:${tagKey(w)}`, name: w }]; }); };
+export const tagShelves = (c: Ctx, t: Thing): { key: string; name: string }[] => { const plans = plansOf(c.s), at = planOf(c.s, t); return [...(isDose(c.s, t) ? [MEDICINE] : []), ...t.tagWords ?? []].flatMap((w) => { const g = plans.find((x) => tagKey(x.name) === tagKey(w)); return g?.id === at?.id && g ? [] : [g ? { key: g.id, name: g.name } : { key: `tag:${tagKey(w)}`, name: w }]; }); };
 /** The tag that a list of notes is open under: what is written there has it too. */
 export const tagUnder = (c: Ctx, filter: string | undefined): string | undefined => { const k = filter?.startsWith('tag:') ? filter.slice(4) : ''; return k ? others(c).find((w) => tagKey(w) === k) : undefined; };

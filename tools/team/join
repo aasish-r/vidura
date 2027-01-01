@@ -17,7 +17,11 @@ for round in 1 2 3 4 5; do
   # How long each test took, when that was written down more than three days ago: it says who plays what, and nothing else. Without an answer from GitHub the old times stand.
   if node tools/safe/times.ts --old > /dev/null 2>&1 && ! git diff --quiet -- tools/safe/times.json; then git commit --quiet -m "The times of the tests, read anew" -- tools/safe/times.json; else git checkout --quiet -- tools/safe/times.json; fi
   tools/team/faults || exit 4
+  was=$(git rev-parse origin/main)
   tools/team/push; code=$?
+  # Whoever changes the code keeps its ticket true (the owner, 1 January 2027). This only reminds, from what git has here, and changes nothing about the join.
+  new=$(git log --no-merges --format=%s "$was..HEAD" 2> /dev/null | awk 'NR <= 3 { s = s (NR > 1 ? "; " : "") $0 } END { print s (NR > 3 ? "; and " NR - 3 " more" : "") }')
+  [ $code = 0 ] && [ -n "$new" ] && printf 'Look at your ticket now. This just came into main: %s\nTick what is true and write one or two plain sentences there: docs/handbook/tickets.md\n' "$new"
   [ $code = 3 ] || exit $code
 done
 echo "main moved five times in a row. Nothing was pushed. Start it again."; exit 3

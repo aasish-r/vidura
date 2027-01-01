@@ -8,7 +8,7 @@ import { Delete, type Deleting, Gone, useWent } from '../../parts/delete.tsx';
 import { BackBar, Page, SubWords, TopBar, wide } from '../../parts/frame.tsx';
 import { To } from '../../parts/link.tsx';
 import { Limits } from '../../parts/limits.tsx';
-import { aboutDose, Facts, GroupHead, ListRow, Rows, TaskRow } from '../../parts/rows.tsx';
+import { aboutDose, Facts, GroupHead, ListRow, Rows, TaskRow, useMarks } from '../../parts/rows.tsx';
 import { Tags } from '../../parts/tags.tsx';
 import { Button, Field, Pair, StillTested, Title, Undo, useInPlace, useRefused, useSaid, Voice } from '../../parts/words.tsx';
 import { back, go } from '../../router.ts';
@@ -38,7 +38,7 @@ const Filters = ({ now, own }: { now: string; own: Out<'tasks'>['filters'] }) =>
 function OwnTasks({ at }: { at: Extract<Go, { to: 'tasks' }> }) {
   const filter = at.filter ?? '', v = useView('tasks', filter ? { filter } : {});
   const kept = useRef({ filter, ticked: new Set<string>(), groups: [] as Group[] });
-  const { by, stays } = useWent(filter, v?.ask);
+  const { by, stays } = useWent(filter, v?.ask); useMarks(filter);
   if (kept.current.filter !== filter) kept.current = { filter, ticked: new Set(), groups: [] };
   const groups = v ? withTicked(kept.current.groups, v.groups, kept.current.ticked, stays) : [];
   if (v) kept.current.groups = groups;

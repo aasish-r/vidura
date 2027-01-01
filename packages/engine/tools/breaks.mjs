@@ -20,6 +20,9 @@ async function main(only, since) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ['on the page of tasks the medicine of two people is one row', 'packages/engine/src/answers/tasks.ts', "|${t.about ?? c.s.find(t.serves)?.about ?? c.w.me}`", '`', 'comes-again', 'of two people is two'],
+  ['a tick on the page of tasks is for the medicine and not for the dose that the row names', 'packages/engine/src/answers/rows.ts', "tick: 'open' as const, of: now.id", "tick: 'open' as const, of: t.id", 'comes-again', 'of two people is two'],
+  ['a dose that was missed yesterday is offered as one of today', 'packages/engine/src/answers/rows.ts', "all.flatMap((t) => (dose ? dueDose(c, t) :", "all.flatMap((t) => (dose ? c.s.between(addDays(c.today, -1), c.today).find((h) => h.thing === t.id) :", 'comes-again', 'missed yesterday'],
   ['a word stands in the diary of the device', 'packages/engine/src/diary.ts', "(WHYS[(m as Mark).is] as readonly string[]).includes((m as Mark).why ?? '')", 'true', 'wrong', 'nothing of a person'],
   ['a word passes for the id of a record in the diary', 'packages/engine/src/diary.ts', '(m.id === undefined || known(thingOf(m.id)))', 'true', 'wrong', 'nothing of a person'],
   ['a diary that cannot be written stops what rings', 'packages/engine/src/diary.ts', 'try { work(); } catch { /* it is only a diary */ }', 'work();', 'wrong', 'damaged, missing or full'],

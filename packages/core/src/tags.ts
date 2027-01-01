@@ -9,6 +9,8 @@ export const tagKey = (x: string): string => asTag(x).toLowerCase();
 export const isPlan = (t: Thing | undefined): t is Thing => t?.role === 'goal' || t?.role === 'project';
 /** The one tag that is there from the start. The hours of work rest on it: only what has it is laid into them. Its word never changes (docs/decisions/233). */
 export const WORK = 'Work';
+/** What a medicine is called on the lists of tags. It is what the record says already (dose.ts), so nobody has to put it on, and nobody can lose it. */
+export const MEDICINE = 'Medicine';
 export const taggedAs = (t: Thing, name: string): boolean => !!t.tagWords?.some((w) => tagKey(w) === tagKey(name));
 /** Is it work? The hours of work themselves are, and whatever has the tag. All the rest is the person's own. */
 export const isWork = (t: Thing | undefined): boolean => !!t && (t.give === 'hold' || taggedAs(t, WORK));

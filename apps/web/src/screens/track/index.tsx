@@ -228,7 +228,7 @@ export function LineScreen({ at }: { at: Extract<Go, { to: 'line' }> }) {
   const v = useView('line', { id: at.id }); useMarks(at.id);
   return (
     <Page ready={!!v} look={aboutDose(v)}>
-      <BackBar right={v?.parent && <To place={v.parent.go}>{v.parent.name}</To>} />
+      <BackBar above={v?.parent?.name} right={v?.parent && <To place={v.parent.go}>{v.parent.name}</To>} />
       {v && !v.title && <Nothing name={NAMES.line} />}
       {v?.title && (
         <>

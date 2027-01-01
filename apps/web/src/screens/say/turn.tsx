@@ -184,7 +184,7 @@ function KeepWords({ of, note }: { of: string; note: NonNullable<NonNullable<Tur
 
 /** "What can you do?" A tap puts the sentence in the bar, to be changed and sent by the person. */
 const Could = ({ could }: { could: NonNullable<Turn['could']> }) => (
-  <div class="could">{could.map((g) => <section key={g.title} class="gutter"><h2 class="label">{g.title}</h2><Rows>{g.say.map((s) => <li key={s} class="row list-row"><button type="button" class="row-in" onClick={() => void offer(s)}><q>{s}</q></button></li>)}</Rows></section>)}<FootNote>{COPY.tapOne}</FootNote></div>
+  <div class="could"><FootNote>{COPY.tapOne}</FootNote>{could.map((g) => <section key={g.title} class="gutter"><h2 class="label">{g.title}</h2><Rows>{g.say.map((s) => <li key={s} class="row list-row"><button type="button" class="row-in" onClick={() => void offer(s)}><q>{s}</q></button></li>)}</Rows></section>)}</div>
 );
 
 /** The way out. What goes and what stays is the line above; here is the one place that does it. */

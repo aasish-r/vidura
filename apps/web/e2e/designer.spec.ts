@@ -30,3 +30,4 @@ test('the bar grows with letters that grow while the page stands', async ({ page
   await page.goto('/?demo'); const bar = page.getByRole('textbox', { name: 'Tell Vidura, or ask' }); await expect(bar).toBeVisible(); await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
   await expect.poll(() => bar.evaluate((a) => a.scrollHeight - a.clientHeight)).toBeLessThanOrEqual(1);
 });
+test('"What Vidura reads" has its name on it, as every page under You', async ({ page }) => { await page.goto('/?demo#/reads'); await expect(main(page).getByRole('heading', { level: 1 })).toHaveText('What Vidura reads'); await expect(main(page).getByText('Health Connect').first()).toBeVisible(); });

@@ -80,12 +80,14 @@ export const TopBar = () => (wide.value ? null : <div class="top-bar"><Words /><
 
 /** For an opened thing. The name is where the person came from, so the arrow never surprises. */
 /** `home`: not to where this was opened from, but to the day, and this page is no longer on the way back. */
-export function BackBar({ right, home }: { right?: ComponentChildren; home?: boolean }) {
+export function BackBar({ right, above, home }: { right?: ComponentChildren; /** What the page belongs to, when that is what stands at the right. */ above?: string; home?: boolean }) {
   const from: Place = home ? { to: 'today' } : cameFrom.value ?? parentOf(place.value);
+  // Where the arrow already leads to what the page belongs to, its name is not said twice in one row.
+  const name = backTo(from), twice = above === name;
   return (
     <nav class="back-bar" aria-label="Back">
-      <button type="button" onClick={home ? () => go({ to: 'today' }, { replace: true }) : back}><Chevron to="left" /><span class="one-line">{backTo(from)}</span></button>
-      {right && <span class="right">{right}</span>}
+      <button type="button" onClick={home ? () => go({ to: 'today' }, { replace: true }) : back}><Chevron to="left" /><span class="one-line">{name}</span></button>
+      {right && !twice && <span class="right">{right}</span>}
     </nav>
   );
 }

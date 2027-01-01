@@ -133,7 +133,7 @@
 .invitation p { padding-bottom: 8px; overflow-wrap: anywhere; }
 .day-row.tone-theirs.no-hour .time { color: inherit; }
 .day-row.no-hour .time { color: var(--attention); font-weight: 600; }
-.day-row.no-hour .time.any { color: var(--ink-2); font-weight: 400; white-space: nowrap; }   /* on another day nothing of it is pressing */
+.day-row.no-hour .time.any { color: var(--ink-2); font-weight: 400; line-height: 1.2; }   /* on another day nothing of it is pressing */
 .now { display: flex; align-items: center; gap: 12px; min-height: 30px; color: var(--plan); font: var(--type-meta-strong); scroll-margin-top: calc(var(--top) + 28px); }
 .now i { flex: 1; height: 2px; background: var(--plan); }
 .now .time { flex: none; min-width: 44px; font-variant-numeric: tabular-nums; }

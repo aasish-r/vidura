@@ -565,9 +565,10 @@ await check('Somebody with records who is not signed in sees the one button, als
 // The places stand in this group too, because they need the restart before them: once a check has switched the phone's connection off, Google's service takes no circle there any more (1000, "not available") until the phone has started anew. Seen on eight phones of eight on 1 January 2027.
 begins('restart', opened);
 await check('After a restart it rings before the phone is opened once', async () => {
-  await start(); await example(); await setAgenda([ring('boot', now() + 100_000, 'boot')]); if (byHand) await please('The phone will restart. Do NOT unlock it until this asks you to.');
+  // Android writes down about ten seconds later that an app is no longer stopped, and wakes no stopped one after a restart. This one was emptied a moment ago (1 January 2027, one phone of five).
+  await start(); await example(); await wait(15_000); await setAgenda([ring('boot', now() + 100_000, 'boot')]); if (byHand) await please('The phone will restart. Do NOT unlock it until this asks you to.');
   sh('sync'); trySh('reboot'); await wait(15_000); adb('wait-for-device'); await until('the phone is up', 240, () => sh('getprop sys.boot_completed') === '1');
-  const r = await until('the ring', 200, () => ringing().find((x) => x.key === 'boot')); must(r.title === 'Tablet, 08:00' && !r.text, `it says "${r.title}" and "${r.text}"`); must(locked() || /RUNNING_LOCKED/.test(sh('dumpsys user')), 'the phone was opened already');
+  const r = await until('the ring', 200, () => ringing().find((x) => x.key === 'boot')).catch((e: Error) => { throw new Error(`${e.message}. Android says of the app: ${trySh(`dumpsys package ${APP}`).match(/User 0:.*/)?.[0].slice(0, 200) ?? 'nothing'}`); }); must(r.title === 'Tablet, 08:00' && !r.text, `it says "${r.title}" and "${r.text}"`); must(locked() || /RUNNING_LOCKED/.test(sh('dumpsys user')), 'the phone was opened already');
   sh('input keyevent 224'); await wait(1500); await picture('05-restarted');
   if (byHand) await please('Press "Taken", still without unlocking.'); else { await press('Expand', 90); await wait(800); await press('Taken', 90); }      // a phone that has just started needs seconds for each look at its screen: on 25 December "Taken" stood there, and 12 were over; on 31 December 45
   await until('the ring goes away', 10, () => !ringing().some((x) => x.key === 'boot')); await unlock(); await wait(3000); await start(); await example();

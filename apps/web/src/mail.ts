@@ -81,7 +81,7 @@ async function ask(since: Since, leave: Leave, o: { until: number; from: number;
   const get = async (path: string) => {
     const t = leave(); if (!t) return { status: 0 };
     try {
-      const r = await fetch(GMAIL + path, { ...plain, headers: { authorization: `Bearer ${t}` }, signal: AbortSignal.timeout(30_000) }), text = await r.text(); if (r.ok && text.length > LARGEST) return { status: 413 };
+      const r = await fetch(GMAIL + path, { ...plain, headers: { authorization: `Bearer ${t}` }, signal: AbortSignal.timeout(30_000) }), text = await r.text(); if (r.status === 204) return { status: 204 }; if (r.ok && text.length > LARGEST) return { status: 413 };
       // Of a no only Google's one word for it is looked at (gmail-pace.ts). One without a body we can read is a no all the same.
       let body: unknown; try { body = JSON.parse(text) as unknown; } catch { if (r.ok) return { status: 0 }; } return { status: r.status, body };
     } catch { return { status: 0 }; }

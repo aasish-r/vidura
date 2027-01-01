@@ -16,6 +16,7 @@ import { keepInLine } from './in-line.ts';
 import { AGAIN, AGREES, agrees, replyOf, WENT, wentMark } from './reply.ts';
 import { bothParts, partsBack } from './both-parts.ts';
 import { warns } from './warning.ts';
+import { isQuiet, line, mayWarn, warning } from './quiet.ts';
 import { asItWas, asLeft, madeAnew, putBack, stillReplaced, together } from './twins.ts';
 import { asPlanned, untold } from './untold.ts';
 import { sentOf } from './went.ts';
@@ -155,7 +156,7 @@ export function edited(c: Ctx, id: Id, set: Record<string, unknown>): (Rec | { i
       return [{ ...old, state: 'dropped', closed: c.now }, { ...t, name, text: text ?? (t.text === t.name ? name : t.text), id: c.id(), by: c.w.me, via: 'said', from: [], made: c.now, replaces: t.id, own: true, right: undefined, ...(warns(`${name}\n${text ?? ''}`) ? { quiet: undefined, format: undefined } : {}) } as Thing];
     }
     const does = amount === undefined ? t.does : withAmount(t.does ?? [], amount); if (amount !== undefined && !does) return undefined;
-    const guess = t.guessed?.filter((f) => !(f in set)), next = { ...t, ...plain, ...(does ? { does } : {}), ...(guess ? { guessed: guess.length ? guess : undefined } : {}), .../* typed anew by hand, nobody has read what it is now */ (t.concentrate && plain.name !== undefined && fold(plain.name) !== fold(t.name) ? { concentrate: undefined } : {}) } as Thing; if (due === null) delete next.due; else if (due) next.due = due; if (set.parent === null) delete next.parent;
+    const guess = t.guessed?.filter((f) => !(f in set)), next = { ...t, ...plain, ...(does ? { does } : {}), ...(guess ? { guessed: guess.length ? guess : undefined } : {}), /* what warns is never kept quiet */ ...(isMemory(t) && t.quiet && warns(`${plain.name ?? t.name}\n${(plain as { text?: string }).text ?? t.text ?? ''}`) ? { quiet: undefined, format: undefined } : {}), .../* typed anew by hand, nobody has read what it is now */ (t.concentrate && plain.name !== undefined && fold(plain.name) !== fold(t.name) ? { concentrate: undefined } : {}) } as Thing; if (due === null) delete next.due; else if (due) next.due = due; if (set.parent === null) delete next.parent;
     return isDose(c.s, t) && next.name !== t.name ? renamed(c, next, t) : [...('minutes' in plain && t.role === 'task' ? withLength(c, next, next.minutes!) : [next]), ...(next.name !== t.name ? renamedTags(c, t, next.name) : [])];
   }
   if (!h || (day && day > c.today && h.state === 'done') || due !== undefined || 'name' in plain || 'parent' in plain) return undefined;
@@ -273,13 +274,13 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'dismiss' | 'seal' | 'fi
     }
     case 'tag': { const next = canTag(t) ? tagged(c, t, cmd.name, cmd.on, cmd.of) : undefined; return !next ? nothing : 'which' in next ? { ok: false, line: L.whichOne(cmd.name), which: next.which } : save(c, [next]); }
     case 'memory': {
-      if (!isMemory(t) || t.state === 'dropped') return nothing; const warn = warns(`${t.name}\n${t.text ?? ''}`), { quiet: _, format: __, always, ...loud } = t, put = (next: Thing, line: string): Done => { const d = save(c, [next]); return d.ok ? { ...d, line } : d; };
+      if (!isMemory(t) || t.state === 'dropped') return nothing; const warn = warning(t), quiet = isQuiet(c, t), { quiet: _, format: __, always, ...loud } = t, put = (next: Thing, line: string): Done => { const d = save(c, [next]); return d.ok ? { ...d, line } : d; };
       switch (cmd.how) {
         case 'right': return t.via === 'worked' ? put({ ...t, right: true }, L.rightNow) : nothing;
         // What warns is never taken out of use in one tap: whoever means it deletes it, and is asked.
-        case 'wrong': return warn ? { ok: false, line: L.warnStays } : put({ ...loud, state: 'dropped', closed: c.now } as Thing, L.notUsedAgain);
-        case 'quiet': return warn || goesBy(t.id, 'address') ? { ok: false, line: L.warnStays } : t.quiet ? nothing : put({ ...loud, quiet: true, format: FORMAT } as Thing, L.quietNow);
-        case 'loud': return t.quiet ? put({ ...loud, ...(always ? { always } : {}) } as Thing, L.loudNow) : nothing;
+        case 'wrong': return warn || mayWarn(t) ? { ok: false, line: L.warnStays } : put({ ...t, state: 'dropped', closed: c.now } as Thing, L.notUsedAgain);
+        case 'quiet': return warn || goesBy(t.id, 'address') ? { ok: false, line: L.warnStays } : quiet ? nothing : put({ ...loud, quiet: true, format: FORMAT } as Thing, L.quietNow);
+        case 'loud': { if (!quiet) return nothing; const d = save(c, line(c, t).filter((x) => x.quiet).map(({ quiet: _, format: __, ...x }) => x as Thing)); return d.ok ? { ...d, line: L.loudNow } : d; }
       }
       return nothing;
     }
@@ -293,7 +294,7 @@ export function run(c: Ctx, cmd: Exclude<Command, { do: 'dismiss' | 'seal' | 'fi
       return save(c, [{ id: `card:${h.id}`, role: 'card', by: c.w.me, via: 'said', name: title(h.text ?? ''), page: cmd.page, ask, made: c.now, from: [{ id: h.id, as: 'said' }] }]);
     }
     case 'always': {
-      if (!isMemory(t) || t.state === 'dropped' || t.quiet) return nothing;
+      if (!isMemory(t) || t.state === 'dropped' || isQuiet(c, t)) return nothing;
       if (cmd.on && !t.always && cardLines(c).length >= ON_CARD) return { ok: false, line: L.cardFull(ON_CARD) };
       const { always: _, ...rest } = t; return save(c, [cmd.on ? { ...t, always: true } : rest]);
     }

@@ -16,7 +16,7 @@ const say = async (page: Page, words: string, answer: string | RegExp) => { awai
 
 test('every kind of thing in the bell has the same button, and one clears them all', async ({ page, look }, info) => {
   if (look === 'large' || look === 'zoomed') await grow(page, look); const e = await fullBell(), v = await e.once('bell', {}), n = (v.notice ? 1 : 0) + v.told!.rows.length + v.questions.length + v.tasks.length; expect(n).toBe(10);
-  await stands(page, 'bell', v); await page.goto('/?demo=2026-12-17T10:00#/bell'); const all = button(page, /^Dismiss: /); await expect(all).toHaveCount(n); await expect(button(page, /^Clear all: /)).toBeVisible(); await expect(page.getByRole('main')).toContainText('Dismissing only clears this list. Your records stay.');
+  await stands(page, 'bell', v); await page.goto('/?demo=2026-12-17T10:00#/bell'); const all = button(page, /^Dismiss: /); await expect(all).toHaveCount(n); await expect(button(page, /^Clear all: /)).toBeVisible(); await expect(page.getByRole('main')).toContainText('Your records, reminders and devices stay as they are.');
   for (const b of [...await all.all(), button(page, /^Clear all: /)]) { const box = (await b.boundingBox())!; expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44); }
   expect(new Set(await all.evaluateAll((bs) => bs.map((b) => `${b.textContent} ${b.className}`))).size, 'one look').toBe(1); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}/BellFull.png`, fullPage: true }); e.stop();
 });
@@ -34,7 +34,7 @@ test('from an empty app to an empty bell: what was said comes in, goes in one pr
 
 test('an open question that was put away waits in a closed list, and can be answered there', async ({ page }, info) => {
   await page.goto('/?demo#/bell'); const off = button(page, /^Dismiss: /), list = page.locator('.put-away'); await expect(off.first()).toBeVisible(); const before = await off.count(); await expect(list).toHaveCount(0); await page.locator('.question').first().getByRole('button', { name: /^Dismiss: / }).click(); await expect(off).toHaveCount(before - 1);
-  await expect(list.locator('summary')).toHaveText('Without an answer: 1'); await expect(list.locator('.question')).toBeHidden(); await list.locator('summary').click(); await expect(list.locator('.question')).toBeVisible(); await expect(list.getByRole('button', { name: /^Dismiss: / })).toHaveCount(0); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}/BellPutAway.png`, fullPage: true });
+  await expect(list.locator('summary')).toHaveText('Dismissed, without an answer: 1'); await expect(list.locator('.question')).toBeHidden(); await list.locator('summary').click(); await expect(list.locator('.question')).toBeVisible(); await expect(list.getByRole('button', { name: /^Dismiss: / })).toHaveCount(0); await fits(page); await page.screenshot({ path: `pictures/${info.project.name}/BellPutAway.png`, fullPage: true });
   await list.locator('.question button').first().click(); await expect(list).toHaveCount(0); await expect(page.locator('.question').getByText('Decided').first()).toBeVisible();
 });
 

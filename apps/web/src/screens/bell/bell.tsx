@@ -1,7 +1,7 @@
 // Waiting on you: what needs an answer, and nothing else.
 import { signal } from '@preact/signals';
 import type { Asks, Line, Out } from '@vidura/engine';
-import { useEffect } from 'preact/hooks';
+import { BELL } from '../../bell-copy.ts';
 import { COPY } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
 import { announce } from '../../parts/announce.tsx';
@@ -12,6 +12,7 @@ import { To } from '../../parts/link.tsx';
 import { Paper } from '../../parts/paper.tsx';
 import { ListRow, Told } from '../../parts/rows.tsx';
 import { Button, Pair, Title, Undo, useRefused, Voice } from '../../parts/words.tsx';
+import './swipe.ts';
 
 type Question = Out<'bell'>['questions'][number];
 const answer = (id: string, key: string) => run({ do: 'answer', id, key });
@@ -34,7 +35,7 @@ type Gone = { said: string; change?: string; cards: Filed[] };
 const gone = signal<Gone[]>([]);
 /** The same button at everything that stands here, and "Clear all" on top. Only what this page has drawn is named, so nothing goes that came in a moment ago and that nobody has seen. */
 function Off({ keys, cards = [], title, all }: { keys: string[]; cards?: Filed[]; title: string; all?: true }) {
-  const refused = useRefused(), label = all ? COPY.clearAll : COPY.dismiss, off = async () => {
+  const refused = useRefused(), label = all ? BELL.clearAll : COPY.dismiss, off = async () => {
     const d = keys.length ? refused.told(await run({ do: 'dismiss', keys })) : { ok: true, change: undefined }; if (!d.ok) return;
     filed.value = filed.value.filter((x) => !cards.includes(x)); const said = `${COPY.dismissed}: ${title}`; gone.value = [{ said, change: d.change, cards }, ...gone.value]; announce(said); document.querySelector<HTMLElement>('main [data-lead]')?.focus({ preventScroll: true });
   };
@@ -80,12 +81,9 @@ const Decided = ({ q, d }: { q: Question; d: NonNullable<Question['decided']> })
 
 /** One line about this device. One that has to be read has its button here too, because on a wide screen the day is not where they look. */
 const Notice = ({ notice: { text, go, off } }: { notice: NonNullable<Out<'bell'>['notice']> }) => <div class="gutter"><p class="second notice">{go ? <To place={go}>{text}</To> : text}</p><Off keys={off} title={text} /></div>;
-/** A finger to the side does what the button does. Fetched once, and the button is there without it. */
-const swipes = () => { import('./swipe.ts').catch(() => {}); };
 const Card = ({ q }: { q: Question }) => (q.decided ? <Decided q={q} d={q.decided} /> : q.asks ? <Paper title={q.title} asks={q.asks} onAnswer={(option, key) => settle(q.title, q.asks!, option, key)} end={q.off && <Off keys={q.off} title={q.title} />} /> : <Asked q={q} />);
 
 export function BellScreen() {
-  useEffect(swipes, []);
   const v = useView('bell', {}), cards = filed.value, each = (v ? [v.notice, ...v.told?.rows ?? [], ...v.questions, ...v.tasks] : []).flatMap((x) => (x?.off ? [x.off] : [])), n = each.length + cards.length;
   return (
     <Page ready={!!v}>
@@ -106,8 +104,8 @@ export function BellScreen() {
         {v && v.tasks.length > 0 && <ul role="list" class="rows apart">{v.tasks.map((r) => <ListRow key={r.id} row={r} end={r.off && <Off keys={r.off} title={r.name} />} />)}</ul>}
         {gone.value.map((g) => <GoneLine key={g.change ?? g.cards[0].change} g={g} />)}
       </div>
-      {n > 0 && <p class="foot">{COPY.offOnly}</p>}
-      {v?.away && <details class="gutter put-away"><summary>{COPY.stillOpen}{v.away.length}</summary><div class="bell-list">{v.away.map((q) => <Card key={q.id} q={q} />)}</div></details>}
+      {n > 0 && <p class="foot">{BELL.offOnly}</p>}
+      {v?.away && <details class="gutter put-away"><summary>{BELL.stillOpen}{v.away.length}</summary><div class="bell-list">{v.away.map((q) => <Card key={q.id} q={q} />)}</div></details>}
     </Page>
   );
 }

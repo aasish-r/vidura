@@ -137,6 +137,8 @@ export interface Happening extends Base {
   byPlace?: ByPlace;
   /** These were hours of their work, as the model said when it read the sentence (docs/decisions/219). Absent: nobody said. An older version counts them as told and no more. */
   job?: true;
+  /** said: a memory that it stood on was not to be brought up, and was deleted. It is not brought up either (docs/decisions/260). Marked with format 4. */
+  quiet?: true;
   /** A day of the phone's apps (docs/decisions/219): which one was open when, to five minutes. The sums are the effects; this is only for drawing the day. An older version draws none. */
   spells?: { thing: Id; at: Clock; minutes: number }[];
   /** A stretch that somebody gives to one thing, from the minute they began it (focus.ts, docs/decisions/222). Planned while it runs, done with its real minutes once it is over. Before that it counts nothing, here and in an older version. */

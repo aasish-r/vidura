@@ -22,7 +22,7 @@ export const COPY = {
   now: 'now', today: 'today', anyTime: 'any time', inCalendar: 'in your calendar', done: 'done', taken: 'taken', undo: 'Undo', undone: 'Back as it was.', tookBack: (what?: string) => (what ? `Back as it was: ${what.replace(/[.?!]$/, '')}.` : 'Back as it was.'),
   restOfWeek: 'The rest of the week', timetable: 'Timetable', weekBefore: 'The week before', weekAfter: 'The week after',
   different: 'What was different', whatItIs: 'What', thatWeek: 'That week', usual: 'Usually', openWeek: 'Open that week',
-  whatChanges: 'What changes', another: 'Show another way', used: 'What I used',
+  whatChanges: 'What changes', another: 'Show another way', used: 'What I used', allThatWent: 'All that went to the AI',
   nowThis: 'Now', thenThis: 'Then', notToday: 'Not today', offToday: 'It is off today.', wasLast: 'Today was its last day.', plannedFor: (when: string) => `Planned: ${when}.`,
   wordForWord: 'Word for word, with what each became.', quoted: 'Only your words are quoted back to you. What you write in Notes, Vidura reads only when you ask about it.',
   allYouSaid: 'All you said', toToday: 'Back to today', say: 'Say:', yourWords: 'Your words',
@@ -51,7 +51,7 @@ export const COPY = {
   tileThere: 'It is there. Swipe down from the top of your phone to find it.', noTile: 'Then not. The microphone here stays where it is.', tileFailed: 'Your phone did not add it.',
   first: { title: 'Welcome', yourName: 'Your name', before: 'I have used Vidura before' },
   mayGo: { older: 'Read them', task: 'Make it a task' },
-  allNotes: 'Notes', tags: 'Tags', addTag: 'Add a tag', newTag: 'A tag, in your own words', putTag: 'Add', takeOff: 'Take off', isGoal: 'goal', isProject: 'project', isPerson: 'person', memories: 'What Vidura knows', searchKnown: 'Search what Vidura knows', whatIRemember: 'What I remember', yourNotes: 'Your notes', coming: 'Coming', places: 'Places', right: 'Right', wrong: 'Wrong', dontBringUp: 'Don’t bring up', bringUp: 'You may bring it up again', dismiss: 'Dismiss', dismissed: 'Off the list', clearAll: 'Clear all', offOnly: 'Dismissing only clears this list. Your records stay.', stillOpen: 'Without an answer: ', changeIt: 'Change it', saveIt: 'Save', leaveIt: 'Leave it', del: 'Delete', forgetIt: 'Forget it', keepIt: 'Keep it', theNote: 'The note', theLine: 'The line',
+  allNotes: 'Notes', tags: 'Tags', addTag: 'Add a tag', newTag: 'A tag, in your own words', putTag: 'Add', takeOff: 'Take off', isGoal: 'goal', isProject: 'project', isPerson: 'person', memories: 'What Vidura knows', searchKnown: 'Search what Vidura knows', whatIRemember: 'What I remember', yourNotes: 'Your notes', coming: 'Coming', places: 'Places', right: 'Right', wrong: 'Wrong', dontBringUp: 'Don’t bring up', bringUp: 'You may bring it up again', dismiss: 'Dismiss', dismissed: 'Off the list', changeIt: 'Change it', saveIt: 'Save', leaveIt: 'Leave it', del: 'Delete', forgetIt: 'Forget it', keepIt: 'Keep it', theNote: 'The note', theLine: 'The line',
   noWords: 'There are no words to save.', changedSince: 'This was changed after you began. Both are here, and Save puts this one in its place.',
   putOnCard: 'Put it on the card that goes with every answer', offCard: 'Take it off the card', beforeThat: 'Before that', whereUsed: 'Where it was used',
   

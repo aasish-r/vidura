@@ -1,4 +1,4 @@
-// In the list behind the bell a line can be swiped to the left or to the right, and is dismissed (the owner, 1 January 2027). Fetched with that page.
+// In the list behind the bell a line can be swiped to the left or to the right, and is dismissed (the owner, 1 January 2027). It comes with that page.
 // It presses the line's own "Dismiss", so it does what the button does, with the same Undo, and a line without that button cannot be swiped. The button stays for a keyboard, a mouse and a screen reader.
 
 /** Nearer to the edge than this a finger means Android's way back. */

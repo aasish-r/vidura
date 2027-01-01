@@ -4,6 +4,7 @@ import type { Done } from './api.ts';
 import { bellViews } from './answers/bell.ts';
 import { isHere, NOTICE, noticeKey, offAt, type OffHere } from './bell-off.ts';
 import { run } from './commands.ts';
+import { keep, type Statement } from './saved.ts';
 import { L } from './lines.ts';
 import type { TaskViews } from './views/tasks.ts';
 import type { Ctx } from './views/types.ts';
@@ -19,17 +20,23 @@ export const overNow = (had: OffHere, now: string | undefined, known: boolean): 
 
 /** All that can be taken off as it stands there now, and nothing else. */
 const bellKeys = (c: Ctx): Set<string> => { const v = bellViews.bell(c, {}) as TaskViews['bell']['out']; return new Set([...v.notice?.off ?? [], ...v.told?.rows.flatMap((r) => r.off ?? []) ?? [], ...v.tasks.flatMap((r) => r.off ?? []), ...v.questions.flatMap((q) => q.off ?? [])]); };
-/** `together`: a change of the records and of what this device remembers, in one transaction. `has`: does this press still stand? */
-export interface Clearing { ctx(): Ctx; change<T>(work: () => T): T; together<T>(work: () => T, next: (had: OffHere) => OffHere): T; press(): Id; has(press: string): boolean }
-export const clearing = (o: Clearing) => ({
-  /** What the page showed goes off together, and comes back together. The records' half is a change like any other, in the same transaction. */
-  off(keys: string[]): Done {
-    const there = bellKeys(o.ctx()), all = [...new Set(keys)].filter((k) => there.has(k)), here = all.filter(isHere), rest = all.filter((k) => !isHere(k)), press = o.press(); if (!all.length) return { ok: false };
-    const mark = (): string => { const c = o.ctx(); return rest.length ? c.s.commit(c.w.me, rest.map((k) => offBell(c, k))).at : ''; }; if (!here.length) return { ok: true, change: o.change(mark) };
-    return { ok: true, change: `bell:${press}:${o.together(mark, (had) => withOff(had, here, press))}` };
-  },
-  back(at: string): Done {
-    const [, press, real] = /^bell:([^:]*):(.*)$/.exec(at) ?? []; if (press === undefined || !o.has(press)) return { ok: false, line: L.tooOld };
-    const d = o.together((): Done => (real ? run(o.ctx(), { do: 'undo', change: real }) : { ok: true }), (had) => had.filter(([, p]) => p !== press)); return d.ok ? { ok: true } : d;
-  },
-});
+/** `had`, `put`: what this device remembers, while it runs. `sure`: the server has answered, or there is none, so that no notice stands there is known. */
+export interface Clearing { ctx(): Ctx; change<T>(work: () => T, more?: () => Statement[]): T; press(): Id; had(): OffHere; put(next: OffHere): void; sure(): boolean }
+export function clearing(o: Clearing) {
+  /** A change of the records and of what this device remembers, in one transaction. */
+  const together = <T>(work: () => T, next: (had: OffHere) => OffHere): T => { const had = o.had(); try { return o.change(work, () => { const now = next(had); o.put(now); return [keep('bellOff', now)]; }); } catch (e) { o.put(had); throw e; } };
+  return {
+    /** What the page showed goes off together, and comes back together. The records' half is a change like any other, in the same transaction. */
+    off(keys: string[]): Done {
+      const there = bellKeys(o.ctx()), all = [...new Set(keys)].filter((k) => there.has(k)), here = all.filter(isHere), rest = all.filter((k) => !isHere(k)), press = o.press(); if (!all.length) return { ok: false };
+      const mark = (): string => { const c = o.ctx(); return rest.length ? c.s.commit(c.w.me, rest.map((k) => offBell(c, k))).at : ''; }; if (!here.length) return { ok: true, change: o.change(mark) };
+      return { ok: true, change: `bell:${press}:${together(mark, (had) => withOff(had, here, press))}` };
+    },
+    back(at: string): Done {
+      const [, press, real] = /^bell:([^:]*):(.*)$/.exec(at) ?? []; if (!o.had().some(([, p]) => p === press)) return { ok: false, line: L.tooOld };
+      const d = together((): Done => (real ? run(o.ctx(), { do: 'undo', change: real }) : { ok: true }), (had) => had.filter(([, p]) => p !== press)); return d.ok ? { ok: true } : d;
+    },
+    /** A notice that is over is forgotten here, so that the next one of its kind is said again. */
+    over(now: string | undefined): void { const next = (had: OffHere) => overNow(had, now, o.sure()); if (next(o.had()).length < o.had().length) together(() => {}, next); },
+  };
+}

@@ -366,13 +366,7 @@ export function createEngine(given: Options): Host {
   };
   /** What was taken off the bell on this device alone. It lies beside the records and never goes to another device, and nothing from another one comes into it. */
   let offHere: OffHere = (o.sql && kept<OffHere>(o.sql, 'bellOff')) ?? []; const isOffHere = (key: string): boolean => offHere.some(([k]) => k === key);
-  const offTogether = <T>(work: () => T, next: (had: OffHere) => OffHere): T => { const had = offHere; try { return change(work, () => { offHere = next(had); return [keep('bellOff', offHere)]; }); } catch (e) { offHere = had; throw e; } };
-  const clearing = () => import('./bell-clear.ts').catch(() => { throw new NotRead('the press did not come'); }).then((m) => m.clearing({ ctx, change, together: offTogether, press: newId, has: (press) => offHere.some(([, p]) => p === press) }));
-  /** A notice that is over is forgotten here, so that the next one of its kind is said again. Before the server has answered nobody knows that it is over. */
-  const noticesOver = (c: Ctx): void => {
-    if (!offHere.length) return; const known = !(o.joins || vault) || !hasPlace() || !!vault?.heard();
-    busy(import('./bell-clear.ts').then(({ overNow }) => { const next = (had: OffHere) => overNow(had, c.place.notice, known); if (!over && !adrift && next(offHere).length < offHere.length) offTogether(() => {}, next); }).catch(() => { /* at the next look */ }));
-  };
+  const clearing = () => import('./bell-clear.ts').catch(() => { throw new NotRead('the press did not come'); }).then((m) => m.clearing({ ctx, change, press: newId, had: () => offHere, put: (next) => { offHere = next; }, sure: () => !(o.joins || vault) || !hasPlace() || !!vault?.heard() }));
   /** Who else holds the records, as the ring says it, with the names this person's own records give them. */
   const around = (s: Store): Partial<Place> => {
     const every = vault?.account.holders ?? [], all = every.filter((h) => !h.unsure), named = (id: Id) => { const t = s.find(`holder:${id}`); return t && { ...t, name: deviceName(t.name) }; }, at = (ms: number) => wallAt(Math.floor(ms / 60_000), o.zone), now = vault?.account.now() ?? o.clock(), here: World = { s, now: Math.floor(now / 60_000), zone: o.zone, me }, today = dayToday(here), day = (ms: number) => ms > now ? at(ms).slice(0, 10) : livedOn(here, at(ms)), told = vault?.whoCame(vault, (id) => (every.some((h) => h.me && h.id === id) ? o.joins?.name ?? L.keys.aDevice : named(id)?.name ?? L.keys.aDevice), f, day, today, o.clock(), o.place?.().own === 'google', isOffHere) ?? {};
@@ -506,7 +500,7 @@ export function createEngine(given: Options): Host {
   /** Another device forgot a sentence, and what this one had made of it was off the records already: that goes with it. And: words of something forgotten came in late, or had gone out from here before this device heard of it. They are gone from here by now. The forget is said once more, so that the locked copy is cleaned of them too. */
   const sayAgain = () => { const ids = [...new Set([...life.store.owes(), ...(life.store.log.waits ? [] : life.store.leavings())])]; if (ids.length && !over && !adrift) try { change(() => life.store.forget(ids, me)); } catch { /* the disk is full: gone from the records all the same */ } };
   const status = (c: Ctx): Status => {
-    noticesOver(c);
+    if (offHere.length) busy(clearing().then((x) => { if (!over && !adrift) x.over(c.place.notice); }).catch(() => { /* at the next look */ }));
     const store = life.store, name = store.find(me)?.name || (/^(sir|madam|ma'am)$/i.test(c.address) ? '' : c.address), kept = listed(c).s.between(addDays(c.today, -30), c.today).filter((h) => h.act === 'said'), m = model(), still = kept.filter(waits), older = still.filter((h) => isHeld(h) || !covered(store, h)).length;
     // Someone who spoke before answering has begun already, and is not asked again.
     const start = c.place.coming || !store.haps().next().done ? undefined : store.find('address') ? 'say' as const : 'hello' as const;

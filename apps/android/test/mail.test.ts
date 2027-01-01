@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { mail, ME, playClock, playGmail, playLimit, REFUSED } from '@vidura/money/fixtures';
+import { EYES } from '@vidura/money/eyes';
 import '../mail.ts';
 
 const kotlin = readFileSync(new URL('../app/src/main/java/day/vidura/app/Mail.kt', import.meta.url), 'utf8'), rules = globalThis as unknown as { mailStart(s: string, at?: number): string; mailNext(s: string, at?: number): string; mailStop(): string };
@@ -27,4 +28,7 @@ test('step by step as Kotlin goes: below Google\'s limit, with the waits of the 
 });
 test('Kotlin does what the rules cannot: it tells the time, waits as long as they say, hands them Google\'s word for a no, and keeps what was read when Android ends the work', () => {
   for (const x of [/mailStart\(.*elapsedRealtime\(\)/, /mailNext\(.*elapsedRealtime\(\)/, /delay\(wait\)/, /errorStream/, /CancellationException\) \{ runCatching \{ piece\(JSONObject\(js\.run\("mailStop\(\)"\)\)\) \}; throw e \}/]) assert.match(kotlin, x);
+});
+test('the phone and the page agree which reader this is, so that both look once more at what an older one looked at', () => {
+  assert.equal(Number(/const val EYES = (\d+)/.exec(kotlin)![1]), EYES); assert.match(kotlin, /getInt\(SEEN_BY, 1\) < EYES\).*remove\(AFTER\)\.remove\(HAVE\)/);
 });

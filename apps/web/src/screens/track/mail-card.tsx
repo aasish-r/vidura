@@ -3,13 +3,13 @@
 import { useSignal } from '@preact/signals';
 import { useRef } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
-import { engine, useView } from '../../engine.ts';
+import { engine, run, useView } from '../../engine.ts';
 import { byPhone, elsewhere, mailSite } from '../../google-on.ts';
 import { M } from '../../mail-copy.ts';
 import { came } from '../../mail-said.ts';
 import { To } from '../../parts/link.tsx';
 import { MailAsks, MailMissing, type MailNow, MailSaid, useMail } from '../../parts/mail.tsx';
-import { Button, Voice } from '../../parts/words.tsx';
+import { Button, Pair, useRefused, Voice } from '../../parts/words.tsx';
 import { cannotMail } from '../../phone.ts';
 
 const T = M.money;
@@ -31,7 +31,7 @@ function Now({ r, hand }: { r: MailNow; hand: () => void }) {
   const paper = <Button small look="text" onClick={hand}>{T.paper}</Button>, said = came.value?.line ?? '';
   const inside = () => {
     if (m.asking.value && (!r.on || m.shut)) return <MailAsks yes={() => void m.read()} no={() => void no()} />;
-    if (m.busy) return <><h2>{T.name}</h2><p class="second">{m.line}</p>{m.far?.of ? <progress max={m.far.of} value={m.far.read} aria-label={T.far} /> : null}{r.waits && <Waits line={r.waits} />}</>;
+    if (m.busy) return <><h2>{T.name}</h2><p class="second">{m.line}</p>{m.far?.of ? <progress max={m.far.of} value={m.far.read} aria-label={T.far} /> : null}{/* While it reads, nothing on this card may be in the way: the bell has the question. */}{r.waits && <Waits r={{ ...r, asks: undefined }} />}</>;
     if (m.unknown || cannot.value) return <><h2>{T.cannot}</h2><Voice>{M.unknown}</Voice><div class="ways">{mailSite && <a class="button plain small" href={`${mailSite}/#/track/money`} rel="noreferrer">{T.open(new URL(mailSite).host)}</a>}{paper}</div></>;
     if (!r.on && r.fresh && !said) return <><h2>{T.title}</h2><p class="second">{T.brings}</p><div class="ways"><Button small look="main" disabled={looks.value} onClick={() => void begin()}>{T.read}</Button>{paper}<Button small look="text" onClick={() => void no()}>{M.no}</Button></div></>;
     if (!r.on) return <><MailSaid />{!said && <p class="second">{T.off}</p>}<div class="ways"><Button small disabled={looks.value} onClick={() => void begin()}>{COPY.connect}</Button>{paper}</div></>;
@@ -41,7 +41,7 @@ function Now({ r, hand }: { r: MailNow; hand: () => void }) {
       <>
         <h2>{T.name}</h2><p class="second">{r.note}</p>
         <MailSaid />{why && <div class="mail-said"><Voice>{why}</Voice></div>}
-        {r.waits && <Waits line={said.includes(r.waits) ? '' : r.waits} />}
+        {r.waits && <Waits r={r} />}
         {r.news && !said.includes(r.news) && <div class="mail-said"><Voice>{r.news}</Voice></div>}
         {r.nothing && <p class="second">{r.nothing}</p>}
         {r.missing && <MailMissing of={r.missing} />}
@@ -51,5 +51,9 @@ function Now({ r, hand }: { r: MailNow; hand: () => void }) {
   };
   return <section class="card mail-card" tabIndex={-1} ref={box} aria-label={T.name}>{inside()}{m.refused.line}</section>;
 }
-/** An account that nobody has confirmed holds its payments back, so the way to the question stands here. */
-const Waits = ({ line }: { line: string }) => <div>{line && <p class="second">{line}</p>}<To place={{ to: 'bell' }} class="used">{T.bell}</To></div>;
+/** An account that nobody has confirmed holds its payments back. So the question stands here, where they are missed, as it does under the bell. */
+function Waits({ r }: { r: MailNow }) {
+  const refused = useRefused(), asks = r.asks; if (!asks) return <div><p class="second">{r.waits}</p><To place={{ to: 'bell' }} class="used">{T.bell}</To></div>;
+  const answer = async (option: string) => { const d = refused.told(await run({ do: 'paper', paper: asks.paper, key: asks.key, option })); if (d.ok) came.value = undefined; };
+  return <div class="mail-asks"><p class="second">{r.waits}</p><p>{asks.text}</p><Pair>{asks.options.map((o) => <Button key={o.key} look="firm" onClick={() => void answer(o.key)}>{o.label}</Button>)}</Pair>{refused.line}</div>;
+}

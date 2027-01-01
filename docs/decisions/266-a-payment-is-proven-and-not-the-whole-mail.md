@@ -16,7 +16,7 @@ This replaces the two strict rules in point 3 of [170](170-bank-mail-is-read-on-
 | | When | What becomes of it |
 | --- | --- | --- |
 | Certain | Sum, side, direction and day are proven, and every word said about the payment is known | An entry |
-| Likely | The sum is one, money moved, and one doubt is left (below) | An entry with a question |
+| Likely | The sum is one, money moved, and one doubt is left (below) | An entry that says "Please check" |
 | Out | No payment, or a doubt that can turn the sum or the direction round | Counted, with the step that gave up |
 
 **Which doubts are likely:** a word about the payment that nobody here knows; a direction that only "from your account" or "to your account" tells; a payment that failed and is said to be back; a second day within three; a table with parts and a total. In each of them the sum and the direction are still said in one way only.
@@ -24,7 +24,19 @@ This replaces the two strict rules in point 3 of [170](170-bank-mail-is-read-on-
 **Which are not:** two sums with nothing that tells them apart, a direction that is said both ways, a sum that is no clear figure ("1.5 lakh", cents set small beside it), somebody else's account, money between two own ones, a mail that looks back at an old payment, and whatever is still to come. There a guess would be wrong as often as right.
 
 5. **The device counts which step gave up,** for each bank: sum, sums, direction, day, taken back, other account. "What went wrong?" reads these numbers out, and no word of a mail.
-6. **When the reader learns, all of it is read once more.** The reader has a number (`EYES`). A device that finds an older one looks again at the mails of the last 90 days. The entries stay, and since each carries the id of its mail none is written twice. What was taken out stays out.
+6. **When the reader learns, all of it is read once more.** The reader has a number (`EYES`). A device that finds an older one looks again at the mails of the last 90 days. The entries stay, and since each carries the id of its mail none is written twice. What was taken out stays out. Senders that a version before had called "refused" from a later day on ([170](170-bank-mail-is-read-on-the-device.md)) are asked for from the first day again.
+
+## What a likely payment may do
+
+- It stands among the entries and in the sums, marked "Please check", with one tap for yes and one for no. The same question comes under the bell, one at a time. No new screen and no new kind of record: the witness of the payment carries one word, `maybe`, and yes takes that word away.
+- **No takes it out** like any payment that is deleted, with its Undo, and its mail does not bring it back.
+- **It decides nothing:** it ticks no bill, changes no figure and asks nothing about gifts. Where the same payment stands already it is one more witness of it.
+- **A second witness settles it** without anybody: the statement, a certain mail, or the person's own word.
+- An older version of the app shows such a payment without the question.
+
+## What the page of money says after a reading
+
+On an empty app every payment waits until somebody says whose the account is. The page said "No payment found yet" meanwhile, with two hundred of them found. Now the card says how many were found and asks that question itself, as the bell does; only while mail is being read it stays with the bell. Below the line stand where the money went, as it was drawn from the beginning, and the last five entries. In the first week of a month the last thirty days stand there, because the month has little to show.
 
 ## Counted
 
@@ -57,5 +69,9 @@ One wrong sum or direction among the certain ones in a real mailbox: then the wa
 
 Held by: `packages/money/test/mail.test.ts` "what stands in a footer changes nothing", "nobody has read before", "a whole mail, with its footer"
 Held by: `packages/money/test/mail-sets.test.ts` "goes in for certain"
-Held by: `packages/engine/test/bank-mail.test.ts` "the reader has learned", "at which step a mail was not understood"
+Held by: `packages/engine/test/bank-mail.test.ts` "the reader has learned", "at which step a mail was not understood", "all their ninety days"
+Held by: `packages/money/test/mail-pace.test.ts` "stopped and gone on with several times"
+Held by: `packages/money/test/mail.test.ts` "decides nothing by itself", "three months of one mailbox"
+Held by: `packages/engine/test/bank-mail.test.ts` "stands among the entries with its question"
+Held by: `apps/web/e2e/mail-filled.spec.ts` "hundreds of bank mails are read on the phone"
 Held by: `apps/android/test/mail.test.ts` "which reader this is"

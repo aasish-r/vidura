@@ -148,6 +148,7 @@ export type Command =
   | { do: 'forget'; id: Id }                                     // for good, on every device
   /** At once, on every device, with Undo. `id`: as the view gave it (`del`). `also`: what the answer named under `too`, and then `id` says nothing. */
   | { do: 'delete'; id: Id; also?: Id[] }
+  | { do: 'check'; id: Id; right: boolean }                     // a payment that a mail most likely told of: it is so, or it goes, with Undo
   | { do: 'answer'; id: Id; key: string }                        // a question in the bell
   | { do: 'always'; id: Id; on: boolean }                        // on the card that goes with every answer
   | { do: 'wrong'; answer: Id; id: Id; how: 'untrue' | 'not-for-this' }

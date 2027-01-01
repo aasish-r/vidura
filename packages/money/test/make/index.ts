@@ -10,3 +10,4 @@ export { COUNTS, playClock, playGmail, playLimit, REFUSED, unitsOf } from './gma
 export { type Page, type Word, writePdf } from './pdf-writer.ts';
 export { BIG, type LabCase, labReport, LABS } from './labs.ts';
 export { quietPdf } from './pdf-noise.ts';
+export { mailbox } from './mailbox.ts';

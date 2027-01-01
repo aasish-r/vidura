@@ -105,6 +105,13 @@ test('a search that Google refuses is asked again in smaller parts: only whose m
 test('a search that finds nothing is no refusal, also when Google answers it with 204 and no body: nobody is left out, and it is asked once', async () => {
   for (const bare of [true as const, undefined]) { const g = playGmail({ me: ME, mails: some() }, bare ? { bare } : {}), r = (await readBox(gmailReader({ now: NOW, left: { 'cred.club': NOW - 5 } }), g.ask, async () => {}))!; assert.deepEqual([r.end, r.left, r.said, r.facts.length], ['all', undefined, undefined, 15]); const lists = g.asked.filter(isList); assert.equal(new Set(lists).size, lists.length); assert.ok(lists.length < 8, `${lists.length}`); assert.ok(lists.every((p) => p.includes('resultSizeEstimate'))); }
 });
+test('ninety days, stopped and gone on with several times, and then what is new: nobody is called refused when they have sent nothing lately, and no mail of theirs is missing', async () => {
+  const day = 86_400, all = [['cred.club', 80], ['cred.club', 30], ['amazonpay.in', 60], ['hdfcbank.net', 70], ['hdfcbank.net', 2], ['cred.club', 1]] as const, mails = all.map(([d, ago], i) => ({ ...mail(d, `Rs.${i + 1}.00 has been debited from account 1234 to SHOP SAMPLE on 17-12-26.`), at: (NOW - ago * day) * 1000 })), g = playGmail({ me: ME, mails }, { now: NOW * 1000, bare: true }), have: string[] = []; let end = '', left: Record<string, number> | undefined, n = 0;
+  while (end !== 'all') { assert.ok(n++ < 12); const r = gmailReader({ now: NOW, have, ...(left ? { left } : {}) }); let s = r.start(0), steps = 0; while (!('done' in s) && steps++ < 2 + n) s = r.next(await Promise.all(s.ask.map(g.ask)), 0); const got = 'done' in s ? s.done : r.stop('time'); have.push(...got.seen); end = got.end; left = got.left; }
+  assert.equal(left, undefined); assert.equal(new Set(have).size, mails.length); assert.ok(n > 2, `${n} readings`);
+  // A day later: nearly everybody has sent nothing since, and that is an empty answer and no refusal.
+  const next = (await readBox(gmailReader({ now: NOW + day, after: NOW - day / 2, have }), g.ask, async () => {}))!; assert.deepEqual([next.end, next.left, next.seen], ['all', undefined, []]);
+});
 test('a search that is only too long, or whose words Google does not like, leaves nobody out, and every mail is read once', async () => {
   const mails = some();
   for (const trouble of [(p: string) => (isList(p) && namesOf(p).length > 6 ? no(400, 'badRequest') : undefined), (p: string) => (isList(p) && q(p).includes('subject') ? no(400) : undefined), (() => { let n = 0; return (p: string) => (isList(p) && n++ < 4 ? no(400, 'failedPrecondition') : undefined); })()]) {

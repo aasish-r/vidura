@@ -10,7 +10,7 @@ export const M = {
   everything: 'Every entry, balances and loans',
   itsEntries: 'Every entry on it',
   moneySpent: 'Money spent', putRight: 'Something wrong? Say it here: “it was 480”, “it was yesterday” or “it was travel”.',
-  everyEntry: 'Every entry',
+  everyEntry: 'Every entry', lastEntries: 'Last entries', wentLately: 'Where the last 30 days went',
   payment: 'Payment',
   saved: 'Saved',
   owed: 'Owed',
@@ -24,6 +24,8 @@ export const M = {
   theseEntries: (total: string, n: number) => `${total} is ${n === 1 ? 'this one entry' : `these ${n} entries`}.`,
   noEntries: 'Nothing is noted for this month.',
   whatWasIt: 'What was it for?',
+  /** Most likely a payment, read from a mail. */
+  check: 'Please check', isRight: 'Is this right?', right: 'Yes', wrong: 'No, take it out', toCheck: (n: number) => `${n === 1 ? 'One entry' : `${n} entries`} to check`, readIn: (bank: string) => `I read it in a mail${bank ? ` of ${bank}` : ''} and am not certain.`,
   nothingServes: 'Nothing is noted for it yet.',
   otherMoney: (all: string[]) => `${all.join(' and ')} in other money, not in the total.`,
   dueOn: (day: string) => `due ${day}`,

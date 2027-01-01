@@ -13,7 +13,11 @@ export const M = {
   theyWrote: (banks: string[]) => `${inList(banks)} wrote to you.`, noneFrom: (banks: string[]) => `I found no mail from ${inList(banks, 'or')}.`, none: 'I found no mail from a bank, a card or a payment app in the last 90 days.', elsewhere: 'Some of a bank’s mail is here, but it was written to another address, so I left it closed.',
   giveAddress: (banks: string[]) => `A bank writes only to an address that it has. Give ${banks.length ? inList(banks) : 'your bank'} your Gmail address, in its app, on its website or at a branch. If there is a switch for alerts by email, turn it on.`,
   orPaper: 'Until then, hand over a statement. It has every payment of its days.', orSay: 'Or tell me a payment when you make it, for example “Paid 600 for dinner”.',
-  nothingNew: 'Nothing new from your bank.', asks: 'One account I do not know yet. I ask about it under the bell.', toTheEnd: 'I have read to the end.',
+  /** Most likely a payment: it stands among the entries, and somebody has to look. */
+  payment: 'A payment', likely: 'I read this in your bank’s mail and am not certain. Is it right?', more: (n: number) => `${n} more after this one.`, right: 'Yes', wrong: 'No, take it out', check: (n: number) => `${n === 1 ? 'One of them is' : `${n} of them are`} only likely: please check ${n === 1 ? 'it' : 'them'} among the entries.`,
+  nothingNew: 'Nothing new from your bank.', asks: 'One account I do not know yet. I ask about it under the bell.',
+  /** Payments that were found and count as soon as it is known whose account that is. */
+  found: (n: number) => `${n} ${n === 1 ? 'payment' : 'payments'} found`, wait: (n: number, more: boolean) => `One account I do not know yet, and ${n}${more ? ' more' : ''} ${n === 1 ? 'payment waits' : 'payments wait'} for it.`, toTheEnd: 'I have read to the end.',
   /** Why a reading stopped before the end. Each is true of that one reason only. */
   stop: { limit: 'Google’s limit stopped me before the end. It lets me go on after a while.', line: 'The line to Google broke before the end.', time: 'I have not come to the end yet.', leave: 'Google’s leave ran out before the end.', no: 'Google does not let me read this mailbox now.', some: 'Google did not hand over a few of the mails. I ask for them once more.', search: 'Google refused every search for your bank’s mail, so I could not look for new ones.' },
   /** Part of the mailbox was not looked at. That is said as long as it is so. */

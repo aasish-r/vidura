@@ -20,6 +20,7 @@ What is done is not listed here any more. The open ones were left by the switch 
 
 - [ ] F4. One recorded answer of the AI is stale (nr15 in `evals/assistant`), so one evaluation set judges nothing. A new recording costs money: the owner says yes first.
 - [ ] F7. `inCash` in `deeds.ts` still reads "in cash" from the sentence by a pattern, and is used. The AI should say it in a field of its own: a new version of `act`, to be recorded together with F4.
+- [ ] F12. Hours of work with an end, "this week I work until 7", said anywhere else than on the page of a plan, become the usual hours for good: the act has `until` and nothing reads it (`settings()` in `one-road.ts`). The answer names the hours and has Undo. What they should become is not decided: the record knows one usual week.
 - [ ] F13. On the page of a plan the AI hears of it for half an hour, as the description says. After that "it takes 20 hours" is asked "What takes 20 hours?".
 
 **Waits for the owner:** everything on a real phone.

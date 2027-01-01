@@ -43,24 +43,13 @@ function piecesWith(c: Ctx, at: Stamp): Stamp[] {
   const some = all.has(at) ? [...all] : back && all.has(back) ? [...c.s.history.values()].filter((x) => x.undoes && all.has(x.undoes)).map((x) => x.at) : []; return some.filter((x) => x === at || there(x)).sort().reverse();
 }
 /** The change, and what is taken back with it. The answer to the question below adds to what stood when it was asked, so it is one answer in two changes: an Undo that took only the second would leave a sum that nobody confirmed.
- *  And what a sentence did at once beside the card of its medicine goes with that card: "undone", and the medicine rang on, or stayed silent.
- *  The hours of work and a focus are written beside the milk of the same sentence: what one reading made is one answer, the last of it taken back first. Putting it back brings all of it. */
+ *  And what a sentence did at once beside the card of its medicine goes with that card: "undone", and the medicine rang on, or stayed silent. */
 export function together(c: Ctx, at: Stamp): Stamp[] {
   const along = piecesWith(c, at); if (along.length > 1) return along;
   const id = c.s.history.get(at)?.from, same = (x: Stamp) => timeIn(x) === timeIn(at);
   for (const k of id ? c.s.writes(id) : []) for (const o of c.s.history.get(k)?.ops ?? []) {
     const r = o.id === id && o.f === 'reply' ? o.v as Reply | undefined : undefined; const was = o.was as Reply | undefined, card = !!was?.medicines && !!was.change && !r?.medicines && !!r?.change && same(r.change); if (!r?.change || (!card && (!same(r.change) || !was?.question?.options.some((x) => x.key === 'stands')))) continue;
     return [at, ...causedBy(c, id!).map((x) => x.at).filter((x) => !same(x) && !c.s.undone(x) && c.s.holds(x) && r.counts?.some((y) => timeIn(y) === timeIn(x)))];
-  }
-  const undid = c.s.history.get(at)?.undoes; if (!undid) return madeWith(c, at);
-  const all = madeWith(c, undid, true); return all.length > 1 ? [at, ...[...c.s.history.values()].filter((x) => x.undoes && x.at !== at && all.some((y) => timeIn(y) === timeIn(x.undoes!)) && !c.s.undone(x.at)).map((x) => x.at)].sort() : [at];
-}
-/** What one reading of a sentence wrote, the latest first: it all came in with one answer. `back`: also what was taken back since. */
-function madeWith(c: Ctx, at: Stamp, back = false): Stamp[] {
-  const id = c.s.history.get(at)?.from, own = id ? causedBy(c, id).map((x) => x.at) : []; if (own.length < 2) return [at];
-  for (const k of c.s.writes(id!)) for (const o of c.s.history.get(k)?.ops ?? []) {
-    if (o.id !== id || o.f !== 'reply') continue; const had = new Set((o.was as Reply | undefined)?.counts?.map(timeIn)), now = new Set((o.v as Reply | undefined)?.counts?.map(timeIn).filter((x) => !had.has(x))); if (!now.has(timeIn(at))) continue;
-    return [at, ...own.filter((x) => timeIn(x) !== timeIn(at) && now.has(timeIn(x)) && (back || (!c.s.undone(x) && c.s.holds(x))))].sort().reverse();
   }
   return [at];
 }

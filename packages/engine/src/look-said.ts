@@ -3,7 +3,7 @@
 import type { Answer, SaidOnLook } from '@vidura/assistant';
 import { ASSUMED } from '@vidura/core';
 import type { Look } from './ahead.ts';
-import { holdsToday } from './hours-record.ts';
+import { holdsOf } from './hours-record.ts';
 import type { Ctx } from './views/types.ts';
 
 const mins = (c: string): number => +c.slice(0, 2) * 60 + +c.slice(3, 5);
@@ -25,4 +25,4 @@ function longer(a: SaidOnLook, works: { on: number[]; minutes: number }[]): numb
   if (!a.time || !a.end) return 0; const all = ((mins(a.end) - mins(a.time)) + 1440) % 1440, usual = (d: number): number => works.filter((w) => w.on.includes(d)).reduce((n, w) => n + w.minutes, 0), by = new Set((a.on?.length ? a.on : works.flatMap((w) => w.on)).map((d) => (usual(d) ? all - usual(d) : 0))); return by.size === 1 ? Math.max(0, ...by) : 0;
 }
 /** On which days, and how long. Until somebody has said it, the hours that a look ahead takes. */
-const worksOf = (c: Ctx): { on: number[]; minutes: number }[] => { const all = holdsToday(c).map((t) => ({ on: t.rule?.on ?? [], minutes: t.rule?.minutes ?? 0 })); return all.length ? all : [{ on: ASSUMED.on, minutes: ASSUMED.minutes }]; };
+const worksOf = (c: Ctx): { on: number[]; minutes: number }[] => { const all = holdsOf(c).map((t) => ({ on: t.rule?.on ?? [], minutes: t.rule?.minutes ?? 0 })); return all.length ? all : [{ on: ASSUMED.on, minutes: ASSUMED.minutes }]; };

@@ -843,7 +843,7 @@ const BREAKS = [
   ['a group that a browser made before stays on that browser alone', 'packages/engine/src/shelf.ts', "if (ill.some((f) => f.startsWith('dev_'))) await newDoor(one);", '', 'shelf-browser', '28 December'],
   ['an Undo of the first sentence takes the place from under all others', 'packages/core/src/store.ts', 'if (!frames.size) return changed;', 'return changed;', '../core/leans', 'what a second sentence leans on stays when the first is undone'],
   ['an Undo takes a person from under what was said later', 'packages/core/src/store.ts', 'if (!frames.size) return changed;', 'return changed;', 'leans', 'dice over whole lives'],
-  ['in Health a course that is over is every day', 'packages/engine/src/answers/line.ts', 'live = all.filter((r) => !r.until || r.until >= c.today)', 'live = all', 'medicine-asked', 'in Health a course'],
+  ["a course that is over is missing on the page of medicines", "packages/engine/src/answers/medicines.ts", "over = past.filter((x) => !x.still && x.who === who)", "over = past.filter(() => false)", "medicine-asked", "in Health a course that is over says so"],
   ["\"Did I take it?\" passes over what nobody read", "packages/engine/src/look-up.ts", "open: notRead(c, days[0], not)", "open: []", "dose-asked", "a sentence that nobody read, or that was doubtful, stands in the answer, also"],
   ["at 00:40 the dose of the night before is marked", "packages/engine/src/doses.ts", "night ? next : c.today", "c.today", "dose-asked", "and a dose of the night is found with its own date"],
   ['a slip in the morning silences the tablet of the evening', 'packages/engine/src/answers/rows.ts', 'c.w.now + 240 ?', 'c.w.now + 700 ?', 'which-dose', 'four hours before'],

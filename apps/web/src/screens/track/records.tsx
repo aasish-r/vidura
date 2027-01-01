@@ -4,7 +4,7 @@ import { COPY } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { To } from '../../parts/link.tsx';
-import { ListRow, Rows } from '../../parts/rows.tsx';
+import { aboutDose, ListRow, Rows } from '../../parts/rows.tsx';
 import { Button, FootNote, Title, useRefused, Voice } from '../../parts/words.tsx';
 import { Examples, RowCard } from './index.tsx';
 
@@ -79,7 +79,7 @@ type Med = Out<'medicines'>['now'][number];
 const MedRow = ({ m }: { m: Med }) => (
   <li class="med">
     <To place={m.go} class="med-in">
-      <span class="med-top"><span class="name" dir="auto">{m.name}</span>{m.dose && <span class="med-dose">{m.dose}</span>}</span>
+      <span class="med-top"><span class="name" dir="auto">{m.name}</span>{m.amount && <span class="med-dose">{m.amount}</span>}</span>
       <span class="med-more second">{m.often && <span>{m.often}</span>}{m.since && <span>{m.since}</span>}</span>
       {m.later && <span class="med-later second">{m.later}</span>}
     </To>
@@ -91,7 +91,7 @@ const MedRow = ({ m }: { m: Med }) => (
 export function MedicinesScreen({ at }: { at: Extract<Go, { to: 'medicines' }> }) {
   const v = useView('medicines', at.about ? { about: at.about } : {}), lists = v ? ([[COPY.nowTaken, v.now], [COPY.earlierTaken, v.earlier]] as const).filter(([, all]) => all.length) : [];
   return (
-    <Page ready={!!v}>
+    <Page ready={!!v} look={aboutDose({ dose: true })}>
       <BackBar right={v?.name} />
       {v && <Title {...(v.note ? { note: v.note } : {})}>{v.title}</Title>}
       {v?.line && <div class="line under-title"><Voice>{v.line}</Voice></div>}

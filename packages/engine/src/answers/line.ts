@@ -230,7 +230,7 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
     return {
       ...(name ? { name } : {}), about: kept.filter((t) => t.role === 'known').map((t) => ({ id: t.id, name: t.name, ...(t.text ? { note: t.text } : {}), go: { to: 'fact', id: t.id } })),
       // One row, and behind it a page of their own: what is taken now, what was taken earlier, and each other person.
-      medicines: count.length ? [{ id: 'medicines', name: L.medicinePage.title, ...(pills ? { note: pills } : {}), go: { to: 'medicines' as const } }] : [],
+      medicines: count.length ? [{ id: 'medicines', name: L.medicinePage.title, ...(pills ? { note: c.medicines === 'still' ? `${pills}. ${L.medicines.noRing}` : pills } : {}), go: { to: 'medicines' as const } }] : [],
       papers: kept.filter((t) => t.role === 'file').sort((a, b) => ((a.made ?? '') < (b.made ?? '') ? 1 : -1)).map((t) => ({ id: t.id, name: t.name, note: [labPages(c)?.paperNote(c, t) ?? (t.made && long(c, livedOn(c.w, t.made))), kind(t)].filter(Boolean).join(', '), ...(labPages(c)?.paperNote(c, t) ? { go: { to: 'line' as const, id: t.id } } : {}) })),
       coming: comingBody(c), ...(kept.some((t) => t.role === 'known' || t.role === 'file' || t.line?.unit === 'dose') ? {} : { line: P.noHealth, ...couldSay(c, EXAMPLES.body) }),
     };

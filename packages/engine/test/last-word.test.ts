@@ -48,7 +48,7 @@ test('a dose is told with the amount and the hour of its own day, also when the 
   l.to('2026-12-11T20:07'); await say(l, { do: 'done', ...M, id: 'M1' }); l.to('2026-12-14T09:00'); await now({ dose: '60 mg', times: at('09:30') });
   assert.equal(await ask('2026-12-10'), 'Telma, 40 mg, Thu 10, 20:00: marked at 20:05.'); assert.equal(await ask('2026-12-11'), 'Telma, 80 mg, Fri 11, 20:00: marked at 20:07.');
   const day = await l.e.once('day', { day: '2026-12-10' as Day }); assert.match(JSON.stringify(day), /"name":"Telma, 40 mg"/);
-  assert.deepEqual((await l.e.once('medicines', {})).now.map((m) => `${m.name}${m.dose ? `, ${m.dose}` : ''}: ${[m.often, m.since, ...m.before ?? []].join('; ')}`), ['Telma, 60 mg: Every day at 09:30; since 14 Dec 2026; 80 mg, every day at 20:00, 11 Dec to 13 Dec 2026; 40 mg, once at 20:00, 10 Dec 2026']);
+  assert.deepEqual((await l.e.once('medicines', {})).now.map((m) => `${m.name}${m.amount ? `, ${m.amount}` : ''}: ${[m.often, m.since, ...m.before ?? []].join('; ')}`), ['Telma, 60 mg: Every day at 09:30; since 14 Dec 2026; 80 mg, every day at 20:00, 11 Dec to 13 Dec 2026; 40 mg, once at 20:00, 10 Dec 2026']);
 });
 test('the answer names every later stage, and "this once" only what rings once', async () => {
   const l = await life('2026-12-10T07:00'); await say(l, set(['20:00'])); await say(l, move({ times: at('21:00'), from: '2026-12-13' }));

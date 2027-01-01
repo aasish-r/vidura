@@ -58,7 +58,7 @@ export interface TimeViews { time: { in: { /** This browser has the extension th
 /** What a phone knew before Vidura was there (#186). `ask`: whether it is to be brought in. Without it the past is here: where it came from, and the way out, stand under "What Vidura reads" (brought.ts). */
 export interface Past { of: 'health' | 'statement'; ask?: { title: Text; text: Text; /** Absent: there is nothing to do on this device. */ yes?: Text; no: Text; /** Where the yes leads, when nothing can be read here. */ go?: Go } }
 /** One medicine on that page. `later`: what holds from a later day on. `before`: how it was taken earlier, each with its dates. `words`: their own about it. */
-export interface Med { id: string; name: Text; dose?: Text; often: Text; since: Text; later?: Text; before?: Text[]; words?: Text; go: Go }
+export interface Med { id: string; name: Text; dose: true; amount?: Text; often: Text; since: Text; later?: Text; before?: Text[]; words?: Text; go: Go }
 export interface TrackViews {
   /** Without a page: the first that has a card. `page` says which it is, and `pages` which have one. */
   track: { in: { page?: Page }; out: { page?: Page; pages?: Page[]; line?: Line; groups: { name?: Text; go?: Go; cards: Card[] }[]; rows: Row[]; coming: Row[]; medicines?: Row[]; past?: Past; /** What labs measured, on a scale of time of its own. */ labs?: { cards: Card[]; row?: Row }; /** The months and now, for lanes that nobody has filled. */ frame: Drawing; /** What the questions of "Track something" need: the unit of a weight, and the sign of the money. */ asks: { weight: 'kg' | 'lb'; money: Text; /** The next eighteen, for "by when". */ months: Text[] } } };

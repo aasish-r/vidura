@@ -8,7 +8,7 @@ const page = async () => {
   const l = await life('2026-09-12T07:00'), say = (...acts: Act[]) => l.say(JSON.stringify(acts), acts); await say(set('Zorvex', { dose: '20 mg' })); await say(needed('Dolmar', { dose: '1 tablet' })); await say({ do: 'remember', what: 'I am allergic to penicillin' }); await say({ do: 'remember', what: 'Amma is allergic to peanuts', who: 'Amma' });
   l.to('2026-11-03T07:00'); await say({ do: 'move', ...M, of: 'Zorvex, 20 mg', dose: '40 mg', times: ['08:00', '20:00'] }); await say(set('Pantorin', { kind: 'past', dose: '1 tablet', times: ['07:30'], from: '2025-03-01', until: '2025-05-31', what: 'The doctor said it has done its work' })); await say({ do: 'task', ...M, kind: 'past', name: 'Lervo' }); await say(set('Telvana', { whose: 'Amma', dose: '80 mg', times: ['21:00'] })); return { l, say };
 };
-const told = (all: { name: string; dose?: string; often: string; since: string; before?: string[]; words?: string; later?: string }[]) => all.map((m) => [m.name, m.dose, m.often, m.since, m.later, ...m.before ?? [], m.words].filter(Boolean).join(' | '));
+const told = (all: { name: string; amount?: string; often: string; since: string; before?: string[]; words?: string; later?: string }[]) => all.map((m) => [m.name, m.amount, m.often, m.since, m.later, ...m.before ?? [], m.words].filter(Boolean).join(' | '));
 
 test('what is taken now stands first, with how it was before under it, then what was taken earlier, each with its dates, and what nobody said is unknown', async () => {
   const { l } = await page(), v = await l.e.once('medicines', {}); assert.equal(v.title, 'Medicines');

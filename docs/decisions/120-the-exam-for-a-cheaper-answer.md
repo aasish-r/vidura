@@ -34,3 +34,16 @@ Another way takes the place of today's for one job only when all of this holds:
 ## What would change our mind
 
 Real use. A set of 500 sentences does not say how often each kind is said.
+
+## What the trials of December showed
+
+The answers themselves lay in `evals/assistant/trials/` until 1 January 2027: `git show 14143a192:evals/assistant/trials`. Only those for a question about the past still fit today's instructions, and scored once more on that day they say:
+
+| Who writes the answer about the past | Right | Against today's, on the same questions | The bar |
+| --- | --- | --- | --- |
+| Today's setting | 170 of 172 | | |
+| Sonnet, little thinking | 73 of 75 | -1.3 points (-6.0 to +2.0) | Not met: may be worse by more than 1.5 points |
+| Haiku, some thinking | 11 of 17 | -35.3 points (-58.8 to -11.8) | Not met |
+| Haiku, much thinking | 14 of 17 | -17.6 points (-35.3 to 0.0) | Not met, and the 95th wait is longer |
+
+Those about a choice no longer fit: the instructions have changed since, so they prove nothing either way. Another try begins with new answers.

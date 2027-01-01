@@ -251,6 +251,12 @@ function land(d: Draft, l: Line, account: Id, w: As, seen: Past): Happening {
     }
   }
 }
+/** What she owes to whoever was paid here, and was owing by that day: what it was for was counted when it was lent. Only where nobody else on record goes by that name. "Kiran Stores" may be a shop, so more than the bare name has to come with the very sum. */
+function owedTo(d: Draft, l: Line, n: number, unit: string): Thing | undefined {
+  const who = [...d.things('person')].filter((t) => t.id !== d.k.me && sameName(t.name, l.payee)); if (who.length !== 1) return undefined;
+  const t = [...d.things('line')].find((x) => x.id.startsWith('owed:') && x.about === who[0].id && x.line!.unit === unit && x.state !== 'dropped'), owes = t ? -balanceOf(d, t) : 0; if (!t || owes < n || -(balance(d.k.s, t, l.day) ?? 0) < n) return undefined;
+  const name = fold(who[0].name).split(' '); return owes === n || fold(l.payee).split(' ').every((x) => name.includes(x)) ? t : undefined;
+}
 /** One of her own accounts, named by its number at the other end. Her name there is not enough, and neither is an equal amount. */
 function ownAccount(d: Draft, l: Line, account: Id, unit: string): Id | undefined {
   if (!['spend', 'receive'].includes(l.kind)) return undefined;

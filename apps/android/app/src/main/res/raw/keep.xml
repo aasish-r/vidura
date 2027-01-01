@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Named only by its address, which the build cannot see: without this line the release would be built without the sound. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@raw/reminder" />

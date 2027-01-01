@@ -77,4 +77,13 @@ class MailGoesOnTest {
         val first = one.getJSONObject("left").getLong("hdfcbank.net"); bad = false; searched.clear(); val two = runBlocking { Mail.read(ctx, true) }!!; assertFalse(two.has("left"))
         assertTrue("from its own first day", searched.any { java.net.URLDecoder.decode(it, "UTF-8").contains("from:(hdfcbank.net) after:$first ") }); assertFalse(Kept.of(ctx).contains("mail.owed"))
     }
+    /** Stopped and connected again, and the app was closed before the phone heard of the stop. What it remembers would leave out mails whose payments stand nowhere. */
+    @Test fun aStopThePhoneNeverHeardOfLeavesNoMailOut() {
+        fun remembers() = Kept.of(ctx).edit().putStringSet("mail.have", (1..ALL).mapTo(HashSet()) { "m%04d".format(it) }).putLong("mail.after", System.currentTimeMillis() / 1000).commit()
+        fun few(p: String) = if (p.startsWith("messages?")) JSONObject().put("status", 200).put("body", JSONObject().put("messages", JSONArray((1..3).map { JSONObject().put("id", "m%04d".format(it)) }))) else mailbox(p)
+        Mail.played = ::few
+        remembers(); assertEquals("usually none is read twice", 0, runBlocking { Mail.read(ctx, true) }!!.getJSONArray("seen").length())
+        remembers(); assertEquals("all of them come again", 3, runBlocking { Mail.read(ctx, true, true) }!!.getJSONArray("seen").length())
+        remembers(); Inbox.add(ctx, Inbox.fact("mail", "read", JSONObject().put("seen", JSONArray(listOf("m0001"))), "mail:1.0")); assertEquals("not while the records have not taken what lies there", 0, runBlocking { Mail.read(ctx, true, true) }!!.getJSONArray("seen").length())
+    }
 }

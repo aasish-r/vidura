@@ -69,7 +69,7 @@ object Sources {
 
     /** One text for the readers. A source without leave, or one that fails, is left out: the reader takes that as "not known".
      *  `refused` names those that Android's own service said no to. It may do so although the leave is given (issue 26), and then that is not "nothing there". */
-    suspend fun raw(ctx: Context, names: Collection<String>, days: Int, asked: Boolean = false): String {
+    suspend fun raw(ctx: Context, names: Collection<String>, days: Int, asked: Boolean = false, anew: Boolean = false): String {
         val now = Instant.now(); val zone = ZoneId.systemDefault(); val today = LocalDate.now(zone)
         val dates = (days - 1L downTo 0L).map { today.minusDays(it) }
         fun LocalDate.start() = atStartOfDay(zone).toInstant()
@@ -79,7 +79,7 @@ object Sources {
         val refused = JSONArray()
         for (name in names) try {
             out.put(name, when (name) {
-                "mail" -> Mail.read(ctx, asked)
+                "mail" -> Mail.read(ctx, asked, anew)
                 "calendar" -> calendar(ctx, from.toEpochMilli(), today.plusDays(AHEAD).start().toEpochMilli())
                 "screen" -> if (screenAllowed(ctx)) screen(ctx, maxOf(from, today.minusDays(SCREEN_DAYS.toLong()).start()).toEpochMilli(), now.toEpochMilli()) else null
                 else -> if (healthThere(ctx)) health(HealthConnectClient.getOrCreate(ctx), name, from, now, dates, zone) else null
@@ -204,7 +204,7 @@ class SourcesPlugin : Plugin() {
     }
 
     @PluginMethod
-    fun read(call: PluginCall) { scope.launch { try { val raw = try { Sources.raw(context, call.strings("names"), call.getInt("days")!!.coerceIn(1, 30), call.getBoolean("asked", false)!!) } finally { Follow.goOn(context) }; call.resolve(json("raw" to raw)) } catch (e: Exception) { call.failed(e) } } }
+    fun read(call: PluginCall) { scope.launch { try { val raw = try { Sources.raw(context, call.strings("names"), call.getInt("days")!!.coerceIn(1, 30), call.getBoolean("asked", false)!!, call.getBoolean("anew", false)!!) } finally { Follow.goOn(context) }; call.resolve(json("raw" to raw)) } catch (e: Exception) { call.failed(e) } } }
     /** A stretch of the past year of a mailbox. Nothing, when there is no line, no leave or no engine. */
     @PluginMethod
     fun past(call: PluginCall) { scope.launch { try { call.resolve(json("body" to Mail.past(context, JSONObject(call.getString("since")!!))?.toString())) } catch (e: Exception) { call.failed(e) } } }

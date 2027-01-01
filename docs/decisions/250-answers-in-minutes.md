@@ -14,6 +14,8 @@
 | A job that signs the app of an earlier run | It would need its own proof of which run, which commit and which file. GitHub already plays only the red part again, and keeps the files |
 | Two simulated phones on one machine | The checks that wait for a minute of the clock fall on a busy machine |
 
+**Signing the phone app waits for no simulated phone** (the owner, 1 January 2027: "Yes, the phone app may be signed without the heavy phone tests. We run those by hand before a major release."). It waits for the build, the Kotlin tests and lint, a green check of exactly its commit, and the owner's click.
+
 **No check was dropped.** Two of the phone got shorter, and prove what they proved:
 
 - *No other app can say that somebody came* asked the phone for the app's number again at each line of its log. That took eight minutes. It asks once now, and is red when the app has no line at all.

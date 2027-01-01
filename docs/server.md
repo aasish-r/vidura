@@ -155,7 +155,8 @@ The workflow needs a GitHub environment named `production`, limited to `main`, w
 
 - `CLOUDFLARE_ACCOUNT_ID`
 - `CLOUDFLARE_API_TOKEN`: an account token with **Workers Scripts: Edit** and **Cloudflare Pages: Edit**, for this one account, and nothing else. With `FILES = "r2"` also **Workers R2 Storage: Edit**. A token cannot be limited to one Worker, so it could also change the account's other projects. A token made in somebody's own profile, with the same rights and for this one account, works too.
-- `OWNER_KEY`, for the live check
+
+No workflow uses `OWNER_KEY` any more (decision 252), so it can be taken out of that environment. It stays a secret of the vault, for invites that are made by hand.
 
 The **Usage** workflow needs `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_READ_TOKEN`, a second token with **Account Analytics: Read**, **Cloudflare Pages: Read** and **Workers Scripts: Read** and nothing else: no right to R2, also with a bucket. Both are secrets of a GitHub environment named `reading`, limited to `main` and without a reviewer, and not of the repository. Make the environment before the token is put in. The workflow **Look** uses it once a day, and **Deploy** too, to look whether there is room.
 

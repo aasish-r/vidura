@@ -1,5 +1,7 @@
 // Walks the whole way through a running server, as one person would, and leaves nothing behind.
-//   OWNER_KEY=... node workers/live.ts https://vidura.day [apps/front/dist] [--no-model]        with the site as it was built, every file of it is held against what the address gives
+//   node workers/live.ts https://vidura.day [apps/front/dist] [--no-model]        with the site as it was built, every file of it is held against what the address gives
+// It needs no secret: its made-up people begin as anybody new does, without an invite (decision 244), and are counted among those who came, two for each walk.
+// With OWNER_KEY it makes itself two invites instead, which are counted nowhere. By hand, and the only way while the door is closed.
 // Uses the app's own transport, so it also proves that the client and the server agree.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -54,11 +56,17 @@ if (built) {
 } else say('front: NOT compared with what was built, because no folder was named');
 
 // --- one person, from an invite to forgetting everything ---
-const invites = await fetch(`${base}/v1/invites`, { method: 'POST', headers: { 'x-owner': owner }, body: encode({ count: rounds + 1, days: 1, how: 'check' }) as Uint8Array<ArrayBuffer> });
-assert.equal(invites.status, 200, 'OWNER_KEY is wrong');
-const { codes } = decode(new Uint8Array(await invites.arrayBuffer())) as { codes: string[] }, last = codes.pop()!;
+const SHUT = 3; let codes = Array<string>(rounds).fill(''), last = '';
+/** A closed door is no fault, but nobody was looked at either, so this is not green. */
+const doorShut = (): never => { say('NOT LOOKED AT: a person, the app, and whether a sentence is read. Nobody new comes in without an invite now (JOIN in workers/vault/wrangler.jsonc). The page and its files above were looked at. By hand, with OWNER_KEY, all of it is'); process.exit(SHUT); };
+if (owner) {
+  const invites = await fetch(`${base}/v1/invites`, { method: 'POST', headers: { 'x-owner': owner }, body: encode({ count: rounds + 1, days: 1, how: 'check' }) as Uint8Array<ArrayBuffer> });
+  assert.equal(invites.status, 200, 'OWNER_KEY is wrong');
+  ({ codes } = decode(new Uint8Array(await invites.arrayBuffer())) as { codes: string[] }); last = codes.pop()!;
+}
 for (const code of codes) {
-  const phone = await holder(), g = await create(phone), { vault } = await call('begin', { code, ring: [g.op], sealed: [] });
+  const phone = await holder(), g = await create(phone), begun = await net.call('begin', { code, ring: [g.op], sealed: [] }); if (isNo(begun) && begun.no === 'code' && !code) doorShut();
+  assert.ok(!isNo(begun), `begin: ${isNo(begun) ? begun.no : ''}`); const { vault } = begun;
   const { challenge } = await call('challenge', { vault }), { token } = await call('session', { vault, key: phone.signPub, challenge, sig: signIn(phone, host, vault, challenge) }), me: Pass = { token, prove: (c, b) => prove(phone, token, c, b) };
   try {
     const heard: number[] = [], stop = net.listen!(token, (l) => heard.push(l.head), () => {});

@@ -1,5 +1,5 @@
 # Puts main on vidura.day and vidura-app.pages.dev, which are one project. Started by hand, and only main can be deployed. docs/going-online.md goes through it step by step.
-# Secrets, in the `production` environment: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, OWNER_KEY. docs/server.md lists what the token may do.
+# Secrets, in the `production` environment: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID. docs/server.md lists what the token may do.
 name: Deploy
 on:
   workflow_dispatch:
@@ -86,13 +86,14 @@ jobs:
       - name: There is no preview deployment
         env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}' }
         run: npx wrangler pages deployment list --project-name vidura-app --environment preview --json | jq -e 'length == 0'
-  # Beside the owner's key run our own files and what they use for keys and signatures.
+  # It begins by itself once the version is online, and holds no secret: a made-up person comes in as anybody new does, and is forgotten at the end (the owner, 1 January 2027: one click).
+  # Both addresses at once, each with people of its own. Whoever has the phone app from before the move calls the old one.
   live:
     needs: deploy
     if: ${{ !cancelled() && needs.deploy.result == 'success' && inputs.what == 'go' }}
     runs-on: ubuntu-latest
-    environment: production
     timeout-minutes: 10
+    strategy: { fail-fast: false, matrix: { address: [vidura-app.pages.dev, vidura.day] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -101,10 +102,5 @@ jobs:
       - run: npm ci --ignore-scripts
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: site, path: apps/front/dist }
-      - name: Live check
-        env: { OWNER_KEY: '${{ secrets.OWNER_KEY }}' }
-        run: node workers/live.ts https://vidura-app.pages.dev apps/front/dist
-      # The old address first: whoever has the phone app from before the move calls that one.
-      - name: Live check at the new address
-        env: { OWNER_KEY: '${{ secrets.OWNER_KEY }}' }
-        run: node workers/live.ts https://vidura.day apps/front/dist
+      - run: node workers/live.ts "https://$ADDRESS" apps/front/dist
+        env: { ADDRESS: '${{ matrix.address }}' }

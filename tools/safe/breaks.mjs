@@ -113,6 +113,7 @@ const BREAKS = [
   ['what is needed for this is asked about again', 'apps/extension/src/pull.ts', 'needs ? f.last : clock() + FIVE', 'clock() + FIVE', 'apps/extension/test/pull.test.ts', 'five minutes are five minutes'],
   ['one pull is told of twice', 'apps/extension/src/pull.ts', '!ids.includes(p.id)', '!!p.id', 'apps/extension/test/pull.test.ts', 'handed over once'],
   ['a question that still stands there is handed over as unanswered', 'apps/extension/src/pull.ts', '!p.open || !tabs.includes(p.tab)', 'p.id', 'apps/extension/test/pull.test.ts', 'handed over once'],
+  ['a closed door is taken for a good look at the live site', 'workers/live.ts', 'SHUT = 3', 'SHUT = 0', 'workers/shared/test/online.unit.test.ts', 'the script puts the vault'],
   ['nobody notices that no sentence is read', 'workers/live.ts', "['done', 'asking', 'choosing'].includes(read.state) && !read.unread", 'read.id', 'workers/shared/test/online.unit.test.ts', 'the script puts the vault'],
   ['a closed sheet opens one for the other address', 'packages/phone/src/passkeys.ts', 'known ? [known] : ', '', 'packages/phone/test/phone.test.ts', 'a passkey made at another address'],
   ['a file that found no room is called saved', 'packages/phone/src/android.ts', "code === 'stopped' ? code :", "code === 'stopped' ? 'saved' :", 'packages/phone/test/phone.test.ts', 'a file goes out whole and in order, and one that breaks off '],

@@ -2,6 +2,7 @@
 // docs/design/first-week.md has the words and the order.
 import { orWhen } from '../near.ts';
 import { addDays, type Day, dow, type Happening, type Id, isDose, isMoney, isThing, noDay, type Rec, type Thing, goesBy } from '@vidura/core';
+import { DAYS } from '../agenda.ts';
 import { say, type Voice } from '@vidura/assistant/lines';
 import { UNSORTED } from '@vidura/money/unsorted';
 import { WORDS_MAX } from '@vidura/assistant/counting';
@@ -114,7 +115,8 @@ function underAnswer(c: Ctx, made: Rec[], device: Device): Offer | undefined {
   const hours = made.map((r) => nextRing(c, r)?.slice(11)).filter((x): x is string => !!x), phone = c.place.kind === 'phone';
   if (device.ring === 'ask' && phone && hours.length && open(c, 'ring')) return { key: 'ring', line: say('askNotify', { time: c.f.clock(hours[0]) }, plain), button: L.offer.allow };
   // A page rings once there is a locked copy. What our server then knows stands beside the question. It is asked under every answer with an hour, because somebody asked to be reminded: a question that comes twice and then no more left them with a silence that nobody had spoken of.
-  if (device.ring === 'ask' && !phone && c.place.vault) { const at = made.filter((r) => byPhone(c, r) !== 'yes').map((r) => nextRing(c, r)?.slice(11)).find(Boolean); if (at) return { key: 'ring', line: say('askNotifyPage', { time: c.f.clock(at) }, plain), button: L.offer.allow }; }
+  // What lies more than three weeks ahead does not wait for a browser yet, so nothing is asked with its hour.
+  if (device.ring === 'ask' && !phone && c.place.vault) { const at = made.filter((r) => byPhone(c, r) !== 'yes').map((r) => nextRing(c, r)).find((x) => !!x && x.slice(0, 10) <= addDays(c.today, DAYS))?.slice(11); if (at) return { key: 'ring', line: say('askNotifyPage', { time: c.f.clock(at) }, plain), button: L.offer.allow }; }
   if (device.home && !copied(c)) {
     if (!full(c)) return !open(c, 'home') ? undefined : { key: 'home', line: say('askHome', {}, plain), button: L.offer.how, more: L.offer.homeSteps };
   }

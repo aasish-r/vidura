@@ -368,14 +368,20 @@ export class Store {
   witnessedBy(source: Id): Rec[] { return this.pick(this.bySource.get(this.next(source))); }
   private pick(ids: Iterable<Id> | undefined): Rec[] { return [...ids ?? []].map((id) => this.recs.get(id)!).filter((r) => !r.gone && !this.hidden(r)); }
 
+  /** What was written down for days a..b, in no order. Without the days of a rule that nobody has touched. */
+  stored(a: Day, b: Day): Happening[] {
+    const out: Happening[] = [];
+    if (dayNo(b) - dayNo(a) < this.byDay.size) for (let d = a; d <= b; d = addDays(d, 1)) out.push(...this.pick(this.byDay.get(d)) as Happening[]);
+    else for (const [d, ids] of this.byDay) if (d >= a && d <= b) out.push(...this.pick(ids) as Happening[]);
+    return out;
+  }
+
   /**
    * Everything on days a..b: stored happenings, plus rhythm occurrences nobody has touched yet.
    * Leaving one out for good is state 'skipped', never `gone`: gone means "as if never touched", so the rule shows it again.
    */
   between(a: Day, b: Day): Happening[] {
-    const key = `${a}${b}`, known = this.asked.get(key); if (known) return [...known]; const out: Happening[] = [];
-    if (dayNo(b) - dayNo(a) < this.byDay.size) for (let d = a; d <= b; d = addDays(d, 1)) out.push(...this.pick(this.byDay.get(d)) as Happening[]);
-    else for (const [d, ids] of this.byDay) if (d >= a && d <= b) out.push(...this.pick(ids) as Happening[]);
+    const key = `${a}${b}`, known = this.asked.get(key); if (known) return [...known]; const out = this.stored(a, b);
     for (const t of this.things('rhythm')) if (t.state !== 'dropped' && t.rule)
       for (const d of days(t.rule, a, b)) { const r = this.recs.get(this.next(occ(t.id, d))); if (!r || r.gone) out.push(occurrence(t, d)); }
     const at = (h: Happening) => h.when.start ?? h.when.day; out.sort((x, y) => (at(x) < at(y) ? -1 : at(x) > at(y) ? 1 : x.id < y.id ? -1 : 1));

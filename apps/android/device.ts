@@ -193,6 +193,12 @@ const sdk = Number(sh('getprop ro.build.version.sdk'));
 
 begins('first');
 await check('The app starts, for the first time, with Continue with Google, and nobody needs an invite', async () => { const ms = await start(); await until('the button', 30, () => page<boolean>(byGoogle)); await wait(1500); await picture('01-first'); const said = await page<string>("[...document.querySelectorAll('button, textarea')].map((b) => b.innerText.trim()).join()"); must(said === 'Continue with Google', said); return `${ms} ms to the first picture`; });
+/** Her hidden folder at an invented Google, in the page's own drawer. The app asks for the leave as it does for real. */
+const HER_FOLDER = "(() => { const c = globalThis.Capacitor, was = c.nativePromise.bind(c), files = () => JSON.parse(localStorage.getItem('invented-folder') ?? '{}'); c.nativePromise = async (p, m, o = {}) => { if (p !== 'Google' || m === 'ask') return was(p, m, o); const f = files(); if (m === 'list') return { ids: Object.keys(f) }; if (m === 'read') return { text: f[o.id] }; const keep = () => localStorage.setItem('invented-folder', JSON.stringify(f)); if (m === 'write') { const id = 'f' + Date.now(); f[id] = o.text; keep(); return { id }; } delete f[o.id]; keep(); return {}; }; return 1; })()";
+/** The same for an app from before decision 247, which asked by Google's own sheet: the sheet is invented too. */
+const NATIVE_GOOGLE = `(() => { Object.defineProperty(navigator, 'onLine', { get: () => true, configurable: true }); const put = () => { const c = globalThis.Capacitor; if (!c || c.invented) return; c.invented = true; const was = c.nativePromise, all = () => JSON.parse(localStorage.getItem('invented-google') ?? '{}'), keep = (g) => localStorage.setItem('invented-google', JSON.stringify(g));
+    globalThis.waitsFor = {}; let n = 0; c.nativePromise = async (p, m, o = {}) => { if (p !== 'Google') { const k = ++n + ' ' + p + '.' + m; globalThis.waitsFor[k] = 1; try { return await was.call(c, p, m, o); } finally { delete globalThis.waitsFor[k]; } } const g = all(); localStorage.setItem('asked-google', String(Number(localStorage.getItem('asked-google') ?? 0) + 1)); if (m === 'ask') return { is: 'yes' }; if (m === 'list') return { ids: Object.keys(g) }; if (m === 'read') return { text: g[o.id] }; if (m === 'write') { const id = 'f' + Object.keys(g).length; keep({ ...g, [id]: o.text }); return { id }; } delete g[o.id]; keep(g); return {}; }; };
+    put(); document.addEventListener('readystatechange', put); })()`;
 // ---- the way in, through the browser and back (decision 247). Google is invented, and so is its folder; the app, the browser, the link and our server are real ----
 const theFirst = () => page<string>("document.querySelector('main')?.innerText ?? ''"), tapWords = (words: string) => page(`(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent === ${JSON.stringify(words)}); if (!b) throw new Error('no button: ' + document.body.innerText.slice(0, 200)); b.click(); return 1; })()`);
 const inFrontNow = (app: string) => inFront(sh('dumpsys activity activities'), app);
@@ -213,7 +219,7 @@ if (!byHand) await check('The way in: the browser opens, comes back over the lin
     await s.ask(`limits/${encodeURIComponent('{"JOIN":"open"}')}`);          // as it goes online: anybody comes in
     adb('logcat', '-c'); answers = s.answer; stop(); emptied(); sh(`pm set-app-links-user-selection --user cur --package ${APP} true ${host}`); await start(); await until('the button', 30, () => page<boolean>(byGoogle)); await through(host);
     // Her hidden folder. The leave was made up, so Google itself would not open it.
-    const herFolder = () => page("(() => { const c = globalThis.Capacitor, was = c.nativePromise.bind(c), files = () => JSON.parse(localStorage.getItem('invented-folder') ?? '{}'); c.nativePromise = async (p, m, o = {}) => { if (p !== 'Google' || m === 'ask') return was(p, m, o); const f = files(); if (m === 'list') return { ids: Object.keys(f) }; if (m === 'read') return { text: f[o.id] }; const keep = () => localStorage.setItem('invented-folder', JSON.stringify(f)); if (m === 'write') { const id = 'f' + Date.now(); f[id] = o.text; keep(); return { id }; } delete f[o.id]; keep(); return {}; }; return 1; })()");
+    const herFolder = () => page(HER_FOLDER);
     const browser = async (n: number) => { try { await until('Google in the browser', 60, () => g.asked.length === n); } catch (e) { throw new Error(`${(e as Error).message}; in front: ${trySh('dumpsys window | grep -m1 mCurrentFocus')}`); } await wait(2500); await picture(`01-browser-${n}`); };
     const yes = () => { const [w, h] = sh('wm size').match(/(\d+)x(\d+)/)!.slice(1).map(Number); sh(`input tap ${w / 2} ${h / 2}`); }, says = (what: string) => until(`"${what}" on the page`, 40, async () => (await theFirst()).includes(what));
     const leaves = async () => { await tapWords('Not now'); await until('the first page', 30, () => page<boolean>(byGoogle)); };
@@ -413,9 +419,7 @@ begins('update');
 if (!byHand && FROM && OURS) await check('The app that people have is updated: signed in, records, keys and alarms are kept', async () => {
   // Google is invented, as in apps/web/e2e/google-app.spec.ts. It is put in place when the page is read and before its own script runs.
   // The phone has no internet, so that nothing of this ever reaches the real address. Our server is behind the debugging door all the same, and the page is told that there is a connection.
-  const google = `(() => { Object.defineProperty(navigator, 'onLine', { get: () => true, configurable: true }); const put = () => { const c = globalThis.Capacitor; if (!c || c.invented) return; c.invented = true; const was = c.nativePromise, all = () => JSON.parse(localStorage.getItem('invented-google') ?? '{}'), keep = (g) => localStorage.setItem('invented-google', JSON.stringify(g));
-    globalThis.waitsFor = {}; let n = 0; c.nativePromise = async (p, m, o = {}) => { if (p !== 'Google') { const k = ++n + ' ' + p + '.' + m; globalThis.waitsFor[k] = 1; try { return await was.call(c, p, m, o); } finally { delete globalThis.waitsFor[k]; } } const g = all(); localStorage.setItem('asked-google', String(Number(localStorage.getItem('asked-google') ?? 0) + 1)); if (m === 'ask') return { is: 'yes' }; if (m === 'list') return { ids: Object.keys(g) }; if (m === 'read') return { text: g[o.id] }; if (m === 'write') { const id = 'f' + Object.keys(g).length; keep({ ...g, [id]: o.text }); return { id }; } delete g[o.id]; keep(g); return {}; }; };
-    put(); document.addEventListener('readystatechange', put); })()`;
+  const google = NATIVE_GOOGLE;
   const host = ourHost(), s = await ourServer(host, 4500), opened = async () => { await connect(); await through(host); await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: google });
     // Loaded once more: the page takes hold of the phone when it is read, and by then the invented one has to be there.
     workers = []; await page("globalThis.old = true; 1"); await send('Page.reload'); await until('the page is there again', 60, () => page<boolean>("document.readyState === 'complete' && !globalThis.old && globalThis.Capacitor?.invented === true", 5)); };
@@ -1022,7 +1026,77 @@ if (!byHand && OVER) {
   await noAi();
 }
 
+<<<<<<< HEAD
 ends(); input?.close(); socket?.close(); trySh(`pm clear --user 0 ${APP}`);
+=======
+/** THEIRS=<the test build on somebody's phone>, SAME=<ours with the same key>, FINAL=<ours with the final key>: the whole move, as docs/phone-app.md tells it. Android lets no other key over an app, and taking the old one away takes its records along.
+ *  So first all of it has to lie in the account. `android.yml` with `way`, `app` and `from`. Google, its folder and the page where an account is picked are invented; the three apps, the browser, the link back and our server are real. */
+const { THEIRS, SAME, FINAL } = process.env;
+if (!byHand && THEIRS && SAME && FINAL) for (const never of [true, false]) await check(`From the old test build to the app with the final key, ${never ? 'with records that were never in an account' : 'signed in, with words that were not copied yet'}: nothing is lost`, async () => {
+  const host = ourHost(), s = await ourServer(host, never ? 4600 : 4700), g = await inventedGoogle(host), code = () => Number(sh(`dumpsys package ${APP}`).match(/versionCode=(\d+)/)?.[1]); let line_ = true, step = 'the old app';
+  const serve = (h: Held) => (line_ ? s.answer(h) : Promise.reject(new Error('no connection'))), leave = () => trySh(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`), links = (on: boolean) => { sh(`pm set-app-links-allowed --user cur --package ${APP} true`); sh(`pm set-app-links-user-selection --user cur --package ${APP} ${on} ${host}`); };
+  const inBar = () => page<boolean>("document.querySelector('.say textarea') !== null"), all = () => page<string>('document.body.innerText'), run = async (c: object) => { const d = await told<{ ok: boolean; line?: string; id?: string }>({ k: 'run', c }); must(d.ok, `${JSON.stringify(c)}: ${d.line}`); return d; };
+  const WORDS: [view: string, words: RegExp][] = [['notes', /spare key is with Kiran/], ['notes', /Ask Divya about the cake/], ['tasks', /Close the window/], ['haveOwe', /48,200/]], lacks = async (ask: (view: string) => Promise<string>) => { const out: string[] = []; for (const [view, w] of WORDS) if (!w.test(await ask(view))) out.push(`${view} ${w}`); return out; };
+  const holds = async (who: string) => { let lost: string[] = []; await until(who, 60, async () => { lost = await lacks((v) => records(v, v === 'tasks' ? { side: 'personal' } : {})); return !lost.length; }).catch(() => { throw new Error(`${who}, not there: ${lost.join(', ')}`); }); };
+  /** What the person is told to look at: You, Your devices. */
+  const copied = async () => { await page("location.hash = '#/devices'"); await until('"Last locked copy", and nothing that waits', 120, async () => { const t = await all(); return /Last locked copy/.test(t) && !/Waiting to be copied/.test(t); }).catch(async (e: Error) => { throw new Error(`${e.message}: ${(await all()).replace(/\s+/g, ' ').slice(0, 400)}`); }); };
+  const lockAsks = () => /Biometric|ConfirmDevice|ConfirmLock/i.test(sh('dumpsys window').split('\n').filter((l) => /mCurrentFocus|mFocusedApp|mFocusedWindow/.test(l)).join()), pin = async () => { await wait(1500); sh(`input text ${PIN}`); sh('input keyevent 66'); };
+  /** Continue with Google, in the browser and back. */
+  const through_ = async () => {
+    const n = g.asked.length + 1; await until('Google in the browser', 60, () => g.asked.length === n); await wait(2500); const [w, h] = sh('wm size').match(/(\d+)x(\d+)/)!.slice(1).map(Number); sh(`input tap ${w / 2} ${h / 2}`); await until('the app is back', 40, () => inFrontNow(APP));
+    let asked = 0; await until('in', 120, async () => { if (asked < 3 && lockAsks()) { asked++; await pin(); await wait(2500); } return inBar(); });
+  };
+  /** The other device, as the website is one: in with the key that lies in the folder, and nothing else. */
+  const folder = async () => JSON.parse(await page<string>("localStorage.getItem('invented-folder') ?? localStorage.getItem('invented-google') ?? '{}'")) as Record<string, string>;
+  const website = async (files: Record<string, string>) => {
+    const k = Object.values(files).map((x) => JSON.parse(x) as { vault?: string; key?: string }).find((x) => x.vault && x.key); must(k, 'no key lies in the folder'); const un = (b: string) => new Uint8Array(Buffer.from(b, 'base64url')), vault = un(k.vault!), from = await crypto.subtle.importKey('raw', un(k.key!), 'HKDF', false, ['deriveBits']);
+    const of = async (what: string) => new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: vault, info: new TextEncoder().encode(`vidura/1/google/${what}`) }, from, 256));
+    const d = await s.other.keys({ step: 'enter', with: { credential: new Uint8Array(16), host, vault, prf: { vault: await of('records'), sealed: await of('sealed') } } } as never); must(d.ok, `the other device does not get in: ${d.line}`);
+  };
+  const there = async (what: string) => { let lost: string[] = []; await until(what, 90, async () => { await s.other.wake(); lost = await lacks(async (v) => JSON.stringify(await s.other.once(v as never, {} as never))); return !lost.length; }).catch(() => { throw new Error(`${what}, not there: ${lost.join(', ')}`); }); };
+  const write = async () => { await run({ do: 'write', text: 'The spare key is with Kiran' }); if (!never) { ai = { s, host }; await run({ do: 'connect', source: 'model', on: true }); await say('Close the window', { do: 'task', what: 'Close the window' }); return; } const t = await told<Turn>({ k: 'say', text: 'Close the window' }); await run({ do: 'choose', turn: t.id, key: 'task' }); };
+  const BILL = Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc((1 << 20) + 5000, 7)]);
+  const second = async () => { await run({ do: 'write', text: 'Ask Divya about the cake' }); share('vidura-try-statement.pdf', accountPdf(month().account)); await until('the paper in the inbox or in the records', 30, async () => (await inbox()).some((x) => x.kind === 'file') || (await records('haveOwe')).includes('48,200')); await toRecords('vidura-try-statement.pdf');
+    // And one that nobody can read: it is kept as it is, in two parts.
+    share('vidura-try-bill.pdf', BILL); await wait(4000); await until('the bill is taken over', 60, async () => { await connect(); return !(await inbox()).length; }); sh('rm /sdcard/Download/vidura-try-bill.pdf'); };
+  try {
+    sh(`echo '${chromeLine(host)}' > /data/local/tmp/chrome-command-line`); sh('chmod 644 /data/local/tmp/chrome-command-line'); sh(`am set-debug-app --persistent ${CHROME}`); trySh(`am force-stop ${CHROME}`); trySh(`pm grant ${CHROME} android.permission.POST_NOTIFICATIONS`); adb('reverse', `tcp:${PORT}`, `tcp:${PORT}`);
+    await s.ask(`limits/${encodeURIComponent('{"JOIN":"open"}')}`); answers = serve; stop(); trySh(`pm uninstall ${APP}`); adb('install', '--user', '0', THEIRS); const was = code(); internet(false); leave();
+    if (never) {
+      // Somebody who began before Google was the way in: the old app lets them go on without an account, and that is the fault of 31 December.
+      await start(); await drawn(); await write(); await second(); await page("localStorage.removeItem('ways-before'); setTimeout(() => { location.href = '/'; }, 50); 1"); await wait(1500); await connect(); await until('the old app lets them in without an account', 30, inBar);
+    } else {
+      sh(`am start -W -n ${SCREEN}`); await connect(); await through(host); await send('Page.enable'); await send('Page.addScriptToEvaluateOnNewDocument', { source: NATIVE_GOOGLE }); workers = []; await page("globalThis.old = true; 1"); await send('Page.reload'); await until('the page is there again', 60, () => page<boolean>("document.readyState === 'complete' && !globalThis.old && globalThis.Capacitor?.invented === true", 5));
+      const click = (words: string) => until(`"${words}" on the page`, 45, () => page<boolean>(`(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === ${JSON.stringify(words)}); if (!b) return false; b.click(); return true; })()`)), invite = await s.ask<string>('invite');
+      await click('I have an invite'); await until('the field for the invite', 15, () => page<boolean>(`(() => { const f = [...document.querySelectorAll('input')].find((x) => x.type !== 'file'); if (!f) return false; f.value = ${JSON.stringify(invite)}; f.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`)); await click('Continue with it');
+      let typed = 0; await until('she is in', 120, async () => { if (typed < 3 && lockAsks()) { typed++; await pin(); await wait(2500); } return page<boolean>("document.querySelector('.say textarea') !== null", 5); }); await wait(2500); await connect(); await through(host); await write(); await copied();
+      // And now without a connection: these words are on this phone alone.
+      line_ = false; await second();
+    }
+    await holds('the old app'); await picture(`40-old-${never}`);
+    step = 'the app with the final key over it'; await end(); let no = ''; try { adb('install', '-r', '--user', '0', FINAL); } catch (e) { const x = e as { stderr?: string; stdout?: string }; no = `${x.stderr ?? ''}${x.stdout ?? ''}`; } must(/INSTALL_FAILED_UPDATE_INCOMPATIBLE/.test(no), `Android let it over the old one, or refused it for another reason: ${no.slice(0, 200)}`); must(code() === was, 'the old app is not there any more');
+    step = 'our app with the same key over it'; adb('install', '-r', '--user', '0', SAME); const is = code(); must(is > was, `the number went from ${was} to ${is}`); links(false); if (never) line_ = true; await start(); await through(host);
+    if (never) {
+      await until('the one button', 60, () => page<boolean>(byGoogle)); must((await all()).includes('There are records on this device that are not in your account yet'), 'nothing says that there are records'); await picture('41-not-in-account'); await page(HER_FOLDER); await tapWords('Continue with Google'); await until('what to do in the settings', 30, async () => (await all()).includes(`tick ${host}`)); await picture('41-link');
+      links(true); await tapWords('It is switched on'); await through_(); await connect(); await through(host);
+    } else { await until('she is in', 60, inBar); await holds('ours, without a connection'); await page("location.hash = '#/devices'"); await until('it says what waits', 30, async () => /Waiting to be copied/.test(await all())); await picture('41-waits'); line_ = true; await told({ k: 'run', c: { do: 'lookNow' } }).catch(() => {}); }
+    await holds('ours'); await copied(); await picture(`42-copied-${never}`);
+    step = 'the other device'; const files = await folder(); await website(files); await there('everything on the other device');
+    // The contents of a file go up on their own, beside the records, and "Your devices" counts only the records.
+    const theirs = () => s.other.store.things('file'), list = () => theirs().map((f) => `${f.name} ${f.file?.size} ${f.cloud ? 'there' : 'NOT THERE'}`).join(', '), since = Date.now(), atOnce = list();
+    await until('the contents of every file at the server', 120, async () => { await s.other.wake(); return theirs().some((f) => /bill/.test(f.name)) && theirs().every((f) => f.cloud); }).catch((e: Error) => { throw new Error(`${e.message}: ${list() || 'no file is known there'}`); });
+    for (const f of theirs()) { const whole = await s.other.run({ do: 'open', id: f.id }); must(whole.file?.bytes.length === f.file?.size && (!/bill/.test(f.name) || Buffer.from(whole.file!.bytes).equals(BILL)), `${f.name}: ${whole.line ?? 'it is not the same'}`); }
+    line(`note  files with the records: ${atOnce}; all of them ${Math.round((Date.now() - since) / 1000)} s later`);
+    step = 'the old app goes, the final one comes'; stop(); adb('uninstall', APP); must(!trySh(`pm path ${APP}`), 'it is still there'); adb('install', '--user', '0', FINAL); leave(); links(true); await start(); await until('the one button', 60, () => page<boolean>(byGoogle)); await through(host); must(!(await all()).includes('There are records on this device'), 'records are there that nobody brought'); await picture('43-final');
+    await page(`localStorage.setItem('invented-folder', ${JSON.stringify(JSON.stringify(files))}); 1`); await page(HER_FOLDER); await tapWords('Continue with Google'); await through_(); await connect(); await through(host); await holds('the app with the final key'); await picture(`44-final-in-${never}`);
+    step = 'afterwards'; await run({ do: 'write', text: 'Written in the new app' }); await copied(); await until('the new words on the other device', 60, async () => { await s.other.wake(); return JSON.stringify(await s.other.once('notes', {} as never)).includes('Written in the new app'); });
+    return `from ${was} to ${is}, and then ${code()} with the other key`;
+  } catch (e) { await picture(`49-${step.replaceAll(/\W+/g, '-')}-${never}`); throw new Error(`${step}: ${(e as Error).message}. The page shows: ${await page<string>("location.pathname + location.hash + ' ' + document.body.innerText.slice(0, 300).replace(/\\s+/g, ' ')", 5).catch(() => 'nothing that answers')}`); }
+  finally { g.end(); s.end(); ai = undefined; answers = undefined; stop(); internet(true); trySh('rm /data/local/tmp/chrome-command-line'); trySh('am clear-debug-app'); trySh(`am force-stop ${CHROME}`); try { adb('reverse', '--remove-all'); } catch { /* it was not there */ } trySh(`pm uninstall ${APP}`); adb('install', '--user', '0', SAME); }
+});
+
+input?.close(); socket?.close(); trySh(`pm clear --user 0 ${APP}`);
+>>>>>>> origin/main
 // Words that stand in no name once ended in "all passed", and nothing had been tried (27 December).
 if (!tried) { failed++; line(`fail  nothing was tried: no check here is called "${process.env.ONLY ?? ''}". The Kotlin tests have AGAIN`); }
 line(failed ? `${failed} failed` : 'all passed');

@@ -13,6 +13,8 @@ for round in 1 2 3 4 5; do
   # Side by side: this is the time in which somebody else gets in.
   npm run --silent types & types=$!; npm run --silent lines > /dev/null; lines=$?; wait $types || lines=1
   [ $lines = 0 ] || { echo "On this merge types or lists are red: npm run types, npm run lines. Nothing was pushed."; exit 5; }
+  # How long each test took, when that was written down more than three days ago: it says who plays what, and nothing else. Without an answer from GitHub the old times stand.
+  if node tools/safe/times.ts --old > /dev/null 2>&1 && ! git diff --quiet -- tools/safe/times.json; then git commit --quiet -m "The times of the tests, read anew" -- tools/safe/times.json; else git checkout --quiet -- tools/safe/times.json; fi
   tools/team/faults || exit 4
   tools/team/push; code=$?
   [ $code = 3 ] || exit $code

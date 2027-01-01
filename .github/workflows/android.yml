@@ -13,7 +13,7 @@ on:
       again: { description: 'Only this Kotlin test on the emulator, forty times, and the seconds of rest after each install. Or: cuts 20', type: string, default: '' }
       new_key: { description: 'A new test key, when the old one is lost. Google has to be told its fingerprint afterwards', type: boolean, default: false }
       release: { description: 'On main, after all tests: also the app that people install. It waits for the approval of the environment signing', type: boolean, default: false }
-      way: { description: 'The whole way of the app to people, with a key that is made in the run and thrown away. With release it is walked by itself', type: boolean, default: false }
+      way: { description: 'The whole way of the app to people, with a key that is made in the run and thrown away. With release it is walked by itself. With app and from: only the move of a phone from the test build of the run `from` to an app with another key', type: boolean, default: false }
 permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
 # A run that is to be signed waits for the owner, for days if need be, and holds nobody else up meanwhile. What it has tested stays the very file that is signed.
@@ -116,8 +116,13 @@ jobs:
 
   # The whole way of the app to people but for the owner's key and the publishing: signed, held against the certificate, put into the site, installed, updated. The key is made here, lies on this machine only, and ends with it.
   way:
+<<<<<<< HEAD
     needs: [build, next]
     if: ${{ !cancelled() && needs.build.result == 'success' && needs.next.result == 'success' || inputs.app && inputs.way }}
+=======
+    needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' && (inputs.way || inputs.release) || inputs.app && inputs.way && !inputs.from }}
+>>>>>>> origin/main
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -175,7 +180,7 @@ jobs:
   # Once. Ten times, each on a phone that was never started before, when asked for by hand or in the commit message: for a check that fails at random.
   emulator:
     needs: sign
-    if: ${{ !cancelled() && needs.sign.result == 'success' || inputs.app }}
+    if: ${{ !cancelled() && needs.sign.result == 'success' || inputs.app && !inputs.way }}
     runs-on: ubuntu-latest
     timeout-minutes: ${{ (inputs.only || inputs.again || inputs.full) && 45 || 25 }}
     # Eight phones side by side, each with its groups of checks, dealt out by the minutes they took (apps/android/groups.ts). One phone where only one thing was asked for.
@@ -236,3 +241,37 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: oldest, path: oldest, retention-days: 14 }
+
+  # A phone that has a test build gets the app with another key, and nothing is lost: once with records that were never in an account, once with words that were not copied yet. The other key is made here and thrown away.
+  move:
+    needs: seen
+    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && inputs.way && inputs.app && inputs.from }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: apks, path: old, run-id: '${{ inputs.from }}', github-token: '${{ github.token }}' }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: apks, path: same, run-id: '${{ inputs.app }}', github-token: '${{ github.token }}' }
+      - name: The same app, signed with another key
+        run: |
+          KEYSTORE_PASSWORD=$(head -c 24 /dev/urandom | base64 | tr -d '/+='); export KEYSTORE_PASSWORD
+          mkdir -p final && cp same/app-release.apk final/ && keytool -genkeypair -keystore final/key.p12 -storetype PKCS12 -storepass:env KEYSTORE_PASSWORD -alias vidura -keyalg RSA -keysize 4096 -validity 10000 -dname 'CN=Thrown away'
+          apps/android/sign.sh final/key.p12 vidura final/app-release.apk
+      - name: Allow KVM, and find the phone's tools
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator" >> "$GITHUB_PATH"; echo ANDROID_SERIAL=emulator-5554 >> "$GITHUB_ENV"
+      # As its developers have it, because the finished app has no door of its own.
+      - name: The phone starts (nothing of ours has run yet)
+        run: apps/android/phone.sh 'system-images;android-37.0;google_apis;x86_64' pixel_7 hw.cpu.ncore=4 hw.ramSize=4096M
+      - name: From the one app to the other
+        env: { PACKAGE: day.vidura.app, THEIRS: old/app-release.apk, SAME: same/app-release.apk, FINAL: final/app-release.apk, ONLY: From the old test build }
+        run: adb install --user 0 same/app-release.apk && node apps/android/device.ts emulator pictures | tee checks.txt && ! grep -q '^fail' checks.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with: { name: move, path: pictures, if-no-files-found: ignore, retention-days: 14 }

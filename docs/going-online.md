@@ -11,6 +11,12 @@ One page for the owner, for the first opening and for every version after it. Th
 5. **Go back once** ("A bad version is out" in [when-it-goes-wrong.md](when-it-goes-wrong.md)), as long as the only account is yours, and then `go` again.
 6. **`MODEL_KEY`,** after a spending limit at the provider: `npx wrangler secret put MODEL_KEY --config workers/relay/wrangler.jsonc`. Nothing is deployed for it. Words that waited are read within an hour.
 
+## Before your click
+
+Deploy first asks whether **exactly this commit** was checked already: whole, green, in this repository, started by hand, on `main` or on the branch that `tools/team/six` makes for this one commit (`tools/safe/green.ts`). Then it takes that result, and its summary names the run. Otherwise, or when GitHub gives no answer, it plays the check itself, on eight machines side by side. The page is built anew each time, beside that. **Without a green check of exactly this commit the job that waits for your click never begins.** So it is about one minute when the check was played before, and under five when it was not. `tools/team/six <commit>` plays it with the others.
+
+**The phone app.** When one part of its run is red for a reason that is not ours, *Re-run failed jobs* plays only that part, and then goes on to your click. A run that waits for the click keeps its files for 30 days and holds up nobody: what is signed is the very file that was tested, and nothing is played again. Another commit, or a run without `release`, cannot be signed that way.
+
 ## What the script does
 
 | | It looks at | It stops when |

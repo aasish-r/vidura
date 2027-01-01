@@ -1,0 +1,42 @@
+# The first answer to a push to a branch, within five minutes: types, lint, the lists, the limits, and the tests and page tests beside what the branch has touched (tools/safe/touched.ts).
+# Each part is red by itself as soon as it knows, and nobody waits for it (AGENTS.md, "Nobody waits"). A newer push stops it. It counts for nothing else: not for a join, not for Deploy.
+name: Branch
+on:
+  push:
+    branches-ignore: [main, 'six/**', 'kept/**', 'dependabot/**']
+    paths-ignore: ['**.md', 'docs/**']
+permissions: { contents: read }
+concurrency: { group: 'branch-${{ github.ref }}', cancel-in-progress: "${{ github.ref != 'refs/heads/main' }}" }
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - run: npm run quick
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - run: node tools/safe/touched.ts tests
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy: { fail-fast: false, matrix: { part: [1/2, 2/2] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: ./.github/actions/packages
+      - uses: ./.github/actions/browsers
+        with: { names: 'chromium' }
+        timeout-minutes: 3
+      - run: node tools/safe/touched.ts pages "$PART"
+        env: { PART: '${{ matrix.part }}' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with: { name: 'traces-${{ strategy.job-index }}', path: apps/web/test-results, retention-days: 3, if-no-files-found: ignore }

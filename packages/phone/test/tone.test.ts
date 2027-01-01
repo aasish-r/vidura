@@ -34,6 +34,10 @@ function played(t: TestContext, state = 'running') {
 test('an open page plays it once for two at one minute, and it ends at any answer', async (t) => {
   const p = played(t); assert.ok(await p.ring.start('a')); assert.ok(await p.ring.start('b')); assert.equal(p.sounds(), 1); assert.equal(p.begun(), 1); p.ring.stop('elsewhere'); assert.equal(p.sounds(), 1, 'one that did not ring stops nothing'); p.ring.stop('b'); assert.equal(p.sounds(), 0); assert.equal(p.closed(), 1);
 });
+test('two that come in one moment, before the first has begun, are one sound; and an answer in that moment counts', async (t) => {
+  const p = played(t); await Promise.all([p.ring.start('a'), p.ring.start('b')]); assert.equal(p.begun(), 1); assert.equal(p.sounds(), 1); p.ring.stop('a'); assert.equal(p.sounds(), 0);
+  const said = p.ring.start('c'); p.ring.stop('c'); assert.equal(await said, false); assert.equal(p.sounds(), 0); await p.ring.start('d'); assert.equal(p.sounds(), 1, 'and the next one rings'); p.ring.stop('d');
+});
 test('nobody answers: it ends by itself within the minute, and the next one rings again', async (t) => {
   const p = played(t); await p.ring.start('a'); t.mock.timers.tick((LASTS - 1) * 1000); assert.equal(p.sounds(), 1); t.mock.timers.tick(1500); assert.equal(p.sounds(), 0); assert.equal(p.closed(), 1); await p.ring.start('c'); assert.equal(p.sounds(), 1); p.ring.stop('c');
 });

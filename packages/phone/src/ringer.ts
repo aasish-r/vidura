@@ -7,7 +7,7 @@ export interface Ringer { /** This one rings. Two at one minute are one sound. *
 const JOINS = 5;
 
 export function ringer(make: () => AudioContext = () => new AudioContext({ sampleRate: 32_000 })): Ringer {
-  let tags = new Set<string>(), plays: { since: number; anew(): void; end(): void } | undefined;
+  let tags = new Set<string>(), plays: { since: number; anew(): void; end(): void } | undefined, begins: Promise<boolean> | undefined;
   /** One window of this browser plays, and the others leave it to that one. A moment is waited, because one that has just ended lets go a little later. */
   const alone = (work: () => Promise<void>): Promise<unknown> => (globalThis.navigator?.locks ? navigator.locks.request('tone', { signal: AbortSignal.timeout(300) }, work) : work());
   const play = async (): Promise<boolean> => {
@@ -16,6 +16,7 @@ export function ringer(make: () => AudioContext = () => new AudioContext({ sampl
     if ((c.state as string) !== 'running' || !tags.size) { void c.close().catch(() => {}); return false; }
     return new Promise<boolean>((heard) => {
       void alone(() => new Promise<void>((over) => {
+        if (!tags.size) { over(); return; }      // answered in the moment before it began
         const one = round(TONE, c.sampleRate), b = c.createBuffer(1, one.length, c.sampleRate); b.copyToChannel(one, 0); let last: AudioBufferSourceNode | undefined;
         const end = () => { plays = undefined; tags = new Set(); void c.close().catch(() => {}); over(); };
         /** From its soft beginning, for a whole minute. The one before it goes, and its end is not the end of this one. */
@@ -28,7 +29,7 @@ export function ringer(make: () => AudioContext = () => new AudioContext({ sampl
     });
   };
   return {
-    async start(tag) { tags.add(tag); if (!plays) return play().catch(() => false); if (Date.now() - plays.since >= JOINS * 1000) plays.anew(); return true; },
+    async start(tag) { tags.add(tag); if (!plays) return begins ??= play().catch(() => false).finally(() => { begins = undefined; if (!plays) tags = new Set(); }); if (Date.now() - plays.since >= JOINS * 1000) plays.anew(); return true; },
     stop(tag) { if (!tags.has(tag)) return; tags = new Set(); plays?.end(); },
   };
 }

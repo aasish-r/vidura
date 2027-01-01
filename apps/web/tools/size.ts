@@ -23,7 +23,7 @@ const BEFORE = 592_000;      // One KB more since 1 January 2027: several mends 
 const EVERY = 960_000;      // 596 less on 27 December 2026: the old reading of sentences has left, and one small file finds the secrets (#192).
 /** All that an opening fetches, the quiet after the first day included.
  * The owner's phone (Pixel 7) took 0.52 s from nothing at 1,473 KB, the middle of eleven, on 25 December 2026. */
-const ALL = 1_060_000;      // 596 less on 27 December 2026, for the same.
+const ALL = 1_061_000;      // One KB more since 1 January 2027: a bill that is said or ticked is held against what the bank told. It was full to the last byte. 596 less on 27 December 2026, for the same.
 
 interface Part {
   what: string; when: string; is: RegExp; most: number;
@@ -41,12 +41,12 @@ const BANK = 'what is asked and said of payments that the bank told of', PAPER =
 const PARTS: Part[] = [
   { what: 'the reader of PDFs', when: 'when one is handed over', is: /^pdf-(?!thread)/, most: 520_000 },
   { what: 'what asks and files a paper', when: 'when one is handed over or still waits', is: /^papers-/, most: 14_000, without: [BANK] },
-  { what: PAPER, when: 'when one is handed over', is: /^paper-rules-/, most: 31_000 },
+  { what: PAPER, when: 'when one is handed over', is: /^paper-rules-/, most: 33_000 },   // 2 KB more: what was paid abroad, a debt that is paid back, and kinds that contradict each other
   { what: 'what a locked paper needs', when: 'when one is locked', is: /^locked-pdf-/, most: 4_000, without: [PAPER] },
   { what: 'how the banks of a country print', when: 'with the row above', is: /^bank-papers-/, most: 12_000, without: [PAPER] },
   // 33 KB of the rules are the files that a statement needs too. The size counts them for whoever has read no statement yet.
   { what: 'what is done with a mailbox', when: 'where mail is offered and was read, or is stopped', is: /^bank-mail-/, most: 13_000 },   // 1 KB more since a long reading is kept in pieces that are said and undone as one, and says what stopped it (docs/decisions/170)
-  { what: 'the rules for a bank mail', when: 'when mails were read', is: /^mail-rules-/, most: 43_500 },   // half a KB more for the words of Google's that the log may hold
+  { what: 'the rules for a bank mail', when: 'when mails were read', is: /^mail-rules-/, most: 46_000 },   // 2.5 KB more for the same as in the rules for a paper, half a KB more for the words of Google's that the log may hold
   { what: CHOICE, when: 'when one is asked, or the records are', is: /^speak-/, most: 83_000, without: [PAPER] },
   { what: 'what a written line may not say', when: 'with the row above', is: /^check-/, most: 8_000, bare: true },
   { what: 'our sentences for a careful choice', when: 'when a choice is a careful one', is: /^careful-lines-/, most: 1_500 },
@@ -59,7 +59,7 @@ const PARTS: Part[] = [
   { what: 'week, Track, a line and You', when: 'in the quiet after the first day', is: /^further-/, most: 79_000, quiet: true },
   { what: 'the coach’s step and the renewals', when: 'when they are open for this person (COACH in opens.ts), and then in the quiet', is: /^coaching-/, most: 16_000 },
   { what: 'what looks things up', when: 'in the quiet after the first day', is: /^look-up-/, most: 16_800, quiet: true, without: ["what stands on one's own days"] },
-  { what: BANK, when: 'when a paper has told of payments, in the quiet or with the next one that is said', is: /^bank-told-/, most: 13_000, without: [PAPER] },
+  { what: BANK, when: 'when a paper has told of payments, in the quiet or with the next one that is said', is: /^bank-told-/, most: 16_500, without: [PAPER] },   // 3.5 KB more: a bill that is ticked is joined with the bank's payment, and parted again
   { what: 'the reports of labs', when: 'when one is handed over or spoken of', is: /^(?:lab|lab-said|lab-units)-[\w-]{8}\.js$/, most: 51_500, files: 0, without: [PAPER] },
   { what: 'what explains when something went wrong', when: 'when somebody asks', is: /^wrong-/, most: 18_000, files: 0 },
   { what: 'what was different in a week', when: 'when somebody goes back to a week that is over, or asks about one', is: /^different-/, most: 14_500 },

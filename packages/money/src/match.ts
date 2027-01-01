@@ -5,6 +5,7 @@ import { digitsOf } from './money.ts';
 import type { Line } from './statement.ts';
 import { noise } from './noise.ts';
 import { alike } from './text.ts';
+import { UNSORTED } from './unsorted.ts';
 
 /** People round when they speak: "600" can be 612.40 and "1200" can be 1,184, but not 700. A figure said to the rupee is meant to the rupee. */
 export function saidFits(said: number, real: number, unit: string): boolean {
@@ -20,6 +21,24 @@ export const onlySaid = (h: Happening) => !(h.from ?? []).some((s) => s.as !== '
 
 /** What a paper or a mail says of when: the day, and the minute if there is one. */
 export const atOf = (l: Line): string => (l.at ? `${l.day} ${l.at}` : l.day);
+
+/** Where money can have gone, of a kind that the bank itself names. What a person calls "the card bill" may stand among the bills. */
+const ENDS: Partial<Record<Line['kind'], readonly string[]>> = { 'card-payment': ['loan', 'bills'], loan: ['loan', 'person', 'bills'], save: ['fund'], salary: ['income'], fee: ['charges', 'bills'] };
+/** What the line at the other end is. Undefined: an account of theirs, or nobody knows yet, and then it may be anything. */
+function endOf(d: Draft, id: Id, unit: string): string | undefined {
+  const t = d.thing(id), k = t?.line?.kind; if (k === 'spend') return id === d.find(UNSORTED, unit) ? undefined : (['bills', 'charges'] as const).find((x) => d.find(x, unit) === id) ?? 'spend';
+  return k === 'account' ? undefined : k === 'loan' && t!.about ? 'person' : k;
+}
+/** Does the kind of this line say that it is another payment, whatever its sum? A card bill that is paid is no deposit in a fund. */
+function against(d: Draft, h: Happening, l: Line, unit: string): boolean {
+  const may = ENDS[l.kind], to = may && l.n ? h.effects.filter((e) => e.kind === 'moves' && Math.sign(e.n!) === -Math.sign(l.n)).map((e) => endOf(d, e.thing, unit)) : [];
+  return to.length > 0 && to.every((x) => x && !may!.includes(x));
+}
+/** The kind of a payment that was filed from a bank's line, by where it went: for what is said about it afterwards. */
+export function kindFrom(d: Draft, h: Happening, n: number, unit: string): Line['kind'] {
+  const to = h.effects.find((e) => e.kind === 'moves' && Math.sign(e.n!) === -Math.sign(n))?.thing ?? '', k = endOf(d, to, unit), is = (...spots: Parameters<Draft['find']>[0][]) => spots.some((x) => d.find(x, unit) === to);
+  return is('card-payments') || (k === 'loan' && !!d.thing(to)!.ends?.length) ? 'card-payment' : is('loan-payments') || k === 'loan' ? 'loan' : is('put-away') || k === 'fund' ? 'save' : is('salary') ? 'salary' : is('charges') ? 'fee' : 'spend';
+}
 
 export type Fit = 'yes' | 'maybe' | 'no';
 /** Does this line describe that happening, for this account? */
@@ -42,13 +61,16 @@ export function fit(d: Draft, h: Happening, l: Line, account: Id, unit: string, 
   const daysOf = (as: Source['as']) => (h.from ?? []).flatMap((s) => (s.as === as && s.at !== undefined ? [s.at.slice(0, 10)] : [])), mailed = daysOf('bank mail'), booked = daysOf('statement'); if ((as === 'statement' && mailed.some((x) => l.day < x)) || (as === 'bank mail' && booked.some((x) => l.day > x))) return 'no';
   if (here === l.n && here !== 0) {
     if ((h.from ?? []).some((s) => s.as === as)) return (as === 'statement' && booked.length ? booked.includes(l.day) : days === 0) && same() ? 'yes' : 'no';                    // two statements that overlap print the same day
-    return days <= 5 && (!nameOf(d, h) || same()) ? 'yes' : days <= 1 ? 'maybe' : 'no';
+    return days <= 5 && (!nameOf(d, h) || same()) ? 'yes' : days <= 1 && !against(d, h, l, unit) ? 'maybe' : 'no';
   }
-  if (foreign(h, l, unit)) return days <= 7 && same() ? 'yes' : 'no';
+  // Said as it was paid, "20 dollars", under another name than the shop's: the same as with a sum at home.
+  if (foreign(h, l, unit)) return days <= 7 && same() ? 'yes' : l.foreign && onlySaid(h) && days <= 1 && l.foreign.n < 0 === h.effects.some((e) => e.kind === 'moves' && e.n! > 0 && d.isSpend(e.thing)) ? 'maybe' : 'no';
+  // The mail knew the dollars alone, and this statement prints the rupees alone: no sum can be compared, so only the name and the days say it.
+  if (as === 'statement' && !l.foreign && !total(h, unit) && h.effects.some((e) => e.kind === 'moves' && e.unit !== unit && d.isHeld(e.thing) && Math.sign(e.n!) === Math.sign(l.n))) return days <= 7 && same() ? 'maybe' : 'no';
   if (!onlySaid(h) || days > 1) return 'no';
   const t = total(h, unit), out = h.effects.some((e) => e.kind === 'moves' && e.n! < 0 && d.isHeld(e.thing));
   if (!t || out !== l.n < 0 || !saidFits(t, n, unit)) return 'no';
-  return t === n || same() ? 'yes' : 'maybe';
+  return same() ? 'yes' : against(d, h, l, unit) ? 'no' : t === n ? 'yes' : 'maybe';
 }
 /** The bank mailed dollars, and now the paper prints the figure in rupees: beside the dollars, or alone and close to our estimate. */
 const foreign = (h: Happening, l: Line, unit: string) => (h.from ?? []).some((s) => s.unit && s.unit !== unit && s.n && (l.foreign ? s.unit === l.foreign.unit && s.n === Math.abs(l.foreign.n) : total(h, unit) > 0 && Math.abs(total(h, unit) - Math.abs(l.n)) <= total(h, unit) * 0.08));

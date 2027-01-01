@@ -17,7 +17,7 @@ export type MailFiling = Filing & { apart: number; /** Which these are: the bank
 type Entry = Extract<MailFact, { is: 'entry' }>;
 /**
  * Facts from mails to records. Entries for accounts that are known are filed at once. An account nobody has confirmed is asked about, all of them together, and until
- * then nothing from it counts. A foreign amount is written with an estimate if the day's rate is there; the statement's own figure replaces it later.
+ * then nothing from it counts. A foreign amount is written with an estimate if the day's rate is there, and else in its own currency; the statement's own figure replaces it later.
  */
 export function proposeMail(all: MailFact[], known: PaperKnown, answers: Answers = {}): MailFiling {
   const k: PaperKnown = { ...known, pack: { ...known.pack, issuers: POSTS.flatMap((p) => p.senders.map((x) => ({ ...x, words: [] }))) } }, out = { ...empty(), apart: 0, alone: [] as Id[], held: [] as Id[] }, d = new Draft(k); oneEach(d);

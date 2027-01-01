@@ -87,7 +87,7 @@ function kindOf(c: Ctx, h: Happening): { kind: string; n: number; unit: string; 
   const refund = h.effects.find((e) => e.kind === 'moves' && e.n! < 0 && c.s.find(e.thing)?.line?.kind === 'spend'); if (refund) return { kind: M.refund(c.s.find(refund.thing)!.name), n: refund.n!, unit: refund.unit! };
   const into = c.s.find(s.into), k = into?.line?.kind, from = c.s.find(h.effects.find((e) => e.kind === 'moves' && e.n! < 0)?.thing);
   if ((into?.line?.kind === 'loan' && into.about && !from?.line?.kind) || (from?.line?.kind === 'loan' && from.about && !k)) return { ...s, kind: M.owed };   // no money went from one to the other
-  return { ...s, ...(k === 'fund' ? { saved: true as const } : {}), kind: k === 'fund' ? M.saved : k === 'loan' ? into!.about ? M.lent : M.paidBack : k === 'account' ? from?.line?.kind === 'income' ? from.name : from?.line?.kind === 'loan' ? M.borrowed : M.moneyIn : into?.name ?? '' };
+  return { ...s, ...(k === 'fund' ? { saved: true as const } : {}), kind: k === 'fund' ? M.saved : k === 'loan' ? into!.about && !h.effects.some((e) => e.kind === 'uses' && e.thing === into!.id) ? M.lent : M.paidBack : k === 'account' ? from?.line?.kind === 'income' ? from.name : from?.line?.kind === 'loan' ? M.borrowed : M.moneyIn : into?.name ?? '' };
 }
 const isEntry = (c: Ctx, h: Happening, line: Id | undefined): boolean => h.act === 'do' && h.state === 'done' && h.effects.some((e) => e.kind === 'moves' && isMoney(e.unit) && (line === undefined ? c.s.find(e.thing)?.line : line === 'spending' ? c.s.find(e.thing)?.line?.kind === 'spend' : e.thing === line));
 
@@ -107,7 +107,8 @@ const inUse = (c: Ctx): Thing | undefined => { const a = c.s.find('account'); re
 /** What stays in the account they use after everything already decided, at its lowest point in the next weeks. Nothing is forecast, so it is "before everyday spending". */
 export function notPromised(c: Ctx, days = 45): { n: number; unit: string; day: Day; since: boolean } | undefined {
   const a = inUse(c), at = a && fresh(c.s, a, c.today); if (!a || !at) return undefined;    // an old balance says nothing about today, however new the entries on it are
-  let v = at.v, low = v; const all = committed(c.s, a.id, c.today, addDays(c.today, days)).sort((x, y) => (x.day < y.day ? -1 : x.day > y.day ? 1 : x.n - y.n));                                             // on one day, what leaves goes first
+  // What was due since the balance was read and is still open has left nothing yet, so it is not free. What was to come in by now and did not is not there either.
+  let v = at.v, low = v; const all = committed(c.s, a.id, at.read, addDays(c.today, days)).filter((x) => x.n < 0 || x.day >= c.today).sort((x, y) => (x.day < y.day ? -1 : x.day > y.day ? 1 : x.n - y.n));                                             // on one day, what leaves goes first
   for (const x of all) { v += x.n; low = Math.min(low, v); }
   return low > 0 ? { n: low, unit: a.line!.unit, day: at.read, since: at.day > at.read } : undefined;
 }
@@ -181,8 +182,10 @@ export const lineViews: Pick<Impl<TrackViews>, 'goal' | 'line' | 'entries' | 'ha
     // One question at a time, about the newest. Forty payments that nobody has sorted are not forty things to do.
     const ask = hs.find((h) => !asked.has(h.id) && loose(h))?.id, options = usualKinds(c);
     const unsure = { note: M.notSure, tone: 'attention' as const }, q = ask && options[0] ? { id: ask, asks: { text: M.whatWasIt, options } } : goalId ? undefined : c.bank?.unsure(c);
+    /** On the page of an account, what left it in another currency stands in that one. */
+    const inOwn = (h: Happening): string => { const legs = h.effects.filter((e) => e.thing === line && e.kind === 'moves').map((e) => e.unit!); return legs.includes(t!.line!.unit) ? t!.line!.unit : legs[0] ?? t!.line!.unit; };
     const row = (h: Happening) => {
-      const k = kindOf(c, h), here = own ? h.effects.filter((e) => e.thing === line && e.kind === 'moves').reduce((n, e) => n + e.n!, 0) : goalId ? h.effects.filter((e) => e.thing === goalId && e.kind === 'serves' && isMoney(e.unit)).reduce((n, e) => n + e.n!, 0) : undefined, into = c.s.find(h.thing) ? goTo(c, h) : { to: 'line' as const, id: h.id }, right = k && (here === undefined ? c.f.money(k.n, k.unit) : c.f.money(here, own ? t!.line!.unit : k.unit, { sign: own }));
+      const k = kindOf(c, h), here = own ? k && h.effects.filter((e) => e.thing === line && e.kind === 'moves' && e.unit === inOwn(h)).reduce((n, e) => n + e.n!, 0) : goalId ? h.effects.filter((e) => e.thing === goalId && e.kind === 'serves' && isMoney(e.unit)).reduce((n, e) => n + e.n!, 0) : undefined, into = c.s.find(h.thing) ? goTo(c, h) : { to: 'line' as const, id: h.id }, right = k && (here === undefined ? c.f.money(k.n, k.unit) : c.f.money(here, own ? inOwn(h) : k.unit, { sign: own }));
       const base = { id: h.id, name: nameOf(c.s, h) || k?.kind || M.payment, ...(right ? { right } : {}) };
       if (asked.has(h.id)) return { ...base, ...unsure, go: { to: 'bell' as const } };
       if (h.id === q?.id) return { ...base, ...unsure, asks: q.asks };

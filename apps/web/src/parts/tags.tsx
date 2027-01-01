@@ -35,7 +35,7 @@ export function Tags({ id, tags }: { id: string; tags: Tag[] }) {
           {which.value.length > 0
             ? <div class="could-tag">{which.value.map((x) => <button key={x.id} type="button" class="chip" aria-pressed={false} onClick={() => void put(x.name, true, x.id)}>{x.name}{more(x)}</button>)}</div>
             : could.length > 0 && <div class="could-tag">{could.map((t) => <button key={t.of ?? t.name} type="button" class="chip" aria-pressed={false} onClick={() => void put(t.name, true, t.of)}>{t.name}{more(t, isWhat(t))}</button>)}</div>}
-          <Button look="text" small onClick={() => { open.value = false; which.value = []; refused.clear(); place.closed(); }}>{COPY.finish}</Button>
+          <Button look="text" small onClick={() => { open.value = false; which.value = []; refused.clear(); place.closed(); }}>{COPY.close}</Button>
         </form>
       )}
       {!open.value && refused.line}

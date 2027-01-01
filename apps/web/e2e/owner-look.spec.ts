@@ -31,7 +31,7 @@ test('from an empty app: a task gets tags in any words, a note is found under on
   // What was used once is offered on the next one.
   await page.goto('/#/notes'); await say(page, 'Note: the blue pots leak'); await page.goto('/#/notes'); await page.getByRole('link', { name: /blue pots/ }).first().click(); await add.click(); await chip(page, 'Balcony', false).click(); await expect(chip(page, 'Balcony', true)).toBeVisible();
   await page.goto('/#/notes'); await page.getByRole('main').getByText('Balcony', { exact: true }).first().click(); await expect(page.getByRole('link', { name: /blue pots/ })).toBeVisible(); await picture(page, info.project.name, 'NotesTag'); await fits(page);
-  await page.getByRole('link', { name: /blue pots/ }).first().click(); await add.click(); await page.getByRole('button', { name: 'Take off: Balcony' }).click(); await page.getByRole('button', { name: 'Done', exact: true }).click(); await expect(chip(page, 'Balcony', true)).toHaveCount(0);
+  await page.getByRole('link', { name: /blue pots/ }).first().click(); await add.click(); await page.getByRole('button', { name: 'Take off: Balcony' }).click(); await page.getByRole('button', { name: 'Close', exact: true }).click(); await expect(chip(page, 'Balcony', true)).toHaveCount(0);
 });
 
 test('a tag with the name of a goal puts the task under that goal, and says that it is one', async ({ page }, info) => {

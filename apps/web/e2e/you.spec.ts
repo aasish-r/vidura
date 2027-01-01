@@ -35,9 +35,8 @@ test('what is written on Notes is a note, and it can be changed and forgotten', 
 test('a goal is one of the tags of a note, taken off and put on again', async ({ page }) => {
   await page.goto('/?demo#/note/places');
   await expect(page.locator('.link-card')).toContainText('Goa trip');
-  await page.getByRole('button', { name: 'Goa trip', pressed: true }).click();
+  await page.getByRole('button', { name: 'Add a tag' }).click(); await page.getByRole('button', { name: 'Take off: Goa trip' }).click();
   await expect(page.locator('.link-card')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Add a tag' }).click();
   await page.getByRole('button', { name: 'Goa trip goal', pressed: false }).click();
   await expect(page.locator('.link-card')).toContainText('Goa trip');
 });

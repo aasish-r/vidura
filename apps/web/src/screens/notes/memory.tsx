@@ -39,27 +39,27 @@ function Found({ words }: { words: string }) {
 }
 /** Under the tag Memory, and under any other tag that one of them carries. */
 export function MemoryList({ v, filter }: { v: Out<'notes'>; filter: string }) {
-  const all = filter === 'tag:memory', beside = wide.value && all && !!v.memories, first = v.memories?.rows.find((r) => r.go?.to === 'note')?.id, chosen = useSignal<string | undefined>(undefined), words = useSignal(''), looking = words.value.trim().length > 1, now = chosen.value && v.memories?.rows.some((r) => r.id === chosen.value) ? chosen.value : first;
+  const all = filter === 'tag:memory', beside = wide.value && all && !!v.memories, first = v.memories?.rows.find((r) => r.go?.to === 'note')?.id, chosen = useSignal<string | undefined>(undefined), gone = useSignal<Done | undefined>(undefined), words = useSignal(''), looking = words.value.trim().length > 1, now = chosen.value && v.memories?.rows.some((r) => r.id === chosen.value) ? chosen.value : first;
   const list = (
     <>
       {v.line && <p class="gutter second list-line">{v.line}</p>}
       {all && v.memories && v.memories.rows.length > v.memories.few && <search class="gutter find"><label class="find-box"><SearchIcon /><input type="search" aria-label={COPY.searchKnown} placeholder={COPY.searchKnown} autoComplete="off" onInput={(e) => { words.value = e.currentTarget.value; }} /></label></search>}
-      {looking ? <Found words={words.value.trim()} /> : <>{v.memories && <MemoryRows key={filter} of={v.memories} title={all || filter.startsWith('memory:') ? undefined : COPY.whatIRemember} {...(beside ? { open: (id: string) => { chosen.value = id; }, now } : {})} />}
+      {looking ? <Found words={words.value.trim()} /> : <>{v.memories && <MemoryRows key={filter} of={v.memories} title={all || filter.startsWith('memory:') ? undefined : COPY.whatIRemember} {...(beside ? { open: (id: string) => { gone.value = undefined; chosen.value = id; }, now } : {})} />}
       {v.more && <Group rows={v.more} />}
       {v.places && <section class="gutter group"><h2 class="label">{COPY.places}</h2><Rows>{v.places.map((p) => <li key={p.id} class="row list-row"><span class="row-in">{p.name}</span><Forget ask={p.ask} look="text" onYes={() => run({ do: 'forget', id: p.id })} /></li>)}</Rows></section>}</>}
     </>
   );
-  return beside && now ? <div class="two-columns"><div>{list}</div><div><Beside key={now} id={now} /></div></div> : list;
+  return beside && (now || gone.value) ? <div class="two-columns"><div>{list}</div><div>{gone.value ? <div class="gutter-card"><Gone d={gone.value} onBack={() => { gone.value = undefined; }} /></div> : <Beside key={now} id={now!} onGone={(d) => { gone.value = d; }} />}</div></div> : list;
 }
-function Beside({ id }: { id: string }) { const v = useView('note', { id }); return v?.memory ? <Memory id={id} v={v} /> : null; }
+function Beside({ id, onGone }: { id: string; onGone: (d: Done) => void }) { const v = useView('note', { id }); return v?.memory ? <Memory id={id} v={v} onGone={onGone} /> : null; }
 
 /** One of them. Where it is from stands in the middle of the page. `page`: it is a page of its own, and its words are the heading. */
-export function Memory({ id, v, page }: { id: string; v: Note; page?: true }) {
-  const m = v.memory!, of = `note:${id}` as const, change = useRewrite(of), refused = useRefused(), gone = useSignal<Done | undefined>(undefined), H = page ? 'h1' as const : 'h2' as const;
-  if (gone.value) return <div class="gutter-card"><Gone page={page} d={gone.value} onBack={() => { gone.value = undefined; }} /></div>;
+/** `onGone`: it was deleted or called wrong. What is said then, with its Undo, stands where the memory stood: whoever draws it keeps that, because the memory itself is not there any more. */
+export function Memory({ id, v, page, onGone }: { id: string; v: Note; page?: true; onGone: (d: Done) => void }) {
+  const m = v.memory!, of = `note:${id}` as const, change = useRewrite(of), refused = useRefused(), H = page ? 'h1' as const : 'h2' as const;
   // The corrected line is a new one, and the page goes to it. The old one stays as what was before.
   const correct = async (name: string) => { const d = await run({ do: 'edit', id, set: { name } }); if (d.go && page) go(d.go, { replace: true }); return d; };
-  const say = async (how: 'right' | 'wrong' | 'quiet' | 'loud') => { const d = refused.told(await run({ do: 'memory', id, how })); if (d.ok && how === 'wrong') gone.value = d; };
+  const say = async (how: 'right' | 'wrong' | 'quiet' | 'loud') => { const d = refused.told(await run({ do: 'memory', id, how })); if (d.ok && how === 'wrong') onGone(d); };
   const body = (
     <article class="card note-page memory-page">
       <H {...(page ? { tabIndex: -1, 'data-lead': true } : {})} dir="auto">{v.title}</H>
@@ -79,7 +79,7 @@ export function Memory({ id, v, page }: { id: string; v: Note; page?: true }) {
       {v.tags && <Tags id={id} tags={v.tags} />}
       {change.open && v.words !== undefined
         ? <Rewrite key={change.turn} of={of} class="gutter-card stack correcting" label={COPY.theLine} words={v.words} box={change.box} save={correct} end={change.end} />
-        : <div class="under note-under">{v.words !== undefined && <Button look="text" ref={change.button} onClick={change.begin}>{COPY.changeIt}</Button>}{v.del && <Delete key={id} ask={v.del[0].ask ?? ''} ways={v.del} onGone={(d) => { leave(of); gone.value = d; }} />}{m.card !== undefined && <Button look="text" onClick={() => void run({ do: 'always', id, on: !m.card }).then(refused.told)}>{m.card ? COPY.offCard : COPY.putOnCard}</Button>}</div>}
+        : <div class="under note-under">{v.words !== undefined && <Button look="text" ref={change.button} onClick={change.begin}>{COPY.changeIt}</Button>}{v.del && <Delete key={id} ask={v.del[0].ask ?? ''} ways={v.del} onGone={(d) => { leave(of); onGone(d); }} />}{m.card !== undefined && <Button look="text" onClick={() => void run({ do: 'always', id, on: !m.card }).then(refused.told)}>{m.card ? COPY.offCard : COPY.putOnCard}</Button>}</div>}
       {m.foot && <FootNote>{m.foot}</FootNote>}
       <Group title={COPY.beforeThat} rows={m.before} />
       <Group title={COPY.whereUsed} rows={m.usedIn} />

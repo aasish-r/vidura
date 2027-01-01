@@ -9,7 +9,7 @@ import type { Memories, NoteViews } from '../views/notes.ts';
 import type { Ctx } from '../views/types.ts';
 import { warns } from '../warning.ts';
 import { shortDate } from './drawing.ts';
-import { byHand, cardSent, factText, live, whence } from './known.ts';
+import { byHand, cardSent, dateOf as date, factText, live, whence } from './known.ts';
 import { goTo, nameOf, nextDay, taskRow } from './rows.ts';
 import { tagsOf } from './tags.ts';
 
@@ -35,7 +35,7 @@ function counted(c: Ctx, of?: Id): Row[] {
 /** One of them in a list: where it is from, and its tags. `of`: whose page or which list it stands on, which need not say it again. */
 const row = (c: Ctx, t: Thing, of?: Id | string): Row => { const tags = tagsOf(c, t).filter((x) => x.on && tagKey(x.name) !== tagKey('Memory') && x.of !== of && `tag:${tagKey(x.name)}` !== of).map((x) => x.name); return { id: t.id, name: factText(c, t), note: [whence(c, t), tags.join(', ')].filter(Boolean).map((s, i, all) => (i < all.length - 1 && !/[.!?]$/.test(s) ? `${s}.` : s)).join(' '), go: { to: 'note', id: t.id } }; };
 /** What was concluded and nobody has looked at comes first, then the newest. */
-const sorted = (ts: Thing[]): Thing[] => { const key = (t: Thing) => `${t.via === 'worked' && !t.right ? 1 : 0}${t.made ?? ''}${t.id}`; return [...ts].sort((a, b) => (key(a) < key(b) ? 1 : -1)); };
+const sorted = (ts: Thing[]): Thing[] => { const key = (t: Thing) => `${t.via === 'worked' && !t.right ? 1 : 0}${t.made ?? '0'}${t.id}`; return [...ts].sort((a, b) => (key(a) < key(b) ? 1 : -1)); };
 const listOf = (rows: Row[]): Memories | undefined => (rows.length ? { rows, few: FEW, ...(rows.length > FEW ? { all: P.moreOf(rows.length - FEW) } : {}) } : undefined);
 const inUse = (c: Ctx): Thing[] => memories(c.s).filter(live), told = (c: Ctx): Thing[] => inUse(c).filter((t) => !t.quiet);
 /** All of them about one person or thing, as they stand on its page. */
@@ -59,7 +59,6 @@ export function underFilter(c: Ctx, filter: string): List {
   return { ...(m ? { memories: m } : { line: P.knowNothing }), more, ...(places.length ? { places } : {}) };
 }
 
-const date = (c: Ctx, d: Day): string => (d === c.today ? 'today' : c.f.day(d, { long: true, from: c.today }).replace(/^\S+ /, ''));
 /** Something it stands on: a sentence with its day, or a note. */
 function ground(c: Ctx, id: Id): Row[] {
   const r = c.s.get(id); if (!r) return []; const go = goTo(c, r); if (isThing(r)) return [{ id, name: r.name, note: P.noteKind, ...(go ? { go } : {}) }];

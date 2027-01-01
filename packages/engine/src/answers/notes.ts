@@ -20,7 +20,7 @@ import { ALL as MEMORIES, keptRow, memoryPage, memoryWords, personPage, placesOf
 
 const MOST = 300;
 /** What a note is filed under: the goal or project it hangs on, and Health for whatever hangs on something of the body. */
-function shelf(c: Ctx, n: Thing): { key: string; name: string } | undefined { const p = planOf(c.s, n) ?? c.s.find(n.parent); return !p ? undefined : p.page === 'body' ? { key: 'body', name: L.health } : p.role === 'goal' || p.role === 'project' ? { key: p.id, name: p.name } : { key: 'tasks', name: L.onTasks }; }
+function shelf(c: Ctx, n: Thing): { key: string; name: string } | undefined { const p = planOf(c.s, n) ?? c.s.find(n.parent); return !p ? undefined : p.page === 'body' ? { key: 'tag:health', name: L.health } : p.role === 'goal' || p.role === 'project' ? { key: p.id, name: p.name } : { key: 'tasks', name: L.onTasks }; }
 /** Every filter it stands under. */
 const shelves = (c: Ctx, n: Thing) => { const s = shelf(c, n); return [...(s ? [s] : []), ...tagShelves(c, n)]; };
 const files = (c: Ctx, id: Id): Thing[] => c.s.things('file').filter((t) => t.parent === id);

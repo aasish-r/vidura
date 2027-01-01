@@ -65,7 +65,7 @@ export function NoteScreen({ at }: { at: Extract<Go, { to: 'note' }> }) {
   const v = useView('note', { id: at.id }), of = `note:${at.id}` as const, change = useRewrite(of);
   const gone = useSignal<{ id: string; d: Done } | undefined>(undefined);
   if (gone.value?.id === at.id) return <Page ready><BackBar /><div class="gutter-card"><Gone page d={gone.value.d} onBack={() => { gone.value = undefined; }} /></div></Page>;
-  if (v?.memory) return <Page ready><BackBar right={v.when} /><Memory key={at.id} id={at.id} v={v} page /></Page>;
+  if (v?.memory) return <Page ready><BackBar right={v.when} /><Memory key={at.id} id={at.id} v={v} page onGone={(d) => { gone.value = { id: at.id, d }; }} /></Page>;
   return (
     <Page ready={!!v}>
       <BackBar right={v?.when} />

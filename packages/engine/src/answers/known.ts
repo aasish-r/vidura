@@ -1,5 +1,5 @@
 // What Vidura knows, in a line each: how it reads, where it came from, and what an answer took of it. Apart from the page You (you.ts), because an answer and a note need these on any day.
-import { type Happening, isThing, type Thing, goesBy, livedOn, memories, isMemory } from '@vidura/core';
+import { type Day, type Happening, isThing, type Thing, goesBy, livedOn, memories, isMemory } from '@vidura/core';
 import type { Row } from '../api.ts';
 import { spoken } from '../format.ts';
 import { L } from '../lines.ts';
@@ -18,9 +18,11 @@ export const cardSent = (c: Ctx): Thing[] => cardLines(c).filter((t) => !goesBy(
 export const cardLines = (c: Ctx): Thing[] => facts(c).filter((t) => live(t) && !t.quiet && (t.always || goesBy(t.id, 'address'))).sort((a, b) => (goesBy(a.id, 'address') ? -1 : goesBy(b.id, 'address') ? 1 : (a.made ?? '') + a.id < (b.made ?? '') + b.id ? -1 : 1));
 /** Written or changed by their own hand. Vidura changes such a one no more. */
 export const byHand = (t: Thing): boolean => !!t.own || (!t.from?.length && t.via === 'said' && t.by !== 'vidura' && t.about === undefined);
+/** "4 March", today and yesterday by their names. */
+export const dateOf = (c: Ctx, d: Day): string => (/^(?:today|yesterday)$/.test(spoken(c.f, d, c.today)) ? spoken(c.f, d, c.today) : c.f.day(d, { long: true, from: c.today }).replace(/^\S+ /, ''));
 /** Where a line came from, in a few words. */
 export function whence(c: Ctx, t: Thing): string {
-  const at = t.made && livedOn(c.w, t.made), day = at ? spoken(c.f, at, c.today) : '', src = t.from?.[0], of = src && c.s.get(src.id);
+  const at = t.made && livedOn(c.w, t.made), day = at ? dateOf(c, at) : '', src = t.from?.[0], of = src && c.s.get(src.id);
   if (t.via === 'worked') { const n = t.from?.length ?? 0; return n ? L.concluded(n) : L.workedOut; } if (byHand(t) && day) return L.wrote(day);
   return of && isThing(of) && of.role === 'note' ? outsider(c, of) ? L.fromShared(of.name) : L.fromNote(of.name) : day ? L.said(day) : L.youToldMe;
 }

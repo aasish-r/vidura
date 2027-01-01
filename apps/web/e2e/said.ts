@@ -40,6 +40,7 @@ const SAID: Ear = [
   [/^i have taken all my bp tablets/i, [{ do: 'done', kind: 'doubt', name: 'BP tablet', medicine: 'yes' }]],
   [/^meet asha at 6$/i, [], { sure: false, ask: 'Is that in the morning or in the evening?', options: ['In the morning', 'In the evening'] }],
   [/^dinner tomorrow at 8 pm/i, [{ do: 'event', what: 'Dinner', in: 1, time: '20:00' }]],
+  [/^(?:amma|p\d) is allergic to penicillin/i, [{ do: 'avoid', what: 'Penicillin', whose: 'Amma' }]], [/^amma likes lilies/i, [{ do: 'remember', what: 'Likes lilies', who: 'Amma' }]],
   [/^i never work more than 8 hours a day/i, [{ do: 'remember', what: 'Never works more than 8 hours a day' }]],
   [/^i work monday to friday, 9 to 5/i, [{ do: 'work_hours', on: [1, 2, 3, 4, 5], time: '09:00', end: '17:00' }]],
   [/^keep this plan$/i, [{ do: 'choice', what: 'this plan', kind: 'go' }], { answers: true }], [/^i can do 2 more hours a day until friday$/i, [{ do: 'work_hours', on: [1, 2, 3, 4, 5], time: '09:00', end: '19:00', in: 0, till: 5 }]],

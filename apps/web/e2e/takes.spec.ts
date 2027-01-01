@@ -22,7 +22,7 @@ test('a plan leaves out what has no length, asks about it, and places it with th
   await begin(page); await say(page, 'Fix the shelf'); await expect(card(page)).toBeVisible(); await say(page, 'Plan my week'); await expect(page.locator('.turn .voice')).toContainText('2 have no length yet, so I left them out.'); await expect(card(page)).toContainText('How long will it take?'); await card(page).getByRole('button', { name: '15m', exact: true }).click(); await expect(card(page).locator('.takes-did')).toContainText(/Noted: 15m\. .*\d\d:\d\d|No gap/); await expect(card(page)).toContainText('How long will it take?');
 });
 test('Work is put on a task by a tap on its page, and the list under Work has it', async ({ page }) => {
-  await begin(page); await page.goto('/#/tasks'); await task(page, 'Buy a stamp').getByRole('link').click(); await page.locator('.tags .add').click(); await page.locator('.could-tag').getByRole('button', { name: 'Work', exact: true }).click(); await expect(page.locator('.tags').getByRole('button', { name: 'Work', exact: true, pressed: true })).toBeVisible();
+  await begin(page); await page.goto('/#/tasks'); await task(page, 'Buy a stamp').getByRole('link').click(); await page.locator('.tags .add').click(); await page.locator('.could-tag').getByRole('button', { name: 'Work', exact: true }).click(); await expect(page.locator('.tags').getByRole('link', { name: 'Work', exact: true })).toBeVisible();
   await page.goto('/#/tasks'); await expect(task(page, 'Buy a stamp').locator('.row-tags')).toHaveText('Work'); await page.getByRole('navigation', { name: 'Show' }).getByRole('link', { name: /^Work/ }).click(); await expect(task(page, 'Buy a stamp')).toBeVisible();
 });
 
@@ -30,6 +30,7 @@ test('Work is put on a task by a tap on its page, and the list under Work has it
 const show = (page: Page, name: RegExp) => page.getByRole('navigation', { name: 'Show' }).getByRole('link', { name }), tasks = async (page: Page, at = '') => { await page.goto(`/#/tasks${at}`); await expect(show(page, /^All/)).toBeVisible(); };
 const chip = (page: Page, name: string) => page.locator('.tags').getByRole('link', { name, exact: true });
 const tag = async (page: Page, ...names: string[]) => { for (const n of names) { await page.getByRole('button', { name: 'Add a tag' }).click(); await page.getByRole('textbox', { name: 'A tag, in your own words' }).fill(n); await page.keyboard.press('Enter'); await expect(chip(page, n)).toBeVisible(); } };
+const off = async (page: Page, name: string) => { await page.getByRole('button', { name: 'Add a tag' }).click(); await page.getByRole('button', { name: `Take off: ${name}` }).click(); await page.getByRole('button', { name: 'Close', exact: true }).click(); await expect(chip(page, name)).toHaveCount(0); };
 const fits = async (page: Page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 'nothing is wider than the screen').toBeLessThanOrEqual(0);
 const picture = async (page: Page, project: string, name: string) => { await page.evaluate(() => document.fonts.ready); await page.screenshot({ path: `pictures/${project}/${name}.png` }); };
 
@@ -39,9 +40,9 @@ test('the page of tasks opens on everything, a tag gets its own list, and Work a
   await show(page, /^Post office/).click(); await expect(show(page, /^Post office/)).toHaveAttribute('aria-current', 'page'); await expect(page.locator('.line .voice')).toContainText('One under Post office'); await expect(task(page, 'Buy a stamp')).toBeVisible(); await expect(task(page, 'Oil the door')).toHaveCount(0); await expect(page.locator('.row-tags'), 'the list says it already').toHaveCount(0);
   await show(page, /^Work/).click(); await expect(page.getByText('Nothing waiting here.')).toBeVisible(); await show(page, /^All/).click(); await expect(page.locator('main .task-row')).toHaveCount(2);
 });
-test('a tag is changed for another word and taken off again, each with a tap', async ({ page }) => {
-  await begin(page); await tasks(page); await task(page, 'Buy a stamp').getByRole('link').click(); await tag(page, 'Post', 'Letters'); await chip(page, 'Post').click(); await expect(chip(page, 'Post')).toHaveCount(0);
-  await tasks(page); await expect(show(page, /^Letters 1/)).toBeVisible(); await expect(show(page, /^Post/)).toHaveCount(0); await task(page, 'Buy a stamp').getByRole('link').click(); await chip(page, 'Letters').click(); await expect(chip(page, 'Letters')).toHaveCount(0); await tasks(page); await expect(show(page, /^Letters/)).toHaveCount(0); await expect(page.locator('.row-tags')).toHaveCount(0);
+test('a tag is changed for another word and taken off again', async ({ page }) => {
+  await begin(page); await tasks(page); await task(page, 'Buy a stamp').getByRole('link').click(); await tag(page, 'Post', 'Letters'); await off(page, 'Post');
+  await tasks(page); await expect(show(page, /^Letters 1/)).toBeVisible(); await expect(show(page, /^Post/)).toHaveCount(0); await task(page, 'Buy a stamp').getByRole('link').click(); await off(page, 'Letters'); await tasks(page); await expect(show(page, /^Letters/)).toHaveCount(0); await expect(page.locator('.row-tags')).toHaveCount(0);
 });
 test('the last task under a tag is ticked: the page stays on that tag, and the tick taken off brings the task back', async ({ page }) => {
   await begin(page); await say(page, 'Oil the door'); await tasks(page); await task(page, 'Buy a stamp').getByRole('link').click(); await tag(page, 'Garden'); await tasks(page, '/tag:garden'); const ring = page.getByRole('main').getByRole('checkbox', { name: 'Done: Buy a stamp' }); await ring.check();

@@ -70,7 +70,7 @@ export function deleted(c: Ctx, id: Id, also?: Id[], by?: Id, sure = false): Don
   // Only this one: a turn that is left out. The rule goes on, and does not ask for that day again.
   if (h && of.role === 'rhythm') { const who = untold(c, [h]), d = h.state === 'planned' ? save([{ ...h, state: 'skipped' }]) : { ok: false }; return d.ok ? { ...d, line: [L.deletedOne(of.name, spoken(c.f, h.when.day, c.today)), who !== undefined && L.untold(who)].filter(Boolean).join(' ') } : d; }
   if (of.role === 'note') {
-    const ids = withIt(c, of.id, true, by), all = new Set(ids), { left } = wordsBehind(c, ids, by), from = c.s.witnessedBy(of.id).filter((r) => !all.has(r.id) && among(c, r.id)), said = stillSaid(c, left), d = take(ids); if (!d.ok) return d;
+    const ids = withIt(c, of.id, true, by), all = new Set(ids), { left } = wordsBehind(c, ids, by), from = c.s.witnessedBy(of.id).filter((r) => !all.has(r.id) && among(c, r.id)), d = take(ids), said = stillSaid(c, left); if (!d.ok) return d;   // looked at afterwards, or what has just gone would be named as something that stays
     // What came from it stays, and that is said, with one button for all that the line has named.
     const made = left.flatMap((x) => c.s.witnessedBy(x.id)).filter((r) => !all.has(r.id) && among(c, r.id)), too = [...new Set([...left, ...made, ...from].map((r) => r.id))], names = [...new Set(from.map((r) => (isThing(r) ? r.name : nameOf(c.s, r))).filter(Boolean))];
     return { ...d, line: [L.deleted(of.sealed ? '' : keptForThem(of) ? factText(c, of) : of.name), end, names.length ? L.madeStays(names) : '', said?.text].filter(Boolean).join(' '), ...(too.length ? { too: { label: L.delToo(too.length), ids: too } } : {}) };

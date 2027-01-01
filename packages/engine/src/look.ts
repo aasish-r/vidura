@@ -7,20 +7,19 @@ import { replyOf } from './reply.ts';
 import { spoken, upper } from './format.ts';
 import { searchable } from './saved.ts';
 import { paysOf } from './pays.ts';
+import { isQuiet, unsaid } from './quiet.ts';
 import type { Ctx } from './views/types.ts';
 
 export interface Hit { r: Rec; at: Day; from: Found['from']; text: string; fold: string; day: Day; score: number }
 export const dayOf = (c: Ctx, r: Rec): Day => isThing(r) ? r.made ? livedOn(c.w, r.made) : c.today : r.when.day;
 /** What may be found. Words that brought up the care page are not among the records that come here (hush.ts). What a person only asked is not something they told. */
-function kindOf(r: Rec): Hit['from'] | undefined {
+function kindOf(c: Ctx, r: Rec): Hit['from'] | undefined {
   if (r.gone || r.sealed) return undefined;
   if (!isThing(r)) return r.act === 'said' ? (r.text?.trim().endsWith('?') ? undefined : 'said') : r.act === 'reading' || r.act === 'answer' ? undefined : r.text ? 'record' : undefined;
-  if (isMemory(r) && (r.state === 'dropped' || r.quiet)) return undefined;            // replaced or taken back: history, and never used
+  if (isMemory(r) && (r.state === 'dropped' || isQuiet(c, r))) return undefined;            // replaced or taken back: history, and never used
   return keptForThem(r) ? 'known' : r.role === 'note' ? 'note' : r.role === 'known' ? undefined : ['question', 'service', 'card'].includes(r.role) ? undefined : 'record';
 }
-/** The sentences that a memory stands on which is not to be brought up. What they say is not brought up either: they stay where they were said, and no answer and no request takes them. */
-export const unspoken = (c: Ctx): ReadonlySet<Id> => c.s.once('unspoken', () => { const out = new Set<Id>(), seen = new Set<Id>(); for (const q of memories(c.s)) if (q.quiet && q.state !== 'dropped') for (let t: Thing | undefined = q; t && !seen.has(t.id); t = c.s.find(t.replaces)) { seen.add(t.id); for (const x of t.from ?? []) out.add(x.id); } return out; });
-export const hit = (c: Ctx, r: Rec): Hit | undefined => { if ((!isThing(r) && unanswered(r)) || unspoken(c).has(r.id)) return undefined; const from = kindOf(r), text = from && searchable(r); if (!text) return undefined; const day = dayOf(c, r); return { r, at: day, day, from, text, fold: fold(text), score: 0 }; };
+export const hit = (c: Ctx, r: Rec): Hit | undefined => { if ((!isThing(r) && unanswered(r)) || unsaid(c, r)) return undefined; const from = kindOf(c, r), text = from && searchable(r); if (!text) return undefined; const day = dayOf(c, r); return { r, at: day, day, from, text, fold: fold(text), score: 0 }; };
 
 /** Every record that holds one of the words, best first. With a database its index names the candidates; without one every record is read. The answer is the same. */
 export function search(c: Ctx, words: string, o: { from?: Hit['from'][]; not?: Id } = {}): Hit[] {

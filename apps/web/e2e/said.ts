@@ -37,6 +37,8 @@ const VARIES: [RegExp, (m: RegExpExecArray, today: string, at: string) => Heard]
   [/^remind me to (.+?)(?: (tomorrow))?$/i, (m) => [{ do: 'task', what: m[1], ...(m[2] ? { in: 1 } : {}) }]],
 ];
 const SAID: Ear = [
+  [/^asha dislikes concerts outdoors in the rain$/i, [{ do: 'remember', what: 'Dislikes concerts outdoors in the rain', who: 'Asha' }]],
+  [/^shall i go to the concert with (?:asha|p\d)\?$/i, [{ do: 'choice', what: 'The concert', kind: 'go', who: '@' }]],
   [/^dentist (?:tomorrow|on tuesday) at four, and call the landlord/i, [{ do: 'event', what: 'Dentist', in: 1, time: '16:00' }, { do: 'task', what: 'Call the landlord' }]],
   [/^i take a blood pressure tablet every morning at eight, and i get migraines/i, [{ do: 'task', name: 'Blood pressure tablet', times: ['08:00'], every: 'day', medicine: 'yes' }, { do: 'track', what: 'Migraines' }]],
   [/^remind me to take my thyroid tablet at 6 before breakfast and bp tablet/i, [{ do: 'task', name: 'Thyroid tablet', times: ['06:00'], every: 'day', medicine: 'yes' }, { do: 'task', name: 'BP tablet', times: ['09:00'], every: 'day', medicine: 'yes' }]],
@@ -65,4 +67,9 @@ const SAID: Ear = [
 export function said(input: Parameters<typeof answerOf>[1], own = false): ReturnType<typeof answerOf> {
   const i = input as Record<string, string | undefined>, words = (i.said ?? '').trim(), today = /\d{4}-\d\d-\d\d/.exec(i.now ?? '')?.[0] ?? '', all: Ear = [...VARIES.flatMap(([re, make]) => { const m = re.exec(words); return m ? [[re, make(m, today, /\d\d:\d\d/.exec(i.now ?? '')?.[0] ?? '12:00')] as [RegExp, Heard]] : []; }), ...SAID, ...(own ? [[/./, [{ do: 'task' as const, what: words }]] as [RegExp, Heard]] : [])];
   return answerOf([...SAID.filter(([re]) => re.test(words)), ...all], { ...input, said: words } as typeof input);
+}
+/** The other jobs, for the pages on which memories go along (docs/decisions/263): an everyday choice, and a line that says which memory it rests on. */
+export function worded(job: string, input: object): { ok: true; out: unknown } | undefined {
+  const i = input as Record<string, string | undefined>, one = /^(K\d+) .*(?:outdoors|lilies)/im.exec(i.memories ?? '');
+  return job === 'sort' ? { ok: true, out: { kind: 'everyday' } } : job === 'look' ? { ok: true, out: { ok: true, why: '' } } : job === 'weigh' ? { ok: true, out: { tongue: 'English', kind: 'theirs', line: one ? 'Is it outdoors? You told me that suits neither of you in the rain.' : 'Would you be glad of it the morning after?', quote: '', used: one ? [one[1]] : [] } } : undefined;
 }

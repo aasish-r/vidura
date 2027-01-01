@@ -11,7 +11,7 @@ import { DifferentAnswer } from '../../parts/different.tsx';
 import { announce } from '../../parts/announce.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { Futures } from '../../parts/futures.tsx';
-import { LockIcon } from '../../parts/icons.tsx';
+import { Chevron, LockIcon } from '../../parts/icons.tsx';
 import { LetRing, MakeTask, MayGo, NoRing, Older } from '../../parts/leave.tsx';
 import { To } from '../../parts/link.tsx';
 import { OfferCard, offering, useAsks } from '../../parts/offer.tsx';
@@ -111,6 +111,17 @@ const Quote = ({ q }: { q: NonNullable<Turn['quote']> }) => {
   return q.go ? <To place={q.go} class="card quote">{words}</To> : <div class="card quote">{words}</div>;
 };
 
+/** What the answer rests on, in its own place: a tap opens the list, and each row leads to where it can be put right. What stayed behind is counted and not named, because somebody may be reading along. */
+function RestsOn({ used }: { used: NonNullable<Turn['used']> }) {
+  const open = useSignal(false);
+  return (
+    <div class="rests-on">
+      <p>{used.rows ? <button type="button" class="used" aria-expanded={open.value} onClick={() => { open.value = !open.value; }}>{used.title}<Chevron to={open.value ? 'down' : 'right'} /></button> : <To place={used.go} class="used">{COPY.used}</To>}{used.left && <span class="second">{used.left}</span>}</p>
+      {open.value && used.rows && <><Rows>{used.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows><To place={used.go} class="used">{COPY.allThatWent}</To></>}
+    </div>
+  );
+}
+
 function Choosing({ t, futures }: { t: Turn; futures: NonNullable<Turn['futures']> }) {
   const choose = (key: string) => void decide({ do: 'choose', turn: t.id, key });
   return (
@@ -118,8 +129,9 @@ function Choosing({ t, futures }: { t: Turn; futures: NonNullable<Turn['futures'
       <Futures futures={futures} level={2} lead size={t.quote ? 'usual' : 'large'} stacked={!t.quote} onChoose={choose} between={t.quote && <Quote q={t.quote} />} />
       <div class="under">
         {t.another && <Button look="text" class="quiet" onClick={() => choose('another')}>{COPY.another}</Button>}
-        {t.used && <To place={t.used.go}>{COPY.used}</To>}
+        {t.used && !t.used.rows && !t.used.left && <To place={t.used.go}>{COPY.used}</To>}
       </div>
+      {t.used && (t.used.rows || t.used.left) && <RestsOn key={t.id} used={t.used} />}
     </div>
   );
 }
@@ -257,7 +269,7 @@ export function Answer({ t }: { t: Turn }) {
       {(t.state === 'done' || t.became.length > 0) && !care && !t.apart && t.shows?.view !== 'ahead' && <OfferCard key={t.id} turn={t.id} />}
       {t.testing && <StillTested line={t.testing} />}
       {(t.first?.foot ?? t.foot) && <FootNote>{t.first?.foot ?? t.foot}</FootNote>}
-      {t.used && t.state !== 'choosing' && <div class="gutter"><To place={t.used.go} class="used">{COPY.used}</To></div>}
+      {t.used && t.state !== 'choosing' && (t.used.rows || t.used.left ? <div class="gutter"><RestsOn key={t.id} used={t.used} /></div> : <div class="gutter"><To place={t.used.go} class="used">{COPY.used}</To></div>)}
       {!care && !t.apart && !asksLeave && t.state !== 'reading' && t.state !== 'choosing' && <><ForAdults turn={t.id} /><WentWrong key={t.id} {...(t.wrong ? { at: t.wrong } : {})} /></>}
     </>
   );

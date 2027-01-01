@@ -12,6 +12,7 @@ import { jobs } from './jobs.ts';
 import { say, type Voice } from './lines.ts';
 import { Mask } from './mask.ts';
 import { dangerAlone } from './no-connection.ts';
+import { onlyRemembered, usedOf } from './memories.ts';
 import { given } from './road.ts';
 import { blank, sealed } from './secrets.ts';
 import { care, nothing, secretStop, without } from './shared.ts';
@@ -191,11 +192,11 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
   // The people on record go under signs, as they do today. What of the lists goes along is the owner's to decide (#192).
   // Where the records cannot be looked up, somebody in danger still has the page.
   let list: OnRoad | undefined; try { list = await h.road?.(); } catch (e) { if (dangerAlone(said)) return care(keep, h, v); throw e; } if (!list) return { ...base, line: say('failed', {}, quiet) }; const on = await tamed(list);
-  const before = answers ? [...on.on.before ?? [], `They said: ${keep}. ${answers.filed?.length ? `Of it this is written down already, so do not give it again: ${answers.filed.map((d) => [d.what, d.who?.name, d.money && h.f.money(d.money.minor, d.money.currency)].filter(Boolean).join(', ')).join('; ')}.` : 'Nothing of it is written down yet.'} Vidura asked: ${answers.asked}`] : on.on.before, { input, ids, shown, cut } = given({ ...on.on, ...(h.me.places?.length ? { places: h.me.places } : {}), ...(h.me.name ? { name: h.me.name } : {}), ...(before ? { before } : {}) }, answers?.with ?? keep, true), sent: Answer['sent'] = [];
+  const before = answers ? [...on.on.before ?? [], `They said: ${keep}. ${answers.filed?.length ? `Of it this is written down already, so do not give it again: ${answers.filed.map((d) => [d.what, d.who?.name, d.money && h.f.money(d.money.minor, d.money.currency)].filter(Boolean).join(', ')).join('; ')}.` : 'Nothing of it is written down yet.'} Vidura asked: ${answers.asked}`] : on.on.before, { input, ids, shown, cut, along } = given({ ...on.on, ...(h.me.along?.length ? { memories: h.me.along, signOf: (who: string) => [...on.is].find(([k, x]) => k[0] === 'P' && x.ids.includes(who))?.[0] } : {}), ...(h.me.places?.length ? { places: h.me.places } : {}), ...(h.me.name ? { name: h.me.name } : {}), ...(before ? { before } : {}) }, answers?.with ?? keep, true), sent: Answer['sent'] = [];
   if (cut && !typed) far.cut = cut;
   // Each line of a list stands beside the records that it was drawn from, so that whatever is forgotten goes from what was sent as well: from any line, and not from the first one alone.
   const all = (mark: string) => [...on.is].filter(([k]) => k[0] === mark && ids.has(k)).flatMap(([, x]) => x.ids), rows = (field: string, mark: string): Took[] => [...on.is].flatMap(([k, x]) => (k[0] === mark && ids.has(k) ? [{ field, row: +k.slice(1) - 1, of: x.ids }] : []));
-  const earlier = [...on.before, ...h.me.from?.last ?? []], took: Took[] = [{ field: 'people', of: all('P') }, ...rows('medicines', 'M'), ...rows('open', 'T'), ...rows('goals', 'G'), { field: 'hours', of: h.me.from?.hours ?? [] }, ...(input.before ?? '').split('\n').map((_, row) => ({ field: 'before', row, of: earlier }))];
+  const earlier = [...on.before, ...h.me.from?.last ?? []], took: Took[] = [{ field: 'people', of: all('P') }, ...rows('medicines', 'M'), ...rows('open', 'T'), ...rows('goals', 'G'), { field: 'hours', of: h.me.from?.hours ?? [] }, ...(input.before ?? '').split('\n').map((_, row) => ({ field: 'before', row, of: earlier })), ...along.map((m, row) => ({ field: 'memories', row, of: [m.id] }))];
   const ours = typed ? actsOf(typed, h.me.today) : answers ? undefined : ofAButton(said), r = ours ? { ok: true as const, out: { acts: ours.map((a) => ({ medicine: 'no', ...a })), sure: true } } : await h.send('act', input, took.filter((t) => t.of.length)), late = (why: Why): Answer => (dangerAlone(said) ? { ...care(keep, h, v), again: true } : { ...base, sent, line: without(why, h, v), again: true });   // after a no, too: it is held here, can be made a task with a tap, and is offered after a later yes
   if (!r.ok) return late(r.why);
   // Danger that the AI heard is believed, also when the rest of its answer is of no form.
@@ -205,11 +206,19 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
   const bare = ({ medicine: _, id: _id, what: _w, name: _n, ...y }: Done): string => JSON.stringify(Object.entries(y).sort(([p], [q]) => (p < q ? -1 : 1))), named = (y: Done): string => fold(on.is.get(y.id ?? '')?.name ?? y.what ?? y.name ?? '');
   // Two records may go by one name: by two signs they are two.
   const same = (y: Done, z: Done): boolean => bare(y) === bare(z) && (y.id && z.id ? y.id === z.id : named(y) === named(z)); got.acts = got.acts.filter((y, i, all) => !LATER.has(y.do) || !!FOCUS[y.do] || all.findIndex((z) => same(z, y)) === i);
-  const has = (d: Done['do']) => got.acts.find((a) => a.do === d), b: Answer = { ...base, sent, ...(got.answers && !answers ? { answers: true as const } : {}) }; if (has('foreign')) return { ...b, line: say('englishKept', {}, quiet) };
+  const has = (d: Done['do']) => got.acts.find((a) => a.do === d), b: Answer = { ...base, sent, uses: usedOf(r.out, along), ...(got.answers && !answers ? { answers: true as const } : {}) }; if (has('foreign')) return { ...b, line: say('englishKept', {}, quiet) };
   // It says itself that it cannot tell. What stands whatever the answer is, is written, and only the rest is asked. A medicine is not set, changed or stopped on a guess: that waits for the answer.
   const asks: Asks[] = got.ask && !got.sure ? [{ text: got.ask.text, options: got.ask.options.map((o, i): Option => ({ key: `s${i + 1}`, label: o, says: o })) }] : []; if (asks.length) got.acts = got.acts.filter((a) => !a.medicine || a.medicine === 'no' || !/^(?:task|move|drop)$/.test(a.do) || a.kind === 'missed'); if (asks.length && !got.acts.length && !bad.length) return { ...b, state: 'asking', question: asks[0] };
   // A sum that stands nowhere in the sentence, while a figure of the sentence went nowhere: nothing is written on that, and the tap says which it is. What was asked once is not asked again.
   if (!asks.length && !answers && !typed && !ours && got.acts.some((x) => x.sum !== undefined)) { const x = amiss(keep, got.acts, [input.medicines, input.open, input.goals, input.before].map((t) => shown(t ?? '')).join(' ; ')), of = x?.is.currency ?? h.me.last?.in ?? h.me.currency, says = (n: number) => h.f.money(Math.round(n * 10 ** decimals(of)), of); if (x) return { ...b, state: 'asking', question: { text: say('whichSum', { one: says(x.theirs), two: says(x.its) }, quiet), options: [x.theirs, x.its].map((n, i): Option => ({ key: `s${i + 1}`, label: says(n), says: says(n) })) } }; }
+  // What stands only in a memory is never written down by itself: no sum, no hour, no day, no medicine, and nothing is taken away for it. It is asked, and the tap says it.
+  if (along.length && !typed && !ours) {
+    const near = [keep, answers?.with ?? '', ...before ?? []].join(' ; '), texts = along.map((m) => m.text), lines = [input.medicines, input.open, input.goals].join('\n').split('\n'), called = (x?: string): string => on.is.get(x ?? '')?.name ?? x ?? '';
+    for (const y of got.acts) {
+      const x = onlyRemembered(y, near, texts, shown(y.id ? lines.find((l) => l.startsWith(`${y.id} `)) ?? '' : ''), on.is.get(y.id ?? '')?.name ?? '', called(y.who), on.on.people.map((p) => p.name)); if (!x) continue;
+      const what = /^\d\d:\d\d$/.test(x.what) ? h.f.clock(x.what as Clock) : /^\d{4}-\d\d-\d\d$/.test(x.what) ? h.f.day(x.what as Day, { from: h.me.today }) : x.what; return { ...b, state: 'asking', question: { text: say(x.tap ? 'onlyRemembered' : 'sayItFirst', { what }, quiet), options: [...(x.tap ? [{ key: 's1', label: say('yesThat', { what }, quiet), says: what }] : []), { key: 'leave', label: say('leaveIt', {}, quiet), stands: true as const }] } };
+    }
+  }
   // What lies further back, or is a medicine with something said since, is named with its hour, and nothing is taken back before the tap.
   if (has('undo') && got.acts.length === 1) { const back = await takenBack(h, v); return { ...b, ...back, ...(unread.length ? { whole: true as const, line: [back.line, ...unread].filter(Boolean).join(' ') } : {}) }; }
   // "Take out everything from my bank's mail": whichever of these acts it was read as, none has a thing of its own, and a whole source goes out in one place. It leads there, and nothing goes by being said.

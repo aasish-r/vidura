@@ -34,7 +34,7 @@ export const lifts = (text: string): boolean => { const t = bare(text).replace(K
 /** "Kiran can eat nuts again": takes one back without its word. Only beside a warning about the same thing. */
 export const eases = (text: string): boolean => !warns(text) && /\b(?:can|may|could|allowed to|able to|is|are)\b.*\b(?:eat|have|drink|take|ok|okay|fine|safe|with)\b|\b(?:outgr[eo]w\w*|grew out)\b|\bkha (?:sakt|skt)\w*/u.test(bare(text));
 /** Not known to these lists, and yet it may be one: it stands first among what is to be looked through. */
-export const hints = either(/(?<!\p{L})(?:not?|\w+n't|never|kill\w*|die[ds]?|ill|sick|hospital|doctor|danger\w*|bad|badly|careful|avoid\w*|poison\w*|breath\w*|itch\w*|faint\w*|vomit\w*|nahi+n?|mat|mana|throat|tongue|swell\w*|swollen|clos(?:es?|ed|ing) up|forbade|forbid\w*|forbidden|off|diabet\w*|hurts?|trouble\w*|pas|kein\w*|nicht|nao|नहीं|मत|मना|కాదు|வேண்டாம்|нельзя|не)(?!\p{L})/iu);
+export const hints = either(/(?<!\p{L})(?:rash(?:es)?|not?|\w+n't|never|kill\w*|die[ds]?|ill|sick|hospital|doctor|danger\w*|bad|badly|careful|avoid\w*|poison\w*|breath\w*|itch\w*|faint\w*|vomit\w*|nahi+n?|mat|mana|throat|tongue|swell\w*|swollen|clos(?:es?|ed|ing) up|forbade|forbid\w*|forbidden|off|diabet\w*|hurts?|trouble\w*|pas|kein\w*|nicht|nao|नहीं|मत|मना|కాదు|வேண்டாம்|нельзя|не)(?!\p{L})/iu);
 
 // ---- Who is spoken of
 
@@ -63,7 +63,7 @@ export const within = (part: string[], whole: string[]): boolean => part.map(ste
 /** What a sentence could be about when it says what the person who asks must not have: food, medicine or the body. Generous, for it only decides whether a sentence is shown. */
 export const bodily = either(/(?<!\p{L})(?:eat\w*|ate|food|drink\w*|drank|meal|lunch|dinner|breakfast|snack\w*|cook\w*|milk|dairy|nuts?|peanut\w*|cashew\w*|almond\w*|walnut\w*|eggs?|fish|prawns?|shrimps?|shellfish|seafood|wheat|gluten|soya?|sesame|honey|fruit\w*|mango\w*|sugar|spic\w*|meat|cheese|bread|rice|medicine\w*|tablets?|pills?|dose\w*|syrup|aspirin|penicillin|ibuprofen|antibiotic\w*|insulin|vaccin\w*|injection\w*|throat|tongue|skin|stomach|belly|tummy|chest|lips?|mouth|face|body|health\w*|kha(?:na|ne|ya|yi|ye|ta|ti|te|o|ega|egi|oge|le|li|lo)?|doodh|dawa\w*|dawai|goli|gala|com(?:er|e|o|ida)|mang(?:er|e|iare|ia)|essen|isst|leche|milch|lait|latte|leite|n[uü]sse|noix|nueces|noci|cacahuetes?|eier|huevos?)(?!\p{L})|खा(?:ना|ने|ए|ओ|ई|ऊ| )|दूध|अंड|मूंगफ|मूँगफ|दवा|गोली|चिक्की|मिठाई|लड्डू|मछली|झींग|बादाम|काजू|తిన|పల్లీ|పాలు|గుడ్డ|మందు|మాత్ర|చేప|రొయ్య|சாப்ப|கடலை|பால்|முட்டை|மருந்து|மீன்/iu);
 /** Something that happened to somebody's body, or that a doctor forbade: this alone may be a warning. A mere "not" is one only beside food, medicine or the body. */
-const AILS = either(/(?<!\p{L})(?:kill\w*|die[ds]?|ill|sick|hospital|danger\w*|poison\w*|breath\w*|itch\w*|faint\w*|vomit\w*|throat|tongue|swell\w*|swollen|clos(?:es?|ed|ing) up|forbade|forbid\w*|diabet\w*|нельзя)(?!\p{L})/iu);
+const AILS = either(/(?<!\p{L})(?:rash(?:es)?|kill\w*|die[ds]?|ill|sick|hospital|danger\w*|poison\w*|breath\w*|itch\w*|faint\w*|vomit\w*|throat|tongue|swell\w*|swollen|clos(?:es?|ed|ing) up|forbade|forbid\w*|diabet\w*|нельзя)(?!\p{L})/iu);
 export const grave = (text: string): boolean => warns(text) || AILS(text) || (hints(text) && bodily(text));
 /** Is it about somebody by the letters of the name, whatever ending their language gives it? "Kiranku", "Kirans", "Ashę". It never tells a warning of them, it only keeps us from saying that there is none. */
 export const letters = (text: string, name: string): boolean => {

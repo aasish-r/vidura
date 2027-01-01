@@ -7,6 +7,7 @@ export interface Missing { line: Line; ways: { key: 'address' | 'paper' | 'say';
 export interface MailNow {
   note: Text; missing?: Missing; /** Mails of the past year were not read yet. */ older?: true;
   /** The last reading did not come to its end: why, and what becomes of it. */ stopped?: Line; /** An account waits for an answer in the bell. */ waits?: Line;
+  /** Nobody has said yes to mail on this phone, though it is on: what can be done. */ offer?: Line;
   /** The reading under way, by the last piece of it that was kept. */ far?: { read: number; of?: number };
 }
 export interface YouViews {

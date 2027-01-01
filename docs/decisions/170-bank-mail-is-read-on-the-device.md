@@ -75,6 +75,40 @@ Held by: `apps/web/e2e/mail-money.spec.ts` "says so at the first tap"
 Held by: `apps/web/e2e/mail-money.spec.ts` "the phone reads by itself"
 Held by: `packages/engine/test/bank-mail.test.ts` "the row says how far a reading is"
 
+## Why there is no leave (1 January 2027)
+
+A new phone said "Google no longer lets me read it. That happens after a new password, for one." Nobody had said yes to mail on that phone, and no password was new. "Mail" is one switch for all devices, and a leave is one phone's own. The app took "switched on, and no leave" for an end. After it the button only looked at the mailbox again, so nothing on the page led to Google.
+
+**Choice.** An end is only said where there was a leave on this phone. The phone remembers that it had one (one yes or no beside its other settings, gone when mail is stopped), and hands the engine `ended` or `none`.
+
+| What is so | What is said | What is offered |
+| --- | --- | --- |
+| Never given on this phone, or given back | "Not connected on this phone yet", and that Google asks once | Connect |
+| A real end | "Google no longer lets me read it here", with a new password as one possible reason | Connect |
+| No line, or no answer from Google | That it could not be read just now | Read on, or Connect |
+| A leave that ran out in the middle, or a mailbox closed to apps | That one reason | Read on |
+| Google's page shut, or a no: the phone cannot tell them apart | That it was closed without a yes | Connect |
+| The box for mail was not ticked | That | Connect |
+| Google does not know this app | That this app cannot read mail | The browser, a statement |
+
+- **A leave that is found to be over is asked for once more** before anything is said of it. Google's library may have kept an old one, for example after the app was moved to another project.
+- **It is each device's own matter.** Nothing of it is a record, so no other device hears of it, and mail stays on for them.
+- **A wrong end that stands already comes right by itself:** one on a device where nothing was ever read is taken for "never given", on the page and in "What went wrong?".
+- **One thing is said at a time.** A new yes or a new reading takes away what was said of the one before. After a stop "I no longer read your mail" is enough.
+- **In a browser no end is ever said.** Its leave lasts an hour each time, so its end means nothing.
+
+**Weighed.** *One switch for each device* would need a new setting, and "stop" would have to be said on each. *To ask Google by itself when the app opens* would put Google's page before somebody who did not ask for it.
+
+**The four questions.** Nothing new can be read, and nothing more leaves the device. Google may be asked a second time for the leave. When the memory of the leave is lost, a real end reads as "not connected on this phone yet", and the button is the same.
+
+Held by: `packages/engine/test/bank-mail.test.ts` "nobody has said yes on this phone", "comes right by itself"
+Held by: `packages/engine/test/mail-two-devices.test.ts` "says so about itself alone", "a real end on the phone is said on the phone"
+Held by: `packages/engine/test/wrong.test.ts` "does not repeat the reason that was none"
+Held by: `packages/phone/test/phone.test.ts` "mail without a leave is not"
+Held by: `apps/web/e2e/mail-money.spec.ts` "nobody has said yes on this phone", "a real end on the phone is said as one"
+
+The Kotlin half is held by `MailSaysTest.kt` and, on an emulator with an invented Google, by `MailAskedTest.kt`.
+
 ## Counted
 
 Invented mails, one set to practise on and the others written by somebody who had not seen the rules. The first look at each is the clean figure; after that the rules were mended because of it, and the set is practice.

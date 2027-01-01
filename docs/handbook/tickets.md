@@ -9,13 +9,15 @@ The owner wrote on 25 December: the board did not help them understand what is h
 
 ## When you write on your ticket
 
-1. **When you start.** Move it to `doing`.
-2. **When something changed for the owner:** a step is finished, something works, something turned out wrong, you wait for somebody. Not for each commit. In a long piece, at least once in half a day.
+Whoever makes the change to the code writes here, and nobody does it afterwards for them (the owner, 1 January 2027). A piece is not finished while its ticket says something else.
+
+1. **Tick a step the minute it is true,** and not all of them at the end.
+2. **Write one or two plain sentences** when you begin (and move the ticket to `doing`), after each piece that is built, when something fails or waits for somebody, before a long test, and when it is in `main`.
 3. **When you stop,** also in the middle: say where it stands and what comes next.
 
 ## How an update reads
 
-Two or three sentences: **what is new, what it means, what comes next.** Read it once as somebody who knows the app and not the code.
+One or two sentences, three at most: **what is new, what it means, what comes next.** Read it once as somebody who knows the app and not the code.
 
 | Not so | So |
 | --- | --- |

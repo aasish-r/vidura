@@ -167,6 +167,16 @@ class OnTheEmulatorTest {
         Bell.set(ctx, agenda(over = listOf("pill")))
     }
 
+    @Test fun aRingThatIsPutOffGoesAtOnceIsFiledWithItsMinuteAndATabletIsNot() {
+        if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS"); val now = System.currentTimeMillis()
+        fun later(stays: Boolean) = JSONArray().put(JSONObject().put("key", "hour").put("label", "In 1 hour").put("whileLocked", true).put("again", JSONObject().put("in", 60).put("stays", stays)))
+        Bell.set(ctx, agenda(entry("call/x", now - 1000, "call").put("buttons", later(false)), entry("pill/0", now - 1000, "pill").put("buttons", later(true)), entry("pill/1", now + 4000, "pill").put("buttons", later(true)))); shows("both ring", "call", "pill")
+        for (tag in listOf("call", "pill")) notes.activeNotifications.first { it.tag == tag }.notification.actions.single().actionIntent.send(); shows("both are put off")
+        val fact = Inbox.take(ctx).single().getJSONObject("body"); assertEquals("call", fact.getString("about")); assertEquals((now / 60_000 + 60) * 60_000.0, fact.getLong("then").toDouble(), 60_000.0)
+        Thread.sleep(maxOf(0, now + 5000 - System.currentTimeMillis())); Bell.ring(ctx); shows("the second ring of the tablet has another in its place")
+        assertEquals(setOf("call", "pill"), Bell.rings(ctx).open(now).map { it.key }.toSet()); Inbox.done(ctx, Inbox.take(ctx).map { it.getString("id") }.toSet()); Bell.set(ctx, agenda(over = listOf("call", "pill")))
+    }
+
     @Test fun whatAndroidHoldsForALockedPhoneIsOnlyTheWordsForIt() {
         if (SDK_INT >= 33) may("android.permission.POST_NOTIFICATIONS"); val now = System.currentTimeMillis()
         val plain = entry("plain", now - 1000, "plain").put("title", "Call Asha about the loan").put("body", "16:00").put("locked", "A reminder, 16:00").put("buttons", JSONArray().put(JSONObject().put("key", "done").put("label", "Done")))

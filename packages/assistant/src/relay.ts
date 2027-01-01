@@ -52,7 +52,7 @@ const SCHEMA: Record<JobName, object> = {
 };
 
 /** The instructions and the form of a job. While memories go along, both say so. */
-const told = (name: JobName): string => PROMPT[name] + (along.on && (name === 'act' || name === 'weigh') ? MEMORIES[name] : '');
+const told = (name: JobName): string => PROMPT[name] + (along.on && (name === 'act' || name === 'weigh' || name === 'look') ? MEMORIES[name] : '');
 const USED = list({ type: 'string' }, 'Ids of memories and rules, such as K1.');
 function form(name: JobName): object { const s = SCHEMA[name] as { properties: object; required: string[] }; return !along.on || (name !== 'act' && name !== 'weigh') ? s : { ...s, properties: { ...s.properties, used: USED }, ...(name === 'weigh' ? { required: [...s.required, 'used'] } : {}) }; }
 

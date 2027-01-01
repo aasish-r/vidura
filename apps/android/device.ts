@@ -598,7 +598,7 @@ if (!byHand) {
     must(!sh(`run-as ${APP} cat ${KEPT} | strings`).includes(String(HOME.lat)), 'the place can be read in the file'); await button('Undo'); await until('the circle goes with the reminder', 15, () => !knows()); return line;
   });
   /** Google's service says no while it is still starting, and then takes it: the app tries again by itself after a quarter of an hour, and here after ten seconds. */
-  const stands = (id: string, on: 'come' | 'there') => until('Google’s service takes the circle', 240, async () => { await nearby(id, now() + HOUR, on); await wait(10_000); return circles() === 'set'; });
+  const stands = async (id: string, on: 'come' | 'there') => { const t = Date.now(), said: string[] = []; await why(until('Google’s service takes the circle', 240, async () => { await nearby(id, now() + HOUR, on); await wait(10_000); const c = circles(); if (said.at(-1) !== c) said.push(c); return c === 'set'; })).catch((e: Error) => { throw new Error(`${e.message}. One after the other: ${said.join(', ')}`); }); if (said.length > 1) line(`note  Google’s service took the circle after ${Math.round((Date.now() - t) / 1000)} s, and said before: ${said.slice(0, -1).join(', ')}`); };
   /** On a phone that lies still Google looks every five minutes. Where the app itself asks, Google hears it too. */
   const looked = async () => { for (let n = 0; n < 4; n++) { await kotlin('Places', 'now', {}, 40).catch(() => {}); await wait(8000); } };
   await check('Places: whoever is there already is told long before the hour, and only once', async () => {

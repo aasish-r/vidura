@@ -12,6 +12,7 @@ let n = 0; const fact = (w: What): Fact => ({ id: `f${++n}`, at: NOW, ...w } as 
 const DAYS = ['2026-11-19', '2026-11-27', '2026-12-04', '2026-12-11', '2026-12-16'];
 const month = () => [fact({ source: 'weight', kind: 'readings', body: { ...span, readings: DAYS.map((d, i) => ({ at: ist(d, '07:00'), grams: 66_000 - i * 400 })) } }), fact({ source: 'steps', kind: 'days', body: { ...span, days: DAYS.map((day, i) => ({ day, steps: 7000 + i * 200 })) } }), fact({ source: 'sleep', kind: 'nights', body: { ...span, nights: DAYS.map((d) => ({ from: ist(d, '00:10'), to: ist(d, '07:00'), asleep: 400 })) } }), fact({ source: 'exercise', kind: 'sessions', body: { ...span, sessions: [{ from: ist('2026-12-16', '07:10'), to: ist('2026-12-16', '07:52'), what: 'running' }] } })];
 const body = (e: Host) => e.once('track', { page: 'body' }), bring = async (e: Host) => { assert.ok((await e.run({ do: 'connect', source: 'health', on: true })).ok); await e.take(month(), none); };
+const came = async (e: Host) => (await e.once('brought', {})).rows.find((r) => r.of === 'health')?.line;
 const face = (e: Host) => JSON.stringify([...e.store.recs.values()].filter((r) => !r.gone && !r.id.startsWith('reads:') && !r.id.startsWith('offer:')).sort((a, b) => (a.id < b.id ? -1 : 1)));
 
 test('on a phone an empty Body asks once whether its last thirty days are to come, and a browser says what can read it', async () => {
@@ -19,8 +20,8 @@ test('on a phone an empty Body asks once whether its last thirty days are to com
   const both = createEngine({ clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', place: () => ({ kind: 'web', devices: [{ phone: true }] }) as never }), on = (await body(both)).past!.ask!; assert.equal(on.yes, undefined, 'with a phone there already the yes is said on it'); assert.match(on.text, /Open Vidura there/);
   await e.run({ do: 'offered', key: 'health', how: 'no' }); assert.equal((await body(e)).past, undefined, 'and after "Not now" it does not come back');
 });
-test('what came is drawn over thirty days, and one line says from where and from when to when', async () => {
-  const e = life(); await bring(e); const v = await body(e); assert.equal(v.past!.line, 'From Health Connect, 19 Nov to 16 Dec'); assert.equal(v.past!.ask, undefined);
+test('what came is drawn over thirty days, and Body says nothing about where it came from', async () => {
+  const e = life(); await bring(e); const v = await body(e); assert.deepEqual(v.past, { of: 'health' }); assert.equal(await came(e), 'From Health Connect, 19 Nov to 16 Dec', 'that stands under What Vidura reads');
   const w = v.groups[0].cards.find((k) => k.id === 'weight')!; assert.equal(w.drawing!.lived.flat().length, 5); assert.ok(w.drawing!.lived[0][0].x < 0.1, 'thirty days fill the way to now'); assert.ok(w.drawing!.now > 0.65 && w.drawing!.now < 0.8); assert.match(w.drawing!.months[0].text, /^\d+ Nov$/);
   assert.deepEqual(new Set(v.groups[0].cards.filter((k) => k.drawing).map((k) => k.drawing!.now)).size, 1, 'one Now for all lanes');
   put(e, { id: 'old', act: 'do', by: 'me', via: 'said', state: 'done', when: { day: '2026-10-20' }, effects: [{ thing: 'weight', kind: 'reads', n: 67_000, unit: 'g' }] } as Rec); assert.equal((await body(e)).groups[0].cards.find((k) => k.id === 'weight')!.drawing!.months[0].text, 'Oct', 'with something older it is months again');
@@ -37,7 +38,7 @@ test('what they said or changed stays when the rest is taken out, with its line'
   const night = [...e.store.haps()].find((h) => h.id.startsWith('slept:2026-12-16'))!; put(e, { ...night, effects: [{ thing: 'sleep', kind: 'reads', n: 300, unit: 'min' }] } as Rec); await e.run({ do: 'takeOut', of: 'health' });
   assert.deepEqual(e.store.touching('weight').map((h) => h.id), ['mine']); assert.deepEqual(e.store.touching('sleep').map((h) => h.effects[0].n), [300]); assert.deepEqual([...e.store.things('line')].map((t) => t.id).sort(), ['sleep', 'weight']);
 });
-test('connected again after it was taken out, it comes again', async () => { const e = life(); await bring(e); await e.run({ do: 'takeOut', of: 'health' }); await bring(e); assert.equal(e.store.touching('weight').length, 5); assert.ok((await body(e)).past!.line); });
+test('connected again after it was taken out, it comes again', async () => { const e = life(); await bring(e); await e.run({ do: 'takeOut', of: 'health' }); await bring(e); assert.equal(e.store.touching('weight').length, 5); assert.ok(await came(e)); });
 test('Money without an entry offers to read a statement, until there is one entry or they said no', async () => {
   const e = life('web'), money = async (x: Host) => (await x.once('track', { page: 'money' })).past; assert.deepEqual([(await money(e))!.of, (await money(e))!.ask!.title], ['statement', 'Bring in the past months?']); await e.say('Paid 600 for dinner'); assert.equal(await money(e), undefined);
   const o = life(); await o.run({ do: 'offered', key: 'statement', how: 'no' }); assert.equal(await money(o), undefined);

@@ -279,7 +279,7 @@
 "fault + late":"late > ",
 "most + fault":"most > ",
 "fault + app":"app > app",
-"paint + tiles":"paint > ",
+"paint + tiles":"tiles paint > ",
 "tiles + nobody":"tiles > ",
 "focus + tiles":"tiles > ",
 "tiles + worked":"tiles > ",

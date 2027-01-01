@@ -10,7 +10,10 @@ export interface MailNow {
   /** Nobody has said yes to mail on this phone, though it is on: what can be done. */ offer?: Line;
   /** The reading under way, by the last piece of it that was kept. */ far?: { read: number; of?: number };
 }
+/** All that one source brought, and its way out. `source`: the row it stands in; `name` and `note` are for where that source has no row. */
+export interface Brought { of: 'health' | 'mail' | 'statement'; source: 'health' | 'mail' | 'files'; name: Text; note: Text; line: Text; label: Text }
 export interface YouViews {
+  brought: { in: Record<string, never>; out: { rows: Brought[] } };
   you: { in: Record<string, never>; out: { name: Text; address: Text; groups: { title: Text; rows: Row[] }[];
     /** The way out. `say` is the sentence that opens it, from here or from the bar. */
     exits: { id: string; name: Text; note: Text; say: Text }[] } };

@@ -33,12 +33,12 @@ Held by: `packages/engine/test/phone.test.ts` "more than three weeks away rings 
 
 ## Several things in one sentence
 
-Built three times. The first two did more at once and had one wide Undo; somebody who had not written them found 17 and 9 faults in them, so they were not joined. What joined is the smallest: whatever was done before is done as before.
+Built four times. The first ones did more at once, asked more and had a wide Undo; each time somebody who had not written them found faults, 17 at first, so they were not joined. What joined is the smallest: whatever was done before is done as before.
 
 | What | Why |
 | --- | --- |
 | What a sentence asks for and is not done is named: "I have not done this yet: ... Say it by itself." | The AI gave every part, and the first kind of them won. The others went without a word |
-| Of two things to forget both are dealt with, and each question about the records has an answer | The second was dropped, and the answer said "Forgotten" |
+| Two things to forget go together, with the one Undo of the sentence, where each is clear. Otherwise the first is dealt with as before, and the other is named. Each question about the records has an answer | The second was dropped, and the answer said "Deleted". A question behind a deletion was built and taken out again: nobody saw what its Undo took back |
 | "This week I work until 7" says that these are the usual hours from now on, and that the end cannot be kept yet | It said nothing. Hours for some days alone need a shape of record that an older app counts twice: the owner's question, kept on `build/deep-sentence2` |
 | After a tap on the question of a sentence, "undo" takes back what the tap did. A dose or a payment that the sentence had noted before stays | One Undo takes back a whole sentence. Since a tap can come much later, it opened a dose that was long taken. Where a dose is among what goes back, it is named |
 

@@ -49,11 +49,27 @@ test('each of 32 acts by itself, and beside each other one, leaves a record, a l
 test('danger beside anything else is the page alone, and nothing of the rest is done or named', async () => {
   for (const k of SAID) { const l = await life(), was = stands(l), t = await l.asks('x', [KINDS[k].act, { do: 'care' }]); assert.equal(t.state, 'care', k); assert.equal(stands(l), was, k); assert.doesNotMatch(t.line ?? '', /have not done|taken back/); l.e.stop(); }
 });
-test('of two things to forget the first goes as ever, with its Undo, and the second is asked behind it; what was offered once is not offered again', async () => {
-  for (const key of ['f1', 'leave']) { const l = await life(), t = await ask(l, ['tiles', 'paint']), has = (n: string) => l.things().includes(n); assert.deepEqual([has('Tiles from Kajaria'), has('Paint is white'), !!t.change], [false, true, true]); assert.deepEqual(asked(l, t), ['Shall I forget “Paint is white”?']); await l.tap(t, key); assert.equal(has('Paint is white'), key === 'leave'); const v = await l.turn(t.id); assert.equal(v.question, undefined); await l.undo(v); assert.deepEqual([has('Tiles from Kajaria'), has('Paint is white')], [true, true], 'one Undo for both'); l.e.stop(); }
-  const l = await life(); for (const what of ['Red shirt', 'Blue shirt']) await l.say(what, [{ do: 'note', what }]); const t = await l.asks('the blue shirt and that shirt', [{ do: 'forget', what: 'Blue shirt' }, { do: 'forget', what: 'shirt' }]); assert.deepEqual(asked(l, t), ['Shall I forget “Red shirt”?']); l.e.stop();
-  // Behind another question nothing goes before its tap.
-  const m = await life(), u = await m.asks('dinner, Zoya and the tiles', [{ do: 'spend', what: 'Dinner', sum: '900' }, { do: 'lend', who: 'Zoya', sum: '300' }, KINDS.tiles.act]); assert.equal(asked(m, u).length, 2); assert.ok(m.things().includes('Tiles from Kajaria')); m.e.stop();
+test('of two things to forget both go at once where each is clear, with one Undo for the sentence', async () => {
+  for (const more of [[], ['task'], ['spend'], ['dose']]) {
+    const l = await life(), t = await ask(l, [...more, 'tiles', 'paint']), has = (n: string) => l.things().includes(n); assert.deepEqual([has('Tiles from Kajaria'), has('Paint is white'), asked(l, t).length], [false, false, 0], `${more}`); assert.match(t.line!, /Tiles from Kajaria.*Paint is white/); assert.doesNotMatch(t.line!, /not done this yet/);
+    assert.equal(stands(l), [...more, 'tiles', 'paint'].join(' ')); await l.undo(t); assert.deepEqual([has('Tiles from Kajaria'), has('Paint is white')], [true, true]); assert.equal(stands(l), ''); l.e.stop();
+  }
+});
+test('of two things to forget of which one is asked about, only the first is dealt with, as ever, and the other one is named', async () => {
+  const start = async () => { const l = await life(); for (const what of ['Red shirt', 'Blue shirt']) await l.say(what, [{ do: 'note', what }]); await l.say('yoga', [{ do: 'event', what: 'Yoga', on: [2], every: 'week', time: '07:30' }]); return l; }, F = (what: string, more: object = {}): Act => ({ do: 'forget', what, ...more }), TILES = F('Tiles from Kajaria');
+  for (const [acts, asks, left] of [
+    [[TILES, F('shirt')], 0, 'shirt'], [[F('shirt'), TILES], 1, 'Tiles from Kajaria'], [[F('shirt'), F('Red shirt')], 1, 'Red shirt'], [[TILES, F('Yoga')], 0, 'Yoga'], [[F('Yoga', { day: '2026-12-29' }), F('Yoga', { day: '2027-01-05' })], 1, 'Yoga'],
+    [[F('The zeppelin'), TILES], 0, 'Tiles from Kajaria'], [[TILES, F('The zeppelin')], 0, 'The zeppelin'], [[F('Metformin'), TILES], 0, 'Tiles from Kajaria'], [[TILES, F('Metformin')], 0, 'Metformin'],
+  ] as [Act[], number, string][]) {
+    // Yesterday's tablet was marked, or today's: no mark of a dose is offered by the way.
+    const l = await start(), name = JSON.stringify(acts), t = await l.asks('both', acts); assert.equal(asked(l, t).length, asks, `${name}: ${asked(l, t)}`); assert.match(t.line!, NOT(`forget “${left}”`), name); assert.equal(l.things().includes('Tiles from Kajaria'), acts[0] !== TILES, name); assert.ok(l.meds().includes('Metformin 10:00')); if (t.change) { await l.undo(t); assert.ok(l.things().includes('Tiles from Kajaria')); } l.e.stop();
+  }
+  const l = await start(); await l.say('had it', [{ do: 'med_taken', of: 'Metformin' }]); assert.deepEqual(asked(l, await l.asks('both', [TILES, F('Metformin')])), [], 'the mark of a dose is offered to nobody who spoke of something else'); l.e.stop();
+});
+test('two records of one name are two things to forget', async () => {
+  const l = await life(); await l.say('calls', [{ do: 'task', what: 'Call Asha', day: '2026-12-28' }]); await l.say('calls', [{ do: 'task', what: 'Call Asha', day: '2026-12-30' }]); const ids = [...l.e.store.things()].filter((t) => t.name === 'Call Asha').map((t) => t.id); assert.equal(ids.length, 2);
+  await l.asks('hm', [{ do: 'words', what: 'hm' }]); const signs = l.sent.at(-1)!.input.open.split('\n').filter((x) => x.includes('Call Asha')).map((x) => x.split(' ')[0]); assert.equal(signs.length, 2);
+  const t = await l.asks('both calls', signs.map((of) => ({ do: 'forget', of }))); assert.ok(!l.things().includes('Call Asha'), t.line); await l.undo(t); assert.equal(l.things().filter((x) => x === 'Call Asha').length, 2); l.e.stop();
 });
 test('beside a question of the AI the rest waits for its answer, and what was ruled out is not asked', async () => {
   const l = await life(), t = await ask(l, ['task', 'tiles', 'focus'], { sure: false, ask: 'Which note?', options: ['The paint', 'The tiles'] }); assert.deepEqual(asked(l, t), ['Which note?']); assert.match(t.line!, /Buy milk.*The rest waits for your answer\.$/); await l.tap(t, 's1', [KINDS.paint.act]); assert.deepEqual([asked(l, await l.turn(t.id)), l.things().includes('Tiles from Kajaria'), l.things().includes('Paint is white')], [[], true, false]); l.e.stop();
@@ -64,12 +80,6 @@ test('hours for some days alone are the usual ones now, and the answer says so; 
   for (const day of ['2026-12-27', '2027-01-11'] as never[]) { const n = await life(); assert.equal((await n.asks('from then on', [{ ...WEEK, on: undefined, time: '10:00', end: '18:00', day }])).line, 'Work, Monday to Friday, 10:00 to 18:00.', 'a day alone is no end'); n.e.stop(); }
   const l = await life(); assert.equal((await l.asks('usual', [{ ...WEEK, end: '18:00' }])).line, 'Work, Monday to Friday, 09:00 to 18:00.'); l.e.stop();
 });
-test('nothing is asked behind a dose that was marked: a later tap and its Undo never open it again', async () => {
-  const l = await life(), t = await ask(l, ['dose', 'tiles', 'paint']); assert.ok(KINDS.dose.is!(l)); assert.deepEqual(asked(l, t), []); assert.match(t.line!, NOT('forget “Paint is white”')); l.e.stop();
-});
-test('of two things to forget one that is a medicine, or that nobody finds, is named, in either order, and the other one goes', async () => {
-  for (const what of ['Metformin', 'The zeppelin']) for (const first of [true, false]) { const l = await life(), acts: Act[] = [{ do: 'forget', what }, KINDS.tiles.act], t = await l.asks('both', first ? acts : acts.reverse()); assert.ok(!l.things().includes('Tiles from Kajaria')); assert.match(t.line!, NOT(`forget “${what}”`)); assert.doesNotMatch(t.line!, /Nothing has changed|forget “Tiles/); assert.ok(l.meds().includes('Metformin 10:00')); await l.undo(t); assert.ok(l.things().includes('Tiles from Kajaria')); l.e.stop(); }
-});
 test('the same thing given twice is one thing, and is not named as left', async () => {
   for (const k of SAID) { const l = await life(), t = await ask(l, [k, k]); assert.doesNotMatch(t.line ?? '', /not done this yet|Nothing was taken back/, k); assert.ok(KINDS[k].is?.(l) || KINDS[k].told?.(l, t), `${k}: ${t.line}`); l.e.stop(); }
   const l = await life(), t = await l.asks('the tiles, those tiles', [KINDS.tiles.act, { do: 'forget', what: 'Tiles' }]); assert.doesNotMatch(t.line!, /not done this yet/); l.e.stop();
@@ -79,7 +89,4 @@ test('the same thing given twice is one thing, and is not named as left', async 
 });
 test('of three stretches of hours the one that found no place is named by its hours', async () => {
   const l = await life(), t = await l.asks('9 to 11, 12 to 14, 15 to 18', [{ ...WEEK, end: '11:00' }, { ...WEEK, time: '12:00', end: '14:00' }, { ...WEEK, time: '15:00', end: '18:00' }]); assert.match(t.line!, /09:00 to 11:00 and 12:00 to 14:00\. I have not done this yet: note the hours 15:00 to 18:00\. Say it by itself\.$/); l.e.stop();
-});
-test('what repeats and was asked about is named, and not by the word on its button', async () => {
-  const l = await life(); await l.say('yoga', [{ do: 'event', what: 'Yoga', on: [2], every: 'week', time: '07:30' }]); const t = await l.asks('the tiles and yoga', [KINDS.tiles.act, { do: 'forget', what: 'Yoga' }]); await l.tap(t, 'f1'); assert.equal((await l.turn(t.id)).question?.text, '“Yoga” repeats. Which shall go?'); l.e.stop();
 });

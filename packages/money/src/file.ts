@@ -9,6 +9,7 @@ import { noise } from './noise.ts';
 import type { Due, Line, Paper, Statement } from './statement.ts';
 import { alike, fold, tag } from './text.ts';
 import { banksIn } from './posts.ts';
+import { nameFits } from './own.ts';
 import { agreeing } from './whose.ts';
 import { payers, turns } from './turn.ts';
 
@@ -81,7 +82,7 @@ export function home(d: Draft, s: Statement, answers: Answers, out: Filing): Id 
   if (said === 'not mine') return undefined;
   const picked = all.find((t) => t.id === said); if (picked) return take(picked);
   const names = d.k.names ?? [d.thing(d.k.me)?.name ?? ''].filter(Boolean), need = (about: Need['about'], options: Need['options']) => { out.needs.push({ key, about, kind: s.kind === 'card' ? 'card' : 'account', unit: s.unit, ...(s.ends ? { ends: s.ends } : {}), ...(s.issuer ? { issuer: s.issuer } : {}), ...(s.holder ? { holder: s.holder } : {}), options }); return undefined; }; if (out.needs.some((n) => n.key === key)) return undefined;
-  if (!said && s.holder && names.length && !names.some((n) => sameName(n, s.holder!))) return need('whose', [{ key: 'mine' }, { key: 'not mine' }]);
+  if (!said && s.holder && names.length && !names.some((n) => nameFits(n, s.holder!) !== 'no')) return need('whose', [{ key: 'mine' }, { key: 'not mine' }]);
   // An account whose name says another bank is never offered.
   const bank = d.k.pack.issuers.find((i) => i.id === s.issuer)?.name, other = (t: Thing) => { const all = bank ? banksIn(t.name, true) : []; return all.length > 0 && !all.some((x) => x.id === s.issuer || fold(bank!).startsWith(fold(x.name)) || fold(x.name).startsWith(fold(bank!))); };
   const could = byEnds.length ? byEnds : all.filter((t) => (!t.ends?.length || !s.ends) && !other(t));
@@ -192,7 +193,7 @@ const waiting = (d: Draft, h: Happening, l: Line) => h.effects.find((e) => e.kin
 function otherHalf(d: Draft, h: Happening, l: Line, account: Id, unit: string): boolean {
   if (h.act !== 'do' || h.state !== 'done' || h.with || leg(h, account, unit) !== 0 || total(h, unit) !== Math.abs(l.n) || gap(h.when.day, l.day) > 5) return false;
   const open = waiting(d, h, l); if (!open) return false;
-  return (!!l.ref && (h.from ?? []).some((s) => s.ref === l.ref)) || (l.kind === 'card-payment' && open.thing === d.find('card-payments', unit));
+  return (!!l.ref && (h.from ?? []).some((s) => s.ref === l.ref)) || (l.kind === 'card-payment' && (open.thing === d.find('card-payments', unit) || (open.thing === d.find('card-bills', unit) && h.effects.every((e) => e.kind !== 'uses' || e.thing === account))));
 }
 const complete = (d: Draft, h: Happening, l: Line, account: Id, w: As): Happening => { const open = waiting(d, h, l)!; return { ...h, effects: h.effects.map((e) => (e === open ? { ...e, thing: account } : e)), from: [...(h.from ?? []), sourceOf(l, w)] }; };
 
@@ -230,7 +231,7 @@ function atHome(d: Draft, h: Happening, now: Effect[], unit: string): Effect[] {
 function land(d: Draft, l: Line, account: Id, w: As, seen: Past): Happening {
   // Paid abroad, with no rate for the day: it stands in its own money, on the lines of home, and is in no total of home.
   const { n: signed, unit } = l.n || !l.foreign ? { n: l.n, unit: w.unit } : l.foreign;
-  const n = Math.abs(signed), out = signed < 0, at = (s: Spot) => d.line(s, w.unit), base: Happening = { id: '', act: 'do', state: 'done', ...d.base([sourceOf(l, w)]), text: l.payee, when: { day: l.day }, effects: [] };
+  const n = Math.abs(signed), out = signed < 0, at = (s: Spot) => d.line(s, w.unit), base: Happening = { id: '', act: 'do', state: 'done', ...d.base([sourceOf(l, w)]), text: l.kind === 'interest' && /^int\b/i.test(l.payee) ? 'Interest' : l.payee, when: { day: l.day }, effects: [] };
   if (!n) return base;
   const make = (other: Id, more: Partial<Happening> = {}): Happening => ({ ...base, effects: out ? moves(account, other, n, unit) : moves(other, account, n, unit), ...more });
   const mine = ownAccount(d, l, account, w.unit); if (mine) return make(mine);

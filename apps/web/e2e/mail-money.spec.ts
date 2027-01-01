@@ -50,7 +50,7 @@ for (const [what, trouble, says] of [
   await google(context, lot(30), 'yes', SITE, (_, n) => (n > 30 ? trouble : undefined)); await page.clock.install(); await money(page); await toGoogle(page); await until(page, new RegExp(says)); await expect(card(page)).toContainText('What I read is kept');
   await page.reload(); await money(page); await expect(card(page)).toContainText(says, { timeout: 15_000 }); await expect(button(page, 'Read on')).toBeVisible();
 });
-test('a search that Google refuses: the rest is there, the page says whose mail was not looked for, and "What went wrong" has the number', async ({ page, context }, info) => {
+test('a search that Google refuses: the rest is there, and the page says whose mail was not looked for, now and later', async ({ page, context }, info) => {
   const bad = (p: string) => (p.startsWith('messages?') && (new URLSearchParams(p.split('?')[1]).get('q') ?? '').includes('icicibank.com') ? { status: 400, body: { error: { code: 400, errors: [{ reason: 'badRequest' }] } } } : undefined);
   await google(context, [], 'yes', SITE, bad); await money(page); await toGoogle(page); await expect(card(page)).toContainText('Google refused my search for mail from ICICI, so I may not have all of it.', { timeout: 20_000 }); await expect(card(page)).not.toContainText('a few of the mails'); await expect(card(page)).not.toContainText('read to the end');
   await page.reload(); await money(page); await expect(card(page)).toContainText('Google refused my search for mail from ICICI'); await expect(button(page, 'Read on')).toBeVisible(); await shot(page, info.project.name, '3-refused');

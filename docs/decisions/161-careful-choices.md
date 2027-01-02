@@ -1,5 +1,7 @@
 # 161 Careful choices have a fixed shape
 
+Holds in part: since 2 January 2027 the one reader of the sentence says which kind it is, and the kinds for danger are gone, see [286](286-no-emergency-service.md).
+
 Holds in part: our sentences are in English only, see [214](214-english-only-for-now.md).
 
 *Since 25 December 2026 (#142) there is no sentence for a danger to somebody any more: such a choice is still not weighed, and it says whom to ask ([what was taken out](../kept.md)).*
@@ -44,4 +46,4 @@ Where the phone finds nothing to weigh, no hour, no price and no day, it used to
 
 **What would change our mind.** An unseen set in which a danger is taken for everyday, or in which the second sentence does harm.
 
-Held by: `packages/assistant/test/careful.test.ts` "a choice that is danger to somebody is a careful one like any other"; `packages/assistant/test/careful.test.ts` "a kind that nobody knows, or no answer, is a careful one"; `packages/assistant/test/careful.test.ts` "the kind is asked at the same moment"; `packages/assistant/test/careful.test.ts` "behind ours stands one sentence at most".
+Held by: `packages/assistant/test/careful.test.ts` "a kind that nobody knows"; `packages/assistant/test/careful.test.ts` "behind ours stands one sentence at most".

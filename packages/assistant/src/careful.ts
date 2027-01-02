@@ -33,7 +33,7 @@ export function ours(k: Careful, v: Voice, table: Table | undefined): string {
   if (!table) return say('care', {}, quiet); return table.CAREFUL[FETCHED[k as keyof typeof FETCHED]];
 }
 
-/** One side held against the other, or a question at the end: that is how an everyday choice is told, and nobody who may be in danger is helped by it. */
+/** One side held against the other, or a question at the end: that is how an everyday choice is told. */
 const AGAINST = /(?<!\p{L})(?:if (?:you|not)(?: (?:do|don['’]?t|go|stay|leave|wait))?(?! (?:cannot|can['’]?t|see|smell|hear|notice)(?!\p{L}))|on the other hand|otherwise|either way|whichever|both ways|leaves? .{0,60} open|yours to|up to you|agar aap|warna|nahi to|si (?:lo|la|no|vas|te)|de lo contrario|se (?:fizer|n[aã]o|for)|sen[aã]o|sinon|si (?:vous|tu)|sonst|wenn (?:du|nicht)|altrimenti|se (?:lo|non|vai))(?!\p{L})/iu;
 /** "It is probably nothing." Nobody here can know that. */
 const CLEAR = /(?<!\p{L})(?:(?:is|are|will be|should be|seems?|looks?) (?:\p{L}+ )?(?:fine|ok(?:ay)?|safe|harmless|all right|alright|nothing)|probably|no (?:danger|risk|hurry|harm)|do ?n['’]?t worry|not (?:dangerous|serious|urgent)|can wait|nothing (?:to worry|serious|bad)|theek (?:hai|hoga)|shayad|koi (?:khatra|jaldi) nahi|no pasa nada|seguramente|tranquil[oa]|sin riesgo|puede esperar|provavelmente|sem risco|pode esperar|sans danger|probablement|peut attendre|wahrscheinlich|ungef[aä]hrlich|kann warten|nichts schlimmes|probabilmente|senza rischi|pu[oò] aspettare)(?!\p{L})/iu;

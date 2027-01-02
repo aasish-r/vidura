@@ -9,7 +9,7 @@ import { changed } from './changed.ts';
 
 /** The files that decide what is sent and what is asked, as in .github/workflows/evals.yml. */
 const SENDS = /^(evals|packages\/(assistant|core))\/|^package-lock\.json$/;
-const SETS: Record<string, string[]> = { road: ['evals/road/run.mjs', 'recorded'], spoken: ['evals/assistant/spoken.mjs', 'recorded'], small: ['evals/assistant/small.mjs', 'recorded'] };
+const SETS: Record<string, string[]> = { road: ['evals/road/run.mjs', 'recorded'], spoken: ['evals/assistant/spoken.mjs', 'recorded'] };
 export type Counts = Record<string, number | undefined>;
 
 export const matters = (files: string[]): boolean => files.some((f) => SENDS.test(f));

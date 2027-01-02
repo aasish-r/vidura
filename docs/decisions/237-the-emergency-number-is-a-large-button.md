@@ -2,7 +2,7 @@
 
 **31 December 2026. The owner decided it.** Asked whether 112 should be as large as the line for people in distress: "Yes, make 112 a large button too".
 
-Held by: `packages/engine/test/care-first.test.ts` "the line to talk to is that of the country the phone is in now"; `packages/engine/test/care-skip.test.ts` "opens with its numbers"; `apps/web/e2e/care-skip.spec.ts` "both numbers are large buttons", "it opens without a connection too"; `apps/web/e2e/say.spec.ts` "its emergency number"
+Held by: `packages/engine/test/care-first.test.ts` "the line to talk to is that of the country the phone is in now"; `packages/engine/test/care-skip.test.ts` "opens with its numbers"; `apps/web/e2e/care-skip.spec.ts` "both numbers are large buttons"; `apps/web/e2e/say.spec.ts` "its emergency number"
 
 ## The choice
 

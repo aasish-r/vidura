@@ -52,7 +52,7 @@ export const MAKERS = {
   google: { url: 'https://generativelanguage.googleapis.com/v1beta/interactions', key: 'GEMINI_API_KEY', ...google },
   deepseek: { url: 'https://api.deepseek.com/chat/completions', key: 'DEEPSEEK_API_KEY', ...chat },
   // Answers by itself, so that the adapter can be tried without a key and without the net.
-  standin: { ...chat, answer: () => ({ choices: [{ finish_reason: 'stop', message: { content: '{"kind":"everyday"}' } }], usage: { prompt_tokens: 100, prompt_cache_hit_tokens: 60, completion_tokens: 10 } }) },
+  standin: { ...chat, answer: () => ({ choices: [{ finish_reason: 'stop', message: { content: '{"tongue":"","line":"x"}' } }], usage: { prompt_tokens: 100, prompt_cache_hit_tokens: 60, completion_tokens: 10 } }) },
 };
 export async function askMaker(w, b, signal) {
   const m = MAKERS[w.maker], req = m.ask(b, w); let got;

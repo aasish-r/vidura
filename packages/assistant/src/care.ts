@@ -1,4 +1,4 @@
-// The page for somebody who may want to end their life or hurt themselves (docs/decisions/285): whom to call, and nothing else. It opens when the AI that reads the sentence says `care`, and for nothing else.
+// The page for somebody who may want to end their life or hurt themselves (docs/decisions/286): whom to call, and nothing else. It opens when the AI that reads the sentence says `care`, and for nothing else.
 import { type Call, likely, LINES } from './whom.ts';
 
 export { nearOf } from './whom.ts';

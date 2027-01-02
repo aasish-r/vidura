@@ -146,7 +146,7 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   // An illness is somebody's. Whose it is has to stand in what was said, or it is said in their own words.
   const ill = wronglyIll(written, [asking, ...told, ...h.me.rules.map((x) => mask.hide(x))], (t) => h.me.people.some((x) => x.id === mask.who(t)?.id)); if (ill) faults.push('an illness given to somebody who was not said to have it');
   // Nobody reads the line after its writer. Room and "you said" are what was found invented most, so the phone asks for what they rest on.
-  if ((p.form !== 'free' && (OF_ROOM.test(claims) || ROOM_TOO.test(mine.length ? claims.replace(THEIR_WAY, '') : claims))) || (YOU_SAID.test(written) && !w.earlier && !rules.length && !others.length)) faults.push('says what nothing known speaks for');
+  if ((p.form !== 'free' && (OF_ROOM.test(claims) || ROOM_TOO.test(mine.length ? claims.replace(THEIR_WAY, '') : claims))) || (YOU_SAID.test(written.replace(/\bnothing (?:that )?you(?:['’]ve| have)? told\b/gi, '')) && !w.earlier && !rules.length && !others.length)) faults.push('says what nothing known speaks for');
   // The model saw something heavier, and its line broke a rule: then the phone does not come with a chore instead. It says that it cannot weigh this, and asks about whoever is touched.
   if (faults.length && o?.kind === 'heavier' && !heavy) first.line = plainly(fixedLine(lost ? { ...w, facts: [] } : w, h, plainVoice(v), (f) => shownAs(f, h, said)?.text ?? '', { said, heavier: true, whom: mask.who(/(?<![A-Z])P\d+/.exec(asking)?.[0] ?? '')?.name }));
   if (ill && ownIllness(asked)) first.line = `${first.line} ${say('yourWords', { words: ownIllness(asked) }, plainVoice(v))}`;

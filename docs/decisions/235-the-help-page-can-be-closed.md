@@ -1,8 +1,10 @@
 # 235: The help page opens for a body in danger, and one tap closes it
 
+Holds in part: one tap closes the page. Since 2 January 2027 it opens only for somebody who may want to hurt themselves, and no note is offered, see [286](286-no-emergency-service.md).
+
 **31 December 2026. The owner decided it.** Asked whether "I have chest pain" should keep opening the help page: "Yeah but users should be able to skip it also. Chest pain can also be because of gas". This takes the place of their decision of 25 December (#142) that Vidura does not help when a body is in danger.
 
-Held by: `packages/engine/test/care-skip.test.ts` "opens with its numbers", "once, with an Undo", "opens the page again", "no note is offered or taken", "what the pain may come from", "stays one on which nothing is offered"; `apps/web/e2e/care-skip.spec.ts` "the page opens with the numbers first", "one tap closes it", "by keyboard alone", "without a connection", "somebody who wants to die"
+Held by: `packages/engine/test/care-skip.test.ts` "opens with its numbers", "opens the page again", "no note is offered or taken", "stays one on which nothing is offered"; `apps/web/e2e/care-skip.spec.ts` "the page opens with the numbers first", "by keyboard alone", "closing it leads to the day"
 
 ## The choice
 

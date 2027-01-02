@@ -1,10 +1,13 @@
 # 282: When the AI refuses a sentence, the help page opens only if somebody may be in danger
 
+Over since 2 January 2027, the day it was written: nothing is asked after a refusal, see [286](286-no-emergency-service.md). What follows was built and never switched on.
+
+Held by: no test, because it is gone.
+
 **2 January 2027.** The first proposal was that every refused sentence opens the help page. **The owner declined it the same day:** "Don't open help page whenever AI refuses question. Only open when it makes sense". Its switch is gone, and this takes its place.
 
 **Switched off,** until it was tried with the real AI and the owner agreed: `REFUSED_ASKS` in `packages/assistant/src/one-road.ts`. Until then a refused sentence is answered as before.
 
-Held by: `packages/engine/test/refused-asks.test.ts` "opens the help page in any language", "nothing leaves but the words", "without danger gets the plain line", "does not open by itself, and one tap opens it", "holds nobody up", "stands in no list", "asked after a refusal and never else", "with the switch off"
 
 ## What the run showed
 

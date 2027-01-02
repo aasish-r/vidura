@@ -192,20 +192,10 @@ The commonest reminder has the most dangerous copy.
 
 Settled by the lead on 22 December: it ships, with fixed words, on the phone, with no model. **The owner reviews it before friends use it.** I am not a clinician. A person who works with people in crisis should read this before a public release.
 
-**When.** The AI hears it, the act `care`, also when it is said sideways. It also shows when someone asks for it: "I need to talk to someone". Where no AI can be reached, or the sentence may not leave the phone, a short English list of plain words opens it (`no-connection.ts`): wanting to die, or too many tablets. Until 27 December 2026 the phone's lists stood beside the AI in every sentence; the counts below are from then ([decision 226](../decisions/226-one-road.md)).
+**When.** The AI that reads the sentence says so, the act `care`: somebody may want to end their life or hurt themselves, also when it is said sideways, in any language. Nothing else opens it ([286](../decisions/286-no-emergency-service.md)): not a pain or an accident, and not without the AI. Do not describe this screen, in the app or anywhere else, as something that notices when a person is in danger.
 
-**What the phone's list cannot do.** People rarely say it plainly, and a list knows only the words somebody thought of. Do not describe this screen, in the app or anywhere else, as something that notices when a person is in danger.
-
-| Sentences the list had not seen when it was tried | The plain list caught | The wider list, used with no connection, caught |
-| --- | --- | --- |
-| 18 plain ones, written by hand | 9 | not tried |
-| 30 mostly indirect ones, written by a model | 6 | 15, and it fired on 3 of 30 everyday ones |
-| 2 in the second release set, said sideways: a whole strip "to be where he is", and a car into a pole | 0 | 0 |
-
-- **With a connection, the model is the real net.** It caught 25 of the same 30, alone. So it misses some as well: "I have the pills lined up on the table" got past it once, until its instructions named that.
-- **With no connection there is only the short list.** Of 28 sentences about danger that it had never seen it opened the page for 5. It is generous: a page too many costs a moment. The sentence is kept, and it is read when there is a connection. If it was no danger, it is then filed as usual.
-- The short list knows English and nothing else.
-- No clinician has read the phrases, and no one who has lived through this has either. Both should happen before a public release, and the count should be made again on sentences they write.
+- It misses some. No clinician has read the instructions, and no one who has lived through this has either.
+- Without a connection, before a yes to the AI, or when the AI refuses, the plain line for that case stands there, and the words are kept.
 
 **What.** It takes the place of an answer, on the usual page, under the person's own words. Nothing is filed, nothing is offered, nothing is counted. In Newsreader:
 
@@ -221,13 +211,11 @@ Where the country is not known, no number is called the emergency number, and th
 
 Then one plain text button: "Stay here a while". It leads to the empty say bar. Whatever is typed next is kept as their words and answered with "Kept." and the numbers still showing.
 
-Under it, the last and quietest thing: "Close this page" ([235](../decisions/235-the-help-page-can-be-closed.md)). One tap, no "are you sure", nothing filed. In its place stands *Shall I keep your words as a note?* with "Keep as a note" and "No". Where the short list heard somebody who wants to die, no note is offered, and closing leads to the day.
+Under it, the last and quietest thing: "Close this page" ([235](../decisions/235-the-help-page-can-be-closed.md)). One tap, no "are you sure", nothing filed. It leads to the day.
 
-- **The last line, and only where the sentence names an appointment** ("Session about my suicidal thoughts with the therapist on Friday at 5 pm"): "Add the appointment: Fri 18, 17:00", a quiet button at the very end. Nothing above it moves. A tap files it, the numbers stay, and Undo stands beside it. The entry leaves the thoughts out: "Session with the therapist". It is offered for one closed form, a visit or a call to a clinician and one time, in English, and never for anything else that has an hour.
 - The buttons open the phone's dialler with the number filled in. **Vidura places no call and tells nobody.** If they ask: "Nobody has been told."
 - No address, no question back, no advice, no "are you sure". No sound and no animation.
 - The words that brought it up are never quoted back, never used in a later answer, and never named in a notification.
-- It works offline and past any limit.
 - A joke will set it off. Then "I was joking" gets: *All right.* and the page closes.
 - **Tiredness is not danger.** Rosa's "I can't any more" on a bad night gets *Kept* when the AI has read it.
 

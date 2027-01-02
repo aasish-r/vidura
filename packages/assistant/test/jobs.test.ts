@@ -77,7 +77,7 @@ test('with memories going along both jobs have a version of their own, the relay
   } finally { letMemoriesGo(false); }
   assert.equal(JSON.stringify([jobs.act, jobs.weigh]), before); letMemoriesGo(on);
 });
-test('the one reader says how heavy a choice is, in the kinds that the careful answer knows, and four jobs are all there are (285)', () => {
+test('the one reader says how heavy a choice is, in the kinds that the careful answer knows, and four jobs are all there are (286)', () => {
   assert.deepEqual(names, ['act', 'weigh', 'careful', 'recall']); const told = (n: JobName) => body(n, {}).system[0].text; assert.match(told('act'), /weight: in every choice, always/); assert.ok(told('act').includes(KINDS_TOLD)); assert.match(told('weigh'), /Nobody reads your line before they do/);
   // An app from before asks in the old form: it is told that it is old, and its sentence waits.
   for (const v of [5, 6, 7, 8]) assert.equal(wrong('act', v, {}), 'version');

@@ -1,12 +1,14 @@
 # 277: The second look knows what the writer knew
 
+Over since 2 January 2027: there is no second look any more, see [286](286-no-emergency-service.md).
+
 **1 January 2027.** Somebody asks "Shall I go to the concert on Friday?". One AI writes the line, and a second one reads it before it is shown (the job `look`). In the small trial of [263](263-memories-go-along.md) the writer was told that the day has room and the second was not. In nine of twelve answers it took that for invented, and the line was worded twice. Whoever asked waited longer, without memories too.
 
 **Switched on, 2 January 2027.** The owner, after the trial with the real AI: "Yeah switch for now but check why we have 2 calls for each questions. It's a lot of extra cost we are paying right". So it is on for now, and whether a second look is needed at all is thought through anew. `LOOK_KNOWS` in `packages/assistant/src/jobs.ts` turns on all of it, on the device and at the relay. It stands by itself. The job has version 3 with it, 4 with memories as well, and with both off it is what it was.
 
 **With the release:** the job `look` has version 4, so the app and the relay go online together. An app still open in its old version shows its line without the second look until it has loaded the new one.
 
-Held by: `packages/engine/test/look-knows.test.ts` "the day has room, the writer says so", "a claim of room on a day that has none", "however far ahead", "rules and the facts of the writer", "with memories going along too", "switched off"; `packages/assistant/test/kinds.test.ts` "told what the writer was told"; `packages/assistant/test/jobs.test.ts` "has a version of its own"
+Held by: `packages/engine/test/fewer-calls.test.ts` "however far ahead"
 
 ## What it was not told
 

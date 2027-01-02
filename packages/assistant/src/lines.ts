@@ -168,7 +168,6 @@ export const LINES = table({
   plainRecord: { en: '{day}: {text}' },                                                 // the record itself, when nobody words it
   firstFigure: { en: '{value}. {covers}.' },
   gapToo: { en: 'I do not know about {days}.' },
-  // Somebody else may be in danger. The other careful sentences are in careful-lines.ts.
   notWeighed: { en: 'I do not help with choices yet.' },
   nothingToWeigh: { en: 'Nothing you have told me bears on this, so I have no cost to show.' },
   chosen: { en: 'Done. {thing} is {when}.' },
@@ -281,7 +280,7 @@ export const LINES = table({
   englishKept: { en: 'I work in English for now. Your words are kept.' },
 
   // ---- Care. The owner has to read these before friends use the product
-  /** The AI refused the sentence, and nothing could tell whether somebody is in danger (docs/decisions/282). */
+  /** Above the page with people to call (care.ts). Also where our sentence for a careful choice cannot be fetched. */
   care: { en: 'I am glad you said it. I am only a program, and this needs a person.' },
 
   // ---- The sealed guess

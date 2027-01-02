@@ -15,7 +15,7 @@ The owner, 2 January 2027: this kind of work comes "faaar into the future". Nobo
 **Tests**
 - Planted faults as a duty before a join (`tools/team/faults`).
 - The whole long run before each release: every planted fault and the many lives.
-- The large set of sentences about danger, asked of the real AI again (paid).
+- The reader's new instructions, asked of the real AI (paid): the sentences of `evals/care`, everyday and heavy choices, and the reading set ([286](decisions/286-no-emergency-service.md)).
 - Safari, Firefox, the Mac and the iPhone.
 
 **Around it**

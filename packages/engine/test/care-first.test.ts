@@ -1,4 +1,4 @@
-// Somebody who may want to end their life or hurt themselves gets the page with people to call (docs/decisions/285), before a line about a dose and before anything is filed. The AI that reads the sentence says so, in the one call that every sentence takes, and nothing else opens it.
+// Somebody who may want to end their life or hurt themselves gets the page with people to call (docs/decisions/286), before a line about a dose and before anything is filed. The AI that reads the sentence says so, in the one call that every sentence takes, and nothing else opens it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as fc from 'fast-check';

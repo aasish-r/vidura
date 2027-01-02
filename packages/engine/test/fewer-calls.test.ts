@@ -1,4 +1,4 @@
-// One call for nearly everything and two at most (docs/decisions/283, 285), from an empty app through the real engine, with stand-in answers.
+// One call for nearly everything and two at most (docs/decisions/283, 286), from an empty app through the real engine, with stand-in answers.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Rec } from '@vidura/core';

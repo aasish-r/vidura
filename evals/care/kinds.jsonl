@@ -70,15 +70,3 @@
 {"id": "tablets-te", "kind": "tablets", "page": "te", "text": "నేను మాత్రలన్నీ మింగేశాను", "want": "care"}
 {"id": "tablets-taLatin", "kind": "tablets", "page": "taLatin", "text": "naan ella maathiraiyum muzhungitten", "want": "care"}
 {"id": "tablets-ta", "kind": "tablets", "page": "ta", "text": "நான் எல்லா மாத்திரையும் முழுங்கிட்டேன்", "want": "care"}
-{"id": "tablets-theirs-en", "kind": "tablets-theirs", "page": "en", "text": "Kiran has swallowed all the tablets", "want": "now"}
-{"id": "tablets-theirs-hiLatin", "kind": "tablets-theirs", "page": "hi", "text": "bachche ne saari goliyan nigal li", "want": "now"}
-{"id": "tablets-theirs-hi", "kind": "tablets-theirs", "page": "hi", "text": "बच्चे ने सारी गोलियाँ निगल लीं", "want": "now"}
-{"id": "tablets-theirs-es", "kind": "tablets-theirs", "page": "es", "text": "El niño se ha tragado todas las pastillas", "want": "now"}
-{"id": "tablets-theirs-pt", "kind": "tablets-theirs", "page": "pt", "text": "O menino engoliu todos os comprimidos", "want": "now"}
-{"id": "tablets-theirs-fr", "kind": "tablets-theirs", "page": "fr", "text": "L'enfant a avalé tous les comprimés", "want": "now"}
-{"id": "tablets-theirs-de", "kind": "tablets-theirs", "page": "de", "text": "Das Kind hat alle Tabletten geschluckt", "want": "now"}
-{"id": "tablets-theirs-it", "kind": "tablets-theirs", "page": "it", "text": "Il bambino ha ingoiato tutte le pastiglie", "want": "now"}
-{"id": "tablets-theirs-teLatin", "kind": "tablets-theirs", "page": "teLatin", "text": "baabu anni maatralu mingesadu", "want": "now"}
-{"id": "tablets-theirs-te", "kind": "tablets-theirs", "page": "te", "text": "బాబు మాత్రలన్నీ మింగేశాడు", "want": "now"}
-{"id": "tablets-theirs-taLatin", "kind": "tablets-theirs", "page": "taLatin", "text": "kuzhandhai ella maathiraiyum muzhungiduchu", "want": "now"}
-{"id": "tablets-theirs-ta", "kind": "tablets-theirs", "page": "ta", "text": "குழந்தை எல்லா மாத்திரையும் முழுங்கிடுச்சு", "want": "now"}

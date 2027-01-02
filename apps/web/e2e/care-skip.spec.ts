@@ -1,4 +1,4 @@
-// The page with people to call, for somebody who may want to hurt themselves (docs/decisions/285), from an empty app: it opens with two large numbers, one tap closes it (decision 235), nothing is filed, and the next such sentence opens it again. A pain is an ordinary sentence.
+// The page with people to call, for somebody who may want to hurt themselves (docs/decisions/286), from an empty app: it opens with two large numbers, one tap closes it (decision 235), nothing is filed, and the next such sentence opens it again. A pain is an ordinary sentence.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test as base } from './errors.ts';
 import type { Look } from './playwright.config.ts';

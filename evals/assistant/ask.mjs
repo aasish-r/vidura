@@ -1,5 +1,5 @@
 // Puts the same questions to several ways in the same minutes and saves what comes back: the answer, its tokens, its wait. It judges nothing: exam.mjs does, from the file, for nothing.
-// node evals/assistant/ask.mjs live --yes-spend --max-tokens 40000 --as first --ways today,haiku-low [--jobs weigh,recall,sort,careful] [--set all|used4|...] [--rounds 1] [--take 60] [--only w05,r14]
+// node evals/assistant/ask.mjs live --yes-spend --max-tokens 40000 --as first --ways today,haiku-low [--jobs weigh,recall,careful] [--set all|used4|...] [--rounds 1] [--take 60] [--only w05,r14]
 //   --max-tokens  the cap: tokens in, written and out, and a hundredth of those from the cache. No way here costs more for one than HUNDREDTH says, so the cap in money inside is never looser.
 //   --set     `release` and `used5` to `used12` are asked alone and never belong to `all`
 //   --as      the name of the file: recorded/ways-<name>.jsonl. The workflow keeps that folder.
@@ -25,14 +25,14 @@ export const question = (job, input) => mark([job, input]);
 export const formOf = (way, { job, input }) => { const { messages: _, system, ...b } = request(way, job, input); return mark({ ...b, system: system[0].text }); };
 const order = (id) => mark(['order', id]);
 const ALONE = /^(?:release|used(?:[5-9]|1[0-2]))$/;
-/** The kind of a choice is asked of the same questions as the choice. */
-const asked = (job) => (job === 'sort' || job === 'careful' ? 'weigh' : job);
+/** A careful answer is asked of the same questions as a choice. */
+const asked = (job) => (job === 'careful' ? 'weigh' : job);
 export const said = (of, alone = '', job = asked(of)) => alone && alone !== 'all' ? kept(alone, `${job}.jsonl`).map((c) => ({ ...c, set: alone })) : [...jsonl(`${job}.jsonl`).map((c) => ({ ...c, set: 'first' })), ...['used', 'used3', 'used4'].flatMap((s) => kept(s, `${job}.jsonl`).map((c) => ({ ...c, set: s })))];
 /** Every request that these cases lead to, found by running the phone's own code with nobody at the other end. */
 export async function questions(names, { set = 'all', take = 0, only = [] } = {}) {
   const want = [], alone = ALONE.test(set) ? set : ''; for (const job of names) {
     const all = said(job, alone).filter((c) => set === 'all' || c.set === set).sort((a, b) => (order(a.id) < order(b.id) ? -1 : 1)).slice(0, take || undefined);
-    for (const c of all.filter((x) => !only.length || only.includes(x.id))) { const send = async (j, input) => { if (j === job) want.push({ job, id: c.id, input, q: question(job, input) }); return { ok: false, why: 'offline' }; }; await speak(asked(job), c, send); }
+    for (const c of all.filter((x) => !only.length || only.includes(x.id))) { const send = async (j, input) => { if (j === job) want.push({ job, id: c.id, input, q: question(job, input) }); return { ok: false, why: 'offline' }; }; await speak(job, c, send); }
   }
   return want;
 }

@@ -2067,12 +2067,12 @@ const BREAKS = [
   ['what has no day is counted and not shown', 'packages/engine/src/answers/day.ts', ".slice(0, 3).map((t) => ({ id: t.id,", ".slice(0, 0).map((t) => ({ id: t.id,", 'first-no', 'right under it stands which one'],
   ['a locked phone is told what a reminder is about', 'packages/engine/src/agenda.ts', 'locked: L.reminder(clock)', 'locked: title', 'ring-words', 'a locked phone gets a fixed line'],
   ['a locked phone is told what ends today', 'packages/engine/src/agenda.ts', 'locked: L.oneEnds', 'locked: t.name', 'ring-words', 'a locked phone gets a fixed line'],
-  // One call for nearly everything and two at most (docs/decisions/283, 285)
+  // One call for nearly everything and two at most (docs/decisions/283, 286)
   ["two calls: a choice that nobody weighed is everyday", "packages/assistant/src/careful.ts", "? said as Kind : 'unsure')", "? said as Kind : 'everyday')", "fewer-calls", "one it did not name"],
   ["two calls: what the reader called heavy is weighed", "packages/assistant/src/speak.ts", "writes = kind === 'everyday' && (", "writes = true || (", "fewer-calls", "what the reader calls heavy"],
   ["two calls: what it means may hold words of the reader's own", "packages/assistant/src/speak.ts", "...(new_.length ? [", "...(new_.length > 99 ? [", "fewer-calls", "what the reader invents"],
   ["two calls: a line that nobody looks at speaks of room", "packages/assistant/src/speak.ts", "(OF_ROOM.test(claims) || ROOM_TOO.test(", "(!written || !(", "fewer-calls", "no line says that such a day has room"],
-  ["two calls: a line that nobody looks at says what they never said", "packages/assistant/src/speak.ts", "(YOU_SAID.test(written) && !w.earlier", "(!written && !w.earlier", "fewer-calls", "a promise that nobody gave"],
+  ["two calls: a line that nobody looks at says what they never said", "packages/assistant/src/speak.ts", "(YOU_SAID.test(written.replace(", "(/¤/.test(written.replace(", "fewer-calls", "a promise that nobody gave"],
   ["two calls: the phone answers with a figure while another is missing beside it", "packages/assistant/src/road-answers.ts", "&& !l.missing.length;", "&& !!l;", "../assistant/few", "a gap beside it"],
   ["two calls: a sentence leads to a third call", "packages/assistant/src/shared.ts", "if (sent.some(", "if (sent.length > 99 && sent.some(", "fewer-calls", "two calls and no third"],
   ["two calls: the other words that came with the reading are not searched for", "packages/assistant/src/road-answers.ts", "(q.words ?? []).filter(", "([] as string[]).filter(", "fewer-calls", "other words to search for"],

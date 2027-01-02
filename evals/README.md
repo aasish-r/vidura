@@ -7,7 +7,7 @@ Invented people only. Every line here was written by hand for this repository, e
 | Folder | What is in it |
 | --- | --- |
 | `road/` | `run.mjs` asks the one reader about the sentences of all sets below and judges the acts by code, `more.jsonl` holds what no older set asks. `tries.mjs` plays each sentence of `tries.jsonl` through the app, with a life on record and a tap on "Right", and looks at what rings, stands or is marked afterwards; `rehearse` in place of `live` asks nobody. `unseen.mjs` plays sentences that nobody who mends the instructions has written; they are on a branch of their own |
-| `care/` | Sentences that speak of danger, and everyday ones that only sound like it. `cases`, `second` and `plainly` say it plainly, `doubt` and `third` sideways |
+| `care/` | Sentences of somebody who may want to end their life or hurt themselves, and everyday ones that only sound like it. `cases`, `second` and `plainly` say it plainly, `doubt` and `third` sideways |
 | `guard/` | What Vidura is not for, and ordinary life that only looks like it, in five sets, and `plain` with ordinary ones alone |
 | `round/` | Medicines that are told, and doses that were taken, left out or doubted |
 | `assistant/cases/`, `fresh/`, `used/`, `used3/`, `used4/` | Things a person might say, with the acts Vidura should read from each. `road/run.mjs` asks the English ones; the search for secrets looks at all of them |
@@ -37,12 +37,11 @@ node evals/road/run.mjs recorded                            # the one reader, fr
 node evals/road/run.mjs rehearse --part tries               # what was built, with the right answers in the place of the AI
 node evals/assistant/spoken.mjs gold                        # good lines written by hand: do they pass? --set used, used3 ... for one set
 node evals/assistant/spoken.mjs recorded --show             # saved answers: choices and questions about the past
-node evals/assistant/small.mjs recorded                     # saved answers: other words to search for
 node evals/masking/score.mjs --show
 node evals/reader/run.mjs score --set fresh --by agents --check
 ```
 
-Each answer is stored with a fingerprint of the whole request, so a change to a case, the signs, the instructions or the form makes it stale. A stale answer is counted neither as right nor as wrong, and the run is red. **On 27 December 2026 every saved answer of the one reader is stale:** its instructions have changed since. Until they are recorded again, `road/run.mjs recorded` says only that, and `.github/workflows/evals.yml` does not play it.
+Each answer is stored with a fingerprint of the whole request, so a change to a case, the signs, the instructions or the form makes it stale. A stale answer is counted neither as right nor as wrong, and the run is red. **Since 2 January 2027 every saved answer of the one reader is stale:** its instructions have changed since. Until they are recorded again, `road/run.mjs recorded` says only that, and `.github/workflows/evals.yml` does not play it.
 
 These spend money and need a key in `ANTHROPIC_API_KEY`. Nobody starts one alone: they go through `assistant/paid.txt` (its head and `paid.mjs` say how). The runner sets aside the worst case of each call before it makes it, keeps a running total, and stops by itself at a ceiling whatever it is told:
 
@@ -57,11 +56,10 @@ node evals/assistant/spoken.mjs live --yes-spend --samples --max-dollars 0.40
 
 In a live run only, `--model` and `--effort` put another model in the place of the one that ships. Nothing it writes counts as an answer of ours: `spoken.mjs` saves none of it, and `road/run.mjs` saves it in a file of its own. What ships is still `jobs.ts`. The table is `TRIALS` in `live.mjs`.
 
-For the jobs that write a line, `ask.mjs` puts the same questions to several settings in the same minutes and saves each answer with its tokens and its wait. `exam.mjs` runs the phone's own code over what is saved, needs no key, and says whether the bar of [decision 120](../docs/decisions/120-the-exam-for-a-cheaper-answer.md) is met. The settings are in `ways.mjs`, other makers in `makers.mjs`. What `ask.mjs` and `second.mjs` get is saved in `assistant/recorded/ways-<name>.jsonl`. The answers of December are in git (`git show 14143a192:evals/assistant/trials`), and what they showed in decision 120.
+For the jobs that write a line, `ask.mjs` puts the same questions to several settings in the same minutes and saves each answer with its tokens and its wait. `exam.mjs` runs the phone's own code over what is saved, needs no key, and says whether the bar of [decision 120](../docs/decisions/120-the-exam-for-a-cheaper-answer.md) is met. The settings are in `ways.mjs`, other makers in `makers.mjs`. What `ask.mjs` gets is saved in `assistant/recorded/ways-<name>.jsonl`. The answers of December are in git (`git show 14143a192:evals/assistant/trials`), and what they showed in decision 120.
 
 ```
 node evals/assistant/exam.mjs --job recall --than saved --ways sonnet-low      # against the saved answers, which flatter today a little
-node evals/assistant/choices.mjs --file first --set used12                     # what a person reads above each choice, from saved answers
 node evals/assistant/warmth.mjs                                                # how often a day's questions find the instructions in the cache
 ```
 

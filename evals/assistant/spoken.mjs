@@ -29,7 +29,7 @@ let failed = false, judged = 0;
 for (let round = 1; round <= times; round++) {
   const tally = { weigh: [0, 0, 0, 0], recall: [0, 0, 0, 0] }, said = { weigh: [], recall: [] };      // right, held by the checks, all, in the right voice
   for (const [job, file] of JOBS) for (const c of casesOf(file)) {
-    const before = rec.stats.stale, { raw, o, bad, off } = await judge(job, c, gold ? async (j) => ({ ok: true, out: j === 'sort' ? { kind: 'everyday' } : c.gold }) : send);
+    const before = rec.stats.stale, { raw, o, bad, off } = await judge(job, c, gold ? async () => ({ ok: true, out: c.gold }) : send);
     // One answer that no longer fits says nothing of the others: it is left out and named, and the rest are judged as ever.
     if (!live && !gold && rec.stats.stale > before) { console.log(`  ${c.id}: its saved answer no longer fits, so it is not counted.`); continue; } judged++; if (!off.length) tally[job][3]++;
     if (raw) said[job].push({ id: c.id, line: o.line });

@@ -52,6 +52,10 @@ test('a figure of the past is said by the phone, and other words to search for c
   const l = await life('guarded', { act: ask, recall }, note), x = await l.ask('When was the scooter last seen to?'); assert.equal(l.jobs(), 'act recall'); assert.match(x.line!, /garage/i);
   const was = await life('', { act: { ...ask, words: undefined }, recall }, note); await was.ask('When was the scooter last seen to?'); assert.equal(was.jobs(), 'act widen_search recall');
 });
+test('what was spent on something is one call, because the phone says the sum itself', async () => {
+  for (const [mode, jobs] of [['guarded', 'act'], ['one', 'act'], ['', 'act recall']] as const) { const said: Said = { act: [{ do: 'spend', medicine: 'no', what: 'Petrol', sum: '500' }] }, l = await life(mode, said); await l.ask('Petrol 500'); said.act = [{ do: 'spend', medicine: 'no', what: 'Petrol', sum: '750' }]; await l.ask('Petrol again, 750');
+    said.act = { do: 'ask_records', medicine: 'no', what: 'Petrol', kind: 'spent', day: '2027-05-01', until: '2027-05-04' }; letFew(mode); const x = await l.ask('What did petrol come to this month?'); assert.equal(l.jobs(), jobs, mode); assert.match(x.line!, /1,250/, mode); if (mode) assert.equal(x.line, '₹1,250. Petrol, this month so far.'); }
+});
 test('whatever a sentence holds, it leads to two calls and no third', async () => {
   const note = (id: string, name: string) => ({ id, role: 'note', name, text: name }), q = (what: string) => ({ do: 'ask_words', medicine: 'no', what }), recall = { tongue: 'English', line: 'That is on record.', show: ['R1'], enough: 'yes' };
   const l = await life('guarded', { act: [q('plumber'), q('tiles')], recall }, note('n1', 'The plumber was rude'), note('n2', 'The tiles are grey')), x = await l.ask('What did I write about the plumber, and about the tiles?'); assert.equal(l.jobs(), 'act recall'); assert.match(x.line!, /tiles are grey/i, 'the second is answered from the record itself');

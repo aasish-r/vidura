@@ -35,8 +35,8 @@ export async function answersTo(all: Query[], asked: string, medicine: string[],
   h.step({ state: 'done', show: seen.found.map((f) => f.id) }); const o = await (await speak()).recall(asked, seen, h, mask, few.mode && few.mode !== 'two' && byItself(q, seen) ? async () => ({ ok: false, why: 'offline' }) : send, v);
   return { ...done, line: [first, o.why === 'limit' ? say('wordsUsed', { time: fresh(h) }, v) : o.why === 'resting' ? say('restingWords', {}, quiet) : o.line].filter(Boolean).join(' '), show: o.show, uses: [...new Set([...a.uses, ...(a.sent.some((s) => s.job === 'recall') ? seen.found.slice(-30).map((f) => f.id) : [])])] };
 }
-/** One figure is the whole answer, and nothing beside it is missing: then the phone says it, and nobody words it (docs/decisions/283). */
-const byItself = (q: Query, l: Looked): boolean => /^(?:spent|came|owed|figure|last|when)$/.test(q.about ?? '') && l.sums.length === 1 && !l.missing.length;
+/** One figure is the whole answer, and nothing beside it is missing (of how many entries it is made is no second one): then the phone says it, and nobody words it (docs/decisions/283). */
+export const byItself = (q: Query, l: Looked): boolean => /^(?:spent|came|owed|figure|last|when)$/.test(q.about ?? '') && l.sums.length > 0 && l.sums[0].kind !== 'a count' && !l.sums.slice(1).some((s) => s.kind !== 'a count') && !l.missing.length;
 /** Whether a tablet was taken is the most dangerous line there is, so no model says it, and there is no yes and no no in it: only the marks, with name, day and hour, and what was said since and not read. */
 function doses(seen: DoseSeen, of: string[], days: Day[], h: Hands, v: Voice, whose: string[]): string {
   const [day] = days;

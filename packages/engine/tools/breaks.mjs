@@ -100,6 +100,7 @@ const BREAKS = [
   ["fewer calls: what it means may hold words of the reader's own", "packages/assistant/src/speak.ts", "...(new_.length ? [", "...(new_.length > 99 ? [", "fewer-calls", "what the reader invents"],
   ["fewer calls: a line that nobody looks at speaks of room", "packages/assistant/src/speak.ts", "(OF_ROOM.test(written) || ROOM_TOO.test(written))) ||", "(!written)) ||", "fewer-calls", "the larger model writes the line, once"],
   ["fewer calls: a line that nobody looks at says what they never said", "packages/assistant/src/speak.ts", "(YOU_SAID.test(written) && !w.earlier", "(!written && !w.earlier", "fewer-calls", "a promise that nobody gave"],
+  ["fewer calls: the phone answers with a figure while another is missing beside it", "packages/assistant/src/road-answers.ts", "&& !l.missing.length;", "&& !!l;", "../assistant/few", "a gap beside it"],
   ["fewer calls: a sentence leads to a third call", "packages/assistant/src/shared.ts", "if (few.mode && sent.some(", "if (!few.mode && sent.some(", "fewer-calls", "two calls and no third"],
   ["a day further ahead than two weeks looks empty", "packages/core/src/futures.ts", "Math.max(w.horizon ?? 14, far && far + 7)", "w.horizon ?? 14", "look-knows", "however far ahead"],
   ["memories: what is not to be brought up is found", "packages/engine/src/look.ts", "(r.state === 'dropped' || isQuiet(c, r))", "r.state === 'dropped'", "memory-pages", "on no list but its own"],

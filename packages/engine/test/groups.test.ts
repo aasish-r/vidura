@@ -1,4 +1,5 @@
-// The pages about groups and the steps in which somebody comes and goes, from an empty app on (docs/decisions/212, views/groups.ts).
+// The pages about groups and the steps in which somebody comes and goes, from an empty app on (docs/decisions/212, views/groups.ts). With links of ten minutes, as an app that is set back makes them: those of a day stand in shelf-day-pages.test.ts.
+import '../../sync/test/day-off.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { GroupBack, Out } from '../src/api.ts';

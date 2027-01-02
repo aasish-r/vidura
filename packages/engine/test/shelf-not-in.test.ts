@@ -16,8 +16,8 @@ const tasks = (d: Person) => [...d.e.store.things('task')].filter((x) => !x.gone
 async function alone(name = 'Family') { const t = new Town(), meera = await t.person(), made = await meera.e.groups({ step: 'make', name, from: 'Meera' }); assert.ok(made.ok); return { t, meera, sid: made.id! }; }
 /** By the steps that the two pages take, one after the other. */
 async function comesIn(t: Town, host: Person, guest: Person, sid: string, name: string, turn?: string, meanwhile?: () => Promise<unknown>) {
-  const made = await host.e.groups({ step: 'invite', id: sid, base: BASE, ...(turn ? { turn } : {}) }); assert.ok(made.link, JSON.stringify(made)); await meanwhile?.(); const [a, b] = await Promise.all([host.e.groups({ step: 'came' }), guest.e.groups({ step: 'join', link: made.link, from: name })]); assert.ok(a.digits && b.digits); assert.equal(a.digits.digits, b.digits.digits);
-  const [x, y] = await Promise.all([host.e.groups({ step: 'same' }), guest.e.groups({ step: 'same' })]); assert.ok(x.ok && y.ok, JSON.stringify([x, y])); await t.round(host, guest); return made.link;
+  const made = await host.e.groups({ step: 'invite', id: sid, base: BASE, ...(turn ? { turn } : {}) }); assert.ok(made.link, JSON.stringify(made)); await meanwhile?.(); assert.ok((await guest.e.groups({ step: 'join', link: made.link, from: name })).waits); await t.round(host);
+  const q = (await host.e.once('groupInvite', { id: sid }) as Extract<Out<'groupInvite'>, { title: string }>).waits!.asks!; assert.equal(q.yes, `Let ${name} in`); assert.ok((await host.e.groups({ step: 'letIn', id: sid, of: q.of })).ok); for (const d of [host, guest]) await d.e.groups({ step: 'stop' }); await t.round(guest, host); await t.round(host, guest); return made.link;
 }
 
 for (const [how, acts] of Object.entries(WAYS)) test(`the owner's sentence, understood as: ${how}`, async () => {

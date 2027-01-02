@@ -18,7 +18,7 @@ export type { Device, Offer } from './views/first.ts';
 export type { Fix, Wrong } from './views/wrong.ts';
 export type { Drawing } from './views/track.ts';
 export type { KeyBack, KeyStep } from './keys.ts';
-export type { GroupBack, GroupFace, GroupFrom, GroupPoint, GroupRow, GroupStep } from './views/groups.ts';
+export type { GroupAsks, GroupBack, GroupFace, GroupFrom, GroupPoint, GroupRow, GroupStep } from './views/groups.ts';
 
 export type ViewName = keyof Views;
 export type In<K extends ViewName> = Views[K]['in'];

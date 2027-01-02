@@ -3,7 +3,7 @@ export { type Bytes, Offline, b64, concat, derive, equal, hash, hex, lp, rand, t
 export { LOCK_BYTES, type Place, epochOf, paddedLength } from './envelope.ts'
 export { PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, deviceId, newDeviceSeed, paperHolder, passkeyHolder } from './holders.ts'
 export { type Holder, holder, kem, known } from './identity.ts'
-export { type Note, answerTo, commitment, digits, kept, mailboxName, newLinkSecret, openNote, sealNote } from './link.ts'
+export { type Note, answerTo, boundAs, boundIn, commitment, digits, groupPrint, kept, mailboxName, newLinkSecret, openNote, sealNote } from './link.ts'
 export { newRecoverySecret, parseRecovery, recoveryText } from './recovery.ts'
 export { Lock, NewerKey, keepKey, keptKey, keyOf, leadsTo, type With, add, apply, askPaper, confirm, create, memberEntry, googlesId, isGoogles, isKeyed, keyedId, memberOf, nameSealed, newMemberId, remove, replay, stopPaper } from './ring.ts'
 export { type Kind, type Member, type Ring, RingError, type Signed, type Told, BARE, LAPSE, QUARTER, RULES, TooNew, UNSURE, WAIT, counted, hasSpare, isBare, isBound, cameWith, knows, numberOf, isFirst, isLock, lapsed, mayInSealed, waitOf, mayErase, ownerId, packRing, unpackRing } from './rules.ts'

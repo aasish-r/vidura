@@ -1,5 +1,7 @@
 # 279: An invite into a group waits for a day
 
+Holds in part: the two need not compare the six digits any more. One tap of whoever invited lets the other one in, and the digits are a check for whoever wants it ([280](280-one-tap-lets-in.md), 2 January 2027). Two notes carry more than is said here: the first answer has the name beside the fingerprint, and the link says which group it leads to.
+
 **The Day link team, 2 January 2027.** The owner was asked "Should group invite links work for one day instead of ten minutes, with the six-digit check unchanged?" and said "Yes". It changes one step of [212](212-sharing-between-people.md), "How somebody comes in". **Built and switched off** (`DAY_LINK` in `packages/sync/src/day-link.ts`) until the release before it is out.
 
 ## The choice
@@ -58,7 +60,7 @@ The five notes, the six digits and what these are made of are the same ([link.ts
 
 People whose links end between the answer and the digits: then the day should begin anew with the answer, which the owner decides. Groups of people who do not know each other.
 
-Held by: `packages/engine/test/shelf-day.test.ts` "made in the morning", "another device of the inviter", "both devices of the inviter answer at once", "the first who answers has the link", "taken back", "after a day it is over", "shows another answer after the first", "the number that answers is not in the link", "whoever was invited keeps to", "an entry of somebody else", "on the other side ends it too", "without a connection", "stopped after any request", "nobody comes in without both yes", "a power cut does not undo it", "says the same hour for ever", "while a yes is on its way", "one device answers a link once", "a yes and then a no", "taking it back says what is so"; `packages/engine/test/shelf-day-pages.test.ts` "the lock is asked for again", "were shown two answers"; `workers/vault/test/day.workerd.test.ts` "leaves no row behind"; `apps/web/e2e/world/groups-day.spec.ts` "made in the morning", "after a day the link opens nothing"
+Held by: `packages/engine/test/shelf-day.test.ts` "made in the morning", "another device of the inviter", "both devices of the inviter answer at once", "the first who answers has the link", "taken back", "after a day it is over", "shows another answer after the first", "the number that answers is not in the link", "whoever was invited keeps to", "an entry of somebody else", "on the other side ends it too", "without a connection", "stopped after any request", "nobody comes in without a tap", "a power cut does not undo it", "says the same hour for ever", "while a yes is on its way", "one device answers a link once", "a yes and then a no", "taking it back says what is so"; `packages/engine/test/shelf-day-pages.test.ts` "the lock is asked for again", "were shown two answers"; `workers/vault/test/day.workerd.test.ts` "leaves no row behind"; `apps/web/e2e/world/groups-day.spec.ts` "made in the morning", "after a day the link opens nothing"
 
 ## Not checked
 

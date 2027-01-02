@@ -13,8 +13,8 @@
 // And one gate: whatever changes who can open the records passes `#gate`, which asks for the lock afresh, and `#change` sends no such change without
 // what the gate gave. A no, a closed sheet or silence is never taken for "there is no lock". test/gate.test.ts tries every step at a shut gate.
 import {
-  type Bytes, type Holder, type Kind, Lock, type Member, NewerKey, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Ring, RingError, QUARTER, RULES, type Sealed, type Signed, type Told, UNSURE, type Which, type With, add, answerTo, apply, askPaper, b64, BARE, commitment, concat, confirm, googlesId, isGoogles, counted, create,
-  derive, deviceId, digits, equal, hasSpare, holder, kem, known, keepKey, keptKey, isBare, isBound, cameWith, knows, numberOf, isFirst, isLock, kept, keyOf, lapsed, leadsTo, lockValue, mailboxName, waitOf, mayInSealed, mayErase, memberEntry, memberOf, nameSealed, newDeviceSeed, newLinkSecret, newMemberId, newRecoverySecret, openNote, openValue, ownerId, packRing, paperHolder, paperName, paperNote, parseRecovery,
+  type Bytes, type Holder, type Kind, Lock, type Member, NewerKey, PRF_INPUT, type PasskeyAnswer, type Passkeys, type Ring, RingError, QUARTER, RULES, type Sealed, type Signed, type Told, UNSURE, type Which, type With, add, answerTo, apply, askPaper, b64, BARE, boundAs, boundIn, commitment, concat, confirm, googlesId, isGoogles, counted, create,
+  derive, deviceId, digits, equal, groupPrint, hasSpare, holder, kem, known, keepKey, keptKey, isBare, isBound, cameWith, knows, numberOf, isFirst, isLock, kept, keyOf, lapsed, leadsTo, lockValue, mailboxName, waitOf, mayInSealed, mayErase, memberEntry, memberOf, nameSealed, newDeviceSeed, newLinkSecret, newMemberId, newRecoverySecret, openNote, openValue, ownerId, packRing, paperHolder, paperName, paperNote, parseRecovery,
   passkeyHolder, prove, rand, isTheirs, readPaperNote, recoveryText, remove, replay, saysOfItself, sealNote, signIn, stopPaper, text, unb64, unpackRing, utf8,
 } from '@vidura/crypto';
 import { decode, encode } from './cbor.ts';
@@ -90,10 +90,11 @@ export interface Waits { secret: Bytes; key: Bytes; old1: Bytes; until: number }
 export type Answers = { is: 'waits' | 'answered' | 'over' } | { is: 'digits'; digits: string; /** The device that would come in. */ who: string; letIn(still: () => boolean): Promise<void> };
 /** What the newcomer has bound themselves to. It lies with this device's own keys, so the next start goes on with it, and nothing in it is ever made a second time for the same link.
  *  `old2`: the number that was answered, kept before anything is shown for it. `shown`: the entry itself lies at the server. */
-interface Bound { link: Bytes; old1: Bytes; new2: Bytes; sealed: Bytes; placed: boolean; old2: Bytes | null; shown: boolean }
+interface Bound { link: Bytes; old1: Bytes; new2: Bytes; sealed: Bytes; placed: boolean; old2: Bytes | null; shown: boolean; /** The first note as it lies there: the fingerprint of `new2`, and the name. */ new1: Bytes }
 
 const pause = (ms: number) => new Promise<void>((done) => { setTimeout(done, ms); });
 const cbor = (v: unknown) => encode(v) as Bytes;
+const isIn = (note: unknown): boolean => note instanceof Uint8Array && equal(note as Bytes, utf8('in'));
 const SLOTS = ['old1', 'new1', 'old2', 'new2', 'old3'] as const;
 type Slot = typeof SLOTS[number];
 
@@ -908,14 +909,15 @@ export class Account {
   async linkLook(w: Waits, pinned: Bytes | undefined, pin: (new1: Bytes) => void): Promise<Answers> {
     const over = { is: 'over' as const }; if (this.now() >= w.until) return over;
     const new1 = await this.#peek(w.secret, 'new1'); if (new1 === 'none') return pinned ? over : { is: 'waits' };
-    if (!(new1 instanceof Uint8Array) || new1.length !== 32 || (pinned && !equal(pinned, new1))) return over;
+    const bound = new1 instanceof Uint8Array ? boundIn(new1) : undefined; if (!(new1 instanceof Uint8Array) || !bound || (pinned && !equal(pinned, new1))) return over;
     if (!pinned) pin(new1);
     const old2 = answerTo(w.key, w.old1, new1), of = b64(new1); if (!this.#answered.has(of)) { if (await this.#leaves(w.secret, 'old2', old2) !== 'mine') return over; this.#answered.add(of); }
-    if (await this.#peek(w.secret, 'old3') !== 'none') return over;                                                   // they said no
-    const new2 = await this.#peek(w.secret, 'new2'); if (new2 === 'none') return { is: 'answered' }; if (!(new2 instanceof Uint8Array) || !kept(w.secret, new1, new2)) return over;
+    const last = await this.#peek(w.secret, 'old3'); if (last !== 'none' && !isIn(last)) return over;                                                   // a no, from either side
+    const new2 = await this.#peek(w.secret, 'new2'); if (new2 === 'none') return { is: 'answered' }; if (!(new2 instanceof Uint8Array) || !kept(w.secret, bound.commit, new2)) return over;
     let it: { entry: Member; sealed: Member | null }; try { it = this.#entry(new2); } catch { return over; }
     return { is: 'digits', digits: digits(w.secret, { old1: w.old1, new1, old2, new2 }), who: it.entry.id, letIn: async (still) => {
-      if (this.now() >= w.until || await this.#peek(w.secret, 'old3') !== 'none') throw new LinkFailed('over');
+      // That place is written once. Whoever of this person's devices comes first has it: this yes, or a no on another one (`linkNo`). So a yes and a no at the same moment are never both told as done.
+      if (this.now() >= w.until || await this.#leaves(w.secret, 'old3', utf8('in')) !== 'mine') throw new LinkFailed('over');
       const leave = await this.#gate(), [vault, ring, sealedRing] = decode(w.old1) as [Bytes, string, string | null]; await this.refresh();
       if (!equal(vault, this.#needVault()) || ring !== this.#lock.ring.ring || (this.#sealed?.ring ?? null) !== sealedRing) throw new LinkFailed('another ring');      // they agreed to the rings of then
       await this.#admit(it.entry, it.sealed, leave, () => { if (!still() || this.now() >= w.until) throw new LinkFailed('over'); });
@@ -929,17 +931,17 @@ export class Account {
   #bound(): Bound | undefined { const b = this.#s.store.slot('bound'); return b ? decode(b) as unknown as Bound : undefined; }
   #bind(b: Bound): Bound { this.#s.store.write({ slots: { bound: cbor(b) }, firm: true }); return b; }
   /** One look on the device of whoever was invited, once they have said yes. `used`: somebody else answered first. */
-  async linkAnswer(secret: Bytes): Promise<{ is: 'answered' | 'used' | 'over' } | { is: 'digits'; digits: string }> {
+  async linkAnswer(secret: Bytes, name = '', print?: Bytes): Promise<{ is: 'answered' | 'used' | 'over' } | { is: 'digits'; digits: string }> {
     this.#mustBeNew(); let b = this.#bound();
     if (!b) {
-      const old1 = await this.#peek(secret, 'old1'); if (!(old1 instanceof Uint8Array)) return { is: 'over' }; const [, ring, sealedRing] = decode(old1) as [Bytes, string, string | null], next = await this.#next(ring), sealed = newDeviceSeed(), h = await holder(sealed);
-      b = this.#bind({ link: mailboxName(secret), old1, sealed, placed: false, old2: null, shown: false, new2: cbor([memberEntry(ring, next.h, 'device', next.id), sealedRing && memberEntry(sealedRing, h, 'device', sealedId(next.id))]) });
+      const old1 = await this.#peek(secret, 'old1'); if (!(old1 instanceof Uint8Array) || (print && !equal(print, groupPrint(old1)))) return { is: 'over' }; const [, ring, sealedRing] = decode(old1) as [Bytes, string, string | null], next = await this.#next(ring), sealed = newDeviceSeed(), h = await holder(sealed);
+      const new2 = cbor([memberEntry(ring, next.h, 'device', next.id), sealedRing && memberEntry(sealedRing, h, 'device', sealedId(next.id))]); b = this.#bind({ link: mailboxName(secret), old1, sealed, placed: false, old2: null, shown: false, new2, new1: boundAs(secret, new2, name) });
     }
     if (!equal(b.link, mailboxName(secret))) throw new LinkFailed('another link');
-    if (!b.placed) { const how = await this.#leaves(secret, 'new1', commitment(secret, b.new2)); if (how !== 'mine') return { is: how === 'gone' ? 'over' : 'used' }; b = this.#bind({ ...b, placed: true }); }
+    if (!b.placed) { const how = await this.#leaves(secret, 'new1', b.new1); if (how !== 'mine') return { is: how === 'gone' ? 'over' : 'used' }; b = this.#bind({ ...b, placed: true }); }
     if (!b.old2) { const old2 = await this.#peek(secret, 'old2'); if (old2 === 'none') return { is: 'answered' }; if (!(old2 instanceof Uint8Array) || old2.length !== 32) return { is: 'over' }; b = this.#bind({ ...b, old2 }); }
     if (!b.shown) { if (await this.#leaves(secret, 'new2', b.new2) !== 'mine') return { is: 'over' }; b = this.#bind({ ...b, shown: true }); }
-    return { is: 'digits', digits: digits(secret, { old1: b.old1, new1: commitment(secret, b.new2), old2: b.old2!, new2: b.new2 }) };
+    return { is: 'digits', digits: digits(secret, { old1: b.old1, new1: b.new1, old2: b.old2!, new2: b.new2 }) };
   }
   /** The answer of this device lies at the server. `linkShown`: the digits stand fast too. */
   get linkPlaced(): boolean { return !!this.#bound()?.placed; }
@@ -954,6 +956,6 @@ export class Account {
       if (as.no !== 'unknown') return 'over'; if (gone) return 'over'; if (await this.#peek(secret, 'old1') !== 'gone') return 'not yet';
     }
   }
-  /** The person here said no, before or after the digits. The other side only hears that it is over. */
-  async linkNo(secret: Bytes): Promise<void> { await this.#leaves(secret, 'old3', utf8('no')); }
+  /** Somebody said no, on either side, and the other only hears that it is over. `another`: a yes of one of the inviter's devices was there before it. `gone`: the link is over already. */
+  linkNo(secret: Bytes): Promise<'mine' | 'another' | 'gone'> { return this.#leaves(secret, 'old3', utf8('no')); }
 }

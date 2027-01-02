@@ -11,15 +11,16 @@ import { LinkFailed, Offline, Refused, Resting, SaidNo } from '@vidura/sync';
 import { replyOf } from './reply.ts';
 import { type Meeting, readLink, type Shelf, type ShelfItem, type ShelfPerson, type Shelves, type Wanted } from './shelf.ts';
 import { waitsThere } from './shelf-whose.ts';
-import type { Coming } from './shelf-waits.ts';
+import type { Came, Coming, Ended } from './shelf-waits.ts';
+import { looksAlike, typedName } from './typed-name.ts';
 import { type Gathered, gather, type Lends, sharedBy } from './shelf-hands.ts';
 import type { Hands } from '@vidura/assistant';
 import type { Watched } from './news.ts';
-import type { GroupBack, GroupFace, GroupFrom, GroupPerson, GroupRow, GroupStep, GroupViews } from './views/groups.ts';
+import type { GroupAsks, GroupBack, GroupFace, GroupFrom, GroupPerson, GroupRow, GroupStep, GroupViews } from './views/groups.ts';
 import type { Ctx, Impl } from './views/types.ts';
 
 /** What the engine hands to the views about groups. Absent: the switch is off. */
-export interface GroupsHere { all(): Shelf[]; /** Some stand in this person's records and are not open yet. */ coming(): boolean; /** Whose words an answer is made of. */ from(refs: { on: string; id: string }[]): GroupFrom[]; /** Links that wait for a day, which this person said yes to. */ comings(): Coming[]; /** What of such links stands in the bell, on either side. */ met(): { id: string; name: string; note: string; go: Go }[] }
+export interface GroupsHere { all(): Shelf[]; /** Some stand in this person's records and are not open yet. */ coming(): boolean; /** Whose words an answer is made of. */ from(refs: { on: string; id: string }[]): GroupFrom[]; /** Links that wait for a day, which this person said yes to. */ comings(): Coming[]; /** Those that came to nothing while nobody looked. */ overs(): Ended[]; /** What of such links stands in the bell, on either side. */ met(): { id: string; name: string; note: string; go: Go }[] }
 
 const calledOf = (p: ShelfPerson | null | undefined): string => p?.name || (p?.says ? G.says(p.says) : G.someone);
 const nameOf = (p: ShelfPerson | null | undefined): string => (p?.me ? G.you : calledOf(p)), letter = (s: string): string => ([...s.normalize('NFC')].find((x) => /[\p{L}\p{N}]/u.test(x)) ?? '·').toUpperCase();
@@ -37,20 +38,26 @@ const isGone = (g: Shelf | { gone: string }): g is { gone: string } => 'gone' in
 const OFF = { off: true as const };
 /** "tomorrow at 09:10" */
 const until = (c: Ctx, ms: number): string => { const at = wallAt(Math.floor(ms / 60_000), c.w.zone); return `${spoken(c.f, at.slice(0, 10), c.today)} at ${c.f.clock(at)}`; };
-const invited = (c: Ctx, g: Shelf): string | undefined => g.invited && (g.invited.digits ? G.day.ready : g.invited.answered ? G.day.came : G.day.waits(until(c, g.invited.until)));
+const invited = (c: Ctx, g: Shelf): string | undefined => g.invited && (g.invited.yes ? G.day.let(g.invited.as ?? '', until(c, g.invited.until)) : g.invited.answered ? G.day.came(g.invited.as ?? '') : G.day.waits(until(c, g.invited.until)));
+/** The question with its one tap. Somebody in the group whose name looks the same is pointed out, whoever gave it to them. */
+function asks(g: Shelf): GroupAsks | undefined {
+  const { of: it, as = '', yes } = g.invited ?? {}; if (!it || yes) return undefined; const p = as ? g.people.find((x) => [x.name, x.own, x.says].some((n) => n && looksAlike(typedName(n), as))) : undefined;
+  return { of: it, title: G.day.opened(as), note: as ? G.day.typed(g.name) : G.day.noName(g.name), ...(p ? { alike: p.me ? G.day.alikeYou : G.day.alike(calledOf(p), g.name) } : {}), yes: G.day.letIn(as), no: G.day.dont(as), noNote: G.day.dontNote };
+}
+const from = (x: { from: string }): string => typedName(x.from) || G.day.other_;
 
 export const groupViews: Impl<GroupViews> = {
-  groups(c) { if (!c.groups) return OFF; const all = c.groups.all(); return { line: c.groups.coming() ? G.opening : G.each, rows: all.map(face), ...((w) => (w.length ? { coming: w.map((x) => ({ id: String(x.n), name: x.offer.shelf || G.someone, note: x.yes ? G.day.saidRow : x.digits ? G.day.theyRow : G.day.waitRow(until(c, x.until)) })) } : {}))(c.groups.comings()), ...(all.filter((g) => !g.over).length < MOST_GROUPS ? { make: G.make } : {}), foot: G.foot }; },
+  groups(c) { if (!c.groups) return OFF; const all = c.groups.all(); return { line: c.groups.coming() ? G.opening : G.each, rows: all.map(face), ...((w) => (w.length ? { coming: w } : {}))([...c.groups.comings().map((x) => ({ id: String(x.n), name: x.offer.shelf || G.someone, note: G.day.waitRow(from(x.offer), until(c, x.until)) })), ...c.groups.overs().map((x) => ({ id: x.of, name: x.shelf || G.someone, note: G.day.notInRow }))]), ...(all.filter((g) => !g.over).length < MOST_GROUPS ? { make: G.make } : {}), foot: G.foot }; },
   group(c, { id }) {
     if (!c.groups) return OFF; const g = of(c, id); if (isGone(g)) return g; const rows = [...g.items].reverse().map((t) => row(c, g, t));      // the newest first
-    return { face: face(g), rows: rows.filter((r) => r.tick !== 'done'), done: rows.filter((r) => r.tick === 'done'), foot: g.over ? '' : G.sees, ...(g.stuck ? { stuck: { line: G.stuck[g.stuck.why], ...(g.stuck.goOn ? { goOn: G.goOn } : {}), again: G.again } } : g.waiting && !g.over ? { waits: G.waits(g.waiting) } : {}), ...(g.over ? { letGo: G.letGo } : { ...(g.invited ? { invited: invited(c, g)!, invite: g.invited.digits ? G.day.compare : G.day.see } : g.people.length < MOST_IN ? { invite: G.invite } : {}), leave: G.leave }) };
+    return { face: face(g), rows: rows.filter((r) => r.tick !== 'done'), done: rows.filter((r) => r.tick === 'done'), foot: g.over ? '' : G.sees, ...(g.stuck ? { stuck: { line: G.stuck[g.stuck.why], ...(g.stuck.goOn ? { goOn: G.goOn } : {}), again: G.again } } : g.waiting && !g.over ? { waits: G.waits(g.waiting) } : {}), ...(g.over ? { letGo: G.letGo } : { ...(g.invited ? { invited: invited(c, g)!, invite: g.invited.answered && !g.invited.yes ? G.day.answer : G.day.see } : g.people.length < MOST_IN ? { invite: G.invite } : {}), ...(g.came ? { came: { line: G.day.cameIn(g.came.as, until(c, g.came.at)), who: g.came.who, out: G.day.remove(g.came.as) } } : {}), leave: G.leave }) };
   },
-  groupInvite(c, { id, turn }) { if (!c.groups) return OFF; const g = of(c, id); if (isGone(g)) return g; if (g.over) return { gone: G.not.over }; return { title: G.inviteTo(g.name), lead: G.inviteHow, ...((w) => (w ? { isFor: G.isFor(w.as, w.of.flatMap((x) => g.items.find((t) => t.id === x)?.name ?? [])) } : {}))(g.invited ? g.invited.for && { as: g.invited.for.as, of: g.invited.for.of.filter((x) => g.items.some((t) => t.id === x && waitsThere(t))) } : wantedBy(c, g, turn)), send: G.send, foot: DAY_LINK ? G.day.foot : G.inviteFoot, ...(DAY_LINK ? { day: true as const } : {}), ...(g.invited ? { waits: { line: invited(c, g)!, ...(g.invited.answered ? { answered: true as const } : {}), anew: G.day.anew, back: G.day.back } } : {}), points: { title: G.theySee, rows: [{ yes: true, text: G.all(g.name), note: G.things(g.items.length) }, { yes: false, text: G.nothingElse, note: G.notYour }] } }; },
+  groupInvite(c, { id, turn }) { if (!c.groups) return OFF; const g = of(c, id); if (isGone(g)) return g; if (g.over) return { gone: G.not.over }; return { title: G.inviteTo(g.name), lead: G.inviteHow, ...((w) => (w ? { isFor: G.isFor(w.as, w.of.flatMap((x) => g.items.find((t) => t.id === x)?.name ?? [])) } : {}))(g.invited ? g.invited.for && { as: g.invited.for.as, of: g.invited.for.of.filter((x) => g.items.some((t) => t.id === x && waitsThere(t))) } : wantedBy(c, g, turn)), send: G.send, foot: DAY_LINK ? G.day.foot : G.inviteFoot, ...(DAY_LINK ? { day: true as const } : {}), ...(g.invited ? { waits: { line: invited(c, g)!, ...(g.invited.answered ? { answered: true as const, ...((q) => (q ? { asks: q } : {}))(asks(g)), check: G.day.checkAs(g.invited.as ?? '') } : {}), anew: G.day.anew, back: G.day.back } } : {}), points: { title: G.theySee, rows: [{ yes: true, text: G.all(g.name), note: G.things(g.items.length) }, { yes: false, text: G.nothingElse, note: G.notYour }] } }; },
   groupOut(c, { id, who }) {
-    if (!c.groups) return OFF; const g = of(c, id); if (isGone(g)) return g; const p = g.people.find((x) => x.id === who); if (!p || g.over) return { gone: g.over ? G.not.over : G.not.none };
+    if (!c.groups) return OFF; const g = of(c, id); if (isGone(g)) return g; const p = g.people.find((x) => x.id === who || x.devices.includes(who)); if (!p || g.over) return { gone: g.over ? G.not.over : G.not.none };
     if (p.me) return { title: G.leaveQ(g.name), lead: G.leaveLead, points: { title: G.stays, rows: [{ yes: true, text: G.keep, note: G.keepNote }, ...(others(g).length ? [{ yes: true, text: G.othersKeep, note: G.cannot }] : [])] }, foot: others(g).length ? G.leaveFoot : G.leaveLast, yes: G.leaveYes, no: G.asIs, me: true };
-    const name = nameOf(p), added = g.items.filter((t) => t.by?.id === p.id).map((t) => t.name), some = added.slice(-3).reverse();
-    return { title: G.takeOut(name, g.name), lead: G.nothingNew(name), points: { title: G.stays, rows: [{ yes: true, text: G.addedStays(name), note: some.length ? some.length === 1 ? some[0] : `${some.slice(0, -1).join(', ')} and ${some.at(-1)}` : G.addedNone }, { yes: false, text: G.hasRead(name), note: G.cannot }] }, foot: G.outFoot(name), yes: G.outYes(name), no: G.asIs };
+    const fresh = g.came && p.devices.includes(g.came.who) ? g.came : undefined, name = (p.unsure && fresh?.as) || nameOf(p), added = g.items.filter((t) => t.by?.id === p.id).map((t) => t.name), some = added.slice(-3).reverse();
+    return { title: G.takeOut(name, g.name), lead: G.nothingNew(name), points: { title: G.stays, rows: [{ yes: true, text: G.addedStays(name), note: some.length ? some.length === 1 ? some[0] : `${some.slice(0, -1).join(', ')} and ${some.at(-1)}` : G.addedNone }, { yes: false, text: DAY_LINK ? G.outDay.read(name) : G.hasRead(name), note: G.cannot }] }, foot: DAY_LINK ? `${G.outDay.foot(name, g.name)} ${G.outFoot(name)}` : G.outFoot(name), yes: G.outYes(name), no: G.asIs };
   },
   shared(c) {
     if (!c.groups) return OFF; const key = (t: ShelfItem) => `${t.day ?? '9'}|${t.made}|${t.id}`, groups = c.groups.all().filter((g) => !g.over).map((g) => ({ g, open: g.items.filter((t) => t.role === 'task' && !t.done).sort((a, b) => (key(a) < key(b) ? -1 : 1)) })).filter((x) => x.open.length), all = groups.flatMap((x) => x.open);
@@ -76,44 +83,53 @@ function why(e: unknown, mistake: (e: unknown) => void): GroupBack {
   mistake(e); return { ok: false, line: L.keys.failed };
 }
 
-/** `day`: of a link that waits for a day, whose side this is, and the digits that were shown. */
-interface Going { day?: { sid: string } | { n: number }; shown?: string; stop: AbortController; meeting?: Promise<Meeting>; yes?(): Promise<string | undefined>; no?(): Promise<void> | void; id?: string }
+/** `day`: of a link that waits for a day, whose side this is. */
+/** What is said of taking back where there is more to say than that it is done. */
+const backs: Partial<Record<string, string>> = { in: G.day.late, unknown: G.day.unknown, other: G.day.other };
+interface Going { day?: { sid: string } | { n: number }; stop: AbortController; meeting?: Promise<Meeting>; yes?(): Promise<string | undefined>; no?(): Promise<void> | void; id?: string }
 export function stepsOf(o: { shelves(): Promise<Shelves | undefined>; ctx(): Ctx; mistake(e: unknown): void }) {
   let now: Going | undefined; const begins = (g: Going): Going => { now = g; return g; };
   /** Whatever stood open is over: nobody comes in by a link whose page was left. */
   const end = async (): Promise<void> => { const was = now; now = undefined; if (!was) return; was.meeting?.catch(() => {}); if (was.no) await Promise.resolve(was.no()).catch(() => {}); was.stop.abort(); };
-  const theirs = (g: Coming) => ({ title: G.day.joined(g.offer.from || G.someone), line: `${g.yes ? G.day.agreed : g.answered ? G.day.theirs : G.day.soon} ${G.day.till(until(o.ctx(), g.until))}`, no: G.day.no });
-  const digits = (d: string, who: string, day = false) => ({ digits: d, title: G.same(who), lead: day ? G.day.ask : G.ask, yes: G.yes, no: G.no, foot: G.why });
+  const theirs = (g: Coming) => ({ title: G.day.joined(from(g.offer)), line: `${g.answered ? G.day.theirs(from(g.offer), g.as) : G.day.soon(from(g.offer))} ${G.day.till(until(o.ctx(), g.until))}`, no: G.day.no, check: G.day.checkAs(typedName(g.offer.from)) });
+  const ended = (x: Pick<Ended, 'from' | 'why'>): GroupBack => ({ ok: false, line: { no: G.day.notIn, late: G.day.dayOver, used: G.day.usedUp }[x.why](from(x)) });
+  const cameIn = (c: Came, g: string): GroupBack => ({ ok: true, line: G.day.in(c.as, g), out: { who: c.who, label: G.day.remove(c.as) } });
+  const digits = (d: string, who: string) => ({ digits: d, title: G.same(who), lead: G.ask, yes: G.yes, no: G.no, foot: G.why });
   return {
     end,
     async step(s: GroupStep): Promise<GroupBack> {
       if (!o.ctx().groups) return { ok: false, line: G.off };
       try {
         // What a link says is read on this phone and changes nothing.
-        if (s.step === 'read') { const r = readLink(s.link); if (!r) return { ok: false, line: G.not.link }; const { from, shelf, things } = r.offer, who = from || G.someone; return { ok: true, offer: { title: G.wants(who, shelf), lead: G.before, points: { title: G.ifJoin, rows: [{ yes: true, text: G.youSee, note: things === undefined ? '' : G.things(things) }, { yes: true, text: G.seeAdds, note: G.withName }, { yes: false, text: G.theyNothing, note: G.notYour }] }, model: G.model, yes: G.join, no: G.noThanks, foot: G.noTold, name: G.nameFor } }; }
-        if (s.step === 'stop' || (s.step === 'no' && !now?.day)) { await end(); return { ok: true, line: G.stopped }; }
+        if (s.step === 'read') { const r = readLink(s.link); if (!r) return { ok: false, line: G.not.link }; const { from: by, shelf, things } = r.offer, who = by || G.someone, day = DAY_LINK && !!r.offer.until; return { ok: true, offer: { title: G.wants(who, shelf), lead: G.before, points: { title: G.ifJoin, rows: [{ yes: true, text: G.youSee, note: things === undefined ? '' : G.things(things) }, { yes: true, text: G.seeAdds, note: G.withName }, { yes: false, text: G.theyNothing, note: G.notYour }] }, model: G.model, yes: G.join, no: G.noThanks, foot: G.noTold, name: day ? G.day.nameFor : G.nameFor, ...(day ? { mustName: G.day.needsName, sees: G.day.seen(from(r.offer)) } : {}) } }; }
+        if (s.step === 'stop' || (s.step === 'no' && !s.id && !now?.day)) { await end(); return { ok: true, line: G.stopped }; }
         const all = await o.shelves(); if (!all) return { ok: false, line: G.noPlace }; const called = (id: string) => all.all().find((g) => g.id === id)?.name ?? '';
         switch (s.step) {
           case 'make': { if (!s.name.trim()) return { ok: false, line: G.nameless }; return { ok: true, id: await all.make(s.name, s.from) }; }
-          case 'no': { const d = now?.day; await end(); if (d && 'sid' in d) { const how = await all.day.takeBack(d.sid); if (how !== 'back') return { ok: true, line: how === 'in' ? G.day.late : G.day.unknown }; } else if (d) await all.day.leaveIt(d.n); return { ok: true, line: G.day.stopped }; }
-          case 'takeBack': { await end(); return { ok: true, line: { back: G.day.tookBack, in: G.day.late, unknown: G.day.unknown }[await all.day.takeBack(s.id)] }; }
-          case 'back': { await end(); const g = all.day.comings().find((x) => String(x.n) === s.id); if (!g) return { ok: false, line: G.day.ended }; begins({ stop: new AbortController(), day: { n: g.n } }); return { ok: true, waits: theirs(g) }; }
+          case 'no': { const d = s.id ? { sid: s.id } : now?.day; await end(); if (d && 'sid' in d) { const as = all.all().find((g) => g.id === d.sid)?.invited?.as ?? ''; return { ok: true, line: backs[await all.day.takeBack(d.sid)] ?? G.day.refused(as) }; } if (d) await all.day.leaveIt(d.n); return { ok: true, line: G.day.stopped }; }
+          case 'takeBack': { await end(); return { ok: true, line: backs[await all.day.takeBack(s.id)] ?? G.day.tookBack }; }
+          case 'back': { await end(); const over = all.day.told(s.id); if (over) return ended(over); const g = all.day.comings().find((x) => String(x.n) === s.id); if (!g) return { ok: false, line: G.not.none }; begins({ stop: new AbortController(), day: { n: g.n } }); return { ok: true, waits: theirs(g) }; }
           case 'invite': { await end(); if (DAY_LINK) { const mine = begins({ stop: new AbortController(), day: { sid: s.id } }); try { const link = await all.day.invite(s.id, s.base, !!s.anew, ((g) => g && wantedBy(o.ctx(), g, s.turn))(all.all().find((x) => x.id === s.id))); return now === mine ? { ok: true, link } : { ok: false, line: G.stopped }; } catch (e) { if (now === mine) now = undefined; throw e; } }
             const stop = new AbortController(), mine = begins({ stop, id: s.id }); try { const { link, meeting } = await all.invite(s.id, s.base, stop.signal, ((g) => g && wantedBy(o.ctx(), g, s.turn))(all.all().find((x) => x.id === s.id))); meeting.catch(() => {}); if (now !== mine) { stop.abort(); return { ok: false, line: G.stopped }; } mine.meeting = meeting; return { ok: true, link }; } catch (e) { if (now === mine) now = undefined; throw e; } }
-          case 'came': { const mine = now; if (mine?.day) { const { day: d, stop } = mine, sid = 'sid' in d; try { const x = sid ? await all.day.digits(d.sid, stop.signal) : await all.day.theirs(d.n, stop.signal); if (now !== mine) return { ok: false, line: G.stopped }; mine.shown = x; return { ok: true, digits: digits(x, sid ? '' : all.day.comings().find((y) => y.n === d.n)?.offer.from ?? '', true) }; } catch { if (now !== mine) return { ok: false, line: G.stopped }; now = undefined; return { ok: false, line: sid ? G.day.over : G.day.ended }; } }
+          case 'came': { const mine = now; if (mine?.day) {
+              const { day: d, stop } = mine, by = 'n' in d ? all.day.comings().find((y) => y.n === d.n) : undefined;
+              try { const r: GroupBack = 'sid' in d ? cameIn(await all.day.settles(d.sid, stop.signal), called(d.sid)) : await all.day.comes(d.n, stop.signal).then((id) => ({ ok: true, id, line: G.joined(called(id)) })); if (now !== mine) return { ok: false, line: G.stopped }; now = undefined; return r; }
+              catch (e) { if (now !== mine) return { ok: false, line: G.stopped }; now = undefined; return 'sid' in d ? { ok: false, line: G.day.over } : ended({ from: by?.offer.from ?? '', why: ((m) => (m === 'used' || m === 'late' ? m : 'no'))((e as Error)?.message) }); }
+            }
             if (!mine?.meeting) return { ok: false, line: G.met }; try { const m = await mine.meeting; if (now !== mine) { void Promise.resolve(m.no()).catch(() => {}); return { ok: false, line: G.stopped }; } mine.no = () => m.no(); mine.yes = async () => { await m.yes(); return undefined; }; return { ok: true, digits: digits(m.digits, '') }; } catch { if (now === mine) { now = undefined; return { ok: false, line: G.met }; } return { ok: false, line: G.stopped }; } }
           case 'join': {
             await end(); const stop = new AbortController(), mine = begins({ stop }), read = readLink(s.link); if (!read) { now = undefined; return { ok: false, line: G.not.link }; }
-            if (DAY_LINK && read.offer.until) try { const n = await all.day.join(s.link, s.from); if (now !== mine) return { ok: false, line: G.stopped }; mine.day = { n }; const g = all.day.comings().find((x) => x.n === n); return g ? { ok: true, waits: theirs(g) } : { ok: false, line: G.day.ended }; } catch (e) { if (now === mine) now = undefined; throw e; }
+            if (DAY_LINK && read.offer.until) try { if (!typedName(s.from)) { now = undefined; return { ok: false, line: G.day.needsName }; } const had = new Set(all.all().map((x) => x.id)), n = await all.day.join(s.link, s.from); if (now !== mine) return { ok: false, line: G.stopped }; mine.day = { n }; const g = all.day.comings().find((x) => x.n === n); if (g) return { ok: true, waits: theirs(g) }; const id = all.all().find((x) => !x.over && !had.has(x.id))?.id; return id ? { ok: true, id, line: G.joined(called(id)) } : ended({ from: read.offer.from, why: 'no' }); } catch (e) { if (now === mine) now = undefined; throw e; }
             try { const j = await all.join(s.link, s.from, stop.signal); if (now !== mine) { j.no(); return { ok: false, line: G.stopped }; } mine.yes = () => j.yes(); mine.no = () => j.no(); return { ok: true, digits: digits(j.digits, read.offer.from) }; }
             catch (e) { if (now !== mine) return { ok: false, line: G.stopped }; now = undefined; if ((e as Error)?.name === 'NotShared') throw e; return { ok: false, line: G.met }; }
           }
+          case 'letIn': {
+            // The page sends back whom it showed. Another answer than that one, and nobody comes in.
+            const g = called(s.id); try { const c = await all.day.agree(s.id, s.of); return c ? cameIn(c, g) : { ok: true }; } catch (e) { if (e instanceof LinkFailed) return { ok: false, line: G.day.over }; throw e; }
+          }
+          case 'check': { const { day: d, stop } = now ?? (s.id ? begins({ stop: new AbortController(), day: { sid: s.id } }) : {} as Partial<Going>); if (!d || !stop) return { ok: false, line: G.day.over }; try { const x = await all.day.digits('n' in d ? d.n : d.sid, stop.signal), g = 'n' in d ? undefined : all.all().find((y) => y.id === d.sid)?.invited; return { ok: true, check: { digits: x, how: G.day.check('n' in d ? from(all.day.comings().find((y) => y.n === d.n)?.offer ?? { from: '' }) : g?.as ?? ''), same: 'n' in d ? G.day.sameThere : G.day.sameHere(g?.as ?? ''), differ: G.day.differ } }; } catch { return { ok: false, line: G.stopped }; } }
           case 'same': {
-            const mine = now; if (mine?.day) {
-              const { day: d, shown, stop } = mine; if (!shown) return { ok: false, line: G.met };
-              try { if ('sid' in d) { const g = called(d.sid); await all.day.agree(d.sid, shown); if (now === mine) now = undefined; return { ok: true, id: d.sid, line: G.in(g) }; } const id = await all.day.come(d.n, shown, stop.signal); if (now === mine) now = undefined; return { ok: true, id, line: G.joined(called(id)) }; }
-              catch (e) { if (e instanceof Offline || e instanceof Resting || (e as { name?: string }).name === 'NotShared') throw e; if (now !== mine) return { ok: false, line: G.stopped }; now = undefined; return { ok: false, line: 'sid' in d ? G.day.over : G.day.ended }; }
-            }
+            const mine = now;
             if (!mine?.yes) return { ok: false, line: G.met }; const { yes } = mine; delete mine.yes; delete mine.no;      // a second tap lets nobody else in
             try { const id = await yes() ?? mine.id!; if (now === mine) now = undefined; return { ok: true, id, line: mine.id ? G.in(called(id)) : G.joined(called(id)) }; } catch (e) { if (now === mine) now = undefined; else return { ok: false, line: G.stopped }; return { ok: false, line: e instanceof SaidNo ? G.saidNo : G.met }; }
           }
@@ -153,7 +169,7 @@ export function hold(h: Omit<Lends, 'o'> & { o: Options; /** Is the switch on, a
   };
   const steps = stepsOf({ shelves: open, ctx: h.ctx, mistake: h.mistake });
   return {
-    open, step: steps.step, comings: (): Coming[] => shelves?.day.comings() ?? [], met: (): ReturnType<GroupsHere['met']> => (shelves ? [...shelves.all().filter((g) => g.invited?.answered).map((g) => ({ id: `invite:${g.id}:${g.invited!.until}`, name: G.day.bell(g.name), note: G.day.bellNote, go: { to: 'groupInvite' as const, id: g.id } })), ...shelves.day.comings().filter((x) => x.digits && !x.yes).map((x) => ({ id: `join:${x.n}:${x.until}`, name: G.day.bellTheirs(x.offer.shelf), note: G.day.bellNote, go: { to: 'join' as const, on: String(x.n) } }))] : []), now: (): Gathered | undefined => shelves, wake(): void { shelves?.wake(); }, from: groupsFrom, news: (): Watched[] => (shelves ? shelves.watched().map((w) => ({ ...w, ...G.news(shelves!.all().find((g) => g.id === w.id)?.name ?? ''), go: JSON.stringify({ to: 'group', id: w.id }) })) : []), sharing: (at: () => Ctx): Hands['shelves'] => shelves && sharedBy(shelves, at),
+    open, step: steps.step, comings: (): Coming[] => shelves?.day.comings() ?? [], overs: (): Ended[] => shelves?.day.overs() ?? [], met: (): ReturnType<GroupsHere['met']> => (shelves ? [...shelves.all().filter((g) => g.invited?.answered && !g.invited.yes).map((g) => ({ id: `invite:${g.id}:${g.invited!.until}`, name: G.day.bell(g.invited!.as ?? '', g.name), note: G.day.bellNote, go: { to: 'groupInvite' as const, id: g.id } })), ...shelves.day.overs().map((x) => ({ id: `join:${x.of}`, name: G.day.bellNot(x.shelf), note: G.day.bellNotNote, go: { to: 'join' as const, on: x.of } }))] : []), now: (): Gathered | undefined => shelves, wake(): void { shelves?.wake(); }, from: groupsFrom, news: (): Watched[] => (shelves ? shelves.watched().map((w) => ({ ...w, ...G.news(shelves!.all().find((g) => g.id === w.id)?.name ?? ''), go: JSON.stringify({ to: 'group', id: w.id }) })) : []), sharing: (at: () => Ctx): Hands['shelves'] => shelves && sharedBy(shelves, at),
     run: async (cmd: Tap): Promise<Done> => groupDone(await open(), cmd, h.mistake),
     async out(): Promise<void> { await steps.end(); await shelves?.outOfAll(); shelves = undefined; opening = undefined; },
     stop(): void { void steps.end(); shelves?.stop(); },

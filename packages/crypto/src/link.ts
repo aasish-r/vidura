@@ -37,6 +37,23 @@ export const kept = (secret: Bytes, commit: Bytes, entry: Bytes): boolean => equ
  */
 export const answerTo = (key: Bytes, old1: Bytes, new1: Bytes): Bytes => derive(key, 'vidura/1/link-answer', old1, new1)
 
+/**
+ * `new1` of a link that waits for a day, since one tap lets somebody in (docs/decisions/280): the fingerprint of the newcomer's entry, and behind it the name they gave. So whoever invited reads the name with the
+ * first answer, and a yes to these very bytes is a yes to these very keys. Always of one length, or the server would learn how long a name is.
+ */
+const NAME = 240, BOUND = 32 + 1 + NAME
+export function boundAs(secret: Bytes, entry: Bytes, name: string): Bytes {
+  let said = utf8(name); for (const all = [...name]; said.length > NAME;) { all.pop(); said = utf8(all.join('')) }
+  const rest = new Uint8Array(1 + NAME); rest[0] = said.length; rest.set(said, 1); return concat(commitment(secret, entry), rest)
+}
+/** The two parts of it. An app from before sends the fingerprint alone, and has no name. undefined: it is neither. */
+export function boundIn(new1: Bytes): { commit: Bytes; name: string } | undefined {
+  if (new1.length === 32) return { commit: new1, name: '' }; if (new1.length !== BOUND || new1[32] > NAME) return undefined
+  return { commit: new1.slice(0, 32), name: new TextDecoder().decode(new1.slice(33, 33 + new1[32])) }
+}
+/** Stands in the link: which group it leads to. So whoever holds the link and the server cannot lead the newcomer into another one. */
+export const groupPrint = (old1: Bytes): Bytes => hash(lp('vidura/1/link-group', old1)).slice(0, 16)
+
 /** Six digits both screens show, worked out from everything that was said. */
 export function digits(secret: Bytes, said: { old1: Bytes; new1: Bytes; old2: Bytes; new2: Bytes }): string {
   const d = derive(secret, 'vidura/1/digits', said.old1, said.new1, said.old2, said.new2)

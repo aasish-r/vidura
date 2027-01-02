@@ -1,7 +1,7 @@
 // The groups somebody shares something with (issue 169, docs/decisions/212): the list, one group, letting somebody in, coming in, taking somebody out, and what is shared among the tasks.
 // Every word about a group is the engine's. What another person wrote is drawn as plain text, never as a link.
 import { useSignal } from '@preact/signals';
-import type { Go, GroupBack, GroupFace, GroupFrom, GroupPoint, GroupRow, GroupStep, Out } from '@vidura/engine';
+import type { Go, GroupAsks, GroupBack, GroupFace, GroupFrom, GroupPoint, GroupRow, GroupStep, Out } from '@vidura/engine';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
@@ -97,7 +97,7 @@ function Stuck({ group, v }: { group: string; v: { line: string; goOn?: string; 
 /** Two buttons, one under the other, as wide as the page. */
 const Two = ({ yes, no, busy, onYes, onNo }: { yes: string; no: string; busy?: boolean; onYes: () => void; onNo: () => void }) => <div class="gutter-card stack"><Button look="main" disabled={busy ?? false} onClick={onYes}>{yes}</Button><Button onClick={onNo}>{no}</Button></div>;
 
-/** A step that may ask for the lock, where hours lie between the yes and the digits. It is tried first: whoever opened the lock a moment ago is not asked again. */
+/** A step that may ask for the lock, where hours may lie between the link and the yes. It is tried first: whoever opened the lock a moment ago is not asked again. */
 const locked = async (open: ReturnType<typeof useLock>['open'], s: GroupStep, then: (d: GroupBack) => void): Promise<void> => { const d = await step(s); if (d.need) await open(async () => { const e = await step(s); if (!e.need) then(e); return e.need ? e : { ok: true }; }); else then(d); };
 /** The same six digits stand on both phones. They are read out one by one. */
 function Digits({ d, busy, waits, gate, onYes, onNo }: { d: NonNullable<GroupBack['digits']>; busy: boolean; waits: string; gate?: ComponentChildren; onYes: () => void; onNo: () => void }) {
@@ -111,6 +111,26 @@ function Digits({ d, busy, waits, gate, onYes, onNo }: { d: NonNullable<GroupBac
       {busy ? <p class="gutter second" role="status">{waits}</p> : <FootNote>{d.foot}</FootNote>}
     </>
   );
+}
+
+/** The six digits of a link that waits for a day: behind a small button, for whoever wants to be sure. They come when both phones were open once more, and not before. */
+function Check({ label, group, onNo }: { label: string; group?: string; onNo: () => void }) {
+  const open = useSignal(false), got = useSignal<GroupBack['check']>(undefined), here = useRef(true), place = useInPlace(); useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
+  const show = () => { open.value = true; place.opened(); void step({ step: 'check', ...(group ? { id: group } : {}) }).then((d) => { if (here.current && d.check) { got.value = d.check; announce(d.check.digits.split('').join(' ')); } }); };
+  if (!open.value) return <div class="gutter"><Button look="text" ref={place.button} onClick={show}>{label}</Button></div>;
+  const c = got.value;
+  return (
+    <Card label={label}><div class="stack" tabIndex={-1} ref={place.box as { current: HTMLDivElement | null }}>
+      <h2 class="strong" dir="auto">{label}</h2>
+      {c ? <><p class="same-six" data-digits><span aria-hidden="true">{c.digits.slice(0, 3)} {c.digits.slice(3)}</span><span class="hidden">{c.digits.split('').join(' ')}</span></p><p class="second" dir="auto">{c.how}</p><p class="second" dir="auto">{c.same}</p><Button small onClick={onNo}>{c.differ}</Button></> : <p class="second" role="status">{G.notYet}</p>}
+    </div></Card>
+  );
+}
+/** Somebody opened the link: one tap lets them in. The tap says whom it was shown for. In the first moment a tap is passed over, because the finger may have been on its way to what stood there before. */
+function Asks({ a, busy, onYes, onNo }: { a: GroupAsks; busy: boolean; onYes: (of: string) => void; onNo: () => void }) {
+  const since = useRef(0); useEffect(() => { since.current = performance.now(); announce(a.title); }, [a.of]);
+  const meant = (then: () => void) => () => { if (since.current && performance.now() - since.current > 700) then(); };
+  return <><Title note={a.note}><span dir="auto">{a.title}</span></Title>{a.alike && <div class="line" role="status"><Voice>{a.alike}</Voice></div>}<Two yes={a.yes} no={a.no} busy={busy} onYes={meant(() => onYes(a.of))} onNo={meant(onNo)} /><FootNote>{a.noNote}</FootNote></>;
 }
 
 /** Their own name as the records have it. It is not asked for twice. */
@@ -178,6 +198,7 @@ export function GroupScreen({ at }: { at: Extract<Go, { to: 'group' }> }) {
       <section class="gutter group"><h2 class="label">{G.people}</h2><Rows>{face.people.map((p) => (p.me || over
         ? <li key={p.id} class="row list-row group-row"><div class="row-in"><span class="faces" aria-hidden="true"><i>{p.letter}</i></span><span class="name" dir="auto">{p.name}{p.me && <span class="note">{G.you}</span>}</span></div></li>
         : <Other key={p.id} group={at.id} p={p} />))}</Rows></section>
+      {v.came && <div class="gutter group-did"><p class="undone" dir="auto">{v.came.line}</p><To place={{ to: 'groupOut', id: at.id, who: v.came.who }} class="used">{v.came.out}</To></div>}
       {v.invited && <div class="line" role="status"><Voice>{v.invited}</Voice></div>}
       <div class="gutter-card stack">
         {v.invite && <Button onClick={() => go({ to: 'groupInvite', id: at.id })}>{v.invite}</Button>}
@@ -198,13 +219,13 @@ export function GroupScreen({ at }: { at: Extract<Go, { to: 'group' }> }) {
 const Code = ({ link }: { link: string }) => { const { size, path } = useMemo(() => qr(link), [link]); return <svg class="code" role="img" aria-label={G.code} viewBox={`0 0 ${size} ${size}`} shape-rendering="crispEdges"><path d={path} /></svg>; };
 
 export function GroupInviteScreen({ at }: { at: Extract<Go, { to: 'groupInvite' }> }) {
-  const v = useView('groupInvite', { id: at.id, ...(at.turn ? { turn: at.turn } : {}) }), link = useSignal(''), digits = useSignal<GroupBack['digits']>(undefined), line = useSignal(''), busy = useSignal(false), sent = useSignal(''), here = useRef(true), lock = useLock(true);
-  const ends = (d: GroupBack) => { link.value = ''; digits.value = undefined; line.value = d.line ?? COPY.keys.failed; announce(line.value); };
+  const v = useView('groupInvite', { id: at.id, ...(at.turn ? { turn: at.turn } : {}) }), link = useSignal(''), digits = useSignal<GroupBack['digits']>(undefined), line = useSignal(''), out = useSignal<GroupBack['out']>(undefined), busy = useSignal(false), sent = useSignal(''), here = useRef(true), lock = useLock(true);
+  const ends = (d: GroupBack) => { link.value = ''; digits.value = undefined; out.value = d.out; line.value = d.line ?? COPY.keys.failed; announce(line.value); };
   const start = (anew = false) => {
-    line.value = ''; sent.value = ''; digits.value = undefined; link.value = '';
+    line.value = ''; out.value = undefined; sent.value = ''; digits.value = undefined; link.value = '';
     return lock.open(async () => {
       const d = await step({ step: 'invite', id: at.id, base: base(), ...(at.turn ? { turn: at.turn } : {}), ...(anew ? { anew: true as const } : {}) }); if (!here.current || d.need) return d; if (!d.ok) { ends(d); return { ok: true }; } link.value = d.link!;
-      void step({ step: 'came' }).then((c) => { if (!here.current || link.value !== d.link) return; if (c.ok) digits.value = c.digits; else ends(c); }); return d;
+      void step({ step: 'came' }).then((c) => { if (!here.current || link.value !== d.link) return; if (c.digits) digits.value = c.digits; else ends(c); }); return d;
     });
   };
   // Whoever leaves the page takes the link back: nobody comes in by it afterwards. One that waits for a day goes on waiting.
@@ -214,19 +235,23 @@ export function GroupInviteScreen({ at }: { at: Extract<Go, { to: 'groupInvite' 
     sent.value = await copyText(url) ? G.copied : COPY.keys.notCopied; announce(sent.value);
   };
   const say = async (yes: boolean) => { if (busy.value) return; busy.value = true; try { await locked(lock.open, { step: yes ? 'same' : 'no' }, ends); } finally { busy.value = false; } };
+  /** The one tap. Nothing comes back where both phones have to be open once more: then the page itself says so. */
+  const letIn = async (of: string) => { if (busy.value) return; busy.value = true; try { await locked(lock.open, { step: 'letIn', id: at.id, of }, (d) => { if (here.current && (d.line || !d.ok)) ends(d); }); } finally { busy.value = false; } };
+  const refuse = async () => { if (busy.value) return; busy.value = true; try { const d = await step({ step: 'no', id: at.id }); if (here.current) ends(d); } finally { busy.value = false; } };
   const back_ = async () => { if (busy.value) return; busy.value = true; try { ends(await step({ step: 'takeBack', id: at.id })); } finally { busy.value = false; } };
   if (!isOn(v)) return <Page ready={!!v}><BackBar /><Gone v={v} /></Page>;
   return (
     <Page ready>
       <BackBar />
       {digits.value ? <Digits d={digits.value} busy={busy.value} waits={G.waitsOther} onYes={() => void say(true)} onNo={() => void say(false)} gate={lock.gate} />
-        : line.value ? <><div class="line"><Voice heading>{line.value}</Voice></div><div class="gutter-card stack"><Button look="main" onClick={() => go({ to: 'group', id: at.id }, { replace: true })}>{COPY.keys.done}</Button><Button onClick={() => void start()}>{G.another}</Button></div></>
+        : line.value ? <><div class="line"><Voice heading>{line.value}</Voice></div><div class="gutter-card stack"><Button look="main" onClick={() => go({ to: 'group', id: at.id }, { replace: true })}>{COPY.keys.done}</Button>{out.value && <Button onClick={() => go({ to: 'groupOut', id: at.id, who: out.value!.who })}>{out.value.label}</Button>}<Button onClick={() => void start()}>{G.another}</Button></div></>
+        : v.waits?.asks ? <><Asks a={v.waits.asks} busy={busy.value} onYes={(of) => void letIn(of)} onNo={() => void refuse()} />{lock.gate}<Check label={v.waits.check!} group={at.id} onNo={() => void refuse()} /></>
         : <>
           <Title note={v.lead}>{v.title}</Title>
           {v.isFor && <div class="gutter-card"><p class="second" dir="auto">{v.isFor}</p></div>}
           {v.waits && <div class="line" role="status"><Voice>{v.waits.line}</Voice></div>}
           {v.waits?.answered ? null : link.value ? <Card label={v.send}>{new TextEncoder().encode(link.value).length <= MOST && <Code link={link.value} />}<div class="stack"><Button onClick={() => void send()}>{v.send}</Button></div>{sent.value && <p class="second">{sent.value}</p>}</Card> : !lock.gate && <p class="gutter second" role="status">{G.making}</p>}
-          {v.waits && link.value && <div class="gutter-card stack"><Button disabled={busy.value} onClick={() => void back_()}>{v.waits.back}</Button><Button look="text" disabled={busy.value} onClick={() => void start(true)}>{v.waits.anew}</Button></div>}
+          {v.waits && (link.value || v.waits.answered) && <div class="gutter-card stack"><Button disabled={busy.value} onClick={() => void back_()}>{v.waits.back}</Button><Button look="text" disabled={busy.value} onClick={() => void start(true)}>{v.waits.anew}</Button></div>}
           {lock.gate}
           <FootNote>{v.foot}</FootNote>
           <Points of={v.points} />
@@ -238,12 +263,13 @@ export function GroupInviteScreen({ at }: { at: Extract<Go, { to: 'groupInvite' 
 export function JoinScreen({ at }: { at: Extract<Go, { to: 'join' }> }) {
   const waits = useSignal<GroupBack['waits']>(undefined), offer = useSignal<GroupBack['offer']>(undefined), digits = useSignal<GroupBack['digits']>(undefined), line = useSignal(''), typed = useSignal(''), wrong = useSignal(''), name = useSignal(''), busy = useSignal(false), here = useRef(true), link = useRef(''), lock = useLock(true), you = useView('you', {});
   const read = async (words: string) => { const d = await step({ step: 'read', link: words.trim() }); if (!here.current) return; if (d.offer) { link.current = words.trim(); offer.value = d.offer; wrong.value = ''; typed.value = ''; } else wrong.value = d.line ?? COPY.keys.failed; };
-  /** They said yes, and the digits come when the other side has answered too: at once, or tomorrow. */
-  const meets = (w: NonNullable<GroupBack['waits']>) => { waits.value = w; announce(w.line); void step({ step: 'came' }).then((c) => { if (!here.current || waits.value !== w) return; if (c.ok) digits.value = c.digits; else ends(c); }); };
+  const enters = (d: GroupBack) => { linkOver(); if (d.line) announce(d.line); go({ to: 'group', id: d.id! }, { replace: true }); };
+  /** They said yes. They are in when the other side lets them in: at once, or tomorrow. */
+  const meets = (w: NonNullable<GroupBack['waits']>) => { waits.value = w; announce(w.line); void step({ step: 'came' }).then((c) => { if (!here.current || waits.value !== w) return; if (c.ok && c.id) enters(c); else ends(c); }); };
   useEffect(() => { here.current = true; if (at.on) { void step({ step: 'back', id: at.on }).then((d) => { if (!here.current) return; if (d.waits) meets(d.waits); else ends(d); }); return () => { here.current = false; void step({ step: 'stop' }); }; } void opened().then((was) => was && here.current ? read(was).then(() => { if (!here.current) return; void linkRead(was); if (wrong.value) { linkOver(); line.value = wrong.value; announce(line.value); } }) : undefined); return () => { here.current = false; link.current = ''; void step({ step: 'stop' }); }; }, []);
   useEffect(() => { if (!name.value && you && you.name !== 'You') name.value = you.name; }, [you]);
   const ends = (d: GroupBack) => { linkOver(); digits.value = undefined; waits.value = undefined; offer.value = undefined; link.current = ''; line.value = d.line ?? COPY.keys.failed; announce(line.value); };
-  const join = async () => { if (busy.value) return; busy.value = true; try { await lock.open(async () => { const d = await step({ step: 'join', link: link.current, from: name.value }); if (!here.current || d.need) return d; if (d.ok) { linkOver(); if (d.waits) meets(d.waits); else digits.value = d.digits; } else ends(d); return { ok: true }; }); } finally { busy.value = false; } };
+  const join = async () => { if (busy.value) return; if (offer.value?.mustName && !name.value.trim()) { wrong.value = offer.value.mustName; announce(wrong.value); return; } busy.value = true; try { await lock.open(async () => { const d = await step({ step: 'join', link: link.current, from: name.value }); if (!here.current || d.need) return d; if (d.ok) { linkOver(); if (d.waits) meets(d.waits); else if (d.id) enters(d); else digits.value = d.digits; } else ends(d); return { ok: true }; }); } finally { busy.value = false; } };
   const say = async (yes: boolean) => { if (busy.value) return; busy.value = true; try { await locked(lock.open, { step: yes ? 'same' : 'no' }, (d) => { if (!here.current) return; if (yes && d.ok && d.id) { if (d.line) announce(d.line); go({ to: 'group', id: d.id }, { replace: true }); } else ends(d); }); } finally { busy.value = false; } };
   const o = offer.value;
   return (
@@ -251,12 +277,12 @@ export function JoinScreen({ at }: { at: Extract<Go, { to: 'join' }> }) {
       <BackBar />
       {digits.value ? <Digits d={digits.value} busy={busy.value} waits={G.waitsOther} onYes={() => void say(true)} onNo={() => void say(false)} gate={lock.gate} />
         : line.value ? <><div class="line"><Voice heading>{line.value}</Voice></div><div class="gutter-card stack"><Button look="main" onClick={() => go({ to: 'groups' }, { replace: true })}>{COPY.keys.done}</Button></div></>
-        : waits.value ? <><Title><span dir="auto">{waits.value.title}</span></Title><div class="line" role="status"><Voice>{waits.value.line}</Voice></div><div class="gutter-card stack"><Button look="main" onClick={() => go({ to: 'groups' }, { replace: true })}>{COPY.keys.done}</Button><Button disabled={busy.value} onClick={() => void say(false)}>{waits.value.no}</Button></div></>
+        : waits.value ? <><Title><span dir="auto">{waits.value.title}</span></Title><div class="line" role="status"><Voice>{waits.value.line}</Voice></div><div class="gutter-card stack"><Button look="main" onClick={() => go({ to: 'groups' }, { replace: true })}>{COPY.keys.done}</Button><Button disabled={busy.value} onClick={() => void say(false)}>{waits.value.no}</Button></div><Check label={waits.value.check} onNo={() => void say(false)} /></>
         : o ? <>
           <Title note={o.lead}><span dir="auto">{o.title}</span></Title>
           <Points of={o.points} />
           <FootNote>{o.model}</FootNote>
-          {known(you) ? <p class="gutter second">{G.seenAs(known(you))}</p> : <div class="gutter-card stack"><Field label={o.name} maxLength={80} autocomplete="given-name" value={name.value} wrong={wrong.value} onInput={(e) => { name.value = e.currentTarget.value; wrong.value = ''; }} /><p class="second">{G.noName}</p></div>}
+          {known(you) ? <p class="gutter second" dir="auto">{G.seenAs(known(you))}{o.sees && ` ${o.sees}`}</p> : <div class="gutter-card stack"><Field label={o.name} maxLength={80} autocomplete="given-name" value={name.value} wrong={wrong.value} onInput={(e) => { name.value = e.currentTarget.value; wrong.value = ''; }} /><p class="second" dir="auto">{o.sees ?? G.noName}</p></div>}
           <Two yes={o.yes} no={o.no} busy={busy.value || unready()} onYes={() => void join()} onNo={() => { linkOver(); back(); }} />
           {busy.value && !lock.gate && <p class="gutter second" role="status">{G.looks}</p>}
           {lock.gate}

@@ -1,7 +1,7 @@
 // Money and Body from the first day (#184): with no records, with one, with two and with months. Each has its picture.
 import type { Page } from '@playwright/test';
 import { atEleven } from './clock.ts';
-import { expect, test as base } from './errors.ts';
+import { expect, test as base, usualWindow } from './errors.ts';
 import type { Look } from './playwright.config.ts';
 import { grow, isBig, say } from './screens.ts';
 import { shows } from './track.ts';
@@ -94,7 +94,8 @@ test('an example on a page without records is no row, has no figure, and only fi
   const words = await all.first().innerText(); await all.first().click(); await expect(page.getByRole('textbox', { name: /Tell Vidura, or ask$/ })).toHaveValue(words); await expect(page).toHaveURL(/#\/health$/);
 });
 
-test('the past: Money offers a statement, Body on a phone asks once', async ({ page }, info) => {
+// It is opened twice, and a private window of WebKit would keep nothing in between.
+test.extend(usualWindow)('the past: Money offers a statement, Body on a phone asks once', async ({ page }, info) => {
   await page.goto('/#/track/money'); const card = page.locator('.gap-card'); await expect(card).toContainText('Bring in the past months?'); const window = page.waitForEvent('filechooser'); await card.getByRole('button', { name: 'Choose a statement' }).click(); await window; await picture(page, info.project.name, 'PastMoney'); await card.getByRole('button', { name: 'Not now' }).click(); await expect(card).toHaveCount(0); await page.reload(); await expect(page.locator('.lane').first()).toBeVisible(); await expect(card).toHaveCount(0);
 });
 test('Body on a phone asks for its last thirty days', async ({ page }, info) => {

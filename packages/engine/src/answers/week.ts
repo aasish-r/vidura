@@ -29,8 +29,8 @@ function blocksOf(c: Ctx, d: Day): (Block & { end: number })[] {
       time: h.when.minutes ? `${c.f.clock(h.when.start!)} – ${c.f.clock(wallAt(roomOf(h, c.w.zone)![1], c.w.zone))}` : c.f.clock(h.when.start!), ...(isDose(c.s, h) ? { dose: true as const } : {}), ...(inCalendar(h) ? { theirs: true as const } : {}), ...(unanswered(h) ? { open: true as const } : {}), ...(goTo(c, h) ? { go: goTo(c, h)! } : {}) })).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
 }
 
-/** What takes a day and has no hour. A task with a day alone is on the list of tasks, and not here. */
-const wholeOf = (c: Ctx, d: Day): NonNullable<DayViews['week']['out']['days'][number]['whole']> => c.s.between(d, d).filter((h) => h.act === 'do' && h.state !== 'skipped' && !h.when.start && !h.thing && !!h.text && !h.effects.some((e) => e.kind === 'reads')).map((h) => ({ id: h.id, name: nameOf(c.s, h), ...(goTo(c, h) ? { go: goTo(c, h)! } : {}) })).sort((a, b) => (a.id < b.id ? -1 : 1));
+/** What takes a day and has no hour. A task with a day alone is on the list of tasks, and money that was spent is on Track, and neither is here. */
+const wholeOf = (c: Ctx, d: Day): NonNullable<DayViews['week']['out']['days'][number]['whole']> => c.s.between(d, d).filter((h) => h.act === 'do' && h.state !== 'skipped' && !h.when.start && !h.thing && !!h.text && !h.effects.some((e) => e.kind === 'reads' || (e.kind === 'moves' && h.state === 'done'))).map((h) => ({ id: h.id, name: nameOf(c.s, h), ...(goTo(c, h) ? { go: goTo(c, h)! } : {}) })).sort((a, b) => (a.id < b.id ? -1 : 1));
 
 /** What is there on every day of the week, by name, with the hour it has on most of them. Worked out each time and kept nowhere. It counts by the day a routine was meant for,
  *  so one that was moved, left out or not marked is still a daily one. Two routines of one name, such as an early and a late dinner, are one thing to whoever looks. */

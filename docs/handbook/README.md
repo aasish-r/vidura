@@ -21,7 +21,7 @@ How a team works here, on a cloud machine. `AGENTS.md` holds the rules; this pag
 
 ## Work
 
-- This machine is yours alone. Browser tests run here too: `vidura-browsers` once after `npm ci`, then for example `cd apps/web && npx playwright test -c e2e/playwright.config.ts e2e/first.spec.ts --project=chromium-light --trace off`. Only written tests: do not open or drive a browser by hand.
+- This machine is yours alone. Browser tests run here too: `vidura-browsers` once after `npm ci`, then for example `cd apps/web && npx vite build --mode pictures && npx playwright test -c e2e/playwright.config.ts e2e/first.spec.ts --project=chromium-light --trace off`. Build anew after each change, and always with `--mode pictures`: it puts a stand-in where the AI is. Only written tests: do not open or drive a browser by hand.
 - A push of a team's branch starts nothing on GitHub. Start by hand only what this machine cannot do (`gh workflow run android.yml --ref <your branch>`, also `web.yml` for speed and pictures), when a piece is done and not to see how it goes. When a run is red, read why before you start another. A random test that failed has found something: replay its seed.
 - For a finding: first a test that fails for the reason given, with the sentence as it was said, then the cause mended and not the example, then green. Never weaken, skip or delete a test to get to green. **Join with `tools/team/join`**, once it builds and the tests beside what you touched are green ([testing](../testing.md)).
 - **When a part is taken out, count what the tests of the part that stays really ask:** 55 of our questions were about one allergy, and three about a day.

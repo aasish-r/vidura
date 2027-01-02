@@ -17,6 +17,7 @@ const LOOKS: Record<Look, Project['use']> = {
 export default defineConfig<object, { look: Look }>({
   testDir: '.', testIgnore: ['world/**', 'two/**'],                // those need the server too: world/world.config.ts, two/README.md
   outputDir: '../test-results',
+  globalSetup: './built.ts',
   fullyParallel: true,
   forbidOnly: true,
   retries: 0,

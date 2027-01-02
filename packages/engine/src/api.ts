@@ -85,6 +85,7 @@ export interface Turn {
   change?: string;                // for `undo`. One sentence, one undo
   futures?: FutureCard[];         // state `choosing`
   gives?: Line;                   // which fund gives way was just answered: it holds from now on, and `change` takes it back
+  stated?: true;                  // they have decided it: the first is the plan with it, and the second the day as it is now
   another?: true;                 // there is another way to show: `choose` with the key `another` draws a new pair in place
   question?: { text: Line; options: { key: string; label: Text }[] };   // state `asking`: something could not be resolved
   /** Its question offers `here`, "I am there now". The page says `why`, asks the phone for leave and for one position, and answers with `placeIs`. A no leaves the hour as it stands. */

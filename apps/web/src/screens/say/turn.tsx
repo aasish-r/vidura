@@ -126,7 +126,7 @@ function Choosing({ t, futures }: { t: Turn; futures: NonNullable<Turn['futures'
   const choose = (key: string) => void decide({ do: 'choose', turn: t.id, key });
   return (
     <div class="gutter-card choosing">
-      <Futures futures={futures} level={2} lead size={t.quote ? 'usual' : 'large'} stacked={!t.quote} onChoose={choose} between={t.quote && <Quote q={t.quote} />} />
+      <Futures futures={futures} level={2} lead size={t.quote ? 'usual' : 'large'} stacked={!t.quote} decided={!!t.stated} onChoose={choose} between={t.quote && <Quote q={t.quote} />} />
       <div class="under">
         {t.another && <Button look="text" class="quiet" onClick={() => choose('another')}>{COPY.another}</Button>}
         {t.used && !t.used.rows && !t.used.left && <To place={t.used.go}>{COPY.used}</To>}

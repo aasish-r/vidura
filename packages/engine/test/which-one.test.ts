@@ -46,7 +46,7 @@ const CASES: Record<Done['do'], Case | string> = {
   lend: { acts: (s) => ({ do: 'lend', sum: '433', ids: people(s) }), tap: /^Divya, my sister$/, line: /₹433/, did: (e) => assert.ok(moneyTo(e, 43_300)) },
   borrow: { acts: (s) => ({ do: 'borrow', sum: '434', ids: people(s) }), tap: /^Divya, my sister$/, line: /₹434/, did: (e) => assert.ok(moneyTo(e, 43_400)) },
   task: { acts: (s) => ({ do: 'task', what: 'Buy the blue lamp', day: '2026-12-20', ids: people(s) }), tap: /^Divya, my sister$/, did: (e) => assert.ok(about(e, /blue lamp/)) },
-  event: { acts: (s) => ({ do: 'event', what: 'Tea at the lake', day: '2026-12-20', time: '17:00', ids: people(s) }), tap: /^Divya, my sister$/, did: (e) => assert.equal(haps(e, /lake/)[0].when.start, '2026-12-20T17:00') },
+  event: { acts: (s) => ({ do: 'event', what: 'Tea at the lake', day: '2026-12-20', time: '16:00', ids: people(s) }), tap: /^Divya, my sister$/, did: (e) => assert.equal(haps(e, /lake/)[0].when.start, '2026-12-20T16:00') },
   log: { acts: (s) => ({ do: 'log', what: 'Walk by the river', n: 2, unit: 'km', ids: people(s) }), tap: /^Divya, my sister$/, did: (e) => assert.ok(haps(e, /river/).length) },
   track: { acts: (s) => ({ do: 'track', what: 'Chess games', ids: people(s) }), tap: /^Divya, my sister$/, did: (e) => assert.ok(things(e, /chess/i).length) },
   goal: { acts: (s) => ({ do: 'goal', ids: [s('Goa trip'), s('Q4 plan')], sum: '90000', until: '2027-05-01' }), tap: /Goa/, did: (e) => assert.ok([...e.store.things('line')].some((t) => t.target?.value === 9_000_000)) },
@@ -100,7 +100,7 @@ test('"this" on the page of a task is known at once, and the thing that is named
   await said('move this to Friday', (s) => ({ acts: [{ do: 'move', id: s('open now'), day: '2026-12-18' }] }), on); assert.ok(plans(l.e, 'present')[0].startsWith('2026-12-18')); assert.ok(!tags(l.e, 'present').some((w) => /friday/i.test(w)));
 });
 test('what has no tags says so and what one can do. Two of one name are asked about, and the tap puts that one on', async () => {
-  const l = life(); await l.say('Tea at the lake on Sunday at 5', () => ({ acts: [{ do: 'event', what: 'Tea at the lake', day: '2026-12-20', time: '17:00' }] })); const no = await l.say('put the tea under Garden', (s) => ({ acts: [{ do: 'tag', id: s('Tea at the lake'), what: 'Garden' }] })); assert.match(no.line!, /^Tea at the lake cannot go under Garden: .* Tell me a task for it/); assert.ok(!no.change);
+  const l = life(); await l.say('Tea at the lake on Sunday at 4', () => ({ acts: [{ do: 'event', what: 'Tea at the lake', day: '2026-12-20', time: '16:00' }] })); const no = await l.say('put the tea under Garden', (s) => ({ acts: [{ do: 'tag', id: s('Tea at the lake'), what: 'Garden' }] })); assert.match(no.line!, /^Tea at the lake cannot go under Garden: .* Tell me a task for it/); assert.ok(!no.change);
   const t = await l.say('put the presentation under Divya', (s) => ({ acts: [{ do: 'tag', id: s('Present to the team'), what: 'Divya' }] })); assert.deepEqual(t.question!.options.map((o) => o.label), ['Divya', 'Divya, my sister', 'Divya, neighbour']); const d = await l.tap(t, /neighbour/); assert.match(d.line!, /^Present to the team is under Divya now/); assert.deepEqual(l.e.store.find('present')!.linkWords, ['sen']);
 });
 test('what else was said is done as well: what is certain at once, the rest with the tap, and two open things one after the other', async () => {

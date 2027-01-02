@@ -1,12 +1,13 @@
 // What a question proposes, and both of its futures as cards. It was a part of turns.ts.
 // A file of its own, fetched when a choice is weighed or one of its cards is tapped. When it does not come nothing is weighed and nothing is chosen, and that is said.
-import { namedIn, type OnDays, type Query, saysMedicine, type Weighed } from '@vidura/assistant';
+import { namedIn, type OnDays, type Query, saysMedicine, type Stated, type Weighed } from '@vidura/assistant';
 import { addDays, type Day, currencyOf as unitIn, facts, type Future, giveOf, goesBy, type Happening, type Id, isDose, isDoseId, isThing, linksOf, livedOn, mins, type Proposal, roomOf, span, wall, ways, weighty, type Thing, wallAt, type World } from '@vidura/core';
 import { futureCard } from './answers/futures.ts';
 import { inCalendar, nameOf } from './answers/rows.ts';
 import type { FutureCard } from './api.ts';
 import { happening, moved, ownTurn } from './commands.ts';
 import { tonight, upper } from './format.ts';
+import { L } from './lines.ts';
 import { named } from './look.ts';
 import type { Weighing } from './reply.ts';
 import { medicinesOf } from './turns.ts';
@@ -44,14 +45,32 @@ export function proposal(c: Ctx, q: Query): Weighing | undefined {
   const p = (start: string): Proposal => ({ label: yes, add: [{ name, ...long, ...room, ...spend, when: { day, start, ...long } }] }), tried = hours.map((h) => ({ h, f: ways(c.w, p(h))[0] })).sort((a, b) => +b.f.fits - +a.f.fits || a.f.costs.length - b.f.costs.length)[0];
   return { ...base, p: p(tried.h), flexible: true };
 }
+/** What the evening usually holds, for something without an hour. The card shows the hour that was taken, and the line says that nobody gave one. */
+const EVENING = /\b(film|movie|cinema|concert|party|drinks|dinner|play)\b/i;
+/** Something they have decided. What it takes is worked out as for a question, and they have answered that already. `noHour`: nobody gave its hour. Undefined: it has no hour and no price, or its hour is over. */
+export function stated(c: Ctx, { what, money, plain }: Stated): (Weighing & { noHour?: true }) | undefined {
+  const w = plain.when, day = w.day ?? c.today, name = upper(what), until = w.at && w.untilAt ? mins(w.untilAt) - mins(w.at) : 0, minutes = until > 0 ? until : until < 0 ? until + 1440 : undefined, long = minutes ? { minutes } : { room: EVENING.test(name) ? usual(name) : 60 };
+  if (day < c.today || (!w.at && !money)) return undefined;
+  const add = (start?: string) => ({ name, ...(start ? long : {}), ...(money ? { spend: money.minor, unit: money.currency, ...fromAccount(c, money.currency) } : {}), when: { day, ...(start ? { start, ...(minutes ? { minutes } : {}) } : {}) } });
+  const base = { no: L.stated.asIs, yes: [L.stated.keep, L.stated.leave], what: name, ...(money ? { spend: { n: money.minor, unit: money.currency } } : {}), deed: { ...plain, what: plain.do === 'task' ? plain.what : name, ...(money ? { money } : {}) } }, p = (start?: string): Proposal => ({ label: L.stated.with, add: [add(start)] });
+  if (w.at) return wall(day, w.at) > c.now ? { ...base, p: p(wall(day, w.at)), flexible: false } : undefined;
+  if (plain.do === 'task' || !EVENING.test(name)) return { ...base, p: p(), flexible: false };
+  const hours = ['19:30', '19:00', '18:30', '20:00'].map((h) => wall(day, h)).filter((h) => h > c.now); if (!hours.length) return { ...base, p: p(), flexible: false };
+  return { ...base, p: p(hours[0]), flexible: true, noHour: true };
+}
+/** Does anything give way for it? What only leaves an account takes nothing from a goal. */
+export const gives = (f: Future): boolean => f.costs.some((k) => k.k !== 'fund' || !!k.deposit);
+/** Their own hours of work are no second thing at that hour: a meeting stands in them. And what stands there under the same name is the thing itself. An account that runs dry has to do with it only where it costs something. */
+const bears = (c: Ctx, w: Weighing, k: Future['costs'][number]): boolean => { if (k.k === 'below') return !!w.spend; if (k.k !== 'clash') return true; const h = happening(c, k.id); return !(h && giveOf(c.s, h) === 'hold') && k.name.toLowerCase() !== w.what.toLowerCase(); };
 const fromAccount = (c: Ctx, unit: string): { from?: Id } => { const a = c.s.things().find((t) => t.line?.kind === 'account' && t.line.unit === unit && !t.with); return a ? { from: a.id } : {}; };
 /** Every way there is, cheapest question first, and staying as the last one. */
 export function futures(c: Ctx, w: Weighing): Future[] {
-  const world: World = c.w, all = ways(world, w.p, { flexible: w.flexible }), last = all.at(-1)!, name = w.p.drop ? [{ k: 'without' as const, name: w.what }] : last.costs;
+  const world: World = c.w, found = ways(world, w.p, { flexible: w.flexible }), all = w.deed ? found.map((f) => ({ ...f, costs: f.costs.filter((k) => bears(c, w, k)) })) : found, last = all.at(-1)!, name = w.p.drop ? [{ k: 'without' as const, name: w.what }] : last.costs;
   // Leaving things as they are costs nothing. Not going costs the thing itself.
   return [...all.slice(0, -1).map((f) => w.p.drop ? { ...f, costs: f.costs.length ? f.costs : name } : f), { ...last, label: w.no, costs: w.p.add ? last.costs : [] }];
 }
-export const cards = (c: Ctx, w: Weighing, fs: Future[], i: number): FutureCard[] => [futureCard(c, fs[i], 'yes', { label: i ? fs[i].label : w.p.label, button: w.yes[0] }), futureCard(c, fs.at(-1)!, 'no', { label: w.no, other: fs[i] })];
+/** Decided already, the plan with it stands first, and beside it the day as it is now. Neither asks whether they should. */
+export const cards = (c: Ctx, w: Weighing, fs: Future[], i: number): FutureCard[] => w.deed ? [((f) => ({ ...f, ...(w.deed!.do === 'task' && !f.next && f.lines.length ? { next: f.lines.map((l) => L.stated.goal(l.name, l.before, l.after)).join(' ') } : {}), button: w.yes[0] }))(futureCard(c, fs[i], 'yes', { label: i ? fs[i].label : w.p.label })), futureCard(c, { ...fs.at(-1)!, costs: [] }, 'no', { label: w.no, other: fs[i], button: w.yes[1] })] : [futureCard(c, fs[i], 'yes', { label: i ? fs[i].label : w.p.label, button: w.yes[0] }), futureCard(c, fs.at(-1)!, 'no', { label: w.no, other: fs[i] })];
 /** A fact with its value in it, for the page that shows what an answer used. The model gets the value as a stand-in. */
 export const factIn = (c: Ctx, f: Weighed['facts'][number]): string => f.text.replace(`{${f.id}}`, f.value ? 'n' in f.value ? c.f.amount(f.value.n, f.value.unit) : `${tonight(f.value.at, c.today) && f.value.at > c.now ? 'tonight' : c.f.day(f.value.at <= c.now ? livedOn(c.w, f.value.at) : f.value.at.slice(0, 10), { from: c.today })}${f.value.at.length > 10 ? `, ${c.f.clock(f.value.at)}` : ''}` : '');
 /** The records a way is named after. */

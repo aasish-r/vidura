@@ -8,7 +8,7 @@ import { isQuiet } from './quiet.ts';
 import { mustNot } from './must-not.ts';
 import { ruleText, inCalendar, nameOf } from './answers/rows.ts';
 import { dosesNow, oftenOf } from './doses.ts';
-import { addDays, canon, isMoney, type Day, deviceOf, doseName, fold, type Future, givesWay, type Happening, type Id, instant, isDose, isTask, isThing, mins, type Rec, sentField, spotOf, type Stamp, type Thing, timeOf, wall, goesBy, keptForThem, nicks } from '@vidura/core';
+import { type Clock, addDays, canon, isMoney, type Day, deviceOf, doseName, fold, type Future, givesWay, type Happening, type Id, instant, isDose, isTask, isThing, mins, type Rec, sentField, spotOf, type Stamp, type Thing, timeOf, wall, goesBy, keptForThem, nicks } from '@vidura/core';
 import { type Deed, type Answer, askFirst, blank, firstHour, type Hands, type Input, type JobName, keptNone, type Me, type Medicine, type Standing, type Named, notTold, type OnRoad, type Option, say, sealed, secretKind, type Sent, type Took, type Voice, whoseIs, type Why, without, type Asks, type OnScreen, type Pending, type Replying, needsTap, voiceFor, saysMedicine, namedIn, WRITES } from '@vidura/assistant';
 import type { Open } from '@vidura/sync';
 import type { Doubts, Held } from './doubt.ts';
@@ -212,6 +212,13 @@ export function turnsOf(o: Told): Turns {
         const { among } = w.spend ? givesWay(c.s, w.spend.unit, c.today) : {};
         return { ...x, ...(quote ? { earlier: quote } : {}), ...(among ? { among: among.map((t) => ({ id: t.id, name: t.name })) } : {}) };
       },
+      async stated(x) {
+        const m = await choices(), c = listed(o.ctx(at)), made = m.stated(c, x); if (!made) return undefined; const { noHour, ...w } = made, fs = m.futures(c, w), f = fs[0], { among } = w.spend ? givesWay(c.s, w.spend.unit, c.today) : {};
+        if (among && !f.costs.some((k) => k.k === 'fund' && k.deposit)) return { among: among.map((t) => ({ id: t.id, name: t.name })) };
+        if (!m.gives(f)) return undefined; from([...m.waysFrom(w, fs), x.plain.who?.id]); const when = w.p.add![0].when!;
+        Object.assign(kept, { weigh: w, at: 0, cards: m.cards(c, w, fs, 0), ...(fs.length > 2 ? { more: true as const } : {}) });
+        return { line: w.deed!.do === 'task' ? L.stated.buy(w.what, c.f.money(w.spend!.n, w.spend!.unit)) : noHour ? L.stated.noHour(w.what, when.day === c.today ? 'tonight' : moment(c, { day: when.day }), c.f.clock(when.start!)) : L.stated.line(w.what, moment(c, when)) };
+      },
       async givesWay(fund) { return o.change((c) => { const next = marked(c, fund), ch = next.length ? c.s.commit(c.w.me, next) : undefined; return ch?.ops.length ? ch.at : ''; }); },
       apps: () => appsNow(o.ctx(at)), async appIs(x) { return o.change((c) => c.s.commit(c.w.me, x.ids.flatMap((i) => wordFor(c, i, x.as)), { from: id }).at); },
       async focus(all) { const m = await import('./focus-told.ts').catch(() => { throw new NotRead('the focus did not come'); }); return o.change((c) => { const ids = idsFrom(c, id), { recs, line, other } = m.focusTold(c, all, () => ids('do')); return { ...(recs.length ? { change: c.s.commit(c.w.me, recs, { from: id }).at } : {}), line, ...(other ? { other } : {}) }; }); },
@@ -371,15 +378,17 @@ export function turnsOf(o: Told): Turns {
     const c = o.ctx(), w = r.weigh, fs = futures(c, w), now = Math.min(r.at ?? 0, fs.length - 2); if (r.chosen) return { ok: false, line: L.alreadyChosen };
     if (key === 'another') { const i = fs.length > 2 ? (now + 1) % (fs.length - 1) : now; write(h.id, { ...r, at: i, cards: cards(c, w, fs, i) }); return { ok: fs.length > 2 }; }
     const drawn = r.cards ?? [], card = drawn.find((x) => x.key === key), fresh = cards(c, w, fs, now); if (!card) return { ok: false };
-    if (key === 'no') { write(h.id, { ...r, state: 'done', chosen: key, line: L.nothingChanges }); return { ok: true, line: L.nothingChanges }; }
+    if (key === 'no') { const line = w.deed ? L.stated.left(w.what) : L.nothingChanges; write(h.id, { ...r, state: 'done', chosen: key, line }); return { ok: true, line }; }
     if (past(c, w)) return { ok: false, line: L.hourPassed };
     if (face(fresh) !== face(drawn)) { write(h.id, { ...r, at: now, cards: fresh }); return { ok: false, line: L.changedSince }; }
     // `slot`: a deposit out of its rule is on record only from now on, and it is no part of what is bought.
-    const f = fs[now], line = chosenLine(c, h.text ?? '', w, f), change = o.change((x) => {
+    const f = fs[now], line = w.deed?.do === 'task' ? L.stated.onList(w.what) : chosenLine(c, h.text ?? '', w, f), change = o.change((x) => {
+      // Decided and not asked: it is written down as it was said, at the hour that was drawn, and what gives way for it in the same change.
+      if (w.deed) { const isNew = (y: Happening): boolean => !x.s.get(y.id) && !y.slot, { day, start } = f.does.find(isNew)!.when, deed = w.deed.do === 'task' && !now ? w.deed : { ...w.deed, when: { ...w.deed.when, day, ...(start ? { at: start.slice(11, 16) as Clock } : {}) } }; const ch = x.s.commit(x.w.me, [...file(x, [deed], h.id, currencyOf(x.s, o.locale, o.zone)).recs, ...f.does.filter((y) => !isNew(y))], { from: h.id, say: card.label }); return ch.ops.length ? ch.at : undefined; }
       const extra = w.spend ? legsFor(x, w.what, w.spend.n, w.spend.unit, h.id, currencyOf(x.s, o.locale, o.zone)) : undefined, ids = idsFrom(x, h.id), next = toSave({ ...x, id: () => ids('do') }, f, { from: h.id }).map((n) => extra && !x.s.get(n.id) && !n.slot && n.effects.length ? { ...n, effects: extra.effects } : n);
       const ch = x.s.commit(x.w.me, [...(extra?.recs ?? []), ...next], { from: h.id, say: card.label }); return ch.ops.length ? ch.at : undefined;
     });
-    write(h.id, { ...r, state: 'done', chosen: key, line, ...(change ? { change, shows: { view: 'changed', in: { change } } } : {}) }); return { ok: true, line, ...(change ? { change } : {}) };
+    write(h.id, { ...r, state: 'done', chosen: key, line, ...(change ? { change, ...(w.deed?.do === 'task' ? {} : { shows: { view: 'changed' as const, in: { change } } }) } : {}) }); return { ok: true, line, ...(change ? { change } : {}) };
   }
 
   async function readAgain(h: Happening): Promise<boolean> {

@@ -13,6 +13,8 @@ import type { Ctx } from './views/types.ts';
 const lineOf = (row: Id): string => `ask:${row}`, wayOf = (x: { on: string; who: Id }): string => `${x.on}/${x.who}`;
 /** Work has a line of its own. Of a mere text nobody knows what it is. */
 const forSomebody = (c: Ctx, h: Happening): boolean => { const t = c.s.find(h.thing); return !!t && !forWork(t) && !h.job && !isDose(c.s, h); };
+/** "Thursday 11 and Friday 12, 15:30" */
+const whenOf = (c: Ctx, hs: Happening[], day: (d: Happening['when']['day']) => string): string => { const days = A.and(hs.map((h) => day(h.when.day))), hours = [...new Set(hs.map((h) => (h.when.start ? c.f.clock(h.when.start) : '')))]; return hours.length === 1 && hours[0] ? `${days}, ${hours[0]}` : days; };
 interface Askable { row: Id; hs: Happening[]; can: ReturnType<NonNullable<Ctx['groups']>['could']>; /** It is not fixed: nobody knows yet whether it goes along. */ own: boolean }
 function askable({ c, l, a }: Pick<Seen, 'c' | 'l' | 'a'>): Askable[] {
   if (!l.wants.some((w) => w.away)) return [];      // away, and not only off work: then they are not there for it
@@ -26,7 +28,7 @@ export function askLines(x: Seen): LookLine[] {
   const { c, l, say } = x;
   return askable(x).map(({ row, hs, can, own }): LookLine => {
     const of = hs.map((h) => h.id), name = nameOf(c.s, hs[0]), id = lineOf(row), way = picked(l, id), chosen = can.find((x) => wayOf(x) === way), twice = (x: { name: string }) => can.filter((y) => y.name === x.name).length > 1;
-    const days = A.and(hs.map((h) => say.day(h.when.day))), hours = [...new Set(hs.map((h) => (h.when.start ? c.f.clock(h.when.start) : '')))], at = hours.length === 1 && hours[0] ? `${days}, ${hours[0]}` : days, groups = [...new Set((chosen ? [chosen] : can).map((x) => x.group))];
+    const at = whenOf(c, hs, (d) => say.day(d)), groups = [...new Set((chosen ? [chosen] : can).map((x) => x.group))];
     return { id, area: 'home', name, more: A.goes(at, name, groups.length === 1 ? groups[0] : undefined), of: [row],
       ways: [...can.map((x) => ({ key: pickKey(id, wayOf(x)), label: twice(x) ? A.askIn(x.name, x.group) : A.ask(x.name), on: x === chosen })), ...(own && !chosen ? [{ key: `stay:${row}`, label: say('ownCan'), on: false }] : [])],
       ...(chosen ? { asks: { line: id, of, on: chosen.on, who: chosen.who }, andKeep: A.askLow(chosen.name) } : {}) };
@@ -35,9 +37,10 @@ export function askLines(x: Seen): LookLine[] {
 /** Once the plan is kept, its line says how it stands with each turn now, and no longer what was offered. */
 export function askedNow(c: Ctx, l: Look, lines: AheadLine[]): AheadLine[] {
   return lines.map((x) => {
-    const gave = (l.gave ?? []).filter((g) => g.line === x.id); if (!x.id.startsWith('ask:')) return x; const { ways: _, ...rest } = x;
+    const gave = (l.gave ?? []).filter((g) => g.line === x.id); if (!x.id.startsWith('ask:')) return x; const { ways: _, more: __, ...rest } = x;
     const said = gave.map((g) => ({ g, text: c.groups?.stands(g)?.text ?? A.yours() })), all = [...new Set(said.map((s) => s.text))], day = (id: Id) => { const h = happening(c, id); return h ? c.f.day(h.when.day, { from: c.today }) : ''; }, to = !gave.length ? A.yours() : all.length === 1 ? all[0] : said.map((s) => `${day(s.g.h)}: ${s.text}`).join(', ');
-    return { ...rest, to, spoken: `${x.areaName}: ${x.name}, ${to}.` };
+    const on = gave.length ? c.groups?.all().find((g) => g.id === gave[0].on) : undefined, hs = gave.flatMap((g) => happening(c, g.h) ?? []);
+    return { ...rest, ...(on && hs.length ? { more: A.went(whenOf(c, hs, (d) => c.f.day(d, { from: c.today })), x.name, on.called || on.name) } : {}), to, spoken: `${x.areaName}: ${x.name}, ${to}.` };
   });
 }
 export const asksOf = (lines: LookLine[]): Along[] => lines.flatMap((x) => x.asks ?? []);

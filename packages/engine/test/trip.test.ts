@@ -21,6 +21,7 @@ test('kept, the wedding stands on Friday, the days away are once on each day, th
   assert.ok(w.day(12).includes("Asha's wedding in Jaipur")); for (const n of [11, 12, 13]) assert.equal(w.day(n).filter((x) => x === 'Jaipur').length, 1); assert.ok(!w.day(11).some((x) => /Work|Launch/.test(x))); assert.ok(!w.day(14).includes('Jaipur'));
   assert.deepEqual(spent(w), [['2027-02-11', 4_000_000]]); assert.equal([...w.e.store.haps()].find((h) => h.text === "Asha's wedding in Jaipur")!.about, 'asha');
   for (const m of ['2027-03-01', '2027-04-01']) assert.ok(w.e.store.between(m as never, m as never).filter((h) => h.thing === 'deposit').every((h) => h.effects.every((e) => Math.abs(e.n!) === 0)), m);
+  for (const d of ['2027-02-11', '2027-02-12', '2027-02-13']) assert.equal((await w.e.once('day', { day: d as never })).today.filter((r) => r.name === 'Jaipur').length, 1, `${d}: on her own day, also where the money is`);
   const v = await w.see(t.id); assert.equal(v.status, 'Saved'); assert.ok(lines(v).includes('Money: Goa reached, from 1 Mar to 1 May.'));
   assert.equal((await w.e.run({ do: 'undo', change: d.change! })).ok, true); assert.equal(w.plan(), was); assert.equal((await w.see(t.id)).status, 'Nothing is saved yet');
 });

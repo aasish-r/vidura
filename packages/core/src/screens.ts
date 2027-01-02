@@ -17,6 +17,7 @@ const onMyDay = (w: World, h: Happening): boolean => {
   if (h.when.start) return !(t && isThing(t) && t.holder && t.holder !== w.me);
   if (h.slot && isDose(w.s, h)) return !(t && isThing(t) && t.holder && t.holder !== w.me);   // a tablet that was taken, and nobody knows at what minute
   if (t && isThing(t) && t.role === 'task' && h.effects.length && h.effects.every((e) => e.unit === 'min')) return true;   // ticked off, and somebody said how long it took
+  if (!h.thing && h.text && h.give === 'fixed' && h.state === 'planned') return true;      // a trip, a concert: it is on that day, and what it costs is beside the point
   if (h.effects.length) return false;                                          // a payment or a count has a day but no hour, and lives on its line
   if (!h.thing) return true;                                                   // a birthday, a holiday, a dentist whose hour nobody has said
   if (!t || !isThing(t)) return false;

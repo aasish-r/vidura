@@ -54,6 +54,7 @@ test('when nothing can tell, the page does not open by itself, and one tap opens
 }));
 test('an answer that does not come holds nobody up, and one that comes too late changes nothing', () => switched(true, async () => {
   let come = (_: Reply): void => {}; const { e } = await life(() => no('refused'), () => new Promise<Reply>((r) => { come = r; })); try {
+    // waits: for the thirty milliseconds after which nothing more is waited for
     const from = performance.now(), t = await e.say(THREE[1]); assert.ok(performance.now() - from < 2000); assert.equal(t.question?.text, LINE);
     come(is('no')); await e.idle(); const v = await e.once('turn', { id: t.id }); assert.equal(v.state, 'asking'); assert.equal(v.question?.text, LINE);
   } finally { e.stop(); }

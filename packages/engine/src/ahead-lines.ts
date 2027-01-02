@@ -26,6 +26,8 @@ const T = {
   isReady: '{x} would be ready on {d}.',
   late: "By {l} it doesn't quite fit. {x} would be ready on {d}, {n} late.",
   breaks: '{x} would come on {d}, {n} after you promised it.',
+  short: 'There is no room for {n} of it by {d}.',
+  moreOff: '{x} is in time if you work {n} a day until {d}.',
   homeless: 'For {x}, which you promised for {d}, I found no room.',
   moves: 'For that, {x} moves to {d}.',
   halves: 'For that, {x} goes in two parts, on {d} and {l}.',

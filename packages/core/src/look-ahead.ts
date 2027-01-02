@@ -26,7 +26,7 @@ export interface Ahead {
   clash: { id: Id; name: string }[];       // fixed things at the same hour. Which one gives way is the person's to say, so none of them is moved
   free: { until: Day; before: number; after: number };   // minutes of work that are free until that day
   dropped: { id: Id; name: string; day: Day }[];         // fixed things that give way, because the person said so
-  held: { id: Id; name: string; home?: true }[];        // older promises that have no hours yet. Room was left for them
+  held: { id: Id; name: string; home?: true; /** It was in time, and is not any more, because a day falls away: when it is done now, and how many days after its own. */ ready?: Day; late?: number }[];        // older promises that have no hours yet. Room was left for them
   uncounted: string[];                     // in the plan without a length: taken for nothing by nobody
   /** Nobody has told their hours of work, so these were taken: never more than eight hours in a day, and whoever draws it says so. */
   assumed?: { on: number[]; at: string; minutes: number };
@@ -187,7 +187,7 @@ export function lookAhead(w: World, asks: Wanted[], said: Said = {}, until?: Day
   // What stands after its last day, of all that has no hours yet. Something for which no room was found at all is open as a whole.
   const undone = jobs.reduce((n, j) => { const q = laid.get(j.id) ?? []; return n + (j.due ? (q.length ? q.reduce((m, x) => m + Math.max(0, x.b - Math.max(x.a, endOf(j.due!))), 0) : j.n) : 0); }, 0), filled = [...laid.values(), ...moved.map((m) => m.to)].flat(), moreUntil = extra.filter((x) => filled.some((q) => q.a < x.b && q.b > x.a)).map((x) => x.d).sort().at(-1);
   const bare = (t: Thing): boolean => !t.minutes;
-  return { open: undone, longest, ...(moreUntil ? { moreUntil } : {}), fresh, moved: gone, clash: clash.map((x) => ({ id: x.h.id, name: nameOf(x.h) })), dropped: gives.map((h) => ({ id: h.id, name: nameOf(h), day: h.when.day })), ...(told ? {} : { assumed: ASSUMED }), free: { until: edge, before: upTo(before), after: upTo(open(false, standing, [], [], usual)) }, held: older.map((t) => ({ id: t.id, name: t.name, ...(!isWork(t) ? { home: true as const } : {}) })), uncounted: [...new Set([...open0.filter((t) => bare(t) && !loose.some((x) => x.h.thing === t.id)).map((t) => t.name), ...planned.filter((h) => !h.when.start && !looseIds.has(h.id) && h.when.day >= today && h.when.day <= edge && (!thing(h) || bare(thing(h)!))).map(nameOf)])].filter(Boolean), recs: recs.filter((r) => isThing(r) || !!r.when), days: list };
+  return { open: undone, longest, ...(moreUntil ? { moreUntil } : {}), fresh, moved: gone, clash: clash.map((x) => ({ id: x.h.id, name: nameOf(x.h) })), dropped: gives.map((h) => ({ id: h.id, name: nameOf(h), day: h.when.day })), ...(told ? {} : { assumed: ASSUMED }), free: { until: edge, before: upTo(before), after: upTo(open(false, standing, [], [], usual)) }, held: older.map((t) => ({ id: t.id, name: t.name, ...(!isWork(t) ? { home: true as const } : {}), ...((q) => (q.length && lateBy(q, t.due!.day) && lost({ id: t.id, name: t.name, n: 0, due: t.due!.day, home: false, old: true }) ? { ready: dayOf(q.at(-1)!.b - 1), late: lateBy(q, t.due!.day) } : {}))(laid.get(t.id) ?? []) })), uncounted: [...new Set([...open0.filter((t) => bare(t) && !loose.some((x) => x.h.thing === t.id)).map((t) => t.name), ...planned.filter((h) => !h.when.start && !looseIds.has(h.id) && h.when.day >= today && h.when.day <= edge && (!thing(h) || bare(thing(h)!))).map(nameOf)])].filter(Boolean), recs: recs.filter((r) => isThing(r) || !!r.when), days: list };
 }
 /** Kept: one change, and so one Undo. */
 export const keepAhead = (s: Store, by: Id, a: Ahead, from?: Id) => s.commit(by, a.recs, from ? { from } : undefined);
@@ -197,7 +197,13 @@ export interface Longer { minutes: number; until: Day }
 export interface TooLong { most: number; open: number; need?: { minutes: number; day: number }; limits: { day: number; extra: number } }
 /** The way in which nothing has to give: the smallest number of half hours more on each day of work with which all that was promised, and the new work, is done in its days and nothing moves, and until when it takes them. Nothing where there is nothing to mend, or where it is no matter of hours. */
 export function longerDays(w: World, asks: Wanted[], said: Said = {}, until?: Day): Longer | TooLong | undefined {
-  const { more: _, ...own } = said, usual = lookAhead(w, asks, own, until); if (usual.clash.length || !asks.some((x) => x.minutes && !x.at && !x.home) || asks.some((x) => !x.minutes && !x.at)) return undefined;
+  const { more: _, ...own } = said, usual = lookAhead(w, asks, own, until);
+  // Days that fall away: what may wait moves all the same, and the longer days are for the promise that would be late.
+  if (asks.some((x) => x.off)) {
+    const late = (a: Ahead): boolean => a.moved.some((m) => !!m.promised && (!!m.late || !m.to)), to = usual.moved.flatMap((m) => (m.late && m.promised ? [m.promised] : [])).sort().at(-1), room = limitsOf(w.s); if (!to || !usual.longest) return undefined;
+    for (let n = 30; n <= Math.min(room.extra, room.day - usual.longest); n += 30) { const a = lookAhead(w, asks, { ...own, more: { minutes: n, until: to } }, until); if (!late(a)) return { minutes: n, until: a.moreUntil ?? to }; } return undefined;
+  }
+  if (usual.clash.length || !asks.some((x) => x.minutes && !x.at && !x.home) || asks.some((x) => !x.minutes && !x.at)) return undefined;
   if ((!usual.moved.length && !usual.open) || !usual.longest) return undefined; const edge = usual.free.until, limits = limitsOf(w.s), half = (n: number): number => Math.max(0, Math.floor(n / 30) * 30), most = half(Math.min(limits.extra, limits.day - usual.longest));
   const look = (minutes: number, any?: true, to = edge): Ahead => lookAhead(w, asks, { ...own, more: { minutes, until: to, still: true, ...(any ? { any } : {}) } }, until), enough = (a: Ahead): boolean => !a.open && !a.moved.length && !a.clash.length;
   // More hours are never worse, so the smallest that is enough is found by halves.

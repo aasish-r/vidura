@@ -75,6 +75,17 @@ export function letLookKnow(on = true): void {
 }
 if (LOOK_KNOWS) letLookKnow();
 
+/** THE SWITCH for fewer calls (docs/decisions/283), off until the owner has seen a comparison with the real AI. `one`: the reader of the sentence also says how heavy a choice is and what it means, and the phone says the facts. `guarded`: the same, and where the reader finds nothing heavy the small job `sort` looks for danger as well, as it does today. `two`: the same reader, and then the larger model writes the line once. Each way nobody looks at it a second time, nothing is written again, and a sentence leads to two calls at most. */
+export type Few = '' | 'one' | 'guarded' | 'two';
+const FEW_CALLS: Few = '';
+export const few: { mode: Few } = { mode: '' };
+/** Changes it while the program runs, as `letMemoriesGo` does. Two steps of the version of `act`, whichever of the ways it is: the form of the answer is the same. */
+export function letFew(mode: Few = 'guarded'): void {
+  const was = few.mode, { act, weigh }: Record<'act' | 'weigh', Job> = jobs; few.mode = mode; if (!was === !mode) return;
+  act.version += mode ? 2 : -2; act.units += mode ? 95 : -95; weigh.units += mode ? 25 : -25;
+}
+letFew(FEW_CALLS);
+
 /** How long an app waits for an answer, whatever the relay's own limit is. It is in every app that is out there, so it leaves room for a slower model than today's. The relay says `late` by itself when its limit is up. */
 export const WAITS: Record<Kind, number> = { read: 16_000, words: 24_000, paper: 30_000 };
 

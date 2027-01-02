@@ -8,7 +8,7 @@ import { butNot, confirm, notTold, partLine, plainVoice, whenText } from './conf
 import { amiss } from './figures.ts';   // here and not fetched: a sentence with a sum has to go through where no file can be had any more
 import { WISHES } from './hands.ts';
 import type { Answer, Asks, FocusSaid, Hands, Named, OnRoad, Option, Took, Why } from './hands.ts';
-import { jobs } from './jobs.ts';
+import { few, jobs } from './jobs.ts';
 import { say, type Voice } from './lines.ts';
 import { Mask } from './mask.ts';
 import { dangerAlone } from './no-connection.ts';
@@ -68,7 +68,7 @@ function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
       const back = !a.every && w && (a.do === 'spend' || a.do === 'receive') ? { back: a.kind === 'back' ? 'yes' as const : a.kind === 'apart' || a.kind === 'share' ? 'no' as const : 'unsaid' as const } : {};
       const d: Deed = { do: a.do as 'spend', what, ...whose, ...money, ...back, ...((a.kind === 'owed' && (a.do === 'lend' || a.do === 'borrow')) || mineToGive ? { owes: true as const } : {}), ...(mineToGive && got.acts.some((x) => x.do === 'receive' && !x.every && (worked(x.sum ?? '') ?? 0) >= (sum ?? 0)) ? { part: true as const } : {}), ...(of ? { on: { id: of.ids[0], name: of.name } } : {}), when: { ...past(a), ...(a.until ? { untilDay: a.until } : {}) }, ...rhythm(a) };
       if ((a.do === 'lend' || a.do === 'receive') && !a.every && !/^(?:apart|owed|back)$/.test(a.kind ?? '')) shares.push({ d, at: out.deeds.length, said: a.kind === 'share' }); else out.deeds.push(d); continue; }
-    if (ASKS.has(a.do)) { if (of && a.id![0] === 'M') out.medicine.push(of.name); if (a.do === 'choice' && (a.medicine === 'yes' || (of && a.id![0] === 'M'))) out.pill = true; out.asked.push(a); out.queries.push({ do: a.do as Query['do'], what: a.do === 'choice' ? what || said : of?.name ?? what, ...(a.do === 'choice' ? { ...(of ? { of: of.ids[0] } : {}), way: (WAYS as readonly string[]).includes(a.kind ?? '') ? a.kind as Query['way'] : 'go' as const, ...(a.kind === 'eat' ? { eats: true as const } : {}), ...long, ...(a.until && !a.day && !a.time ? { last: true as const } : {}) } : {}), ...((ABOUT as readonly string[]).includes(a.kind ?? '') ? { about: a.kind as Query['about'] } : a.do === 'ask_records' ? { about: 'open' as const } : {}), ...whose, ...money, when: { ...past(a), ...(a.until ? { untilDay: a.until } : {}) }, said }); continue; }
+    if (ASKS.has(a.do)) { if (of && a.id![0] === 'M') out.medicine.push(of.name); if (a.do === 'choice' && (a.medicine === 'yes' || (of && a.id![0] === 'M'))) out.pill = true; out.asked.push(a); out.queries.push({ do: a.do as Query['do'], what: a.do === 'choice' ? what || said : of?.name ?? what, ...(a.do === 'choice' ? { ...(of ? { of: of.ids[0] } : {}), way: (WAYS as readonly string[]).includes(a.kind ?? '') ? a.kind as Query['way'] : 'go' as const, ...(a.kind === 'eat' ? { eats: true as const } : {}), ...long, ...(a.until && !a.day && !a.time ? { last: true as const } : {}) } : {}), ...(few.mode ? besides(a) : {}), ...((ABOUT as readonly string[]).includes(a.kind ?? '') ? { about: a.kind as Query['about'] } : a.do === 'ask_records' ? { about: 'open' as const } : {}), ...whose, ...money, when: { ...past(a), ...(a.until ? { untilDay: a.until } : {}) }, said }); continue; }
     if (a.medicine && a.medicine !== 'no' && /^(?:task|move|drop|done)$/.test(a.do)) { medicine(a, of, on, h, out, got.acts); continue; }
     // What is moved or put right keeps the day it has, unless another one was said: the record knows it, and here nobody does.
     const day = a.do === 'move' || a.do === 'correct' ? a.day : next(a, h), when: When = { ...(day ? { day } : {}), ...(a.time ? { at: a.time } : {}), ...(a.end ? { untilAt: a.end } : a.do === 'event' && a.time && long.work?.n && long.work.n < 1440 ? { untilAt: later(a.time, long.work.n) } : {}), ...(a.until ? { untilDay: a.until } : {}) };
@@ -175,6 +175,8 @@ async function tamed(on: OnRoad): Promise<OnRoad> {
   if (!on.on.people.some((p) => ODD.test(p.name))) return on; const { tame } = await import('./guard.ts');
   return { ...on, on: { ...on.on, people: on.on.people.map((p) => (ODD.test(p.name) ? { ...p, name: tame(p.name), also: [p.name, ...p.also ?? []] } : p)) }, is: new Map([...on.is].map(([k, x]) => [k, k[0] === 'P' && ODD.test(x.name) ? { ...x, name: tame(x.name) } : x])) };
 }
+/** What the one reader said besides of this act, while there are fewer calls (docs/decisions/283). Its text is checked where it is used. */
+const besides = (a: Done): Pick<Query, 'weight' | 'heart' | 'words'> => ({ ...(a.do === 'choice' && typeof a.weight === 'string' ? { weight: a.weight.slice(0, 20) } : {}), ...(a.do === 'choice' && typeof a.heart === 'string' ? { heart: a.heart.slice(0, 300) } : {}), ...(Array.isArray(a.words) ? { words: a.words.slice(0, 6) } : {}) });
 /** `answers`: what they tapped or said in reply to a question of ours, about `said`. `typed`: what stood in the fields of a form. */
 export async function oneRoad(raw: string, h: Hands, answers?: Answers, typed?: Typed): Promise<Answer> {
   // What found no room was read by nobody, so it is said how far it was read, whatever came of the rest.

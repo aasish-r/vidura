@@ -25,3 +25,4 @@ evals/personas/out/
 /words.json
 # What the type checker remembers of its last run.
 *.tsbuildinfo
+evals/fewer/out-rehearsal/

@@ -3,6 +3,7 @@ import type { Day } from '@vidura/core';
 import type { Deed, Query } from './acts.ts';
 import { confirm, plainVoice } from './confirm.ts';
 import type { Answer, Hands } from './hands.ts';
+import { few } from './jobs.ts';
 import { say, type Voice } from './lines.ts';
 import type { Mask } from './mask.ts';
 import type { Send } from './speak.ts';
@@ -22,7 +23,7 @@ async function notYet(q: Query, h: Hands, a: Answer, v: Voice, first: string): P
   const { said: _, do: __, last: ___, mine: ____, took: _____, ...it } = q, deed: Deed = { ...it, do: 'task' }, due = await h.due?.(q.when.untilDay!) ?? [], day = (d: Day) => h.f.day(d, { from: h.me.today });
   return { ...a, state: 'asking', question: { text: [first, yet('cannotWeighYet', v), due.length ? yet('dueToo', v, { things: due.slice(0, 3).map((x) => `${x.name}, ${day(x.day)}`).join('; ') }) : '', yet('shallAdd', v, { thing: confirm([deed], h, v) })].filter(Boolean).join(' '), options: [{ key: 'add', label: say('addIt', {}, v), deeds: [deed] }, { key: 'leave', label: say('leaveIt', {}, v) }] } };
 }
-export async function answerIt(choice: Query, said: string, h: Hands, mask: Mask, v: Voice, a: Answer, heard: boolean, refusal?: string, hard?: boolean): Promise<Answer> {
+export async function answerIt({ weight, heart, ...choice }: Query, said: string, h: Hands, mask: Mask, v: Voice, a: Answer, heard: boolean, refusal?: string, hard?: boolean): Promise<Answer> {
   const quiet = plainVoice(v), send: Send = heard ? async () => ({ ok: false, why: 'offline' }) : forWords(h, a.sent);
   /** Why there is no worded answer, said once, when it is not simply slow. */
   const reason = (why: string | undefined): string | undefined => (why === 'limit' ? say('wordsUsed', { time: fresh(h) }, v) : why === 'resting' ? say('restingWords', {}, quiet) : undefined);
@@ -43,13 +44,13 @@ export async function answerIt(choice: Query, said: string, h: Hands, mask: Mask
     const words = w?.facts?.length ? await speak().catch(() => undefined) : undefined;
     return { ...a, state: 'done', line: [first, w && words ? words.known(w, h, v) : say('notWeighed', {}, quiet)].filter(Boolean).join(' ') };
   }
-  if (w?.among) return { ...a, state: 'asking', question: { text: [first, say('whichGives', {}, quiet)].filter(Boolean).join(' '), options: w.among.map((t, i) => ({ key: `o${i + 1}`, label: t.name, gives: { id: t.id, choice, ...(refusal ? { line: refusal } : {}) } })) } };
+  if (w?.among) return { ...a, state: 'asking', question: { text: [first, say('whichGives', {}, quiet)].filter(Boolean).join(' '), options: w.among.map((t, i) => ({ key: `o${i + 1}`, label: t.name, gives: { id: t.id, choice: { ...choice, ...(weight ? { weight } : {}) }, ...(refusal ? { line: refusal } : {}) } })) } };
   h.step({ state: 'choosing' });
   // What an investment would cost is shown, and nobody words it as a choice of ours: the line says that Vidura picks none.
   if (refusal && !w) return { ...a, state: 'done', line: refusal };
   // No day, no price, and yet something they told that is about this: then it is weighed, and "nothing you have told me bears on this" is said only when that is so.
   const words = await speak(), about = !!h.me.along?.some((m) => !m.card);
-  const o = await words.choose(said, { ...(w ?? { facts: [], ways: [] }), ...(hard === undefined ? {} : { hard }) }, h, mask, refusal ? async () => ({ ok: false, why: 'offline' }) : send, v, w || about ? {} : { sortOnly: true }); if (!w && !o.careful && !o.used?.length) return choice.last ? notYet(choice, h, a, quiet, first) : { ...a, state: 'done', line: say('nothingToWeigh', {}, quiet) };
+  const ask: Send = refusal ? async () => ({ ok: false, why: 'offline' }) : send, it = { ...(w ?? { facts: [], ways: [] }), ...(hard === undefined ? {} : { hard }) }, only = w || about ? {} : { sortOnly: true as const }, o = few.mode ? await words.chooseInFew(said, it, h, mask, ask, v, { weight, heart, ...only }) : await words.choose(said, it, h, mask, ask, v, only); if (!w && !o.careful && !o.used?.length) return choice.last ? notYet(choice, h, a, quiet, first) : { ...a, state: 'done', line: say('nothingToWeigh', {}, quiet) };
   if (o.what && !refusal) return { ...a, state: 'asking', question: { text: say(askBack(said), {}, quiet), options: [], pending: { need: 'what', said } } };
   const line = [first, refusal ?? reason(o.why) ?? o.line].filter(Boolean).join(' ');
   if (o.bare || !w) return { ...a, state: 'done', line, uses: [...new Set([...a.uses, ...o.used ?? []])] };

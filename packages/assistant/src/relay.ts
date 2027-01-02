@@ -1,8 +1,9 @@
 // The relay's half of a job: the prompt, the shape of the answer, the whole request, and what it cost. Only workers/relay and the evals load this file.
 // The relay adds nothing about the person and logs nothing of what passes through.
-import { along, type Input, type Job, type JobName, jobs, knows, written } from './jobs.ts';
+import { along, few, type Input, type Job, type JobName, jobs, knows, written } from './jobs.ts';
 import { MEMORIES } from './prompts/memories.ts';
 import { act } from './prompts/act.ts';
+import { FEW, WRITES_ONCE } from './prompts/few.ts';
 import { DOES, EVERY, HOWS, KINDS as CANNOTS } from './acting.ts';
 import { look, lookKnows, recall, weigh } from './prompts/speak.ts';
 import { careful, sort } from './prompts/careful.ts';
@@ -53,9 +54,12 @@ const SCHEMA: Record<JobName, object> = {
 };
 
 /** The instructions and the form of a job. While memories go along, both say so, and while the second look knows what the writer knew, its instructions do. */
-const told = (name: JobName): string => PROMPT[name] + (along.on && (name === 'act' || name === 'weigh' || name === 'look') ? MEMORIES[name] : '') + (knows.on && name === 'look' ? lookKnows : '');
+const told = (name: JobName): string => PROMPT[name] + (along.on && (name === 'act' || name === 'weigh' || name === 'look') ? MEMORIES[name] : '') + (knows.on && name === 'look' ? lookKnows : '') + (few.mode && name === 'act' ? FEW : few.mode && name === 'weigh' ? WRITES_ONCE : '');
 const USED = list({ type: 'string' }, 'Ids of memories and rules, such as K1.');
-function form(name: JobName): object { const s = SCHEMA[name] as { properties: object; required: string[] }; return !along.on || (name !== 'act' && name !== 'weigh') ? s : { ...s, properties: { ...s.properties, used: USED }, ...(name === 'weigh' ? { required: [...s.required, 'used'] } : {}) }; }
+/** What the reader of a sentence says besides, while there are fewer calls (docs/decisions/283). Of one act each, so that two questions in a sentence have their own. */
+const BESIDES = { weight: one(KINDS, 'Only of a choice, and then always.'), heart: text('Only of a choice that is everyday.'), words: list({ type: 'string' }, 'Only of ask_records and ask_words: six at most.') };
+function withFew(s: { properties: object }): { properties: object; required: string[] } { const o = s as unknown as { properties: { acts: { items: { properties: object } } }; required: string[] }, { acts } = o.properties; return { ...o, properties: { ...o.properties, acts: { ...acts, items: { ...acts.items, properties: { ...acts.items.properties, ...BESIDES } } } } }; }
+function form(name: JobName): object { const all = SCHEMA[name] as { properties: object; required: string[] }, s = few.mode && name === 'act' ? withFew(all) : all; return !along.on || (name !== 'act' && name !== 'weigh') ? s : { ...s, properties: { ...s.properties, used: USED }, ...(name === 'weigh' ? { required: [...s.required, 'used'] } : {}) }; }
 
 /** These instructions stay in the maker's cache for an hour, and longer when they are read again within it. The rest are too cheap to be worth it. */
 export const KEPT = (Object.keys(jobs) as JobName[]).filter((n) => jobs[n].model !== 'claude-haiku-5-5');

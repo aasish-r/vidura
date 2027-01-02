@@ -4,7 +4,7 @@ import { instant, wallAt } from '@vidura/core';
 import { careScreen, nearOf } from './care.ts';
 import { cap, plainVoice } from './confirm.ts';
 import type { Answer, Hands, MustNot, Reply, Took, Why } from './hands.ts';
-import { type Input, type JobName, written } from './jobs.ts';
+import { few, type Input, type JobName, written } from './jobs.ts';
 import { count, say, setChoice, type Voice } from './lines.ts';
 import { leaks } from './mask.ts';
 import { dangerAlone } from './no-connection.ts';
@@ -35,7 +35,8 @@ export const OWN = ['said', 'choice', 'question', 'words'];
 export function sender(h: Hands, sent: Answer['sent']): (job: JobName, input: Input, took?: Took[]) => Promise<Reply | { ok: false; why: 'leak' }> {
   return async (job, input, took = []) => { const text = written(job, input), asked = h.me.from?.said; if (leaks(text, h.me).length) return { ok: false, why: 'leak' }; const r = await h.send(job, input, [...took, ...(asked ? OWN.map((field) => ({ field, of: asked })) : [])]); if (r.ok || r.went || r.why === 'broken' || r.why === 'refused' || r.why === 'late') sent.push({ job, text }); return r; };
 }
-export const forWords = (h: Hands, sent: Answer['sent']): Send => async (job, input, took) => { const r = await sender(h, sent)(job, input, took); return r.ok ? r : { ok: false, why: r.why === 'leak' ? 'broken' : r.why }; };
+/** While there are fewer calls the sentence itself was the first, and there is one more and never another, whatever asks for it: two questions in one sentence, or a mistake in the code that asks (docs/decisions/283). */
+export const forWords = (h: Hands, sent: Answer['sent']): Send => async (job, input, took) => { if (few.mode && sent.some((x) => x.job !== 'act')) return { ok: false, why: 'offline' }; const r = await sender(h, sent)(job, input, took); return r.ok ? r : { ok: false, why: r.why === 'leak' ? 'broken' : r.why }; };
 /** Why a sentence that is kept is not read yet, in one line. */
 export function without(why: Why, h: Hands, v: Voice): string {
   const quiet = plainVoice(v);

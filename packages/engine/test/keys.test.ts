@@ -598,6 +598,14 @@ test('the lock is at Google only while a key of Google’s is in: not for a devi
   // With Google's key in, it is that one. Once it has gone, the lock from before is asked again.
   await touchPaper(a, paper); await lockIt(a, new Finger()); assert.deepEqual((await has(a)).slice(0, 2), [true, true]); const key = (await older.of(a)).holders.find((x) => x.google && x.kind === 'passkey')!.id; await touchPaper(a, paper); await ok(a, { step: 'remove', id: key }); assert.deepEqual(await has(a), [true, false, true]);
 });
+test('each key at Google has a line of its own as soon as there are two, and the new one takes the place of all of them in one step', async () => {
+  const { a, t } = await begun(), paper = await paperKey(a); await touchPaper(a, paper); const f = new Finger(); await lockIt(a, f); const b = t.device('Safari on iPhone'); await ok(b, { step: 'enter', with: f.touch((await ok(b, { step: 'ask' })).ask!) }); await round(a, b);
+  const names = async () => (await a.e.once('devices', {})).ways.map((w) => w.name).filter((n) => /Google/.test(n)).length, space = [...t.server.spaces.values()][0], h = await paperHolder(parseRecovery(paper)!, 'vault'); assert.equal(await names(), 0);
+  const puts = async () => { const r = space.rings.vault.ring!, me = memberOf(r, h)!.id, op = await add(r, h, me, (await Lock.open(r, me, h)).key, memberEntry(r.ring, await holder(newDeviceSeed()), 'passkey', googlesId()), { at: t.time }); space.rings.vault.changes.push(op); space.rings.vault.ring = replay(space.rings.vault.changes); };
+  await puts(); await round(a); assert.equal(await names(), 2);
+  const { id } = (await a.e.once('devices', {})).devices.find((d) => /iPhone/.test(d.name))!, handle = t.server.handle.bind(t.server); let adds = 0; t.server.handle = async (c, ...more) => { if (c === 'ringAdd' && ++adds === 2) await puts(); return handle(c, ...more); };
+  const ask = (await ok(a, { step: 'ask' })).ask!; assert.match((await ok(a, { step: 'out', id, was: f.touch(ask), made: new Finger().touch(ask) })).line!, /^Shut out\./); assert.ok(adds > 2, 'another one came in meanwhile'); await round(a); assert.equal([...space.rings.vault.ring!.members.keys()].filter((x) => x.startsWith('google')).length, 1); assert.equal(await names(), 0);
+});
 test('a stop without a connection changes nothing and says so, and the next one with a connection ends it', async () => {
   const { a, b } = await two(); await older.wait(a); await round(a, b); b.d.cut = true; assert.equal((await step(b, { step: 'stop' })).ok, false); assert.ok((await status(b)).asked, 'it is still asked for'); b.d.cut = false; await ok(b, { step: 'stop' }); await round(a, b); for (const x of [a, b]) assert.equal((await status(x)).asked, undefined);
 });

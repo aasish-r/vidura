@@ -6,7 +6,7 @@ import {
 } from '@vidura/crypto/server';
 import { decode, encode } from './cbor.ts';
 import { BY_DEVICE, type Call, FOR_OLDER, type In, LIMITS, SHELF, type Live, type No, OPEN, type PER_MINUTE, READS, Resting, type Ringed, type Row, SignedOut, TIMES, type Transport, fits, isCall, papersFor } from './protocol.ts';
-import { type Allowance, type Changes, type Note, type Seat, type Spent, boxSum, dayNoteFits, goodEndpoint, hourOf, isFresh, isLeft, isRepeat, type Made, makesShelf, mayErase, mayHold, mayLeave, over, ringsFit, roomFor, sizeOf, spendOf, takeFold, takePush, takeRings, usedLately } from './server.ts';
+import { type Allowance, type Changes, type Note, type Seat, type Spent, boxSum, dayNoteFits, goodEndpoint, hourOf, isFresh, isLeft, isRepeat, type Made, makesShelf, mayAsk, mayErase, mayHold, mayLeave, over, ringsFit, roomFor, sizeOf, spendOf, takeFold, takePush, takeRings, usedLately } from './server.ts';
 
 interface Snapshot { id: number; upto: number; parts: number; boxes: Map<number, Bytes>; live: boolean }
 /** One person's vault, as the server sees it. */
@@ -88,7 +88,7 @@ export class MemoryServer {
       if (OPEN.has(call)) { this.#notTooFast(call === 'linkGet' ? 'link' : 'address', o.address ?? ''); return fits(call, body) ? await this.#open(call, body as never, o.address ?? '') : { no: 'bad' }; }
       const t = o.token ? sessionOf(this.secret, o.token) : null; if (!t) throw new SignedOut('not ours'); this.#notTooFast('session', b64(t.keep));
       const who = this.#signedIn(o.token);
-      if (BY_DEVICE.has(call) && who.member.kind !== 'device') return { no: 'bad' };
+      if ((BY_DEVICE.has(call) && who.member.kind !== 'device') || !mayAsk(who.space.opens ?? [], who.member, call)) return { no: 'bad' };
       if (!fits(call, body)) return { no: 'bad' };
       if (!READS.has(call) && !await requestOk(who.member, who.id, call, who.keep, new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array(bytes))), o.proof ?? '')) return { no: 'proof' };
       return await this.#inside(call, body as never, this.#signedIn(o.token));

@@ -1,5 +1,6 @@
 // Who may open the vault, end to end, with real keys: starting, linking, passkey, paper, a lost phone, and what travels meanwhile.
 import { CLOSED_PHONE } from '../src/closed-phone.ts';
+import { DAY_LINK } from '../src/day-link.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { type Bytes, type PRF_INPUT, type PasskeyAnswer, type Passkeys, type Which, Sealed, add, b64, create, equal, hash, hex, holder, lockValue, memberEntry, newLinkSecret, openValue, ownerId, paperHolder, parseRecovery, paperName, prove, rand, signIn, unb64, utf8, TooNew } from '@vidura/crypto';
@@ -201,7 +202,7 @@ test('a stolen token alone reads locked boxes and does nothing else, however you
   const token = tokenOf(phone), { call } = t.transport, stranger = await create(await holder()), junk = rand(60); junk[0] = 1; junk[1] = 1; new DataView(junk.buffer).setUint32(2, 1);
   const before = encode([t.space.log.map((r) => r.seq), t.space.rings.vault.changes.length, t.space.rings.sealed.changes.length, t.space.files.size, [...t.space.papers.values()]]);
   const tries: { [K in Call]?: In<K> } = {
-    push: { items: [{ n: 1, box: junk }] }, foldStart: { upto: 1, parts: 1 }, foldPart: { snap: 1, i: 0, box: junk }, foldEnd: { snap: 1 }, ringAdd: { vault: [], sealed: [stranger.op] }, linkOpen: { name: rand(16) },
+    push: { items: [{ n: 1, box: junk }] }, foldStart: { upto: 1, parts: 1 }, foldPart: { snap: 1, i: 0, box: junk }, foldEnd: { snap: 1 }, ringAdd: { vault: [], sealed: [stranger.op] }, linkOpen: { name: rand(16) }, ...(DAY_LINK ? { linkDrop: { name: rand(16) } } : {}),
     paperPut: { id: 'x', name: rand(16), note: rand(72) }, filePut: { file: rand(16), i: 0, parts: 1, box: junk }, fileDrop: { files: [file] }, tickets: { kind: 'read' }, endpoint: { url: null }, remind: { set: [], drop: [1] }, silence: { dev: 0 }, ...(CLOSED_PHONE ? { leave: { dev: 0 } } : {}), opens: { code: '' }, shelf: {}, erase: { sure: true },
   };
   for (const [name, body] of Object.entries(tries)) {

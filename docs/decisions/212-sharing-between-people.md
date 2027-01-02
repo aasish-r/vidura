@@ -1,10 +1,10 @@
 # 212: A shelf is a second vault: how people share
 
-Holds in part: once it is switched on, an invite waits for a day and not for ten minutes ([279](279-an-invite-waits-for-a-day.md)), and one tap lets somebody in, with the six digits as a check for whoever wants it ([283](283-one-tap-lets-in.md)).
+Holds in part: since 2 January 2027 an invite waits for a day and not for ten minutes ([279](279-an-invite-waits-for-a-day.md)), and one tap lets somebody in, with the six digits as a check for whoever wants it ([283](283-one-tap-lets-in.md)).
 
 **S1, 27 December 2026, for [#169](https://github.com/aasish-r/vidura/issues/169).** Accepted by the lead on the same day, for up to eight people in a group and for several groups at once. **Built, with its pages, and switched on on 27 December 2026 by the owner's word** (`packages/engine/src/shelves-on.ts`), before two real phones have tried it. For a small circle of people who know and trust each other, on Android, with Chrome beside it (the owner, 27 December). The simplest way in which the server cannot read what is shared.
 
-Held by: `packages/sync/test/account.test.ts` "a second vault beside one"; `packages/engine/test/shelf.test.ts` "three people share a list", "whoever is taken out gets nothing new", "a second device of the same person", "nothing but the seven fields", "also a made-up one"; `packages/engine/test/shelf-say.test.ts` "everything else is asked", "no group learns of another", "says which group it is from", "makes eight groups by themselves", "only behind the lock", "groups are on"; `packages/assistant/test/shelf-said.test.ts` "done as it stands, and without a group"
+Held by: `packages/sync/test/account.test.ts` "a second vault beside one"; `packages/engine/test/shelf.test.ts` "three people share a list", "whoever is taken out gets nothing new", "a second device of the same person", "nothing but the seven fields", "also a made-up one"; `packages/engine/test/shelf-whole.test.ts` "one goes, and those who stay", "at the very same moment", "names whoever came in through them"; `packages/engine/test/shelf-say.test.ts` "everything else is asked", "no group learns of another", "says which group it is from", "makes eight groups by themselves", "only behind the lock", "groups are on"; `packages/assistant/test/shelf-said.test.ts` "done as it stands, and without a group"
 
 ## The choice
 
@@ -27,6 +27,7 @@ So the part that is hardest to get right is there and tested, and the server nee
 
 - **Each device has keys of its own for the shelf,** as for the vault. The shelf's key is locked to each of them.
 - **The shelf also has a key on paper, which nobody has to write down.** It stands on the shelf and in each person's own vault, and lets their next device in. When somebody is taken out it is replaced.
+- **Devices and that one key on paper hold the key of a group, and nothing else does** (2 January 2027). The server and every device go by it. Before somebody is taken out, the page names whoever came in through them and stays.
 - Nothing on a shelf leads to anybody's own vault.
 
 ## How somebody comes in

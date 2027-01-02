@@ -79,7 +79,7 @@ export async function takeRings(kept: Rings, changes: Changes, now: number, by?:
       if (vault && s.in.some((m) => m.kind === 'device') && !hasSpare(vault) && vault.members.get(s.by)?.kind === 'device') return { no: 'lone' };
       // `id+...` is a holder's second place in the sealed ring, and never a holder of the vault.
       if (s.in.some((m) => ownerId(m.id) !== m.id)) return { no: 'bad' };
-      if (!s.in.every((m) => mayHold(opens, m))) return { no: 'bad' };
+      if (!s.in.every((m) => mayHold(opens, m)) || (was && !mayChange(opens, was.members.get(s.by)!, kind, s.in))) return { no: 'bad' };
       if (s.in.length && vault?.unsure.includes(s.by)) strange = true;
       count(vault, s, c); vault = s.ring; came.push(...s.in);
     }
@@ -100,6 +100,10 @@ export async function takeRings(kept: Rings, changes: Changes, now: number, by?:
 }
 /** What several people share is held by devices, and by the one key on paper that lets in each person's next one. Nothing else comes in there, and nothing else signs in. */
 export const mayHold = (opens: string[], m: Member): boolean => !opens.includes(SHELF) || m.kind === 'device' || m.kind === 'paper';
+/** The key on paper of such a vault lets in a device, and that is all. A device goes by being taken out, so that the key changes in the same step. */
+const mayChange = (opens: string[], by: Member, kind: unknown, came: Member[]): boolean => !opens.includes(SHELF) || (by.kind === 'device' ? ['add', 'remove', 'sure', 'sealed', 'ask', 'stop'].includes(kind as string) : kind === 'add' && came.every((m) => m.kind === 'device'));
+/** Which calls each holder may make there: whoever is no device yet reads the ring, and comes in. */
+export const mayAsk = (opens: string[], m: Member, call: string): boolean => !opens.includes(SHELF) || m.kind === 'device' || call === 'ring' || call === 'ringAdd';
 /** The very same changes were stored last, so their answer was lost. `last`: the signature of each ring's newest change. */
 export const isRepeat = (last: { vault?: Uint8Array; sealed?: Uint8Array }, c: Changes): boolean =>
   c.vault.length + c.sealed.length > 0 && (['vault', 'sealed'] as const).every((w) => { const mine = c[w].at(-1), have = last[w]; return !mine || (!!have && equal(mine.sig, have)); });

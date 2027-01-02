@@ -28,7 +28,7 @@ export const G = {
   wants: (who: string, g: string) => `${who} wants to share ${g} with you`, before: 'Nothing happens before you say yes.', ifJoin: 'If you join', youSee: 'You see what is in it', seeAdds: 'They see what you add there', withName: 'With your name and the day', theyNothing: 'They see nothing else of yours',
   model: 'What you write there goes to no AI when the others ask about it.', join: 'Join', noThanks: 'No thanks', noTold: 'If you say no, nobody is told why.', nameFor: 'Your name, if you like',
   same: (who: string) => (who ? `Does ${who} see the same number?` : 'Do both phones show the same number?'), ask: 'Ask, or look at the other phone.', yes: 'Yes, the same', no: 'No, stop', why: 'This makes sure that the right person gets in, and not somebody else who got the link by mistake. You do it once for each person.',
-  // A link that waits for a day (docs/decisions/279), and the one tap that lets somebody in (283). Said only while DAY_LINK is on; then `inviteFoot` and `ask` above are not.
+  // A link that waits for a day (docs/decisions/279), and the one tap that lets somebody in (283). `inviteFoot` and `ask` above are said of a link of ten minutes.
   // The name is what the newcomer typed, so it stands in quotation marks wherever it is not yet settled, and the page says once that it proves nothing.
   day: {
     how: 'Let them point their camera at this, or send the link yourself.', foot: 'Vidura sends nothing for you and has no directory, so nobody can look you up. The link works for one day and for one person, also while Vidura is closed here. Whoever opens it is not in the group before you let them in.',

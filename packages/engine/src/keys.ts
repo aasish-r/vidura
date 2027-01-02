@@ -164,8 +164,8 @@ export function keysOf(o: KeysOf) {
         const paper = account.keyBehind(s.id); if (paper && !s.key) return { ok: false, line: L.keys.keyToo };
         // The new key first, with the old one behind it. Then the new one stands behind the change that takes the device and the old key out together.
         if (!await account.unlock(s.was)) return { ok: false, line: K.notOurs }; const made = await account.addPasskey({ create: async () => s.made, get: async () => null }, true); shut(v); if (!made) return { ok: false, line: K.noSecret };
-        const old = account.holders.filter((h) => h.id !== made.id && !!h.google).map((h) => h.id); o.changed('ring');
-        try { if (!await account.unlock(s.made)) return { ok: false, added: true, line: L.keys.failed }; await account.remove([s.id, ...old, ...(paper && s.key === 'goes' ? [paper] : [])]); } catch (e) { return { ok: false, added: true, line: why(e) ?? L.keys.failed }; } finally { shut(v); }
+        const old = () => account.holders.filter((h) => h.id !== made.id && !!h.google).map((h) => h.id); o.changed('ring');      // asked anew for each try
+        try { if (!await account.unlock(s.made)) return { ok: false, added: true, line: L.keys.failed }; await account.remove(() => [s.id, ...old(), ...(paper && s.key === 'goes' ? [paper] : [])]); } catch (e) { return { ok: false, added: true, line: why(e) ?? L.keys.failed }; } finally { shut(v); }
         o.changed('ring'); void v.go(); return { ok: true, added: true, line: paper && s.key === 'goes' ? K.shutOutBoth : K.shutOut };
       }
       case 'remove': {

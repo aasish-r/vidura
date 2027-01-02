@@ -18,11 +18,14 @@ const m = (tests: Suite, file: string, rule: string, find: string, put: string):
 export const MUTANTS: Mutant[] = [
   // ---- a link into a group that waits for a day (docs/decisions/279) ----
   m('gate', ACCOUNT, 'whoever answered a link of a day comes in past the gate', 'const leave = await this.#gate(), [vault, ring, sealedRing]', 'const leave = new Leave(), [vault, ring, sealedRing]'),
-  m('day', MEMORY, 'only a group gets a link for a day', "if (day && !s.opens?.includes(SHELF)) return { no: 'bad' };", ''),
-  m('day', MEMORY, 'a link for a day costs twice as much of the day', 'day ? LIMITS.dayLink : 1', '1'),
-  m('day', MEMORY, 'a link of ten minutes is not ended by that call', "if (this.#mailbox(name)?.day) this.boxes", 'this.boxes'),
-  m('day', TAKE, 'the notes of such a link are small', 'size <= (DAY_NOTE[slot] ?? 0)', 'size > 0'),
-  m('asked', PROTOCOL, 'while the switch is off the longer wait is refused', '(DAY_LINK && day(v))', 'day(v)'),
+  m('asked', MEMORY, 'only a group gets a link for a day', "if (day && !s.opens?.includes(SHELF)) return { no: 'bad' };", ''),
+  m('asked', MEMORY, 'a link for a day costs twice as much of the day', 'day ? LIMITS.dayLink : 1', '1'),
+  m('asked', MEMORY, 'a link of ten minutes is not ended by that call', "if (this.#mailbox(name)?.day) this.boxes", 'this.boxes'),
+  m('asked', TAKE, 'the notes of such a link are small', 'size <= (DAY_NOTE[slot] ?? 0)', 'size > 0'),
+  m('day', PROTOCOL, 'while the switch is off the longer wait is refused', '(DAY_LINK && day(v))', 'day(v)'),
+  // ---- what several people share ----
+  m('asked', TAKE, 'only devices and keys on paper come into it', "if (!s.in.every((m) => mayHold(opens, m))) return { no: 'bad' };", ''),
+  m('asked', MEMORY, 'nor with its first changes', "if (![...took.vault.members.values()].every((m) => mayHold(used.opens ?? [], m))) return { no: 'bad' };", ''),
   // ---- the merge, in the core ----
   m('story', CORE, 'the newest write wins, not the last to arrive', "if (!isWords(o.f)) { if (!cur || cur.at < at) {", 'if (!isWords(o.f)) { if (at) {'),
   m('strict', CORE, 'the clock is later than anything seen', 'this.last = Math.max(this.last, this.heard(c.at));\n    if (this.log.has(c.at)', 'if (this.log.has(c.at)'),

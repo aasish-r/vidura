@@ -655,7 +655,7 @@ export class Account {
    * Shut: nobody opened the lock, and nothing was changed. The key on paper opens it, so whoever lost a phone and came in with that shuts the phone out at once.
    * false: done for the records, but what opened the lock does not open the sealed ring. Call again with something that does.
    */
-  /** `who` may be a question: then it is asked anew of the ring each time before the change goes out, so whoever was put in meanwhile is not passed over. */
+  /** `who` may be a question: then it is asked anew of the ring each time before the change goes out, because another device may have changed it meanwhile. */
   async remove(who: string[] | (() => string[])): Promise<boolean> {
     const now = () => (typeof who === 'function' ? who() : who); if (now().includes(this.#me)) throw new Error('a device cannot take itself out');
     const leave = await this.#gate(), mine = leave.opens && ownerId(leave.opens.me);

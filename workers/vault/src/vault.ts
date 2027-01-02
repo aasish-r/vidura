@@ -6,7 +6,7 @@ import { encode } from '@vidura/sync/cbor';
 import { BY_DEVICE, type Call, FOR_OLDER, type In, LIMITS, LIVE, OPEN, SHELF, type Out, READS, type Ringed, TIMES, type TicketKind, isCall } from '@vidura/sync/protocol';
 import { dollars, log, makeTicket, monthOf, stepOf, stepsFrom, today, where } from '@vidura/server';
 import { Refused, Status, answer, body, parse, told } from './answer.ts';
-import { type Allowance, type Spent, boxSum, goodEndpoint, hourOf, isFresh, isRepeat, type Made, makesShelf, over, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings, usedLately, type Note, isLeft, mayErase, mayHold, mayLeave } from '@vidura/sync/server';
+import { type Allowance, type Spent, boxSum, goodEndpoint, hourOf, isFresh, isRepeat, type Made, makesShelf, mayAsk as mayCall, over, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings, usedLately, type Note, isLeft, mayErase, mayHold, mayLeave } from '@vidura/sync/server';
 import { type Env, doorOf, forAll, hosts, idKey } from './env.ts';
 import { Files } from './files.ts';
 import { giveBack, lockedWay, take, type Taken } from './share.ts';
@@ -135,7 +135,7 @@ export class Vault extends DurableObject<Env> {
       const token = /^Bearer (\S+)$/.exec(req.headers.get('authorization') ?? '')?.[1], s = token ? sessionOf(idKey(this.env), token) : null;
       if (!s) throw new Status(401);
       const keep = buf(s.keep), asks = this.who(keep);
-      if (BY_DEVICE.has(name) && asks.member.kind !== 'device') throw new Refused('bad');
+      if ((BY_DEVICE.has(name) && asks.member.kind !== 'device') || !mayCall(this.opened(), asks.member, name)) throw new Refused('bad');
       const bytes = await body(req, LIMITS.body), m = parse(bytes, name);
       // A token alone reads. For the rest the holder signs the request itself, so whoever stole one can change nothing.
       if (!READS.has(name) && !await requestOk(asks.member, s.vault, name, s.keep, new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), req.headers.get('x-proof') ?? '')) throw new Refused('proof');

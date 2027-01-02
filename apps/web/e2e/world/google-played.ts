@@ -39,3 +39,13 @@ export const window_ = { locale: 'en-IN', timezoneId: 'Asia/Kolkata', viewport: 
 /** The first device: the link of an invite, one button, and in. */
 export async function first(context: BrowserContext) { const page = await context.newPage(); await page.goto(at(ONE, `i#${await world<string>('invite')}`)); await expect(button(page, 'Continue with Google')).toBeVisible(SLOW); await seen(page, 'g1-first'); await inside(page); await page.waitForTimeout(1500); await seen(page, 'g2-in'); return page; }
 export const seal = async (page: Page) => { await goes(page, '#/sealed'); await page.locator('.to-lock select').selectOption({ label: 'PAN' }); await page.getByLabel('Type it here').fill('ABCPE1234F'); await button(page, 'Seal it').click(); await expect(button(page, 'Show PAN')).toBeVisible(SLOW); };
+
+/** Links into a group that wait for a day, with the one tap, as they go online. DAY_LINK=off, for the build and for the walks, plays the links of ten minutes with the six digits instead. */
+export const DAY_ON = process.env.DAY_LINK !== 'off';
+const digitsOf = async (p: Page): Promise<string> => (await p.locator('[data-digits] .hidden').textContent(SLOW))!.replace(/\s/g, '');
+/** Whoever was invited says who they are and joins. */
+export const joinsAs = async (p: Page, name: string): Promise<void> => { await p.getByLabel(DAY_ON ? 'The name they know you by' : 'Your name, if you like').fill(name); await button(p, 'Join').click(); };
+/** Both look at the six digits, which are the same. With the tap they stand behind a small button. */
+export const sameDigits = async (inviter: Page, other: Page, who: { inviter: string; other: string }): Promise<string> => { if (DAY_ON) { await button(inviter, `Check it is really ${who.other}`).click(SLOW); await button(other, `Check it is really ${who.inviter}`).click(SLOW); } const [x, y] = [await digitsOf(inviter), await digitsOf(other)]; expect(x).toMatch(/^\d{6}$/); expect(y).toBe(x); return x; };
+/** And then the other one is let in: with one tap, or with a yes on both sides. */
+export const isLetIn = async (inviter: Page, other: Page, name: string): Promise<void> => { if (!DAY_ON) { await digitsOf(inviter); await digitsOf(other); await button(inviter, 'Yes, the same').click(); await button(other, 'Yes, the same').click(); return; } await expect(inviter.getByRole('heading', { level: 1 }).last()).toHaveText(`Somebody opened your link as “${name}”`, SLOW); await inviter.waitForTimeout(800); await inviter.getByRole('button', { name: `Let ${name} in`, exact: true }).click(); await expect(says(inviter, `${name} is in `)).toBeVisible(SLOW); };

@@ -2,7 +2,7 @@
 
 Holds in part: the two need not compare the six digits any more. One tap of whoever invited lets the other one in, and the digits are a check for whoever wants it ([283](283-one-tap-lets-in.md), 2 January 2027). Two notes carry more than is said here: the first answer has the name beside the fingerprint, and the link says which group it leads to.
 
-**The Day link team, 2 January 2027.** The owner was asked "Should group invite links work for one day instead of ten minutes, with the six-digit check unchanged?" and said "Yes". It changes one step of [212](212-sharing-between-people.md), "How somebody comes in". **Built and switched off** (`DAY_LINK` in `packages/sync/src/day-link.ts`) until the release before it is out.
+**The Day link team, 2 January 2027.** The owner was asked "Should group invite links work for one day instead of ten minutes, with the six-digit check unchanged?" and said "Yes". It changes one step of [212](212-sharing-between-people.md), "How somebody comes in". **Built and switched on** (`DAY_LINK` in `packages/sync/src/day-link.ts`).
 
 ## The choice
 

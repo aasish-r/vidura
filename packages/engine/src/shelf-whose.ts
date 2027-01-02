@@ -26,7 +26,7 @@ export const byKey = (who: unknown): who is Id => typeof who === 'string' && MAD
 export interface Around { s: Store; account: Account; mine: Mine | undefined; /** What was found to hold, by its text. */ held: Map<string, boolean>; line(s: unknown): string }
 export type Known = ReturnType<typeof whoseOn>;
 export function whoseOn({ s, account, mine, held, line }: Around) {
-  const { ring, past, since, members } = account.lock.ring, me = account.holders.find((h) => h.me)?.id, own = new Set<unknown>([me, ...Object.entries(mine ?? {}).filter(([k]) => k.startsWith('dev_')).map(([, v]) => v)]), done = new Map<Id, Whose>();
+  const { ring, past, since, members, joined, went, mustRotate } = account.lock.ring, me = account.holders.find((h) => h.me)?.id, own = new Set<unknown>([me, ...Object.entries(mine ?? {}).filter(([k]) => k.startsWith('dev_')).map(([, v]) => v)]), done = new Map<Id, Whose>();
   const once = (k: string, look: () => boolean): boolean => { const had = held.get(k); if (had !== undefined) return had; if (held.size > 500) held.clear(); const is = look(); held.set(k, is); return is; };
   /** Whose device wrote this field last. */
   const wrote = (id: Id, f: string): Id | undefined => { const tag = s.wrote(id, f)?.slice(11); return tag === undefined ? undefined : tag === s.device ? me : account.holderOf(tag); };
@@ -69,10 +69,10 @@ export function whoseOn({ s, account, mine, held, line }: Around) {
     left: (who: Id, theirs: Id[]): boolean => { const sig = (s.find(BYE + who) as Says | undefined)?.sig, by = s.find(who)?.state === 'dropped' ? wrote(who, 'state') : undefined; return (byKey(who) && sig !== undefined && once(`${who} ${String(sig)} bye`, () => hasLeft(ring, pub(who), sig))) || (by !== undefined && theirs.includes(by)); },
     /** Those that go with whoever has these: nobody has spoken for them, and it was no device that stays which let them in. However many there are, one behind the other. Where the key on paper did it, nobody knows who. */
     with: (theirs: Id[]): Id[] => {
-      const gone = new Set(theirs), open = unspoken(); for (let more = true; more;) { more = false; for (const id of open) { if (gone.has(id)) continue; const by = account.letInBy(id); if (by?.kind === 'device' ? !gone.has(by.id) && members.has(by.id) : by?.kind === 'paper' && older(id)) continue; gone.add(id); more = true; } }
+      const gone = new Set(theirs); for (const id of unspoken()) { if (gone.has(id)) continue; const by = account.letInBy(id); if (by?.kind === 'device' ? !gone.has(by.id) && (members.has(by.id) || older(id)) : by?.kind === 'paper' && older(id)) continue; gone.add(id); }      // whoever lets in stands before whoever is let in
       return [...gone].filter((id) => !theirs.includes(id));
     },
-    /** What holds the key here and is neither a device nor a key on paper, and the devices that such a one let in. No app of ours puts one into a group. */
-    strange: (): Id[] => { const odd = (kind?: string) => kind !== undefined && kind !== 'device' && kind !== 'paper'; return [...[...members.values()].filter((m) => odd(m.kind)).map((m) => m.id), ...devices().filter((id) => id !== me && !own.has(id) && odd(account.letInBy(id)?.kind))]; },
+    /** Whatever here is neither a device nor the key on paper of those who are in: one that a device made which is in, after the last one went. */
+    strange: (): Id[] => [...members.values()].filter((m) => m.kind !== 'device' && !(m.kind === 'paper' && !mustRotate && joined.get(m.id)! > went && ((by) => by?.kind === 'device' && members.has(by.id))(account.letInBy(m.id)))).map((m) => m.id),
   };
 }

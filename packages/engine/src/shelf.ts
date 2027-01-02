@@ -193,11 +193,11 @@ export function shelvesOf(o: Around) {
       const waits = view(one).items.filter((t) => of.includes(t.id) && waitsThere(t)).map((t) => ({ ...one.life.store.find(t.id)!, meant: p.id }) as Asking as Thing); if (waits.length) change(one, (s) => s.commit(mineOf(one.sid!)!.who, waits)); return false;
     }); if (left.length !== all.length) one.sql.transaction([keep('wanted', left)]);
   }
-  /** Taken out in one step with every key on paper that they may know. The key of the shelf changes with it. */
+  /** Taken out in one step with every key on paper that they may know. The key of the shelf changes with it. Whoever leaves, leaves it whole. */
   async function out(one: One, ids: Id[], whose?: Id): Promise<void> {
     const { account } = one.vault; await account.refresh();
     // Only devices of people hold the key of a group, and its one key on paper. Looked up in the ring itself and anew for each try, because another device may change it at the same moment.
-    const who = (): Id[] => { const { members } = account.lock.ring, k = known(one), named = [...ids, ...(whose ? people(one, k).find((p) => p.id === whose && !p.me)?.devices ?? [] : [])], gone = new Set([...named, ...k.with(named), ...k.strange()].filter((id) => members.has(id))); return gone.size ? [...gone, ...[...members.values()].filter((m) => m.kind !== 'device' && !gone.has(m.id)).map((m) => m.id)] : []; };
+    const who = (): Id[] => { const { members } = account.lock.ring, k = known(one), named = [...ids, ...(whose ? people(one, k).find((p) => p.id === whose && !p.me)?.devices ?? [] : [])], odd = k.strange(), gone = new Set((named.some((id) => members.has(id)) || odd.length ? [...named, ...odd, ...k.with([...named, ...odd])] : []).filter((id) => members.has(id))); return gone.size ? [...gone, ...[...members.values()].filter((m) => m.kind !== 'device' && !gone.has(m.id)).map((m) => m.id)] : []; };
     if (!who().length) return; one.sql.transaction([keep('owes', true)]); await account.remove(who); await newDoor(one); await one.vault.go();
   }
   /** Shelves of this person that this device is not on yet: it lets itself in with the key in their own records. */

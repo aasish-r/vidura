@@ -1,8 +1,8 @@
-// Who leaves a group leaves it whole (docs/decisions/212): whoever was taken out reads nothing that is written afterwards, whatever their app did before. With real keys, the server in memory, and a changed app.
+// Who leaves a group leaves it whole (docs/decisions/212). With real keys and the server in memory.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { add, type Bytes, confirm, holder, type Holder, Lock, type Member, memberEntry, memberOf, paperHolder, parseRecovery, type Kind, prove, type Ring, signIn, type Signed, unb64 } from '@vidura/crypto';
-import { apply, currentKey } from '../../crypto/src/ring.ts';
+import { apply, currentKey, follows, remove, signed } from '../../crypto/src/ring.ts';
 import { groupViews } from '../src/groups.ts';
 import type { Ctx } from '../src/views/types.ts';
 import type { shelvesOf } from '../src/shelf.ts';
@@ -13,11 +13,11 @@ import { shelvesOf as online } from './shelf-online.ts';
 
 const was = online as unknown as typeof shelvesOf;
 const space = (t: Town) => [...t.server.spaces.values()].find((s) => s.opens?.includes('shelf'))!, ringOf = (t: Town): Ring => space(t).rings.vault.ring!;
-/** What a changed app has of its own device: its keys. */
+/** The keys of a device. */
 const keysOf = async (d: Dev): Promise<Holder> => holder(unb64(kept<string>(apart(d.sql, 1), 'seed.vault')!).slice(0, 32) as Bytes);
 interface Put { h: Holder; m: Member }
 const ops = async (t: Town, by: Holder, kind: Kind, id?: string): Promise<Put & { op: Signed }> => { const r = ringOf(t), me = memberOf(r, by)!.id, h = await holder(), m = memberEntry(r.ring, h, kind, id); return { h, m, op: await add(r, by, me, await currentKey(r, me, by), m, { at: t.time }) }; };
-/** The ring takes it, as a server of before did. */
+/** Put into the ring. */
 const takes = (t: Town, op: Signed) => { const v = space(t).rings.vault; v.ring = apply(v.ring, op); v.changes.push(op); };
 const puts = async (t: Town, by: Holder, kind: Kind, id?: string): Promise<Put> => { const { op, ...x } = await ops(t, by, kind, id); takes(t, op); return x; };
 /** Does this key open what was written last? */
@@ -35,41 +35,49 @@ async function only(t: Town, sid: string, yes: Dev[], no: { devs?: Dev[]; keys?:
   assert.deepEqual([...ringOf(t).members.values()].map((m) => m.kind).sort(), [...yes.map(() => 'device'), 'paper']);
 }
 
-test('whoever is taken out leaves the group whole: every kind of key, several of them, and whoever these let in', async () => {
+test('whole: one goes, and those who stay read on', async () => {
   const { t, meera, arjun, kiran, sid } = await family(), k = await keysOf(kiran), keys: Put[] = [];
   for (const kind of ['passkey', 'passkey', 'paper', 'device'] as const) keys.push(await puts(t, k, kind));
   const late = await puts(t, k, 'paper'); takes(t, confirm(ringOf(t), k, memberOf(ringOf(t), k)!.id, [late.m.id], { at: t.time })); keys.push(late);
   keys.push(await puts(t, keys[0].h, 'device'), await puts(t, keys[3].h, 'device')); keys.push(await puts(t, keys.at(-1)!.h, 'device')); keys.push(await puts(t, keys.at(-1)!.h, 'passkey'));
   await takeOut(arjun, sid, 'Kiran'); await only(t, sid, [meera, arjun], { devs: [kiran], keys: [k, ...keys.map((x) => x.h)] });
 });
-test('a key on paper that nobody confirmed and that no list shows any more goes too', async () => {
+test('whole: the same two days later', async () => {
   const { t, meera, arjun, kiran, sid } = await family(), k = await keysOf(kiran), old = await puts(t, k, 'paper'); t.time += 2 * DAY;
   await takeOut(arjun, sid, 'Kiran'); await only(t, sid, [arjun, meera], { devs: [kiran], keys: [k, old.h] });
 });
-test('a key that comes in at the very moment in which its maker is taken out goes with them', async () => {
+test('whole: at the very same moment', async () => {
   const { t, meera, arjun, kiran, sid } = await family(), k = await keysOf(kiran), keys: Put[] = []; const handle = t.server.handle.bind(t.server); let left = 3;
   t.server.handle = async (call, ...more) => { if (call === 'ringAdd' && left > 0) keys.push(await puts(t, k, (['passkey', 'device', 'paper'] as const)[--left])); return handle(call, ...more); };
-  await takeOut(arjun, sid, 'Kiran'); assert.equal(keys.length, 3); await only(t, sid, [meera, arjun], { devs: [kiran], keys: [k, ...keys.map((x) => x.h)] });
+  await takeOut(arjun, sid, 'Kiran'); assert.equal(keys.length, 3); for (const x of keys) assert.ok(!ringOf(t).members.has(x.m.id), 'gone in the same step'); await only(t, sid, [meera, arjun], { devs: [kiran], keys: [k, ...keys.map((x) => x.h)] });
 });
-test('what is no device is taken away as soon as somebody sees it, also when its maker is still there, and was it put there long ago', async () => {
+test('whole: while everybody is in, and with an app of the version before beside ours', async () => {
   const { t, meera, arjun, kiran, sid } = await family(), k = await keysOf(kiran), one = await puts(t, k, 'passkey'), next = await puts(t, one.h, 'device');
   await only(t, sid, [meera, arjun, kiran], { keys: [one.h, next.h] });
-  // Taken out with an app of the version before, which left it there. The next one sees it.
-  const again = await puts(t, k, 'passkey'); arjun.app = was; arjun.shelves.stop(); t.off.add(meera.id); await arjun.again(); await t.round(arjun); await takeOut(arjun, sid, 'Kiran'); await arjun.shelves.round(); assert.ok(ringOf(t).members.has(again.m.id), 'left there by the version before');
+  const again = await puts(t, k, 'passkey'); arjun.app = was; arjun.shelves.stop(); t.off.add(meera.id); await arjun.again(); await t.round(arjun); await takeOut(arjun, sid, 'Kiran'); await arjun.shelves.round(); assert.ok(ringOf(t).members.has(again.m.id));
   t.off.delete(meera.id); await only(t, sid, [meera, arjun], { devs: [kiran], keys: [k, again.h] });
 });
-test('two take them out at the same moment, and somebody is away: nothing is lost, and nothing opens', async () => {
+test('whole: by two at once, while somebody is away, whose words are not lost', async () => {
   const { t, meera, arjun, kiran, sid } = await family(), k = await keysOf(kiran), one = await puts(t, k, 'passkey'), asha = t.device('Asha'); await t.meet(meera, asha, 'Asha'); await t.round(asha, kiran); const two = await puts(t, k, 'passkey');
   t.off.add(asha.id); asha.shelves.add(sid, [{ role: 'task', name: 'Written on the train' }]);
   await Promise.allSettled([takeOut(meera, sid, 'Kiran'), takeOut(arjun, sid, 'Kiran')]); await t.round(meera, arjun, kiran); t.off.delete(asha.id);
   await only(t, sid, [meera, arjun, asha], { devs: [kiran], keys: [k, one.h, two.h] }); for (const d of [meera, arjun]) assert.ok(d.names().includes('Written on the train')); assert.ok(!kiran.names().includes('Written on the train'));
 });
-test('somebody who comes in again reads on with the new device alone, and what they had before stays out', async () => {
+test('whole: a device goes by another way, and the key on paper is made anew once', async () => {
+  for (const how of ['remove', 'leave', 'late', 'two', 'swap'] as const) {
+    const { t, meera, arjun, kiran, sid } = await family(), k = await keysOf(kiran), { door } = kiran.records.find(`shelf:${sid}`) as unknown as { door: string }, paper = await paperHolder(parseRecovery(door)!, 'vault'), keys = [k, paper], id = (h: Holder) => memberOf(ringOf(t), h)!.id, mine = id(k); kiran.shelves.stop();
+    if (how === 'leave') takes(t, signed({ ...follows(ringOf(t), mine, t.time), kind: 'leave' }, k)); else takes(t, (await remove(ringOf(t), paper, id(paper), await currentKey(ringOf(t), id(paper), paper), [mine], { at: t.time })).op);
+    if (how === 'two' || how === 'swap') { const next = await puts(t, paper, 'paper'); takes(t, confirm(ringOf(t), paper, id(paper), [next.m.id], { at: t.time })); keys.push(next.h); if (how === 'swap') takes(t, (await remove(ringOf(t), next.h, next.m.id, await currentKey(ringOf(t), next.m.id, next.h), [id(paper)], { at: t.time })).op); }
+    if (how === 'late') { await takeOut(arjun, sid, 'Kiran'); for (const h of keys) assert.equal(memberOf(ringOf(t), h), undefined, 'gone with the tap'); }
+    await only(t, sid, [meera, arjun], { keys }); const { n } = ringOf(t); t.time += DAY; for (const d of [meera, arjun]) await d.again(); await t.round(meera, arjun); assert.equal(ringOf(t).n, n, `${how}: and then it is quiet`);
+  }
+});
+test('whole: somebody comes in again', async () => {
   const { t, meera, arjun, kiran, sid } = await family(), k = await keysOf(kiran), one = await puts(t, k, 'passkey'), { door } = kiran.records.find(`shelf:${sid}`) as unknown as { door: string };
   await takeOut(arjun, sid, 'Kiran'); await t.round(meera, arjun, kiran); const back = t.device('Kiran'); await t.meet(meera, back, 'Kiran'); await t.round(meera, arjun, back);
   await only(t, sid, [meera, arjun, back], { devs: [kiran], keys: [k, one.h, await paperHolder(parseRecovery(door)!, 'vault')] });
 });
-test('somebody who leaves by themselves, and a lost device of one’s own, leave nothing behind either', async () => {
+test('whole: somebody leaves, and a device is lost', async () => {
   const { t, meera, arjun, kiran, sid } = await family(), k = await keysOf(kiran), tablet = t.device('Arjun', arjun.records, arjun.devices); await tablet.shelves.start(); await t.round(tablet, meera, arjun, kiran); const a = await keysOf(tablet);
   const keys = [await puts(t, k, 'passkey'), await puts(t, a, 'passkey'), await puts(t, a, 'device')]; await kiran.shelves.leave(sid); arjun.devices.all = arjun.devices.all.filter((x) => x !== tablet.id); tablet.shelves.stop();
   await only(t, sid, [arjun, meera], { devs: [kiran], keys: [k, a, ...keys.map((x) => x.h)] });
@@ -79,11 +87,14 @@ test('whoever somebody else has just let in stays, and so does a person’s next
   t.late = asha.id; await t.meet(meera, asha, 'Asha'); await arjun.shelves.round(); assert.equal(arjun.shelf().people.filter((p) => p.unsure).length, 1, 'she has not said who she is');
   await takeOut(arjun, sid, 'Kiran'); t.late = ''; await only(t, sid, [meera, arjun, asha, tablet], { devs: [kiran], keys: [k, one.h] });
 });
-test('the server takes nothing into a group but devices and its key on paper, and lets nothing else sign in', async () => {
+test('the server knows devices in a group, and its key on paper', async () => {
   const { t, kiran } = await family(), k = await keysOf(kiran), s = space(t), vault = [...t.server.spaces].find(([, x]) => x === s)![0], wire = t.server.transport();
   const session = async (h: Holder) => { const v = unb64(vault) as Bytes, c = await wire.call('challenge', { vault: v }); if ('no' in c) return c; return wire.call('session', { vault: v, key: h.signPub, challenge: c.challenge, sig: signIn(h, t.server.host, v, c.challenge) }); };
   const as = await session(k); assert.ok('token' in as); const pass = { token: as.token, prove: (c: string, b: Bytes) => prove(k, as.token, c, b) };
   for (const kind of ['passkey', 'person'] as const) { const { op } = await ops(t, k, kind); assert.deepEqual(await wire.call('ringAdd', { vault: [op], sealed: [] }, pass), { no: 'bad' }, kind); }
+  // The key on paper lets in a device, and does nothing else.
+  const { door } = [...kiran.records.things('service')].find((r) => r.id.startsWith('shelf:')) as unknown as { door: string }, paper = await paperHolder(parseRecovery(door)!, 'vault'), its = await session(paper); assert.ok('token' in its); const p = { token: its.token, prove: (c: string, b: Bytes) => prove(paper, its.token, c, b) }, r = ringOf(t), me = memberOf(r, paper)!.id;
+  assert.deepEqual(await wire.call('pull', { after: 0, max: 0 }, p), { no: 'bad' }); assert.ok('changes' in await wire.call('ring', { which: 'vault', after: -1 }, p)); assert.deepEqual(await wire.call('ringAdd', { vault: [(await remove(r, paper, me, await currentKey(r, me, paper), [memberOf(r, k)!.id], { at: t.time })).op], sealed: [] }, p), { no: 'bad' }); assert.deepEqual(await wire.call('ringAdd', { vault: [(await ops(t, paper, 'paper')).op], sealed: [] }, p), { no: 'bad' }); assert.deepEqual(await wire.call('ringAdd', { vault: [signed({ ...follows(r, memberOf(r, k)!.id, t.time), kind: 'leave' }, k)], sealed: [] }, pass), { no: 'bad' });
   const one = await puts(t, k, 'passkey'); assert.deepEqual(await session(one.h), { no: 'unknown' });
 });
 test('the page before somebody is taken out names whoever came in through them and stays', async () => {

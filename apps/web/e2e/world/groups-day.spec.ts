@@ -1,5 +1,4 @@
-// An invite into a group that waits for a day (docs/decisions/279) and the one tap that lets somebody in (283), walked by two people who are never there together, with our own servers on the day and at the hour that is played. Only with DAY_LINK=on, for the page and for the
-// servers (world.config.ts): as it goes online the switch is off, and then groups-not-in.spec.ts holds the ten minutes.
+// An invite into a group that waits for a day (docs/decisions/279) and the one tap that lets somebody in (283), walked by two people who are never there together, with our own servers on the day and at the hour that is played.
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Browser, BrowserContext } from '@playwright/test';
 import { dateHere, playedClock } from '../clock.ts';

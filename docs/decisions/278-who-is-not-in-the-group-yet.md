@@ -1,6 +1,6 @@
 # 278: Somebody who is not in the group yet
 
-Holds in part: once it is switched on, a link waits for a day ([279](279-an-invite-waits-for-a-day.md)), and whoever comes in by it is let in with one tap and not after six digits ([283](283-one-tap-lets-in.md)). Who is asked for the milk goes by the very device that was let in, as before.
+Holds in part: since 2 January 2027 a link waits for a day ([279](279-an-invite-waits-for-a-day.md)), and whoever comes in by it is let in with one tap and not after six digits ([283](283-one-tap-lets-in.md)). Who is asked for the milk goes by the very device that was let in, as before.
 
 **1 January 2027, after the owner's sentence "Add milk to family group for my sister",** which ended in "I am not sure which one you mean". It goes with [212](212-sharing-between-people.md), [228](228-the-ai-hears-of-no-group.md) and [238](238-each-person-has-a-key-in-a-group.md).
 

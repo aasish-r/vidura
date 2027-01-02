@@ -48,6 +48,8 @@ export function waitsOf(o: Lent) {
   const cameOf = (sid: string): Came | undefined => { try { const c = JSON.parse(o.mineOf(sid)?.came || 'null') as Came | null; return c && typeof c.who === 'string' && typeof c.of === 'string' && Number.isSafeInteger(c.at) ? { ...c, as: typedName(c.as) } : undefined; } catch { return undefined; } };
   const inside = (one: One): string[] => one.vault.account.holders.filter((h) => h.kind === 'device').map((h) => h.id), full = (one: One): boolean => o.people(one).filter((p) => !p.unsure).length >= o.most;
 
+  /** This person's devices in the group. */
+  const ownOf = (one: One): Set<unknown> => new Set([one.vault.account.holders.find((h) => h.me)?.id, ...Object.entries(o.mineOf(one.sid!) ?? {}).filter(([k, v]) => k.startsWith('dev_') && v).map(([, v]) => v)]);
   /** Its day is over, by the server's hour or by this device's own clock. The server is asked for the hour, and could say the same one for ever. */
   const past = (one: One, w: Kept): boolean => one.vault.now() >= w.u || o.clock() >= w.c + DAY;
 
@@ -67,7 +69,7 @@ export function waitsOf(o: Lent) {
     // Another device of this person may have done it in the same moment. Then it is done.
     try { await o.admits(one, w.for, () => r.letIn(still)); } catch (e) { if (later(e)) throw e; if (!inside(one).includes(r.who)) { ends(one, w); throw e; } }
     // In, and let in by this person. Somebody whom another one let in meanwhile did not come by this link, whatever entry was put into it.
-    const by = one.vault.account.letInBy(r.who)?.id, own = new Set<unknown>([one.vault.account.holders.find((h) => h.me)?.id, ...Object.entries(o.mineOf(sid) ?? {}).filter(([k]) => k.startsWith('dev_')).map(([, v]) => v)]); if (!by || !own.has(by)) { ends(one, w); throw new LinkFailed('over'); }
+    const by = one.vault.account.letInBy(r.who)?.id, own = ownOf(one); if (!by || !own.has(by)) { ends(one, w); throw new LinkFailed('over'); }
     o.note(sid, { came: JSON.stringify({ who: r.who, of: pin, as: asOf(pin), at: one.vault.now() } satisfies Came) }); ends(one, w); await sweep(one).catch(() => {}); await one.vault.go().catch(() => {});
   }
   async function look(one: One): Promise<void> {
@@ -133,7 +135,7 @@ export function waitsOf(o: Lent) {
       return o.turn(async () => {
         // The no first, and then the look at who is in: whatever comes after the no finds it.
         try { await sweep(one); if (w && (kept<[string, number][]>(one.sql, DROPS) ?? []).some(([s]) => s === w.s)) throw new Offline('not heard'); await one.vault.account.refresh(); } catch { return who !== undefined && inside(one).includes(who) ? 'in' : 'unknown'; }
-        return inside(one).some((id) => id === who || !had.has(id)) ? 'in' : w && taken.has(w.s) && !begun.has(w.s) ? 'other' : 'back';
+        return inside(one).some((id) => id === who || !had.has(id)) ? 'in' : w && taken.has(w.s) && !begun.has(w.s) && ownOf(one).size > 1 ? 'other' : 'back';
       });
     },
     /** Before this person leaves the group. */

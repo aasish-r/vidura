@@ -26,7 +26,7 @@ const known = (v) => { if (!ROOTS[v]) throw new Error(`there is no version calle
 /** MODEL=http://…: what the relay asks a model goes there and not to the stand-in. For the personas (evals/personas/play.mjs), which holds the key and counts the tokens. No key ever comes in here. */
 const REAL = process.env.MODEL;
 const OWNER = 'an owner key that only the tests use', settings = (f) => JSON.parse(readFileSync(path.join(root, f), 'utf8').replace(/^\s*\/\/.*$/gm, ''));
-const bundleOf = (root) => async (entry, more = {}) => (await build({ ...(more.stdin ? { stdin: more.stdin } : { entryPoints: [path.join(root, entry)] }), bundle: true, format: 'esm', write: false, define: { 'globalThis.TO_THE_MINUTE': process.env.TO_THE_MINUTE === 'off' ? 'false' : 'undefined', 'globalThis.DAY_LINK': process.env.DAY_LINK === 'on' ? 'true' : 'undefined' }, target: 'es2024', conditions: ['workerd', 'worker', 'browser'], external: ['cloudflare:*', 'node:*'], logLevel: 'error' })).outputFiles[0].text;
+const bundleOf = (root) => async (entry, more = {}) => (await build({ ...(more.stdin ? { stdin: more.stdin } : { entryPoints: [path.join(root, entry)] }), bundle: true, format: 'esm', write: false, define: { 'globalThis.TO_THE_MINUTE': process.env.TO_THE_MINUTE === 'off' ? 'false' : 'undefined', 'globalThis.DAY_LINK': process.env.DAY_LINK === 'off' ? 'false' : 'undefined' }, target: 'es2024', conditions: ['workerd', 'worker', 'browser'], external: ['cloudflare:*', 'node:*'], logLevel: 'error' })).outputFiles[0].text;
 
 /** The client id at Google: the switch for the one way in (issue 171). Off, as for every test that was written before it. */
 let way = '';

@@ -49,6 +49,8 @@ export type Ring = {
   asked: { by: string; at: number } | null
   /** who came and who went, the newest last. Every device reads the same from the signed changes, so nobody can take a line away */
   told: Told[]
+  /** the number of the change with which a device last went, -1 before any did */
+  went: number
 }
 type Who = { id: string; kind: Kind }
 /** `lock`: what was touched or typed for it. `lapsed`: nobody confirmed it. `times`: on `stop`, how often this device has asked and stopped it by itself, all in this one line. `first`: nothing but one device opened the ring yet, so there was no lock to ask for. */
@@ -217,7 +219,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
       next: {
         ring, n: 0, head, heads: [b64(head)], epoch: 1, commit: unb64(op.commit), members: new Map([[m.id, m]]),
         wraps: op.wraps, prevKeys: {}, mustRotate: false, past: new Map([[m.id, [m]]]), joined: new Map([[m.id, 0]]),
-        sealed: null, unsure: m.kind === 'paper' ? [m.id] : [], since: new Map([[m.id, op.at]]), guests: new Map(), vouched: new Map(), makers: new Map(), asked: null, told: [],
+        sealed: null, unsure: m.kind === 'paper' ? [m.id] : [], since: new Map([[m.id, op.at]]), guests: new Map(), vouched: new Map(), makers: new Map(), asked: null, told: [], went: -1,
       },
     }
   }
@@ -330,6 +332,7 @@ export function step(prev: Ring | null, s: Signed, which: 'vault' | 'sealed' = '
       break
     default: throw new TooNew('a kind of change that only a newer Vidura knows')
   }
+  if ([...prev.members.values()].some((m) => m.kind === 'device' && !next.members.has(m.id))) next.went = op.n
   // A lock of this vault stood behind what this guest did, so it is the person's own.
   if (lock && prev.guests.has(author.id)) { next.vouched.set(author.id, prev.guests.get(author.id)!); next.guests.delete(author.id) }
   next.unsure = next.unsure.filter((i) => next.members.has(i))
@@ -351,6 +354,8 @@ export const packRing = (r: Ring): Bytes => utf8(JSON.stringify({
 export const unpackRing = (b: Bytes): Ring => {
   const r = JSON.parse(text(b))
   return { ...r, head: unb64(r.head), commit: unb64(r.commit), members: new Map(r.members), past: new Map(r.past), joined: new Map(r.joined), since: new Map(r.since), guests: new Map(r.guests), vouched: new Map(r.vouched ?? []),
+    // Kept before this was written down: as if it had been just now, if any ever went.
+    went: r.went ?? ((r.past as [string, Member[]][]).some(([id, all]) => all.some((m) => m.kind === 'device') && !(r.members as [string, Member][]).some(([x]) => x === id)) ? r.n : -1),
     // Kept before there was such a list: the signed changes said it too.
     makers: new Map(r.makers ?? (r.told as Told[]).flatMap((t) => (t.did === 'add' ? t.who.filter((w) => r.unsure.includes(w.id)).map((w) => [w.id, t.by.id]) : [])) as [string, string][]) }
 }

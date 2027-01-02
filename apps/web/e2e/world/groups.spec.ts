@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Browser, BrowserContext } from '@playwright/test';
 import { decode, encode } from '../../../../packages/sync/src/cbor.ts';
 import { expect, type Page, test } from '../errors.ts';
-import { account, inside } from './google-played.ts';
+import { account, DAY_ON, inside, isLetIn, joinsAs, sameDigits } from './google-played.ts';
 
 const BASE = Number(process.env.WORLD ?? 4170), ONE = BASE + 11, SLOW = { timeout: 60_000 };
 const world = async <T>(name: string, more = ''): Promise<T> => { const r = await fetch(`http://localhost:${BASE + 10}/${name}/${encodeURIComponent(more)}`); if (!r.ok) throw new Error(await r.text()); return (await r.json()) as T; };
@@ -41,8 +41,8 @@ test('from an empty app: a group is made, somebody comes in by the link and the 
   await arjun.goto('about:blank'); await arjun.goto(link); await expect(arjun.getByRole('heading', { level: 1 })).toHaveText('Meera wants to share Flat 402 with you', SLOW); expect(await left(arjun)).not.toContain(secret.slice(0, 20)); await seen(arjun, 'r4-join');
   // Whoever looks at something else first finds the invitation again, and nothing of it lies on the device meanwhile.
   await goes(arjun, '#/groups'); await expect(arjun.getByRole('heading', { level: 1 })).not.toContainText('wants to share'); expect(await left(arjun)).not.toContain(secret.slice(0, 20)); await goes(arjun, '#/join'); await expect(arjun.getByRole('heading', { level: 1 })).toHaveText('Meera wants to share Flat 402 with you', SLOW);
-  await arjun.getByLabel('Your name, if you like').fill('Arjun'); await button(arjun, 'Join').click(); const [x, y] = [await digits(meera), await digits(arjun)]; expect(x).toMatch(/^\d{6}$/); expect(y).toBe(x); await seen(meera, 'r5-digits'); await seen(arjun, 'r5-digits-new');
-  for (const p of [meera, arjun]) expect(await left(p)).not.toContain(x); await button(meera, 'Yes, the same').click(); await button(arjun, 'Yes, the same').click();
+  await joinsAs(arjun, 'Arjun'); const x = await sameDigits(meera, arjun, { inviter: 'Meera', other: 'Arjun' }); await seen(meera, 'r5-digits'); await seen(arjun, 'r5-digits-new');
+  for (const p of [meera, arjun]) expect(await left(p)).not.toContain(x); await isLetIn(meera, arjun, 'Arjun');
   await expect(arjun.getByRole('heading', { level: 1 })).toHaveText('Flat 402', SLOW); await expect(says(arjun, 'Milk')).toBeVisible(SLOW); await seen(arjun, 'r6-in'); await expect(says(meera, /Flat 402/)).toBeVisible(SLOW); await seen(meera, 'r6-in-old');
   // He takes it and ticks it, on Tasks; she sees both.
   await goes(arjun, '#/tasks'); await arjun.getByRole('link', { name: /Shared/ }).click(); await expect(says(arjun, 'One shared')).toBeVisible(); await seen(arjun, 'r7-shared'); await arjun.locator('.shared-row .row-in').click(); await button(arjun, 'I’ll take it').click(); await expect(arjun.locator('.shared-row .right')).toHaveText('you have it');
@@ -58,14 +58,15 @@ test('from an empty app: a group is made, somebody comes in by the link and the 
 });
 test('"assign it to sister": who that is is asked once, and the name is theirs alone', async ({ browser }) => {
   const a = await person(browser), b = await person(browser), meera = a.page, arjun = b.page; await makes(meera, 'Flat 402', 'Meera'); await button(meera, 'Invite somebody').click(); await expect(meera.locator('.code')).toBeVisible(SLOW); const link = await linkOf(meera);
-  await arjun.goto('about:blank'); await arjun.goto(link); await arjun.getByLabel('Your name, if you like').fill('Arjun'); await button(arjun, 'Join').click(); await digits(meera); await digits(arjun); await button(meera, 'Yes, the same').click(); await button(arjun, 'Yes, the same').click(); await expect(arjun.getByRole('heading', { level: 1 })).toHaveText('Flat 402', SLOW);
+  await arjun.goto('about:blank'); await arjun.goto(link); await joinsAs(arjun, 'Arjun'); await isLetIn(meera, arjun, 'Arjun'); await expect(arjun.getByRole('heading', { level: 1 })).toHaveText('Flat 402', SLOW);
   // By its page: a tap on one of the others opens what she calls him.
   await goes(meera, '#/groups'); await meera.getByRole('link', { name: /Flat 402/ }).click(); await button(meera, /Arjun/).click(); await seen(meera, 'g1-call'); await meera.getByLabel('What you call them').fill('brother'); await button(meera, 'Save').click(); await expect(button(meera, /brother/)).toContainText('Calls themselves Arjun'); await seen(meera, 'g2-called');
   // By a sentence: nobody there is called so, and the answer is kept.
   await say(meera, 'Add milk to the Flat 402 list'); await say(meera, 'Assign it to sister'); await expect(says(meera, /Nobody in Flat 402 is called “sister”/)).toBeVisible(SLOW); await seen(meera, 'g3-who'); await button(meera, /brother/).click(); await expect(says(meera, /as “sister” now/)).toBeVisible(SLOW);
   await expect(says(arjun, 'Milk')).toBeVisible(SLOW); for (const w of ['sister', 'brother']) { await expect(arjun.locator('body')).not.toContainText(w); expect(await world('holds', w), w).toEqual([]); } await a.context.close(); await b.context.close();
 });
-test('whoever leaves the page of an invite takes the link back, and a no on either side lets nobody in', async ({ browser }) => {
+// Of a link of ten minutes. One that waits for a day stays when its page is left, and its no is walked in groups-day.spec.ts.
+if (!DAY_ON) test('whoever leaves the page of an invite takes the link back, and a no on either side lets nobody in', async ({ browser }) => {
   const a = await person(browser), b = await person(browser), meera = a.page, arjun = b.page; await makes(meera, 'Flat 402', 'Meera');
   await button(meera, 'Invite somebody').click(); await expect(meera.locator('.code')).toBeVisible(SLOW); const first = await linkOf(meera); await goes(meera, '#/groups'); await expect(says(meera, 'Each one is separate.')).toBeVisible();
   const goesIn = async (link: string) => { await arjun.goto('about:blank'); await arjun.goto(link); await arjun.getByLabel('Your name, if you like').fill('Arjun'); await button(arjun, 'Join').click(); };
@@ -96,13 +97,13 @@ test('with Google as the way in nobody is asked for a lock on the way into a gro
   try {
     const a = await withGoogle(browser), b = await withGoogle(browser), meera = a.page, arjun = b.page; await makes(meera, 'Flat 402', 'Meera'); await button(meera, 'Invite somebody').click(); await expect(meera.locator('.code')).toBeVisible(SLOW); const link = await linkOf(meera);
     const c = await browser.newContext(usual), stranger = await c.newPage(); await stranger.goto(link); await expect(button(stranger, 'Continue with Google')).toBeVisible(SLOW); await expect(says(stranger, 'Then the group you were invited to opens.')).toBeVisible(); expect(await left(stranger)).not.toContain(link.split('#')[1].slice(0, 20)); await c.close();
-    await arjun.goto('about:blank'); await arjun.goto(link); await arjun.getByLabel('Your name, if you like').fill('Arjun'); await button(arjun, 'Join').click(); expect(await digits(arjun)).toBe(await digits(meera)); await button(meera, 'Yes, the same').click(); await button(arjun, 'Yes, the same').click(); await expect(arjun.getByRole('heading', { level: 1 })).toHaveText('Flat 402', SLOW);
+    await arjun.goto('about:blank'); await arjun.goto(link); await joinsAs(arjun, 'Arjun'); await sameDigits(meera, arjun, { inviter: 'Meera', other: 'Arjun' }); await isLetIn(meera, arjun, 'Arjun'); await expect(arjun.getByRole('heading', { level: 1 })).toHaveText('Flat 402', SLOW);
     await goes(meera, '#/groups'); await meera.getByRole('link', { name: /Flat 402/ }).click(); await meera.locator('.group-row').getByRole('button', { name: /Arjun/ }).click(); await meera.getByRole('link', { name: 'Take Arjun out of the group', exact: true }).click(); await button(meera, 'Take Arjun out').click(); await expect(says(meera, 'Arjun gets nothing new from Flat 402 now.')).toBeVisible(SLOW); await a.context.close(); await b.context.close();
   } finally { await world('google'); }
 });
 test('one piece of a group does not open: the page says so in place of "no connection", and one tap goes on', async ({ browser }) => {
   const a = await person(browser), b = await person(browser), meera = a.page, arjun = b.page; await makes(meera, 'Flat 402', 'Meera'); await button(meera, 'Invite somebody').click(); await expect(meera.locator('.code')).toBeVisible(SLOW); const link = await linkOf(meera);
-  await arjun.goto('about:blank'); await arjun.goto(link); await arjun.getByLabel('Your name, if you like').fill('Arjun'); await button(arjun, 'Join').click(); await digits(meera); await digits(arjun); await button(meera, 'Yes, the same').click(); await button(arjun, 'Yes, the same').click(); await expect(arjun.getByRole('heading', { level: 1 })).toHaveText('Flat 402', SLOW); await arjun.waitForTimeout(4000);
+  await arjun.goto('about:blank'); await arjun.goto(link); await joinsAs(arjun, 'Arjun'); await isLetIn(meera, arjun, 'Arjun'); await expect(arjun.getByRole('heading', { level: 1 })).toHaveText('Flat 402', SLOW); await arjun.waitForTimeout(4000);
   // What comes to her from now on is changed on its way. His page has the group open and writes one more thing there.
   await goes(meera, '#/groups'); await a.context.route('**/v1/pull', async (r) => { const got = await r.fetch(), body = await got.body(); let out = body; try { const x = decode(new Uint8Array(body)) as { rows?: { box?: Uint8Array }[] }; for (const row of x.rows ?? []) if (row.box) row.box[row.box.length - 9] ^= 255; out = Buffer.from(encode(x as never)); } catch { /* not of ours */ } await r.fulfill({ response: got, body: out }); });
   await say(arjun, 'Add milk to the Flat 402 list'); await meera.getByRole('link', { name: /Flat 402/ }).click(); await expect(meera.locator('[data-stuck]')).toContainText('does not open here', SLOW); await seen(meera, 's1-stuck');

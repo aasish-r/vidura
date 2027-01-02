@@ -68,7 +68,7 @@ export const youViews: Omit<Impl<YouViews>, 'reads'> = {
     return {
       ...c.place.guests?.devices(c.place), ...(c.place.alone && !c.place.early && !byGoogle(c) ? { line: L.keys.alone } : {}), copy: c.place.copy ?? L.copy.none, google: ways.some((w) => w.name === L.keys.google),
       ...(c.place.everyone ? { told: c.place.everyone.map(({ fresh: _, off: __, ...row }) => row) } : {}),
-      devices: ds.map((d) => ({ id: d.id, name: d.name, note: d.note, ...(d.thisOne && !c.place.vault ? {} : { go: { to: 'device' as const, id: d.id } }) })), ways: ways.filter((w) => w.name !== L.keys.google).map((w) => ({ id: w.id, name: w.name, note: w.note, go: { to: 'device' as const, id: w.id } })),
+      devices: ds.map((d) => ({ id: d.id, name: d.name, note: d.note, ...(d.thisOne && !c.place.vault ? {} : { go: { to: 'device' as const, id: d.id } }) })), ways: ways.filter((w, _, all) => w.name !== L.keys.google || all.filter((x) => x.name === w.name).length > 1).map((w) => ({ id: w.id, name: w.name, note: w.note, go: { to: 'device' as const, id: w.id } })),
     };
   },
   device(c, { id }) {

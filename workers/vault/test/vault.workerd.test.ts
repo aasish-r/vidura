@@ -426,3 +426,8 @@ async function listen(vault: Uint8Array, token?: string) {
   const heard = async (n: number) => { for (let i = 0; i < 100 && got.length < n; i++) await new Promise((r) => setTimeout(r, 10)); return got; };
   return { ws, got, closed, heard };
 }
+test('in a vault that several people share, devices and keys on paper sign in', async () => {
+  const l = await newLife(), key = await letIn(l, 'passkey'), phone = await letIn(l, 'device'); expect((await call('pull', { after: 0, max: 0 }, key.token)).head).toBe(0);
+  await inside(l.phone.token, (_, s) => { s.storage.kv.put('opens', ['shelf']); });
+  expect(await call('pull', { after: 0, max: 0 }, key.token)).toEqual({ status: 401 }); expect(await session(l.vault, key.h)).toEqual({ no: 'unknown' }); expect((await call('pull', { after: 0, max: 0 }, phone.token)).head).toBe(0);
+});

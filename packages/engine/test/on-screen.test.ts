@@ -108,6 +108,37 @@ test('on Notes an order is carried out, a note stays word for word, in doubt and
   // A secret stops on the device, and so does a long text, which is a note.
   await says(e, x, 'my card is 4111 1111 1111 1111', at, () => []); await says(e, x, `long ${'words and '.repeat(120)}`, at, () => []); assert.equal(x.asked.length, asked); assert.equal(await is('long words'), 1); assert.equal(await is('my card'), 0);
 });
+/** Somebody's own records, which are on `sql`, with the yes given and this in the place of the AI. */
+const T = 'Rain on the roof all evening', kept = (e: Host) => e.store.things('note').filter((n) => !n.gone).map((n) => n.text);
+const own = async (sql: ReturnType<typeof nodeSql>, relay: unknown, yes = true): Promise<Host> => { const e = createEngine({ sql, clock: () => NOW, random: (k: number) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', relay } as unknown as Options); await e.idle(); if (yes) { await e.run({ do: 'connect', source: 'model', on: true }); await e.idle(); } return e; };
+const answers = (out: object) => async (job: string) => (job === 'act' ? { ok: true, out } : { ok: false, why: 'offline' }), none = async () => ({ ok: false, why: 'offline' }), heard = answers({ acts: [{ do: 'note', what: 'Rain', medicine: 'no' }], sure: true }), on: Go = { to: 'notes' };
+test('a note is there, once and word for word, when the app ends while the AI still thinks, whoever sends it again and whatever the AI says then', async () => {
+  for (const relay of [heard, none]) for (const again of [true, false]) {
+    const sql = nodeSql(); let asked = false; const one = await own(sql, (job: string) => { asked ||= job === 'act'; return new Promise(() => {}); }); void one.say(T, on, undefined, 'n1'); while (!asked) await new Promise((r) => { setImmediate(r); });
+    assert.deepEqual(kept(one), []); const two = await own(sql, relay, false); if (again) await two.say(T, on, undefined, 'n1'); await two.wake(); await two.idle(); assert.deepEqual(kept(two), [T]);
+  }
+});
+test('with the AI there, a note is a note wherever the app was stopped while it was filed: once and whole', async () => {
+  let n = 0; for (const relay of [heard, none]) for (let at = 0; ; at++) {
+    const sql = nodeSql(), one = await own(sql, relay); let i = 0, dead = false; sql.step = () => { if (dead || i++ === at) { dead = true; throw new Error('power'); } }; await one.say(T, on, undefined, 'n1').catch(() => {}); sql.step = undefined; if (!dead) break;
+    const two = await own(sql, relay, false); await two.say(T, on, undefined, 'n1'); await two.idle(); assert.deepEqual(kept(two), [T], `stopped at ${at}`); n++;
+  } assert.ok(n > 10, `${n}`);
+});
+test('whatever goes wrong on Notes while it is read, it is a note, and a secret is none', async () => {
+  const e = await own(nodeSql(), async () => { throw new Error('a mistake of ours'); }), t = await e.say(T, on); assert.equal(t.state, 'done'); assert.ok(t.change); assert.deepEqual(kept(e), [T]); await e.run({ do: 'undo', change: t.change! }); assert.deepEqual(kept(e), []);
+  await e.say('my card is 4111 1111 1111 1111', on); assert.deepEqual(kept(e), []);
+});
+test('the AI only asks about what was said on Notes: it stands there as a note until the answer, and what comes of the answer takes its place', async () => {
+  const asks = { acts: [], sure: false, ask: 'Is that something to do?', options: ['Yes', 'No, a note'] }, ear = (): { e: Promise<Host>; say(out: object): void } => { let out: object = asks; return { e: own(nodeSql(), async (job: string) => (job === 'act' ? { ok: true, out } : { ok: false, why: 'offline' })), say: (x) => { out = x; } }; }, tasks = (e: Host) => e.store.things('task').filter((x) => !x.gone).map((x) => x.name), task = { acts: [{ do: 'task', what: 'Look at the roof', medicine: 'no' }], sure: true };
+  // Nobody answers.
+  { const a = ear(), e = await a.e, t = await e.say(T, on); assert.equal(t.question!.text, asks.ask); assert.deepEqual(t.question!.options.map((x) => x.label), asks.options); assert.ok((await e.once('notes', {})).items.some((i) => i.title === T)); }
+  // A tap makes a task of it, or leaves it a note, or comes while there is no connection.
+  { const a = ear(), e = await a.e, t = await e.say(T, on); a.say(task); await e.run({ do: 'choose', turn: t.id, key: 's1' }); await e.idle(); assert.deepEqual([tasks(e), kept(e)], [['Look at the roof'], []]); }
+  { const a = ear(), e = await a.e, t = await e.say(T, on); a.say({ acts: [{ do: 'note', what: 'Rain', medicine: 'no' }], sure: true }); await e.run({ do: 'choose', turn: t.id, key: 's2' }); await e.idle(); assert.deepEqual([tasks(e), kept(e)], [[], [T]]); }
+  { const a = ear(), e = await a.e, t = await e.say(T, on); a.say(asks); await e.run({ do: 'choose', turn: t.id, key: 's1' }); await e.idle(); assert.deepEqual([tasks(e), kept(e)], [[], [T]], 'asked once more'); }
+  // They say it instead of tapping.
+  { const a = ear(), e = await a.e, t = await e.say(T, on); a.say({ ...task, answers: true }); await e.say('yes, a task', { to: 'turn', id: t.id }); await e.idle(); assert.deepEqual([tasks(e), kept(e)], [['Look at the roof'], []]); }
+});
 test('the hour of a tablet, asked on top of today, is answered in other words, and the bell\'s own choice too', async () => {
   const { e, x } = life(), here: Go = { to: 'day', day: TODAY }; await says(e, x, 'Remind me to take Dolo', here, () => [{ do: 'task', name: 'Dolo', medicine: 'yes' }]);
   const q = await e.once('day', { day: TODAY }); assert.equal(q.asks?.length, 1); { const t = await says(e, x, 'the first one', here, () => [{ do: 'answer', id: 'Q1a' }]); assert.ok(t.line, 'it is said'); assert.ok(!(await e.once('day', { day: TODAY })).asks?.length, 'and over'); }

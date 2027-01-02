@@ -220,4 +220,5 @@ export interface Answer {
   whole?: true;                  // the line says something beside what was filed, so no other line may take its place on the page
   beside?: true;                 // taken twice, or it came up again: the sentence stands before every later answer about that tablet
   again?: true;                  // read this sentence again when there is a connection
+  asIs?: true;                   // said on Notes, and the AI only asks: until the answer the words stand there as a note, and what comes of the answer takes its place
 }

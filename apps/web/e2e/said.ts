@@ -25,6 +25,10 @@ const VARIES: [RegExp, (m: RegExpExecArray, today: string, at: string) => Heard]
   // What was switched on, on 1 January 2027 (switched-on.spec.ts).
   [/^delete (thyronorm), i typed that in by mistake$/i, (m) => [{ do: 'forget', of: named(m[1]), medicine: 'yes' }]], [/^i don't take (thyronorm) any more$/i, (m) => [{ do: 'drop', of: named(m[1]), medicine: 'yes' }]],
   [/^this week i work until 7$/i, (_, today) => [{ do: 'work_hours', on: [1, 2, 3, 4, 5], time: '09:00', end: '19:00', in: 0, to: until('friday', today) }]],
+  // A full week, said line by line, and what somebody chose in it (stated.spec.ts): "Pricing page, work, Friday 10:00, 2 hours". What is fixed is an event, the rest is a task for work.
+  [/^(.+), (work|fixed), (monday|tuesday|wednesday|thursday|friday|saturday) (\d\d):00, (\d+) hours?$/i, (m, today) => [{ do: m[2] === 'fixed' ? 'event' : 'task', what: m[1], in: until(m[3], today), time: `${m[4]}:00`, n: +m[5], unit: 'hours', ...(m[2] === 'work' ? { kind: 'work' as const } : {}) }]],
+  [/^i'll do the school pickup this week$/i, (_, today) => [{ do: 'task', what: 'School pickup', every: 'day', in: 0, to: until('friday', today) }]],
+  [/^i'm taking friday off$/i, (_, today) => [{ do: 'event', what: 'Day off', kind: 'free', in: until('friday', today) }]], [/^can i take friday off\?$/i, (_, today) => [{ do: 'choice', what: 'Friday off', kind: 'free', in: until('friday', today) }]],
   // What is on the page (on-screen.spec.ts): the sign of the line that is meant, as it goes along with the sentence.
   [/^i think this is a loan i took from sample finance$/i, () => [{ do: 'borrow', id: 'S1', who: 'Sample Finance' }]], [/^that came from my other account$/i, () => [{ do: 'answer', id: 'Q1a' }]], [/^move this to friday$/i, (_, today) => [{ do: 'move', id: 'T1', in: until('friday', today) }]],
   // A tag on a task (which-one.spec.ts): somebody says it on its page, and the AI is not sure which one.
@@ -47,7 +51,7 @@ const VARIES: [RegExp, (m: RegExpExecArray, today: string, at: string) => Heard]
   [/^remind me to (.+?)(?: (tomorrow))?$/i, (m) => [{ do: 'task', what: m[1], ...(m[2] ? { in: 1 } : {}) }]],
 ];
 const SAID: Ear = [
-  // What they have decided (stated.spec.ts).
+  // What they have decided (stated-choice.spec.ts).
   [/^film with (?:asha|p\d) tonight, 600 rupees$/i, [{ do: 'event', what: 'Film with Asha', who: '@', sum: '600', in: 0 }]], [/^film with (?:asha|p\d) tonight at 7:30$/i, [{ do: 'event', what: 'Film with Asha', who: '@', in: 0, time: '19:30' }]],
   [/^i'm buying the new phone, 40,000$/i, [{ do: 'task', kind: 'buy', what: 'Buy the new phone', sum: '40000' }]], [/^i bought a phone for 40,000$/i, [{ do: 'spend', what: 'Phone', sum: '40000' }]],
   [/^asha dislikes concerts outdoors in the rain$/i, [{ do: 'remember', what: 'Dislikes concerts outdoors in the rain', who: 'Asha' }]],

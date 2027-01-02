@@ -1,6 +1,6 @@
 // "14 hours, due the 20th": how long something takes, and that it has a last day and no hour of its own (#143).
 // A reader leaves both in the words, so the phone looks for them there. Fetched when a sentence names hours or a last day (`maybeWork` in turn.ts). No native speaker has read the words of the five.
-import { addDays } from '@vidura/core';
+import { addDays, type Day } from '@vidura/core';
 import { parseMeasure } from './amounts.ts';
 import type { Deed, Measure } from './acts.ts';
 import type { Hands } from './hands.ts';
@@ -34,9 +34,9 @@ export const lastDay = (text: string): boolean => LAST.test(text);
 const TAKES_ON = /(?<!\p{L})(?:take (?:it |this |that )?on|taking on|accept|say yes to|agree to|commit to|le lun|le loon|haan (?:bol|keh) dun|aceptar?|acepto|asum(?:ir|o)|aceitar?|aceito|assum(?:ir|o|ere)|accepter|accepte|prends|prendre|prendo|prendere|(?:ü|ue)bernehmen|(?:ü|ue)bernehme|zusagen|annehmen|accettare|accetto)(?!\p{L})/iu;
 /** To accept an invitation or the terms is one tap somewhere, and no work. */
 const A_REPLY = /(?<!\p{L})(?:invit\p{L}*|einladung\p{L}*|convite\p{L}*|offers?|oferta|offre|angebot|offerta|requests?|terms|conditions|cookies|payment|parcel|delivery|apology|friend)(?!\p{L})/iu;
-/** "Can I take Friday off?" Not a morning of it, and not the shoes. */
-const WHEN = '(?:(?:the|this|next|that|coming) )?(?:day|days|week|today|tomorrow|(?:mon|tues|wednes|thurs|fri|satur|sun)day)', OFF = new RegExp(String.raw`(?<!\p{L})(?:(?:take|have|get|be) (?:${WHEN}|(?:from |on )?${WHEN} (?:to|till|until|and) ${WHEN}) off|(?:a|the|my|one) day off|days? off|day['’]s leave|chhutti|d[ií]as? libres?|folga|jours? de cong[eé]|frei(?:nehmen|haben|machen)|urlaub|giorn[oi] liber[oi]|ferie)(?!\p{L})`, 'iu'), PART = /(?<!\p{L})(?:half|morning|afternoon|evening|medio|meio|demi|halben?|mezz[ao]|aadh[aei])(?!\p{L})/iu;
 const AWAY = /(?<!\p{L})(?:go(?:ing)?|travel\p{L}*|trip|visit\p{L}*|fly|away|holiday|vacation|conference|course|training|workshop|ja(?:na|un|oon|yun)|ir|voy|viaj\p{L}*|vou|all(?:er|e)|vais|pars|partir|voyage\p{L}*|fahren?|reisen?|fliegen?|andare|vado|viaggi\p{L}*)(?!\p{L})/iu;
+/** Each of these days, up to two weeks. */
+export const daysOf = (day: Day, until?: Day): Day[] | undefined => { const all = Array.from({ length: 15 }, (_, i) => addDays(day, i)).filter((d) => d <= (until ?? day)); return all.length > 14 ? undefined : all; };
 /** Something at an hour: "from 3 to 5 pm", "a 50 minute talk", or as elsewhere. */
 function atLength(said: string): number | undefined {
   const s = /(\d{1,2})(?::(\d\d))?\s*([ap])?\.?m?\.?\s*(?:to|till|until|-|–|se)\s*(\d{1,2})(?::(\d\d))?\s*([ap])?\.?m?(?!\p{L}|\d)/iu.exec(said); if (s && +s[1] < 24 && +s[4] < 24) { const n = ((+s[4] * 60 + +(s[5] ?? 0) - +s[1] * 60 - +(s[2] ?? 0)) % 720 + 720) % 720; if (n >= 15) return n; }
@@ -44,12 +44,12 @@ function atLength(said: string): number | undefined {
 }
 /** What can be laid into their days before anybody answers (#143): work with a last day, or hours of its own. Something with a price is weighed as before, and a small thing is filed at once. */
 /** `last`: the AI has said that this is a last day, so the words are not looked at for it. */
-export function looksAhead(x: Pick<Deed, 'what' | 'money' | 'when' | 'work' | 'who'> & { last?: true }, choice: boolean, said: string): NonNullable<Parameters<NonNullable<Hands['ahead']>>[0]>[number] | undefined {
+export function looksAhead(x: Pick<Deed, 'what' | 'money' | 'when' | 'work' | 'who' | 'off'> & { last?: true }, choice: boolean, said: string): NonNullable<Parameters<NonNullable<Hands['ahead']>>[0]>[number] | undefined {
   if (x.money || /^(?:(?:should|can|could|shall|may|must)\s+(?!i(?!\p{L})|we(?!\p{L}))|(?:did|have|had|was|were|when did)\s)/iu.test(said.trim())) return undefined; const n = x.work?.n ?? (x.when.at ? atLength(said) : undefined), { day, untilDay, at, untilAt } = x.when, base = { name: x.what, ...(n ? { minutes: n } : {}), ...(x.who?.id ? { about: x.who.id } : {}) }, due = untilDay ?? day;
   if (!at && due && (x.last || lastDay(said)) && ((n ?? 0) >= (choice ? 60 : 120) || (TAKES_ON.test(said) && !A_REPLY.test(x.what)))) return { ...base, due };
-  if (choice && day && !at && OFF.test(said) && !PART.test(said)) { const last = untilDay && untilDay > day ? untilDay : day, days = Array.from({ length: 15 }, (_, i) => addDays(day, i)).filter((d) => d <= last); return days.length > 14 ? undefined : { name: x.what, off: days }; }
+  if (x.off && day) { const off = daysOf(day, untilDay); return off && { name: x.what, off }; }
   if (!choice || !day) return undefined; const mins = (c: string) => +c.slice(0, 2) * 60 + +c.slice(3, 5), long = at ? n ?? (untilAt && untilAt > at ? mins(untilAt) - mins(at) : undefined) : undefined;
   if (at) return long ? { ...base, at: [{ start: `${day}T${at}`, minutes: long }] } : undefined;
   // Days away, and not a rhythm or a rent: "from Tuesday to Thursday" is said of a fast and of a diet as well.
-  if (!untilDay || untilDay <= day || n || !AWAY.test(said)) return undefined; const days = Array.from({ length: 15 }, (_, i) => addDays(day, i)).filter((d) => d <= untilDay); return days.length > 14 ? undefined : { ...base, at: days.map((d) => ({ start: `${d}T07:00`, minutes: 900 })) };
+  if (!untilDay || untilDay <= day || n || !AWAY.test(said)) return undefined; const days = daysOf(day, untilDay); return days && { ...base, at: days.map((d) => ({ start: `${d}T07:00`, minutes: 900 })) };
 }

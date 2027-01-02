@@ -129,7 +129,7 @@ test('the name in the answer to "undo" goes with its record when that is forgott
   for (const t of [asked, back]) assert.ok(!JSON.stringify(l.e.store.get(t.id) ?? '').includes('Call Asha'), JSON.stringify(l.e.store.get(t.id)));
 });
 test('an "undo" after a question, or after a look ahead that nobody kept, names the older thing and asks', async () => {
-  for (const between of [['the plumber?', [], { sure: false, ask: 'Did you pay the plumber?', options: ['Yes', 'No'] }], ['Can I take Friday off?', [{ do: 'choice', kind: 'go', what: 'Take Friday off', day: '2026-12-18' }]]] as const) {
+  for (const between of [['the plumber?', [], { sure: false, ask: 'Did you pay the plumber?', options: ['Yes', 'No'] }], ['Can I take Friday off?', [{ do: 'choice', kind: 'free', what: 'Take Friday off', day: '2026-12-18' }]]] as const) {
     const l = await begin('2026-12-17T10:00'); await l.say('Lunch 400', [{ do: 'spend', what: 'Lunch', sum: '400' }]); await l.say(...(between as unknown as [string, []])); const t = await l.say('undo', [{ do: 'undo' }]);
     assert.equal(t.state, 'asking', `${between[0]}: ${t.line}`); assert.match(t.question!.text, /^The last thing that was changed is Lunch/); assert.ok([...l.e.store.haps()].some((h) => h.act === 'do' && !l.e.store.isOff(h.id) && h.effects.length));
   }

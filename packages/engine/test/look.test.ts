@@ -99,10 +99,10 @@ test('a promise in two parts is said to be so, and it is in time', async () => {
 
 test('"Can I take Friday off?": the hours of work of that day, what has to give way, and a day that stands in no list of things to do', async () => {
   {
-    const l = await life(), was = l.plans(), id = await opened(l, 'Can I take Thursday off?', [{ do: 'choice', what: 'Take Thursday off', kind: 'go', in: 3 }]), v = await l.see(id); assert.match(v.line, /^You would have Thursday 14 off work\. For that, Invoices for Divya moves to /); assert.match(v.days.rows.find((d) => d.id === D(14))!.spoken, /After: Day off 8 hours\.$|After: Day off 7 hours\.$/); assert.deepEqual(v.ways.options.map((o) => o.key), ['asked', 'no']); assert.deepEqual(v.days.rows.find((d) => d.id === D(14))!.after.map((b) => b.text), ['Day off']);
+    const l = await life(), was = l.plans(), id = await opened(l, 'Can I take Thursday off?', [{ do: 'choice', what: 'Take Thursday off', kind: 'free', in: 3 }]), v = await l.see(id); assert.match(v.line, /^You would have Thursday 14 off work\. For that, Invoices for Divya moves to /); assert.match(v.days.rows.find((d) => d.id === D(14))!.spoken, /After: Day off 8 hours\.$|After: Day off 7 hours\.$/); assert.deepEqual(v.ways.options.map((o) => o.key), ['asked', 'no']); assert.deepEqual(v.days.rows.find((d) => d.id === D(14))!.after.map((b) => b.text), ['Day off']);
     const d = await l.tap(id, v.keep!.key); assert.equal(l.tasks(), 3, 'a day off is nothing to be done'); assert.match((await l.see(id)).line, /^Kept\. Day off on Thursday 14/); const next = await opened(l, SMALL, small); assert.equal((await l.see(next)).days.rows.find((x) => x.id === D(14)), undefined, 'that day has no hours of work any more, so none is put there'); await l.e.run({ do: 'undo', change: d.change! }); assert.deepEqual(l.plans(), was);
   }
-  const m = await life(), r = await m.say('Can I take Friday off?', [{ do: 'choice', what: 'Take Friday off', kind: 'go', in: 4 }]); assert.match((await m.see(r.id)).line, /^Review with Arjun is fixed at the same hour\./);
+  const m = await life(), r = await m.say('Can I take Friday off?', [{ do: 'choice', what: 'Take Friday off', kind: 'free', in: 4 }]); assert.match((await m.see(r.id)).line, /^Review with Arjun is fixed at the same hour\./);
 });
 
 test('work in pieces: a tick on one is that piece and its hours, the last one ends the work, and a tick on the work ends all of it', async () => {
@@ -122,7 +122,7 @@ test('"undo", said on that page, takes back what was kept and nothing older', as
   await l.say('undo', [], id); assert.deepEqual(l.plans(), was); assert.equal(l.tasks(), n, 'what stood there before is still there'); assert.equal((await l.see(id)).saved, false);
 });
 test('shoes that are taken off are no day off', async () => {
-  const l = await begin('2026-12-17T10:00'); assert.equal((await l.say('Can I take my shoes off on Friday?', [{ do: 'choice', kind: 'go', what: 'Take my shoes off', day: '2026-12-18' }])).shows, undefined); assert.ok((await l.say('Can I take Friday off?', [{ do: 'choice', kind: 'go', what: 'Take Friday off', day: '2026-12-18' }])).shows);
+  const l = await begin('2026-12-17T10:00'); assert.equal((await l.say('Can I take my shoes off on Friday?', [{ do: 'choice', kind: 'go', what: 'Take my shoes off', day: '2026-12-18' }])).shows, undefined); assert.ok((await l.say('Can I take Friday off?', [{ do: 'choice', kind: 'free', what: 'Take Friday off', day: '2026-12-18' }])).shows);
 });
 test('what is on the list with a last day only is weighed on the page of the plan: how long it takes is asked there, and kept it has its hours', async () => {
   const h = hands(), l = await fresh(h); await l.say('40 costumes for a school, by 23 January', [{ do: 'task', what: '40 costumes for a school', until: '2027-01-23' }]); const t = await l.say('Can I say yes to forty costumes?', [{ do: 'choice', of: '40 costumes for a school', what: '40 costumes for a school', kind: 'go' }]);
@@ -130,4 +130,36 @@ test('what is on the list with a last day only is weighed on the page of the pla
   // The AI may give the task on the list as what the length is about: it is what they look at.
   await l.say('It takes 30 hours', [{ do: 'correct', of: '40 costumes for a school', n: 30, unit: 'hours' }], t.id); assert.deepEqual(l.tasks(), [['40 costumes for a school', undefined, '2027-01-23']], 'nothing is written before a yes'); await l.tap(t.id, 'sure'); const v = await l.see(t.id); assert.match(v.line, /would be ready on/); assert.equal((await l.tap(t.id, v.keep!.key)).ok, true); assert.deepEqual(l.tasks(), [['40 costumes for a school', 1800, '2027-01-23']], 'and it is still one');
   assert.equal((await l.say('Can I skip the costumes?', [{ do: 'choice', of: '40 costumes for a school', what: '40 costumes for a school', kind: 'skip' }])).shows?.view, undefined);
+});
+
+// The owner, 2 January 2027: "They need the AI to show them what happens when they choose something and replan around that." The acts are in the form that act.ts asks for; the real AI has not read these sentences yet.
+const OFFDAY = "I'm taking Friday off", offDay = (n = 4, to?: number): Told[] => [{ do: 'event', what: 'Day off', kind: 'free', in: n, ...(to ? { to } : {}) }];
+const stand = (l: L, ...recs: object[]) => l.e.store.commit('me', recs as never), loose = (id: string, name: string, n: number, more = {}) => [{ by: 'me', via: 'said', made: '2027-01-10T09:00', id, role: 'task', name, tagWords: ['Work'], state: 'open', ...more }, { by: 'me', via: 'said', id: `plan:${id}`, act: 'do', thing: id, state: 'planned', effects: [], when: { day: D(n) } }];
+test('"I\'m taking Friday off" shows what moves and what is fixed, nothing is saved before one tap, and one Undo brings all of it back', async () => {
+  const l = await life(); await l.e.run({ do: 'move', id: 'plan:pricing', day: D(15), at: '10:00' } as never); const was = l.plans(), id = await opened(l, OFFDAY, offDay()), v = await l.see(id);
+  assert.equal(v.line, 'With Friday 15 off, Pricing page moves to Monday 18. Review with Arjun is fixed that day. It stays, unless you leave it out.'); assert.equal(v.status, 'Nothing is saved yet'); assert.deepEqual(l.plans(), was); assert.deepEqual(await l.e.once('turn', { id }).then((t) => t.change), undefined);
+  assert.deepEqual([v.ways.name, ...v.ways.options.map((o) => o.label)], ['Your choice', 'As you said', 'Not now']); assert.deepEqual(v.chips.map((c) => c.label), ['Leave out Review with Arjun']); assert.equal(row(v, 'plan:pricing'), 'Fri 15 > Mon 18'); assert.equal(row(v, 'review'), 'stays on Fri 15');
+  const d = await l.tap(id, v.keep!.key); assert.equal(d.ok, true); const now = l.plans(); assert.ok(now.includes(`pricing ${D(18)}T10:00 180 planned`), now.join()); assert.ok(now.includes(`review ${D(15)}T15:00 60 planned`)); assert.deepEqual(l.e.store.hoursOf(D(15) as never), [], 'no hours of work are left on it'); assert.match((await l.see(id)).line, /^Kept\. Day off on Friday 15/);
+  await l.e.run({ do: 'undo', change: d.change! }); assert.deepEqual(l.plans(), was); assert.equal(l.e.store.hoursOf(D(15) as never).length, 2); await l.tap(id, 'drop:review'); assert.doesNotMatch((await l.see(id)).line, /fixed/); assert.equal(row(await l.see(id), 'review'), 'Fri 15 > left out');
+  await l.tap(id, 'no'); assert.match((await l.see(id)).line, /^Then everything stays as it is/); assert.equal((await l.tap(id, 'leave')).ok, true); assert.deepEqual(l.plans(), was);
+});
+test('a day off on which nothing stands is written down at once, takes its hours of work with it, and Undo brings them back', async () => {
+  const l = await life(), was = l.plans(), t = await l.say("I'm taking next Wednesday off", offDay(9)); assert.equal(t.shows, undefined); assert.equal(t.state, 'done'); assert.match(t.line!, /Day off/); assert.ok(t.change); assert.deepEqual(l.e.store.hoursOf(D(20) as never), []); assert.equal(l.plans().length, was.length + 1); await l.e.run({ do: 'undo', change: t.change! }); assert.deepEqual(l.plans(), was); assert.equal(l.e.store.hoursOf(D(20) as never).length, 2);
+  const n = await fresh(hands()); const x = await n.say(OFFDAY, offDay()); assert.equal(x.shows, undefined, 'an empty app'); assert.ok(x.change); assert.match(x.line!, /Day off/); assert.equal(n.e.store.between('2026-12-01' as never, '2027-02-01' as never).find((h) => h.text === 'Day off')!.when.start, undefined, 'no hour is made up');
+});
+test('work that has a day and no hour moves as well, before its last day where there is one, and what is no work stays', async () => {
+  const l = await life(); stand(l, ...loose('slides', 'Slides', 15), ...loose('form', 'Tax form', 15, { due: { day: D(15) } }), ...loose('plants', 'Water the plants', 15, { tagWords: [] })); const id = await opened(l, OFFDAY, offDay()), v = await l.see(id), day = (x: string) => (l.e.store.get(`plan:${x}`) as unknown as { when: { day: string } }).when.day;
+  assert.equal(row(v, 'plan:slides'), 'Fri 15 > Mon 18'); assert.equal(row(v, 'plan:form'), 'Fri 15 > Thu 14'); assert.equal(row(v, 'plan:plants'), undefined); assert.equal(day('slides'), D(15));
+  const d = await l.tap(id, v.keep!.key); assert.equal(d.ok, true); assert.deepEqual(['slides', 'form', 'plants'].map(day), [D(18), D(14), D(15)]); await l.e.run({ do: 'undo', change: d.change! }); assert.deepEqual(['slides', 'form', 'plants'].map(day), [D(15), D(15), D(15)]);
+});
+test('work that was said without the word "work" goes to hours of work and not to the evening of the free day, and an errand stays', async () => {
+  const l = await life(), at = (id: string, name: string, start: string, more: object) => { const [t, h] = loose(id, name, 15, { tagWords: [], minutes: 60, ...more }); return [t, { ...h, when: { day: D(15), start: `${D(15)}T${start}`, minutes: 60 } }]; }; stand(l, ...at('deck', 'Write the deck', '10:00', { concentrate: true }), ...at('cake', 'Pick up the cake', '11:00', {}));
+  const id = await opened(l, OFFDAY, offDay()), v = await l.see(id); assert.match(v.line, /^With Friday 15 off, Write the deck moves to Monday 18\./); assert.equal(row(v, 'plan:cake'), undefined); const d = await l.tap(id, v.keep!.key); assert.ok(l.plans().includes(`cake ${D(15)}T11:00 60 planned`)); assert.ok(l.plans().some((x) => x.startsWith(`deck ${D(18)}`)), l.plans().join()); await l.e.run({ do: 'undo', change: d.change! });
+});
+test('a day off said as leaving out the hours of work is the same page, asked or stated, and several days are one', async () => {
+  const l = await life(), a = await l.see(await opened(l, 'No work on Thursday', [{ do: 'drop', of: 'Work', in: 3 }])), b = await l.see(await opened(l, 'Can I take Thursday off?', [{ do: 'choice', what: 'Take Thursday off', of: 'Work', kind: 'skip', in: 3 }])); assert.match(a.line, /^With Thursday 14 off, Invoices for Divya moves to /); assert.match(b.line, /^You would have Thursday 14 off work\. For that, Invoices for Divya moves to /); assert.equal(row(a, 'plan:invoices'), row(b, 'plan:invoices'));
+  const c = await l.see(await opened(l, "I'm off on Thursday and Friday", offDay(3, 4))); assert.match(c.line, /^With Thursday 14 to Friday 15 off, Invoices for Divya /);
+});
+test('somebody else\'s day off, a day off beside something else, and one on a bad day are written down as before', async () => {
+  const l = await life(); for (const [w, acts] of [['Arjun is taking Friday off', [{ ...offDay()[0], who: 'Arjun' }]], ['Friday off, and lunch with Asha at one', [...offDay(), { do: 'event', what: 'Lunch with Asha', in: 4, time: '13:00' }]]] as [string, Told[]][]) { const t = await l.say(w, acts); assert.equal(t.shows, undefined, w); assert.ok(t.change, w); await l.e.run({ do: 'undo', change: t.change! }); }
 });

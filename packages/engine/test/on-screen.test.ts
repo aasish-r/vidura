@@ -34,9 +34,9 @@ async function meera(mails: ReturnType<typeof mail>[], o: Partial<Options> = {})
 }
 
 test('"I think this is a loan I took from Sample Finance", under a question about a payment: it is owed and no income, the question is over, and Undo brings all of it back', async () => {
-  const { e, x } = await meera([came('80000.00', 'MEERA RAO')]); assert.equal(earned(e), 80_000); assert.equal((await e.once('bell', {})).questions[0].title, 'Is Meera Rao you?');
+  const { e, x } = await meera([{ ...came('80000.00', 'MEERA RAO'), id: 'mail:19a0c0de00001234' }]); assert.equal((await e.once('bell', {})).questions[0].asks!.mails![0]!.box, ME, 'the link has the address of the mailbox'); assert.equal(earned(e), 80_000); assert.equal((await e.once('bell', {})).questions[0].title, 'Is Meera Rao you?');
   const t = await says(e, x, 'I think this is a loan I took from Sample Finance', bell, (s) => [{ do: 'borrow', id: s('₹80,000'), who: 'Sample Finance' }]), { screen } = x.asked[0];
-  assert.match(screen, /^page: bell\nQ1 asks, about S1: Is L\d you\?.*\nS1 L\d, ₹80,000 came in, Sat 14\nQ1a .*\nQ1b /); assert.doesNotMatch(JSON.stringify(x.asked), /Meera|Rao|1111|credited/i, 'no name of hers, no number of an account, and no word of the mail');
+  assert.match(screen, /^page: bell\nQ1 asks, about S1: Is L\d you\?.*\nS1 L\d, ₹80,000 came in, Sat 14\nQ1a .*\nQ1b /); assert.doesNotMatch(JSON.stringify(x.asked), /Meera|Rao|1111|credited|mail\.example|19a0c0de/i, 'no name of hers, no number of an account, no word of the mail, and neither its id nor the address of the mailbox');
   assert.equal(t.line, 'You owe Sample Finance ₹80,000. The payment of Sat 14 is that loan, and no income.'); assert.equal((await pays(e)).length, 1, 'changed, and not written a second time');
   assert.equal(earned(e), 0); assert.deepEqual((await owes(e)).owe, ['You owe Sample Finance ₹80,000']); assert.deepEqual((await e.once('bell', {})).questions, []);
   await e.run({ do: 'undo', change: t.change! }); assert.equal(earned(e), 80_000); assert.deepEqual((await owes(e)).owe, []); assert.equal((await e.once('bell', {})).questions[0].title, 'Is Meera Rao you?');

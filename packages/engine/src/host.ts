@@ -334,7 +334,7 @@ export function createEngine(given: Options): Host {
       const w = wallAt(Math.floor(timeOf(at) / 60_000_000), o.zone), id = deviceOf(at) === store.device ? 'me' : vault?.account.holderOf(deviceOf(at)), where = id === 'me' ? L.thisDevice.toLowerCase() : id && store.find(`holder:${id}`)?.name;
       return { where: where ?? L.keys.aDevice, when: `${spokenAt(f, w, c.now)} at ${f.clock(w)}` };
     };
-    c.doubts = () => doubts.all().filter((d) => !store.recs.has(d.id)); if (o.papers || o.mail) c.papers = () => [...papers?.open(c) ?? [], ...mail?.open(c) ?? []]; if (o.mail) { c.mail = (on) => mail?.row(c, on) ?? { note: L.mailNote }; c.mailAt = (t) => mail?.at(c, t); c.mailPay = (h) => mail?.pay(c, h); }
+    c.doubts = () => doubts.all().filter((d) => !store.recs.has(d.id)); if (o.papers || o.mail) c.papers = () => [...papers?.open(c) ?? [], ...mail?.open(c) ?? []]; if (o.mail) { c.mail = (on) => mail?.row(c, on) ?? { note: L.mailNote }; c.mailAt = (t) => mail?.at(c, t); c.mailPay = (h) => mail?.pay(c, h); c.mailbox = (id) => mail?.box(id); }
     // What the mail asks comes first, and while it is not known yet whether it asks something, nothing is asked.
     if (o.names && bank) { const b = bank; c.names = { ask: () => ((o.mail && !mail && o.sql && kept(o.sql, 'mail')) || mail?.reading() || c.papers?.().length ? undefined : b.nameAsk(c)), here: (h) => b.nameHere(c, h), has: (h) => b.hasName(c, h) }; }
     return c;
@@ -735,7 +735,7 @@ export function createEngine(given: Options): Host {
       const p = theKeys().then((k) => k.step(s)).catch((): KeyBack => ({ ok: false, line: L.keys.failed })); said.add(p); try { return await p; } finally { said.delete(p); }
     },
     async groups(s: GroupStep): Promise<GroupBack> { try { return await (await theGroups()).step(s); } catch { return { ok: false, line: L.keys.failed }; } },
-    get store() { return life.store; }, ctx, change, tick() { if (adrift) return; tidy(); settleFocus(); refresh(); filesGo(); readWaiting(); countNow(); if (paced) busy(pace()); if (inviteHeld) void wake(); }, async idle() { while (said.size) await Promise.allSettled(said); },
+    get store() { return life.store; }, ctx, change, tick() { if (adrift) return; tidy(); settleFocus(); mail?.unlearn(); refresh(); filesGo(); readWaiting(); countNow(); if (paced) busy(pace()); if (inviteHeld) void wake(); }, async idle() { while (said.size) await Promise.allSettled(said); },
     watch(view, input, draw, failed) {
       used++;
       const begin = () => watching((c) => answer(c, view, input), draw as never, failed, view === 'offer' || view === 'different'); const wants = lacks(view); if (!wants) return begin();

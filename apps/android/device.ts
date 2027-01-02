@@ -228,7 +228,7 @@ await check('The way in: where the phone would give Google’s answer to a brows
   await tapWords('Open the settings'); await until('the page of the settings', 15, () => inFrontNow('com.android.settings')); await wait(5000); must(inFrontNow('com.android.settings'), 'the page of the settings did not stay'); await picture('01-link-settings'); sh('input keyevent 4'); await until('the app', 15, () => inFrontNow(APP)); return undefined;
 });
 if (!byHand) await check('"Open the mail" opens the browser, and not an app that takes the address for itself', async () => {
-  const at = 'https://mail.google.com/mail/u/0/#all/19a0c0de00001234', takes = trySh(`cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '${at}'`).split('\n').at(-1), gmail = trySh('pm list packages com.google.android.gm').includes('com.google.android.gm');
+  const at = 'https://mail.google.com/mail/?authuser=meera%40example.com#all/19a0c0de00001234', takes = trySh(`cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '${at}'`).split('\n').at(-1), gmail = trySh('pm list packages com.google.android.gm').includes('com.google.android.gm');
   await start(); await until('the first page', 30, () => page<boolean>(byGoogle));
   // The same link as on the page (parts/mail-behind.tsx), pressed in the page.
   await page(`(() => { const a = document.createElement('a'); a.href = ${JSON.stringify(at)}; a.target = '_blank'; a.rel = 'noopener noreferrer'; document.body.append(a); a.click(); a.remove(); return 1; })()`);

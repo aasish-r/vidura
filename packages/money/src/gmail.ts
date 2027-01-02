@@ -24,6 +24,7 @@ export interface ReadBox {
   /** opened: mails that were read. others: a bank's mail that was written to another address. */
   opened: number; others: number;
   /** How their bank writes the person's own name, beside their address. */ name?: string;
+  /** The address of this mailbox, as Google gave it. For the link to one mail, and for this device alone. */ me?: string;
   /** Who wrote to this address at all, and how many mails: a bank that never does has no address of this person, and that is said. */
   wrote?: Record<string, { name: string; n: number }>;
   /** ended: the leave has gone. later: it stopped before the end, and `why` says what stopped it. What was read until then counts. */
@@ -99,7 +100,7 @@ export function gmailReader(o: Reading = {}) {
   const leave = (j: Job): void => { for (const d of j.seek!.names) left[d] = j.seek!.since || first90; };
   /** How many there are is known when every list was read. */
   const of = (): { of?: number } => (me && !wait.list.length && !now.some((j) => j.is === 'list') && !cut ? { of: found.size } : {});
-  const take = (end: Pick<ReadBox, 'end' | 'why' | 'more'>): ReadBox => { const got: ReadBox = { ...out, wrote: { ...wrote }, ...end, read, ...of(), ...(Object.keys(said).length ? { said: { ...said } } : {}), ...(failed.length && !end.more ? { failed: [...failed] } : {}), ...owes(end) }; out = { facts: [], seen: [], opened: 0, others: 0 }; return got; };
+  const take = (end: Pick<ReadBox, 'end' | 'why' | 'more'>): ReadBox => { const got: ReadBox = { ...out, ...(me ? { me } : {}), wrote: { ...wrote }, ...end, read, ...of(), ...(Object.keys(said).length ? { said: { ...said } } : {}), ...(failed.length && !end.more ? { failed: [...failed] } : {}), ...owes(end) }; out = { facts: [], seen: [], opened: 0, others: 0 }; return got; };
   /** Until all of it was read, what was owed before stays owed, because its mails may be older than where the next reading begins. Where no search was answered nothing moves on, so nothing new has to be remembered. */
   const owes = (end: Pick<ReadBox, 'end'>): { left?: Record<string, number> } => { const x = end.end === 'all' ? left : answered ? { ...left, ...owed } : owed; return Object.keys(x).length ? { left: { ...x } } : {}; };
   const finish = (): Step => ({ done: take(over ?? (cut || wait.top.length ? { end: 'later', more: true } : !answered ? { end: 'later', why: 'search' } : failed.length ? { end: 'later', why: 'some' } : { end: 'all' })) });

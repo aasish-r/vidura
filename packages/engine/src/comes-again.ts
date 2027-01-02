@@ -19,7 +19,7 @@ export function repeated(c: Ctx): { id: Id; title: string; asks: Asks }[] {
   const all: { id: Id; title: string; asks: Asks }[] = [];
   for (const q of c.s.things('question')) {
     const every = q.state === 'open' && !(q.question!.expires && q.question!.expires <= c.now) ? everyOf(q) : undefined, h = every && c.s.get(q.question!.of ?? ''), out = h && !isThing(h) ? h.effects.find((e) => e.kind === 'moves' && e.n! > 0) : undefined;
-    const mail = mailsOf(h as Happening)[0];
+    const mail = mailsOf(c, h as Happening)[0];
     if (every && out) all.push({ id: q.id, title: cleanName(q.name), asks: { paper: q.id, key: REPEATS, text: SAYS[every](c.f.money(out.n!, out.unit!)), ...(mail ? { mails: [mail] } : {}), options: [{ key: 'yes', label: SAYS.yes[every] }, { key: 'no', label: SAYS.no }] } });
   }
   return all;

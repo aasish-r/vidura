@@ -15,7 +15,7 @@ const person = async (name = 'Meera Rao'): Promise<Host> => {
   const e = createEngine({ sql: nodeSql(), me: 'me00', clock: () => NOW, random: (k: number) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', mail: {}, names: true } as unknown as Options), me = e.ctx().w.me;
   e.store.commit(me, [{ ...(e.store.find(me) ?? { id: me, role: 'person', by: me, via: 'said' }), name } as Thing]); await e.run({ do: 'connect', source: 'mail', on: true }); return e;
 };
-const reads = async (e: Host, mails: Mails) => { const { since } = await e.run({ do: 'mail' }), g = playGmail({ me: ME, mails }); return e.run({ do: 'mail', read: { ...(await readBox(gmailReader(since), (p) => g.ask(p), async () => {}))!, from: NOW } }); };
+const reads = async (e: Host, mails: Mails, me?: string) => { const { since } = await e.run({ do: 'mail' }), g = playGmail({ me: ME, mails }); return e.run({ do: 'mail', read: { ...(await readBox(gmailReader(since), (p) => g.ask(p), async () => {}))!, me, from: NOW } }); };
 const bell = async (e: Host) => (await e.once('bell', {})).questions.filter((q) => q.asks?.paper === 'mail'), pick = (e: Host, key: string, option: string) => e.run({ do: 'paper', paper: 'mail', key, option });
 let n = 0xabc; const as = (m: Mails[number], id = `19a0c0de0000${(++n).toString(16)}`): Mails[number] => ({ ...m, id: `mail:${id}` });
 const cells = (sum: string, who: string, day: string) => mail('hdfc', `Dear Customer,\n\nRs. ${sum} has been credited to your account **1111 on ${day}.\n\nSender: ${who}\n\nUPI Reference No.: 6000000${String(++n).padStart(5, '0')}`);
@@ -63,4 +63,11 @@ test('an answer about a name that was kept under the leftover still sorts earlie
 test('a name question about several payments has the newest mail in it, and the others to unfold', async () => {
   const e = await person(); await reads(e, [as(pays('900.00', 'LAMP SAMPLE', '10-12-26')), as(pays('300.00', 'LAMP SAMPLE', '20-12-26')), as(pays('200.00', 'LAMP SAMPLE', '12-12-26'))]); const { asks } = (await e.once('track', { page: 'money' })).name!;
   assert.match(asks.mails![0]!.words!, /300\.00/); assert.equal(asks.rest!.label, 'Show the 2 others'); assert.deepEqual(asks.rest!.rows, ['₹200, Sat 12', '₹900, Thu 10']); assert.match(asks.mails![1]!.words!, /200\.00/); assert.match(asks.mails![2]!.words!, /900\.00/);
+});
+test('the link names the mailbox that the mail was read in, also for mails from before its address was kept, and the address goes when mail is stopped', async () => {
+  const e = await person(), id = '19a0c0de0000aaa1', old = as(pays('900.00', 'LAMP SAMPLE', '10-12-26'), id), box = async () => (await e.once('track', { page: 'money' })).name?.asks.mails?.map((m) => m?.box), disk = () => JSON.stringify(e.ctx().sql!.all('SELECT * FROM kept')), A = 'meera@example.com', B = 'meera.work@example.com';
+  await reads(e, [old]); assert.deepEqual(await box(), [undefined], 'nobody has learned it yet'); await reads(e, [old], 'no address'); assert.deepEqual(await box(), [undefined]);
+  await reads(e, [old], A); assert.deepEqual(await box(), [A]); await reads(e, [old, as(pays('300.00', 'LAMP SAMPLE', '20-12-26'))], B); assert.deepEqual(await box(), [B, A], 'each opens where it was read');
+  assert.ok(disk().includes(A)); assert.ok(!JSON.stringify([[...e.store.recs.values()], [...e.store.log.values()], e.ctx().sql!.all('SELECT * FROM rec'), e.ctx().sql!.all('SELECT * FROM log')]).includes('example.com'), 'it is in no record, so it goes to no server and no other device');
+  await e.run({ do: 'connect', source: 'mail', on: false }); assert.ok(!disk().includes('example.com')); assert.deepEqual((await e.once('line', { id: [...e.store.haps()].find((h) => h.from?.[0]?.id === `mail:${id}`)!.id })).mails!.map((m) => [m.gmail, m.box]), [[id, undefined]]);
 });

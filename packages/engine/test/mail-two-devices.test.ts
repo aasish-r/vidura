@@ -36,6 +36,11 @@ test('two devices that read the same mailbox write each payment once, also when 
 test('stopping on one device stops the others, and it is said', async () => {
   const { phone, browser, meet } = await two(); await browser.run({ do: 'connect', source: 'mail', on: true }); await meet(); assert.equal((await row(phone)).on, true); const d = await phone.run({ do: 'connect', source: 'mail', on: false }); assert.match(d.line ?? '', /here or on your other devices/); await meet(); assert.equal((await row(browser)).on, false);
 });
+test('the address of the mailbox stays on the device that read it, and goes there too when mail is stopped on the other', async () => {
+  const { phone, browser, meet, now } = await two(), of = async (e: Host) => (await e.once('line', { id: [...e.store.haps()].find((h) => h.from?.some((s) => s.id.startsWith('mail:')))!.id })).mails![0].box, one = { ...card('50.00', 'TEA SAMPLE'), id: 'mail:19a0c0de0000bbb1' };
+  await phone.run({ do: 'connect', source: 'mail', on: true }); await reads(phone, [one], now()); await meet(); assert.equal(await of(phone), ME); assert.equal(await of(browser), undefined); await reads(browser, [one], now()); assert.equal(await of(browser), ME);
+  await phone.run({ do: 'connect', source: 'mail', on: false }); await meet(); assert.equal(await of(browser), undefined); browser.tick(); await phone.run({ do: 'connect', source: 'mail', on: true }); await meet(); assert.equal(await of(browser), undefined, 'it is gone, and not only hidden');
+});
 test('a new phone without a leave says so about itself alone: the browser reads on, and the phone shows what it brings', async () => {
   const { phone, browser, meet, now } = await two(), none = (end: 'none' | 'ended') => phone.run({ do: 'mail', read: { from: now(), facts: [], seen: [], opened: 0, others: 0, end } }), bell = async (e: Host) => (await e.once('bell', {})).questions.filter((q) => q.asks?.paper === 'mail');
   await browser.run({ do: 'connect', source: 'mail', on: true }); await reads(browser, [card('50.00', 'TEA SAMPLE')], now()); await meet(); const was = await row(browser);

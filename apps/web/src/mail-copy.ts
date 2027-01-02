@@ -3,7 +3,7 @@ export const M = {
   next: 'Google asks you next.',
   warns: 'It will say that it has not checked this app. That is true: it is allowed for fewer than a hundred people, and you are one of them.',
   wide: 'It will also say that I may see all your mail. Google has no smaller leave. I look for mails from banks, cards and payment apps only, first those of the last 90 days, and older ones only if you ask for the past year. Of these I see who sent them and the subject, and I open the ones that the bank itself has signed.',
-  keeps: 'I read them on this device. I keep the payment, the mail’s number at Google and the one sentence it stands in, locked, and not the mail. Mails that are codes or about a password are left closed. No mail goes to our server or to a model.',
+  keeps: 'I read them on this device. I keep the payment, the mail’s number at Google and the one sentence it stands in, locked, and not the mail. The address of your mailbox stays on this device, so that “Open the mail” opens the right account. Mails that are codes or about a password are left closed. No mail goes to our server or to a model.',
   without: 'Only Gmail can be read. If your bank writes to another address, or not at all, hand over a statement or tell me: both work without this.', more: 'What else helps',
   on: 'Go on to Google', no: 'Not now', again: 'Read new mail', year: 'Go back a year', stop: 'Stop reading mail', busy: (far?: { read: number; of?: number }) => `Reading${far?.of ? `, ${far.read} of ${far.of} read` : far?.read ? `, ${far.read} read` : ''}. You can use the other pages meanwhile. Keep this window open.`,
   /** In the phone's app, where the phone reads. */

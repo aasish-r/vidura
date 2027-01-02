@@ -36,12 +36,12 @@ export function asSaidThen(g: Goes, on: OnRoad): Done[] {
   const now = new Map(g.of.map(([was, x], i) => { const k = [...on.is].find(([s, y]) => s[0] === was[0] && y.ids[0] === x.ids[0])?.[0] ?? `${was[0]}${900 + i}`; if (!on.is.has(k)) on.is.set(k, x); return [was, k] as const; })), to = (x: string | undefined) => now.get(x ?? '') ?? x;
   return g.acts.map((a) => ({ ...a, ...(a.id ? { id: to(a.id) } : {}), ...(a.who ? { who: to(a.who) } : {}), ...(a.whose ? { whose: to(a.whose) } : {}), ...(a.do === 'tag' && a.what ? { what: to(a.what) } : {}), ...(a.shared ? { shared: { ...a.shared, ...(a.shared.asks ? { asks: to(a.shared.asks) } : {}), ...(a.shared.with ? { with: to(a.shared.with) } : {}) } } : {}) }) as Done);
 }
-/** Said without a sign, and it stands on a list all the same: what has that name is offered. Something for others is found by the group, and a day that is left out of what this very sentence begins is no thing of its own. */
+/** Said without a sign, and it stands on a list all the same: what has that name is offered. What a mail or a calendar brought is not, because its name would go along with the next sentence. Something for others is found by the group, and a day that is left out of what this very sentence begins is no thing of its own. */
 export async function lookedFor(acts: Done[], on: OnRoad, h: Hands): Promise<Done[]> {
   const begins = (w: string) => acts.some((b) => (b.do === 'task' || b.do === 'event') && fold(b.what ?? '') === fold(w));
   return Promise.all(acts.map(async (a) => {
     if (a.id || a.ids || a.shared || !a.what || (a.medicine && a.medicine !== 'no') || (a.do !== 'move' && a.do !== 'drop') || begins(a.what)) return a;
-    const found = (await h.find(a.what, 'open')).filter((n) => !n.theirs && !n.dose).slice(0, 4); if (!found.length) return a;
+    const found = (await h.find(a.what, 'open')).filter((n) => !n.theirs && !n.outside && !n.dose).slice(0, 4); if (!found.length) return a;
     const ids = found.map((n, i) => { const k = [...on.is].find(([s, x]) => s[0] !== 'M' && x.ids.includes(n.id))?.[0] ?? `T${950 + i}`; if (!on.is.has(k)) on.is.set(k, { ids: [n.id], name: n.name }); return k; }); return { ...a, ids: [...new Set(ids)] };
   }));
 }

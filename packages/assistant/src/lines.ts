@@ -143,7 +143,7 @@ export const LINES = table({
   doubtDose: { en: 'I marked nothing. Your words are kept, and a pharmacist can tell you what to do now.' },
   doubtDoseOf: { en: 'Of {thing} I marked nothing. Your words are kept, and a pharmacist can tell you what to do now.' },
   noStock: { en: 'I do not count how many are left.' },
-  whichMeant: { en: 'I am not sure which one you mean, so nothing has changed. Tell me its name, or open it and say it there.' },
+  whichMeant: { en: 'I am not sure which one you mean. Nothing has changed. Tell me its name, or open it and say it there.' },
   whichOf: { en: 'Which one do you mean?' }, whichThis: { en: 'Do you mean “{thing}”?' },
   /** After a tap, when not even that helped. */
   stillUnclear: { en: 'I know you mean “{thing}”, and not what to do with it. Nothing has changed. Open it and say it there.' },
@@ -262,7 +262,7 @@ export const LINES = table({
   tooOld: { en: 'Kept. This app has to be updated before I can read it.' },
   readingsUsed: { en: 'Kept. I will read it after {time}.' },
   wordsUsed: { en: 'The figures are all here{, address}. My longer answers return at {time}.' },
-  failed: { en: 'That did not work, and nothing has changed. Say it once more, or in other words.' },
+  failed: { en: 'That did not work, and nothing has changed. Your words are kept, so you can try once more, or say it in other words.' },
 
   // ---- Answers from records, when no model words them
   notTold: { en: 'You have not told me that.' },

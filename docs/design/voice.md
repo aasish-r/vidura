@@ -263,7 +263,7 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 **For the native readers, first of all:** the question about the yes and what explains it (every line that begins with `mayGo` in `lines.ts` and `abroad.ts`). It is the one thing somebody agrees to, so a wrong tone or a wrong word costs more there than anywhere else.
 | A dose that was left out | Noted. {thing}, left out {day}. | Likh liya. {thing}, {day}, nahi li. |
 | Could not file | I could not make anything of this, and nothing has changed. Say it once more in other words. | Aapki baat rakh li, par samajh nahi paya. |
-| Model refused or failed | That did not work, and nothing has changed. Say it once more, or in other words. | Yeh nahi hua. Aapki baat rakh li hai. |
+| Model refused or failed | That did not work, and nothing has changed. Your words are kept, so you can try once more, or say it in other words. | Yeh nahi hua. Aapki baat rakh li hai. |
 | Offline, simple | {amount}, {kind}. As heard, and I will check it later. | {amount}, {kind}. Jaisa suna, baad mein dekh lunga. |
 | Offline, not simple | Kept on this phone. I will read it when there is a connection. | Isi phone par rakh liya. Connection aane par padhunga. |
 | 25 worded answers used | The figures are all here. My longer answers return at midnight. | Saare aankde yahin hain. Lambe jawab raat barah baje ke baad. |

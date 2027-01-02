@@ -115,7 +115,7 @@ test('the answer said and not tapped: "the first one" by its place, and the word
 });
 test('what the AI found on no list is looked for here, and offered', async () => {
   const l = life(), t = await l.say('push the presentation to the 24th', () => ({ acts: [{ do: 'move', what: 'Present to the team', day: '2026-12-24' }] })); assert.equal(t.question!.text, 'Do you mean “Present to the team”?'); await l.tap(t, /Present/); assert.ok(plans(l.e, 'present')[0].startsWith('2026-12-24'));
-  const none = await l.say('push the xylophone to the 24th', () => ({ acts: [{ do: 'move', what: 'Xylophone', day: '2026-12-24' }] })); assert.match(none.line!, /so nothing has changed\. Tell me its name, or open it/);
+  const none = await l.say('push the xylophone to the 24th', () => ({ acts: [{ do: 'move', what: 'Xylophone', day: '2026-12-24' }] })); assert.match(none.line!, /Nothing has changed\. Tell me its name, or open it/);
 });
 test('a group called Work and the tag Work: it is asked once, and nothing is shared before the tap', async () => {
   for (const key of ['tag', 'group']) {

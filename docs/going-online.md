@@ -43,7 +43,7 @@ Every answer names the commit that gave it, in the header `x-vidura-version`. To
 
 ## From what is online now
 
-**Online now:** `d958e0e698997e0e95f9e1123a5947451868d0ef` (tasks are one list with the goals on top, money asks about one unsorted name at a time, one tap lets somebody into a group, 2 January 2027, in the morning). Whoever puts another version online changes this line: a test lets the app of that commit and ours share one life ([`beside-online.test.ts`](../packages/engine/test/beside-online.test.ts)).
+**Online now:** `42d8f88e9202dd853f0c957acd316638fb387b37` (the sixth release: what is done stays at the bottom of the tasks for three days, and "move this to Work" puts the tag on a task, 2 January 2027, in the afternoon). Whoever puts another version online changes this line: a test lets the app of that commit and ours share one life ([`beside-online.test.ts`](../packages/engine/test/beside-online.test.ts)).
 
 The vaults are people's. The script looks whether this version goes on with those that are there, and stops when it does not. Nothing in it can delete a vault: what could, for the days before the opening, was taken out on 1 January 2027 ([249](decisions/249-the-deep-look.md)).
 

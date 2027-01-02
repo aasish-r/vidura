@@ -1,6 +1,6 @@
 ---
 name: deliberate-breaks
-description: Prove that tests notice when a promise is broken, by putting small faults into the code on purpose (deliberate breaks, mutation testing by hand). Use when you add a protection, want proof that a test for a mended bug works, doubt a green test suite, or need a breaks script for a package tested with node --test. Brings a runner that changes no file.
+description: Prove that tests notice when a promise is broken, by putting small faults into the code on purpose (deliberate breaks, mutation testing by hand). Use when somebody asks for it, when you want proof that a test for a mended bug works, doubt a green test suite, or need a breaks script for a package tested with node --test. Brings a runner that changes no file.
 ---
 
 # Deliberate breaks

@@ -1,6 +1,6 @@
 // tools/team/faults [--all]      plays the planted faults, one's own and everybody's, that stand on what this branch has changed and are about danger, medicines, keys or what leaves the device (`careful` in tools/safe/changed.ts), and writes down for this commit what was green. `--all`: the others too.
 //
-// `tools/team/push` asks for the careful ones before it pushes. All others play on `main`, and whoever touched the file mends a red (the lead, 27 December: they held `main` for ten minutes to half an hour each time). On the night of 26 December two real faults of the app stood behind planted faults that nobody noticed any more, and nobody had looked:
+// Nobody has to play them before a join (docs/decisions/285-short-rules.md); this is for whoever asks. On the night of 26 December two real faults of the app stood behind planted faults that nobody noticed any more, and nobody had looked:
 // their own faults were all caught, and the blind ones stood in the lists of others. So an unnoticed one is a question about the app first, and about the test second.
 // It plays in a copy of the commit, so nothing here is changed. What is green already for exactly this commit is not played again; a run of the whole list on GitHub for this commit counts as well.
 // A branch that changes only tests, tools or words has nothing to show.
@@ -53,7 +53,7 @@ function greenRuns(repo: string, list: Pick<List, 'name' | 'run'>, ask: string):
 export const onGitHub = (repo: string, list: Pick<List, 'name' | 'run'>, commit: string): boolean => greenRuns(repo, list, `head_sha=${commit}&per_page=30`).includes(commit);
 /** `since`: the commit of this branch on which the list was green last. Only what has come near a planted fault after it is still to be played. */
 export interface Missing { list: List; n: number; red: boolean; since?: string }
-/** What has still to be shown for this commit before it may go into `main`. */
+/** What has still to be played for this commit. */
 export function missing(root: string, repo: string, commit: string, main: string, all = false): Missing[] {
   const c = changed(root, main); if (!c) throw new Error('It is not known what this branch has changed'); if (!touchesApp(c.files)) return [];
   const lines = read(root), older = (a: string, b: string) => spawnSync('git', ['merge-base', '--is-ancestor', a, b], { cwd: root }).status === 0;

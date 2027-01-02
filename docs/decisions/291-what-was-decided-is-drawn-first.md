@@ -2,7 +2,7 @@
 
 **The owner, 2 January 2027:** "People won't ask an AI what to do. They need the AI to show them what happens when they choose something and replan around that."
 
-Held by: `packages/engine/test/stated.test.ts` "saves nothing before the tap", "it is spent only once it is ticked", "what moves nothing is written down at once", "never moves: it is named"; `apps/web/e2e/stated-choice.spec.ts` "one tap keeps it, and Undo brings the evening back"
+Held by: `packages/engine/test/stated.test.ts` "saves nothing before the tap", "it is spent only once it is ticked", "what moves nothing is written down at once", "never moves: it is named"; `apps/web/e2e/stated-choice.spec.ts` "one tap keeps it, and Undo brings the evening back"; `packages/engine/test/trip.test.ts` "the whole sentence opens one view", "the money is counted once", "it is written down at once"; `apps/web/e2e/wedding.spec.ts` "the sentence opens one view"
 
 ## The choice
 
@@ -12,6 +12,8 @@ Held by: `packages/engine/test/stated.test.ts` "saves nothing before the tap", "
 - **Something to buy is a task and no payment.** Kept, the next deposits of the goal are smaller, and it counts as spent once it is ticked.
 - **Hours of work are no clash:** a meeting stands in them.
 - **An evening out without an hour is drawn for about 19:30, and the line says that nobody gave one.** How long it takes is written nowhere (234).
+- **Days away and what they go for are one choice.** The AI gives the days as one event with the kind `go`, and the wedding as another event on its day. No field and no version is new. The view has one line for each thing that moves (`look-lines.ts`): work, home, money, their own things. Keep writes all of it in one change, with the money once.
+- **Both dates of a goal are arithmetic** on the deposits that are planned (`look-money.ts`). Where nobody has said how much is in it, no day is named.
 
 ## Weighed
 

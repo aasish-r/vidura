@@ -369,7 +369,7 @@ test('in a window that is enlarged to 400%, the bars leave room for the day, and
 test('in the week, a tap anywhere on a day opens it', async ({ page, look }) => {
   on(look, 'light');
   await open(page, '#/week/2026-12-17');
-  const friday = (await page.locator('.day-column ul').nth(4).boundingBox())!;
+  const friday = (await page.locator('.day-column .day-hours').nth(4).boundingBox())!;
   await page.touchscreen.tap(friday.x + friday.width / 2, friday.y + friday.height / 2);
   await expect(page).toHaveURL(/#\/day\/2026-12-18$/);
 });

@@ -99,13 +99,13 @@ describe('refused before anyone is asked', () => {
     expect(f).not.toHaveBeenCalled();
   });
   test('a body that is not exactly job, version, input and ticket', async () => {
-    const f = model(), whole = { job: 'careful', version: 1, input: {}, ticket: await ticket() };
+    const f = model(), whole = { job: 'careful', version: 2, input: {}, ticket: await ticket() };
     for (const b of ['', 'x', '[]', 'null', { ...whole, prf: 'AAAA' }, { ...whole, vault: 'AAAA' }, { ...whole, ticket: 7 }, { job: 'careful' }, JSON.stringify(whole).padEnd(64_001)])
       expect(await (await post(b)).json()).toEqual({ no: 'input' });
     expect(f).not.toHaveBeenCalled();
   });
   test('anything that could say who is asking', async () => {
-    const f = model(), whole = { job: 'careful', version: 1, input: {}, ticket: await ticket() };
+    const f = model(), whole = { job: 'careful', version: 2, input: {}, ticket: await ticket() };
     for (const h of ['authorization', 'cookie', 'cf-connecting-ip', 'x-forwarded-for']) expect((await post(whole, { [h]: 'x' })).status).toBe(400);
     expect(f).not.toHaveBeenCalled();
     expect((await main.fetch(new Request('https://vidura-app.pages.dev/v1/ask'))).status).toBe(404);

@@ -31,7 +31,7 @@ describe('the sum of an hour', () => {
     at(now); model({ message: { stop_reason: 'refusal', content: [] } }); await ask(); model({ status: 529 }); await ask(); model({ status: 401 }); await ask();
     const { sums } = await cost(), ok = sums.find((s) => s.how === 'ok')!;
     expect(sums.map((s) => [s.how, s.calls]).sort()).toEqual([['broken', 1], ['busy', 1], ['ok', 2], ['refused', 1]]);
-    expect(ok).toEqual({ at: Math.floor(now / HOUR), span: 1, job: 'careful', version: 1, model: jobs.careful.model, how: 'ok', calls: 2, nanos: 2 * nanos('careful', usage), input: 800, written: 2000, cached: 6000, output: 40, slowest: 5000, ms: [0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0] });
+    expect(ok).toEqual({ at: Math.floor(now / HOUR), span: 1, job: 'careful', version: 2, model: jobs.careful.model, how: 'ok', calls: 2, nanos: 2 * nanos('careful', usage), input: 800, written: 2000, cached: 6000, output: 40, slowest: 5000, ms: [0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0] });
     expect(sums.find((s) => s.how === 'busy')!.nanos).toBe(0);
     expect(nanos('careful', usage)).toBe(7_600_000);
     const everything = await runInDurableObject(till() as never, (_: unknown, s: DurableObjectState) => JSON.stringify(['sum', 'away'].map((x) => s.storage.sql.exec(`SELECT * FROM ${x}`).toArray()))) as string;

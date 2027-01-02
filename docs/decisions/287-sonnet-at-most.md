@@ -20,7 +20,7 @@ Two blind readers, the same 56 questions ([150](150-understood-first-and-looked-
 | Opus 5.6, medium | 43 and 42 |
 | Sonnet 5.6, medium | 37 and 36 |
 
-So about one answer in ten that was good may be less good. Those readers saw the instructions of that day. Today's were not tried with Sonnet, and the wait was not measured. No saved answer was lost: the six about a choice that still fit had been written by Opus and are stale now, as the others were.
+So about one answer in ten that was good may be less good. Those readers saw the instructions of that day. Today's were not tried with Sonnet, and the wait was not measured. No more saved answers are stale than before: 87 in `evals/assistant/spoken.mjs`, as with [286](286-no-emergency-service.md).
 
 ## What would change our mind
 

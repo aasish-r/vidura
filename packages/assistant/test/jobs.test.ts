@@ -98,7 +98,7 @@ test('a job that was given up tells an older app that it is old, and one that no
 test('only a finished answer counts', () => {
   const t = (text: string, stop_reason = 'end_turn') => reply({ stop_reason, content: [{ type: 'thinking' }, { type: 'text', text }] });
   assert.deepEqual(t('{"id":"T1"}'), { out: { id: 'T1' } }); assert.deepEqual(t('{"id":'), { no: 'garbled' }); assert.deepEqual(t('{}', 'max_tokens'), { no: 'garbled' }); assert.deepEqual(t('{}', 'schema_enforcement_failed'), { no: 'garbled' }); assert.deepEqual(t('', 'refusal'), { no: 'refused' });
-  assert.equal(units('weigh', { input_tokens: 1000, output_tokens: 100, cache_read_input_tokens: 1000 }), 62);
+  assert.equal(units('weigh', { input_tokens: 1000, output_tokens: 100, cache_read_input_tokens: 1000 }), 31);
 });
 
 // ---- Masking

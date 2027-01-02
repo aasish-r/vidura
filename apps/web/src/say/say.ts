@@ -71,8 +71,11 @@ function readAgain() {
   if (draft.value.trim() !== s.text || hearing.value) { show({ ...answers.value.get(s.id)!, line: COPY.notReadYet }); return; }
   const away = keep(waitingAs(s), s); sent(away); show({ ...answers.value.get(s.id)!, state: 'reading', line: undefined }); leave(s, away);
 }
+/** So long, in milliseconds, a sentence waits for its place in the drawer before the engine gets it. Where the browser takes longer over its store, it goes without. */
+const PUT = 300;
 function leave(s: Sent, away: Promise<void>) {
-  deliver(s).catch((e: unknown) => (isNotRead(e) ? backInTheBar(s, away) : show({ ...answers.value.get(s.id)!, state: 'kept', line: undefined })));   // it still waits in the drawer: tried again at the next start
+  // First into the drawer: a page that ends in between would leave it filed there, and standing in the bar as half-written here.
+  Promise.race([away, new Promise((r) => { setTimeout(r, PUT); })]).then(() => deliver(s)).catch((e: unknown) => (isNotRead(e) ? backInTheBar(s, away) : show({ ...answers.value.get(s.id)!, state: 'kept', line: undefined })));   // it still waits in the drawer: tried again at the next start
 }
 
 /** Sends a sentence. Half a sentence that stands in the bar meanwhile stays there. `here`: where it was said. `stay`: the next one is being written already. `instead`: the answer takes the place of this page. `typed`: a form that says what it is. */
@@ -101,10 +104,11 @@ function sendNow(here: Go | undefined, stay = false) {
 
 /** At the start: puts back a half-written sentence, and then sends what the last visit did not get to send. Answers once the sentence is back. */
 export async function resume() {
-  const onTheirWay = async () => (await readAll<Sent>('sent:')).filter((s) => !answers.value.has(s.id)).sort((a, b) => a.at - b.at);
-  const send = async () => { for (const s of await onTheirWay()) await deliver(s).catch(() => {}); };
-  // The app may have closed between putting a sentence away and emptying the bar. It is on its way then, and not half-written.
-  const { later } = await leftBehind<Half>(DRAFT, async (half, from) => (await onTheirWay()).some((s) => s.text === half.text.trim()) ? false : putBack(half, from));
+  const away = () => readAll<Sent>('sent:'), onTheirWay = async () => (await away()).filter((s) => !answers.value.has(s.id)).sort((a, b) => a.at - b.at);
+  // What this start has sent itself is on its way no more, and the page before it may end only then: its words still stood in the bar there.
+  const gone = new Set<string>(), send = async () => { for (const s of await onTheirWay()) { gone.add(s.text); await deliver(s).catch(() => {}); } };
+  // The app may have closed between putting a sentence away and emptying the bar. It is on its way then, and not half-written, also when this page shows its answer already.
+  const { later } = await leftBehind<Half>(DRAFT, async (half, from) => gone.has(half.text.trim()) || (await away()).some((s) => s.text === half.text.trim()) ? false : putBack(half, from));
   allBack();
   void send();
   // The page before this one ends when it ends. It may have been sending something.

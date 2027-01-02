@@ -229,7 +229,8 @@ await check('The way in: where the phone would give Google’s answer to a brows
 });
 if (!byHand) await check('"Open the mail" opens the browser, and not an app that takes the address for itself', async () => {
   const at = 'https://mail.google.com/mail/?authuser=meera%40example.com#all/19a0c0de00001234', takes = trySh(`cmd package resolve-activity --brief -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '${at}'`).split('\n').at(-1), gmail = trySh('pm list packages com.google.android.gm').includes('com.google.android.gm');
-  await start(); await until('the first page', 30, () => page<boolean>(byGoogle));
+  // From a stopped app: the check before this one leaves the page at what it says about the links, and an app that only comes in front stays there.
+  stop(); await start(); await until('the first page', 30, () => page<boolean>(byGoogle));
   // The same link as on the page (parts/mail-behind.tsx), pressed in the page.
   await page(`(() => { const a = document.createElement('a'); a.href = ${JSON.stringify(at)}; a.target = '_blank'; a.rel = 'noopener noreferrer'; document.body.append(a); a.click(); a.remove(); return 1; })()`);
   await until('the browser', 30, () => inFrontNow(CHROME)); await wait(6000); await picture('01-mail'); must(inFrontNow(CHROME), `the browser did not stay; in front: ${trySh('dumpsys window | grep -m1 mCurrentFocus')}`);

@@ -11,7 +11,7 @@
 3. **One group shared with that person: it goes there,** and they are asked by name. This changes [212](212-sharing-between-people.md), by which a person was no group in a group of three or more. Several: it is asked which, unless the sentence or the page names it. Telling somebody something ("tell Arjun that ...") stays as it was: there the others would read what was meant for one.
 4. **"Nobody here" and "not yet" hold while the same people are in.** With somebody new it is asked again.
 5. **Nothing lands on somebody's own list.** It stands in the group, and is theirs once they take it.
-6. **The bar on Notes goes to the AI** like every other ([288](288-what-is-on-the-screen-goes-along.md)). In doubt, in another language, without a connection or an answer, and with more than 1,000 characters it is a note as it stands. What is written in the note itself stays.
+6. **The bar on Notes goes to the AI** like every other ([288](288-what-is-on-the-screen-goes-along.md)). In doubt, in another language, without a connection or an answer, and with more than 1,000 characters it is a note as it stands. Where the AI only asks back it is a note until the answer, and what comes of the answer takes its place. What is written in the note itself stays.
 
 ## The four questions
 
@@ -24,4 +24,4 @@
 
 **What would change our mind.** People who ask one person for something that the rest of the group should not read.
 
-Held by: `packages/engine/test/shelf-who.test.ts` "every word for her leads there", "Undo takes back both", "several groups with her", "she is not in a group yet", "without a group", "a friend who has the same name"; `packages/assistant/test/shelf-said.test.ts` "Ask Kiran to take the milk"; `packages/engine/test/on-screen.test.ts` "on Notes"
+Held by: `packages/engine/test/shelf-who.test.ts` "every word for her leads there", "Undo takes back both", "several groups with her", "she is not in a group yet", "without a group", "a friend who has the same name"; `packages/assistant/test/shelf-said.test.ts` "Ask Kiran to take the milk"; `packages/engine/test/on-screen.test.ts` "on Notes", "the AI only asks"; `apps/web/e2e/notes-kept.spec.ts`

@@ -264,7 +264,7 @@ for (const file of ['one-road', 'on-road']) test(`when what reads a sentence can
 });
 
 // What is fetched only for some sentences. Each with one that needs it, and what must not have happened without it.
-for (const [file, sentence, never] of [['answered', 'Should I call Asha tomorrow?', /Do it/], ['choices', 'Should I call Asha tomorrow?', /Do it/], ['road-answers', 'What did I say about lunch?', /not told|nothing/i]] as const) test(`when a file that is fetched on demand does not come (${file}), that is said, and nothing is made up or changed`, async ({ page, look }) => {
+for (const [file, sentence, never] of [['answered', 'Should I call Asha tomorrow?', /Do it/], ['choices', 'Should I call Asha tomorrow?', /Do it/], ['road-answers', 'What did I say about lunch?', /not told|found nothing|nothing (?!has changed)/i]] as const) test(`when a file that is fetched on demand does not come (${file}), that is said, and nothing is made up or changed`, async ({ page, look }) => {
   small(look); const s = await site(path.resolve(import.meta.dirname, '../dist')), voice = page.locator('.turn .voice').last();
   try {
     await page.route(`**/assets/${file}-*`, (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill(ASHA); await page.keyboard.press('Enter'); await expect(voice).toBeVisible();
@@ -287,8 +287,10 @@ test('when what tells from the records cannot be fetched, that is said, and noth
   const s = await site(path.resolve(import.meta.dirname, '../dist'));
   try {
     await page.route('**/assets/speak-*', (r) => r.abort()); await page.goto(s.at); await page.getByRole('button', { name: 'Madam', exact: true }).click(); await bar(page).fill('Paid 240 for lunch'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice')).toBeVisible();
-    await bar(page).fill('What did I say about lunch?'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toContainText('Your words are kept.');
+    await bar(page).fill('What did I say about lunch?'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last()).toContainText('That did not work, and nothing has changed. Your words are kept, so you can try once more');
     await bar(page).fill('Paid 20 for tea'); await page.keyboard.press('Enter'); await expect(page.locator('.turn .voice').last(), 'and the next one is read as ever').toContainText('20');
+    // It says that they can try once more, so that has to be true once the file can be had.
+    await page.unroute('**/assets/speak-*'); await bar(page).fill('What did I say about lunch?'); await page.keyboard.press('Enter'); await expect(page.locator('main .list-row, main .row').filter({ hasText: 'Paid 240 for lunch' }).first()).toBeVisible();
   } finally { await s.close(); }
 });
 

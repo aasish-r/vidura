@@ -247,6 +247,8 @@ export interface Sources {
   read(names: SourceName[], days?: number, asked?: boolean, anew?: boolean): Promise<{ facts: Fact[]; refused: SourceName[]; /** It may be read, and there is nothing new. */ none?: SourceName[] }>;
   /** A stretch of the past year of the mailbox, as the core asked for it: `since` and the answer are JSON, `MailBody`. No body: no line, or no leave. Left out where the page reads mail itself. */
   past?(since: string): Promise<{ body?: string }>;
+  /** One mail that was read before, by Google's number of it, to be looked at and not kept. `status`: what Google answered, 0 without a line. `leave`: `ask` when Google wants a new yes first. `body`: Google's answer as JSON. An app from before this has no such call. */
+  look?(id: string): Promise<{ status?: number; body?: string; leave?: Leave }>;
   /** What the phone may read by itself while the app is closed. The whole list each time; empty is none. */
   follow(names: SourceName[]): Promise<{ mailGone?: boolean } | void>;   // mailGone: mail was taken off the list, and whether Google says that the leave is gone
 }

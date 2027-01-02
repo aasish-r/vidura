@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { mail, ME, playClock, playGmail, playLimit, REFUSED } from '@vidura/money/fixtures';
 import { EYES } from '@vidura/money/eyes';
+import { IS_ID, pathOf } from '@vidura/money/gmail';
 import '../mail.ts';
 
 const kotlin = readFileSync(new URL('../app/src/main/java/day/vidura/app/Mail.kt', import.meta.url), 'utf8'), rules = globalThis as unknown as { mailStart(s: string, at?: number): string; mailNext(s: string, at?: number): string; mailStop(): string };
@@ -31,4 +32,7 @@ test('Kotlin does what the rules cannot: it tells the time, waits as long as the
 });
 test('the phone and the page agree which reader this is, so that both look once more at what an older one looked at', () => {
   assert.equal(Number(/const val EYES = (\d+)/.exec(kotlin)![1]), EYES); assert.match(kotlin, /getInt\(SEEN_BY, 1\) < EYES\).*remove\(AFTER\)\.remove\(HAVE\)\.remove\(HARD\)\.remove\(READ\)\.remove\(OWED\)/);
+});
+test('one mail to look at: Kotlin asks for what the page would ask, takes the same numbers, and keeps nothing of it', () => {
+  const look = /suspend fun look\([\s\S]*?\n    \}\n/.exec(kotlin)![0]; assert.match(pathOf('19a0c0de00001234'), allowed); assert.ok(look.includes(`"${pathOf('$id')}"`)); assert.ok(look.includes(`"${IS_ID.source.slice(1, -1)}"`)); assert.doesNotMatch(look, /Kept|Inbox|putString|Log\./);
 });

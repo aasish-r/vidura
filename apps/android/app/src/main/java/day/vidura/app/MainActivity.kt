@@ -1,6 +1,5 @@
 package day.vidura.app
 
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
@@ -45,11 +44,6 @@ class MainActivity : BridgeActivity() {
                 val answer = super.shouldInterceptRequest(view, request)
                 if (request.url.path?.endsWith(".js") == true) answer?.responseHeaders = answer.responseHeaders.orEmpty() + ("Content-Security-Policy" to rules)
                 return answer
-            }
-            /** "Open the mail": in the person's own browser. Every other address outside goes the way that Capacitor gives it. */
-            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                val to = request.url.toString(); if (!request.isForMainFrame || !Guard.oneMail(to)) return super.shouldOverrideUrlLoading(view, request)
-                return try { Way.open(this@MainActivity, to); true } catch (_: ActivityNotFoundException) { super.shouldOverrideUrlLoading(view, request) }
             }
             override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
                 super.doUpdateVisitedHistory(view, url, isReload)

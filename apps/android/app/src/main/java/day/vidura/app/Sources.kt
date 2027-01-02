@@ -32,6 +32,7 @@ import androidx.health.connect.client.records.WeightRecord
 import androidx.health.connect.client.request.AggregateGroupByPeriodRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
+import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
@@ -208,6 +209,9 @@ class SourcesPlugin : Plugin() {
     /** A stretch of the past year of a mailbox. Nothing, when there is no line, no leave or no engine. */
     @PluginMethod
     fun past(call: PluginCall) { scope.launch { try { call.resolve(json("body" to Mail.past(context, JSONObject(call.getString("since")!!))?.toString())) } catch (e: Exception) { call.failed(e) } } }
+    /** One mail to look at, by Google's number of it. */
+    @PluginMethod
+    fun look(call: PluginCall) { scope.launch { try { call.resolve(JSObject.fromJSONObject(Mail.look(context, call.getString("id")!!))) } catch (e: Exception) { call.failed(e) } } }
     @PluginMethod
     fun follow(call: PluginCall) { scope.launch { try { val names = call.strings("names").toSet(); val stopped = "mail" in Follow.names(context) && "mail" !in names; Follow.set(context, names); if (stopped) { Follow.done(context); call.resolve(json("mailGone" to Mail.stop(context))) } else call.resolve() } catch (e: Exception) { call.failed(e) } } }
 }

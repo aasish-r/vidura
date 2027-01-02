@@ -208,7 +208,7 @@ export interface Done { ok: boolean; /** Of `ringHere`. */ key?: Uint8Array; /**
   again?: Line;                                                  // nothing was done yet: ask this, and send the command again with `again: true`
   need?: 'finger' }                                              // open the lock with `keys` (step `finger`), and send the same command again
 /** What a paper cannot say by itself: whose account, which one, which way round the days are, whether a damaged file counts, which of two balances is right. Nothing is written before the answer. */
-/** The mail that a payment was read from: the sentence that is kept of it, and its id where it lies in Gmail. `box`: the address of that mailbox, where this device has read it. It is for the link alone and goes nowhere else. */
+/** The mail that a payment was read from: the sentence that is kept of it, and its id where it lies in Gmail. `box`: the address of that mailbox, where this device has read it. It tells Google which account is meant when the mail is opened, and goes nowhere else. */
 export interface MailOf { words?: Text; gmail?: string; box?: string }
 export interface Asks { paper: Id; key: string; text: Line; options: { key: string; label: Text }[];
   /** The records that it is about, where there are any, so that an answer in somebody's own words finds them. */

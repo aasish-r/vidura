@@ -61,7 +61,7 @@
 /* The mail that a payment was read from, quiet under it. */
 .mail-behind { display: grid; justify-items: start; padding-left: 12px; border-left: 2px solid var(--rule); font: var(--type-meta); color: var(--ink-2); overflow-wrap: anywhere; }
 .card > .mail-behind, .gutter > .mail-behind { margin: 10px 0; }
-.mail-more > summary { min-height: 44px; align-content: center; cursor: pointer; font: var(--type-meta); color: var(--ink-2); }
+.asked-about li > details > summary { min-height: 44px; align-content: center; cursor: pointer; font: var(--type-meta); color: var(--ink-2); }
 .card { display: block; margin: 0 16px; background: var(--surface); border-radius: var(--radius-card); padding: 16px; }
 .card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
 .card-head h2 { font: var(--type-card); }
@@ -308,3 +308,14 @@ a.band { --pressed: color-mix(in srgb, var(--on-sleep) 10%, transparent); }
   .row-tags { max-width: 100%; flex-wrap: wrap; }
   .segmented { flex-direction: column; }
 }
+/* The whole mail, a sheet of paper under the payment. It holds the sentence too. */
+.mail-behind:has(> .one-mail) > p { display: none; }
+.one-mail { display: grid; gap: 10px; width: 100%; margin: 8px 0 4px; padding: 14px; border: 1px solid var(--rule); border-radius: 12px; background: var(--canvas); font: var(--type-second); color: var(--ink); overflow-wrap: anywhere; }
+.one-mail header { padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
+.card .mail-behind .one-mail p, .mail-asks .mail-behind .one-mail p { font: var(--type-second); color: var(--ink); }
+.card .mail-behind .one-mail p.second, .mail-asks .mail-behind .one-mail p.second, .one-mail .second { font: var(--type-meta); color: var(--ink-2); }
+.one-mail header b { font: var(--type-second); font-weight: 600; }
+.one-mail details[open] { display: grid; gap: 10px; }
+.one-mail summary { min-height: 44px; align-content: center; cursor: pointer; font: var(--type-meta); color: var(--ink-2); }
+.one-mail footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
+.one-mail-says { display: grid; justify-items: start; gap: 8px; padding: 8px 0; }

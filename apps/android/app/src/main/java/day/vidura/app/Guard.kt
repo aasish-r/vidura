@@ -49,12 +49,6 @@ object Guard {
         return l.scheme == "https" && l.host == BuildConfig.HOST && l.port == -1 && l.userInfo == null && l.path in setOf("/i", "/link", "/with")
     }
 
-    /** One mail in Gmail on the web, in the first account or in the one that is named. Gmail's app takes every such address for itself and then shows its inbox, so this one goes to the browser (MainActivity). */
-    fun oneMail(link: String?): Boolean {
-        val l = try { URI(link ?: return false) } catch (_: URISyntaxException) { return false }
-        return l.scheme == "https" && l.host == "mail.google.com" && l.port == -1 && l.userInfo == null && (l.path == "/mail/u/0/" && l.rawQuery == null || l.path == "/mail/" && Regex("authuser=[A-Za-z0-9._~!*'()%-]{3,960}").matches(l.rawQuery.orEmpty())) && Regex("all/[0-9a-f]{12,20}").matches(l.fragment.orEmpty())
-    }
-
     // ---- the clipboard ----
 
     private const val LABEL = "Vidura"

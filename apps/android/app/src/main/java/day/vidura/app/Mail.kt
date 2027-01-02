@@ -146,6 +146,13 @@ object Mail {
             Kept.of(ctx).edit().putString(OWED, all.toString()).commit()
         }
     } }
+    /** One mail that was read before, for the person to look at. It goes to the page as Google sent it, and is kept nowhere. It does not wait for a long reading. `ask`: Google wants a yes first. 0: no line, or no answer. */
+    suspend fun look(ctx: Context, id: String): JSONObject = withContext(Dispatchers.IO) {
+        if (!Regex("[0-9a-f]{12,20}").matches(id)) return@withContext answer(400)
+        val token = try { token(ctx) } catch (_: Unknown) { return@withContext JSONObject().put("leave", "cannot") } catch (_: Exception) { return@withContext answer(0) } ?: return@withContext JSONObject().put("leave", "ask")
+        val got = get("messages/$id?format=full&fields=id,payload", token)
+        answer(got.getInt("status")).apply { if (got.getInt("status") == 200) put("body", got.getJSONObject("body").toString()) }
+    }
     private fun owed(ctx: Context) = JSONObject(Kept.of(ctx).getString(OWED, null) ?: "{}")
     private fun nothing(from: Long, end: String) = JSONObject().put("from", from).put("facts", JSONArray()).put("seen", JSONArray()).put("opened", 0).put("others", 0).put("end", end)
 

@@ -308,3 +308,13 @@ a.band { --pressed: color-mix(in srgb, var(--on-sleep) 10%, transparent); }
   .row-tags { max-width: 100%; flex-wrap: wrap; }
   .segmented { flex-direction: column; }
 }
+/* The whole mail, a sheet of paper under the payment. */
+.one-mail { display: grid; gap: 10px; width: 100%; margin: 8px 0 4px; padding: 14px; border: 1px solid var(--rule); border-radius: 12px; background: var(--canvas); font: var(--type-second); color: var(--ink); overflow-wrap: anywhere; }
+.one-mail header { padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
+.one-mail p { font: var(--type-second); color: var(--ink); }
+.one-mail header p.second, .one-mail .second { font: var(--type-meta); color: var(--ink-2); }
+.one-mail header b { font: var(--type-second); font-weight: 600; }
+.one-mail details[open] { display: grid; gap: 10px; }
+.one-mail summary { min-height: 44px; align-content: center; cursor: pointer; font: var(--type-meta); color: var(--ink-2); }
+.one-mail footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
+.one-mail-says { display: grid; justify-items: start; gap: 8px; padding: 8px 0; }

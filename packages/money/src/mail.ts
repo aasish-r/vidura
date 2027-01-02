@@ -59,7 +59,7 @@ export const toMe = (m: Mail, me: string): boolean => writtenTo(m, me) && signer
 function dayOfHead(s: string): Day | undefined { const m = /(\d{1,2}) (\p{L}{3}) (\d{4})/u.exec(s); return m ? dayOfText(m[0], { order: 'dmy' }) ?? undefined : undefined; }
 
 /** Gmail's own message format to ours. Pure: Kotlin or the browser fetches, this only unpacks. */
-interface GmailPart { mimeType?: string; filename?: string; body?: { data?: string }; parts?: GmailPart[]; headers?: { name: string; value: string }[] }
+export interface GmailPart { mimeType?: string; filename?: string; body?: { data?: string }; parts?: GmailPart[]; headers?: { name: string; value: string }[] }
 export function fromGmail(m: { id: string; payload?: GmailPart }): Mail {
   const mail: Mail = { id: `mail:${m.id}`, headers: (m.payload?.headers ?? []).map((h) => [h.name, h.value]) };
   const walk = (p: GmailPart, deep: number): void => { if (deep > 8) return; if (p.body?.data && !p.filename) { if (p.mimeType === 'text/html') mail.html ??= utf8(p.body.data); else if (p.mimeType === 'text/plain') mail.text ??= utf8(p.body.data); } for (const q of p.parts ?? []) walk(q, deep + 1); };

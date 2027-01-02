@@ -24,4 +24,4 @@
 
 **What would change our mind.** People who ask one person for something that the rest of the group should not read.
 
-Held by: `packages/engine/test/shelf-who.test.ts` "every word for her leads there", "Undo takes back both", "several groups with her", "she is not in a group yet", "without a group", "a friend who has the same name"; `packages/assistant/test/shelf-said.test.ts` "Ask Kiran to take the milk"; `packages/engine/test/on-screen.test.ts` "on Notes", "the AI only asks"; `apps/web/e2e/notes-kept.spec.ts`
+Held by: `packages/engine/test/shelf-who.test.ts` "every word for her leads there", "Undo takes back both", "several groups with her", "she is not in a group yet", "without a group", "a friend who has the same name"; `packages/assistant/test/shelf-said.test.ts` "Ask Kiran to take the milk"; `packages/engine/test/on-screen.test.ts` "on Notes", "the AI only asks"; `apps/web/e2e/notes-kept.spec.ts` "the AI only asks back", "the page is left at once"

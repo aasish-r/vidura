@@ -126,7 +126,7 @@ jobs:
         with: { persist-credentials: false }
       # Long before the day of a release: would each of the two clicks be asked for?
       - name: Both environments ask somebody
-        run: for e in signing production; do apps/android/offer.sh reviewers "$e"; done; apps/android/offer.sh alone
+        run: for e in signing production; do apps/android/offer.sh reviewers "$e"; done
         env: { GH_TOKEN: '${{ github.token }}', REPO: '${{ github.repository }}' }
       - uses: ./.github/actions/packages
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -209,11 +209,25 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: release, path: out/app-release.apk, if-no-files-found: error, retention-days: 90 }
 
+  # An app that is taken away goes from main first, without a click: from then on no Deploy brings it back, whatever becomes of this run.
+  unsay:
+    name: main names no app any more
+    needs: seen
+    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && inputs.release && inputs.app == 'none' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions: { contents: write, actions: read }
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - run: apps/android/offer.sh unsay
+        env: { GH_TOKEN: '${{ github.token }}', REPO: '${{ github.repository }}' }
+
   # The website that is online, built once more from its own commit with this app in it, and held against what is online, file by file. No secret is here, and nobody is asked for a yes before this is right.
   page:
     name: What people will get
-    needs: release
-    if: ${{ !cancelled() && needs.release.result == 'success' && github.ref == 'refs/heads/main' || !cancelled() && inputs.release && inputs.app && github.ref == 'refs/heads/main' }}
+    needs: [release, unsay]
+    if: ${{ !cancelled() && needs.release.result == 'success' && github.ref == 'refs/heads/main' || !cancelled() && inputs.release && inputs.app && (inputs.app != 'none' || needs.unsay.result == 'success') && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions: { contents: read, actions: read }
     timeout-minutes: 15
@@ -243,7 +257,7 @@ jobs:
         env: { APP: '${{ steps.site.outputs.app }}' }
         run: |
           node workers/online.ts --look --offer online "$APP"
-          if [ "$APP" = none ]; then echo "**The second click takes the phone app away from vidura.day.** The website stays as it is. Whoever has the app keeps it."
+          if [ "$APP" = none ]; then echo "**The second click takes the phone app away from vidura.day.** The website stays as it is. Whoever has the app keeps it. main names it no more, so the next Deploy would take it away too."
           else echo "**The second click offers the phone app 0.1.${APP%:*} to everybody at https://vidura.day.** First try it on the Pixel. The website stays as it is. Without the click nobody gets it."; fi >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: site, path: online/apps/front/dist, include-hidden-files: true, if-no-files-found: error, overwrite: true, retention-days: 90 }
@@ -263,15 +277,15 @@ jobs:
       - name: Somebody had to say yes
         run: apps/android/offer.sh asked production
         env: { GH_TOKEN: '${{ github.token }}', REPO: '${{ github.repository }}' }
-      - name: Nobody else is putting something online
-        run: apps/android/offer.sh alone
-        env: { GH_TOKEN: '${{ github.token }}', REPO: '${{ github.repository }}' }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24 }
       - run: npm ci --ignore-scripts && git worktree add --detach online "$SITE"
         env: { SITE: '${{ needs.page.outputs.site }}' }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: site, path: online/apps/front/dist }
+      - name: Nobody else is putting something online
+        run: apps/android/offer.sh alone
+        env: { GH_TOKEN: '${{ github.token }}', REPO: '${{ github.repository }}' }
       - name: Only the page, and only the app in it
         env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}', APP: '${{ needs.page.outputs.app }}' }
         run: node workers/online.ts --offer online "$APP"
@@ -286,7 +300,7 @@ jobs:
   keep:
     name: Written down
     needs: [page, offer]
-    if: ${{ !cancelled() && needs.offer.result == 'success' && github.ref == 'refs/heads/main' }}
+    if: ${{ !cancelled() && needs.offer.result == 'success' && inputs.app != 'none' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     permissions: { contents: write, actions: read }
     timeout-minutes: 10
@@ -294,7 +308,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: inputs.app != 'none'
         with: { name: release, path: out, run-id: '${{ inputs.app || github.run_id }}', github-token: '${{ github.token }}' }
       - run: apps/android/offer.sh keep "$APP" "$COMMIT" out/app-release.apk
         env: { GH_TOKEN: '${{ github.token }}', REPO: '${{ github.repository }}', APP: '${{ needs.page.outputs.app }}', COMMIT: '${{ needs.page.outputs.commit }}' }

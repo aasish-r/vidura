@@ -521,7 +521,7 @@ if (!byHand && FROM && OURS) await check('The app that people have is updated: s
   const click = (words: string) => until(`"${words}" on the page`, 45, () => page<boolean>(`(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === ${JSON.stringify(words)}); if (!b) return false; b.click(); return true; })()`)), code = () => Number(sh(`dumpsys package ${APP}`).match(/versionCode=(\d+)/)?.[1]);
   const tomorrow = await (async () => { const t = new Date(Number(sh('date +%s%3N')) + 864e5); return sh(`date -d @${Math.floor(t.getTime() / 1000)} +%F`); })();
   /** What has to be there, view by view. */
-  const HOLDS: [view: string, input: object, words: RegExp[]][] = [['day', { day: tomorrow }, [/Dentist/, /17:00/, /Water the plants/]], ['tasks', { side: 'personal' }, [/Paint the fence/]], ['notes', {}, [/spare key is with Kiran/]], ['entries', {}, [/Petrol/i, /500/]], ['haveOwe', {}, [/Asha/, /2,000/]], ['health', {}, [/Metformin/, /500 mg/, /Thyronorm/]]];
+  const HOLDS: [view: string, input: object, words: RegExp[]][] = [['day', { day: tomorrow }, [/Dentist/, /17:00/, /Water the plants/]], ['tasks', { side: 'personal' }, [/Paint the fence/]], ['notes', {}, [/spare key is with Kiran/]], ['entries', {}, [/Petrol/i, /500/]], ['haveOwe', {}, [/Asha/, /2,000/]], ['medicines', {}, [/Metformin/, /500 mg/, /Thyronorm/]]];
   const holds = async (who: string) => { const lost: string[] = []; for (const [view, input, words] of HOLDS) { const got = await records(view, input); for (const w of words) if (!w.test(got)) lost.push(`${view} ${w}`); } must(!lost.length, `${who}, not there: ${lost.join(', ')}`); };
   const signedIn = async (who: string) => { await until(`${who}: the bar`, 60, () => page<boolean>("document.querySelector('.say textarea') !== null")); must(!await page<boolean>(byGoogle), `${who}: the page with the button stands there`); };
   try {
@@ -1137,7 +1137,7 @@ if (!byHand && OVER) {
   begins('newer', opened);
   await check('A newer app over this one keeps the records, the key and what is to ring', async () => {
     const code = () => Number(sh(`dumpsys package ${APP}`).match(/versionCode=(\d+)/)?.[1]), key = async () => (await kotlin<{ database: string }>('Shell', 'start')).database, number = async () => (await kotlin<{ number: number }>('Shell', 'number')).number;
-    const holds = async (when: string) => { for (const [view, word] of [['tasks', /Paint the fence/], ['entries', /Petrol/i], ['health', /Metformin/]] as const) { const has = await records(view); must(word.test(has), `${when} the update ${view} does not have ${word}: ${has.slice(0, 300)}`); }
+    const holds = async (when: string) => { for (const [view, word] of [['tasks', /Paint the fence/], ['entries', /Petrol/i], ['medicines', /Metformin/]] as const) { const has = await records(view); must(word.test(has), `${when} the update ${view} does not have ${word}: ${has.slice(0, 300)}`); }
       const rings = JSON.stringify(await told({ k: 'agenda' })); must(rings.includes('dose@'), `${when} the update no tablet is to ring: ${rings.slice(0, 300)}`); };
     await withAi(); await ownDay(); await say('Paint the fence', { do: 'task', what: 'Paint the fence' }); await say('Paid 500 for petrol', { do: 'spend', what: 'Petrol', sum: '500' });
     // That medicines are open for somebody comes from the server, a moment after they are in. A tablet said before that is only written down.

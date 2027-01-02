@@ -13,7 +13,7 @@ import { folder, HERE, KEYS, service, type Service, tidy, tree, type Wish } from
 after(tidy);
 /** What is online since 21 December 2026: put there by hand, before anybody could come in. Of it only the tables are kept here, because no vault made with them goes on. It names no version, like everything from before this script. */
 const BEFORE = '1969c6c', FIRST = readFileSync(path.join(import.meta.dirname, 'older/before-1969c6c.txt'), 'utf8'), OLD = older('1012ca0.json');
-const hands = (s: Service): Hands => ({ root: HERE, fetch: (at, init) => fetch(at.replace(/^https:\/\/[^/]+/, s.url), init), wrangler: () => '', api: async () => ({}), old: () => undefined, say: () => {}, wait: async () => {} });
+const hands = (s: Service): Hands => ({ root: HERE, fetch: (at, init) => fetch(at.replace(/^https:\/\/[^/]+/, s.url), init), wrangler: () => '', api: async () => ({}), old: () => undefined, named: () => false, say: () => {}, wait: async () => {} });
 test('the questions after each part: only the new version answers them rightly', { timeout: 120_000 }, async () => {
   const p = { version: 'abcdef1', commit: 'abcdef1' }, asked = async (from: Record<string, string>, version?: string) => { const s = await service(HERE, { disk: folder('disk'), version: from.vault ? version : '', relayVersion: from.relay ? version : '' }); try { return [await askVault(hands(s), p), await askRelay(hands(s), p)]; } finally { await s.stop(); } };
   const older = 'an older version answers, and not abcdef1';
@@ -60,6 +60,8 @@ class Cloud implements Hands {
   instead?: (at: string) => Response | undefined;
   async fetch(at: string, init?: RequestInit): Promise<Response> { const other = this.instead?.(at); if (other) return other; await this.#next; const { url } = await this.up(); return fetch(at.replace(/^https:\/\/[^/]+/, url), init); }
   old(commit: string, file: string): string | undefined { return file !== 'workers/vault/src/tables.ts' ? undefined : commit === BEFORE ? FIRST : commit === '1012ca0' ? OLD.steps : undefined; }
+  /** The apps that main has named. */
+  apps: number[] = []; named(app: number): boolean { return this.apps.includes(app); }
   say(line: string): void { this.said.push(line); }
   async wait(): Promise<void> { await new Promise((r) => { setImmediate(r); }); }
 }
@@ -172,11 +174,11 @@ test('an app is offered with the website that is online: only the page is put th
   // Started once more after it stopped half-way: the same file is there already.
   c.did = []; assert.equal(await offering(c, app), 'offered'); c.did = [];
   // And now a Deploy from a main that does not know of it yet. It stops before anything is changed.
-  await c.up(); try { build(0); await assert.rejects(theOffer(c), /The phone app 512 is offered, and this version would offer none/); build(511); await assert.rejects(theOffer(c), /would offer 511/); build(513); await assert.rejects(theOffer(c), /would offer 513/); build(512); assert.match(await theOffer(c), /offers the phone app 512/); } finally { await c.down(); }
+  await c.up(); try { build(0); await assert.rejects(theOffer(c), /The phone app 512 is offered, and this version would offer none/); build(511); await assert.rejects(theOffer(c), /would offer 511/); build(512); assert.match(await theOffer(c), /offers the phone app 512/);
+    // main has named it and names it no more: it was taken away on purpose, and the website may not have heard of it yet, or went back.
+    c.apps = [512]; build(0); assert.match(await theOffer(c), /offers no phone app/); } finally { await c.down(); }
 });
-test('an app is taken away again, and the website stays', { timeout: 120_000 }, async () => { const { c, app, build } = await withApp(0, '', 512); assert.equal(await offering(c, app), 'offered'); assert.equal(c.did.length, 1); assert.ok(c.said.some((x) => /Nobody is offered the app now/.test(x)));
-  // And a Deploy from a main that still names it does not bring it back.
-  await c.up(); try { build(512); await assert.rejects(theOffer(c), /The phone app none is offered, and this version would offer 512/); } finally { await c.down(); } });
+test('an app is taken away again, and the website stays', { timeout: 120_000 }, async () => { const { c, app } = await withApp(0, '', 512); assert.equal(await offering(c, app), 'offered'); assert.equal(c.did.length, 1); assert.ok(c.said.some((x) => /Nobody is offered the app now/.test(x))); });
 test('before an app is offered: whatever is not right ends it, and nothing was touched', { timeout: 120_000 }, async () => {
   const dist = (c: Cloud, f: string) => path.join(c.root, 'apps/front/dist', f);
   const wrong: [string, (c: Cloud) => void, RegExp, number?][] = [
@@ -189,6 +191,10 @@ test('before an app is offered: whatever is not right ends it, and nothing was t
   for (const [what, spoil, says, before] of wrong) { const { c, app } = await withApp(512, 'app 512', before); spoil(c); assert.match(await offering(c, app), says, what); assert.deepEqual(c.did, [], what); }
   const early = await withApp(512); writeFileSync(dist(early.c, 'vidura.apk'), 'another'); assert.match(await offering(early.c, early.app, lookOffer), /not the one that was signed/, 'and before anybody is asked');
   for (const [what, spoil, says] of [['a token that is over', (c: Cloud) => { c.token = { status: 'expired' }; }, /token for Cloudflare is not good/], ['a preview', (c: Cloud) => { c.previews = [{ Id: 'x' }]; }, /preview deployment/]] as const) { const { c, app } = await withApp(512); spoil(c); assert.match(await offering(c, app), says, what); assert.deepEqual(c.did, []); }
+});
+test('the page alone went back to an older one without the app: a Deploy of the newest main puts both right, and nothing else says it could', { timeout: 120_000 }, async () => {
+  const { c, app } = await withApp(512), was = c.instead!; c.instead = (at) => (at.endsWith('/index.js') ? new Response('const made = "1111111";', { headers: { 'content-type': 'text/javascript' } }) : was(at));
+  assert.match(await offering(c, app), /More than the app would change: assets\/index\.js\. .*A Deploy of the newest main puts both right/); await c.up(); try { assert.match(await theOffer(c), /offers the phone app 512/); } finally { await c.down(); }
 });
 test('an offer that fails half-way says so, and that nothing was written down', { timeout: 120_000 }, async () => {
   const a = await withApp(512); a.c.breaks = 'front'; assert.match(await offering(a.c, a.app), /could not be put online.*still there/);

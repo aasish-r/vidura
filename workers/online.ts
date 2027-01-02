@@ -26,6 +26,8 @@ export interface Hands {
   fetch(at: string, init?: RequestInit): Promise<Response>;
   /** A file of an older commit, or undefined. */
   old(commit: string, file: string): string | undefined;
+  /** Has main ever named the phone app with this number? */
+  named(app: number): boolean;
   say(line: string): void;
   wait(ms: number): Promise<void>;
 }
@@ -198,10 +200,10 @@ async function offered(h: Hands, at = BASE): Promise<number> {
   if (Number.isNaN(n)) throw new Stop(`${at} does not say which phone app it offers.`, 'Look at it in a browser. Nothing more was changed.');
   return n;
 }
-/** A deployment neither offers an app nor takes one away: main names what is offered already, and where it does not, its line is about to be written. */
+/** A deployment never takes away an app that was just offered and that main does not know of yet. One that main has named before and names no more was taken away on purpose, and a website that went back to an older version stops nothing. */
 export async function theOffer(h: Hands): Promise<string> {
   const on = await offered(h), here = numberIn(read(h, `${DIST}/${NUMBER}`));
-  if (here !== on) throw new Stop(`The phone app ${on || 'none'} is offered, and this version would offer ${here || 'none'}.`, 'Look at the last run of Android that offered an app or took one away. When its job "Written down" is not green, start that job again, and then Deploy the newest main. When it is, the website went back to an older version: offer the app once more, or take it away (docs/phone-app.md).');
+  if (!(here >= on) && !h.named(on)) throw new Stop(`The phone app ${on} is offered, and this version would offer ${here || 'none'}.`, 'The run of Android that offered it has not finished its last job, "Written down". Start that job again, and then Deploy the newest main.');
   return here ? `the site offers the phone app ${here}` : 'the site offers no phone app';
 }
 /** Files of the site that no address gives as they are, or that are the app's own. `.vite` is the build's own list, which no page asks for. */
@@ -221,8 +223,8 @@ async function onlyTheApp(h: Hands, app: App): Promise<string> {
     const r = await h.fetch(`${BASE}/${f === 'index.html' ? '' : f.replace(/\.html$/, '')}`, { headers: AS_A_BROWSER }), there = new Uint8Array(await r.arrayBuffer());
     if (r.status !== 200 || !same(plain(f, there), plain(f, new Uint8Array(readFileSync(path.join(dist, f)))))) other.push(f);
   }));
-  if (other.length) throw new Stop(`More than the app would change: ${other.sort().slice(0, 5).join(', ')}${other.length > 5 ? ` and ${other.length - 5} more` : ''}.`, 'The website that was built is not the one that is online. Nothing was changed.');
-  return `the website stays as it is: ${files.length} files, the same to the byte, and its rules`;
+  if (other.length) throw new Stop(`More than the app would change: ${other.sort().slice(0, 5).join(', ')}${other.length > 5 ? ` and ${other.length - 5} more` : ''}.`, 'The website that is online is not the one that its servers name: somebody took it back, or something is added on the way. Nothing was changed. A Deploy of the newest main puts both right, and the app with it, as main names it.');
+  return `the website stays as it is: ${files.length} files, the same to the byte, and its rules. Not compared: .vite, a list of the build that no page asks for`;
 }
 /** What is looked at before an app is offered or taken away: once before anybody is asked, and once more after the yes. It needs no token. */
 export async function lookOffer(h: Hands, p: Plan, app: App): Promise<void> {
@@ -366,6 +368,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
       wrangler: (args, cwd = '.') => execFileSync(wrangler, args, { cwd: path.join(root, cwd), encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, WRANGLER_HIDE_BANNER: 'true', WRANGLER_SEND_METRICS: 'false' } }),
       api: async (at) => (await fetch(`https://api.cloudflare.com/client/v4${at.startsWith('/') ? at : `/accounts/${account}/${at}`}`, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(30_000) })).json() as ReturnType<Hands['api']>,
       fetch: (at, init) => fetch(at, { ...init, signal: AbortSignal.timeout(at.endsWith(`/${APK}`) ? 120_000 : 15_000), cache: 'no-store' }),
+      named: (n) => git('log', '--format=%h', '-G', `"number": ?${n}[^0-9]`, 'HEAD', '--', 'apps/front/android.json') !== '',
       old: (c, file) => { try { return git('show', `${c}:${file}`); } catch { return undefined; } },
     };
     const plan = { version: commit.slice(0, 7), commit };

@@ -1570,7 +1570,7 @@ const BREAKS = [
   ['days after the last paper are not named', 'packages/engine/src/answers/covered.ts', 'if (at <= until && !next?.loose) out.push(', 'if (false) out.push(', 'papers', 'which days no statement covers'],
   ['work hours of a past day look like a plan', 'packages/engine/src/answers/week.ts', '|| (hold && roomOf(h, c.w.zone)![0] <= c.w.now)', '', 'track', 'work hours that have begun'],
   ['a fund has another figure on Money', 'packages/engine/src/answers/track.ts', 'note: [k.value, oldBalance(c, t)]', 'note: [value, oldBalance(c, t)]', 'rules', 'a deposit ticked before its day'],
-  ['a goal counts more than its entries', 'packages/engine/src/answers/paid.ts', "right: `${c.f.money(x.n, u)}, ${c.f.count(", "right: `${c.f.money(x.n + 100, u)}, ${c.f.count(", 'rules', 'a deposit ticked before its day'],
+  ['a goal counts more than its entries', 'packages/engine/src/answers/entry.ts', "right: `${c.f.money(x.n, u)}, ${c.f.count(", "right: `${c.f.money(x.n + 100, u)}, ${c.f.count(", 'rules', 'a deposit ticked before its day'],
   ['the page says that it reads mail', 'packages/engine/src/money-lines.ts', "From ${mail ? 'your bank’s mails, ' : ''}", 'From your bank’s mails, ', 'track', 'where its entries come from'],
   ['what is put away climbs like a balance', 'packages/engine/src/answers/track.ts', 'draw(c, t, over, { points, span: 1, marks: dueOn(c, t, over.to) })', 'draw(c, t, over, { marks: dueOn(c, t, over.to) })', 'rules', 'a deposit ticked before its day'],
   ['a weight nobody asked about is spoken of', 'packages/engine/src/answers/track.ts', "t.via === 'said' && t.decimals === undefined && t.line!.unit !== 'cycle'", "t.line!.unit !== 'cycle'", 'track', 'about a weight nobody asked'],

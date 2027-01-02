@@ -23,7 +23,8 @@ import { onRecord } from '../medicines.ts';
 import { countOf, medicinesPage } from './medicines.ts';
 import { isLabLine } from './lab-records.ts';
 import { earlyDose, goTo, medicineRow, nameOf, nextDay, ruleText, spent, suggest, taskRow } from './rows.ts';
-import { entryPage, paidFor, paidOn } from './paid.ts';
+import { entryPage, paidFor } from './entry.ts';
+import { paidOn } from './paid.ts';
 import { memoriesOf } from './memory.ts';
 import { comingBody, courseLine, cycleAt, cycleDrawing, cycleText, lineCard, lineName, monthStart, whereItWent, young } from './track.ts';
 

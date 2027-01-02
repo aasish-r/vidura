@@ -1,4 +1,4 @@
-// What is said about money on more than one page: a task or a goal says what was paid for it, Track and a line say the rest. In a file of its own, so that a task does not bring along the words of every other page (further-lines.ts).
+// What is said about money on more than one page: Track, a line, a goal and one payment. In a file of its own beside the words of the other pages (further-lines.ts). No opening fetches it: what a task says of money stands in lines.ts.
 
 export const M = {
   inMonth: (n: string, month: string) => `${n} in ${month}`,
@@ -9,7 +9,7 @@ export const M = {
   first: 'Tell me what you spend, and I keep it here.', noneIn: (month: string) => `nothing in ${month}`, withGoals: (names: string) => `with ${names}`, putAway: 'Put away', spending: 'Spending',
   everything: 'Every entry, balances and loans', haveOwe: 'What you have and what you owe',
   itsEntries: 'Every entry on it',
-  moneySpent: 'Money spent', putRight: 'Something wrong? Say it here: “it was 480”, “it was yesterday” or “it was travel”.',
+  putRight: 'Something wrong? Say it here: “it was 480”, “it was yesterday” or “it was travel”.',
   everyEntry: 'Every entry', lastEntries: 'Last entries', wentLately: 'Where the last 30 days went',
   payment: 'Payment', leftFrom: (name: string) => `Left ${name}`, cameTo: (name: string) => `Came to ${name}`, noBalance: 'balance not known', ownMoney: 'your own money', sentThere: 'sent there, not its worth today', billsKnown: '“Card bills”: I do not know what was bought with that card, so I count its bill. Once I have read the purchases, from its mails or a statement, I count them instead.',
   saved: 'Saved',

@@ -13,7 +13,7 @@ import { type Meeting, readLink, type Shelf, type ShelfItem, type ShelfPerson, t
 import { waitsThere } from './shelf-whose.ts';
 import type { Came, Coming, Ended } from './shelf-waits.ts';
 import { looksAlike, typedName } from './typed-name.ts';
-import { type Gathered, gather, type Lends, sharedBy } from './shelf-hands.ts';
+import { type Gathered, gather, type Lends, type SaidAt, sharedBy } from './shelf-hands.ts';
 import type { Hands } from '@vidura/assistant';
 import type { Watched } from './news.ts';
 import type { GroupAsks, GroupBack, GroupFace, GroupFrom, GroupPerson, GroupRow, GroupStep, GroupViews } from './views/groups.ts';
@@ -30,7 +30,7 @@ const and = (x: string[]): string => (x.length < 2 ? x.join('') : `${x.slice(0, 
 const broughtBy = (g: Shelf, p: ShelfPerson): ShelfPerson[] => { const ids = new Set([p.id]); for (let n = 0; n < ids.size;) { n = ids.size; for (const x of g.people) if (x.through && ids.has(x.through) && !x.me) ids.add(x.id); } return g.people.filter((x) => x.id !== p.id && !x.unsure && ids.has(x.id)); };
 /** Whoever has just come in and has not said yet who they are goes by the name they were let in with. */
 const newcomer = (g: Shelf) => (p: ShelfPerson): ShelfPerson => (p.unsure && !p.says && g.came?.as && p.devices.includes(g.came.who) ? { ...p, name: g.came.as } : p);
-const face = ({ people, ...rest }: Shelf, g: Shelf = { ...rest, people: people.map(newcomer({ people, ...rest })) }): GroupFace => ({ id: g.id, name: g.name, ...(g.called ? { called: g.called } : {}), people: g.people.map((p): GroupPerson => ({ id: p.id, name: calledOf(p), letter: letter(p.name || G.someone), ...(p.own ? { own: p.own } : {}), ...(p.me ? { me: true as const } : {}) })), who: others(g).map(nameOf).join(', ') || G.alone, ...(g.over ? { over: g.over === 'left' ? G.left : G.out } : {}) });
+const face = ({ people, ...rest }: Shelf, g: Shelf = { ...rest, people: people.map(newcomer({ people, ...rest })) }): GroupFace => ({ id: g.id, name: g.name, ...(g.called ? { called: g.called } : {}), people: g.people.map((p): GroupPerson => ({ id: p.id, name: calledOf(p), letter: letter(p.name || G.someone), ...(p.own ? { own: p.own } : {}), ...(p.own || p.nicks ? { calls: [p.own ? p.name : '', ...p.nicks ?? []].filter(Boolean).join(', ') } : {}), ...(p.me ? { me: true as const } : {}) })), who: others(g).map(nameOf).join(', ') || G.alone, ...(g.over ? { over: g.over === 'left' ? G.left : G.out } : {}) });
 /** Written within the last minutes, by this phone's clock. An hour that has not come is only its day. */
 const when = (c: Ctx, made: string): string => { const day = made.slice(0, 10); if (!day) return ''; const at = (w: string) => Date.parse(`${w}:00Z`), ago = (at(c.now) - at(made)) / 60_000; return ago >= 0 && ago < 5 ? 'just now' : spoken(c.f, day, c.today); };
 function row(c: Ctx, g: Shelf, t: ShelfItem): GroupRow {
@@ -178,7 +178,7 @@ export function hold(h: Omit<Lends, 'o'> & { o: Options; /** Is the switch on, a
   };
   const steps = stepsOf({ shelves: open, ctx: h.ctx, mistake: h.mistake });
   return {
-    open, step: steps.step, comings: (): Coming[] => shelves?.day.comings() ?? [], overs: (): Ended[] => shelves?.day.overs() ?? [], met: (): ReturnType<GroupsHere['met']> => (shelves ? [...shelves.all().filter((g) => g.invited?.answered && !g.invited.yes).map((g) => ({ id: `invite:${g.id}:${g.invited!.until}`, name: G.day.bell(g.invited!.as ?? '', g.name), note: G.day.bellNote, go: { to: 'groupInvite' as const, id: g.id } })), ...shelves.day.overs().map((x) => ({ id: `join:${x.of}`, name: G.day.bellNot(x.shelf), note: G.day.bellNotNote, go: { to: 'join' as const, on: x.of } }))] : []), now: (): Gathered | undefined => shelves, wake(): void { shelves?.wake(); }, from: groupsFrom, news: (): Watched[] => (shelves ? shelves.watched().map((w) => ({ ...w, ...G.news(shelves!.all().find((g) => g.id === w.id)?.name ?? ''), go: JSON.stringify({ to: 'group', id: w.id }) })) : []), sharing: (at: () => Ctx): Hands['shelves'] => shelves && sharedBy(shelves, at),
+    open, step: steps.step, comings: (): Coming[] => shelves?.day.comings() ?? [], overs: (): Ended[] => shelves?.day.overs() ?? [], met: (): ReturnType<GroupsHere['met']> => (shelves ? [...shelves.all().filter((g) => g.invited?.answered && !g.invited.yes).map((g) => ({ id: `invite:${g.id}:${g.invited!.until}`, name: G.day.bell(g.invited!.as ?? '', g.name), note: G.day.bellNote, go: { to: 'groupInvite' as const, id: g.id } })), ...shelves.day.overs().map((x) => ({ id: `join:${x.of}`, name: G.day.bellNot(x.shelf), note: G.day.bellNotNote, go: { to: 'join' as const, on: x.of } }))] : []), now: (): Gathered | undefined => shelves, wake(): void { shelves?.wake(); }, from: groupsFrom, news: (): Watched[] => (shelves ? shelves.watched().map((w) => ({ ...w, ...G.news(shelves!.all().find((g) => g.id === w.id)?.name ?? ''), go: JSON.stringify({ to: 'group', id: w.id }) })) : []), sharing: (at: () => Ctx, from?: SaidAt): Hands['shelves'] => shelves && sharedBy(shelves, at, from),
     run: async (cmd: Tap): Promise<Done> => groupDone(await open(), cmd, h.mistake),
     async out(): Promise<void> { await steps.end(); await shelves?.outOfAll(); shelves = undefined; opening = undefined; },
     stop(): void { void steps.end(); shelves?.stop(); },

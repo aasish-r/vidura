@@ -1,6 +1,6 @@
 // What a sentence becomes. A deed is already checked: every amount, day and person in it is settled, so here is only filing.
 // All deeds of one sentence are laid on one draft and written as one change, so that one Undo takes them all back.
-import { addDays, beforeHour, canon, type Clock, type Day, dayNo, days as daysOf, digitsOf, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isMoney, isThing, isWork, mins, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, spotOf, terms, type Thing, wall, type Window, WORK, goesBy, keptForThem, MEMORY, DIARY } from '@vidura/core';
+import { addDays, beforeHour, canon, type Clock, type Day, dayNo, days as daysOf, digitsOf, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isMoney, isThing, isWork, mins, personCalled, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, spotOf, terms, type Thing, wall, type Window, WORK, goesBy, keptForThem, MEMORY, DIARY } from '@vidura/core';
 import { tagUnder } from './answers/tags.ts';
 import { type Deed, parseAmount, type When, type Who, whoseIs } from '@vidura/assistant';
 import { balanceOf, byHand, Draft, gaveBack, lastTime, type LineId, LINES, moves, owedBy, saidName, sharedOut, sort, UNSORTED } from '@vidura/money';
@@ -180,6 +180,7 @@ class Filing {
     if (!who || who.self) return undefined;
     if (who.id) { const p = this.d.thing(who.id); if (p?.role === 'person' && /\s/.test(who.name) && fold(who.name).startsWith(`${fold(p.name)} `)) this.change([{ ...p, name: upper(who.name) }]); return who.id; }   // they said that Kiran Rao is this Kiran
     const said = who.name.toLowerCase(), people = [...this.d.things()].filter((t) => t.role === 'person' && t.id !== this.c.w.me), exact = people.find((t) => t.name.toLowerCase() === said), first = exact ? [exact] : people.filter((t) => t.name.toLowerCase().split(' ')[0] === said);
+    if (!first.length) { const by = personCalled(people, who.name); if (by) return by.id; }
     if (first.length) return first.length === 1 ? first[0].id : undefined;         // two people are called Kiran: tied to neither, and never a third
     if (!make && (who.unsure || !/^\p{Lu}/u.test(who.name))) return undefined;       // a word that was heard wrongly must not stand among the people for good
     const p = this.thing('person', upper(who.name)); this.put(p); return p.id;

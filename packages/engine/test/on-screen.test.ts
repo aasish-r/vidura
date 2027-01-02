@@ -13,7 +13,7 @@ import { nodeSql } from './node-sql.ts';
 
 const NOW = Date.UTC(2026, 10, 16, 11, 12);
 /** The AI as these tests play it: it finds the line on the page by its words, and gives an act with the sign in front of it. */
-interface Ear { asked: Record<string, string>[]; acts: (sign: (words: string) => string) => Partial<Done>[]; fails?: true }
+interface Ear { asked: Record<string, string>[]; acts: (sign: (words: string) => string) => Partial<Done>[]; fails?: boolean }
 const ear = (): Ear => ({ asked: [], acts: () => [{ do: 'words', what: 'x' }] });
 const relayOf = (x: Ear) => (async (job: string, input: Record<string, string>) => {
   if (job !== 'act' || x.fails) return { ok: false, why: 'offline' }; x.asked.push(input); const rows = [input.screen, input.open, input.goals, input.medicines].flatMap((t) => (t ?? '').split('\n'));
@@ -96,12 +96,17 @@ test('the page that goes has an end, however long it is, and what is forgotten g
   const { e, x } = life(); e.store.commit('meera', Array.from({ length: 200 }, (_, i) => ({ id: `many${i}`, role: 'task', name: `Sort the old papers of box number ${i} in the cellar`, by: 'meera', via: 'said', made: `2026-12-16T10:00`, state: 'open' }) as Thing));
   const t = await says(e, x, 'the first is done', { to: 'tasks' }, () => [{ do: 'words', what: 'x' }]), { screen } = x.asked[0]; assert.ok(screen.length <= SCREEN && screen.length > SCREEN - 300, `${screen.length}`); assert.ok(t);
 });
-test('Notes: what is written there is a note and goes nowhere. With the switch on an order is carried out, a note stays word for word, and without the AI it is a note', async () => {
-  const off = life(); await says(off.e, off.x, 'delete the last one', { to: 'notes' }, () => []); assert.equal(off.x.asked.length, 0);
-  const { e, x } = life({ notesHeard: true }), notes = async () => (await e.once('notes', {})).items, n = (await notes()).length;
-  const gone = await says(e, x, 'delete the last one', { to: 'notes' }, (s) => [{ do: 'forget', id: s('') }]); assert.ok(gone.change || gone.question, gone.line); if (gone.change) assert.equal((await notes()).length, n - 1);
-  await says(e, x, 'the light on the lake, and nobody there', { to: 'notes' }, () => [{ do: 'note', what: 'Lake' }]); assert.ok((await notes()).some((i) => i.title.startsWith('the light on the lake') || i.title.startsWith('The light on the lake')));
-  x.fails = true; await says(e, x, 'rain again', { to: 'notes' }, () => []); assert.ok((await notes()).some((i) => /^rain again/i.test(i.title)));
+test('on Notes an order is carried out, a note stays word for word, in doubt and without the AI it is a note, and nothing is kept twice', async () => {
+  const { e, x } = life(), notes = async () => (await e.once('notes', {})).items, at: Go = { to: 'notes' }, n = (await notes()).length, is = async (w: string) => (await notes()).filter((i) => i.title.toLowerCase().startsWith(w.toLowerCase())).length;
+  const gone = await says(e, x, 'delete the last one', at, (s) => [{ do: 'forget', id: s('') }]); assert.ok(gone.change, gone.line); assert.equal((await notes()).length, n - 1); assert.equal(await is('delete'), 0);
+  await says(e, x, 'the light on the lake, and nobody there', at, () => [{ do: 'note', what: 'Lake' }]); assert.equal(await is('the light on the lake, and nobody there'), 1);
+  const moved = await says(e, x, 'move this to Work', { to: 'note', id: (await notes())[0].id }, (s) => [{ do: 'move', id: s('open now'), what: 'Work' }]); assert.equal(moved.line, 'That note is under “Work” now.'); assert.deepEqual((await e.once('note', { id: (await notes())[0].id })).tags?.filter((g) => g.on).map((g) => g.name), ['Work']); assert.equal(await is('the light on the lake, and nobody there'), 1, 'its words stay');
+  // What the AI takes for nothing it can do, a sentence in another language, and an answer of no form.
+  for (const [s, acts] of [['aaj bahut thand hai', [{ do: 'foreign' }]], ['blue, or was it green', []], ['a thing of no form', [{ do: 'dance' }]]] as [string, Partial<Done>[]][]) { await says(e, x, s, at, () => acts); assert.equal(await is(s), 1, s); }
+  // Without an answer it is there at once, and is not read once more afterwards.
+  x.fails = true; const t = await says(e, x, 'rain again', at, () => []); assert.equal(t.state, 'done'); assert.equal(await is('rain again'), 1); x.fails = false; const asked = x.asked.length; await e.wake(); await e.idle(); assert.equal(x.asked.length, asked); assert.equal(await is('rain again'), 1);
+  // A secret stops on the device, and so does a long text, which is a note.
+  await says(e, x, 'my card is 4111 1111 1111 1111', at, () => []); await says(e, x, `long ${'words and '.repeat(120)}`, at, () => []); assert.equal(x.asked.length, asked); assert.equal(await is('long words'), 1); assert.equal(await is('my card'), 0);
 });
 test('the hour of a tablet, asked on top of today, is answered in other words, and the bell\'s own choice too', async () => {
   const { e, x } = life(), here: Go = { to: 'day', day: TODAY }; await says(e, x, 'Remind me to take Dolo', here, () => [{ do: 'task', name: 'Dolo', medicine: 'yes' }]);

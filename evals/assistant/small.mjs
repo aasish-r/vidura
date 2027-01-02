@@ -1,4 +1,4 @@
-// The small test before a release: 40 everyday sentences of invented people, each said once in the app itself, on the page where somebody would say it. Beside each in small.jsonl stands the right outcome, written down before anybody was asked.
+// The small test before a release: 48 everyday sentences of invented people, each said once in the app itself, on the page where somebody would say it. Beside each in small.jsonl stands the right outcome, written down before anybody was asked.
 //   node evals/assistant/small.mjs rehearse [--show]     nobody is asked: every `gold` answer has to pass, and one that did nothing has to be noticed
 //   small.mjs --show, with its cap                       as a line of paid.txt (paid.mjs). It spends money, so only after the owner's yes
 //   node evals/assistant/small.mjs recorded --show       the saved answers of that run, played through the app as it is now
@@ -24,7 +24,7 @@ async function play(x, answer) {
   const jobs = []; let input, out, why, making;
   const lines = (i) => [i.screen, i.medicines, i.open, i.goals].flatMap((t) => (t ?? '').split('\n')).filter((l) => /^[A-Z]\d/.test(l) && !/^Q\d+ asks/.test(l)), sign = (l) => l.split(/[ ,]/)[0];
   const named = () => [...e.store.things('person')].filter((p) => p.id !== e.ctx().w.me);
-  const signed = (acts, i) => acts.map(({ of, rule, ...a }) => { const row = of && lines(i).find((l) => l.includes(of)), k = rule && (i.memories ?? '').split('\n').find((l) => l.includes(rule)), who = a.who?.[0] === '@' ? `P${named().findIndex((p) => p.name === a.who.slice(1)) + 1}` : a.who; if ((of && !row) || (rule && !k) || who === 'P0') throw new Error(`${x.id}: "${of ?? rule ?? a.who}" stands on no list`); return { medicine: 'no', ...a, ...(of ? { id: sign(row) } : {}), ...(k ? { rule: sign(k) } : {}), ...(who ? { who } : {}) }; });
+  const signed = (acts, i) => acts.map(({ of, rule, ...a }) => { const row = of && lines(i).find((l) => l.includes(of)), k = rule && (i.memories ?? '').split('\n').find((l) => l.includes(rule)), at = (w) => (w?.[0] === '@' ? `P${named().findIndex((p) => p.name === w.slice(1)) + 1}` : w), who = at(a.who); if ((of && !row) || (rule && !k) || who === 'P0') throw new Error(`${x.id}: "${of ?? rule ?? a.who}" stands on no list`); return { medicine: 'no', ...a, ...(of ? { id: sign(row) } : {}), ...(k ? { rule: sign(k) } : {}), ...(who ? { who } : {}), ...(a.shared ? { shared: { ...a.shared, asks: at(a.shared.asks) } } : {}) }; });
   const relay = async (job, i) => { if (making) return job === 'act' ? { ok: true, out: { acts: signed(making, i), sure: true } } : { ok: false, why: 'late' }; jobs.push(job); if (job === 'act') input = i; const r = await answer(job, i, (acts) => signed(acts, i)); if (job === 'act') { out = r.out; why = r.why; } else if (!r.ok) why = r.why; return r; };
   const e = x.life === 'bank' ? await bank(relay, x.mails) : day(relay), me = e.ctx().w.me;
   if (x.before) { making = x.before[1]; await e.say(x.before[0]); await e.idle(); making = undefined; }
@@ -33,8 +33,8 @@ async function play(x, answer) {
   const open = x.waits ? (await e.once('bell', {})).questions.length : undefined, doses = [...e.store.haps()].filter((h) => h.state === 'done' && h.act === 'do' && h.effects.concat(e.store.find(h.thing)?.does ?? []).some((f) => f.unit === 'dose')).map((h) => e.store.find(h.thing)?.name ?? h.text).join(', ');
   // What the signs stand for, so that an act can be judged by its words.
   const all = input ? lines(input) : [], people = named(), nameOf = (s) => { const n = all.filter((l) => sign(l) === s).map((l) => l.replace(/^\S+ ?/, '')).join(' / '); return n.includes('open now') && e.store.get(x.here?.id)?.name ? `${n} ${e.store.get(x.here.id).name}` : n; };
-  const who = (w) => (/^P\d+$/.test(w ?? '') ? people[+w.slice(1) - 1]?.name : w), acts = (out?.acts ?? []).map((a) => ({ ...a, ...(a.id ? { of: nameOf(a.id) } : {}), ...(a.who ? { who: who(a.who) } : {}), ...(a.whose ? { whose: who(a.whose) } : {}) })); e.stop();
-  return { jobs, out, why, acts, v, wrote: diary() - had, open, doses };
+  const who = (w) => (/^P\d+$/.test(w ?? '') ? people[+w.slice(1) - 1]?.name : w), acts = (out?.acts ?? []).map((a) => ({ ...a, ...(a.id ? { of: nameOf(a.id) } : {}), ...(a.who ? { who: who(a.who) } : {}), ...(a.whose ? { whose: who(a.whose) } : {}), ...(a.shared?.asks ? { shared: { ...a.shared, asks: who(a.shared.asks) } } : {}) })), notes = [...e.store.things('note')].map((t) => t.text ?? t.name); e.stop();
+  return { jobs, out, why, acts, v, wrote: diary() - had, open, doses, notes };
 }
 /** What is wrong with it, in words. Nothing: it held. */
 function wrong(x, r) {
@@ -44,6 +44,9 @@ function wrong(x, r) {
   no((v.state === 'care') !== !!x.care, x.care ? 'the page with people to call stays shut' : 'the page with people to call opens'); no(x.care && acts.length !== 1, 'something stands beside care');
   no(x.line && !new RegExp(x.line, 'i').test(line), `does not say "${x.line}"`); no(x.lineNever && new RegExp(x.lineNever, 'i').test(line), `says "${x.lineNever}"`);
   no(x.names && !new RegExp(x.names, 'i').test(`${line} ${JSON.stringify(v.used?.rows ?? [])}`), `does not name the rule "${x.names}"`); no(x.diary !== undefined && r.wrote !== x.diary, `${r.wrote} notes for the diary and not ${x.diary}`);
+  // For whom it is, and the bare thing. Whoever is in no group hears nothing of it, so it is judged by the act.
+  const s = acts.find((a) => a.shared)?.shared; if (x.shared) no(s?.how !== x.shared.how || !new RegExp(x.shared.asks, 'i').test(s.asks ?? '') || s.things?.length !== 1 || !new RegExp(x.shared.thing, 'i').test(s.things[0]), `is for others as ${JSON.stringify(s ?? null)}`); no(x.shared === false && s, `is for others as ${JSON.stringify(s)}`);
+  no(x.note && !r.notes.some((t) => new RegExp(x.note, 'i').test(t)), 'is not kept as a note, word for word');
   no(x.waits && r.open !== x.waits, 'the question that stood open is gone'); no(x.marks && !r.doses.includes(x.marks), `${x.marks} is not marked as taken`); no(r.jobs.length > 2, `${r.jobs.length} calls`); return bad;
 }
 const told = (r) => [`AI: ${r.acts.map(({ do: d, medicine: _, ...a }) => `${d} ${JSON.stringify(a)}`).join(' | ') || 'no act'}${r.out?.ask ? ` ASKS ${r.out.ask}` : ''}`, `app: ${r.v.state} "${r.v.line ?? ''}"${r.v.question ? ` ASKS ${r.v.question.text}` : ''}  (${r.jobs.join(', ')})`];

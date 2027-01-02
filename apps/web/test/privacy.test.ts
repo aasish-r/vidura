@@ -53,5 +53,5 @@ test('the page speaks of memories that go along exactly when they do: whoever sw
 });
 test('the page says that what somebody is looking at goes along, how much of it at most, and what of it never does', () => {
   const all = page.replace(/<[^>]+>/g, '').replace(/\s+/g, ' '); assert.match(all, new RegExp(`its lines from the top, up to ${SCREEN.toLocaleString('en')} characters`));
-  for (const words of [/Looking at a page sends nothing/, /What is under Sealed, what your calendar says, the words of your mails, the apps on your phone, your devices and what others share with you do not go this way/, /What you write in Notes does not go when you write it/]) assert.match(all, words);
+  for (const words of [/Looking at a page sends nothing/, /What is under Sealed, what your calendar says, the words of your mails, the apps on your phone, your devices and what others share with you do not go this way/, /What you type or say into the bar on Notes goes to the AI once, as on every page/, /What you write in an open note itself does not go when you write it/]) assert.match(all, words);
 });

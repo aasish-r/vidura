@@ -1,11 +1,11 @@
 // What people share: a vault of its own beside the person's, called a shelf (docs/decisions/212). It is made, locked, copied and forgotten by the code that does this for their own
 // records. Its store is apart, so whatever comes from it, also something made up, can change that shelf and nothing else.
-import { type Change, type Id, type Rec, type Stamp, type Store, type Thing, tooLarge, wallAt } from '@vidura/core';
+import { bareCall, callsOf, type Change, type Id, type Rec, type Stamp, isCallName, personCalled, type Store, type Thing, tooLarge, wallAt, withCalls } from '@vidura/core';
 import { b64, keyedId, newLinkSecret, personOf, saysLeft, saysTheirs, unb64 } from '@vidura/crypto';
 import type { Clockwork, Seeds, Transport } from '@vidura/sync';
 import { keep, kept, type Life, load, save, type Statement } from './saved.ts';
 import { apart, dropped } from './shelf-sql.ts';
-import { BYE, DEV, type Known, type Mine, type Says, waitsThere, WHO, whoseOn, YES } from './shelf-whose.ts';
+import { BYE, DEV, type Known, type Mine, type Says, type Unmet, waitsThere, WHO, whoseOn, YES } from './shelf-whose.ts';
 import type { Sql } from './sql.ts';
 import type { Watched } from './news.ts';
 import { openVault, type Vault } from './vault.ts';
@@ -18,12 +18,12 @@ export const MOST_PEOPLE = 8, LONGEST_NAME = 200, LONGEST_TEXT = 2000;
 const ROLES = new Set(['task', 'note', 'known']);
 
 /** `name`: what this person calls them, or what they call themselves. `own`: what they call themselves, where that is something else. The others never hear of it. `unsure`: a device that nobody has spoken for, and `says` is the name it gives. */
-export interface ShelfPerson { id: Id; name: string; own?: string; me: boolean; devices: Id[]; unsure?: true; says?: string; /** Who let them into the group: the first of their devices came in by one of that person's. */ through?: Id }
+export interface ShelfPerson { id: Id; name: string; own?: string; me: boolean; devices: Id[]; unsure?: true; says?: string; /** Who that is among the people on one's own record, and every word that leads there. */ is?: Id; calls?: string[]; /** The other names, as they were given. */ nicks?: string[]; /** Who let them into the group: the first of their devices came in by one of that person's. */ through?: Id }
 /** `by`: who wrote it, known from the device it came from and not from what it says. `also`: other versions of its words, written apart, that nobody has settled. */
 export interface ShelfItem { id: Id; role: 'task' | 'note' | 'known'; name: string; text?: string; done: boolean; holder?: ShelfPerson | null; /** Somebody was asked by name to take it, and has not said yes or no. */ asked?: ShelfPerson; by?: ShelfPerson; made: string; day?: string; also?: string[] }
 /** `over`: nothing new comes here any more. `left`: this person went. `out`: somebody took them out, or the shelf is gone. */
 /** `called`: what this person calls it for themselves. The others never hear of it. */
-export interface Shelf { id: string; name: string; called?: string; over?: 'left' | 'out'; people: ShelfPerson[]; items: ShelfItem[]; /** A link that waits for a day. */ invited?: Invited; /** Who came in by one within the last day, and is still in. */ came?: Came; waiting: number; /** Copying has stopped in this group alone, until somebody says how it goes on. */ stuck?: { why: 'broken' | 'update' | 'fault'; /** It is one piece that can be left out. */ goOn?: true } }
+export interface Shelf { id: string; name: string; called?: string; over?: 'left' | 'out'; people: ShelfPerson[]; items: ShelfItem[]; /** Names that were asked about, and that nobody here has. */ unmet?: { name: string; is: 'none' | 'yet' }[]; /** A link that waits for a day. */ invited?: Invited; /** Who came in by one within the last day, and is still in. */ came?: Came; waiting: number; /** Copying has stopped in this group alone, until somebody says how it goes on. */ stuck?: { why: 'broken' | 'update' | 'fault'; /** It is one piece that can be left out. */ goOn?: true } }
 /** What a link says before anybody says yes. It was written by whoever sent it, and proves nothing. */
 export interface Offer { from: string; shelf: string; /** How much stood there when it was sent. */ things?: number; /** It waits for a day and ends then, in milliseconds. Without it, it is good for ten minutes and while both are there. */ until?: number; /** Which group it leads to (`groupPrint`). Every link that waits for a day has it. */ print?: Uint8Array<ArrayBuffer> }
 /** Somebody named in a sentence who is not in the group yet, by the name this person has for them, and what is asked of them once they are. */
@@ -36,7 +36,7 @@ export class NotShared extends Error { override name = 'NotShared'; readonly why
 export type Asking = Partial<Thing> & { meant?: Id };
 interface Around {
   sql: Sql; transport(): Promise<Transport>; host: string; clock(): number; random(n: number): Uint8Array; zone: string; clockwork?: Clockwork; wait?: (ms: number) => Promise<void>;
-  ctx(): Ctx; /** The person's own records, and one change to them. */ own(): Store; change(work: (s: Store) => void): void; refresh(): void;
+  ctx(): Ctx; /** The person's own records, and one change to them. */ own(): Store; change(work: (s: Store) => void): void; /** Was the answer to this sentence undone? */ takenBack(turn: Id | undefined): boolean; refresh(): void;
   /** An invite for one more shelf, from the person's own vault. undefined: it gives none now. */
   code(): Promise<string | undefined>;
   /** Who is in the person's own vault, once the server has answered. undefined: not known now. */
@@ -44,7 +44,7 @@ interface Around {
   /** A secret that every device of this person makes alike, and nobody else. undefined: not known now. */
   alike(what: string): Uint8Array | undefined;
 }
-export interface One { n: number; sql: Sql; life: Life; vault: Vault; held: Map<string, boolean>; sid?: string; at?: { view: Shelf; for: string } }
+export interface One { n: number; sql: Sql; life: Life; vault: Vault; held: Map<string, boolean>; sid?: string; at?: { view: Shelf; for: string; names: string } }
 /** `sid` is missing until the shelf is made or entered. `as`: the name this person is to be known by, for as long as it does not stand there. */
 interface Listed extends Guest { n: number; sid?: string; as?: string }
 
@@ -54,7 +54,7 @@ const words = (s: unknown): string => { const x = typeof s === 'string' ? s.repl
 /** A field of one's own record of a group is named after a device or a person. The id of a browser begins with `~` and that of a person with `who:`, and no field may be named so (`goodName` in core/src/shape.ts):
  *  the person's other devices took the whole change for none, and with it went the key of the group (31 December 2026). On the record it stands under a name that passes, and is read as it was meant.
  *  Never one that begins with `dev_`: a device from before takes one it does not know for a device that was lost, and throws it out. */
-const ILL = /^(as|is|nm|was|dev)_(who:|~)(.*)$/, WELL = /^(as|is|nm|was|dev)([wt])_(.*)$/;
+const ILL = /^(as|on|is|nm|was|dev)_(who:|~)(.*)$/, WELL = /^(as|on|is|nm|was|dev)([wt])_(.*)$/;
 export const wellNamed = (f: string): string => f.replace(ILL, (_, what: string, of: string, id: string) => `${what}${of === '~' ? 't' : 'w'}_${id}`), asMeant = (f: string): string => f.replace(WELL, (_, what: string, of: string, id: string) => `${what}_${of === 't' ? '~' : 'who:'}${id}`);
 /** Whoever took somebody out makes the new key on paper. Stopped in between, and not back after this long, anybody else does. */
 const HALF_HOUR = 1_800_000;
@@ -98,10 +98,11 @@ export function shelvesOf(o: Around) {
   }
   const holdersOf = (one: One) => one.vault.account.holders, meOf = (one: One) => holdersOf(one).find((h) => h.me)?.id;
   const known = (one: One): Known => whoseOn({ s: one.life.store, account: one.vault.account, mine: one.sid ? mineOf(one.sid) : undefined, held: one.held, line: (x) => line(x, 80) });
+  const persons = (): Thing[] => [...o.own().things('person')].filter((t) => t.id !== o.ctx().w.me && !t.with && t.state !== 'dropped');
   /** Somebody who is in and has not said who they are stands there all the same, and so does a device that nobody has spoken for: by itself. */
   const people = (one: One, { whose } = known(one)): ShelfPerson[] => {
     const rec = one.sid ? mineOf(one.sid) : undefined, all = holdersOf(one).filter((h) => h.kind === 'device').map((d) => ({ d, w: whose(d.id) }));
-    return [...Map.groupBy(all, (x) => x.w.id)].map(([id, xs]) => { const { name: own, sure, says } = xs.find((x) => x.w.name)?.w ?? xs[0].w, as = rec?.[`as_${id}`]; return { id, name: as || own, ...(as && own && as !== own ? { own } : {}), me: id === rec?.who || xs.some((x) => x.d.me), devices: xs.map((x) => x.d.id), ...(sure ? {} : { unsure: true as const, ...(says ? { says } : {}) }), ...((by) => (by?.kind === 'device' && whose(by.id).id !== id ? { through: whose(by.id).id } : {}))(one.vault.account.letInBy(xs[0].d.id)) }; });
+    return [...Map.groupBy(all, (x) => x.w.id)].map(([id, xs]) => { const { name: own, sure, says } = xs.find((x) => x.w.name)?.w ?? xs[0].w, as = rec?.[`as_${id}`], p = o.own().find(rec?.[`on_${id}`]); return { id, name: as || own, ...(as && own && as !== own ? { own } : {}), ...(p?.role === 'person' ? { is: p.id, calls: callsOf(p, persons()), nicks: [p.name, ...p.callWords ?? []].filter((n) => ![own, as || own].some((x) => bareCall(x ?? '') === bareCall(n))) } : {}), me: id === rec?.who || xs.some((x) => x.d.me), devices: xs.map((x) => x.d.id), ...(sure ? {} : { unsure: true as const, ...(says ? { says } : {}) }), ...((by) => (by?.kind === 'device' && whose(by.id).id !== id ? { through: whose(by.id).id } : {}))(one.vault.account.letInBy(xs[0].d.id)) }; });
   };
   /** Whose device wrote this field. Somebody who has left is still named by what they wrote. */
   const writer = (all: ShelfPerson[], k: Known, id: Id): ShelfPerson | undefined => {
@@ -113,18 +114,36 @@ export function shelvesOf(o: Around) {
   const live = (t: Thing | undefined): t is Thing => !!t && !t.gone && ROLES.has(t.role) && typeof t.name === 'string';
   /** Whoever is in can send something that opens nowhere, or have a device that does. It is said on the page of the group, as for one's own records, and nothing is left out by itself (084). */
   const stuckOf = (one: One, mine: Mine | undefined): Pick<Shelf, 'stuck'> => { if (mine?.over || !one.vault.account.vault) return {}; const { stopped: why, goOn } = one.vault.status(o.ctx()); return !why || why === 'removed' || why === 'forgotten' ? {} : { stuck: { why: why === 'broken' || why === 'update' ? why : 'fault', ...(goOn ? { goOn } : {}) } }; };
+  /** What was answered holds while the same people are in, and while that answer was not taken back. */
+  const unmetAll = (mine: Mine | undefined): Unmet[] => { try { const x: unknown = JSON.parse(mine?.unmet ?? '[]'); return Array.isArray(x) ? x as Unmet[] : []; } catch { return []; } };
+  const unmetOf = (mine: Mine | undefined, all: ShelfPerson[]): NonNullable<Shelf['unmet']> => unmetAll(mine).filter((u) => all.every((p) => p.me || u.of.includes(p.id)) && !o.takenBack(u.turn)).map(({ name, is }) => ({ name, is }));
+  const namesNow = (sid: string): string => { const mine = mineOf(sid), on = new Set(Object.entries(mine ?? {}).filter(([k, v]) => k.startsWith('on_') && v).map(([, v]) => v)), un = unmetAll(mine).map((u) => o.takenBack(u.turn)); return on.size || un.length ? JSON.stringify([persons().map((p) => [p.id, p.name, p.text, p.callWords]), un]) : ''; };
   function view(one: One): Shelf {
-    if (one.at) return one.at.view; const s = one.life.store, k = known(one), all = people(one, k), mine = mineOf(one.sid!);
+    // What they call people stands in their own records, which may have changed while nothing here did.
+    const names = namesNow(one.sid!); if (one.at?.names === names) return one.at.view; const s = one.life.store, k = known(one), all = people(one, k), mine = mineOf(one.sid!);
     const items = [...s.things()].filter(live).map((t): ShelfItem => {
       const text = words(t.text), also = [...s.versions(t.id, 'name'), ...s.versions(t.id, 'text')].map((v) => words(v.v)).filter(Boolean), by = writer(all, k, t.id);
       return { id: t.id, role: t.role as ShelfItem['role'], name: line(t.name, LONGEST_NAME) || '…', ...(text ? { text } : {}), done: t.state === 'done', ...(t.holder === undefined ? {} : { holder: all.find((p) => p.id === t.holder) ?? null }), ...askedOf(t, all), ...(by ? { by } : {}), made: line(t.made, 16), ...(typeof t.due?.day === 'string' ? { day: line(t.due.day, 10) } : {}), ...(also.length ? { also } : {}) };
     }).sort((a, b) => (a.made + a.id < b.made + b.id ? -1 : 1));
-    const v: Shelf = { id: one.sid!, name: line(s.find(NAME)?.name ?? mine?.name, 80), ...(mine?.called ? { called: mine.called } : {}), ...(mine?.over ? { over: mine.over } : {}), people: all, items, ...((i) => (i ? { invited: i } : {}))(mine?.over ? undefined : waits.look(one.sid!)), ...((c) => (c ? { came: c } : {}))(mine?.over ? undefined : waits.came(one.sid!)), waiting: one.vault.account.vault ? one.vault.unsent() : 0, ...stuckOf(one, mine) }; one.at = { view: v, for: v.id }; return v;
+    const v: Shelf = { id: one.sid!, name: line(s.find(NAME)?.name ?? mine?.name, 80), ...(mine?.called ? { called: mine.called } : {}), ...(mine?.over ? { over: mine.over } : {}), people: all, items, ...((u) => (u.length ? { unmet: u } : {}))(unmetOf(mine, all)), ...((i) => (i ? { invited: i } : {}))(mine?.over ? undefined : waits.look(one.sid!)), ...((c) => (c ? { came: c } : {}))(mine?.over ? undefined : waits.came(one.sid!)), waiting: one.vault.account.vault ? one.vault.unsent() : 0, ...stuckOf(one, mine) }; one.at = { view: v, for: v.id, names }; return v;
   }
 
   // ---- what each device sees to by itself, whenever something has come in
   /** The person's own record of a shelf. Fields and not a whole, so that two of their devices can each write their own. What was drawn of a shelf says some of it, so it is drawn anew. */
-  const note = (sid: string, set: Partial<Mine>) => { const old = written(sid), to = Object.fromEntries(Object.entries(set).map(([f, v]) => [wellNamed(f), v])), changed = Object.entries(to).some(([k, v]) => old?.[k] !== v); if (changed) for (const x of open.values()) delete x.at; if (changed) o.change((s) => { s.commit(o.ctx().w.me, [{ id: own(sid), role: 'service', name: '', by: o.ctx().w.me, via: 'said', made: o.ctx().now, ...old, ...to } as unknown as Rec]); }); };
+  const note = (sid: string, set: Partial<Mine>, more: Rec[] = []): Stamp => { const old = written(sid), to = Object.fromEntries(Object.entries(set).map(([f, v]) => [wellNamed(f), v])), changed = Object.entries(to).some(([k, v]) => old?.[k] !== v); if (changed) for (const x of open.values()) delete x.at; let at = ''; if (changed || more.length) o.change((s) => { at = s.commit(o.ctx().w.me, [...more, { id: own(sid), role: 'service', name: '', by: o.ctx().w.me, via: 'said', made: o.ctx().now, ...old, ...to } as unknown as Rec]).at; }); return at; };
+  /**
+   * From now on these names lead to this one: on the person's own record, so that every later sentence finds them, and here, so that it is known which member that is. One change, and one Undo takes back both.
+   * Whoever is on record already as Amma is that one, and no second Amma is made. Somebody else who only has the name that this member gave stays apart: a friend called Divya is not the mother.
+   */
+  function nameThem(one: One, id: Id, said: string[]): Stamp {
+    const sid = one.sid!, all = people(one), p = all.find((x) => x.id === id), names = said.map((x) => line(x, 80).replace(/^(?:my|our|the) /i, '')).filter(Boolean), [first] = names; if (!p || p.me || !first) return '';
+    const own = p.own ?? p.name, there = persons(), made = (name: string): Thing => { const as = names.find(isCallName) ?? (own && !there.some((x) => bareCall(x.name) === bareCall(own)) ? own : name); return { id: newId(), role: 'person', name: as.replace(/^\p{Ll}/u, (c) => c.toUpperCase()), by: o.ctx().w.me, via: 'said', made: o.ctx().now } as Thing; };
+    const byOwn = there.filter((x) => bareCall(x.name) === bareCall(own)), rec = (p.is ? there.find((x) => x.id === p.is) : undefined) ?? names.map((n) => personCalled(there, n)).find(Boolean) ?? (byOwn.length === 1 && !byOwn[0].text ? byOwn[0] : undefined) ?? made(first), calls = withCalls(rec, [...names, own], there);
+    const mine = mineOf(sid), off = Object.fromEntries(all.filter((x) => x.id !== id && x.is === rec.id).flatMap((x) => [[`on_${x.id}`, ''], [`as_${x.id}`, '']]));
+    return note(sid, { ...off, [`on_${id}`]: rec.id, ...(mine?.[`as_${id}`] ? {} : { [`as_${id}`]: first }), unmet: JSON.stringify(unmetAll(mine).filter((u) => !names.some((n) => bareCall(n) === bareCall(u.name)))) }, [{ ...rec, ...(calls.length ? { callWords: calls } : {}) } as Rec]);
+  }
+  /** Nobody in any group is called so, or they are not in this one yet. Kept for as long as the same people are in. */
+  const nobodyHas = (sid: string, name: string, is: Unmet['is'], turn?: Id): Stamp => { const mine = mineOf(sid); return note(sid, { unmet: JSON.stringify([...unmetAll(mine).filter((u) => bareCall(u.name) !== bareCall(name)), { name: line(name, 80), is, of: people(by(sid)).filter((p) => !p.me).map((p) => p.id), ...(turn ? { turn } : {}) } satisfies Unmet].slice(-50)) }); };
   /**
    * One key on paper that lets a next device in. It is made anew after somebody was taken out, because they knew the old one. Two devices may make one at the same moment, and then the
    * last one counts at the server. So the device that made it keeps it until the shelf names it, and nobody else ever makes another in its place.
@@ -191,7 +210,7 @@ export function shelvesOf(o: Around) {
     const all = kept<(Wanted & { device: Id })[]>(one.sql, 'wanted'); if (!all?.length) return; const there = people(one);
     const left = all.filter(({ device, as, of }) => {
       if (!holdersOf(one).some((h) => h.id === device)) return false; const p = there.find((x) => !x.me && !x.unsure && x.devices.includes(device)); if (!p) return true;
-      if (as && !there.some((x) => x.name.toLowerCase() === as.toLowerCase())) note(one.sid!, { [`as_${p.id}`]: line(as, 80) } as object);
+      if (as && !there.some((x) => x.name.toLowerCase() === as.toLowerCase())) nameThem(one, p.id, [as]);
       const waits = view(one).items.filter((t) => of.includes(t.id) && waitsThere(t)).map((t) => ({ ...one.life.store.find(t.id)!, meant: p.id }) as Asking as Thing); if (waits.length) change(one, (s) => s.commit(mineOf(one.sid!)!.who, waits)); return false;
     }); if (left.length !== all.length) one.sql.transaction([keep('wanted', left)]);
   }
@@ -276,11 +295,20 @@ export function shelvesOf(o: Around) {
     /** Off the shelf for everybody. What somebody has read they have read. */
     forget(sid: string, id: Id): void { const { one, who } = ready(sid); if (!live(one.life.store.find(id))) throw new NotShared('none'); change(one, (s) => s.forget([id], who)); },
     /** The change that `add`, `mark` or `edit` answered with. */
-    undo(change_: string): boolean { if (change_.includes('|')) return change_.split('|').reverse().map((x) => this.undo(x)).some(Boolean); const m = /^shelf:([\w-]{16}):(.+)$/.exec(change_); if (!m) return false; const { one, who } = ready(m[1]); return !!change(one, (s) => s.undo(m[2], who).change); },
+    undo(change_: string): boolean { if (change_.includes('|')) return change_.split('|').reverse().map((x) => this.undo(x)).some(Boolean); const m = /^shelf:([\w-]{16}):(.+)$/.exec(change_); if (!m) return false; const { one, who } = ready(m[1]); if (m[2].startsWith('me:')) { let did = false; o.change((x) => { did = !!x.undo(m[2].slice(3), o.ctx().w.me).change; }); delete one.at; return did; } return !!change(one, (s) => s.undo(m[2], who).change); },
     /** What this person calls it for themselves: "home". Empty takes it away. It stays in their own vault. */
     call(sid: string, as: string): void { if (!mineOf(sid)) throw new NotShared('none'); note(sid, { called: line(as, 80) }); for (const x of open.values()) delete x.at; },
     /** What this person calls one of the others for themselves: "sister". Empty takes it away. It stays in their own vault too. */
-    callOne(sid: string, who: Id, as: string): void { const p = people(by(sid)).find((x) => x.id === who); if (!mineOf(sid) || !p || p.me) throw new NotShared('none'); note(sid, { [`as_${who}`]: line(as, 80) } as object); },
+    callOne(sid: string, who: Id, as: string): void {
+      const one = by(sid), p = people(one).find((x) => x.id === who), names = as.split(/[,\n]/).map((x) => line(x, 80)).filter(Boolean); if (!mineOf(sid) || !p || p.me) throw new NotShared('none');
+      // What is taken off the list leads to them no more. The person on record stays.
+      const rec = p.is ? o.own().find(p.is) : undefined, left = (rec?.callWords ?? []).filter((w) => names.some((n) => bareCall(n) === bareCall(w))), keeps = rec && names.some((n) => bareCall(n) === bareCall(rec.name)); if (rec) { const { callWords: _, ...bare } = rec; note(sid, { [`as_${who}`]: keeps ? names[0] : '', ...(keeps ? {} : { [`on_${who}`]: '' }) } as object, [{ ...bare, ...(keeps && left.length ? { callWords: left } : {}) } as Rec]); } else note(sid, { [`as_${who}`]: '' } as object);
+      if (names.length) nameThem(one, who, names);
+    },
+    /** "Who is Amma?" was answered: this one. Gives the change, for its Undo. */
+    named(sid: string, who: Id, as: string): string { const { one } = ready(sid), at = nameThem(one, who, [as]); return at && `${own(sid)}:me:${at}`; },
+    /** Or it was nobody here. */
+    unmet(sid: string, name: string, is: Unmet['is'], turn?: Id): string { ready(sid); const at = nobodyHas(sid, name, is, turn); return at && `${own(sid)}:me:${at}`; },
     /** For good, on this device alone, and only of a shelf that is over. */
     /** `without`: go on without the piece that does not open. The others are asked to write everything down afresh, and what was in it comes with that if one of them has it. Otherwise it is only looked at once more. True: copying goes on. */
     async goOn(sid: string, without: boolean): Promise<boolean> { const one = by(sid); try { return (without ? await one.vault.goOn() : await one.vault.again()) && !stuckOf(one, mineOf(sid)).stuck; } finally { delete one.at; o.refresh(); } },

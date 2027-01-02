@@ -22,3 +22,4 @@ export * from './screens.ts';
 export * from './limits.ts';
 export * from './look-ahead.ts';
 export * from './tags.ts';
+export { bareCall, callsOf, isName as isCallName, kinOf, nicks, personCalled, sameKin, withCalls } from './called-so.ts';

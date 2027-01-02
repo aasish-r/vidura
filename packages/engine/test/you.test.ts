@@ -16,17 +16,17 @@ function model(...acts: Said[]) { const got: string[] = [], relay: Relay = async
 const notes = (e: Host) => e.store.things('note'), NOTES = { to: 'notes' } as const;
 
 // ---- notes
-test('what is written on Notes becomes a note as it stands, and no model sees it', async () => {
-  const { got, relay } = model(A('spend', { what: 'dinner', sum: '600' })), e = demoEngine({ relay });
+test('what is written on Notes becomes a note as it stands, in their words and not in those of the AI, and a long page goes to none', async () => {
+  const { got, relay } = model(A('note', { what: 'something shorter' })), e = demoEngine({ relay });
   for (const text of ['Dinner was 600 at the new place', 'Move the review to Saturday', 'Lunch 450', 'How tired I am of this week', 'What a day. Rain at six, and I walked home.', `A long page. ${'It rained and I read. '.repeat(120)}Was it worth it?`]) {
     const n = notes(e).length, t = await e.say(text, NOTES); assert.equal(t.line, 'Noted.', text); assert.equal(notes(e).length, n + 1); const kept = notes(e).find((x) => x.id === t.became[0].id)!; assert.equal(kept.text, text); assert.equal(t.became.length, 1);
     await e.run({ do: 'undo', change: t.change! }); assert.equal(notes(e).length, n, 'one Undo takes the note away'); assert.equal((e.store.get(t.id) as Happening).text, text, 'the words stay');
   }
-  await e.idle(); assert.deepEqual(got, []);
+  await e.idle(); assert.equal(got.length, 5); assert.ok(!JSON.stringify(got).includes('It rained and I read'));
 });
-test('on Notes everything is a note and goes to no model, but a sealed number is stopped', async () => {
-  const { got, relay } = model(A('ask_words', { what: 'budget' })), e = demoEngine({ relay }), n = notes(e).length; assert.equal((await e.say('Which budget did we settle on for the trip?', NOTES)).line, 'Noted.'); assert.equal(notes(e).length, n + 1);
-  const pan = await e.say('My PAN is AAAAA0000A', NOTES); assert.equal(pan.state, 'stopped'); assert.ok(!canon([...e.store.recs.values()]).includes('AAAAA0000A')); assert.equal(notes(e).length, n + 1); assert.deepEqual(got, []);
+test('on Notes a question is answered and is no note, and a sealed number is stopped before anything goes', async () => {
+  const { got, relay } = model(A('ask_words', { what: 'budget' })), e = demoEngine({ relay }), n = notes(e).length; assert.match((await e.say('Which budget did we settle on for the trip?', NOTES)).line!, /Budget 1\.2 lakh/); assert.equal(notes(e).length, n); await e.idle(); const went = got.length;
+  const pan = await e.say('My PAN is AAAAA0000A', NOTES); assert.equal(pan.state, 'stopped'); assert.ok(!canon([...e.store.recs.values()]).includes('AAAAA0000A')); assert.equal(notes(e).length, n); assert.equal(got.length, went);
 });
 test('on an open note the words go under what is there, and on the page of a goal the note hangs on it', async () => {
   const e = demoEngine({ relay: model().relay }), was = e.store.thing('places').text!, n = notes(e).length, t = await e.say('And the bakery by the bridge', { to: 'note', id: 'places' });

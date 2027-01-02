@@ -19,7 +19,7 @@
 - **What stops them:** the signs, the form of the acts, the log of what went.
 - **When it fails:** the sentence is read as it was before.
 
-**Notes wait for the owner.** What is written on Notes goes to no AI, and the page about privacy promises it. So "delete the last one" is a note there. The way for orders is built and off (`NOTES_HEARD` in `host.ts`): with it, all that is written on Notes would go.
+**Notes too,** since later on 2 January 2027, by the owner's word "No need to keep notes page private": [289](289-who-amma-is.md).
 
 **Not built.** A sentence that waited for a connection is read later without its page. Payments that wait for "which account?" are no records yet, so only the buttons answer that.
 
@@ -27,5 +27,5 @@
 
 **What would change our mind.** People who find that Vidura did something to a line that they did not mean.
 
-Held by: `packages/engine/test/on-screen.test.ts` "I think this is a loan", "what else people say of a payment", "a sentence on each page", "nothing goes by looking", "has an end", "Notes: what is written there"
+Held by: `packages/engine/test/on-screen.test.ts` "I think this is a loan", "what else people say of a payment", "a sentence on each page", "nothing goes by looking", "has an end", "on Notes"
 Held by: `apps/web/test/privacy.test.ts` "what somebody is looking at goes along"

@@ -8,7 +8,7 @@ import { isQuiet } from './quiet.ts';
 import { mustNot } from './must-not.ts';
 import { ruleText, inCalendar, nameOf } from './answers/rows.ts';
 import { dosesNow, oftenOf } from './doses.ts';
-import { addDays, canon, isMoney, type Day, deviceOf, doseName, fold, type Future, givesWay, type Happening, type Id, instant, isDose, isTask, isThing, mins, type Rec, sentField, spotOf, type Stamp, type Thing, timeOf, wall, goesBy, keptForThem } from '@vidura/core';
+import { addDays, canon, isMoney, type Day, deviceOf, doseName, fold, type Future, givesWay, type Happening, type Id, instant, isDose, isTask, isThing, mins, type Rec, sentField, spotOf, type Stamp, type Thing, timeOf, wall, goesBy, keptForThem, nicks } from '@vidura/core';
 import { type Deed, type Answer, askFirst, blank, firstHour, type Hands, type Input, type JobName, keptNone, type Me, type Medicine, type Standing, type Named, notTold, type OnRoad, type Option, say, sealed, secretKind, type Sent, type Took, type Voice, whoseIs, type Why, without, type Asks, type Pending, voiceFor, saysMedicine, namedIn, WRITES } from '@vidura/assistant';
 import type { Open } from '@vidura/sync';
 import type { Doubts, Held } from './doubt.ts';
@@ -41,13 +41,14 @@ import { asPlanned, untold } from './untold.ts';
 import { hasLabs } from './answers/lab-here.ts';
 import { NotRead } from './not-read.ts';
 import type { Shelves } from './shelf.ts';
+import type { SaidAt } from './shelf-hands.ts';
 import { appsNow, wordFor } from './apps.ts';
 import { hushed, listed } from './hush.ts';
 import { anySent, entryOf, namesOf, together, whole, without as less } from './went.ts';
 
 export interface Told {
   /** What they share with others, once it is open. */
-  shelves?(): Shelves | undefined; /** The same for a sentence, while there is a group that is not over. */ sharing?(ctx: () => Ctx): Hands['shelves']; /** They could make a group and are in none. */ noGroup?(): boolean;
+  shelves?(): Shelves | undefined; /** The same for a sentence, while there is a group that is not over. */ sharing?(ctx: () => Ctx, from: SaidAt): Hands['shelves']; /** They could make a group and are in none. */ noGroup?(): boolean;
   ctx(at?: { day: Day; now: string }): Ctx;
   change<T>(work: (c: Ctx) => T): T;
   clock(): number;
@@ -69,8 +70,6 @@ export interface Told {
   someDays?: true;
   /** A page as it is drawn, and a button on it. Left out: a sentence hears nothing of the page. */
   once?<K extends ViewName>(view: K, input: In<K>): Promise<Out<K>>; press?(c: Command): Promise<Done>;
-  /** Words on Notes go to the AI as well, which tells an order from a note: see `Options`. */
-  notesHeard?: true;
   /** What waits is about to be read, as soon as the other devices were heard. */
   soon?(): Promise<unknown> | undefined;
   /** Work on a sentence has ended. What another device wrote about it meanwhile is looked at now. */
@@ -157,6 +156,7 @@ export function turnsOf(o: Told): Turns {
     // What they look at goes along with what they say, and with nothing else. Where it does not come, the sentence is read as it stands.
     let buttons: ReadonlyMap<string, Command> = new Map(); const seen = async (c: Ctx, is: OnRoad['is']) => { if (!here || !o.once || me.inCare) return undefined; const m = await import('./on-screen.ts'), x = m.onScreen(c, here, await m.pageOf(here, o.once), is, id, own ?? '', mute); buttons = x?.press ?? buttons; return x; };
     const hands: Hands = {
+      async tag(of, word) { const t = o.ctx(at).s.find(of); if (t?.role !== 'note' || !o.press) return undefined; const d = await o.press({ do: 'tag', id: of, name: word, on: true }); return { ok: d.ok, line: d.ok ? L.hasTag(word) : d.line ?? L.hadTag(word), ...(d.change ? { change: d.change } : {}) }; },
       async press(sign) { const b = buttons.get(sign); if (!b || !o.press) return { ok: false }; const d = await o.press(b); return { ok: d.ok, ...(d.line ? { line: d.line } : {}), ...(d.change ? { change: d.change } : {}) }; },
       ...(look && !look.left && !look.kept ? { onLook: async (acts, answers) => (await aheadOf()).onPlan(o.ctx(at), look, acts, answers) } satisfies Partial<Hands> : {}), me, f: o.ctx().f,
       async send<J extends JobName>(job: J, input: Input<J>, took?: Took[]) { if (alone) { why.last = 'no'; return { ok: false, why: 'no' }; } if (job === 'weigh' || job === 'careful' || job === 'recall') from(took?.flatMap((t) => t.of) ?? []); if (namesEvent(o.ctx(at), input as object, took)) { why.last = 'no'; return { ok: false, why: 'no' }; } const r = await send(id, job, input as Input, took); if (!r.ok) why.last = r.why; else if (job === 'act' && (r.out as { ask?: unknown } | null)?.ask) from(took?.flatMap((t) => (t.field === 'memories' ? t.of : [])) ?? []); return r; },
@@ -194,7 +194,7 @@ export function turnsOf(o: Told): Turns {
         const row = <T extends { name: string; note?: string }>(x: T): T => (mute(x.name) ? { ...x, name: PRIVATE, note: undefined } : x);
         if (onIt) for (const [k, x] of onIt.is) r.is.set(k, x);
         return { ...r, on: { ...r.on, ...(onIt ? { screen: onIt.screen } : {}), people: r.on.people.map((p) => (p.is && mute(p.is) ? { name: p.name } : p)), open: r.on.open.map(row), goals: r.on.goals.map(row), ...(r.on.before ? { before: r.on.before.filter((x) => !mute(x)) } : {}) } }; },
-      ...((x) => (x ? { shelves: x } : {}))(o.sharing?.(() => o.ctx(at))), ...(o.noGroup?.() ? { noGroup: true as const } : {}),
+      ...((x) => (x ? { shelves: x } : {}))(o.sharing?.(() => o.ctx(at), { turn: id, ...(here?.to === 'group' ? { group: here.id } : {}) })), ...(o.noGroup?.() ? { noGroup: true as const, ...(groupOffered(o.ctx(), id) ? { madeKnown: true as const } : {}) } : {}),
       async undo(yes) {
         // Said right after something that is shared: that is what they mean, and not an older thing of their own.
         const last = yes ? undefined : saidBefore(o.ctx(at), id).at(-1), shared = last && replyOf(last)?.change; if (typeof shared === 'string' && shared.startsWith('shelf:')) { if (o.shelves?.()?.undo(shared)) return { is: 'done' }; return { is: 'nothing' }; }
@@ -274,7 +274,7 @@ export function turnsOf(o: Told): Turns {
     const before = askedBy(o.ctx(at), id);
     // What is said while the care page is open stands in no list either, whatever it is read as (hush.ts).
     let r: Reply; try { const a = await road().then((m) => m.oneRoad(text, hands, undefined, typed)); r = replyFor(id, a, kept, why.last); if (hands.me.inCare && r.state !== 'care') r.hush = true; r = await besidePicture(id, text, r, here, a.onPlan); if (a.answers && before) { if (doubts(a)) unmark(before); const left = over(before, r.state === 'asking' && !!r.question?.options.every((x) => x.key !== 'once'), a.state === 'care'); if (left.length) r.question = { ...r.question!, next: [...r.question!.next ?? [], ...left] }; } write(id, r, a.keep); if (a.state === 'stopped') looked(id, text, r, a); }
-    catch (e) { failedAt(id, e); if (causes(o.ctx(), id).changed.length) finish(o.ctx(), id); else if (e instanceof NotRead) write(id, { state: 'kept', waits: 'late', line: L.notReadYet }); else write(id, { state: 'kept', line: say('failed', {}, voice(c)) }); }                       // whatever went wrong, the words are kept and that is said
+    catch (e) { failedAt(id, e); if (causes(o.ctx(), id).changed.length) finish(o.ctx(), id); else if (e instanceof NotRead) write(id, { state: 'kept', waits: 'late', line: L.notReadYet, ...(isNoting(c, here) ? { here: here! } : {}) }); else write(id, { state: 'kept', line: say('failed', {}, voice(c)) }); }                       // whatever went wrong, the words are kept and that is said
     closed(id); return draw(id);
   }
   /** Something was told on the page of an open look: the answer has the picture under it, which has changed by it. Where that part does not come, the answer is what it was. */
@@ -375,7 +375,7 @@ export function turnsOf(o: Told): Turns {
 
   async function readAgain(h: Happening): Promise<boolean> {
     const r = replyOf(h)!, at = { day: h.when.day, now: h.when.start ?? wall(h.when.day, '12:00') };
-    const { hands, kept, why } = handsFor(h.id, undefined, at, () => {});
+    const { hands, kept, why } = handsFor(h.id, r.here, at, () => {});   // said on Notes, it is still a note there
     // What the old rules had filed before this version stands as it is: read once more it would be there twice.
     const once = async (): Promise<Answer | null> => { if (r.change) return null; const x = await (await road()).oneRoad(h.text ?? '', hands); return x.again ? null : x; };
     const a = await once().catch((e: unknown) => { failedAt(h.id, e); why.last = 'broken'; return null; });
@@ -441,7 +441,7 @@ const nameFor = (c: Ctx, id: Id): Named | undefined => { const r = c.s.get(id), 
 const ringsFor = (c: Ctx, r: Rec): { rings?: 'hour' | 'day' } => { if (isThing(r) ? r.state === 'done' || r.state === 'dropped' : r.state !== 'planned') return {}; const next = standsNow(c, r.id)?.turns[0], rule = isThing(r) ? r.rule : undefined; return next?.at || rule?.at ? { rings: 'hour' } : next || rule ? { rings: 'day' } : {}; };
 
 function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string } | undefined): Me {
-  const c = o.ctx(at), s = c.s, own = s.get(id), out = notFor(c, own && !isThing(own) ? own.text ?? '' : ''), things = [...s.things()], people = things.filter((t) => t.role === 'person' && t.id !== c.w.me && t.name).map((t) => ({ id: t.id, name: t.name, ...(t.text ? { is: t.text } : t.text === '' ? { left: true as const } : {}) })), name = s.find(c.w.me)?.name;
+  const c = o.ctx(at), s = c.s, own = s.get(id), out = notFor(c, own && !isThing(own) ? own.text ?? '' : ''), things = [...s.things()], people = things.filter((t) => t.role === 'person' && t.id !== c.w.me && t.name).map((t) => ({ id: t.id, name: t.name, ...((also) => (also.length ? { also } : {}))(nicks(t)), ...(t.text ? { is: t.text } : t.text === '' ? { left: true as const } : {}) })), name = s.find(c.w.me)?.name;
   const prev = saidBefore(c, id).at(-1), r = replyOf(prev);
   const changed = prev && r?.change && prev.when.day === c.today && !undone(c, r.change) ? causes(c, prev.id) : undefined, touched = changed && [...changed.made.map((x) => x.id), ...changed.changed.flatMap((x) => x.ops.map((q) => q.id))].map((x) => s.get(x)).filter((x): x is Rec => !!x && !(isThing(x) && ['person', 'line'].includes(x.role) && !(x.role === 'line' && x.target)));
   // A task and its day are two records and one thing to a person: the task is what "it" means.
@@ -462,12 +462,14 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
     hours: hours ? `${hours.on?.length === 5 && !hours.on.includes(0) && !hours.on.includes(6) ? 'Monday to Friday' : (hours.on ?? []).map((d) => weekday(addDays('2026-12-20', d))).join(', ')} ${hours.at} to ${clockAt(mins(hours.at!) + (hours.minutes ?? 0))}` : '',
     rules: rules.map((t) => t.name), open: open.map((t) => ({ id: t.id, name: t.name })),
     medicines: medicinesOf(c), ...page,
-    ...(last ? { last: { ...last, ...ringsFor(c, it!), text: it && isThing(it) && it.role === 'note' && !keptForThem(it) ? 'Noted.' : r?.line ?? '', ...(paidIn ? { in: paidIn } : {}), ...(onPlan ? { plan: true as const } : {}), ...(once ? { once } : {}), ...(oneSetUp ? { fresh: true as const } : {}), ...(it && isThing(it) && isDose(s, it) ? { medicine: true as const } : {}) } } : {}), from: { hours: hoursOf ? [hoursOf.id] : [], rules: rules.map((t) => t.id), last: prev && last ? [prev.id, last.id, ...r?.of ?? [], ...r?.uses ?? []] : [], asked: prev ? [prev.id] : [] }, ...(on ? { here: on } : {}), ...(inCare ? { inCare: true as const } : {}), ...(isNoting(c, here) ? { noting: true as const, ...(o.notesHeard ? { orders: true as const } : {}) } : {}),
+    ...(last ? { last: { ...last, ...ringsFor(c, it!), text: it && isThing(it) && it.role === 'note' && !keptForThem(it) ? 'Noted.' : r?.line ?? '', ...(paidIn ? { in: paidIn } : {}), ...(onPlan ? { plan: true as const } : {}), ...(once ? { once } : {}), ...(oneSetUp ? { fresh: true as const } : {}), ...(it && isThing(it) && isDose(s, it) ? { medicine: true as const } : {}) } } : {}), from: { hours: hoursOf ? [hoursOf.id] : [], rules: rules.map((t) => t.id), last: prev && last ? [prev.id, last.id, ...r?.of ?? [], ...r?.uses ?? []] : [], asked: prev ? [prev.id] : [] }, ...(on ? { here: on } : {}), ...(inCare ? { inCare: true as const } : {}), ...(isNoting(c, here) ? { noting: true as const } : {}),
     ...(waits.length ? { waits } : {}), ...(o.weighs?.() === false ? { unweighed: true as const } : {}),
   };
 }
+/** That a group could be made was said within the last thirty days. */
+const groupOffered = (c: Ctx, now: Id): boolean => c.s.between(addDays(c.today, -30), c.today).some((h) => h.act === 'said' && h.id !== now && replyOf(h)?.leads?.to === 'make');
 /** What a button can do here, and what only says how. A field that is on neither list was written by a newer Vidura. */
-const DOES = ['says', 'deeds', 'undo', 'gives', 'shares', 'leads'] as const satisfies (keyof Option)[], HOW = ['stands', 'key', 'label', 'instead'] as const satisfies (keyof Option)[];
+const DOES = ['says', 'deeds', 'undo', 'gives', 'shares', 'leads'] as const satisfies (keyof Option)[], HOW = ['stands', 'key', 'label', 'instead', 'nobody'] as const satisfies (keyof Option)[];
 /** Every field of a button is on one of the two lists, or the types do not fit. */
 const known: ReadonlySet<string> = new Set<Exclude<keyof Option, (typeof DOES)[number] | (typeof HOW)[number]> extends never ? string : never>([...DOES, ...HOW]);
 /** A button that does nothing this version knows, and something that it does not. */
@@ -492,7 +494,7 @@ export function medicinesOf(c: Ctx): Medicine[] {
   const doses = dosesNow(c, hours), left = s.between(c.today, c.today).filter((h) => h.act === 'do' && h.state === 'planned' && !!h.slot && isDose(s, h)), now = (t: Thing) => { const mine = left.filter((h) => h.thing === t.id); return { ...(mine.length ? { waits: true as const } : {}), ...(mine.some((h) => (h.when.start ?? h.when.day) <= c.now) ? { due: true as const } : {}) }; };
   return [...hours.flatMap((t) => [...new Set([doseName(s, t), t.name])].map((name) => ({ id: t.id, name, ...daily(t), ...over(t), ...now(t), ...(t.rule?.at && t.state !== 'done' && t.rule.until !== t.rule.from && !(t.rule.until && t.rule.until < c.today) ? { at: t.rule.at, ...often(t), says: `${ruleText(c, t.rule)}, ${c.f.clock(`${c.today}T${t.rule.at}`)}` } : {}), ...((d) => (d.length ? { doses: d } : {}))(doses.filter((x) => x.of === t.id).map(({ of: _, ...x }) => x)) }))), ...open.filter((t) => t.line && !had.has(t.id)).map((t) => ({ id: t.id, name: t.name }))];
 }
-/** The two pages where words are a note, whatever they say. On the page of something Vidura knows they say what is right, and are read. */
+/** The two pages where words are a note, unless they are plainly an order or a question. On the page of something Vidura knows they say what is right, and are read. */
 const isNoting = (c: Ctx, here: Go | undefined): boolean => here?.to === 'notes' || (here?.to === 'note' && !keptForThem(c.s.find(here.id)));
 const clockAt = (m: number): string => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const undone = (c: Ctx, at: string): boolean => c.s.undone(at);

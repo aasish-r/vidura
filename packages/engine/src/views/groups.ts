@@ -3,7 +3,7 @@
 import type { Line, Text } from '../api.ts';
 
 /** Somebody in a group. `name` is what I call them, or else what they call themselves; `own` is the second where both are there. `letter`: for the round sign. */
-export interface GroupPerson { id: string; name: Text; own?: Text; letter: Text; me?: true }
+export interface GroupPerson { id: string; name: Text; own?: Text; /** What this person calls them, one or several. */ calls?: Text; letter: Text; me?: true }
 /** One thing in one group. `id` is only good together with `group`. */
 export interface GroupRow {
   id: string; group: string; name: Text; text?: Text;

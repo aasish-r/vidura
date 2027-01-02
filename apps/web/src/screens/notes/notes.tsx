@@ -1,4 +1,4 @@
-// Notes, and one note. Whatever is written here is a note as it stands; it is read only when the person asks about it.
+// Notes, and one note. What is said on the bar goes to the AI, which tells an order from a note; what is written in the note itself is read only when the person asks about it.
 import { useSignal } from '@preact/signals';
 import { useRef } from 'preact/hooks';
 import type { Done, Go, Out } from '@vidura/engine';

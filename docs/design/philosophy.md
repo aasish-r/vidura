@@ -237,7 +237,7 @@ Some of what a person says becomes nothing else. On Thursday night Meera says, �
 
 Her words show on the day they were said, and they come back at the next choice like it. On 8 January, when team drinks would push out her guitar practice, the two futures carry that sentence with its date.
 
-Vidura keeps the whole sentence, not a summary of it. Nobody knows at the time which words will matter later, a summary is Vidura’s wording and not hers, and the text is tiny. Writing meant only for herself goes in Notes, which Vidura reads only when she asks about it. The one exception she makes herself: a note to which she gives the tag Memory may go along with an answer, and when she takes the tag off, it is private again.
+Vidura keeps the whole sentence, not a summary of it. Nobody knows at the time which words will matter later, a summary is Vidura’s wording and not hers, and the text is tiny. What she says on the Notes page is kept there word for word. The AI hears it once, to tell a note from “delete the last one” (the owner, 2 January 2027). What she writes in an open note Vidura reads only when she asks about it. The one exception she makes herself: a note to which she gives the tag Memory may go along with an answer, and when she takes the tag off, it is private again.
 
 ## What Vidura remembers
 

@@ -12,6 +12,7 @@ const FAMILY: SharedWith = { id: 'a', name: 'The family', people: [me, { id: 'wh
 /** `P1` is Kiran, as a person on record goes under a sign. Every word counts as said, but for those that begin with a star. */
 const is = (a: Partial<Done>, all = [FAMILY, CAKE]): string => {
   const d = forGroups({ do: 'task', what: 'x', ...a }, all, { text: '', name: (x) => (x === 'P1' ? 'Kiran' : x), stands: (x) => x[0] !== '*' }); if (!d) return ''; if (d.do === 'call') return `call ${d.on.name} ${d.as}`; if (d.do === 'list') return `list ${d.on.map((x) => x.name).join('/')}`; if (d.do === 'askone') return `ask${d.sure ? '' : '?'} ${d.ways.map((x) => `${x.name} in ${x.on.name}${x.thing ? `, ${x.thing.name}` : ''}`).join('/')}: ${d.what}`; if (d.do === 'stays') return 'stays'; if (d.do === 'who') return `who is ${d.name}: ${d.of.map((x) => `${x.thing.name} in ${x.on.name}`).join('|')}`;
+  if (d.do === 'whois') return `who is ${d.name}? ${d.what}${d.among ? `, of ${d.among.length}` : ''}`;
   return 'on' in d ? `${d.do}${d.on.sure ? '' : '?'} ${d.on.all.map((x) => x.name).join('/')}: ${'things' in d ? `${d.role} ${d.things.join('|')}` : d.what}` : `${'how' in d ? d.how : d.do}: ${d.of.map((x) => x.thing.name).join('|')}`;
 }, to = (how: ToOthers['how'], things: string | string[], more: Partial<ToOthers> = {}): Partial<Done> => ({ shared: { how, things: [things].flat(), ...more } });
 
@@ -51,13 +52,20 @@ test('what is about a body, about money or a secret is not for others, and a lon
 test('"Ask Kiran to take the milk": one person, a thing that stands there or a new one, and never a guess in which group', () => {
   const ask = (who: string, what: string) => to('ask', what, { asks: who });
   for (const [a, want] of [
-    [ask('Kiran', 'Milk'), 'ask Kiran in The family, Milk: Milk'], [ask('P1', 'Milk'), 'ask Kiran in The family, Milk: Milk'], [ask('Arjun', 'Order the cake'), 'ask Arjun in Birthday, Order the cake: Order the cake'], [ask('Kiran', 'Call the school'), 'ask? Kiran in The family: Call the school'], [ask('Arjun', 'Book the hall'), 'ask? Arjun in The family/Arjun in Birthday: Book the hall'],
-    // Nobody in a group is called so, nobody said the name, or it is oneself: it is a task of one's own.
-    [ask('Neha', 'Bread'), ''], [ask('Neha', 'Call the school'), ''], [ask('the doctor', 'Call about the report'), ''], [ask('*Kiran', 'Milk'), ''], [ask('Meera', 'Milk'), ''], [to('ask', 'Milk'), ''],
+    [ask('Kiran', 'Milk'), 'ask Kiran in The family, Milk: Milk'], [ask('P1', 'Milk'), 'ask Kiran in The family, Milk: Milk'], [ask('Arjun', 'Order the cake'), 'ask Arjun in Birthday, Order the cake: Order the cake'], [ask('Kiran', 'Call the school'), 'ask Kiran in The family: Call the school'], [ask('Arjun', 'Book the hall'), 'ask? Arjun in The family/Arjun in Birthday: Book the hall'],
+    // Nobody in a group is called so, as far as the phone knows: who that is is asked (the owner, 2 January 2027: "Vidura should have asked me who is Amma").
+    [ask('Neha', 'Bread'), 'who is Neha? Bread'], [ask('my sister', 'Call the school'), 'who is sister? Call the school'], [ask('Amma', 'Prepare tea'), 'who is Amma? Prepare tea'],
+    // Nobody said the name, it is an office and no person of theirs, or it is oneself: it is a task of one's own.
+    [ask('family doctor', 'Report'), ''], [ask('the doctor', 'Call about the report'), ''], [ask('*Kiran', 'Milk'), ''], [ask('Meera', 'Milk'), ''], [to('ask', 'Milk'), ''],
   ] as [Partial<Done>, string][]) assert.equal(is(a), want, JSON.stringify(a));
   // Until 31 December this became a task "Milk sister" of one's own: the thing stands in the group, and nobody there is called so. Who is meant is asked, once.
   for (const [a, want] of [[ask('sister', 'Milk'), 'who is sister: Milk in The family'], [ask('my sister', 'the milk'), 'who is sister: Milk in The family'], [ask('Neha', 'Milk'), 'who is Neha: Milk in The family']] as [Partial<Done>, string][]) assert.equal(is(a), want, JSON.stringify(a));
   const hers = { ...FAMILY, people: [me, { id: 'who:arjun', name: 'Arjun' }, { id: 'who:kiran', name: 'sister', own: 'Kiran' }] }; for (const w of ['sister', 'my sister', 'Kiran']) assert.equal(is(ask(w, 'Milk'), [hers]), 'ask sister in The family, Milk: Milk', w);
   assert.equal(is(ask('Arjun', 'Book the hall'), [CAKE]), 'ask Arjun in Birthday: Book the hall', 'a group of two is the two');
-  const two = { ...FAMILY, people: [...FAMILY.people, { id: 'who:other', name: 'Kiran' }] }; assert.equal(is(ask('Kiran', 'Milk'), [two]), '', 'two of that name in one group: nobody is guessed');
+  const two = { ...FAMILY, people: [...FAMILY.people, { id: 'who:other', name: 'Kiran' }] }; assert.equal(is(ask('Kiran', 'Milk'), [two]), '', 'two of that name in one group: nobody is guessed'); assert.equal(is(ask('Kiran', 'Call the school'), [two]), 'who is Kiran? Call the school, of 2');
+  // Once it was said who Amma is, every word for her leads there, and somebody else who goes by Amma in another group is not her.
+  const amma = (o: object = {}) => ({ id: 'who:divya', name: 'Amma', own: 'Divya', calls: ['amma', 'mother', 'mom', 'divya'], ...o }), home = { ...FAMILY, people: [me, amma()] }, flat = { ...CAKE, name: 'Flat', people: [me, { id: 'who:x', name: 'Amma' }] };
+  for (const w of ['Amma', 'mom', 'my mother', 'Divya']) assert.equal(is(ask(w, 'Prepare tea'), [home, flat]), 'ask Amma in The family: Prepare tea', w);
+  assert.equal(is(ask('mom', 'Prepare tea'), [home, { ...flat, people: [me, { id: 'who:y', name: 'Divya' }] }]), 'ask? Amma in The family/Divya in Flat: Prepare tea', 'she may be in both, so it is asked where');
+  const no = (g: SharedWith, is_: 'none' | 'yet') => ({ ...g, unmet: [{ name: 'Neha', is: is_ }] }); assert.equal(is(ask('Neha', 'Call the school'), [no(FAMILY, 'none'), no(CAKE, 'none')]), '', 'nobody here: asked once'); assert.equal(is(ask('Neha', 'Call the school'), [no(FAMILY, 'yet'), CAKE]), 'add The family: task Call the school');
 });

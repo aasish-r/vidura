@@ -4,6 +4,7 @@ import type { Done, Go, Out, Row } from '@vidura/engine';
 import type { ComponentChildren } from 'preact';
 import { COPY } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
+import { CalledIn } from '../../parts/called.tsx';
 import { Delete, Gone } from '../../parts/delete.tsx';
 import { BackBar, Page, wide } from '../../parts/frame.tsx';
 import { Chevron, SearchIcon } from '../../parts/icons.tsx';
@@ -98,7 +99,7 @@ export function PersonScreen({ at }: { at: Extract<Go, { to: 'person' }> }) {
       {v?.title && <Title note={v.note}>{v.title}</Title>}
       {v?.title && (
         <div class="two-columns">
-          <div>{v.memories && <MemoryRows of={v.memories} title={COPY.whatIRemember} />}<Group rows={v.more} /></div>
+          <div>{v.called && <section class="gutter group"><h2 class="label">{COPY.inGroups}</h2><Rows>{v.called.map((x) => <CalledIn key={`${x.group}${x.who}`} of={x} />)}</Rows></section>}{v.memories && <MemoryRows of={v.memories} title={COPY.whatIRemember} />}<Group rows={v.more} /></div>
           <div><Half title={COPY.yourNotes} rows={v.notes} /><Half title={COPY.coming} rows={v.coming} /></div>
         </div>
       )}

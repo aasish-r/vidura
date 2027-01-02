@@ -26,6 +26,6 @@ export interface NoteViews {
     memory?: { source: Text; from: Row[]; judge?: true; quiet?: boolean; card?: boolean; foot: Text; ended?: Text; before: Row[]; usedIn: Row[] };
     other?: { text: Text; from: Text; buttons: { key: string; label: Text }[] } } };
   /** Everything that carries the tag of one person. */
-  person: { in: { id: string }; out: { title: Text; note: Text; memories?: Memories; notes: Row[]; coming: Row[]; more: Row[] } };
+  person: { in: { id: string }; out: { title: Text; note: Text; /** Who this is in each group, and what I call them. */ called?: { group: string; who: string; title: Text; name: Text; as: Text }[]; memories?: Memories; notes: Row[]; coming: Row[]; more: Row[] } };
   find: { in: { words: string; within?: 'known' }; out: { line: Line; groups: { title: Text; rows: Row[] }[] } };
 }

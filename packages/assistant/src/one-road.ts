@@ -1,6 +1,6 @@
 // The one road (#192): the model understands the sentence, and this file turns its acts into deeds. Code checks the form, does the sums and says what was done. Nothing here looks at the words of the sentence,
 // but for what is under the lock: that is blanked before anything leaves.
-import { addDays, type Clock, counted, type Day, dow, fold, wall } from '@vidura/core';
+import { addDays, bareCall, type Clock, counted, type Day, dow, fold, sameKin, wall } from '@vidura/core';
 import { type Done, type Heard, heard, plainly, worked } from './acting.ts';
 import { ABOUT, type Deed, type Query, WAYS, type When, type Who } from './acts.ts';
 import { decimals, parseMeasure } from './amounts.ts';
@@ -44,10 +44,12 @@ const next = (a: Done, h: Hands): Day | undefined => (a.day === h.me.today && a.
 const later = (at: Clock, n: number): Clock => { const m = (+at.slice(0, 2) * 60 + +at.slice(3) + n) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` as Clock; };
 const past = (a: Done): When => ({ ...(a.day ? { day: a.day } : {}), ...(a.time ? { at: a.time } : {}), ...(a.end ? { untilAt: a.end } : {}) });
 
+/** "Mom", where it was said who that is: one person on record, or nobody. */
+const whoIs = (x: string, on: OnRoad) => { const w = bareCall(x), all = w ? [...on.is].filter(([k, p]) => k[0] === 'P' && p.calls?.includes(w)) : []; return all.length === 1 ? all[0][1] : undefined; };
 /** The deeds of one answer. `on`: what each sign stands for. */
 function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
   const out: Made = { deeds: [], hours: [], asks: [], queries: [], asked: [], medicine: [], pills: [], lines: [], lost: false, doubt: false, open: [] }, quiet = plainVoice(v), lose = () => { out.lost = true; }, shares: { d: Deed; at: number; said: boolean }[] = [];
-  const who = (x: string | undefined): Who | undefined => { if (!x) return undefined; const p = on.is.get(x); return p ? { name: p.name, id: p.ids[0] } : SELF.has(x.trim().toLowerCase()) ? { name: x, self: true } : { name: x }; };   // "No, that is me": nobody new is called "Me"
+  const who = (x: string | undefined): Who | undefined => { if (!x) return undefined; const p = on.is.get(x) ?? whoIs(x, on); return p ? { name: p.name, id: p.ids[0] } : SELF.has(x.trim().toLowerCase()) ? { name: x, self: true } : { name: x }; };   // "No, that is me": nobody new is called "Me"
   // "No, ten", with no sign, about a medicine that was said last: it is that one, as with the sign.
   const last = h.me.last, pill = last?.medicine ? [...on.is].find(([k, x]) => k[0] === 'M' && (x.ids.includes(last.id) || x.name === last.name))?.[0] : undefined;
   // The 15th and the 30th of every month are two of them, each with its own days, and neither is lost.
@@ -200,10 +202,10 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
   if (said === ALL_GONE) return { ...base, state: 'done', opens: 'forgetEverything' };
   // What is under the lock never leaves, and it is said so.
   if (sealed(said).length && said !== h.me.cleared) return secretStop(said, h, v, keep);
-  // A note is a note as it stands, and no model reads it.
-  const asNote = () => written([{ do: 'note', what: said, when: {} }], h, quiet, base); if (h.me.noting && (!h.me.orders || said.length > 1000)) return asNote();
+  // On Notes the AI tells an order from a note. Where it gives no answer, and for a long text, it is a note as it stands, at once.
+  const asNote = () => written([{ do: 'note', what: said, when: {} }], h, quiet, base); if (h.me.noting && said.length > 1000) return asNote();
   // The people on record go under signs, as they do today. What of the lists goes along is the owner's to decide (#192).
-  const list = await h.road?.(); if (!list) return { ...base, line: say('failed', {}, quiet) }; const on = await tamed(list);
+  const list = await h.road?.(); if (!list) return h.me.noting ? asNote() : { ...base, line: say('failed', {}, quiet) }; const on = await tamed(list);
   const before = answers ? [...on.on.before ?? [], `They said: ${keep}. ${answers.filed?.length ? `Of it this is written down already, so do not give it again: ${answers.filed.map((d) => [d.what, d.who?.name, d.money && h.f.money(d.money.minor, d.money.currency)].filter(Boolean).join(', ')).join('; ')}.` : 'Nothing of it is written down yet.'} Vidura asked: ${answers.asked}`] : on.on.before, { input, ids, shown, cut, along, seen } = given({ ...on.on, ...(h.me.along?.length ? { memories: h.me.along, signOf: (who: string) => [...on.is].find(([k, x]) => k[0] === 'P' && x.ids.includes(who))?.[0] } : {}), ...(h.me.places?.length ? { places: h.me.places } : {}), ...(h.me.name ? { name: h.me.name } : {}), ...(before ? { before } : {}) }, answers?.with ?? keep, true), sent: Answer['sent'] = [];
   if (cut && !typed) far.cut = cut;
   // Each line of a list stands beside the records that it was drawn from, so that whatever is forgotten goes from what was sent as well: from any line, and not from the first one alone.
@@ -213,14 +215,14 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
   if (!r.ok) return h.me.noting ? asNote() : late(r.why);
   // THE ONE WAY TO THE HELP PAGE (docs/decisions/286): the AI that reads the sentence anyway said `care`, somebody may want to end their life or hurt themselves. It is believed, also when the rest of its answer is of no form.
   // To take it out: this line, `care` in acting.ts and act.ts, care.ts and whom.ts, and what the compiler names then.
-  const raws = (r.out as { acts?: unknown } | null)?.acts; if (Array.isArray(raws) && raws.some((x) => (x as { do?: unknown } | null)?.do === 'care')) return { ...care(keep, h, v), sent, ...(!answers && (r.out as { answers?: unknown }).answers === true ? { answers: true as const } : {}) }; const x = heard(shown(r.out), ids); if (!x) return late('broken');
+  const raws = (r.out as { acts?: unknown } | null)?.acts; if (Array.isArray(raws) && raws.some((x) => (x as { do?: unknown } | null)?.do === 'care')) return { ...care(keep, h, v), sent, ...(!answers && (r.out as { answers?: unknown }).answers === true ? { answers: true as const } : {}) }; const x = heard(shown(r.out), ids); if (!x) return h.me.noting ? { ...await asNote(), sent } : late('broken');
   const { got, bad } = x, unread = bad.map((y) => say('notUnderstood', { words: y.act.what || y.act.name || keep }, quiet));
   // The same matter given twice, by its name or by its sign, is one. Time that went into something may have been spent twice.
   const bare = ({ medicine: _, id: _id, what: _w, name: _n, ...y }: Done): string => JSON.stringify(Object.entries(y).sort(([p], [q]) => (p < q ? -1 : 1))), named = (y: Done): string => fold(on.is.get(y.id ?? '')?.name ?? y.what ?? y.name ?? '');
   // Two records may go by one name: by two signs they are two.
   const same = (y: Done, z: Done): boolean => bare(y) === bare(z) && (y.id && z.id ? y.id === z.id : named(y) === named(z)); got.acts = got.acts.filter((y, i, all) => !LATER.has(y.do) || !!FOCUS[y.do] || all.findIndex((z) => same(z, y)) === i);
   // A note is kept as it was written, and not as it was understood.
-  if (h.me.noting && !got.acts.some((y) => !/^(?:note|words|remember)$/.test(y.do))) return { ...await asNote(), sent };
+  if (h.me.noting && !(got.ask && !got.sure && !got.acts.length) && !got.acts.some((y) => !/^(?:note|words|remember|foreign)$/.test(y.do))) return { ...await asNote(), sent };
   const has = (d: Done['do']) => got.acts.find((a) => a.do === d), b: Answer = { ...base, sent, uses: usedOf(r.out, along), ...(got.answers && !answers ? { answers: true as const } : {}) }; if (has('foreign')) return { ...b, line: say('englishKept', {}, quiet) };
   // It says itself that it cannot tell. What stands whatever the answer is, is written, and only the rest is asked. A medicine is not set, changed or stopped on a guess: that waits for the answer.
   const asks: Asks[] = got.ask && !got.sure ? [{ text: got.ask.text, options: got.ask.options.map((o, i): Option => ({ key: `s${i + 1}`, label: o, says: o })) }] : []; if (asks.length) got.acts = got.acts.filter((a) => !a.medicine || a.medicine === 'no' || !/^(?:task|move|drop)$/.test(a.do) || a.kind === 'missed'); if (asks.length && !got.acts.length && !bad.length) return { ...b, state: 'asking', question: asks[0] };
@@ -244,14 +246,18 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
   if (h.onLook) { const p = await h.onLook(got.acts.map((a) => { const n = a.n !== undefined && a.sum === undefined ? parseMeasure(`${a.n} ${a.unit ?? ''}`.trim()) : undefined; return { ...a, long: (n?.unit === 'min' && n.n) || 0, ids: on.is.get(a.id ?? '')?.ids }; }), !!got.answers); if (p) { const { answers: _, ...c } = b; return { ...c, state: 'done', onPlan: p }; } }
   // A value of a lab stands on the line of its reports, in their unit, and the table of what a lab measures is asked on this device.
   if (h.lab && got.acts.length && got.acts.every((x) => x.do === 'log' && x.what && x.n !== undefined && !x.whose && !x.who)) { const l = await h.lab(got.acts.map((x) => ({ what: x.what!, n: x.n!, ...(x.unit ? { unit: x.unit } : {}), day: x.day ?? h.me.today }))); if (l) return { ...b, state: 'done', ...l }; }
+  // A note goes to another tag. Its words stay as they are.
+  const [to] = got.acts; if (h.tag && got.acts.length === 1 && to.do === 'move' && to.id && to.what && !to.day && !to.time && !to.from) { const t = await h.tag(on.is.get(to.id)?.ids[0] ?? '', to.what); if (t) return { ...b, state: 'done', ...(t.line ? { line: t.line } : {}), ...(t.change ? { change: t.change } : {}) }; }
   // What is for others is looked up on the device, for somebody who is in a group. The model has not heard of any.
   // An act about something that is nowhere, or a deposit without a sum, still says what goes to the group, and nothing of their own hangs on it.
   const name = (x: string): string => on.is.get(x)?.name ?? x, [lone] = !got.acts.length && bad.length === 1 && /^(?:id|sum)$/.test(bad[0].field) && bad[0].act.shared ? bad : [], stray = lone && (({ id: _, ...y }: Done): Done => y)(lone.act), mine = stray ? [stray] : got.acts;
   const S = mine.some((x) => x.shared) ? await import('./shelf-said.ts') : undefined, tasks = (acts: Done[]): Done[] => S?.asTasks(acts, h.me.last?.name) ?? acts;
-  const others = h.shelves ? await (S ?? await import('./shelf-said.ts')).toGroups({ ...got, acts: mine }, said, input.said ?? '', name, () => made({ ...got, acts: tasks(mine) }, on, said, h, v).deeds, h, v, b) : undefined; if (others && 'answer' in others) return { ...others.answer, ofGroup: true };
+  // "Mom" is P1, where P1 is their mother: the sign stands for a word of the sentence then.
+  const sent_ = [input.said ?? '', ...(S ? on.on.people.flatMap((p, i) => ([p.name, p.is ?? ''].some((w) => !!w && sameKin(w).some((x) => S.standsIn(x, said))) ? [`P${i + 1}`] : [])) : [])].join(' ');
+  const others = h.shelves ? await (S ?? await import('./shelf-said.ts')).toGroups({ ...got, acts: mine }, said, sent_, name, () => made({ ...got, acts: tasks(mine) }, on, said, h, v).deeds, h, v, b) : undefined; if (others && 'answer' in others) return { ...others.answer, ofGroup: true };
   if (stray && !others) { const [t] = tasks(mine); if (t.do === 'task') { got.acts = [t]; unread.length = 0; } } else if (!others) got.acts = tasks(got.acts);
   if (bad.length) got.acts = got.acts.map((x) => (x.do === 'words' ? { ...x, kind: undefined } : x));   // a part of it was not understood: it stays as it was said, and is no line for the diary
-  const none = h.noGroup ? S?.noGroup(got.acts, (x) => S.standsIn(x, said, input.said ?? ''), quiet) : undefined;
+  const none = h.noGroup ? S?.noGroup(got.acts, (x) => S.standsIn(x, said, sent_), quiet, name, h.madeKnown) : undefined;
   if (others) got.acts = others.acts; /* a medicine that is deleted by its name alone is that one */ got.acts = got.acts.map((x) => { const sign = x.do === 'forget' && !x.id && x.what && [...on.is].find(([k, y]) => k[0] === 'M' && fold(y.name) === fold(x.what!))?.[0]; return sign ? { ...x, id: sign } : x; }); const m = made(got, on, said, h, v); if (others) m.lines.push(others.aside); if (none) m.lines.push(none.line);
   // No act goes without a word (226): what is neither done nor asked nor answered is named. Beside a question of the AI it waits, because the sentence is read once more with the answer.
   const rest = (x: Answer, did: (y: Done) => boolean, waits = false): Answer => {
@@ -356,6 +362,7 @@ export async function tapped(o: Option, said: string, h: Hands, before?: string)
   if (o.gives) { const { id, choice, line } = o.gives, change = await h.givesWay(id), a = await (await import('./answered.ts')).answerIt(choice, said, h, new Mask(h.me), v, base, false, line); return { ...a, ...(change ? { change } : {}) }; }
   if (o.shares) return { ...await (await import('./shelf-said.ts')).shared(o.shares, h, v, base), ofGroup: true };
   if (o.leads) return { ...(await import('./shelf-said.ts')).toldNotIn(o.leads, h, v, base), ofGroup: true };
+  if (o.nobody) for (const g of h.shelves?.all ?? []) if (!g.over) await h.shelves!.unmet(g.id, o.nobody, 'none');
   if (o.deeds?.length) {
     if (o.deeds.every((d) => d.do === 'delete')) return (await import('./off-the-list.ts')).tappedOff(o, h, quiet, base);
     // What a button puts in the place of a payment may be stopped, paid or of another sum by now.

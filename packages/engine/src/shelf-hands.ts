@@ -1,8 +1,9 @@
 // What the engine lends to the shelves, with the lock before whatever changes who is in, and
 // the way from a sentence to a shelf: what a sentence may see of it, and the three things it may do (docs/decisions/212).
-import { isDose, isThing, type Store, type Thing } from '@vidura/core';
+import { type Happening, type Id, isDose, isThing, type Store, type Thing } from '@vidura/core';
 import type { Hands } from '@vidura/assistant';
 import type { Options } from './host.ts';
+import { replyOf } from './reply.ts';
 import { NotShared, type Shelves, shelvesOf } from './shelf.ts';
 import type { Sql } from './sql.ts';
 import type { Vault } from './vault.ts';
@@ -13,6 +14,7 @@ export type Gathered = Shelves & { outOfAll(): Promise<void> };
 export async function gather({ o, ...h }: Lends): Promise<Gathered> {
   const { joins } = o, s = shelvesOf({
     sql: o.sql, transport: async () => (typeof joins.transport === 'function' ? joins.transport() : joins.transport), host: joins.host, clock: o.clock, random: o.random, zone: o.zone, ...(joins.clockwork ? { clockwork: joins.clockwork } : {}), ...(joins.wait ? { wait: joins.wait } : {}), ctx: h.ctx, own: h.own, refresh: h.refresh, change(work) { h.change(() => { work(h.own()); }); },
+    takenBack(turn) { const at = turn && replyOf(h.own().get(turn) as Happening | undefined)?.change; return !!at && !at.startsWith('shelf:') && h.own().undone(at as never); },
     async code() { const r = await (await h.joined()).account.call('shelf', {}); if (!('no' in r)) return r.code; if (r.no === 'full') return undefined; throw new Error(r.no); },
     holders() { const v = h.vault(), all = v?.heard() ? v.account.holders : [], mine = all.find((x) => x.me); return mine && { me: mine.id, all: all.map((x) => x.id) }; },
     alike(what) { const v = h.vault(); return v?.heard() ? v.account.alike(what) : undefined; },
@@ -24,14 +26,18 @@ export async function gather({ o, ...h }: Lends): Promise<Gathered> {
     day: { ...s.day, async invite(...a) { await asks(); return s.day.invite(...a); }, async join(...a) { await asks(); return s.day.join(...a); }, async agree(...a) { await still(); return s.day.agree(...a); } } };
 }
 
-export const sharedBy = (all: Shelves, ctx: () => Ctx): Hands['shelves'] => (all.all().every((x) => x.over) ? undefined : {
+/** `from`: the sentence it is for, and the group whose page it was said on. */
+export interface SaidAt { turn: Id; group?: string }
+export const sharedBy = (all: Shelves, ctx: () => Ctx, from?: SaidAt): Hands['shelves'] => (all.all().every((x) => x.over) ? undefined : {
   /** As it is now: what was put there a moment ago stands in it. */
   get all() { return all.all(); },
   async add(on, things) { return all.add(on, things); },
   async ask(on, id, of) { return all.ask(on, id, of); },
   async mark(on, id, how) { return all.mark(on, id, how); },
   call(on, as) { all.call(on, as); },
-  callOne(on, who, as) { all.callOne(on, who, as); },
+  ...(from?.group ? { here: from.group } : {}),
+  async named(on, who, as) { return all.named(on, who, as); },
+  async unmet(on, name, is) { return all.unmet(on, name, is, is === 'none' ? from?.turn : undefined); },
   /** A copy of something of their own. What somebody else wrote, what is locked, a medicine, and whatever speaks of a body, of money or of a secret stays. */
   async copy(on, id) {
     const c = ctx(), t = c.s.get(id) as Thing | undefined; if (!t || !isThing(t) || !['task', 'note', 'known'].includes(t.role) || t.sealed || t.locked || t.with || t.via === 'read' || t.about || t.does?.length || isDose(c.s, t as never)) return undefined;

@@ -1,6 +1,6 @@
 # 212: A shelf is a second vault: how people share
 
-Holds in part: since 2 January 2027 an invite waits for a day and not for ten minutes ([279](279-an-invite-waits-for-a-day.md)), and one tap lets somebody in, with the six digits as a check for whoever wants it ([284](284-one-tap-lets-in.md)).
+Holds in part: what one person is asked for goes to the group that both share ([289](289-who-amma-is.md)). Since 2 January 2027 an invite waits for a day and not for ten minutes ([279](279-an-invite-waits-for-a-day.md)), and one tap lets somebody in, with the six digits as a check for whoever wants it ([284](284-one-tap-lets-in.md)).
 
 **S1, 27 December 2026, for [#169](https://github.com/aasish-r/vidura/issues/169).** Accepted by the lead on the same day, for up to eight people in a group and for several groups at once. **Built, with its pages, and switched on on 27 December 2026 by the owner's word** (`packages/engine/src/shelves-on.ts`), before two real phones have tried it. For a small circle of people who know and trust each other, on Android, with Chrome beside it (the owner, 27 December). The simplest way in which the server cannot read what is shared.
 

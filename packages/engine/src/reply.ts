@@ -29,7 +29,7 @@ export interface Reply {
   wrong?: { of?: Id };           // they said that something went wrong: what happened is explained under the line (answers/wrong.ts), afresh each time
   fit?: true;                    // a task with its hours, filed at once: the answer offers to show how it fits (ahead.ts)
   look?: Look;                   // a look ahead: what was asked for, how it was changed, and once it is kept the picture as it was (ahead.ts)
-  here?: Go;                     // state `reading`, said on Notes: where, so that it is still a note if the app ended before it was filed
+  here?: Go;                     // said on Notes, and state `reading` or still to be read: where, so that it is still a note if the app ended before it was filed
   care?: Turn['care']; sealedKind?: string;
   /** A correction said what stands there already, and this is it: the next correction is about it too. */
   same?: Id;

@@ -6,7 +6,7 @@ export const SHELF_LINES = {
   told: { en: 'Written down for {shelf}. They see it when they next open Vidura.' },
   yours: { en: 'You have {thing}. {shelf} can see that.' },
   /** It is in the group for all to see, and one of them is meant. When their phone says so nobody here knows, so no hour is promised. */
-  asked: { en: '{who} is asked: {thing}. {shelf} can see that.' },
+  asked: { en: '{thing}: in {shelf} now, {who} is asked.' },
   waits: { en: '{who} was asked, and has not answered yet.' },
   free: { en: 'Nobody has {thing} now.' },
   done: { en: '{thing} is done, for {shelf} too.' },
@@ -28,6 +28,13 @@ export const SHELF_LINES = {
   /** A name that nobody there has. What they answer is kept for them alone, so it is asked once. */
   who: { en: 'Nobody in {shelf} is called “{name}”{, address}. Who is it? {thing} is with nobody until you choose.' },
   whoNow: { en: 'I know {who} as “{name}” now. Only you do.' },
+  /** Somebody is asked to do something, and nobody knows yet who that is. Nothing is done before the answer, and then all of it is. */
+  whoIs: { en: 'Who is {who}{, address}? “{thing}” waits for your answer.' },
+  nobodyHere: { en: 'Nobody here' },
+  notInAny: { en: '{they} is not in a group yet' },
+  notInThat: { en: '{they} is not in {shelf} yet' },
+  /** In no group at all. Said once in a while, and not beside each request. */
+  couldGroup: { en: 'If you had a group together, {who} could see it there.' },
   onlyYou: { en: 'Nobody but you is in {shelf} yet, so {who} cannot be asked. {thing} stays there.' },
   /** The thing is there, which is certain, and the one it is for is not. `who`: "your sister", "Neha". `they`: the same once more, as the sentence has it: "She", and never more than they said themselves. */
   putFor: { en: '{things}: with {shelf} now, for {who}. {they} is not in {shelf} yet.' },

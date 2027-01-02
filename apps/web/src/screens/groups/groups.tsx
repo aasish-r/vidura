@@ -8,6 +8,7 @@ import { COPY } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
 import { base, linkOver, linkRead, opened, step } from '../../groups.ts';
 import { announce } from '../../parts/announce.tsx';
+import { CalledForm } from '../../parts/called.tsx';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { Chevron, CrossIcon, Tick } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
@@ -138,13 +139,11 @@ const known = (you: Out<'you'> | undefined): string => (you && you.name !== 'You
 
 /** One of the others: a tap opens what this person calls them, and the way to take them out. */
 function Other({ group, p }: { group: string; p: GroupFace['people'][number] }) {
-  const open = useSignal(false), refused = useRefused();
-  const keep = async (e: SubmitEvent) => { e.preventDefault(); const as = String(new FormData(e.currentTarget as HTMLFormElement).get('as')).trim(); if (refused.told(await run({ do: 'personName', group, who: p.id, as })).ok) open.value = false; };
+  const open = useSignal(false);
   return (
     <li class="row list-row group-row">
       <button type="button" class="row-in" aria-expanded={open.value} onClick={() => { open.value = !open.value; }}><span class="faces" aria-hidden="true"><i>{p.letter}</i></span><span class="name" dir="auto">{p.name}{p.own && <span class="note">{G.theyAre(p.own)}</span>}</span><Chevron /></button>
-      {open.value && <form class="keys-form group-one" onSubmit={(e) => void keep(e)}><Field label={G.callThem} name="as" maxLength={80} autocomplete="off" defaultValue={p.own ? p.name : ''} /><p class="second">{G.onlyYou}</p><Button type="submit" small look="main">{COPY.saveIt}</Button><To place={{ to: 'groupOut', id: group, who: p.id }} class="used">{G.takeOut(p.name)}</To></form>}
-      {refused.line}
+      {open.value && <CalledForm group={group} who={p.id} as={p.calls ?? ''} onKept={() => { open.value = false; }}><To place={{ to: 'groupOut', id: group, who: p.id }} class="used">{G.takeOut(p.name)}</To></CalledForm>}
     </li>
   );
 }

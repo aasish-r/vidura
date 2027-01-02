@@ -33,8 +33,9 @@ class Cloud implements Hands {
   secrets: Record<string, string[]> = { vault: ['ID_KEY', 'TICKET_KEY', 'OWNER_KEY', 'VAPID'], relay: ['TICKET_KEY'] }; previews: object[] = []; source = BEFORE; earlier: string[] = []; token: object = { status: 'active', expires_on: new Date(Date.now() + 90.5 * 86_400_000).toISOString() }; filled = 0; counts = true; size = 'Total Upload: 103 KiB / gzip: 30.19 KiB'; bucket = 'Public access via the r2.dev URL is disabled'; domains = 'There are no custom domains connected to this bucket.'; made = true; model?: Wish['model'];
   /** A part that fails when it is put online, or that comes online broken. */
   breaks?: 'vault' | 'relay' | 'front'; bad?: 'vault' | 'relay' | 'front';
-  now = { vault: HERE, relay: HERE, front: HERE }; names: Record<string, string> = {}; #up?: Promise<Service>;
-  constructor() { site(this.root, this.version); this.line(BEFORE); }
+  now = { vault: HERE, relay: HERE, front: this.root }; names: Record<string, string> = {}; #up?: Promise<Service>;
+  /** No phone app is offered at first, whatever the real android.json names today. A test that needs one says which. */
+  constructor() { const json = path.join(this.root, 'apps/front/android.json'); writeFileSync(json, JSON.stringify({ ...JSON.parse(readFileSync(json, 'utf8')) as object, app: null })); site(this.root, this.version); this.line(BEFORE); }
   /** What docs/going-online.md says is online. */
   line(commit: string): void { mkdirSync(path.join(this.root, 'docs'), { recursive: true }); writeFileSync(path.join(this.root, 'docs/going-online.md'), `# Going online\n\n**Online now:** \`${commit.padEnd(40, '0')}\` (a day).\n`); }
   up(): Promise<Service> { const { names } = this; this.#up ??= service(HERE, { disk: this.disk, from: this.now, version: names.vault ?? '', relayVersion: names.relay ?? '', ...(names.front ? { dist: path.join(this.root, 'apps/front/dist') } : {}), ...(this.model ? { model: this.model } : {}), ...(this.hosts ? { vars: this.hosts } : {}) }); return this.#up; }
@@ -187,6 +188,9 @@ test('what main says about the app: as it is now, in every form of the line, and
   // As tools/team/join does it: main is merged into the branch, and the branch becomes main.
   git('checkout', '-q', 'team'); git('merge', '-q', '--no-edit', 'main'); git('checkout', '-q', 'main'); git('merge', '-q', '--ff-only', 'team');
   for (const n of [512, 700]) assert.equal(main.named(n), true, `${n}`); for (const n of [51, 12, 5120, 70, 513]) assert.equal(main.named(n), false, `${n}`);
+});
+test('a Deploy while an app is offered keeps it, and a newer app is offered after that', { timeout: 120_000 }, async () => {
+  const { c, app } = await withApp(737, 'app 737', 736); assert.equal(await offering(c, app), 'offered'); assert.equal(c.did.length, 1); assert.ok(c.said.some((x) => /Everybody can get 0\.1\.737/.test(x)));
 });
 test('an app is taken away again, and the website stays', { timeout: 120_000 }, async () => { const { c, app } = await withApp(0, '', 512); assert.equal(await offering(c, app), 'offered'); assert.equal(c.did.length, 1); assert.ok(c.said.some((x) => /Nobody is offered the app now/.test(x))); });
 test('before an app is offered: whatever is not right ends it, and nothing was touched', { timeout: 120_000 }, async () => {

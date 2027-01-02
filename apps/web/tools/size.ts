@@ -1,4 +1,4 @@
-// What an opening costs in bytes. Three numbers are red when they are over: the first screen's script, the engine before the first day, and all that an opening fetches. Each has about 5% of room.
+// What an opening costs in bytes. Three numbers are red when they are over: the first screen's script, the engine before the first day, and all that an opening fetches. Each had about 5% of room on 1 January 2027.
 // What is fetched on demand is printed, and named when it has grown. It holds nothing up: 1 KB there is nothing that anybody feels, and the first release stood still for 76 bytes (1 January 2027; the owner, 27 December: "Speed holds nothing up any more").
 // The first screen's script, compressed, without the engine.
 // Then the engine, as it is read by its thread and so not compressed: what it loads before the first day, that together with what every opening fetches after it, the reader of PDFs, which is fetched when one is handed over (`e2e/track.spec.ts` holds that), and the number words of India, which are fetched when a sentence needs them (`e2e/early.spec.ts`).
@@ -18,12 +18,12 @@ add('index.html');
 const total = [...files].reduce((n, f) => n + gzipSync(readFileSync(path.join(dist, f)), { level: 9 }).length, 0);
 
 // 699 KB was the engine on the morning of 22 December 2026. Six hours and some hundred languages of word lists later it was 1,152, and the first day took half as long again (decision 073).
-const BEFORE = 620_000;      // 591 KB on 1 January 2027
+const BEFORE = 625_000;      // 621.2 KB on 2 January 2027. The owner let it pass for the sixth release; nothing was moved for it
 /** What the first day and a sentence need: a part of the next one, and only printed. */
 const EVERY = 960_000;
 /** All that an opening fetches, the quiet after the first day included.
  * The owner's phone (Pixel 7) took 0.52 s from nothing at 1,473 KB, the middle of eleven, on 25 December 2026. */
-const ALL = 1_110_000;      // 1,060 KB on 1 January 2027
+const ALL = 1_115_000;      // 1,111.7 KB on 2 January 2027, let pass with the one above
 
 interface Part {
   what: string; when: string; is: RegExp; /** In bytes, about so much when somebody looked last. Whoever makes a part grow for a good reason writes the new number here. */ about: number;

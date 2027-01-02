@@ -217,6 +217,9 @@ a.band::after { content: ''; position: absolute; inset: -4px 0; }
 .ring input:checked + i { background: var(--action); border-color: var(--action); }
 .ring input:focus-visible + i { outline: 2px solid var(--ink); outline-offset: 3px; }
 .ring.held i { opacity: 0.5; }
+/* What is done, at the bottom of the tasks: the tick is filled and as quiet as the name beside it. Nothing is struck through. */
+.finished .ring input:checked + i { background: var(--ink-2); border-color: var(--ink-2); }
+.finished .asked-rest { padding-top: 2px; }
 .held-row .name { color: var(--ink-2); }
 
 .facts { padding-block: 4px 12px; }

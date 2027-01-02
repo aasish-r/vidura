@@ -10,14 +10,27 @@ import { BackBar, Page, SubWords, TopBar, wide } from '../../parts/frame.tsx';
 import { Chevron } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
 import { Limits } from '../../parts/limits.tsx';
-import { aboutDose, Facts, GroupHead, ListRow, Rows, TaskRow, useMarks } from '../../parts/rows.tsx';
+import { aboutDose, Facts, GroupHead, ListRow, markRests, Rows, TaskRow, useMarks } from '../../parts/rows.tsx';
 import { Tags } from '../../parts/tags.tsx';
 import { Button, Field, Pair, StillTested, Title, Undo, useInPlace, useRefused, useSaid, Voice } from '../../parts/words.tsx';
 import { back, go } from '../../router.ts';
-import { withTicked } from './ticked.ts';
+import { inPlace, type Touched } from './ticked.ts';
 
 type Group = Out<'tasks'>['groups'][number];
-const Tasks = ({ g, onTick, by }: { g: Group; onTick: (id: string) => void; by: Deleting }) => <ul role="list" class="rows plain">{g.rows.map((r) => <TaskRow key={r.id} row={r} onTick={onTick} by={by} />)}</ul>;
+const Tasks = ({ rows, onTick, by }: { rows: Group['rows']; onTick: (r: Group['rows'][number]) => void; by: Deleting }) => <ul role="list" class="rows plain">{rows.map((r) => <TaskRow key={r.id} row={r} onTick={() => onTick(r)} by={by} />)}</ul>;
+const fresh = (): Touched => ({ ticked: new Set(), done: new Set(), back: new Set() });
+/** So long after the last touch a row goes to where it belongs. */
+const REST = 4000;
+/** Calls `rest` once nobody has touched the page for a moment. Whoever goes by keyboard is never moved away from: it waits until the focus has left the rows. A question that stands open on a row waits as well. */
+function useRest(waits: () => boolean, rest: () => void) {
+  const now = useRef({ waits, rest }); now.current = { waits, rest }; const again = useRef(() => {});
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | undefined; const on = ['pointerdown', 'pointermove', 'keydown', 'scroll', 'wheel'] as const;
+    const begin = () => { clearTimeout(t); if (now.current.waits()) t = setTimeout(() => { if (document.querySelector('main .task-row :focus-visible, main .gone-row fieldset')) begin(); else now.current.rest(); }, REST); };
+    again.current = begin; for (const x of on) addEventListener(x, begin, { passive: true, capture: true }); return () => { clearTimeout(t); for (const x of on) removeEventListener(x, begin, { capture: true }); };
+  }, []);
+  return () => again.current();
+}
 
 /** What is open in the groups comes with their pages. */
 type SharedTasks = typeof import('../groups/groups.tsx')['SharedTasks'];
@@ -38,16 +51,22 @@ const Filters = ({ now, own }: { now: string; own: Out<'tasks'>['filters'] }) =>
 );
 function OwnTasks({ at }: { at: Extract<Go, { to: 'tasks' }> }) {
   const filter = at.filter ?? '', v = useView('tasks', filter ? { filter } : {});
-  const kept = useRef({ filter, ticked: new Set<string>(), groups: [] as Group[] });
+  const kept = useRef({ filter, touched: fresh(), groups: [] as Group[] }), [, draw] = useState(0);
   const { by, stays } = useWent(filter, v?.ask); useMarks(filter);
-  if (kept.current.filter !== filter) kept.current = { filter, ticked: new Set(), groups: [] };
-  const groups = v ? withTicked(kept.current.groups, v.groups, kept.current.ticked, stays) : [];
+  if (kept.current.filter !== filter) kept.current = { filter, touched: fresh(), groups: [] };
+  const groups = v ? inPlace(kept.current.groups, v.groups, kept.current.touched, stays) : [];
   if (v) kept.current.groups = groups;
+  const { touched } = kept.current, begin = useRest(() => Object.values(kept.current.touched).some((x) => x.size > 0), () => {
+    // What was deleted here keeps its line and its Undo, so then the order above stays as well.
+    const go = () => { markRests(); kept.current = { ...kept.current, touched: fresh(), groups: by.went.size ? kept.current.groups.filter((g) => g.id !== 'done') : [] }; draw((n) => n + 1); };
+    if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(async () => { go(); await new Promise((r) => { setTimeout(r, 0); }); }); else go();
+  });
+  const tick = (g: Group) => (r: Group['rows'][number]) => { if (g.id === 'done') touched.back.add(r.id); else { touched.ticked.add(r.id); touched.done.add(r.of ?? r.id); } begin(); };
   const filters = v && <Filters now={v.at} own={v.filters} />;
   const line = v?.line && <div class="line"><Voice heading>{v.line}</Voice></div>;
   // Whom or what the word names has a page of its own, one tap from here.
   const open = v?.open && <p class="gutter open-page"><To place={v.open.go}>{v.open.text}<Chevron /></To></p>;
-  const one = (g: Group) => <section key={g.id} class={wide.value ? 'card task-list' : ''}><GroupHead name={g.name} kind={g.kind} /><Tasks g={g} by={by} onTick={(id) => kept.current.ticked.add(id)} /></section>;
+  const one = (g: Group) => <section key={g.id} class={`${wide.value ? 'card task-list' : ''}${g.id === 'done' ? ' finished' : ''}`}><GroupHead name={g.name} kind={g.kind} /><Tasks rows={g.rows} by={by} onTick={tick(g)} />{g.rest && <details class="asked-rest"><summary>{g.rest.label}</summary><Tasks rows={g.rest.rows} by={by} onTick={tick(g)} /></details>}</section>;
   return (
     <Page ready={!!v}>
       <TopBar />

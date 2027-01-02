@@ -76,6 +76,7 @@ export const LINES = table({
   toPay: { en: 'To pay {day}' },
   partNow: { en: '{when} now holds the {n} of {day}.' },
   partStays: { en: 'The rest stays: {list}.' },
+  openAgain: { en: '{things}: open again.' },
   noDayNow: { en: '{thing} has no day now.' },
   done: { en: '{thing}, done.' },
   dropped: { en: '{thing} is off.' },

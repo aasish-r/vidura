@@ -1,4 +1,4 @@
-import { addDays, type Clock, dayNo, type Day, doseName, fold, freeTimes, type Happening, isDose, isMoney, isTask, limitsOf, isWork, plansOf, sameDose, type Source, tagKey, type Thing, WORK, thread, type Wall, livedOn, planOf } from '@vidura/core';
+import { addDays, type Clock, dayNo, type Day, doseName, fold, freeTimes, type Happening, isDose, isMoney, isTask, limitsOf, isWork, plansOf, sameDose, type Source, tagKey, type Thing, WORK, thread, type Wall, livedOn, planOf, timeOf, wallAt } from '@vidura/core';
 import type { Row } from '../api.ts';
 import type { TaskViews } from '../views/tasks.ts';
 import type { Ctx, Impl } from '../views/types.ts';
@@ -11,7 +11,7 @@ import { EXAMPLES, L, to } from '../lines.ts';
 import { alone, ways } from '../deleting.ts';
 import { snoozeRow, snoozeWays } from '../snooze.ts';
 import { F, focusHere } from '../focus-now.ts';
-import { once, dueDose, earlyDose, ends, goTo, heldBy, inSentence, isDone, isOften, nameOf, oftenRow, nextDay, nextDose, planned, ruleText, suggest, taskRow, turnNow, outsider } from './rows.ts';
+import { once, dueDose, earlyDose, ends, goTo, heldBy, inSentence, isDone, isOften, nameOf, oftenRow, nextDay, nextDose, planned, ruleText, standsAt, suggest, taskRow, turnNow, outsider } from './rows.ts';
 
 const own = (c: Ctx, t: Thing) => t.holder === undefined || t.holder === c.w.me;
 /** How many of these were open at the end of that day. Unknown if any of them never said when it was made. */
@@ -40,6 +40,27 @@ function oftenOf(c: Ctx): { t: Thing; row: Row; /** A turn of today is still to 
   return [...by.values()].map((all) => all.sort((a, b) => (a.id < b.id ? -1 : 1))).flatMap((all) => { const row = oftenRow(c, all); return row ? [{ t: all[0], row }] : []; }).sort(({ row: a }, { row: b }) => +b.open - +a.open || (a.at + a.name < b.at + b.name ? -1 : 1)).map(({ t, row: { at, open, ...row } }) => ({ t, row, today: open || at.slice(0, 10) === c.today }));
 }
 
+/** So many days a finished task stays on the page, today counted, and so many of the older ones stand there before "Show all". */
+const STAYS = 3, OLDER = 5;
+/** When it was marked as done, for the order: the change that wrote it. */
+const marked = (c: Ctx, id: string): string => c.s.wrote(id, 'state') ?? '';
+const markedOn = (c: Ctx, id: string): Day | undefined => { const at = marked(c, id); return at ? livedOn(c.w, wallAt(Math.floor(timeOf(at) / 60_000_000), c.w.zone)) : undefined; };
+/** What was finished (the owner, 2 January 2027): a task for three days from the day on which it was marked, and each turn of what repeats until the end of the day on which it was done; one of yesterday that was marked only today stands there today. Each turn is a row of its own, so that a tap takes back that one. The newest stands first. */
+function doneOf(c: Ctx): { t: Thing; day: Day; row: Row }[] {
+  const from = addDays(c.today, 1 - STAYS), all: { t: Thing; day: Day; row: Row; at: string }[] = [], called = (d: Day) => (d >= c.today ? 'today' : d === addDays(c.today, -1) ? 'yesterday' : weekday(d));
+  for (const t of c.s.things('task')) {
+    const day = t.state === 'done' && !t.sealed && own(c, t) && t.closed ? livedOn(c.w, t.closed) : undefined;
+    if (day && day >= from) all.push({ t, day, at: marked(c, t.id), row: { id: t.id, name: t.name, tone: 'done', tick: 'done', right: called(day), go: { to: 'task', id: t.id }, ...(isDose(c.s, t) ? { dose: true as const } : {}) } });
+  }
+  for (const h of c.s.between(addDays(c.today, -1), c.now.slice(0, 10) as Day)) {
+    const t = h.act === 'do' && h.state === 'done' ? c.s.find(h.thing) : undefined; if (t?.role !== 'rhythm' || !isOften(c, t)) continue;
+    const day = livedOn(c.w, h.when.start ?? h.when.day); if (day !== c.today && markedOn(c, h.id) !== c.today) continue;
+    const dose = isDose(c.s, t), at = standsAt(c, h), go = goTo(c, h);
+    all.push({ t, day, at: marked(c, h.id), row: { id: h.id, name: dose ? doseName(c.s, t) : t.name, tone: 'done', tick: 'done', mark: dose ? 'Taken' : 'Done', right: `${called(day)}${at ? ` ${c.f.clock(at)}` : ''}`, ...(go ? { go } : {}), ...(dose ? { dose: true as const } : {}) } });
+  }
+  return all.sort((a, b) => (a.day !== b.day ? (a.day > b.day ? -1 : 1) : a.at > b.at ? -1 : 1));
+}
+
 const age = (c: Ctx, id: string) => `${c.s.find(id)?.made ?? '9'}|${id}`;
 /** Whom or what a word on the page can stand for, while it is not over. */
 const lives = (c: Ctx, id: string): Thing | undefined => { const x = c.s.find(id); return x && ['goal', 'project', 'person', 'note'].includes(x.role) && !x.sealed && x.state !== 'done' && x.state !== 'dropped' ? x : undefined; };
@@ -56,7 +77,7 @@ function wordsOf(c: Ctx, ts: Thing[], work: string) {
 
 export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
   tasks(c, { filter }) {
-    const often = oftenOf(c), all = [...c.s.things()].filter(isTask), listed = [...all, ...often.map((x) => x.t)], a = to(c.address), work = `tag:${tagKey(WORK)}`, words = wordsOf(c, listed, work);
+    const often = oftenOf(c), ended = doneOf(c), all = [...c.s.things()].filter(isTask), listed = [...all, ...often.map((x) => x.t)], a = to(c.address), work = `tag:${tagKey(WORK)}`, words = wordsOf(c, listed, work);
     const tags = new Map<string, { name: string; n: number }>([[work, { name: WORK, n: 0 }]]);
     for (const t of listed) { const mine = own(c, t); if (mine && isWork(t)) tags.get(work)!.n++; for (const { key, name } of words.on(t)) { if (!tags.has(key)) tags.set(key, { name, n: 0 }); if (mine && !(key === work && isWork(t))) tags.get(key)!.n++; } }
     // The last task under a word was ticked: the list stays where it is, and is empty. An address of a word that is gone shows all.
@@ -64,6 +85,8 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
     const at = asked && tags.has(asked) ? asked : '', under = (t: Thing) => !at || (at === work && isWork(t)) || words.on(t).some((x) => x.key === at), shown = all.filter(under), mine = shown.filter((t) => own(c, t));
     const [first, ...rest] = [...tags].map(([k, x]) => ({ key: k, name: x.name, count: x.n }));
     const marks = (t: Thing) => { const more = words.on(t).filter((x) => x.key !== at).map((x) => x.name), del = ways(c, t.id), put = snoozeRow(c, t.id); return { ...(del ? { del } : {}), ...(put ? { snooze: put } : {}), ...(more.length ? { tags: more } : {}) }; }, row = (t: Thing): Row => ({ ...taskRow(c, t), ...marks(t) }), again = often.filter((x) => under(x.t)).map((x) => ({ today: x.today, row: { ...x.row, ...marks(x.t) } }));
+    // A word that only finished ones have names no list of its own, so they are asked apart.
+    const endedOn = ended.length ? wordsOf(c, [...new Set([...listed, ...ended.map((x) => x.t)])], work) : words, done = ended.filter(({ t }) => !at || (at === work && isWork(t)) || endedOn.on(t).some((x) => x.key === at)), old = done.filter((x) => x.day < c.today).slice(OLDER).map((x) => x.row), near = done.map((x) => x.row).filter((r) => !old.includes(r));
     // What is for today stands together on top, what is late first. All the rest is one list, soonest first, and nothing stands twice (docs/decisions/273). Somebody else's part of today is not the person's to do today.
     const late = (t: Thing) => !!t.due && t.due.day < c.today && !nextDay(c, t), now = (t: Thing) => own(c, t) && (late(t) || t.due?.day === c.today || nextDay(c, t)?.when.day === c.today), today = shown.filter(now), ahead = shown.filter((t) => !now(t)), rows = rowsOf(c, shown, row);
     // The heading says "today", so the row does not.
@@ -72,13 +95,15 @@ export const taskViews: Pick<Impl<TaskViews>, 'tasks' | 'task'> = {
     const of = words.named(at), go = goTo(c, of);
     return {
       filters: [{ key: '', name: L.all, count: listed.filter((t) => own(c, t)).length }, first, ...rest.sort((x, y) => y.count - x.count || (x.name < y.name ? -1 : 1))],
-      at, ...(of && go ? { open: { text: L.openOf(of.role), go } } : {}), ...(!listed.length ? { example: suggest(c, EXAMPLES.tasks)[0] } : {}),
+      at, ...(of && go ? { open: { text: L.openOf(of.role), go } } : {}), ...(!listed.length && !ended.length ? { example: suggest(c, EXAMPLES.tasks)[0] } : {}),
       line: !shown.length && !again.length ? L.noneHere : !shown.length && !at ? L.onlyAgain(again.length, a) : at === work ? L.atWork(n, none, a) : at ? L.underTag(n, tags.get(at)!.name, none, a) : L.pile(mine.length, today.length ? undefined : pileOn(c, under, addDays(c.today, -30)), a),
       groups: [
         ...(none ? [] : [{ id: 'today', name: L.forToday, kind: c.f.count(top.length, 'thing', 'things'), rows: top }]),
         ...(ahead.length ? [{ id: 'later', name: L.laterOn, kind: c.f.count(ahead.length, 'task', 'tasks'), rows: rows(ahead) }] : []),
         // What has no turn today stands below the tasks, and pushes none of them out of sight.
         ...(later.length ? [{ id: 'again', name: L.comesAgain, rows: later }] : []),
+        // Last of all, and last too in what goes along with a sentence: no open task falls out for one that is done.
+        ...(done.length ? [{ id: 'done', name: L.finished, rows: near, ...(old.length ? { rest: { label: L.showAll(done.length), rows: old } } : {}) }] : []),
       ], ask: L.whichDel,
     };
   },

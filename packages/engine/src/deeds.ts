@@ -13,7 +13,7 @@ import { unsettled, warns } from './warning.ts';
 import { called, mine, renamed } from './called.ts';
 import { changed, oneThing } from './every-turn.ts';
 import { piecesOf, edited, happening, moved, ticked, title, withAmount, ownTurn } from './commands.ts';
-import { inCalendar, nameOf } from './answers/rows.ts';
+import { inCalendar, nameOf, turnNow } from './answers/rows.ts';
 import { asItStood } from './medicine-past.ts';
 import { dosesOf, hourOf, turnsOf, twice } from './doses.ts';
 import { upper } from './format.ts';
@@ -27,7 +27,7 @@ import type { Ctx } from './views/types.ts';
 type BankTold = NonNullable<Ctx['bank']>;
 type Next = Rec | { id: Id; gone: true };
 /** `now` and `rest`: a correction reached the one, and not the others that were said in the same sentence. */
-export interface Filed { recs: Next[]; forget: Id[]; placed?: number; left?: number; unknown?: number; cannot?: number[]; now?: string; rest?: string[]; /** A correction said what stands there already. */ same?: true; /** The bank had told of this payment before: the sum that it has, and no second entry. */ told?: { n: number; unit: string }; /** What is open between them after somebody paid back. */ settled?: { who: string; left: number; unit: string; mine?: true } }
+export interface Filed { recs: Next[]; forget: Id[]; placed?: number; left?: number; unknown?: number; cannot?: number[]; now?: string; rest?: string[]; /** What was done and is open again. */ opened?: string[]; /** A correction said what stands there already. */ same?: true; /** The bank had told of this payment before: the sum that it has, and no second entry. */ told?: { n: number; unit: string }; /** What is open between them after somebody paid back. */ settled?: { who: string; left: number; unit: string; mine?: true } }
 
 /** A cycle to follow, by its bare name: not a bicycle ride, not a notice period. */
 const CYCLE = /^(?:(?:my|mera|meri|menstrual|monthly)\s+)*(?:cycles?|periods?)$/i;
@@ -90,7 +90,7 @@ class Filing {
     const now = of(this.d.things('rhythm'), this.d.records(), new Set(this.gone.map((r) => r.id))), all = [...now, ...taken.filter((h) => !now.some((y) => y.id === h.id))]; for (const h of now) if (h.state === 'planned' && at(h) > c.now && !had.has(at(h)) && all.some((y) => y.id !== h.id && !both(h, y) && !(y.state === 'planned' && y.thing !== h.thing && goesOn(y) && goesOn(h)) && Math.abs(ms(h) - ms(y)) < 8 * 3_600_000)) { this.gone = this.gone.filter((r) => r.id !== h.id); this.d.set({ ...h, by: c.w.me, state: 'skipped', effects: [] }); }
   }
   /** What could not be done as it was said, because that hour is over. */
-  private cannot = new Set<Deed>();
+  private cannot = new Set<Deed>(); private opened: string[] = [];
   /** A sum that is put right stands on that record, in the currency that was said, and it is still what it was (#89, proposal 039): a debt of the same person, money that came in, a balance. Else a debt or a balance would be written down as money spent. */
   private keepsSum(x: Deed): boolean {
     const { minor, currency } = x.money!, was = this.c.s.get(x.id!), is = this.d.get(x.id!), of = (r: Rec | undefined): Effect[] => (!r ? [] : isThing(r) ? r.does ?? [] : r.effects.length ? r.effects : this.c.s.find(r.thing)?.does ?? []), legs = of(is).filter((e) => e.kind === 'moves');
@@ -125,7 +125,7 @@ class Filing {
   }
   /** What a medicine was before this stays beside it, with its dates: nothing that somebody took is written over. */
   private past(): void { for (const r of this.d.records()) if (isThing(r) && r.role === 'rhythm') for (const t of asItStood(this.c, r, () => this.own('before')) ?? []) this.d.set(t); }
-  out(): Filed { this.past(); return { recs: [...this.d.records(), ...this.gone], forget: this.forget, ...(this.placed !== undefined ? { placed: this.placed, left: this.left ?? 0, ...(this.unknown ? { unknown: this.unknown } : {}) } : {}), ...(this.rest.length ? { now: this.now ?? '', rest: this.rest } : {}), ...(this.same ? { same: true as const } : {}), ...(this.told ? { told: this.told } : {}), ...(this.settled ? { settled: this.settled } : {}) }; }
+  out(): Filed { this.past(); return { recs: [...this.d.records(), ...this.gone], forget: this.forget, ...(this.opened.length ? { opened: this.opened } : {}), ...(this.placed !== undefined ? { placed: this.placed, left: this.left ?? 0, ...(this.unknown ? { unknown: this.unknown } : {}) } : {}), ...(this.rest.length ? { now: this.now ?? '', rest: this.rest } : {}), ...(this.same ? { same: true as const } : {}), ...(this.told ? { told: this.told } : {}), ...(this.settled ? { settled: this.settled } : {}) }; }
   private rest: string[] = []; private now: string | undefined;
 
   /** Every new record names the sentence it came from. One that was there already gains it as one more witness. */
@@ -322,7 +322,14 @@ class Filing {
   private turnOf(t: Thing, day: Day | undefined, back: number): Happening | undefined {
     const near = this.c.s.between(day ?? addDays(this.c.today, -back), day ?? addDays(this.c.today, back ? 0 : 60)).filter((h) => h.thing === t.id && h.state === 'planned'); return back ? near.at(-1) : near.find((h) => (h.when.start ?? `${h.when.day}T24`) > this.c.now);
   }
+  /** "I did not finish that after all": it is named, it is done, and nothing else of it changes. Then it is open again, as a tap on its tick opens it. A dose that was not taken is left out, and goes its own way. */
+  private opens(x: Deed, name = ''): boolean {
+    const { c } = this, w = x.when, t = c.s.find(x.id); if (!t || isDose(c.s, t) || w.day || w.at || w.part || w.untilDay || w.untilAt || x.money || x.measure || x.who || x.repeat || x.from || x.as || x.on || x.ahead !== undefined || (name && fold(name) !== fold(t.name))) return false;
+    if (t.role === 'task' ? t.state !== 'done' : t.role !== 'rhythm' || turnNow(c, t, false)?.state !== 'done') return false;
+    this.change(ticked(c, t.id, false)); this.opened.push(t.name); return true;
+  }
   private move(x: Deed): void {
+    if (this.opens(x)) return;
     const { c } = this, w = x.when, t = c.s.find(x.id), h = x.id ? happening(c, x.id) : undefined; if (!x.id) return;
     // Only when it is needed from now on, or from that day: its hours end as they do when it is stopped, and it stays on record.
     if (x.needed && x.dose) { if (x.now) this.called(x); const line = this.d.thing(this.every(x)[0]?.serves ?? x.id); this.drop({ ...x, when: {} }); if (line?.line) this.put({ ...this.d.thing(line.id) ?? line, state: 'open' }); return; }
@@ -643,7 +650,7 @@ class Filing {
     this.put({ ...bare, effects, ...(text ? { text } : {}), ...(who ? { about: who } : {}), ...(was.from ? { from: was.from.map(({ maybe: __, ...s }) => s) } : {}) });
   }
   private correct(x: Deed): void {
-    if (x.is) { this.paidAs(x); return; } const { c } = this, id = x.id, rec = id ? this.d.get(id) : undefined; if (!id || !rec || (isThing(rec) && isDose(c.s, rec))) return;   // a medicine is put right as it is changed: see `move`
+    if (x.is) { this.paidAs(x); return; } if (this.opens(x, x.what)) return; const { c } = this, id = x.id, rec = id ? this.d.get(id) : undefined; if (!id || !rec || (isThing(rec) && isDose(c.s, rec))) return;   // a medicine is put right as it is changed: see `move`
     // "That was not a note, it is a task."
     if (x.as && x.as !== 'part') { if (!isThing(rec) || keptForThem(rec) || !['task', 'note'].includes(rec.role)) this.stayed = true; else if (rec.role === x.as) this.same = true; else this.change([x.as === 'note' ? { ...rec, role: 'note', text: rec.text ?? rec.name } : { ...rec, role: 'task', ...(rec.parent || rec.tagWords ? {} : this.under(rec.name)) }]); return; }
     if (x.on) { if (!this.toPlan(rec, x.on.id, x.as === 'part')) { this.stayed = true; return; } if (!x.money && !x.when.day && !x.when.at) return; const { on: _, ...more } = x; this.correct({ ...more, what: '' }); return; }

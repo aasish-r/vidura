@@ -383,6 +383,7 @@ async function written(deeds: Deed[], h: Hands, v: Voice, base: Answer, instead?
   // What stands on record against something that was just filed is said with it.
   const warn = [...new Set(deeds.filter((d) => (d.do === 'task' || d.do === 'event') && !d.dose).flatMap((d) => h.never?.({ do: 'choice', what: d.what, ...(d.who ? { who: d.who } : {}), when: {}, said: d.what }, 'task')?.warn ?? []))];
   // What was put right reached the one and not what else was said with it, and of work in pieces one piece was moved: both are said as they are.
+  if (done.opened?.length === deeds.length) return { ...a, line: say('openAgain', { things: done.opened.join(', ') }, quiet) };
   if (done.rest?.length) return { ...a, line: say('correctedPart', { now: done.now ?? '', rest: done.rest.map((t) => `“${t}”`).join(', ') }, quiet) };
   const said = done.days ? deeds.map((d, i) => (done.days![i] ? { ...d, when: { ...d.when, day: done.days![i] } } : d)) : deeds, own = (done.stands ?? []).flatMap((x, i) => (x === undefined ? [] : [x, ...(deeds[i].but ? [butNot(deeds[i], h, quiet)] : [])])), rest = own.length ? said.filter((_, i) => done.stands![i] === undefined) : said;
   // Of a medicine it is read back from the records what rings now.

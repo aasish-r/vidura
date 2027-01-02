@@ -1,0 +1,22 @@
+// What was finished stays at the bottom of the page of tasks, and is taken back and marked again there. From an empty app; only the clock is played, and the AI by e2e/said.ts.
+import { playedClock } from './clock.ts';
+import { expect, type Page, test } from './errors.ts';
+
+const part = (page: Page, name: string) => page.getByRole('main').locator('section', { has: page.getByRole('heading', { name, exact: true }) }), picture = async (page: Page, project: string, name: string) => { await page.evaluate(() => document.fonts.ready); await page.screenshot({ path: `pictures/${project}/${name}.png`, fullPage: true }); };
+const tell = async (page: Page, words: string) => { await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill(words); await page.keyboard.press('Enter'); await expect(page.locator('main')).toContainText(words); await expect(page.locator('.turn .voice, .arriving, main h1').first()).toBeVisible(); };
+const REST = { timeout: 9000 };
+
+test('a task, a medicine and a habit go calmly under "Done", are taken back there and marked again in the same place, and a name opens its page', async ({ page }, info) => {
+  const to = await playedClock(page, '2026-12-28T19:00'); await page.goto('/'); await page.getByRole('button', { name: 'Madam' }).click(); for (const x of ['Buy a stamp', 'Oil the door', 'Metformin at 8 pm every day', 'Water the plants every day at 7 am']) await tell(page, x);
+  await page.goto('/#/tasks'); await to('2026-12-29T20:05'); await page.reload(); const main = page.getByRole('main'), done = part(page, 'Done'), stamp = page.getByRole('main').locator('.task-row', { hasText: 'Buy a stamp' }), ring = (name: string | RegExp) => done.getByRole('checkbox', { name }), y = async () => (await stamp.boundingBox())!.y; await expect(done).toHaveCount(0);
+  // The row stays under the finger, ticked, and goes to its new place once nobody has touched the page for a moment.
+  const door = page.getByRole('main').locator('.task-row', { hasText: 'Oil the door' }); await stamp.scrollIntoViewIfNeeded(); const before = await y(); await stamp.getByRole('checkbox').check({ force: true }); await expect(stamp.getByRole('checkbox')).toBeChecked(); await page.waitForTimeout(1500); await expect(done).toHaveCount(0); expect(Math.abs(await y() - before)).toBeLessThan(1);
+  await expect(done.locator('.task-row')).toHaveText([/Buy a stamp.*today/], REST); await expect(stamp).toHaveCount(1);
+  await main.getByRole('checkbox', { name: /^Taken: Metformin/ }).check({ force: true }); await main.getByRole('checkbox', { name: /^Done: Water the plants/ }).check({ force: true }); await expect(done.locator('.task-row')).toHaveCount(3, REST); await expect(done).toContainText('today 20:00'); await picture(page, info.project.name, 'DoneStays');
+  // Taken back and marked again where it stands, each of the three.
+  for (const name of ['Buy a stamp', 'Metformin', 'Water the plants']) { const at = done.locator('.task-row', { hasText: name }), box = at.getByRole('checkbox'), was = (await at.boundingBox())!.y; await box.uncheck({ force: true }); await expect(box).not.toBeChecked(); await expect(at).toHaveCount(1); expect(Math.abs((await at.boundingBox())!.y - was), name).toBeLessThan(1); if (name === 'Metformin') await picture(page, info.project.name, 'DoneTakenBack'); await box.check({ force: true }); await expect(box).toBeChecked(); expect(Math.abs((await at.boundingBox())!.y - was), name).toBeLessThan(1); }
+  // Taken back for good, each stands open again above.
+  for (const name of [/Buy a stamp/, /Metformin/, /Water the plants/]) await ring(name).uncheck({ force: true }); await expect(done).toHaveCount(0, REST); await expect(stamp.getByRole('checkbox')).not.toBeChecked(); await expect(main.getByRole('checkbox', { name: 'Taken: Metformin, 20:00' })).toBeVisible(); await expect(part(page, 'Today')).toContainText('Water the plants');
+  for (const x of [stamp, door]) await x.getByRole('checkbox').check({ force: true }); await expect(done.locator('.task-row')).toHaveCount(2, REST); await to('2026-12-30T09:00'); await page.reload(); await expect(done.locator('.task-row').first()).toContainText('yesterday'); await picture(page, info.project.name, 'DoneYesterday');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); await done.getByRole('link', { name: /Buy a stamp/ }).click(); await expect(page.getByRole('heading', { name: 'Buy a stamp' })).toBeVisible(); await expect(page.getByRole('button', { name: 'Open it again' })).toBeVisible();
+});

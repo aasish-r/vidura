@@ -30,7 +30,7 @@ interface Line { id?: string; name: string; more: string }
 /** What a line is called, and what stands beside it. Nothing else is taken, so that a new field of a page goes nowhere by itself. */
 const NAMES = ['name', 'title', 'label', 'text'], BESIDE = ['lead', 'time', 'when', 'day', 'value', 'of', 'right', 'amount', 'often', 'since', 'note', 'aim', 'text', 'line'];
 /** Ways on, settings and drawings, and whatever is seen only after a tap. */
-const PASSED: ReadonlySet<string> = new Set(['go', 'off', 'del', 'snooze', 'drawing', 'frame', 'strip', 'parts', 'tags', 'filters', 'pages', 'months', 'buttons', 'limits', 'hours', 'others', 'under', 'why', 'told', 'mailed', 'used', 'past', 'doubts', 'agree', 'mayGo', 'care', 'could', 'takes', 'forget', 'ways', 'weeks', 'mail', 'mails', 'parent', 'links', 'filed']);
+const PASSED: ReadonlySet<string> = new Set(['go', 'off', 'del', 'snooze', 'drawing', 'frame', 'strip', 'parts', 'tags', 'filters', 'pages', 'months', 'buttons', 'limits', 'hours', 'others', 'under', 'why', 'told', 'mailed', 'used', 'past', 'doubts', 'agree', 'mayGo', 'care', 'could', 'takes', 'forget', 'ways', 'weeks', 'mail', 'mails', 'parent', 'links', 'filed', 'rest']);
 /** Pages that are not drawn in the order of their answer. What is not named comes after. */
 const ORDER: { [K in ViewName]?: (keyof Out<K>)[] } = { goal: ['cards', 'todo', 'given', 'notes', 'memories'], track: ['groups', 'went', 'last', 'rows', 'coming'], line: ['doses', 'values', 'broke', 'kinds', 'list', 'asks'], person: ['memories', 'more', 'notes', 'coming'] };
 const str = (x: unknown): string => (typeof x === 'string' ? x.trim() : ''), list = (x: unknown): Bag[] => (Array.isArray(x) ? x.filter((y): y is Bag => !!y && typeof y === 'object') : []);
@@ -57,7 +57,7 @@ function look(out: unknown, view: ViewName): { asks: Ask[]; lines: Line[] } {
     if (o.theirs || o.tone === 'theirs') { lines.push({ name: 'something in their calendar', more: str((o.time as Bag | undefined)?.from) || str(o.time) }); return; }
     if (o.daily || str(o.kind).startsWith('sleep')) return;     // on the week it steps back for the eye as well
     const q = asked(o, id); if (q) asks.push(q);
-    if (!q || (o.asks && !o.futures && id)) { const by = NAMES.find((k) => str(o[k])), name = by ? str(o[by]) : '', more = beside(o, name); if ((name && (id || more)) || (!name && o.value && more)) lines.push({ ...(id ? { id } : {}), name, more }); }
+    if (!q || (o.asks && !o.futures && id)) { const by = NAMES.find((k) => str(o[k])), name = by ? str(o[by]) : '', more = [o.tick === 'done' && view === 'tasks' ? 'done' : '', beside(o, name)].filter(Boolean).join(' '); if ((name && (id || more)) || (!name && o.value && more)) lines.push({ ...(id ? { id } : {}), name, more }); }
     for (const [k, y] of Object.entries(o)) if (!PASSED.has(k) && k !== 'futures' && k !== 'question' && !(k === 'asks' && q)) into(y, k);
   };
   const o = out as Bag; if (view === 'turn') { into({ became: o.became, lists: o.lists }, ''); return { asks, lines }; }

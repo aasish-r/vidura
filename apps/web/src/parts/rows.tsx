@@ -2,7 +2,7 @@
 import type { Row, Strip as StripShape } from '@vidura/engine';
 import type { ComponentChildren } from 'preact';
 import { signal } from '@preact/signals';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { COPY } from '../copy.ts';
 import { run } from '../engine.ts';
 import { go } from '../router.ts';
@@ -35,6 +35,8 @@ const last = signal<{ id: string; change?: string; focus?: boolean; inMain?: boo
 /** What the engine said of it, where a page has room for a line. */
 export const MarkSaid = () => (last.value?.line ? <p class="undone">{last.value.line}</p> : null);
 export const useMarks = (page: string) => useEffect(() => () => { last.value = undefined; }, [page]);
+/** The page has settled and the row stands among what is done, where a tap takes it back: its Undo goes. */
+export const markRests = () => { last.value = undefined; };
 const marking = (row: Row): boolean => row.tick === 'open' || !!row.mark || (last.value?.id === row.id && (!!last.value.change || !!last.value.waits));
 
 /** Which tablet and which hour a press is about, in full. Two buttons that only say "Taken" cannot be told apart. */
@@ -133,11 +135,13 @@ export const Told = ({ rows, end }: { rows: (Row & { rows?: Row[]; off?: string[
 const RowTags = ({ tags }: { tags: string[] }) => { const shown = wide.value ? tags : tags.slice(0, 1), over = tags.length - shown.length; return <span class="row-tags">{shown.map((t) => <span key={t} class="one-line" dir="auto">{t}</span>)}{over > 0 && <span>+{over}</span>}</span>; };
 export function TaskRow({ row, onTick, by }: { row: Row; onTick?: (id: string) => void; by?: Deleting }) {
   const [asked, ask] = useState<boolean>(), done = asked ?? row.tick === 'done', undo = last.value?.id === row.id ? last.value.change : undefined, way = useRef<HTMLButtonElement>(null);
+  // The ring says what was tapped last until the page has settled, or the row stands for another turn. Given back with the answer, it showed an older state for a moment, and a quick second tap was lost.
+  const taps = useRef(0); useLayoutEffect(() => { taps.current++; ask(undefined); }, [row.of]);
   // The box that was pressed is gone, so the focus goes to the way back.
   useEffect(() => { const now = last.peek(); if (undo && now?.focus) { now.focus = false; way.current?.focus({ preventScroll: true }); } }, [undo]);
   // Something that repeats is marked for the very turn that the row names, and the row then shows the next one. So its Undo stands at its end.
-  const tick = (to: boolean) => { ask(to); const back = () => { ask(undefined); }; run({ do: 'tick', id: row.of ?? row.id, done: to }).then((d) => { if (row.of && d.ok && d.change) { last.value = { id: row.id, change: d.change, focus: true }; announce(d.line ?? `${row.name}: ${row.mark ? COPY.taken : COPY.done}`); } back(); }, back); };
-  const takeBack = (change: string) => void run({ do: 'undo', change }).then((d) => { if (d.ok) { last.value = undefined; announce(COPY.undone); } });
+  const tick = (to: boolean) => { const n = ++taps.current; ask(to); const back = () => { if (n === taps.current) ask(undefined); }; run({ do: 'tick', id: row.of ?? row.id, done: to }).then((d) => { if (d.ok) setTimeout(back, 600); else back(); if (row.of && d.ok && d.change) { last.value = { id: row.id, change: d.change, focus: true }; announce(d.line ?? `${row.name}: ${row.mark ? COPY.taken : COPY.done}`); } }, back); };
+  const takeBack = (change: string) => void run({ do: 'undo', change }).then((d) => { if (d.ok) { last.value = undefined; ask(undefined); announce(COPY.undone); } });
   return (
     <DeletableRow id={row.id} name={row.name} ways={row.del} later={done ? undefined : row.snooze} another={() => { if (row.go) go(row.go); }} by={by} class={`row task-row tone-${row.tone ?? 'plain'}${done ? ' ticked' : ''}${row.tick ? '' : ' held-row'}${aboutDose(row)}`}>
       {row.tick

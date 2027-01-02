@@ -184,6 +184,7 @@ export const L = {
   hasTag: (w: string) => `That note is under “${w}” now.`, hadTag: (w: string) => `That note could not go under “${w}”. It may be there already.`,
   forToday: 'Today', laterOn: 'Later', openOf: (role: string) => (role === 'goal' ? 'Open the goal' : role === 'project' ? 'Open the project' : role === 'person' ? 'Open their page' : 'Open the note'),
   noneHere: 'Nothing waiting here.',
+  finished: 'Done', showAll: (n: number) => `Show all ${n}`,
   comesAgain: 'Comes again', onlyAgain: (n: number, a: string) => `Only what comes again${a}, ${inWords(n)} in all.`,
   notInPlan: 'not in your plan yet', todayLast: 'today, last day', wasDue: (d: string) => `was due ${d}`, byDay: (d: string) => `by ${d}`, lastDayToday: 'Today is the last day.', putOff: 'put off', itsLastDay: 'last day',
   // what rings. A locked phone shows these to anyone: never a name, an illness or an amount

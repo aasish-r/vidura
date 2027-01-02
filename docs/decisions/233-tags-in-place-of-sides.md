@@ -52,7 +52,7 @@ Somebody with two jobs, whose hours are not the same. Then the hours of work say
 
 - **It opens on All.** Then Work, also with nothing in it, then every other tag in use, the most used first, then Shared. No tag is left out, because a tag that has no place in the row could not be found.
 - **Each row carries its tags,** between the name and the day. Two are left out, because the page says them already: the one it is open on, and the goal that the row stands under. A phone has room for one and says how many more there are; a laptop shows all. Work comes first, because it decides about the hours.
-- **When the last task under a tag is ticked, the page stays on that tag,** with nothing in it. An address of a tag that is gone shows All.
+- **When the last task under a tag is ticked, the page stays on that tag,** with what was done there in the last days and nothing else ([290](290-done-stays.md)). An address of a tag that is gone shows All.
 
 **Where it is not as drawn:** a row is 44 high and not 37, or a finger would miss it, and a long name goes on in a second line and is not cut. The laptop was not drawn: there the tags wrap, and stand beside the day under the name.
 

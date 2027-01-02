@@ -20,9 +20,9 @@ test('a goal is said, two tasks are added to it, and its word holds them, leads 
   // Under another name the address leads to the same goal.
   await l.e.run({ do: 'edit', id: goal.id, set: { name: 'Goa in May' } }); const w = await l.page(goal.id); assert.deepEqual([w.at, w.filters[2].name, w.filters[2].count], [goal.id, 'Goa in May', 3]);
 });
-test('the last task of a goal is ticked: its word stays with nothing under it, Undo brings the task back, and an address of a goal that is over shows all', async () => {
+test('the last task of a goal is ticked: its word stays with what is done alone, Undo brings the task back, and an address of a goal that is over shows all', async () => {
   const l = await life(); l.put({ id: 'goa', role: 'goal', name: 'Goa trip' }); l.put({ id: 't', role: 'task', name: 'Book the flights', parent: 'goa' }); l.put({ id: 'u', role: 'task', name: 'Order milk' });
-  const d = await l.e.run({ do: 'tick', id: 't', done: true }), v = await l.page('goa'); assert.deepEqual([v.at, v.groups, String(v.line), v.filters.at(-1)], ['goa', [], 'Nothing waiting here.', { key: 'goa', name: 'Goa trip', count: 0 }]); assert.deepEqual(await l.words(), ['All 1', 'Work 0']); await l.e.run({ do: 'undo', change: d.change! }); assert.deepEqual(await l.names('goa'), ['Book the flights']);
+  const d = await l.e.run({ do: 'tick', id: 't', done: true }), v = await l.page('goa'); assert.deepEqual([v.at, v.groups.map((g) => [g.id, ...g.rows.map((r) => r.name)]), String(v.line), v.filters.at(-1)], ['goa', [['done', 'Book the flights']], 'Nothing waiting here.', { key: 'goa', name: 'Goa trip', count: 0 }]); assert.deepEqual(await l.words(), ['All 1', 'Work 0']); await l.e.run({ do: 'undo', change: d.change! }); assert.deepEqual(await l.names('goa'), ['Book the flights']);
   await l.e.run({ do: 'tick', id: 't', done: true }); l.put({ id: 'goa', role: 'goal', name: 'Goa trip', state: 'dropped' }); for (const gone of ['goa', 'u', 'nobody']) assert.equal((await l.page(gone)).at, '', gone);
 });
 test('a goal and a tag of its name are one word, an old address of the tag leads to the goal, and a goal called Work is Work', async () => {

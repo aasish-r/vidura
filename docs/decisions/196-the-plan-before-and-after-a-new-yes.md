@@ -24,11 +24,13 @@ It writes no new kind of record: one thing, and a happening for each piece.
 2. **The nearest last day first, whoever waits.** It fits the most in, and makes Ravi late for a website that nobody has said yes to.
 3. **These rules, one after the other.** Each move has one reason that can be said in a sentence.
 
-**Not covered.** What somebody else shares with them. A journey's way there and back. Something that comes again and is pushed off its day is left out that time. A thing without a length is named and not counted.
+**Not covered.** What somebody else shares with them. A journey's way there and back. Something that comes again and is pushed off its day is left out that time. A thing without a length is named and not counted, but for work on a day off.
 
 **How it is reached.** By a sentence, and nothing else is added to the app. It opens for a choice with a last day that is taken on or names hours, for a task with a last day that is taken on, for a choice with an hour and a length inside the hours of work, and for a choice of several whole days. "Submit the form by Friday" is filed at once, and so is "Write the report, 3 hours, by Friday", with its hours and with a button, "See how it fits" (#148): what was said must not hang on an answer that never comes. Something with a price, danger, or anything that touches a medicine goes the old way.
 
 **A day off** ("Can I take Friday off?") takes the hours of work of that day. It is written as one fixed thing on the day and in no list of things to do, so nothing else is put there afterwards. A day without hours of work, and half a day, do not open it.
+
+**Said and not asked** ("I'm taking Friday off", the owner, 2 January 2027). It leads to the same page, which then says what moves and answers no question. What is fixed there is named and stays, and the day off can be kept beside it; one tap leaves it out. Where nothing has to move and nothing is fixed the day is written down at once, without a page, and its hours of work go with it. The AI says that it is a day off (`free` in `act.ts`), also of the question: no pattern reads the sentence any more. Leaving out the hours of work on a day ("No work on Thursday") is the same thing. Work that has only a day and no hour moves as well, to the next day of work, or to one before it where that keeps a promise. Beside something else in the sentence, and on a bad day, it is written down as before. Held by: `packages/engine/test/look.test.ts` "taking Friday off", "nothing stands is written down at once", "a day and no hour moves as well".
 
 **Nobody answered** (#148, the architect's 077). A look that was left open waits in the bell, "not in your plan yet", and leads back to its page. What was taken on rings once on its last day. A question waits and does not ring. It goes when it is kept, with "Not now", or a day after its last day, and Undo brings it back (`look-open.ts`).
 

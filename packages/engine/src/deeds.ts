@@ -317,6 +317,8 @@ class Filing {
     const effects = x.money ? this.legs(x, x.money.minor, x.money.currency) : [];
     // Several days are one record a day, so that each can be moved or taken off by itself. They are still one change.
     const n = w.untilDay && w.untilDay > day ? Math.min(60, dayNo(w.untilDay) - dayNo(day)) : 0;
+    // A day off takes its hours of work off the day, or both would stand there.
+    if (x.off) for (let i = 0; i <= n; i++) this.change(this.c.s.hoursOf(addDays(day, i)).map((h) => ({ ...h, state: 'skipped' as const })));
     for (let i = 0; i <= n; i++) { const d = addDays(day, i), start = w.at && !i ? wall(d, w.at) : undefined, over = start ? start.localeCompare(this.c.now) < 0 : d < this.c.today; this.put(this.hap({ text: name, give: 'fixed', ...about, ...(i ? {} : ahead(x)), state: over ? 'done' : 'planned', effects: i ? [] : effects, when: { day: d, ...(start ? { start, ...(minutes ? { minutes } : {}) } : {}) } })); }
   }
   /** The occurrence of a repeating thing that is meant: on that day, or the nearest one to today. */

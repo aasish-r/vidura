@@ -1,11 +1,12 @@
 // workers/online.ts, from beginning to end: Cloudflare is played, and the service that it puts online is the real one in Cloudflare's local runtime.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { files, site as page } from '../../../apps/front/build.ts';
-import { askRelay, askVault, carries, day, go, type Hands, lineSays, look, type Plan, Stop, steps, theChains } from '../../online.ts';
+import { askRelay, askVault, carries, day, go, type Hands, lineSays, look, lookOffer, offer, type Plan, Stop, steps, theChains, theOffer } from '../../online.ts';
 import { older } from './lives.ts';
 import { folder, HERE, KEYS, service, type Service, tidy, tree, type Wish } from './service.ts';
 
@@ -151,4 +152,44 @@ test('a comment in the tables may be mended, a step may be added, and nothing el
   assert.equal(carries(a.slice(0, 1), a), true); assert.equal(carries(a, a.slice(0, 1)), false); assert.equal(carries(['CREATE TABLE a (z);'], a), false); assert.equal(carries([], a), false); assert.equal(carries(undefined, a), false); assert.equal(steps('something else'), undefined);
   const here = steps(readFileSync(path.join(HERE, 'workers/vault/src/tables.ts'), 'utf8')); assert.equal(carries(steps(FIRST), here), false, 'nothing made before the opening goes on'); assert.equal(carries(steps(OLD.steps), here), true);
   assert.equal(steps(readFileSync(path.join(HERE, 'workers/vault/src/tables.ts'), 'utf8'))!.length, 5);
+});
+
+/** What is online, and beside it the same version built once more with an app in it, or with none. `said`: what the last job of the release hands over. */
+async function withApp(number: number, bytes = `app ${number}`, before?: number): Promise<{ c: Cloud; app: { number: number; sha256: string } | null; build(n: number, b?: string): void }> {
+  const c = new Cloud(), dist = path.join(c.root, 'apps/front/dist'), json = path.join(c.root, 'apps/front/android.json'), certs = (JSON.parse(readFileSync(json, 'utf8')) as { certs: string[] }).certs, sha = (b: string) => createHash('sha256').update(b).digest('hex');
+  const build = (n: number, b = `app ${n}`) => { writeFileSync(json, JSON.stringify({ package: 'day.vidura.app', certs, app: n ? { number: n, sha256: sha(b) } : null })); site(c.root, c.version); writeFileSync(path.join(dist, 'index.html'), `<!doctype html><meta name="phone-app" content="${n || ''}" /><script type="module" src="./assets/index.js"></script>`); if (n) writeFileSync(path.join(dist, 'vidura.apk'), b); else rmSync(path.join(dist, 'vidura.apk'), { force: true }); };
+  build(before ?? 0); assert.equal(await run(c), 'all is online'); c.did = []; c.said = []; await c.up();
+  let apk = before ? `app ${before}` : undefined; const put = c.wrangler.bind(c); c.wrangler = (args) => { const r = put(args); if (args[1] === 'deploy') apk = number ? readFileSync(path.join(dist, 'vidura.apk'), 'utf8') : undefined; return r; };
+  // What is online is not what lies in the folder: a script comes from before.
+  c.instead = (at) => (at.endsWith('/vidura.apk') ? apk === undefined ? new Response('nothing here', { status: 404 }) : new Response(apk) : at.includes('/assets/') ? at.endsWith('/index.js') ? new Response(`const made = "${c.version}";`, { headers: { 'content-type': 'text/javascript' } }) : new Response('', { status: 404 }) : undefined); build(number, bytes);
+  return { c, app: number ? { number, sha256: sha(bytes) } : null, build };
+}
+const offering = async (c: Cloud, app: { number: number; sha256: string } | null, how = offer): Promise<string> => { try { await how(c, c.plan, app); return 'offered'; } catch (e) { if (e instanceof Stop) return `${e.message} ${e.todo}`; throw e; } finally { await c.down(); } };
+test('an app is offered with the website that is online: only the page is put there, and the vault and the relay are not touched', { timeout: 120_000 }, async () => {
+  const { c, app, build } = await withApp(512); assert.equal(await offering(c, app), 'offered'); assert.equal(c.did.length, 1); assert.match(c.did[0], /^pages deploy .*--commit-hash abcdef1/); assert.ok(c.said.some((x) => /the same to the byte/.test(x))); assert.ok(c.said.some((x) => /Everybody can get 0\.1\.512/.test(x)));
+  // Started once more after it stopped half-way: the same file is there already.
+  c.did = []; assert.equal(await offering(c, app), 'offered'); c.did = [];
+  // And now a Deploy from a main that does not know of it yet. It stops before anything is changed.
+  await c.up(); try { build(0); await assert.rejects(theOffer(c), /The phone app 512 is offered, and this version would offer none/); build(511); await assert.rejects(theOffer(c), /would offer 511/); for (const n of [512, 513]) { build(n); assert.match(await theOffer(c), new RegExp(`offers the phone app ${n}`)); } } finally { await c.down(); }
+});
+test('an app is taken away again, and the website stays', { timeout: 120_000 }, async () => { const { c, app } = await withApp(0, '', 512); assert.equal(await offering(c, app), 'offered'); assert.equal(c.did.length, 1); assert.ok(c.said.some((x) => /Nobody is offered the app now/.test(x))); });
+test('before an app is offered: whatever is not right ends it, and nothing was touched', { timeout: 120_000 }, async () => {
+  const dist = (c: Cloud, f: string) => path.join(c.root, 'apps/front/dist', f);
+  const wrong: [string, (c: Cloud) => void, RegExp, number?][] = [
+    ['the file was changed between the clicks', (c) => { writeFileSync(dist(c, 'vidura.apk'), 'another'); }, /not the one that was signed and tried/], ['its number was', (c) => { writeFileSync(dist(c, 'phone-app.json'), '{"number":513}'); }, /not the one that was signed and tried/], ['the file is gone', (c) => { rmSync(dist(c, 'vidura.apk')); }, /not the one that was signed and tried/],
+    ['a script is another', (c) => { writeFileSync(dist(c, 'assets/index.js'), `const made = "${c.version}"; more()`); }, /More than the app would change: assets\/index\.js/], ['the page says more', (c) => { writeFileSync(dist(c, 'index.html'), `${readFileSync(dist(c, 'index.html'), 'utf8')}<p>`); }, /More than the app would change: index\.html/], ['a file is new', (c) => { writeFileSync(dist(c, 'assets/new.js'), ''); }, /More than the app would change: assets\/new\.js/],
+    ['the website went on meanwhile', (c) => { c.plan = { version: '7654321', commit: '7654321' }; writeFileSync(dist(c, 'assets/index.js'), 'const made = "7654321";'); }, /The website is at abcdef1 now, and this was made for 7654321/], ['a newer app is offered', () => {}, /The app 600 is offered already, and 512 is older/, 600], ['another app with this number is', (c) => { const was = c.instead!; c.instead = (at) => (at.endsWith('/vidura.apk') ? new Response('another') : was(at)); }, /Another app with the number 512/, 512],
+    ['nobody knows what is offered', (c) => { const was = c.instead!; c.instead = (at) => (at.endsWith('/phone-app.json') ? new Response('<!doctype html>') : was(at)); }, /does not say which phone app/],
+  ];
+  for (const [what, spoil, says, before] of wrong) { const { c, app } = await withApp(512, 'app 512', before); spoil(c); assert.match(await offering(c, app), says, what); assert.deepEqual(c.did, [], what); }
+  const early = await withApp(512); writeFileSync(dist(early.c, 'vidura.apk'), 'another'); assert.match(await offering(early.c, early.app, lookOffer), /not the one that was signed/, 'and before anybody is asked');
+  for (const [what, spoil, says] of [['a token that is over', (c: Cloud) => { c.token = { status: 'expired' }; }, /token for Cloudflare is not good/], ['a preview', (c: Cloud) => { c.previews = [{ Id: 'x' }]; }, /preview deployment/]] as const) { const { c, app } = await withApp(512); spoil(c); assert.match(await offering(c, app), says, what); assert.deepEqual(c.did, []); }
+});
+test('an offer that fails half-way says so, and that nothing was written down', { timeout: 120_000 }, async () => {
+  const a = await withApp(512); a.c.breaks = 'front'; assert.match(await offering(a.c, a.app), /could not be put online.*still there/);
+  const b = await withApp(512), was = b.c.instead!; b.c.instead = (at) => (at === 'https://vidura.day/vidura.apk' && b.c.did.length ? new Response('cut of') : was(at)); assert.match(await offering(b.c, b.app), /https:\/\/vidura\.day\/vidura\.apk is not what it should be.*GitHub and main know nothing of it yet/);
+});
+test('an app that is offered while a Deploy puts the servers online stays: the page is not put over it', { timeout: 120_000 }, async () => {
+  const c = new Cloud(), put = c.wrangler.bind(c); let late = false; c.wrangler = (args) => { if (args.join(' ').startsWith('deploy --config workers/relay')) late = true; return put(args); }; c.instead = (at) => (late && at.endsWith('/phone-app.json') ? new Response('{"number":512}') : undefined);
+  assert.match(await run(c), /The phone app 512 is offered, and this version would offer none/); assert.equal(c.did.length, 2); assert.ok(!c.did.some((d) => d.startsWith('pages')));
 });

@@ -1,6 +1,6 @@
 # The phone app: built, tested, signed apart from all that, and tried on an emulator. Pictures and both APKs are kept with each run.
 name: Android
-run-name: "Android${{ (inputs.only || inputs.again || inputs.app) && ', only a part' || '' }}"
+run-name: "${{ inputs.release && (inputs.app == 'none' && 'The phone app is taken away' || inputs.app && 'The phone app that an earlier run has signed' || format('The phone app 0.1.{0}', github.run_number)) || 'Android' }}${{ inputs.release && ', only built, signed and offered' || (inputs.only || inputs.again || inputs.app) && ', only a part' || '' }}"
 on:
   # Not at a push to main (the owner and the lead, 27 December): `tools/team/six <commit>` starts all six kinds for a commit that the lead names.
   workflow_dispatch:
@@ -8,12 +8,12 @@ on:
       ten: { description: 'The emulator, ten times over', type: boolean, default: false }
       full: { description: 'How often a large file, a phone without room and a new text size are tried', type: string, default: '' }
       only: { description: 'Only the checks on the emulator with these words in their name. Several are parted by |', type: string, default: '' }
-      app: { description: 'The number of an earlier run whose app is taken, where only the script of the checks has changed: five minutes and not twenty', type: string, default: '' }
+      app: { description: 'The number of an earlier run whose app is taken, where only the script of the checks has changed: five minutes and not twenty. With release: that run has signed the app, and only the offer is left. Or `none`: the app is taken away again', type: string, default: '' }
       from: { description: 'The number of the run that built the app people have: ours is put over it. With only: The app that people have', type: string, default: '' }
       again: { description: 'Only this Kotlin test on the emulator, forty times, and the seconds of rest after each install. Or: cuts 20', type: string, default: '' }
       twelve: { description: 'With again: on Android 12, the oldest that we take, and not on the newest', type: boolean, default: false }
       new_key: { description: 'A new test key, when the old one is lost. Google has to be told its fingerprint afterwards', type: boolean, default: false }
-      release: { description: 'On main: the app that people install, and nothing else. After the build, its tests, lint and a green check it waits for the approval of the environment signing. The simulated phones are a run of their own, before a major release', type: boolean, default: false }
+      release: { description: 'On main: the app that people install, and nothing else, from the build to vidura.day with two clicks of the owner (docs/phone-app.md). The simulated phones are a run of their own, before a major release', type: boolean, default: false }
       way: { description: 'The whole way of the app to people, with a key that is made in the run and thrown away. With app and from: only the move of a phone from the test build of the run `from` to an app with another key', type: boolean, default: false }
 permissions: { contents: read }
 # A newer push stops the run of the one before, but not where work is joined: every team waits for that answer, and it was cut off four times out of seven.
@@ -118,7 +118,7 @@ jobs:
   # The whole way of the app to people but for the owner's key and the publishing: signed, held against the certificate, put into the site, installed, updated. The key is made here, lies on this machine only, and ends with it.
   way:
     needs: [build, next]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.next.result == 'success' || inputs.app && inputs.way && !inputs.from }}
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.next.result == 'success' || inputs.app && inputs.way && !inputs.from && !inputs.release }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -150,7 +150,7 @@ jobs:
   # The quick tests of everything that the app carries, those about danger, medicines, keys and what leaves the device among them: a green check of exactly this commit, as for Deploy (tools/safe/green.ts).
   green:
     needs: seen
-    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && inputs.release && github.ref == 'refs/heads/main' }}
+    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && inputs.release && !inputs.app && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     outputs: { green: '${{ steps.look.outputs.green }}' }
@@ -160,43 +160,142 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24 }
       - id: look
-        run: node tools/safe/green.ts
+        run: |
+          node tools/safe/green.ts
+          echo "**The first click signs the phone app 0.1.$GITHUB_RUN_NUMBER with the owner's key.** It offers it to nobody: afterwards the file waits here to be tried on the Pixel." >> "$GITHUB_STEP_SUMMARY"
         env: { GH_TOKEN: '${{ github.token }}', AT: '${{ github.repository }}', SHA: '${{ github.sha }}' }
   check:
     needs: green
-    if: ${{ !cancelled() && needs.green.outputs.green != 'yes' && inputs.release && github.ref == 'refs/heads/main' }}
+    if: ${{ !cancelled() && needs.green.outputs.green != 'yes' && inputs.release && !inputs.app && github.ref == 'refs/heads/main' }}
     uses: ./.github/workflows/check.yml
 
   # The app that people install. The real key is in the environment `signing`, which lets in `main` only, and beside it runs Android's own signing tool and nothing else.
-  # The owner, 1 January 2027: "Yes, the phone app may be signed without the heavy phone tests. We run those by hand before a major release." So it waits for the build, the Kotlin tests and lint, a green check of exactly this commit, and the approval.
+  # The owner, 1 January 2027: "Yes, the phone app may be signed without the heavy phone tests. We run those by hand before a major release." So the signing waits for the build, the Kotlin tests and lint, a green check of exactly this commit, and the approval.
   release:
+    name: Sign the app (first click)
     if: ${{ !cancelled() && needs.build.result == 'success' && needs.tests.result == 'success' && (needs.green.result == 'success' && needs.green.outputs.green == 'yes' || needs.check.result == 'success') && github.ref == 'refs/heads/main' && inputs.release }}
     needs: [build, tests, green, check]
     runs-on: ubuntu-latest
     environment: signing
+    permissions: { contents: read, actions: read }
     timeout-minutes: 10
+    outputs: { sum: '${{ steps.look.outputs.sum }}' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
+      - name: Somebody had to say yes
+        run: apps/android/offer.sh asked signing
+        env: { GH_TOKEN: '${{ github.token }}', REPO: '${{ github.repository }}' }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: unsigned-release, path: out }
       - name: Sign with the real key
         env: { KEYSTORE: '${{ secrets.ANDROID_KEYSTORE }}', KEYSTORE_PASSWORD: '${{ secrets.ANDROID_KEYSTORE_PASSWORD }}', ALIAS: '${{ secrets.ANDROID_KEY_ALIAS }}' }
         run: |
-          [ -n "$KEYSTORE" ] || { rm -f out/*.apk; echo "::notice::There is no real key yet, so there is no app for people."; exit 0; }
+          [ -n "$KEYSTORE" ] || { echo "::error::The environment signing gives no key."; exit 1; }
           key=$(mktemp); trap 'rm -f "$key"' EXIT
           echo "$KEYSTORE" | base64 -d > "$key"
           apps/android/sign.sh "$key" "$ALIAS" out/app-release.apk
-      # Without a secret: the certificate is the one that the site names, and the number is that of this run. What fails here is not kept.
+      # Without a secret: the certificate is the one that the site names and that Google knows, and the number is that of this run. What fails here is not kept.
       - name: It is the app for people
-        run: '[ ! -f out/app-release.apk ] || apps/android/final.sh out/app-release.apk "$GITHUB_RUN_NUMBER" | tee -a "$GITHUB_STEP_SUMMARY"'
+        id: look
+        run: |
+          said=$(apps/android/final.sh out/app-release.apk "$GITHUB_RUN_NUMBER") || { echo "$said"; exit 1; }
+          echo "$said" | tee -a "$GITHUB_STEP_SUMMARY"; echo "sum=$(tail -1 <<< "$said" | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+          { echo; echo "**Now try this very file on the Pixel:** download \`release\` below, install it, sign in, look at your records. Nobody else is offered it. It waits for the second click for 30 days, and can be offered for 90."; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: release, path: out/*.apk, if-no-files-found: ignore, retention-days: 90 }
+        with: { name: release, path: out/app-release.apk, if-no-files-found: error, retention-days: 90 }
+
+  # The website that is online, built once more from its own commit with this app in it, and held against what is online, file by file. No secret is here, and nobody is asked for a yes before this is right.
+  page:
+    name: What people will get
+    needs: release
+    if: ${{ !cancelled() && needs.release.result == 'success' && github.ref == 'refs/heads/main' || !cancelled() && inputs.release && inputs.app && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions: { contents: read, actions: read }
+    timeout-minutes: 15
+    outputs: { site: '${{ steps.site.outputs.site }}', app: '${{ steps.site.outputs.app }}', commit: '${{ steps.signed.outputs.commit }}' }
+    env: { GH_TOKEN: '${{ github.token }}', REPO: '${{ github.repository }}', RUN: '${{ inputs.app || github.run_id }}' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - id: signed
+        if: inputs.app != 'none'
+        run: apps/android/offer.sh signed "$RUN"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: inputs.app != 'none'
+        with: { name: release, path: out, run-id: '${{ inputs.app || github.run_id }}', github-token: '${{ github.token }}' }
+      - id: site
+        env: { NUMBER: "${{ inputs.app == 'none' && 'none' || steps.signed.outputs.number }}", SUM: '${{ needs.release.outputs.sum }}' }
+        run: |
+          [ -z "$SUM" ] || echo "$SUM  out/app-release.apk" | sha256sum -c -
+          apps/android/offer.sh site "$NUMBER" out/app-release.apk
+      - name: The website that is online, once more
+        working-directory: online
+        run: npm ci --ignore-scripts && npm run build --workspace apps/web && npm run build --workspace apps/front
+        env: { WHOLE: 'yes' }
+      - name: Nothing but the app changes
+        env: { APP: '${{ steps.site.outputs.app }}' }
+        run: |
+          node workers/online.ts --look --offer online "$APP"
+          if [ "$APP" = none ]; then echo "**The second click takes the phone app away from vidura.day.** The website stays as it is. Whoever has the app keeps it."
+          else echo "**The second click offers the phone app 0.1.${APP%:*} to everybody at https://vidura.day.** First try it on the Pixel. The website stays as it is. Without the click nobody gets it."; fi >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: site, path: online/apps/front/dist, include-hidden-files: true, if-no-files-found: error, overwrite: true, retention-days: 90 }
+
+  # As in Deploy, beside the token run only wrangler and our own script. It puts the page there and nothing else.
+  offer:
+    name: Offer it to people (second click)
+    needs: page
+    if: ${{ !cancelled() && needs.page.result == 'success' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    environment: production
+    permissions: { contents: read, actions: read }
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Somebody had to say yes
+        run: apps/android/offer.sh asked production
+        env: { GH_TOKEN: '${{ github.token }}', REPO: '${{ github.repository }}' }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
+      - run: npm ci --ignore-scripts && git worktree add --detach online "$SITE"
+        env: { SITE: '${{ needs.page.outputs.site }}' }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: site, path: online/apps/front/dist }
+      - name: Only the page, and only the app in it
+        env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}', APP: '${{ needs.page.outputs.app }}' }
+        run: node workers/online.ts --offer online "$APP"
+      # Two deployments are kept, this one and the version before it. The same version without this app is neither.
+      - name: Take its twin down
+        env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}' }
+        run: |
+          npx wrangler pages deployment list --project-name vidura-app --environment production --json > list.json
+          jq -r '.[0].Source as $now | .[1:][] | select(.Source == $now) | .Id' list.json | while read -r id; do npx wrangler pages deployment delete "$id" --project-name vidura-app --force; done
+
+  # Only now GitHub and main hear of it, so they never name an app that is not online. Beside the right to write run git, gh, curl and jq. When it stops, it is started again alone, and nobody is asked once more.
+  keep:
+    name: Written down
+    needs: [page, offer]
+    if: ${{ !cancelled() && needs.offer.result == 'success' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions: { contents: write, actions: read }
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: inputs.app != 'none'
+        with: { name: release, path: out, run-id: '${{ inputs.app || github.run_id }}', github-token: '${{ github.token }}' }
+      - run: apps/android/offer.sh keep "$APP" "$COMMIT" out/app-release.apk
+        env: { GH_TOKEN: '${{ github.token }}', REPO: '${{ github.repository }}', APP: '${{ needs.page.outputs.app }}', COMMIT: '${{ needs.page.outputs.commit }}' }
 
   # Once. Ten times, each on a phone that was never started before, when asked for by hand or in the commit message: for a check that fails at random.
   emulator:
     needs: sign
-    if: ${{ !cancelled() && needs.sign.result == 'success' && !inputs.release && !inputs.twelve || inputs.app && !inputs.way && !inputs.twelve }}
+    if: ${{ !cancelled() && needs.sign.result == 'success' && !inputs.release && !inputs.twelve || inputs.app && !inputs.way && !inputs.twelve && !inputs.release }}
     runs-on: ubuntu-latest
     timeout-minutes: ${{ (inputs.only || inputs.again || inputs.full) && 45 || 25 }}
     # Eight phones side by side, each with its groups of checks, dealt out by the minutes they took (apps/android/groups.ts). One phone where only one thing was asked for.
@@ -237,7 +336,7 @@ jobs:
   # Android 12, with the web view it came with.
   oldest:
     needs: sign
-    if: ${{ !cancelled() && needs.sign.result == 'success' && !inputs.only && !inputs.release && (!inputs.again || inputs.twelve) || inputs.app && inputs.twelve && !inputs.way }}
+    if: ${{ !cancelled() && needs.sign.result == 'success' && !inputs.only && !inputs.release && (!inputs.again || inputs.twelve) || inputs.app && inputs.twelve && !inputs.way && !inputs.release }}
     runs-on: ubuntu-latest
     timeout-minutes: ${{ inputs.again && 45 || 30 }}
     steps:
@@ -262,7 +361,7 @@ jobs:
   # A phone that has a test build gets the app with another key, and nothing is lost: once with records that were never in an account, once with words that were not copied yet. The other key is made here and thrown away.
   move:
     needs: seen
-    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && inputs.way && inputs.app && inputs.from }}
+    if: ${{ !cancelled() && needs.seen.outputs.green != 'yes' && inputs.way && inputs.app && inputs.from && !inputs.release }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

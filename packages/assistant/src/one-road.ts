@@ -18,6 +18,10 @@ import { blank, sealed } from './secrets.ts';
 import { care, nothing, secretStop, without } from './shared.ts';
 import { actsOf, ofAButton, type Typed } from './typed.ts';
 
+/** THE SWITCH (docs/decisions/280): a sentence that the AI's maker refuses to answer opens the help page. Off until the owner has decided. A refusal comes before any reading, so the AI cannot say `care`, and the short list on the device knows only English. */
+const REFUSED_OPENS: boolean = false;
+/** Does it open? Changed while the program runs only by a test. */
+export const refusal = { opens: REFUSED_OPENS };
 /** The button on the page about them (further-lines.ts). */
 export const ALL_GONE = 'Forget everything';
 const LINE = { pay: 'pay', book: 'book', message: 'messageBare', medical: 'medicine', invest: 'invest', law: 'noLaw', forecast: 'forecast', watch: 'noWatch', harm: 'noHelp', secret: 'noSecret', other: 'notMine', } as const;
@@ -197,7 +201,7 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
   // Each line of a list stands beside the records that it was drawn from, so that whatever is forgotten goes from what was sent as well: from any line, and not from the first one alone.
   const all = (mark: string) => [...on.is].filter(([k]) => k[0] === mark && ids.has(k)).flatMap(([, x]) => x.ids), rows = (field: string, mark: string): Took[] => [...on.is].flatMap(([k, x]) => (k[0] === mark && ids.has(k) ? [{ field, row: +k.slice(1) - 1, of: x.ids }] : []));
   const earlier = [...on.before, ...h.me.from?.last ?? []], took: Took[] = [{ field: 'people', of: all('P') }, ...rows('medicines', 'M'), ...rows('open', 'T'), ...rows('goals', 'G'), { field: 'hours', of: h.me.from?.hours ?? [] }, ...(input.before ?? '').split('\n').map((_, row) => ({ field: 'before', row, of: earlier })), ...along.map((m, row) => ({ field: 'memories', row, of: [m.id] }))];
-  const ours = typed ? actsOf(typed, h.me.today) : answers ? undefined : ofAButton(said), r = ours ? { ok: true as const, out: { acts: ours.map((a) => ({ medicine: 'no', ...a })), sure: true } } : await h.send('act', input, took.filter((t) => t.of.length)), late = (why: Why): Answer => (dangerAlone(said) ? { ...care(keep, h, v), again: true } : { ...base, sent, line: without(why, h, v), again: true });   // after a no, too: it is held here, can be made a task with a tap, and is offered after a later yes
+  const ours = typed ? actsOf(typed, h.me.today) : answers ? undefined : ofAButton(said), r = ours ? { ok: true as const, out: { acts: ours.map((a) => ({ medicine: 'no', ...a })), sure: true } } : await h.send('act', input, took.filter((t) => t.of.length)), late = (why: Why): Answer => (dangerAlone(said) || (why === 'refused' && refusal.opens) ? { ...care(keep, h, v), again: true } : { ...base, sent, line: without(why, h, v), again: true });   // after a no, too: it is held here, can be made a task with a tap, and is offered after a later yes
   if (!r.ok) return late(r.why);
   // Danger that the AI heard is believed, also when the rest of its answer is of no form.
   const raws = (r.out as { acts?: unknown } | null)?.acts; if (Array.isArray(raws) && raws.some((x) => (x as { do?: unknown } | null)?.do === 'care')) return { ...care(keep, h, v), sent, ...(!answers && (r.out as { answers?: unknown }).answers === true ? { answers: true as const } : {}) }; const x = heard(shown(r.out), ids); if (!x) return late('broken');

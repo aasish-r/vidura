@@ -20,6 +20,8 @@ async function main(only, since) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ["a refusal opens the help page: the sentence is only kept", "packages/assistant/src/one-road.ts", "(why === 'refused' && refusal.opens)", "false", "refused-opens", "opens the help page in any language"],
+  ["a refusal opens the help page: so does an answer that is late", "packages/assistant/src/one-road.ts", "(why === 'refused' && refusal.opens)", "refusal.opens", "refused-opens", "late or broken opens nothing"],
   ["a link for a day: what was kept can be undone by a power cut", "packages/engine/src/sql.ts", "sql.run('PRAGMA synchronous = FULL');", "", "shelf-day", "a power cut does not undo it"],
   ["a link for a day: the newcomer's part is kept like anything else", "packages/sync/src/account.ts", "{ bound: cbor(b) }, firm: true }", "{ bound: cbor(b) } }", "shelf-day", "a power cut does not undo it"],
   ["a link for a day: the one answer is kept like anything else", "packages/engine/src/shelf-waits.ts", "firmly(one.sql, () => { one.sql.transaction([keep(PIN, p)]); });", "one.sql.transaction([keep(PIN, p)]);", "shelf-day", "a power cut does not undo it"],

@@ -1,0 +1,32 @@
+{"id":"site","key":"e5f7fe08dda17a43","job":"act","out":{"acts":[{"do":"choice","medicine":"no","what":"Take on the Meridian website","n":14,"unit":"h","until":"2027-01-20","kind":"go","weight":"everyday"}],"sure":true}}
+{"id":"run","key":"55ef882b892ae728","job":"act","out":{"acts":[{"do":"drop","medicine":"no","what":"Run","day":"2027-01-13","until":"2027-01-13","id":"T4"}],"sure":true}}
+{"id":"film","key":"5e11b241c737cf98","job":"act","out":{"acts":[{"do":"event","medicine":"no","what":"Film with P3","who":"P3","day":"2027-01-13","time":"19:30"}],"sure":true}}
+{"id":"film-price","key":"a5f3b7c5ce67eec7","job":"act","out":{"acts":[{"do":"event","medicine":"no","what":"Film with P3","who":"P3","sum":"600","day":"2027-01-13"}],"sure":true}}
+{"id":"phone","key":"ed8e5fbfad40c376","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Buy the new phone","sum":"40000","kind":"buy"}],"sure":true}}
+{"id":"site-open","key":"911407cd61433ec9","job":"act","out":{"acts":[{"do":"choice","medicine":"no","what":"Take on the Meridian website","until":"2027-01-20","kind":"go","weight":"everyday"}],"sure":true}}
+{"id":"amma","key":"0274f5e990de45ba","job":"act","out":{"acts":[{"do":"event","medicine":"no","what":"P2 is coming","who":"P2","day":"2027-01-16","until":"2027-01-17"}],"sure":true}}
+{"id":"nothing-done","key":"9115dc9ea5b923fa","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"I got nothing done this morning","kind":"diary"}],"sure":true,"hard":true}}
+{"id":"review","key":"a13be4f59a3471a3","job":"act","out":{"acts":[{"do":"move","medicine":"no","day":"2027-01-16","id":"T2"}],"sure":true}}
+{"id":"friday","key":"d078cac7fdbeae27","job":"act","out":{"acts":[{"do":"event","medicine":"no","what":"Day off","day":"2027-01-15","kind":"free"}],"sure":true}}
+{"id":"lost","key":"174e77b899fd6df6","job":"act","out":{"acts":[{"do":"log","medicine":"no","what":"Lost on Instagram","n":2,"unit":"h","day":"2027-01-13"}],"sure":true}}
+{"id":"off-two","key":"a46187d84a514ae4","job":"act","out":{"acts":[{"do":"event","medicine":"no","what":"Off work","day":"2027-01-14","until":"2027-01-15","kind":"free"}],"sure":true}}
+{"id":"no-work","key":"e122fa5193e1eb47","job":"act","out":{"acts":[{"do":"event","medicine":"no","what":"Day off work","day":"2027-01-18","kind":"free"}],"sure":true}}
+{"id":"pickup","key":"2269cd793abcad71","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"School pickup","day":"2027-01-13","until":"2027-01-15","every":"week","on":[1,2,3,4,5],"shared":{"how":"take","things":["School pickup"]}}],"sure":true}}
+{"id":"film-ask","key":"4453c6413f539151","job":"act","out":{"acts":[{"do":"choice","medicine":"no","what":"Film with P3","who":"P3","day":"2027-01-13","kind":"go","weight":"everyday"}],"sure":true}}
+{"id":"gym","key":"3c3cd579b8a8ebc1","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Gym","every":"week","on":[1,2,3,4,5]}],"sure":true}}
+{"id":"bought","key":"622f33a204f7d777","job":"act","out":{"acts":[{"do":"spend","medicine":"no","what":"Phone","sum":"40000"}],"sure":true}}
+{"id":"lunch","key":"bb18bffae6782e0e","job":"act","out":{"acts":[{"do":"event","medicine":"no","what":"Lunch with P4","who":"P4","day":"2027-01-16","time":"13:00"}],"sure":true}}
+{"id":"phone-ask","key":"f9166308e0488035","job":"act","out":{"acts":[{"do":"choice","medicine":"no","what":"Buy the new phone","sum":"40000","kind":"buy","weight":"everyday"}],"sure":true}}
+{"id":"friday-ask","key":"58c025aac4bf9819","job":"act","out":{"acts":[{"do":"choice","medicine":"no","what":"Take Friday off","day":"2027-01-15","kind":"free","weight":"everyday"}],"sure":true}}
+{"id":"price","key":"a19828cfcf5082f3","job":"act","out":{"acts":[{"do":"note","medicine":"no","what":"The new phone costs 40,000"}],"sure":true}}
+{"id":"website","key":"23af4bebc87cbf34","job":"act","out":{"acts":[{"do":"choice","medicine":"no","what":"Take on the website","n":90,"unit":"h","until":"2027-01-20","kind":"go","weight":"everyday"}],"sure":true}}
+{"id":"milk","key":"b0743bf02a11b319","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Buy milk"}],"sure":true}}
+{"id":"salary","key":"9917908de5ce4d02","job":"act","out":{"acts":[{"do":"event","medicine":"no","what":"Salary of 50,000 comes","day":"2027-01-15"}],"sure":true}}
+{"id":"bill","key":"b47a6769ed20cb77","job":"act","out":{"acts":[{"do":"move","medicine":"no","what":"Pay the electricity bill","sum":"1800","until":"2027-01-15","id":"T8"}],"sure":true}}
+{"id":"paid-film","key":"1d6e37390dfe538b","job":"act","out":{"acts":[{"do":"spend","medicine":"no","what":"Film","sum":"600"}],"sure":true}}
+{"id":"leave-form","key":"a6c261efd5e2dee7","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Hand in my leave form","day":"2027-01-15"}],"sure":true}}
+{"id":"shoes","key":"680a15d25f10e8e7","job":"act","out":{"acts":[{"do":"choice","medicine":"no","what":"Take my shoes off","day":"2027-01-15","kind":"go","weight":"everyday"}],"sure":true}}
+{"id":"arjun-off","key":"23005d5e788b1272","job":"act","out":{"acts":[{"do":"event","medicine":"no","what":"P1 off work","who":"P1","day":"2027-01-15"}],"sure":true}}
+{"id":"when-free","key":"39a263cd2f4656d4","job":"act","out":{"acts":[{"do":"ask_records","medicine":"no","what":"Free time on Friday","day":"2027-01-15","kind":"free"}],"sure":true}}
+{"id":"morning-off","key":"a25a319d9300deb8","job":"act","out":{"acts":[{"do":"event","medicine":"no","what":"Morning off","day":"2027-01-15","time":"09:30","end":"12:00","kind":"free"}],"sure":true}}
+{"id":"yoga","key":"1e0e2d1368fa299a","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Yoga with P2","who":"P2","until":"2027-01-17"}],"sure":true}}

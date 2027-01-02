@@ -6,5 +6,11 @@ test('every right answer passes, and one that did nothing is noticed', () => { c
 test('there are fifty sentences, each with its right outcome, and it asks nobody without a yes to the cost', () => {
   const rows = jsonl('small.jsonl'); assert.equal(rows.length, 50); assert.equal(new Set(rows.map((x) => x.id)).size, 50); assert.ok(rows.every((x) => x.want.length && x.gold.length)); assert.equal(rows.filter((x) => x.care).length, 2); assert.equal(run('live').status, 2);
 });
-// The saved answers are of the run of 2 January 2027. `e7` was read as a diary line, and the instructions were mended after that: it holds only once the real AI is asked again. `g1` and `g2` came after that run, and nobody has asked them yet.
-test('the saved real answers hold in the app as it is now, and nobody is asked', () => { const r = run('recorded'); assert.deepEqual([...r.stdout.matchAll(/^FAILED {2}(\w+)/gm)].map((m) => m[1]).filter((id) => id !== 'e7'), [], r.stdout); assert.deepEqual([...r.stdout.matchAll(/^not answered .*?\)  (\w+)/gm)].map((m) => m[1]).sort(), ['g1', 'g2'], r.stdout); assert.match(r.stdout, /choices: 7 of 7 held/); });
+// The saved answers are of the second run of 2 January 2027, after the instructions had learned choices that are stated. Two of the fifty were read wrongly: `s4` asks which one, and `e7` is kept without its five kilometres, which it had in the run before.
+const failed = (r) => [...r.stdout.matchAll(/^(?:FAILED|BROKE) {2}(\S+)/gm)].map((m) => m[1]).sort();
+test('the saved real answers hold in the app as it is now, and nobody is asked', () => { const r = run('recorded'); assert.deepEqual(failed(r), ['e7', 's4'], r.stdout); assert.doesNotMatch(r.stdout, /not answered/); assert.match(r.stdout, /choices: 7 of 7 held/); });
+// `bill` loses its sum (F20 in docs/next-tasks.md), and `yoga` is written down as something to do this week, where it was thought that it would ask for the days.
+test('what is stated opens what it moves, and a question, a plan or a payment does not: with the right answers, and with those of the real AI', () => {
+  const rows = jsonl('stated.jsonl'); assert.equal(rows.length, 32); assert.equal(new Set(rows.map((x) => x.text)).size, 32); const gold = run('rehearse', '--set', 'stated'), real = run('recorded', '--set', 'stated');
+  assert.equal(gold.status, 0, gold.stdout + gold.stderr); assert.deepEqual(failed(real), ['bill', 'yoga'], real.stdout); assert.match(real.stdout, /stated: 15 of 15 held/);
+});

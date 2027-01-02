@@ -90,7 +90,7 @@ function done(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
     case 'lend': return who ? say('owedToYou', { who: cap(who), amount }, v) : say('owedToYouBare', { amount }, v);
     case 'borrow': return d.part && who ? say('partTheirs', { who: cap(who), amount }, v) : who ? say('youOwe', { who: cap(who), amount }, v) : say('youOweBare', { amount }, v);
     case 'task': case 'event': {
-      const thing = cap([(d.dose || d.what).trim(), amount, d.work?.text ?? ''].filter(Boolean).join(', '));                 // "The electricity bill, ₹1,814": a sum that was said is said again
+      const thing = cap([(d.dose || d.what).trim(), /* a bill has it in its name already */ amount && d.what.endsWith(`, ${amount}`) ? '' : amount, d.work?.text ?? ''].filter(Boolean).join(', '));                 // "The electricity bill, ₹1,814": a sum that was said is said again
       if (d.when.at && hasDays(d)) return say('thingOn', { thing, days: daysText(d, h), time: clocks() }, v);
       if (d.dose && !d.repeat && !d.days && d.when.day && d.when.at) {
         // Set once more after it was taken: nothing rings a second time, and the line must not sound as if it did (#141).

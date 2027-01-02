@@ -13,6 +13,7 @@ import { BackBar, Page, SubWords, TopBar } from '../../parts/frame.tsx';
 import { Examples } from '../../parts/examples.tsx';
 import { Chevron, PlusIcon } from '../../parts/icons.tsx';
 import { To } from '../../parts/link.tsx';
+import { MailBehind } from '../../parts/mail-behind.tsx';
 import { Past } from '../../parts/past.tsx';
 import { byPhone, elsewhere, mailClient } from '../../google-on.ts';
 import { aboutDose, DayRow, ListRow, MarkSaid, Rows, TaskRow, useMarks } from '../../parts/rows.tsx';
@@ -249,6 +250,7 @@ export function LineScreen({ at }: { at: Extract<Go, { to: 'line' }> }) {
       {v?.title && (
         <>
           <Title note={v.text}>{v.title}</Title>
+          {v.mails && <div class="gutter">{v.mails.map((m, i) => <MailBehind key={`${at.id} ${i}`} of={m} />)}</div>}
           {v.note && <p class="gutter second">{v.note}</p>}
           {v.doses && <section class="gutter listed"><h2 class="label">{COPY.thisDay}</h2><ul role="list" class="rows ruled">{v.doses.map((r) => <DayRow key={r.id} row={r} marks />)}</ul><MarkSaid /></section>}
           {v.needed && <TookIt key={`${at.id} took`} id={at.id} label={v.needed} />}

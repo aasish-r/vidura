@@ -1,5 +1,5 @@
 import type { FileState } from '../files.ts';
-import type { Asks, Go, Line, Row, Text } from '../api.ts';
+import type { Asks, Go, Line, MailOf, Row, Text } from '../api.ts';
 import type { Way } from '../deleting.ts';
 import type { CalendarLine } from './day.ts';
 
@@ -63,7 +63,7 @@ export interface Past { of: 'health' | 'statement'; ask?: { title: Text; text: T
 /** One medicine on that page. `later`: what holds from a later day on. `before`: how it was taken earlier, each with its dates. `words`: their own about it. */
 export interface Med { id: string; name: Text; dose: true; amount?: Text; often: Text; since: Text; later?: Text; before?: Text[]; words?: Text; go: Go }
 /** A payment in a list. */
-export type EntryRow = Row & { /** The sentence of the bank's mail that it was read from. */ why?: Text; asks?: { text: Text; options: { key: string; label: Text }[]; /** It is asked whether this payment is right. The answer is `check`. */ check?: true } };
+export type EntryRow = Row & { /** The sentence of the bank's mail that it was read from. */ why?: Text; /** That mail itself. */ mail?: MailOf; asks?: { text: Text; options: { key: string; label: Text }[]; /** It is asked whether this payment is right. The answer is `check`. */ check?: true } };
 export interface TrackViews {
   /** Without a page: the first that has a card. `page` says which it is, and `pages` which have one. */
   track: { in: { page?: Page }; out: { /** Of money: the one name worth a question. */ name?: NameNow; page?: Page; pages?: Page[]; line?: Line; groups: { name?: Text; go?: Go; cards: Card[] }[]; rows: Row[]; coming: Row[]; /** Of Body alone: those of today. */ medicines?: Row[]; past?: Past; /** Of money: where it went lately, and the newest payments. */ went?: { title: Text; bars: Bar[]; note?: Text }; last?: { title: Text; rows: EntryRow[] }; /** What labs measured, on a scale of time of its own. */ labs?: { cards: Card[]; row?: Row }; /** The months and now, for lanes that nobody has filled. */ frame: Drawing; /** What the questions of "Track something" need: the unit of a weight, and the sign of the money. */ asks: { weight: 'kg' | 'lb'; money: Text; /** The next eighteen, for "by when". */ months: Text[] } } };
@@ -75,6 +75,7 @@ export interface TrackViews {
     values?: Row[]; open?: { id: string; name: Text; /** The paper's own name: `name` is what the button says. */ called: Text; type: string; where?: FileState };
     /** A medicine: its doses of today, and what it repeats by, each of which can be stopped. */
     doses?: Row[]; /** Taken when it is needed: `tick` with its id says that it was taken now. */ needed?: Text; hours?: { id: string; name: Text; stop: Text }[];
+    /** Of a payment: the mails that told of it. */ mails?: MailOf[];
     /** An account that mails tell of: what is counted there, and the way out. */ mailed?: import('./you.ts').MailAt;
     step?: { text: Text; before: Text; since: Text; line: Line; id: string; buttons: { key: string; label: Text }[]; /** Not said yet for today: the evening's question can be answered here as well. */ today?: { text: Text; options: { key: string; label: Text }[] } };
     /** Something to try, for the one line that gets a step, or in the place of one that did not do it. The answer goes to `answer`: `take:` with the name, `own:` with their words, `rest`. */

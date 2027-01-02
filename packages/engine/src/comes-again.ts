@@ -1,6 +1,8 @@
 // A payment that keeps coming back is only ever a question, asked once (packages/money/src/ahead.ts). Their yes makes it something that comes again; a no is kept, and nobody asks again.
-import { addDays, type Id, isThing, type Rec, type Thing } from '@vidura/core';
+import { addDays, type Happening, type Id, isThing, type Rec, type Thing } from '@vidura/core';
 import type { Asks } from './api.ts';
+import { mailsOf } from './behind.ts';
+import { cleanName } from '@vidura/money/clean-name';
 import type { Ctx } from './views/types.ts';
 import { REPEATS } from './bank.ts';
 import { commitTo } from '@vidura/money';
@@ -17,7 +19,8 @@ export function repeated(c: Ctx): { id: Id; title: string; asks: Asks }[] {
   const all: { id: Id; title: string; asks: Asks }[] = [];
   for (const q of c.s.things('question')) {
     const every = q.state === 'open' && !(q.question!.expires && q.question!.expires <= c.now) ? everyOf(q) : undefined, h = every && c.s.get(q.question!.of ?? ''), out = h && !isThing(h) ? h.effects.find((e) => e.kind === 'moves' && e.n! > 0) : undefined;
-    if (every && out) all.push({ id: q.id, title: q.name, asks: { paper: q.id, key: REPEATS, text: SAYS[every](c.f.money(out.n!, out.unit!)), options: [{ key: 'yes', label: SAYS.yes[every] }, { key: 'no', label: SAYS.no }] } });
+    const mail = mailsOf(h as Happening)[0];
+    if (every && out) all.push({ id: q.id, title: cleanName(q.name), asks: { paper: q.id, key: REPEATS, text: SAYS[every](c.f.money(out.n!, out.unit!)), ...(mail ? { mails: [mail] } : {}), options: [{ key: 'yes', label: SAYS.yes[every] }, { key: 'no', label: SAYS.no }] } });
   }
   return all;
 }

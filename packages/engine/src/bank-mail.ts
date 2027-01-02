@@ -4,8 +4,9 @@ import { type Happening, type Id, isThing, livedOn, type Rec, toCheck, wallAt, i
 import { byName } from '@vidura/money/payee-id';
 import type { Answers, Loose, MailBox as ReadBox, MailTold as Told, Need } from '@vidura/money';
 import { nameOf } from './answers/rows.ts';
-import type { Asks, Done } from './api.ts';
-import { spoken } from './format.ts';
+import type { Asks, Done, MailOf } from './api.ts';
+import { mailOf as behind, mailsOf } from './behind.ts';
+import { spoken, upper } from './format.ts';
 import { L } from './lines.ts';
 import { M } from './mail-lines.ts';
 import { currencyOf } from './place.ts';
@@ -142,32 +143,37 @@ export function mailOf(o: Post) {
     const all = Object.fromEntries(Object.entries(k.loose ?? {}).filter(([key]) => answers[key] !== 'not mine')); for (const [key, x] of Object.entries(now)) { const old = all[key]; all[key] = { ...x, of: [...new Set([...old?.of ?? [], ...x.of])].slice(-IDS / 10), ...(old ? { was: [...new Set([...old.was ?? [], old.at])] } : {}) }; } return all;
   };
   /** The payments that a question is about, the newest first: those that wait, or those that stand somewhere and are asked about again. */
-  const about = (c: Ctx, of: Id[], bank: string): string[] => {
-    const ids = new Set(of), seen = new Set<Id>(), line = (day: string, n: number, unit: string, who: string, back: string) => ({ day, text: M.paid(c.f.money(Math.abs(n), unit), n < 0 ? 'to' : 'from', who === bank ? '' : who, spoken(c.f, day, c.today), back) });
-    const waits = k.waiting.flatMap((x) => { if (!ids.has(x.id) || seen.has(x.id) || x.is === 'unread') return []; seen.add(x.id); return x.is === 'entry' ? [x.line.foreign ? line(x.line.day, x.line.foreign.n, x.line.foreign.unit, x.line.payee, '') : line(x.line.day, x.line.n, x.unit, x.line.payee, '')] : [line(x.day, -x.money.n, x.money.unit, x.payee, x.is === 'bill' ? M.isBill : M.toCome)]; });
-    const there = [...c.s.haps()].flatMap((h) => { const s = h.from?.find((y) => ids.has(y.id) && !seen.has(y.id)), e = h.effects.find((y) => y.kind === 'moves' && ['account', 'loan'].includes(c.s.find(y.thing)?.line?.kind ?? '')); return s && e ? [line(h.when.day, e.n!, e.unit!, nameOf(c.s, h), '')] : []; });
-    return [...waits, ...there].sort((a, b) => b.day.localeCompare(a.day)).map((x) => x.text);
+  const about = (c: Ctx, of: Id[], bank: string): { text: string; mail: MailOf | null }[] => {
+    const ids = new Set(of), seen = new Set<Id>(), line = (day: string, n: number, unit: string, who: string, back: string, mail: MailOf | undefined) => ({ day, mail: mail ?? null, text: M.paid(c.f.money(Math.abs(n), unit), n < 0 ? 'to' : 'from', who === bank ? '' : who, spoken(c.f, day, c.today), back) });
+    const waits = k.waiting.flatMap((x) => { if (!ids.has(x.id) || seen.has(x.id) || x.is === 'unread') return []; seen.add(x.id); return x.is === 'entry' ? [x.line.foreign ? line(x.line.day, x.line.foreign.n, x.line.foreign.unit, x.line.payee, '', behind(x.id, x.line.words)) : line(x.line.day, x.line.n, x.unit, x.line.payee, '', behind(x.id, x.line.words))] : [line(x.day, -x.money.n, x.money.unit, x.payee, x.is === 'bill' ? M.isBill : M.toCome, behind(x.id, x.words))]; });
+    const there = [...c.s.haps()].flatMap((h) => { const s = h.from?.find((y) => ids.has(y.id) && !seen.has(y.id)), e = h.effects.find((y) => y.kind === 'moves' && ['account', 'loan'].includes(c.s.find(y.thing)?.line?.kind ?? '')); return s && e ? [line(h.when.day, e.n!, e.unit!, nameOf(c.s, h), '', behind(s.id, s.words) ?? mailsOf(h)[0])] : []; });
+    return [...waits, ...there].sort((a, b) => b.day.localeCompare(a.day));
   };
+  /** Some lines of it with the mail behind each, and the others behind a tap. */
+  const listed = (all: ReturnType<typeof about>): Pick<Asks, 'shown' | 'mails' | 'rest'> => { const rest = all.slice(SHOWN), texts = (xs: typeof all) => xs.map((x) => x.text), mails = all.slice(0, SHOWN + REST).map((x) => x.mail); return { shown: texts(all.slice(0, SHOWN)), ...(mails.some(Boolean) ? { mails } : {}), ...(rest.length ? { rest: { label: M.others(rest.length), rows: [...texts(rest.slice(0, REST)), ...(rest.length > REST ? [M.older(rest.length - REST)] : [])] } } : {}) }; };
   /** All that is asked about the mail, in the order in which it is asked: one at a time, and the next one where somebody took the first off the bell. */
   const questions = (c: Ctx): { id: Id; title: string; asks: Asks; mark?: string }[] => {
-    const on = mailOn(c), at = (ms: number) => spoken(c.f, livedOn(c.w, wallAt(Math.floor(ms / 60_000), c.w.zone)), c.today), ask = (key: string, title: string, text: string, options: Asks['options'], mark?: number, words?: string) => ({ ...(mark === undefined ? {} : { mark: String(mark) }), id: MAIL_ASKS, title, asks: { paper: MAIL_ASKS, key, text, ...(words ? { shown: [M.says(words)] } : {}), options } });
+    const on = mailOn(c), at = (ms: number) => spoken(c.f, livedOn(c.w, wallAt(Math.floor(ms / 60_000), c.w.zone)), c.today), ask = (key: string, title: string, text: string, options: Asks['options'], mark?: number, mail?: MailOf) => ({ ...(mark === undefined ? {} : { mark: String(mark) }), id: MAIL_ASKS, title, asks: { paper: MAIL_ASKS, key, text, ...(mail ? { mails: [mail] } : {}), options } });
     if (k.left) return [ask(LEFT, M.stopped, M.whatOf, [{ key: 'keep', label: M.keepThem }, { key: 'forget', label: M.takeOut }])];
     if (!on) return [];
     const needs = k.needs.filter((n) => n.of).map((n) => {
-      const all = about(c, n.of!, n.bank ?? ''), rest = all.slice(SHOWN), again = !!k.ask?.includes(n.key), q = ask(n.key, M.which(n.kind, all.length, n.bank ?? '', n.ends), [M.wroteOf(n.bank ?? '', all.length, n.ends), again ? M.standNow(all.length) : M.notYet(all.length)].join(' '), n.options.map((x) => ({ key: x.key, label: x.key === 'new' ? M.another(x.name ?? '') : x.key === 'not mine' ? M.leaveOut(all.length) : x.name ?? x.key })));
-      return { ...q, asks: { ...q.asks, shown: all.slice(0, SHOWN), ...(rest.length ? { rest: { label: M.others(rest.length), rows: [...rest.slice(0, REST), ...(rest.length > REST ? [M.older(rest.length - REST)] : [])] } } : {}), note: M.holds(n.bank ?? '', n.ends) } };
+      const all = about(c, n.of!, n.bank ?? ''), again = !!k.ask?.includes(n.key), q = ask(n.key, M.which(n.kind, all.length, n.bank ?? '', n.ends), [M.wroteOf(n.bank ?? '', all.length, n.ends), again ? M.standNow(all.length) : M.notYet(all.length)].join(' '), n.options.map((x) => ({ key: x.key, label: x.key === 'new' ? M.another(x.name ?? '') : x.key === 'not mine' ? M.leaveOut(all.length) : x.name ?? x.key })));
+      return { ...q, asks: { ...q.asks, ...listed(all), note: M.holds(n.bank ?? '', n.ends) } };
     });
     const x = [...c.s.haps()].filter(toCheck).sort((a, b) => b.when.day.localeCompare(a.when.day) || a.id.localeCompare(b.id));
-    const likely = x.map((h, i) => { const sum = h.effects.find((e) => e.kind === 'moves' && e.n! > 0), left = x.length - 1 - i; return ask(`${CHECK}${h.id}`, [nameOf(c.s, h) || M.payment, sum && c.f.money(sum.n!, sum.unit!), spoken(c.f, h.when.day, c.today)].filter(Boolean).join(', '), `${M.likely} ${left ? M.more(left) : ''}`.trim(), [{ key: 'right', label: M.right }, { key: 'wrong', label: M.wrong }], undefined, h.from?.find((s) => s.words)?.words); });
-    return [...needs, ...places(c).map(({ t, key, title, text, shown, rest, options }) => ({ id: MAIL_ASKS, title, mark: t.id, asks: { paper: MAIL_ASKS, key, text, shown, ...(rest ? { rest } : {}), options, note: M.placeHolds } })), ...likely, ...(k.ended && !k.ended.said ? [ask(ENDED, M.ended(at(k.ended.at)), M.endedHow, [{ key: 'ok', label: M.endedOk }], k.ended.at)] : [])];
+    const likely = x.map((h, i) => { const sum = h.effects.find((e) => e.kind === 'moves' && e.n! > 0), left = x.length - 1 - i; return ask(`${CHECK}${h.id}`, [nameOf(c.s, h) || M.payment, sum && c.f.money(sum.n!, sum.unit!), spoken(c.f, h.when.day, c.today)].filter(Boolean).join(', '), `${M.likely} ${left ? M.more(left) : ''}`.trim(), [{ key: 'right', label: M.right }, { key: 'wrong', label: M.wrong }], undefined, mailsOf(h)[0]); });
+    return [...needs, ...places(c).map(({ t, key, title, text, lines, options }) => ({ id: MAIL_ASKS, title, mark: t.id, asks: { paper: MAIL_ASKS, key, text, ...lines, options, note: M.placeHolds } })), ...likely, ...(k.ended && !k.ended.said ? [ask(ENDED, M.ended(at(k.ended.at)), M.endedHow, [{ key: 'ok', label: M.endedOk }], k.ended.at)] : [])];
   };
   /** What stands under their own name at a place that they have not named yet. */
   const places = (c: Ctx) => [...c.s.things('line')].filter((t) => t.id.startsWith(PLACE) && t.state === 'waiting').flatMap((t) => {
     const hs = [...c.s.touching(t.id)].filter((h) => h.state === 'done').sort((a, b) => b.when.day.localeCompare(a.when.day)); if (!hs.length) return [];
     // Where it does not stand on the place itself, the name is only a part of theirs, and it is asked whether that is them.
-    const sure = hs.some((h) => h.effects.some((e) => e.thing === t.id && e.kind === 'moves')), held = (h: Happening) => h.effects.find((e) => e.kind === 'moves' && e.thing !== t.id && ['account', 'loan'].includes(c.s.find(e.thing)?.line?.kind ?? '')), out = hs.some((h) => (held(h)?.n ?? 0) < 0), all = about(c, hs.flatMap((h) => h.from?.[0]?.id ?? []), ''), more = all.slice(SHOWN), own = new Set(hs.map((h) => held(h)?.thing));
+    const sure = hs.some((h) => h.effects.some((e) => e.thing === t.id && e.kind === 'moves')), held = (h: Happening) => h.effects.find((e) => e.kind === 'moves' && e.thing !== t.id && ['account', 'loan'].includes(c.s.find(e.thing)?.line?.kind ?? '')), out = hs.some((h) => (held(h)?.n ?? 0) < 0), all = about(c, hs.flatMap((h) => h.from?.[0]?.id ?? []), ''), own = new Set(hs.map((h) => held(h)?.thing));
     const theirs = [...c.s.things('line')].filter((x) => !x.with && x.state !== 'dropped' && !x.about && !own.has(x.id) && ((x.line?.kind === 'account' && !x.id.startsWith(PLACE)) || (!out && !t.text && x.line?.kind === 'fund' && x.id.startsWith(PLACE)))).slice(0, 4);
-    return [{ t, key: t.id, title: sure ? M.place(all.length, out) : M.isItYou(nameOf(c.s, hs[0])), text: [t.text ? M.placeAt(t.text, all.length, out) : M.noPlace(all.length, out), sure ? M.notCounted(all.length, out) : M.tillThen(out)].join(' '), shown: all.slice(0, SHOWN), ...(more.length ? { rest: { label: M.others(more.length), rows: more.slice(0, REST) } } : {}), options: [...theirs.map((x) => ({ key: x.id, label: M.itIs(x.name) })), { key: 'own', label: M.placeIs.own(out) }, { key: 'invest', label: M.placeIs.invest }, { key: 'other', label: sure ? M.placeIs.other(out) : M.placeIs.nobody }] }];
+    const says = (what: string) => (sure ? upper(what) : M.itsMe(what, out));
+    return [{ t, key: t.id, title: sure ? M.place(all.length, out) : M.isItYou(nameOf(c.s, hs[0])), text: [t.text ? M.placeAt(t.text, all.length, out) : M.noPlace(all.length, out), sure ? M.notCounted(all.length, out) : M.tillThen(all.length, out)].join(' '), lines: listed(all),
+      // Money that came back from an investment which they have named already: that one stands here, and "an investment" beside it would be the same answer twice.
+      options: [...theirs.map((x) => ({ key: x.id, label: says(M.myOwn(x.name)) })), { key: 'own', label: says(M.placeIs.own) }, ...(theirs.some((x) => x.line?.kind === 'fund') ? [] : [{ key: 'invest', label: says(M.placeIs.invest) }]), { key: 'other', label: sure ? M.placeIs.other(out) : M.placeIs.nobody }] }];
   });
   const question = (c: Ctx) => questions(c)[0] as ReturnType<typeof questions>[number] | undefined;
   /** Why mails were looked at and nothing stands on the page of money, from what this device counts anyway. Not while an account waits for an answer: that is said already. What was taken out is found by the mail's id: a record that is gone keeps it. */

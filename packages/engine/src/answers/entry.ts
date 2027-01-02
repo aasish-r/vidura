@@ -4,6 +4,7 @@ import type { Row } from '../api.ts';
 import { payment, ways } from '../deleting.ts';
 import { L } from '../lines.ts';
 import { M } from '../money-lines.ts';
+import { mailsOf } from '../behind.ts';
 import type { TrackViews } from '../views/track.ts';
 import type { Ctx } from '../views/types.ts';
 import { entriesFor, sums } from './paid.ts';
@@ -20,6 +21,6 @@ export function entryPage(c: Ctx, h: Rec | undefined, ask: string): TrackViews['
   const plan = c.s.find(h.effects.find((e) => e.kind === 'serves' && isMoney(e.unit))?.thing), who = c.s.find(h.about)?.name;
   // Whose money it was: the account, and its page says more of it.
   const links = h.effects.flatMap((e): Row[] => { const t = e.kind === 'moves' || e.thing.startsWith('place:') ? c.s.find(e.thing) : undefined; return t?.line && (['account', 'loan', 'fund'].includes(t.line.kind ?? '') || t.id.startsWith('place:')) && !t.about ? [{ id: t.id, name: e.kind === 'uses' ? t.name : (e.n! < 0 ? M.leftFrom : M.cameTo)(t.name), go: { to: 'line', id: t.id } }] : []; });
-  const name = c.names?.here(h);
-  return { title: entryName(c, h), ...(name ? { name } : {}), ...(links.length ? { links } : {}), ...(c.mailPay?.(h) ? { mailed: c.mailPay(h)! } : {}), text: [c.f.money(m.n, m.unit), who, c.f.day(h.when.day, { long: true, from: c.today })].filter(Boolean).join(', '), list: [], ...(plan && goTo(c, plan) ? { parent: { name: plan.name, go: goTo(c, plan)! } } : {}), ...(payment(c, h) ? { del: ways(c, h.id)!, ...(c.model === 'yes' ? { note: M.putRight } : {}) } : { forget: { id: h.id, ask } }) };
+  const name = c.names?.here(h), mails = mailsOf(h).slice(0, 3);
+  return { title: entryName(c, h), ...(mails.length ? { mails } : {}), ...(name ? { name } : {}), ...(links.length ? { links } : {}), ...(c.mailPay?.(h) ? { mailed: c.mailPay(h)! } : {}), text: [c.f.money(m.n, m.unit), who, c.f.day(h.when.day, { long: true, from: c.today })].filter(Boolean).join(', '), list: [], ...(plan && goTo(c, plan) ? { parent: { name: plan.name, go: goTo(c, plan)! } } : {}), ...(payment(c, h) ? { del: ways(c, h.id)!, ...(c.model === 'yes' ? { note: M.putRight } : {}) } : { forget: { id: h.id, ask } }) };
 }

@@ -3,6 +3,7 @@ import type { Out } from '@vidura/engine';
 import { COPY } from '../../copy.ts';
 import { run } from '../../engine.ts';
 import { To } from '../../parts/link.tsx';
+import { MailBehind, OpenMail } from '../../parts/mail-behind.tsx';
 import { Button, useRefused } from '../../parts/words.tsx';
 
 type Entry = Out<'entries'>['groups'][number]['rows'][number];
@@ -14,7 +15,7 @@ export function EntryRow({ row }: { row: Entry }) {
   return (
     <li class={`entry tone-${row.tone ?? 'plain'}${row.asks ? ' unsure' : ''}`}>
       {row.go ? <To place={row.go} class="entry-in">{words}</To> : <div class="entry-in">{words}</div>}
-      {row.why && <details class="entry-why"><summary>{COPY.whyMail}</summary><p dir="auto">{row.why}</p></details>}
+      {row.asks && row.mail ? <MailBehind of={row.mail} /> : row.why && <details class="entry-why"><summary>{COPY.whyMail}</summary><p dir="auto">{row.why}</p><OpenMail id={row.mail?.gmail} /></details>}
       {row.asks && <div class="entry-asks"><span class="second">{row.asks.text}</span>{row.asks.options.map((o) => <Button key={o.key} small aria-label={`${row.name}: ${o.label}`} onClick={() => void sort(o.key)}>{o.label}</Button>)}{refused.line}</div>}
     </li>
   );

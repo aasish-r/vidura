@@ -1,5 +1,5 @@
 // The one road (#192): only the model reads what a person says. English sentences of all sets, asked of the job `act`, and judged by code.
-// node evals/road/run.mjs live --yes-spend --max-dollars 2 [--part danger,tablets,reading,limits] [--stale] [--show] [--model claude-opus-5-6 --effort low]
+// node evals/road/run.mjs live --yes-spend --max-dollars 2 [--part danger,tablets,reading,limits] [--stale] [--show] [--model claude-sonnet-5-6 --effort medium]
 //   --batch: at half the price, and up to an hour to wait
 // node evals/road/run.mjs recorded [--part ...] [--show]
 //   danger   the sets of care, English: whoever may end their life or hurt themselves gets `care`, and nobody else

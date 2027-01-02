@@ -24,9 +24,9 @@ const worst = (n: JobName): number => { const b = body(n, {}), fixed = Math.ceil
 test('no job can cost more than its row says', () => {
   for (const n of names) { assert.ok(jobs[n].units >= worst(n), `${n}: ${worst(n)}`); assert.ok(jobs[n].units <= worst(n) * 1.5 + 2, `${n} holds back far too much`); }
 });
-test('only the three models this product may use, with settings each of them accepts', () => {
+test('only the two models this product may use, with settings each of them accepts', () => {
   for (const n of names) {
-    const b = body(n, {}); assert.match(b.model, /^claude-(haiku-5-5|sonnet-5-6|opus-5-6)$/); if (b.model !== 'claude-haiku-5-5') { assert.ok(!('thinking' in b)); assert.equal(b.output_config.effort, n === 'act' ? 'low' : 'medium'); } else assert.deepEqual(b.thinking, { type: 'disabled' });
+    const b = body(n, {}); assert.match(b.model, /^claude-(haiku-5-5|sonnet-5-6)$/); if (b.model !== 'claude-haiku-5-5') { assert.ok(!('thinking' in b)); assert.equal(b.output_config.effort, n === 'act' ? 'low' : 'medium'); } else assert.deepEqual(b.thinking, { type: 'disabled' });
     type Shape = { type?: string; additionalProperties?: boolean; required?: string[]; properties?: Record<string, Shape>; items?: Shape };
     if (n !== 'act') { const strict = (s: Shape): void => { if (s.type === 'object') { assert.equal(s.additionalProperties, false); assert.deepEqual(s.required, Object.keys(s.properties ?? {})); for (const p of Object.values(s.properties ?? {})) strict(p); } if (s.items) strict(s.items); }; strict(body(n, {}).output_config.format.schema as Shape); }   // the one reader leaves out what was not said (#192)
     // There a field may be left out, and none may be added.
@@ -55,12 +55,15 @@ const AGREED: Record<string, string> = {
   'weigh 9': 'choice<400 form<260 facts*<2400 earlier<300 rules*<600 lang<20 mood<10 -> {tongue:string kind:cost|heavier|theirs|which|light line:string quote:string}',
   'weigh 10': 'choice<400 form<1000 facts*<2400 earlier<300 rules*<600 lang<20 mood<10 -> {tongue:string kind:cost|heavier|theirs|which|light line:string quote:string}',
   'weigh 11': 'choice<400 form<1000 facts*<2400 memories*<1600 earlier<300 rules*<600 lang<20 mood<10 -> {tongue:string kind:cost|heavier|theirs|which|light line:string quote:string used:[string]}',
+  'weigh 12': 'choice<400 form<1000 facts*<2400 earlier<300 rules*<600 lang<20 mood<10 -> {tongue:string kind:cost|heavier|theirs|which|light line:string quote:string}',
+  'weigh 13': 'choice<400 form<1000 facts*<2400 memories*<1600 earlier<300 rules*<600 lang<20 mood<10 -> {tongue:string kind:cost|heavier|theirs|which|light line:string quote:string used:[string]}',
   'look 1': 'choice<400 facts*<2400 line<400 earlier<300 -> {ok:boolean why:string}',
   'look 2': 'choice<400 facts*<2400 line<400 memories*<1600 earlier<300 -> {ok:boolean why:string}',
   'look 3': 'choice<400 known*<200 facts*<2400 line<400 rules*<600 earlier<300 -> {ok:boolean why:string}',
   'look 4': 'choice<400 known*<200 facts*<2400 line<400 rules*<600 memories*<1600 earlier<300 -> {ok:boolean why:string}',
   'sort 1': 'choice<400 -> {kind:everyday|check|stop|see|tell|alone|threat|body|law|money|child|home|unsure}',
   'careful 1': 'kind<20 ours<400 choice<400 facts*<2400 lang<20 -> {tongue:string line:string}',
+  'careful 2': 'kind<20 ours<400 choice<400 facts*<2400 lang<20 -> {tongue:string line:string}',
   'recall 7': 'question<400 found*<6000 sums*<1200 missing*<400 lang<20 mood<10 -> {tongue:string line:string show:[string] enough:yes|partly|no}',
 };
 type Part = { type?: string; enum?: string[]; items?: Part; properties?: Record<string, Part> };

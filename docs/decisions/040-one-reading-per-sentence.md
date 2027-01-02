@@ -1,6 +1,6 @@
 # 040: One reading per sentence, a second call only for words
 
-Holds in part: one reading for each sentence still, and a second call for words; the reading is the job `act`, not 28 verbs, see [226](226-one-road.md), and the line about a choice is written by Opus, see [150](150-understood-first-and-looked-at-twice.md).
+Holds in part: one reading for each sentence still, and a second call for words; the reading is the job `act`, not 28 verbs, see [226](226-one-road.md), and the ceiling is Sonnet, not Opus, see [287](287-sonnet-at-most.md).
 
 **Proposed by R4. For the lead to accept.** Evidence: [`docs/research/r4.md`](../research/r4.md).
 

@@ -1,6 +1,6 @@
 # 041: Sonnet reads the sentence, and speaks with more thought
 
-Holds in part: the job `understand` is now `act`, see [226](226-one-road.md); the line above a choice is written by Opus, see [150](150-understood-first-and-looked-at-twice.md).
+Holds in part: the job `understand` is now `act`, see [226](226-one-road.md); the line above a choice was written by Opus from 23 December 2026 to 2 January 2027 and is Sonnet's again, see [287](287-sonnet-at-most.md).
 
 **Settled by the lead, 22 December 2026.** Changes the models of [040](040-one-reading-per-sentence.md). Its shape stays: one reading for each sentence, and a second call only for words.
 

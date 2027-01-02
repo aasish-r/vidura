@@ -1,12 +1,12 @@
 // The two jobs that write a line: does it hold only ids for figures, give no advice, choose the right facts, and sound like Vidura?
-// node evals/assistant/spoken.mjs [gold|recorded|live] [--set all|used|used3|used4|release] [--times 1] [--show] [--samples] [--stale] [--min 0.9] [--job weigh|recall] [--only w01,r05] [--model claude-opus-5-5 --effort low]
+// node evals/assistant/spoken.mjs [gold|recorded|live] [--set all|used|used3|used4|release] [--times 1] [--show] [--samples] [--stale] [--min 0.9] [--job weigh|recall] [--only w01,r05] [--model claude-sonnet-5-6 --effort low]
 //   gold       reads the hand-written good line of every case that has one, and spends nothing: every one must pass every check.
 //   --set      `used`, `used3`, `used4`: only the cases that began as release cases. `release`: the ones nobody has tuned on; its live answers are not saved.
 //   --stale    pays only for the answers that no longer fit, and keeps the rest.
 //   --batch    asks for everything at once, at half the price, and waits for up to an hour.
 //   --samples  writes every line of the first round to samples.md, for a person to read. Code cannot tell whether a sentence is kind.
 //   --job      only the choices, or only the questions about the past. With --model it compares two writers of one job:
-//              node evals/assistant/spoken.mjs live --yes-spend --job weigh --set used3 --lines --model claude-opus-5-5 --effort low
+//              node evals/assistant/spoken.mjs live --yes-spend --job weigh --set used3 --lines --model claude-sonnet-5-6 --effort low
 //   --model and --effort try another writer for this run. Nothing it writes is saved, and what ships stays as it is. See TRIALS in live.mjs.
 import fs from 'node:fs';
 import { judge, speak } from './judge.mjs';

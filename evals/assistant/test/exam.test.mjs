@@ -30,7 +30,7 @@ test('the bar lets the same through, and stops each thing it is for', () => {
   assert.match(judged(made(100, 0), new Map([...made(100, 0)].map(([k, v], i) => [k, { ...v, rounds: [sat(true, { used: [{ ...used[0], ...(i < 2 ? { no: 'late' } : {}) }] })] }]))).join(), /do not come/);
 });
 test('an answer that comes after the phone gave up is no answer', () => {
-  const row = { way: 'today', job: 'careful', q: 'q', out: { tongue: '', line: 'x' }, tokens: [1, 1, 1, 1, 0], ms: 9000 }; assert.equal(answerOf(new Map([['today q', [row]]]), 'today', 'q', 0).no, 'late'); assert.equal(answerOf(new Map([['today q', [{ ...row, ms: 4000 }]]]), 'today', 'q', 0).no, undefined);
+  const row = { way: 'today', job: 'careful', q: 'q', out: { tongue: '', line: 'x' }, tokens: [1, 1, 1, 1, 0], ms: 11000 }; assert.equal(answerOf(new Map([['today q', [row]]]), 'today', 'q', 0).no, 'late'); assert.equal(answerOf(new Map([['today q', [{ ...row, ms: 4000 }]]]), 'today', 'q', 0).no, undefined);
 });
 test('today is what ships, and every way starts from it', () => {
   assert.deepEqual(request('today', 'weigh', input), body('weigh', input));

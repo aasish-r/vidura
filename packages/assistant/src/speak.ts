@@ -92,7 +92,7 @@ function besides(said: string, asking: string, w: Weighed, mask: Mask, usual: st
   return [COMES_BACK.test(said) ? 'If what they ask about comes back every week or day, so does its cost: say so.' : '', LENT.test(said) && w.facts.some((f) => f.side === 'yes' && (f.kind === 'fund' || f.kind === 'below')) ? 'When money is lent, whether and when it comes back is not known: say that, or ask.' : '',
     sums.length ? `They named ${sums.join(' and ')}, and no fact has it: it belongs in the line, written just so.` : ''].map((x) => x && ` ${x}`).join('');
 }
-/** One line of the larger model's, asked for once. Where it breaks a rule the phone's own stands. */
+/** One line of the AI's, asked for once. Where it breaks a rule the phone's own stands. */
 export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask, send: Send, v: Voice): Promise<Weighing> {
   // A title may be a stranger's, from a calendar. No link and no number to call gets from there into a line.
   // A name comes without the endings of their language: it is hidden then like any other, and the line has it as it stands on record.
@@ -159,7 +159,7 @@ export function known(w: Weighed, h: Pick<Hands, 'me'>, v: Voice): string {
   const things = [...new Set(w.facts.filter((f) => f.side === 'yes' && ['moved', 'skipped', 'clash', 'late', 'unplaced', 'shorter', 'canMove'].includes(f.kind)).map((f) => tame(asThing(f, h.me))))].slice(0, 4);
   return things.length ? say('notWeighedBut', { things: things.join(', ') }, plainVoice(v)) : say('notWeighed', {}, plainVoice(v));
 }
-/** A choice, in one more call at most (docs/decisions/283). How heavy it is has been said by whoever read the sentence (`weight`). What is heavy has our sentence, and behind it one of the larger model's. What is everyday is told by the phone, with what it means to them in front (`heart`). Where two things stand at one hour, or something they told earlier belongs to it, no fixed sentence says it well: the larger model writes the line, once. */
+/** A choice, in one more call at most (docs/decisions/283). How heavy it is has been said by whoever read the sentence (`weight`). What is heavy has our sentence, and behind it one of the AI's. What is everyday is told by the phone, with what it means to them in front (`heart`). Where two things stand at one hour, or something they told earlier belongs to it, no fixed sentence says it well: the AI writes the line, once. */
 export async function choose(asked: string, given: Weighed, h: Hands, mask: Mask, send: Send, v: Voice, x: { weight?: string; heart?: string } = {}): Promise<Weighing> {
   let was: Input<'weigh'> | undefined, rows: Took[] = []; const seen = atSight(asked), kind = kindOf(seen, x.weight), writes = kind === 'everyday' && (!!given.earlier || given.facts.some((f) => f.kind === 'clash') || !!h.me.along?.some((m) => !m.card));
   const { why, ...plain } = await weigh(asked, given, h, mask, async (job, input, took) => { was = input as Input<'weigh'>; rows = took?.filter((t) => t.field === 'facts') ?? []; return writes ? send(job, input, took) : { ok: false, why: 'offline' }; }, v);

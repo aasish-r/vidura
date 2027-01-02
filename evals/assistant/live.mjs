@@ -18,13 +18,11 @@ export const budget = (limit) => { let own = 0; return { has: (n) => (own + n) /
 export const key = (b) => createHash('sha256').update(JSON.stringify({ ...b, system: b.system.map((s) => ({ ...s, cache_control: { type: 'ephemeral' } })) })).digest('hex').slice(0, 16);
 
 /** What may be tried in place of the model that ships, in a test and nowhere else. Shapes and prices are from platform.claude.com, read on 22 December 2026:
- *  dollars per million tokens for input, cache write, cache read and output. Haiku 5.5 may stop thinking ("disabled"). Sonnet 5.6, Opus 5.5 and Opus 5.6 always think:
+ *  dollars per million tokens for input, cache write, cache read and output. Haiku 5.5 may stop thinking ("disabled"). Sonnet 5.6 always thinks:
  *  "disabled" is refused, so `thinking` is left out and `output_config.effort` is the only control. Thinking counts towards max_tokens, so there has to be room for it. */
 const TRIALS = {
   'claude-haiku-5-5': { price: [0.1, 0.125, 0.01, 0.5], efforts: ['off', 'low', 'medium'] },
   'claude-sonnet-5-6': { price: [2, 2.5, 0.1, 10], efforts: ['low', 'medium'] },
-  'claude-opus-5-5': { price: [4, 5, 0.2, 20], efforts: ['low', 'medium', 'high'] },
-  'claude-opus-5-6': { price: [4, 5, 0.2, 20], efforts: ['low', 'medium', 'high'] },
 };
 const ROOM = { off: 0, low: 1600, medium: 3200, high: 6400 };
 export function trial(args, ...jobs) {

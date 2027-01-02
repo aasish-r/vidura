@@ -45,8 +45,8 @@ describe('a question', () => {
     expect([sent.model, sent.max_tokens]).toEqual([jobs.careful.model, jobs.careful.maxTokens]);
     expect(Object.keys(sent).sort()).toEqual(['max_tokens', 'messages', 'model', 'output_config', 'system']);   // no metadata, no user
     for (const k of h.keys()) expect(k).not.toMatch(/ip|forward|cookie|origin|referer/);
-    // The day pays the real price, not the worst one: 400 tokens in and 20 out at the larger model's price are 20 units.
-    expect(await spent()).toEqual([1, 20]);
+    // The day pays the real price, not the worst one: 400 tokens in and 20 out at Sonnet's price are 10 units.
+    expect(await spent()).toEqual([1, 10]);
   });
   test('works with a ticket of the right kind for every job there is', async () => {
     model();

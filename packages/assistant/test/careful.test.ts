@@ -16,7 +16,7 @@ const go = async (said: string, kind: unknown, line = '', o: { facts?: Fact[]; t
   const e = new Engine({ weigh: { tongue: '', kind: 'cost', line: EVERYDAY, quote: '' }, careful: { tongue: o.tongue ?? '', line }, ...o.more }), h = e.hands('turn-1', o.country ? { country: o.country } : {});
   const a = await choose(said, { facts: o.facts ?? FACTS, ways: [] }, h, new Mask(h.me), h.send, voiceFor('madam'), { weight: kind as string }); return { ...a, jobs: e.sent.map((s) => s.job), sent: e.sent };
 };
-test('an everyday choice is told by the phone without a call, and the larger model writes it once where two things stand at one hour', async () => {
+test('an everyday choice is told by the phone without a call, and the AI writes it once where two things stand at one hour', async () => {
   const a = await go('new curtains?', 'everyday'); assert.match(a.line, /₹700 comes out of the money for Goa/); assert.deepEqual(a.jobs, []); assert.equal(a.careful, undefined);
   const clash = [...FACTS, f('F3', 'yes', 'clash', 'Piano')], b = await go('new curtains?', 'everyday', '', { facts: clash }); assert.equal(b.line, 'It takes ₹700 from the Goa fund.'); assert.deepEqual(b.jobs, ['weigh']);
   const c = await go('new curtains?', 'everyday', '', { facts: clash, more: { weigh: { tongue: '', kind: 'cost', line: 'It takes ₹900.', quote: '' } } }); assert.deepEqual(c.jobs, ['weigh'], 'a line that breaks a rule is not written again'); assert.doesNotMatch(c.line, /900/); assert.ok(c.line);

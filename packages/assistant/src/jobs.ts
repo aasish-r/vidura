@@ -10,8 +10,8 @@ export interface Field { max: number; many?: true }
 export interface Job {
   version: number;
   kind: Kind;
-  model: 'claude-haiku-5-5' | 'claude-sonnet-5-6' | 'claude-opus-5-6';
-  /** `off`: no thinking, for speed. Sonnet 5.6 and Opus 5.6 always think, and effort is the only control over how much. */
+  model: 'claude-haiku-5-5' | 'claude-sonnet-5-6';
+  /** `off`: no thinking, for speed. Sonnet 5.6 always thinks, and effort is the only control over how much. */
   effort: 'off' | 'low' | 'medium';
   maxTokens: number;             // thinking counts towards it
   timeoutMs: number;             // how long the relay gives the model. An app waits longer than that: `WAITS`
@@ -21,8 +21,8 @@ export interface Job {
 }
 
 const job = <const F extends Record<string, Field>>(j: Omit<Job, 'fields'> & { fields: F }) => j;
-// Who does what, and why, with the numbers: docs/decisions/041-sonnet-reads.md
-const SONNET = { model: 'claude-sonnet-5-6', effort: 'low' } as const, SPEAKS = { model: 'claude-sonnet-5-6', effort: 'medium' } as const, WEIGHS = { model: 'claude-opus-5-6', effort: 'medium' } as const;
+// Who does what, and why, with the numbers: docs/decisions/041-sonnet-reads.md. Sonnet at most, and Haiku for small jobs: docs/decisions/287-sonnet-at-most.md
+const SONNET = { model: 'claude-sonnet-5-6', effort: 'low' } as const, SPEAKS = { model: 'claude-sonnet-5-6', effort: 'medium' } as const;
 const SPOKEN = { lang: { max: 20 }, mood: { max: 10 } } as const;
 
 export const jobs = {
@@ -30,10 +30,10 @@ export const jobs = {
   act: job({ ...SONNET, version: 9, kind: 'read', maxTokens: 2400, timeoutMs: 10000, units: 975,
     fields: { now: { max: 60 }, days: { max: 700 }, currency: { max: 3 }, hours: { max: 80 }, people: { max: 1200 }, medicines: { max: 1600, many: true }, open: { max: 2400, many: true }, goals: { max: 800, many: true }, before: { max: 800, many: true }, said: { max: 1200 } } }),
   // The line above two futures. Nobody looks at it again, and it is not written anew
-  weigh: job({ ...WEIGHS, version: 10, kind: 'words', maxTokens: 3200, timeoutMs: 12000, units: 1445,
+  weigh: job({ ...SPEAKS, version: 12, kind: 'words', maxTokens: 3200, timeoutMs: 12000, units: 730,
     fields: { choice: { max: 400 }, form: { max: 1000 }, facts: { max: 2400, many: true }, earlier: { max: 300 }, rules: { max: 600, many: true }, ...SPOKEN } }),
   // One sentence at most, to stand behind ours where a life, health, papers, money, a child or a home is at stake
-  careful: job({ ...WEIGHS, version: 1, kind: 'read', maxTokens: 1600, timeoutMs: 8000, units: 580, fields: { kind: { max: 20 }, ours: { max: 400 }, choice: { max: 400 }, facts: { max: 2400, many: true }, lang: { max: 20 } } }),
+  careful: job({ ...SPEAKS, version: 2, kind: 'read', maxTokens: 2400, timeoutMs: 10000, units: 380, fields: { kind: { max: 20 }, ours: { max: 400 }, choice: { max: 400 }, facts: { max: 2400, many: true }, lang: { max: 20 } } }),
   // The answer to a question about the past
   recall: job({ ...SPEAKS, version: 7, kind: 'words', maxTokens: 3200, timeoutMs: 12000, units: 640,
     fields: { question: { max: 400 }, found: { max: 6000, many: true }, sums: { max: 1200, many: true }, missing: { max: 400, many: true }, ...SPOKEN } }),
@@ -51,7 +51,7 @@ export const along = { on: false };
 /** Turns it on or off while the program runs, which only a rehearsal with stand-in answers does. What both sides must agree on changes with it, and so does the version. */
 export function letMemoriesGo(on = true): void {
   if (along.on === on) return; along.on = on;
-  for (const [n, units] of [['act', 60], ['weigh', 90]] as const) { const j: Job = jobs[n], { memories: _, ...fields } = j.fields, at = n === 'act' ? 'before' : 'earlier'; j.version += on ? 1 : -1; j.units += on ? units : -units; j.fields = on ? Object.fromEntries(Object.entries(fields).flatMap(([k, f]) => (k === at ? [['memories', { max: 1600, many: true as const }], [k, f]] : [[k, f]]))) : fields; }
+  for (const [n, units] of [['act', 60], ['weigh', 50]] as const) { const j: Job = jobs[n], { memories: _, ...fields } = j.fields, at = n === 'act' ? 'before' : 'earlier'; j.version += on ? 1 : -1; j.units += on ? units : -units; j.fields = on ? Object.fromEntries(Object.entries(fields).flatMap(([k, f]) => (k === at ? [['memories', { max: 1600, many: true as const }], [k, f]] : [[k, f]]))) : fields; }
 }
 if (MEMORIES_GO) letMemoriesGo();
 

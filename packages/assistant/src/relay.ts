@@ -92,7 +92,7 @@ export function reply(message: Message): { out: unknown } | { no: 'refused' | 'g
 }
 
 /** Dollars per million tokens: input, cache write for five minutes, for an hour, cache read, output. From platform.claude.com, 22 December 2026. Haiku costs five times this above 100,000 tokens, far beyond any field here. */
-const PRICE: Record<Job['model'], [number, number, number, number, number]> = { 'claude-haiku-5-5': [0.1, 0.125, 0.2, 0.01, 0.5], 'claude-sonnet-5-6': [2, 2.5, 4, 0.1, 10], 'claude-opus-5-6': [4, 5, 8, 0.2, 20] };
+const PRICE: Record<Job['model'], [number, number, number, number, number]> = { 'claude-haiku-5-5': [0.1, 0.125, 0.2, 0.01, 0.5], 'claude-sonnet-5-6': [2, 2.5, 4, 0.1, 10] };
 export interface Usage { input_tokens: number; output_tokens: number; cache_creation_input_tokens?: number | null; cache_read_input_tokens?: number | null; cache_creation?: { ephemeral_1h_input_tokens: number } | null }
 /** What a call cost, in billionths of a dollar: a whole number, so that sums of many calls stay exact. */
 export function nanos(name: JobName, u: Usage): number {

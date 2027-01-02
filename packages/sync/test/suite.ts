@@ -63,7 +63,7 @@ const turn = (r: Ring, by: { h: Holder; me: string }): Signed => signed({ ...fol
   wraps: Object.fromEntries([...r.members.keys()].map((id) => [id, { enc: b64(rand(1120)), ct: b64(rand(48)) }])) }, by.h);
 const begun = (w: World) => new Life(w).begin();
 /** What several people share: a vault of its own, made with an invite from a person's. */
-const shelfOf = async (w: World, l: Life): Promise<Life> => { const g = new Life(w), invite = w.invite; w.invite = async () => (await l.call('shelf', {})).code!; try { await g.begin(); } finally { w.invite = invite; } await g.letIn('passkey'); return g; };
+const shelfOf = async (w: World, l: Life): Promise<Life> => { const g = new Life(w), invite = w.invite; w.invite = async () => (await l.call('shelf', {})).code!; try { await g.begin(); } finally { w.invite = invite; } await g.letIn('paper'); return g; };
 const inBrowser = (w: World) => new Life(w).begin(`~${b64(rand(16))}`);
 const push = 'https://fcm.googleapis.com/fcm/send/x';
 
@@ -449,9 +449,14 @@ export const QUESTIONS: [name: string, ask: (w: World) => Promise<void>][] = [
     w.later(32 * 86_400_000); l.phone.as = (await l.signIn(l.phone.h)).as; const { code } = await more(l), h = await holder(), g = await create(h), s = new Life(w); s.vault = (await w.call('begin', { code: code!, ring: [g.op], sealed: [] })).vault!; s.ring = g.state; s.key = g.key; s.phone = { h, me: g.me, as: (await s.signIn(h)).as, dev: 0, n: 0 };
     w.is(await more(s), { no: 'bad' }); w.is(await s.call('tickets', { kind: 'read' }), { no: 'full' }); w.is(await w.call('begin', { code: code!, ring: [(await create(await holder())).op], sealed: [] }), { no: 'code' }, 'good for one');
     // Eight people with their devices come on one day, and that is more than a person's own vault lets in.
-    await s.letIn('passkey'); for (let i = 0; i < 14; i++) w.is((await s.letIn('device')).got, {});
+    await s.letIn('paper'); for (let i = 0; i < 14; i++) w.is((await s.letIn('device')).got, {});
     // A code of this kind changes nothing in a vault that is there, and one that nobody used ends after a day.
     w.later(32 * 86_400_000); l.phone.as = (await l.signIn(l.phone.h)).as; const other = (await more(l)).code!; w.is(await l.call('opens', { code: other }), { no: 'code' }); w.later(86_400_000); w.is(await w.call('begin', { code: other, ring: [(await create(await holder())).op], sealed: [] }), { no: 'code' });
+  }],
+  ['what several people share is held by their devices and by keys on paper, and by nothing else', async (w) => {
+    const l = await begun(w); await l.letIn('passkey'); const g = await shelfOf(w, l); w.is((await g.letIn('device')).got, {}); w.is((await g.letIn('paper')).got, {});
+    for (const kind of ['passkey', 'person'] as const) { const other = new Life(w); Object.assign(other, g); w.is((await other.letIn(kind)).got, { no: 'bad' }, kind); w.is((await g.signIn(await holder())).got, { no: 'unknown' }); }
+    const { code } = await l.call('shelf', {}), h = await holder(), made = await create(h), key = await add(made.state, h, made.me, made.key, memberEntry(made.state.ring, await holder(), 'passkey')); w.is(await w.call('begin', { code: code!, ring: [made.op, key], sealed: [] }), { no: 'bad' }, 'nor with the first changes'); w.is((await w.call('begin', { code: code!, ring: [made.op], sealed: [] })).vault?.length, 32, 'and the invite is not used up by that');
   }],
   ['forgetting takes everything, and the same invite opens nothing new', async (w) => {
     const l = await begun(w), name = rand(16), key = await l.letIn('passkey'); await l.call('push', { items: [l.box()] }); w.is([key.got, await l.call('paperPut', { id: 'coming', name, note: rand(72) })], [{}, {}]); w.is(await l.call('erase', { sure: true }), {});

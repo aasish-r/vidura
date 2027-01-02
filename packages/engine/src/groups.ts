@@ -25,6 +25,9 @@ export interface GroupsHere { all(): Shelf[]; /** Some stand in this person's re
 const calledOf = (p: ShelfPerson | null | undefined): string => p?.name || (p?.says ? G.says(p.says) : G.someone);
 const nameOf = (p: ShelfPerson | null | undefined): string => (p?.me ? G.you : calledOf(p)), letter = (s: string): string => ([...s.normalize('NFC')].find((x) => /[\p{L}\p{N}]/u.test(x)) ?? '·').toUpperCase();
 const others = (g: Shelf): ShelfPerson[] => g.people.filter((p) => !p.me);
+const and = (x: string[]): string => (x.length < 2 ? x.join('') : `${x.slice(0, -1).join(', ')} and ${x.at(-1)}`);
+/** People who stay when this one goes, and came in through them, or through somebody who did. */
+const broughtBy = (g: Shelf, p: ShelfPerson): ShelfPerson[] => { const ids = new Set([p.id]); for (let n = 0; n < ids.size;) { n = ids.size; for (const x of g.people) if (x.through && ids.has(x.through) && !x.me) ids.add(x.id); } return g.people.filter((x) => x.id !== p.id && !x.unsure && ids.has(x.id)); };
 /** Whoever has just come in and has not said yet who they are goes by the name they were let in with. */
 const newcomer = (g: Shelf) => (p: ShelfPerson): ShelfPerson => (p.unsure && !p.says && g.came?.as && p.devices.includes(g.came.who) ? { ...p, name: g.came.as } : p);
 const face = ({ people, ...rest }: Shelf, g: Shelf = { ...rest, people: people.map(newcomer({ people, ...rest })) }): GroupFace => ({ id: g.id, name: g.name, ...(g.called ? { called: g.called } : {}), people: g.people.map((p): GroupPerson => ({ id: p.id, name: calledOf(p), letter: letter(p.name || G.someone), ...(p.own ? { own: p.own } : {}), ...(p.me ? { me: true as const } : {}) })), who: others(g).map(nameOf).join(', ') || G.alone, ...(g.over ? { over: g.over === 'left' ? G.left : G.out } : {}) });
@@ -58,8 +61,8 @@ export const groupViews: Impl<GroupViews> = {
   groupOut(c, { id, who }) {
     if (!c.groups) return OFF; const g = of(c, id); if (isGone(g)) return g; const p = g.people.find((x) => x.id === who || x.devices.includes(who)); if (!p || g.over) return { gone: g.over ? G.not.over : G.not.none };
     if (p.me) return { title: G.leaveQ(g.name), lead: G.leaveLead, points: { title: G.stays, rows: [{ yes: true, text: G.keep, note: G.keepNote }, ...(others(g).length ? [{ yes: true, text: G.othersKeep, note: G.cannot }] : [])] }, foot: others(g).length ? G.leaveFoot : G.leaveLast, yes: G.leaveYes, no: G.asIs, me: true };
-    const name = nameOf(newcomer(g)(p)), added = g.items.filter((t) => t.by?.id === p.id).map((t) => t.name), some = added.slice(-3).reverse();
-    return { title: G.takeOut(name, g.name), lead: G.nothingNew(name), points: { title: G.stays, rows: [{ yes: true, text: G.addedStays(name), note: some.length ? some.length === 1 ? some[0] : `${some.slice(0, -1).join(', ')} and ${some.at(-1)}` : G.addedNone }, { yes: false, text: DAY_LINK ? G.outDay.read(name) : G.hasRead(name), note: G.cannot }] }, foot: DAY_LINK ? `${G.outDay.foot(name, g.name)} ${G.outFoot(name)}` : G.outFoot(name), yes: G.outYes(name), no: G.asIs };
+    const name = nameOf(newcomer(g)(p)), stay = broughtBy(g, p).map(nameOf), added = g.items.filter((t) => t.by?.id === p.id).map((t) => t.name), some = added.slice(-3).reverse();
+    return { title: G.takeOut(name, g.name), lead: G.nothingNew(name), points: { title: G.stays, rows: [{ yes: true, text: G.addedStays(name), note: some.length ? and(some) : G.addedNone }, ...(stay.length ? [{ yes: true, text: G.theyStay(and(stay)), note: G.letInBy(name) }] : []), { yes: false, text: DAY_LINK ? G.outDay.read(name) : G.hasRead(name), note: G.cannot }] }, foot: DAY_LINK ? `${G.outDay.foot(name, g.name)} ${G.outFoot(name)}` : G.outFoot(name), yes: G.outYes(name), no: G.asIs };
   },
   shared(c) {
     if (!c.groups) return OFF; const key = (t: ShelfItem) => `${t.day ?? '9'}|${t.made}|${t.id}`, groups = c.groups.all().filter((g) => !g.over).map((g) => ({ g, open: g.items.filter((t) => t.role === 'task' && !t.done).sort((a, b) => (key(a) < key(b) ? -1 : 1)) })).filter((x) => x.open.length), all = groups.flatMap((x) => x.open);

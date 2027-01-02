@@ -1,5 +1,4 @@
 // The pages and steps of an invite that waits for a day (docs/decisions/279), with whole engines: what stands there, the bell, the lock, and two devices of one person that the server keeps apart.
-import './day-on.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { b64, mailboxName, rand, sealNote } from '@vidura/crypto';

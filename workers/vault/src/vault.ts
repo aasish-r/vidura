@@ -6,7 +6,7 @@ import { encode } from '@vidura/sync/cbor';
 import { BY_DEVICE, type Call, FOR_OLDER, type In, LIMITS, LIVE, OPEN, SHELF, type Out, READS, type Ringed, TIMES, type TicketKind, isCall } from '@vidura/sync/protocol';
 import { dollars, log, makeTicket, monthOf, stepOf, stepsFrom, today, where } from '@vidura/server';
 import { Refused, Status, answer, body, parse, told } from './answer.ts';
-import { type Allowance, type Spent, boxSum, goodEndpoint, hourOf, isFresh, isRepeat, type Made, makesShelf, over, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings, usedLately, type Note, isLeft, mayErase, mayLeave } from '@vidura/sync/server';
+import { type Allowance, type Spent, boxSum, goodEndpoint, hourOf, isFresh, isRepeat, type Made, makesShelf, over, ringsFit, roomFor, spendOf, takeFold, takePush, takeRings, usedLately, type Note, isLeft, mayErase, mayHold, mayLeave } from '@vidura/sync/server';
 import { type Env, doorOf, forAll, hosts, idKey } from './env.ts';
 import { Files } from './files.ts';
 import { giveBack, lockedWay, take, type Taken } from './share.ts';
@@ -94,7 +94,7 @@ export class Vault extends DurableObject<Env> {
     if (!member) return 'proof';
     return this.ctx.storage.transactionSync(() => {
       const now = Date.now();
-      const ring = this.ring(0); if (!ring?.members.has(member) || over(ring, member, now)) return 'unknown';       // taken out while the signature was being checked, or not confirmed in time
+      const ring = this.ring(0), m = ring?.members.get(member); if (!ring || !m || !mayHold(this.opened(), m) || over(ring, member, now)) return 'unknown';       // taken out while the signature was being checked, or not confirmed in time
       if (this.rows('SELECT 1 FROM session WHERE used = ?', buf(used)).length) return 'proof';
       // One holder may have a few sessions, for two tabs. Never drop one whose challenge could still be tried again.
       this.sql.exec(`DELETE FROM session WHERE since < ? OR (since < ? AND member = ? AND keep NOT IN
@@ -108,7 +108,7 @@ export class Vault extends DurableObject<Env> {
   private who(keep: ArrayBuffer): Who {
     const s = this.made ? this.rows<{ member: string; since: number }>('SELECT member, since FROM session WHERE keep = ?', keep)[0] : undefined;
     const ring = s && s.since + TIMES.session > Date.now() ? this.ring(0) : null, member = ring?.members.get(s!.member);
-    if (!s || !ring || !member || over(ring, member.id, Date.now())) throw new Status(401);
+    if (!s || !ring || !member || !mayHold(this.opened(), member) || over(ring, member.id, Date.now())) throw new Status(401);
     return { member, dev: ring.joined.get(member.id)! };
   }
 
@@ -304,7 +304,7 @@ export class Vault extends DurableObject<Env> {
     const kept = { vault: this.ring(0)!, sealed: this.ring(1) };
     const last = (w: 0 | 1) => { const r = this.rows<{ sig: ArrayBuffer }>('SELECT sig FROM ring WHERE id >= ? AND id < ? ORDER BY id DESC LIMIT 1', w * RING, (w + 1) * RING)[0]; return r && new Uint8Array(r.sig); };
     if (isRepeat({ vault: last(0), sealed: last(1) }, m)) return {};
-    const took = await takeRings(kept, m, Date.now(), who.member.id, usedLately(Date.now(), this.rows<{ member: string; since: number }>('SELECT member, since FROM session'), this.rows<{ dev: number; day: number }>('SELECT dev, day FROM device'), kept.vault));
+    const took = await takeRings(kept, m, Date.now(), who.member.id, usedLately(Date.now(), this.rows<{ member: string; since: number }>('SELECT member, since FROM session'), this.rows<{ dev: number; day: number }>('SELECT dev, day FROM device'), kept.vault), this.opened());
     if ('no' in took) throw new Refused(took.no, took);
     this.ctx.storage.transactionSync(() => {
       // The check waited for the runtime, so look again: another device may have changed a ring meanwhile, or taken this one out.

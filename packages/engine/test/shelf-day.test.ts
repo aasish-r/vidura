@@ -1,5 +1,4 @@
 // A link into a group that waits for a day (docs/decisions/279): two people who are never there together, and whoever stands between them with the link and the server in hand. Real keys, the server in memory.
-import './day-on.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { answerTo, b64, boundAs, boundIn, commitment, mailboxName, openNote, rand, sealNote, unb64 } from '@vidura/crypto';

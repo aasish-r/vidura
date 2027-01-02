@@ -655,11 +655,12 @@ export class Account {
    * Shut: nobody opened the lock, and nothing was changed. The key on paper opens it, so whoever lost a phone and came in with that shuts the phone out at once.
    * false: done for the records, but what opened the lock does not open the sealed ring. Call again with something that does.
    */
-  async remove(ids: string[]): Promise<boolean> {
-    if (ids.includes(this.#me)) throw new Error('a device cannot take itself out');
+  /** `who` may be a question: then it is asked anew of the ring each time before the change goes out, so whoever was put in meanwhile is not passed over. */
+  async remove(who: string[] | (() => string[])): Promise<boolean> {
+    const now = () => (typeof who === 'function' ? who() : who); if (now().includes(this.#me)) throw new Error('a device cannot take itself out');
     const leave = await this.#gate(), mine = leave.opens && ownerId(leave.opens.me);
     // Whoever came in with a key that nobody has confirmed knows it, so that key goes with them, and everybody else who came in with it and is not said to be hers.
-    await this.#change((v) => v.takeOut([...new Set([...ids, ...ids.flatMap((id) => { const key = knows(v.ring, id); return key ? [key, ...cameWith(v.ring, [key])] : []; })])]), leave);
+    await this.#change((v) => { const ids = now(); return v.takeOut([...new Set([...ids, ...ids.flatMap((id) => { const key = knows(v.ring, id); return key ? [key, ...cameWith(v.ring, [key])] : []; })])]); }, leave);
     // A passkey that closes itself stays in the sealed ring until something else is sealed. It reaches nothing there.
     return this.sealedGone || this.#left().every((id) => ownerId(id) === mine);
   }

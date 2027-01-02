@@ -3,7 +3,7 @@
 import { type Ring, b64, inviteCodeHash, isVaultId, makeVaultId, newInviteCode, newSession, packRing, sessionOf, unb64 } from '@vidura/crypto/server';
 import { decode } from '@vidura/sync/cbor';
 import { type In, LIVE, OPEN, OPENS, SHELF, type Out, TIMES, isCall } from '@vidura/sync/protocol';
-import { takeRings } from '@vidura/sync/server';
+import { mayHold, takeRings } from '@vidura/sync/server';
 import { howMany, log, mac, marked, same, today, where } from '@vidura/server';
 import { Refused, Status, WHY, answer, body, read, told } from './answer.ts';
 import { goodChallenge, nameOf, newChallenge } from './challenge.ts';
@@ -79,12 +79,13 @@ const open: { [K in Open]: (m: In<K>, env: Env, place: string) => Promise<Out<K>
     if ('no' in took) throw new Refused(took.no === 'behind' ? 'bad' : took.no);
     const { vault, sealed } = took;
     if (!m.code) return beginNew(m, vault, sealed, env, place);
+    const code = inviteCodeHash(m.code), opens = await doorOf(env).opensOf(code); if (![...vault.members.values()].every((x) => mayHold(opens, x))) throw new Refused('bad');
     // The invite is spent only once everything else is known to be right.
-    if (!await doorOf(env).redeem(inviteCodeHash(m.code), unb64(vault.ring))) throw new Refused('code');
+    if (!await doorOf(env).redeem(code, unb64(vault.ring))) throw new Refused('code');
     const id = makeVaultId(idKey(env), vault.ring);
-    const made = await vaultOf(env, id).begin({ changes: m.ring, ring: packRing(slim(vault)) }, { changes: m.sealed, ring: sealed && packRing(slim(sealed)) }, await doorOf(env).opensOf(inviteCodeHash(m.code)));
+    const made = await vaultOf(env, id).begin({ changes: m.ring, ring: packRing(slim(vault)) }, { changes: m.sealed, ring: sealed && packRing(slim(sealed)) }, opens);
     // The door learns that one more came, and which word the owner gave that batch of invites. A lost answer that is asked for again counts once.
-    if (made && !await doorOf(env).came(inviteCodeHash(m.code))) await vaultOf(env, id).uncounted();
+    if (made && !await doorOf(env).came(code)) await vaultOf(env, id).uncounted();
     return { vault: id };
   },
   async challenge({ vault }, env) {

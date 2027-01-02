@@ -61,7 +61,8 @@ export const usedLately = (now: number, signedIn: { member: string; since: numbe
 };
 /** `used`: who has been here lately. */
 /** May these changes be stored? All of them or none. `by` is the holder whose session it is; a vault that is being made has none, and what happened before it had a server has the device's own hours. */
-export async function takeRings(kept: Rings, changes: Changes, now: number, by?: string, used: ReadonlySet<string> = new Set()): Promise<Taken | No> {
+/** `opens`: what this vault is for. */
+export async function takeRings(kept: Rings, changes: Changes, now: number, by?: string, used: ReadonlySet<string> = new Set(), opens: string[] = []): Promise<Taken | No> {
   let { vault, sealed } = kept, anew = false, strange = false; const came: Member[] = [], counted = { changes: 0, bytes: 0 };
   const count = (before: Ring | null, s: Parameters<typeof always>[1], c: Signed) => { if (!always(before, s)) { counted.changes++; counted.bytes += sizeOf(c); } };
   if (!changes.vault.length && !changes.sealed.length) return { no: 'bad' };
@@ -78,6 +79,7 @@ export async function takeRings(kept: Rings, changes: Changes, now: number, by?:
       if (vault && s.in.some((m) => m.kind === 'device') && !hasSpare(vault) && vault.members.get(s.by)?.kind === 'device') return { no: 'lone' };
       // `id+...` is a holder's second place in the sealed ring, and never a holder of the vault.
       if (s.in.some((m) => ownerId(m.id) !== m.id)) return { no: 'bad' };
+      if (!s.in.every((m) => mayHold(opens, m))) return { no: 'bad' };
       if (s.in.length && vault?.unsure.includes(s.by)) strange = true;
       count(vault, s, c); vault = s.ring; came.push(...s.in);
     }
@@ -96,6 +98,8 @@ export async function takeRings(kept: Rings, changes: Changes, now: number, by?:
   const { members } = vault;
   return { vault, sealed, came, went: [...kept.vault?.members.keys() ?? []].filter((id) => !members.has(id)), anew, counted, strange };
 }
+/** What several people share is held by devices, and by the one key on paper that lets in each person's next one. Nothing else comes in there, and nothing else signs in. */
+export const mayHold = (opens: string[], m: Member): boolean => !opens.includes(SHELF) || m.kind === 'device' || m.kind === 'paper';
 /** The very same changes were stored last, so their answer was lost. `last`: the signature of each ring's newest change. */
 export const isRepeat = (last: { vault?: Uint8Array; sealed?: Uint8Array }, c: Changes): boolean =>
   c.vault.length + c.sealed.length > 0 && (['vault', 'sealed'] as const).every((w) => { const mine = c[w].at(-1), have = last[w]; return !mine || (!!have && equal(mine.sig, have)); });

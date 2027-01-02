@@ -6,7 +6,7 @@ import {
 } from '@vidura/crypto/server';
 import { decode, encode } from './cbor.ts';
 import { BY_DEVICE, type Call, FOR_OLDER, type In, LIMITS, SHELF, type Live, type No, OPEN, type PER_MINUTE, READS, Resting, type Ringed, type Row, SignedOut, TIMES, type Transport, fits, isCall, papersFor } from './protocol.ts';
-import { type Allowance, type Changes, type Note, type Seat, type Spent, boxSum, dayNoteFits, goodEndpoint, hourOf, isFresh, isLeft, isRepeat, type Made, makesShelf, mayErase, mayLeave, over, ringsFit, roomFor, sizeOf, spendOf, takeFold, takePush, takeRings, usedLately } from './server.ts';
+import { type Allowance, type Changes, type Note, type Seat, type Spent, boxSum, dayNoteFits, goodEndpoint, hourOf, isFresh, isLeft, isRepeat, type Made, makesShelf, mayErase, mayHold, mayLeave, over, ringsFit, roomFor, sizeOf, spendOf, takeFold, takePush, takeRings, usedLately } from './server.ts';
 
 interface Snapshot { id: number; upto: number; parts: number; boxes: Map<number, Bytes>; live: boolean }
 /** One person's vault, as the server sees it. */
@@ -78,7 +78,7 @@ export class MemoryServer {
   }
   #signedIn(token: string | undefined): Who {
     const t = token ? sessionOf(this.secret, token) : null, space = t && this.spaces.get(b64(t.vault)), s = space?.sessions.get(b64(t!.keep)), member = s && space?.rings.vault.ring?.members.get(s.member);
-    if (!t || !space || !s || !member || over(space.rings.vault.ring!, member.id, this.now()) || s.since + TIMES.session <= this.now()) throw new SignedOut('sign in again');
+    if (!t || !space || !s || !member || !mayHold(space.opens ?? [], member) || over(space.rings.vault.ring!, member.id, this.now()) || s.since + TIMES.session <= this.now()) throw new SignedOut('sign in again');
     return { space, id: t.vault, member, keep: t.keep };
   }
   async handle(call: Call, bytes: Bytes, o: { token?: string; proof?: string; address?: string } = {}): Promise<object> {
@@ -114,6 +114,7 @@ export class MemoryServer {
           s.opens = []; s.born = hourOf(now); this.spaces.set(b64(id), s); return { vault: id };
         }
         if (!used || used.until <= now || (used.ring !== null && used.ring !== name)) return { no: 'code' };
+        if (![...took.vault.members.values()].every((m) => mayHold(used.opens ?? [], m))) return { no: 'bad' };
         if (!used.ring) this.codes.set(key, { ...used, until: now + TIMES.spentCode, ring: name }); s.opens = used.opens ?? [];
         if (!this.spaces.has(b64(id))) this.spaces.set(b64(id), s);
         return { vault: id };
@@ -134,7 +135,7 @@ export class MemoryServer {
         if (![...ring.members.values()].some((m) => m.sign === b64(key))) return { no: 'unknown' };
         const m = await signInOk(ring, this.host, vault, key, challenge, sig);
         if (!m) return { no: 'proof' };
-        if (!s.rings.vault.ring!.members.has(m.id) || over(s.rings.vault.ring!, m.id, now)) return { no: 'unknown' };
+        if (!s.rings.vault.ring!.members.has(m.id) || !mayHold(s.opens ?? [], m) || over(s.rings.vault.ring!, m.id, now)) return { no: 'unknown' };
         // One holder may have a few sessions, for two tabs. The oldest go.
         const old = [...s.sessions].filter(([, x]) => x.member === m.id).sort(([, a], [, b]) => b.since - a.since).slice(2);
         for (const [k, x] of [...s.sessions]) if (x.since < now - TIMES.session || (old.some(([o]) => o === k) && x.since < now - TIMES.challenge)) s.sessions.delete(k);
@@ -159,7 +160,7 @@ export class MemoryServer {
   async #ringAdd(s: Space, changes: Changes, by: string): Promise<void> {
     const { vault, sealed } = s.rings, kept = { vault: vault.ring, sealed: sealed.ring };
     if (isRepeat({ vault: vault.changes.at(-1)?.sig, sealed: sealed.changes.at(-1)?.sig }, changes)) return;
-    const took = await takeRings(kept, changes, this.now(), by, usedLately(this.now(), [...s.sessions.values()], [...s.sent].map(([dev, x]) => ({ dev, day: x.day })), vault.ring!));
+    const took = await takeRings(kept, changes, this.now(), by, usedLately(this.now(), [...s.sessions.values()], [...s.sent].map(([dev, x]) => ({ dev, day: x.day })), vault.ring!), s.opens);
     if ('no' in took) return refuse(took.no, took);
     if (vault.ring !== kept.vault || sealed.ring !== kept.sealed) return refuse('behind');        // someone was quicker while the signatures were checked
     if (took.counted.changes) { if (!ringsFit(s.bytes, s.ringBytes, took.counted.bytes)) refuse('full'); this.#spend(s, 'writes', took.counted.changes); }

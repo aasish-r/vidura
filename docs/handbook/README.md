@@ -7,7 +7,8 @@ How a team works here, on a cloud machine. `AGENTS.md` holds the rules; this pag
 | [tickets.md](tickets.md) | How the owner follows the work: plain words, on the ticket |
 | [ideas.md](ideas.md) | Speaking up, and disagreeing |
 | [learning.md](learning.md) | Turning what went wrong into a check, a rule or a skill |
-| [../security.md](../security.md) | Weights, gates, where a finding goes |
+| [../security.md](../security.md) | Where a finding goes |
+| [../before-customers.md](../before-customers.md) | What waits until there are customers |
 | [../testing.md](../testing.md) | Where a test runs |
 | `.claude/agents/` | The standing roles: `architect`, `security-reviewer`, `unblocker`, `blind-reader`, `bug-hunter`. A scheduled session is told: "Read `.claude/agents/<name>.md` and work by it" |
 | `.claude/skills/` | Ways of doing something. Look there before you invent one of your own |
@@ -22,10 +23,7 @@ How a team works here, on a cloud machine. `AGENTS.md` holds the rules; this pag
 
 - This machine is yours alone. Browser tests run here too: `vidura-browsers` once after `npm ci`, then for example `cd apps/web && npx playwright test -c e2e/playwright.config.ts e2e/first.spec.ts --project=chromium-light --trace off`. Only written tests: do not open or drive a browser by hand.
 - A push of a team's branch starts nothing on GitHub. Start by hand only what this machine cannot do (`gh workflow run android.yml --ref <your branch>`, also `web.yml` for speed and pictures), when a piece is done and not to see how it goes. When a run is red, read why before you start another. A random test that failed has found something: replay its seed.
-- For a finding: first a test that fails for the reason given, with the sentence as it was said, then the cause mended and not the example, then green. A promise worth keeping gets a planted fault in the breaks script, and it must be noticed. Never weaken, skip or delete a test to get to green. Whoever changes what a test says writes beside it what is no longer tested by it. **Join with `tools/team/join`.** Build and your own tests come first. It takes `main` in, looks at types, lint and `npm run lines`, plays the planted faults about danger, medicines, keys, lost records and what leaves the device that your branch came close to (`tools/team/faults`), and pushes. It plays no other test and makes no build ([testing](../testing.md)). Play your faults, because two real faults of the app stood behind blind ones on the night of 26 December, and all tests were green:
-  - **Who may open the records** (K1): after that join five planted faults about two devices went unnoticed, all from other teams' lists. Behind them was a fault of the app.
-  - **One's own days** (C4): the question in a test had been turned into one that no longer needed the rule it guarded. Whoever looked there found a real fault in forgetting.
-  - Each had played its own faults, and those were caught. So ask first whether the rule is still kept, and only then whether the test still sees it.
+- For a finding: first a test that fails for the reason given, with the sentence as it was said, then the cause mended and not the example, then green. Never weaken, skip or delete a test to get to green. **Join with `tools/team/join`**, once it builds and the tests beside what you touched are green ([testing](../testing.md)).
 - **When a part is taken out, count what the tests of the part that stays really ask:** 55 of our questions were about one allergy, and three about a day.
 - **A second folder beside yours gets its own `npm ci --ignore-scripts`.** With a borrowed `node_modules` it runs the packages of the folder it was borrowed from, and two versions side by side are partly one.
 - Push early and often. The machine is thrown away afterwards: what is not pushed is lost.
@@ -43,7 +41,7 @@ Each of these let a fault through on the night of 26 December, with every test g
 - **About medicines a certain no is silent, a certain yes rings, and everything between is asked.** Never silent because of a doubt (the LEAD, #152).
 - **Where a wrong yes does harm, say what may pass and not what may not.** A list of exceptions never ends. It let 58 plans to die through at one place and silenced 75 tablets at another. A closed form for the whole sentence mended both.
 - **A search that finds nothing is first given a case that it must find,** and what it leaves out is a guess about where the fault is not (#150).
-- **A planted fault or a random test that notices only sometimes is not mended by a second try.** The smallest case becomes a test of its own, and ten tries of ten notice it.
+- **A random test that notices only sometimes is not mended by a second try.** The smallest case becomes a test of its own, and ten tries of ten notice it.
 
 ## Say what you do
 
@@ -54,11 +52,11 @@ Each of these let a fault through on the night of 26 December, with every test g
 
 ## Finish
 
-As `AGENTS.md` says under "One line: `main`". Close with: what works, what is proven and how, and plainly what is not done or not checked. The four questions of "Security comes first" are answered when you start and when you close.
+As `AGENTS.md` says under "One line: `main`". Close with: what works, what is proven and how, and plainly what is not done or not checked.
 
 ## Tasks to pick up
 
-- Finished or blocked? Take the next thing from the open issues or [next-tasks.md](../next-tasks.md), put your name on it on issue 1 and begin. Security comes before everything.
+- Finished or blocked? Take the next thing from the open issues or [next-tasks.md](../next-tasks.md), put your name on it on issue 1 and begin. What somebody who tries Vidura would notice comes first.
 - An idea is an issue with the label `idea`: one page, with proof.
 - A fault you find in passing that is not yours: write an issue, do not mend it silently.
 

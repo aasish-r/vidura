@@ -4,8 +4,8 @@ GitHub runs 20 of our jobs at once. A team's own machine has four processors and
 
 | Where | What |
 | --- | --- |
-| The team's machine, before a push | `npm run check`, the evaluation sets, the engine in Chromium, the world tests, breaks, syncing the long way (`RUNS`, all shares) |
-| GitHub, by itself, on `main` | everything that what was joined touches, once. Not again where the same commit was green as a whole on its branch (`seen.yml`) |
+| The team's machine, before a join | it builds, types, lint, and the tests beside what was touched: `node tools/safe/touched.ts tests`. Nothing else is asked for |
+| GitHub, when the Lead starts it: `tools/team/six <commit>` | the big test, on one commit of `main` |
 | GitHub, by itself, at a push to a branch (`branch.yml`) | types, lint, the lists, the limits, and the tests and page tests beside what was touched: an answer within five minutes. Nobody waits for it, and it counts for nothing else |
 | GitHub, when somebody asks: `gh workflow run <file> --ref <branch>` | what a team's machine cannot do: the Android emulator, macOS, the measured speeds, pictures the lead has to see |
 | GitHub, always | the code scan, and pull requests from outside |
@@ -16,11 +16,11 @@ GitHub runs 20 of our jobs at once. A team's own machine has four processors and
 
 **We build for Android and Chrome** (the owner, 27 December). Safari's engine, Firefox, the Mac and the simulated iPhone start only when somebody asks: `-F safari=true` for `web.yml`, `-F others=true` for `engine.yml`, and `SAFARI=1` for `npm run tested`. A red there holds nothing up.
 
-**On a branch ask for the check and for the kind you touched, never for all six.** They run on `main`.
+**On a branch ask for the check and for the kind you touched, never for all six.**
 
 **The six kinds do not run at a join** (the owner, 27 December: short tests before it, the large runs once on a chunk or on the version online). What still starts by itself: the code scan, the papers and the way of a passkey when their own files change, and syncing once a day.
 
-**`tools/team/six <commit>`** starts all six kinds for one commit of `main` that the lead names, on a branch of its own, `six/<commit>`, so that no later join changes what is tested. The hourly tidying takes the branch away. **`tools/team/six <commit> --long`** starts only the long run, `long.yml`: every planted fault of every list and the many lives. Start it when the six are through, or it takes their machines. Before a major release both are played once on its version, by hand. Without `--long` the six say nothing about planted faults that nobody has touched.
+**`tools/team/six <commit>`** starts all six kinds for one commit of `main` that the lead names, on a branch of its own, `six/<commit>`, so that no later join changes what is tested. The hourly tidying takes the branch away. **`tools/team/six <commit> --long`** starts only the long run, `long.yml`: every planted fault of every list and the many lives. Start it when the six are through, or it takes their machines. The long run waits until there are customers ([before-customers.md](before-customers.md)). Without `--long` the six say nothing about planted faults that nobody has touched.
 
 **Of one list:** `gh workflow run long.yml --ref <your branch> -f only=engine` (or `pages`, `world`, `syncing`, `servers`, `Android app`, `lives`). A green one counts for `tools/team/faults`. Syncing, the servers and the many lives also play once a day on `main`, as before.
 
@@ -28,15 +28,11 @@ GitHub runs 20 of our jobs at once. A team's own machine has four processors and
 
 **Before every run you ask GitHub for: `npm run quick`,** under half a minute. It looks at types, lint, the lines of the planted faults and every size limit. Has what a model is told changed, it also counts the saved answers that no longer fit, a line and not a red, and takes half a minute longer. On 23 December four runs of `check` between 04:51 and 05:02 were red by one of these, and with three of them the web and engine runs of the same commit had been asked for too, while everybody else waited.
 
-**What is already inside the step being joined is not asked for again by its team:** the run on the joined commit judges it. A team asks for the one part that judges what it is mending (`-f only=...`).
-
-**`tools/team/join <test files>`** joins: it takes in the newest `main`, plays `npm run quick`, the tests you name and the planted faults that must be green, and pushes. When `main` has moved on meanwhile it begins again by itself. A clash or a red stops it.
-
-**`tools/team/faults`** plays the planted faults that stand on what a branch has touched and are about danger, medicines, keys or what leaves the device, from all seven lists, in a copy of the commit, and writes down what was green. Which files those are says `careful` in `tools/safe/changed.ts`; the name of a fault's file or of its test decides. Of those it takes the ones that the branch came close to: the line that a fault breaks was changed, or one within two lines of it, or its test's file. Only these hold a push. `--all` plays the others too; without it they play when the six kinds do. Each list does it by itself too: `--since origin/main`, and with `--count` it only says how many. What is green already for this commit is not played again. The list of the Android app is played on GitHub only: `gh workflow run long.yml --ref <your branch> -f only='Android app'`.
+**`tools/team/faults`** is for whoever asks, and no join waits for it. It plays the planted faults that stand on what a branch has touched and are about danger, medicines, keys or what leaves the device, from all lists, in a copy of the commit, and writes down what was green. Which files those are says `careful` in `tools/safe/changed.ts`; the name of a fault's file or of its test decides. Of those it takes the ones that the branch came close to: the line that a fault breaks was changed, or one within two lines of it, or its test's file. `--all` plays the others too. Each list does it by itself too: `--since origin/main`, and with `--count` it only says how many. What is green already for this commit is not played again. The list of the Android app is played on GitHub only: `gh workflow run long.yml --ref <your branch> -f only='Android app'`.
 
 **All of them run, also after a red one, and every red one is named at the end** (`tools/safe/quick.ts`), so nobody mends one rule and then waits to hear of the next.
 
-**`tools/team/join`** is the way into `main` once your own tests are green: it takes `main` in, looks at types and lists, plays the careful planted faults that are still open, and pushes. When somebody was quicker it begins again, five times at most. A merge that clashes changes nothing, and you settle it by hand.
+**`tools/team/join`** is the way into `main` once your own tests are green: it takes `main` in, looks at types, lint and lists, and pushes. When somebody was quicker it begins again, five times at most. A merge that clashes changes nothing, and you settle it by hand.
 
 **`npm run lines`** says in some seconds whether every planted fault still finds its line and its test, whether every test that a decision names is there, whether two decisions have one number, and whether something is built that no part of the app calls (`tools/safe/called.ts`), whether code stands behind `//` where it never runs (`tools/safe/slashes.ts`), and whether a branch carries unfinished work that the owner took out (`tools/safe/kept.ts`). It is part of `check`. Whoever moves a line, or merges, runs it before pushing: a break that points at nothing was found four times on 22 December, each time after half an hour on GitHub.
 
@@ -77,8 +73,6 @@ What counts is the tree, not the commit. A team that closes has the newest `main
 A run on `main` is not cut off by the next push. The one after it waits, and only the newest of those that wait is run.
 
 The lead compares: when the tree that would be joined is the tree that was tested, the join is a fast-forward, its last commit says `[skip ci]`, and only what the machine could not do is started by hand. When it is another tree, because somebody else joined meanwhile, everything runs once. Three times two branches that were green alone were red together.
-
-**Before `main`, before anything is deployed and before a release, everything runs on GitHub from nothing, whatever stood in a commit.**
 
 A line `Tested-tree` for something that was not run is the one thing here that is not forgiven. What was not run is left out of the line and said in the closing post.
 

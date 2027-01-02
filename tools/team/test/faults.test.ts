@@ -22,7 +22,7 @@ test('danger, medicines, keys and what leaves the device are careful, and a day,
   for (const f of ['packages/assistant/src/care.ts', 'packages/assistant/src/one-road.ts', 'packages/assistant/src/acting.ts', 'packages/assistant/src/before.ts', 'packages/assistant/src/no-connection.ts', 'packages/engine/src/medicines.ts', 'packages/engine/src/every-turn.ts', 'packages/engine/test/both-said.test.ts', 'packages/engine/test/one-dose.test.ts', 'packages/engine/src/twins.ts', 'packages/engine/test/medicine-card.test.ts', 'packages/assistant/src/mask.ts', 'packages/assistant/src/relay.ts', 'packages/assistant/src/jobs.ts', 'packages/assistant/src/prompts/act.ts', 'packages/crypto/src/rules.ts', 'packages/sync/src/account.ts', 'packages/engine/src/vault.ts', 'apps/web/src/signed-in.ts', 'packages/engine/src/keys.ts', 'workers/vault/src/vault.ts', 'apps/web/src/screens/keys/gate.tsx', 'apps/web/src/google.ts', 'apps/android/app/src/main/java/day/vidura/app/Locks.kt']) assert.ok(careful(f), f);
   for (const f of ['packages/engine/src/answers/day.ts', 'packages/assistant/src/amounts.ts', 'packages/money/src/sums.ts', 'apps/web/src/router.ts', 'apps/web/src/look/wide.css', 'packages/engine/src/agenda.ts', 'apps/web/src/screens/track/track.tsx']) assert.ok(!careful(f), f);
 });
-test('every list of planted faults that is looked at before a push is known here', () => {
+test('every list of planted faults is known here', () => {
   const all = RULES.filter((r) => !r.quick && r.run[2] === '--lines').map((r) => r.run[1]);
   assert.ok(all.length >= 7); assert.deepEqual([...new Set(LISTS.map((l) => l.script))].sort(), all.sort()); for (const l of LISTS) if (l.run) assert.ok(existsSync(path.join(real, '.github/workflows', l.run)), l.run);
 });
@@ -45,42 +45,44 @@ function place(github = '{"workflow_runs":[]}') {
   // The board is empty; what is asked about runs gets the answer of this test, with the commit that was asked for.
   writeFileSync(path.join(dir, 'gh'), `#!/bin/sh\necho "$*" >> '${dir}/asked'\ncase "$2" in *workflows/long.yml*status=success*) cat '${dir}/earlier' 2>/dev/null || echo '{}';; *workflows/long.yml*|*workflows/engine.yml*) sha=$(echo "$2" | sed 's/.*head_sha=\\([0-9a-f]*\\).*/\\1/'); echo '${github}' | sed "s/SHA/$sha/";; *workflows*) echo '{}';; *) echo '[]';; esac\n`); chmodSync(path.join(dir, 'gh'), 0o755);
   const run = (tool: string, ...a: string[]) => { const r = spawnSync(path.join(real, 'tools/team', tool), a, { cwd: here, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_NAME: 'T', GIT_AUTHOR_EMAIL: 't@example.invalid', GIT_COMMITTER_NAME: 'T', GIT_COMMITTER_EMAIL: 't@example.invalid', PATH: `${dir}:${process.env.PATH}`, BOARD: 'owner/repo' } }); return { code: r.status, said: r.stdout }; };
+  /** What `tools/team/faults` would still play for this commit, as "engine 2". Throws when a list cannot count. */
+  const left = (): string => { const r = spawnSync('node', ['--input-type=module', '-e', `import { missing } from ${JSON.stringify(path.join(real, 'tools/team/faults.ts'))}; console.log(missing('.', 'owner/repo', process.argv[1], process.argv[2]).map((m) => m.list.name + ' ' + m.n + (m.red ? ' red' : '')).join(', '));`, git(here, 'rev-parse', 'HEAD'), git(here, 'rev-parse', 'origin/main')], { cwd: here, encoding: 'utf8', env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, BOARD: 'owner/repo' } }); if (r.status !== 0) throw new Error(r.stderr); return r.stdout.trim(); };
   const started = () => (existsSync(path.join(dir, 'asked')) ? readFileSync(path.join(dir, 'asked'), 'utf8') : '').split('\n').filter((l) => l.includes('POST')).map((l) => /workflows\/([\w.]+)\/dispatches -f ref=main$/.exec(l)?.[1] ?? l);
   const earlier = (...shas: string[]) => { writeFileSync(path.join(dir, 'earlier'), JSON.stringify({ workflow_runs: shas.map((head_sha) => ({ head_sha, conclusion: 'success', display_title: 'Long run' })) })); };
-  return { dir, head: () => git(here, 'rev-parse', 'HEAD'), put, run, started, earlier, first, onMain: () => git(bare, 'rev-parse', 'main'), gone: () => rmSync(dir, { recursive: true, force: true }) };
+  return { dir, head: () => git(here, 'rev-parse', 'HEAD'), put, run, left, started, earlier, first, onMain: () => git(bare, 'rev-parse', 'main'), gone: () => rmSync(dir, { recursive: true, force: true }) };
 }
 const inside = (f: (p: ReturnType<typeof place>) => void, github?: string) => { const p = place(github); try { f(p); } finally { p.gone(); } };
-test('what touches the app is refused until its planted faults are green for exactly this commit', () => inside((p) => {
-  p.put('packages/engine/src/a.ts', 'two'); const no = p.run('push'); assert.equal(no.code, 4, no.said); assert.match(no.said, /engine: 2\n/); assert.equal(p.onMain(), p.first);
+test('what touches the app is still to be played until its planted faults are green for exactly this commit', () => inside((p) => {
+  p.put('packages/engine/src/a.ts', 'two'); assert.equal(p.left(), 'engine 2');
   const played = p.run('faults'); assert.equal(played.code, 0, played.said); assert.match(played.said, /green engine: 2 of 2/);
   const word = p.put('docs/b.md', 'x'); assert.match(p.run('faults').said, /Nothing to play/, `nothing came near since: ${word}`);
-  const next = p.put('packages/engine/src/a.ts', 'three'); assert.equal(p.run('push').code, 4, 'another commit that touches it, another run'); assert.equal(p.onMain(), p.first);
-  assert.equal(p.run('faults').code, 0); assert.match(p.run('faults').said, /Nothing to play/); assert.equal(p.run('push').code, 0); assert.equal(p.onMain(), next);
+  p.put('packages/engine/src/a.ts', 'three'); assert.equal(p.left(), 'engine 2', 'another commit that touches it, another run');
+  assert.equal(p.run('faults').code, 0); assert.match(p.run('faults').said, /Nothing to play/); assert.equal(p.left(), '');
 }));
-test('after a green run only what has come near since is played, and an unnoticed one among it keeps the join out', () => inside((p) => {
+test('after a green run only what has come near since is played, and an unnoticed one among it is red', () => inside((p) => {
   const a = p.put('packages/engine/src/a.ts', 'two'); assert.match(p.run('faults').said, /green engine: 2 of 2/);
-  p.put('packages/engine/src/b.ts', 'blind'); const no = p.run('push'); assert.equal(no.code, 4); assert.match(no.said, /engine: 1\n/);
-  const played = p.run('faults'); assert.equal(played.code, 1, played.said); assert.match(played.said, new RegExp(`engine 1 since ${a.slice(0, 9)}`)); assert.match(played.said, /MISSED {2}three/); assert.equal(p.run('push').code, 4); assert.equal(p.onMain(), p.first);
-  const good = p.put('packages/engine/src/b.ts', 'three'); assert.match(p.run('faults').said, /green engine: 1 of 1/); assert.equal(p.run('push').code, 0); assert.equal(p.onMain(), good);
+  p.put('packages/engine/src/b.ts', 'blind'); assert.equal(p.left(), 'engine 1');
+  const played = p.run('faults'); assert.equal(played.code, 1, played.said); assert.match(played.said, new RegExp(`engine 1 since ${a.slice(0, 9)}`)); assert.match(played.said, /MISSED {2}three/); assert.equal(p.left(), 'engine 1 red');
+  p.put('packages/engine/src/b.ts', 'three'); assert.match(p.run('faults').said, /green engine: 1 of 1/); assert.equal(p.left(), '');
 }));
 test('a red run is nothing to go on from: all are played again', () => inside((p) => {
-  p.put('packages/engine/src/a.ts', 'blind'); assert.equal(p.run('faults').code, 1); p.put('packages/engine/src/b.ts', 'three'); const no = p.run('push'); assert.equal(no.code, 4); assert.match(no.said, /engine: 2\n/);
+  p.put('packages/engine/src/a.ts', 'blind'); assert.equal(p.run('faults').code, 1); p.put('packages/engine/src/b.ts', 'three'); assert.equal(p.left(), 'engine 2');
 }));
-test('an unnoticed fault keeps the join out, and is named', () => inside((p) => {
-  p.put('packages/engine/src/a.ts', 'blind'); const played = p.run('faults'); assert.equal(played.code, 1); assert.match(played.said, /RED +engine: 1 of 2/); assert.match(played.said, /MISSED {2}two/); assert.match(played.said, /about the app first/);
-  const no = p.run('push'); assert.equal(no.code, 4); assert.match(no.said, /RED at the last try/); assert.equal(p.onMain(), p.first);
+test('an unnoticed fault is red and named, and holds no push', () => inside((p) => {
+  const c = p.put('packages/engine/src/a.ts', 'blind'), played = p.run('faults'); assert.equal(played.code, 1); assert.match(played.said, /RED +engine: 1 of 2/); assert.match(played.said, /MISSED {2}two/); assert.match(played.said, /about the app first/);
+  assert.equal(p.left(), 'engine 2 red'); assert.equal(p.run('push').code, 0); assert.equal(p.onMain(), c);
 }));
-test('a list that ends early without a word is not green, and one that cannot count stops the push', () => inside((p) => {
-  p.put('packages/engine/src/a.ts', 'early'); assert.equal(p.run('faults').code, 1); assert.equal(p.run('push').code, 4);
-  p.put('packages/engine/src/a.ts', 'mute'); assert.equal(p.run('push').code, 2); assert.equal(p.onMain(), p.first);
+test('a list that ends early without a word is not green, and one that cannot count says so', () => inside((p) => {
+  p.put('packages/engine/src/a.ts', 'early'); assert.equal(p.run('faults').code, 1); assert.equal(p.left(), 'engine 2 red');
+  p.put('packages/engine/src/a.ts', 'mute'); assert.throws(p.left, /does not say how many/);
 }));
 test('tests, tools and words alone go through', () => inside((p) => { p.put('docs/a.md', 'word'); const last = p.put('packages/engine/test/a.test.ts', 'test'); const yes = p.run('push'); assert.equal(yes.code, 0, yes.said); assert.equal(p.onMain(), last); }));
 const RUN = (o: object) => JSON.stringify({ workflow_runs: [{ head_sha: 'SHA', conclusion: 'success', display_title: 'Long run', ...o }] });
 test('a whole green run on GitHub for this commit counts, and a part, a red one or one of another commit does not', () => {
-  inside((p) => { const c = p.put('packages/engine/src/a.ts', 'two'); assert.equal(p.run('push').code, 0); assert.equal(p.onMain(), c); }, RUN({}));
-  for (const o of [{ conclusion: 'failure' }, { head_sha: 'another' }, { display_title: 'Long run, only world' }, { display_title: 'Long run, only syncing + servers + lives' }]) inside((p) => { p.put('packages/engine/src/a.ts', 'two'); assert.equal(p.run('push').code, 4, JSON.stringify(o)); }, RUN(o));
+  inside((p) => { p.put('packages/engine/src/a.ts', 'two'); assert.equal(p.left(), ''); }, RUN({}));
+  for (const o of [{ conclusion: 'failure' }, { head_sha: 'another' }, { display_title: 'Long run, only world' }, { display_title: 'Long run, only syncing + servers + lives' }]) inside((p) => { p.put('packages/engine/src/a.ts', 'two'); assert.equal(p.left(), 'engine 2', JSON.stringify(o)); }, RUN(o));
 });
-test('a planted fault about something else holds no push, and is played when somebody asks for all', () => inside((p) => {
+test('a planted fault about something else is not careful, and is played when somebody asks for all', () => inside((p) => {
   const c = p.put('packages/engine/src/a.ts', 'plain'); assert.match(p.run('faults').said, /no careful planted fault/); assert.match(p.run('faults', '--all').said, /green engine: 2 of 2/); assert.match(p.run('faults', '--all').said, /Nothing to play/);
   const yes = p.run('push'); assert.equal(yes.code, 0, yes.said); assert.equal(p.onMain(), c); assert.deepEqual(p.started(), []);
 }));
@@ -91,12 +93,12 @@ test('what GitHub passes over because of [skip ci] is started by the push: only 
   inside((p) => { flows(p); p.put('packages/engine/src/a.ts', 'plain'); p.put('docs/a [skip ci].md', 'x'); assert.equal(p.run('push').code, 0); assert.deepEqual(p.started(), ['check.yml']); }, RUN({}));
 });
 test('green at GitHub a few commits ago counts, while nothing has come near a planted fault since', () => inside((p) => {
-  const c = p.put('packages/engine/src/a.ts', 'two'); p.earlier('0'.repeat(40)); p.put('docs/a.md', 'x'); assert.equal(p.run('push').code, 4, 'a commit that is not in this branch says nothing');
-  p.earlier('0'.repeat(40), c); const last = p.put('docs/b.md', 'x'); assert.equal(p.run('push').code, 0); assert.equal(p.onMain(), last);
-  const d = p.put('packages/engine/src/a.ts', 'three'); assert.equal(p.run('push').code, 4, `touched again since ${c}: ${d}`);
+  const c = p.put('packages/engine/src/a.ts', 'two'); p.earlier('0'.repeat(40)); p.put('docs/a.md', 'x'); assert.equal(p.left(), 'engine 2', 'a commit that is not in this branch says nothing');
+  p.earlier('0'.repeat(40), c); p.put('docs/b.md', 'x'); assert.equal(p.left(), '');
+  const d = p.put('packages/engine/src/a.ts', 'three'); assert.equal(p.left(), 'engine 2', `touched again since ${c}: ${d}`);
 }));
 test('one command takes main in and goes on when main moves in between, and a clash changes nothing', () => {
-  const ready = (p: ReturnType<typeof place>, lines = 'true', more = {}) => { p.put('package.json', JSON.stringify({ scripts: { types: 'true', lint: 'true', lines, ...more } })); for (const f of ['push', 'faults', 'join']) p.put(`tools/team/${f}`, `#!/bin/sh\nexec '${path.join(real, 'tools/team', f)}' "$@"\n`, 0o755); };
+  const ready = (p: ReturnType<typeof place>, lines = 'true', more = {}) => { p.put('package.json', JSON.stringify({ scripts: { types: 'true', lint: 'true', lines, ...more } })); for (const f of ['push', 'join']) p.put(`tools/team/${f}`, `#!/bin/sh\nexec '${path.join(real, 'tools/team', f)}' "$@"\n`, 0o755); };
   /** Somebody else pushes this file to main. */
   const other = (p: ReturnType<typeof place>, f: string, s: string) => { const d = path.join(p.dir, `other-${Math.random()}`), git = (...a: string[]) => execFileSync('git', ['-c', 'user.name=O', '-c', 'user.email=o@example.invalid', '-c', 'commit.gpgsign=false', ...a], { cwd: d, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); execFileSync('git', ['clone', '-q', path.join(p.dir, 'main.git'), d]); mkdirSync(path.dirname(path.join(d, f)), { recursive: true }); writeFileSync(path.join(d, f), s); git('add', '-A'); git('commit', '-qm', f); git('push', '-q', 'origin', 'HEAD:main'); };
   for (const more of [{ lint: 'false' }, { types: 'false' }]) inside((p) => { ready(p, 'true', more); p.put('docs/mine.md', 'x'); const no = p.run('join'); assert.equal(no.code, 5, no.said); assert.doesNotMatch(no.said, /ticket/); assert.equal(p.onMain(), p.first); });

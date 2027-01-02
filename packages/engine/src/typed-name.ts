@@ -1,4 +1,4 @@
-// A name that somebody typed who is not in the group yet (docs/decisions/280). It proves nothing, and whoever wrote it may want it to look like something else. So it is made short and plain before it is drawn,
+// A name that somebody typed who is not in the group yet (docs/decisions/283). It proves nothing, and whoever wrote it may want it to look like something else. So it is made short and plain before it is drawn,
 // and compared by how it looks, and not by its letters.
 const LONGEST = 40;
 /** What is drawn as nothing, and still counts as a letter or a sign. */

@@ -1,4 +1,4 @@
-// A link into a group that waits for a day (docs/decisions/279), and the one tap that lets in whoever answered it (280). What of it lies where, and what each device of the two people does by itself whenever Vidura is open there. The exchange itself, note by note, is in
+// A link into a group that waits for a day (docs/decisions/279), and the one tap that lets in whoever answered it (283). What of it lies where, and what each device of the two people does by itself whenever Vidura is open there. The exchange itself, note by note, is in
 // packages/sync/src/account.ts; here it is kept, looked at, ended and told. Whoever invites has it in their own vault, so any of their devices can answer. Whoever was invited has it on the one device on which they said yes.
 import { b64, boundIn, groupPrint, mailboxName, unb64 } from '@vidura/crypto';
 import { type Answers, LinkFailed, Offline, Refused, Resting, type Waits } from '@vidura/sync';

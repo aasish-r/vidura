@@ -72,7 +72,7 @@ These cost nothing now and are expensive later. The core has the fields already.
 | --- | --- |
 | hides, swaps, repeats or changes a box, or puts itself back to an earlier day | The device stops copying and says so. The app stays open, new words are kept on the device, and "Try again" is offered. Each start of the app looks once more. The stop stands until everything fits: no answer is no all-clear |
 | lets in a device of its own, or shows an old ring | Refused. A change to the ring is signed by someone inside it, and a device never goes back to an older ring |
-| makes up a group for somebody who is coming in | Refused. The six digits differ, or the group's key does not open it. Once links wait for a day, the link itself says which group it leads to ([280](decisions/280-one-tap-lets-in.md)) |
+| makes up a group for somebody who is coming in | Refused. The six digits differ, or the group's key does not open it. Once links wait for a day, the link itself says which group it leads to ([283](decisions/283-one-tap-lets-in.md)) |
 | shows one device nothing new, and says there is nothing | **Not noticed until the devices' boxes meet.** Each one says when it last copied, and not that the others have been heard |
 | hands over one box that does not open | Copying stops and the app says so. The person may go on without that box. It stays on the server for the other devices, and what was in it comes back from any device that has it ([084](decisions/084-going-on-without-a-box.md)) |
 | refuses everything | Noticed. The app works alone, and says after three days since when there is no copy |

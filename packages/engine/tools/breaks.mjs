@@ -62,7 +62,7 @@ const BREAKS = [
   ["one tap: whoever was not let in hears nothing", "packages/engine/src/shelf-waits.ts", "if (!g.no && (how === 'used' || how === 'over'))", "if (!g)", "shelf-day", "hears of it once"],
   ["one tap: whoever has just come in cannot be taken out yet", "packages/engine/src/shelf.ts", "people(one).find((x) => x.id === who || x.devices.includes(who));", "people(one).find((x) => x.id === who);", "shelf-day", "taken out by the device that came"],
   ["one tap: a name like one in the group is not pointed out", "packages/engine/src/groups.ts", "n && looksAlike(typedName(n), as)", "n === as && !x.me", "shelf-day-pages", "a name that looks like one"],
-  ["one tap: a name is drawn with what cannot be seen", "packages/engine/src/typed-name.ts", ".replace(/[\\p{C}\\p{Z}]+/gu, ' ')", "", "shelf-day-pages", "a name that looks like one"],
+  ["one tap: a name is drawn with what cannot be seen", "packages/engine/src/typed-name.ts", ".replace(EMPTY, '')", "", "shelf-day-pages", "a name that looks like one"],
   ["one tap: a name can close its quotation and go on", "packages/engine/src/typed-name.ts", ".replace(/[^\\p{L}\\p{M}\\p{N} '’.-]/gu, '')", "", "shelf-day-pages", "a name that looks like one"],
   ["one tap: a name of a whole sentence stands on the button without quotation marks", "packages/engine/src/groups-lines.ts", "as.split(' ').length > 2", "!as", "shelf-day-pages", "a name that looks like one"],
   ["one tap: somebody who was in already is told to have come in", "packages/sync/src/account.ts", "if (before()) return over;", "", "shelf-day", "an entry of somebody who is in already"],

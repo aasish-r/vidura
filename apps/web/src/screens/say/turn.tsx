@@ -4,7 +4,7 @@ import { onlyGoogle } from '../../google-on.ts';
 import { isIn } from '../../signed-in.ts';
 import { type Signal, signal, useSignal } from '@preact/signals';
 import type { Command, Done, FutureCard, Go, Out, Row, Turn } from '@vidura/engine';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
 import { DifferentAnswer } from '../../parts/different.tsx';

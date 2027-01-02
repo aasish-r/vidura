@@ -41,6 +41,13 @@ test('whom they go to may be named beside the days: "visiting Amma" is away as w
   const w = await wedding(), t = await w.say("We're visiting Amma from Saturday to Tuesday, train and gifts 12,000", [{ do: 'event', kind: 'go', what: 'Visiting Amma', who: 'Amma', sum: '12000', in: 5, to: 8 }]); assert.deepEqual(t.shows, { view: 'ahead', in: { turn: t.id } }); await w.tap(t.id, (await w.see(t.id)).keep!.key);
   assert.deepEqual(spent(w), [['2027-02-13', 1_200_000]]); assert.ok(!w.day(15).includes('Work')); assert.ok(w.day(16).includes('Visiting Amma'));
 });
+test('what they go for may take more than one of the days: a training on Thursday and Friday stands on both, and Undo takes both back', async () => {
+  const w = await wedding(), was = w.plan(), t = await w.say("I'm in Pune on Thursday and Friday for a training", [{ do: 'event', what: 'Training in Pune', in: 3, to: 4 }, { do: 'event', kind: 'go', what: 'Pune', in: 3, to: 4 }]), d = await w.tap(t.id, (await w.see(t.id)).keep!.key);
+  for (const n of [11, 12]) assert.equal(w.day(n).filter((x) => x === 'Training in Pune').length, 1, String(n)); assert.ok(!w.day(13).includes('Training in Pune')); await w.e.run({ do: 'undo', change: d.change! }); assert.equal(w.plan(), was);
+});
+test('a visit of some days is said back with its first and its last day', async () => {
+  const w = await wedding(), SEEN = { do: 'event', what: 'Amma is coming', who: 'Amma', in: 3, to: 5 } as const; await w.say('Buy milk', [{ do: 'task', what: 'Buy milk' }]); assert.equal((await w.say('Amma is coming from Thursday to Saturday.', [SEEN])).line, 'Amma is coming, Thu 11 to Sat 13.'); for (const n of [11, 12, 13]) assert.ok(w.day(n).includes('Amma is coming'));
+});
 test('in an empty app nothing gives way, so it is written down at once: the days and the money once, the wedding on Friday, and one Undo', async () => {
   const w = await wedding([]), t = await w.say(); assert.equal(t.shows, undefined); assert.equal(t.line, "Jaipur, ₹40,000, Thu 11 to Sat 13. Asha's wedding in Jaipur, Fri 12."); assert.deepEqual(w.day(12).sort(), ["Asha's wedding in Jaipur", 'Jaipur']); assert.deepEqual(spent(w), [['2027-02-11', 4_000_000]]);
   await w.e.run({ do: 'undo', change: t.change! }); assert.deepEqual([11, 12, 13].flatMap((n) => w.day(n)), []);

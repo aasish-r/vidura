@@ -17,7 +17,7 @@ type ShelfDeed =
   | { do: 'share'; on: Meant; what: string }
   | { do: 'list'; on: SharedWith[] }
   | { do: 'mark'; how: 'done' | 'take' | 'give'; of: Found[] }
-  | { do: 'askone'; ways: { on: SharedWith; who: string; name: string; thing?: SharedThing; maybe?: true }[]; sure: boolean; what: string; name: string; day?: Day }
+  | { do: 'askone'; ways: { on: SharedWith; who: string; name: string; thing?: SharedThing; maybe?: true }[]; sure: boolean; what: string; name: string; day?: Day; /** The same on several days, in their order. */ days?: Day[] }
   /** Nobody in any group is called so, as far as anybody has said. `among`: several are, and only these are offered. */
   | { do: 'whois'; name: string; what: string; day?: Day; among?: { on: SharedWith; who: string; name: string }[] }
   /** The thing stands in a group, and nobody there is called so. */
@@ -152,8 +152,8 @@ export async function shared(x: Shares, h: Hands, v: Voice, base: Answer): Promi
     return done(line, await h.shelves!.add(on.id, [{ role: x.role ?? 'known', name: x.name, ...(x.text ? { text: x.text } : {}) }]));
   }
   if (x.whom && x.role === 'task') return forOne(on, x.things, x.whom, h, v, base, x);
-  const things = asThings(x.things, x.role).map((t) => ({ ...t, ...(x.ask ? { meant: x.ask } : {}), ...(x.day ? { due: { day: x.day } } : {}) })), who = on.people.find((p) => p.id === x.ask);
-  if (who) { const changes = [await h.shelves!.add(on.id, things)]; return done(await askedNow(on, who, dated(short(x.things[0]), x.day, h), x.calls, changes, h, v), changes.filter(Boolean).join('|')); }
+  const things = asThings(x.things, x.role).flatMap((t) => (x.days ?? [x.day]).map((day) => ({ ...t, ...(x.ask ? { meant: x.ask } : {}), ...(day ? { due: { day } } : {}) }))), who = on.people.find((p) => p.id === x.ask);
+  if (who) { const changes = [await h.shelves!.add(on.id, things)]; return done(await askedNow(on, who, x.days ? `${short(x.things[0])}, ${list(x.days.map((d) => h.f.day(d, { from: h.me.today })))}` : dated(short(x.things[0]), x.day, h), x.calls, changes, h, v), changes.filter(Boolean).join('|')); }
   return done(sayShelf(x.role === 'known' ? 'told' : 'put', { things: list(x.things.map(short)), shelf: on.name }, v), await h.shelves!.add(on.id, things));
 }
 /** In the middle of a sentence: "your sister", "Amma". */
@@ -208,6 +208,11 @@ export function noGroup(acts: Done[], stands: (x: string) => boolean, v: Voice, 
   if (s?.how === 'ask' && s.asks && stands(s.asks) && !known) { const who = name(s.asks).trim().replace(/^(?:my|our|the)\s+/i, ''); return somebody(name(s.asks)) && !SELF.has(plain(who)) ? { line: sayShelf('couldGroup', { who: calledSo(who).who }, v), leads } : undefined; }
   return !on || OURS.has(plain(bareName(on))) || OURS.has(bare(flat(on))) ? undefined : { line: sayShelf('noGroup', { name: on }, v), leads };
 }
+/** "Ask Arjun to do the school pickup on Thursday and Friday", given as an act for each day: one thing, asked of one person, for each of these days. */
+function onDays(hits: ShelfDeed[]): Extract<ShelfDeed, { do: 'askone' }> | undefined {
+  const all = hits.filter((d) => d.do === 'askone'), [x] = all, whom = (d: (typeof all)[number]) => d.ways.map((w) => `${w.on.id} ${w.who}`).join(), days = [...new Set(all.flatMap((d) => d.day ?? []))].sort();
+  return hits.length > 1 && all.length === hits.length && days.length === all.length && all.every((d) => d.what === x.what && whom(d) === whom(x) && !d.ways.some((w) => w.thing)) ? { ...x, day: days[0], days } : undefined;
+}
 /**
  * What of these acts is for others. `answer`: that was all of it, and it is done or asked. `aside`: a part of it was, and was not shared, which is said beside the rest. Nothing: no act is about a group.
  * `own`: what the same sentence makes among their own things. `sent`: the sentence as the model had it, with signs in place of names.
@@ -217,7 +222,7 @@ export async function toGroups(got: Heard, text: string, sent: string, name: (x:
   const said: Said = { text, name, stands: (x) => standsIn(x, text, sent), ...(h.shelves!.here ? { here: h.shelves!.here } : {}) }, of = got.acts.map((a) => forGroups(a, all, said)), hits = of.filter((d) => !!d); if (!hits.length) return undefined;
   const acts = got.acts.filter((a, i) => !of[i] || a.do !== 'cannot'), stays = { aside: sayShelf('notThere', {}, v), acts }; if (hits.some((d) => d.do === 'stays')) return stays;
   // Things for one list may come as an act each. Whatever else stands beside it would have an Undo of its own, so nothing is shared, and that is said.
-  const [first] = hits, one = hits.every((d) => d.do === 'add' && first.do === 'add' && d.role === first.role && d.on.all.join() === first.on.all.join() && d.on.sure === first.on.sure) && first.do === 'add' ? { ...first, things: hits.flatMap((d) => (d.do === 'add' ? d.things : [])) } : hits.length === 1 ? first : undefined;
+  const [first] = hits, turns = onDays(hits), one = turns ?? (hits.every((d) => d.do === 'add' && first.do === 'add' && d.role === first.role && d.on.all.join() === first.on.all.join() && d.on.sure === first.on.sure) && first.do === 'add' ? { ...first, things: hits.flatMap((d) => (d.do === 'add' ? d.things : [])) } : hits.length === 1 ? first : undefined);
   if (!one || one.do === 'stays' || hits.length !== got.acts.length) return { aside: sayShelf('byItself', {}, v), acts };
   const answer = await carried(one, said, own, h, v, base); return answer ? { answer } : one.do === 'share' ? undefined : stays;
 }
@@ -228,7 +233,7 @@ async function carried(d: Exclude<ShelfDeed, { do: 'stays' }>, said: Said, own_:
   const theirs = (things: string[]): boolean => things.every((t) => tokens(t).every((w) => words.some((x) => same(w, x)))), may = (...things: string[]): boolean => mayGo([said.text, ...things].join('\n'), h.me.medicines), mine = (role: 'task' | 'note', things: string[]): Deed[] => { const x = own_(); return x.length ? x : things.map((what) => ({ do: role, what, when: {} })); };
   if (d.do === 'call') { shelves.call(d.on.id, d.as); return done(sayShelf('called', { shelf: d.on.name, name: d.as }, v)); }
   if (d.do === 'askone') {
-    if (!may(d.what)) return undefined; const known = theirs([d.what]) || !!d.ways[0].thing, when = d.day ? { day: d.day } : {};
+    if (!may(d.what)) return undefined; const known = theirs([d.what]) || !!d.ways[0].thing, when = d.days ? { days: d.days } : d.day ? { day: d.day } : {};
     return which(d.ways.map(({ on, who, thing, maybe }) => ({ on, shares: { ...(thing ? { on: on.id, do: 'ask' as const, id: thing.id, ask: who } : { on: on.id, do: 'add' as const, role: 'task' as const, things: [d.what], ask: who, ...when }), ...(maybe ? { calls: calledSo(d.name).as } : {}) } })), d.sure && known, mine('task', [said.text.trim().replace(/[.!]+$/, '')]), known && d.ways.length === 1 ? undefined : [d.what]);
   }
   if (d.do === 'whois') {

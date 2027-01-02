@@ -18,6 +18,7 @@ Invented people only. Every line here was written by hand for this repository, e
 | `assistant/world.json` | The person, the people around her, the clock (Thursday 17 December 2026, 16:40) and the open tasks |
 | `assistant/small.jsonl` | Fifty everyday sentences, each on the page where somebody would say it, with the right outcome beside it: what is on the screen, the diary, choices, everyday talk, something for somebody else, Notes, tags. `small.mjs` says each once in the app itself; `rehearse` asks nobody. For a look before a release, and not for tuning |
 | `assistant/stated.jsonl` | 32 sentences that state a choice ("I'm taking Friday off"), or only look like it: a question, a plan, something paid. Beside each stands what it has to open, what that has to show, and what counts as paid. `small.mjs --set stated` says them in the full week of `stated-life.mjs` |
+| `assistant/wedding.jsonl` | 18 sentences about days away ("Asha is getting married in Jaipur on Friday. I'm going, Thursday to Saturday, 40,000."), or that only sound like it: a visitor, a school trip, a day off of somebody else. Beside each stands what it opens and what is on record after one tap. `small.mjs --set wedding` says them in the week of `wedding-life.mjs` |
 | `assistant/voice.mjs` | What code can check about the voice of a line |
 | `assistant/samples.md` | Real answers, for a person to read and mark |
 | `assistant/recorded/` | Saved answers, so that they can be scored without a key |

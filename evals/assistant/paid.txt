@@ -1,4 +1,1 @@
 # What the workflow "Paid answers" runs when this file changes: see paid.mjs. Replace the lines; do not add to them.
-small.mjs --set wedding --show --max-dollars 0.35
-small.mjs --show --max-dollars 0.65
-small.mjs --set stated --only site,site-open,film,film-price,run,phone,amma,lost,nothing-done,review,pickup,no-work,gym,film-ask,friday-ask,lunch,bought,phone-ask,salary,website,price,milk,paid-film,morning-off,shoes,leave-form,when-free,yoga --show --max-dollars 0.45

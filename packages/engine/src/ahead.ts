@@ -2,7 +2,7 @@
 // What was asked and how it was changed stands on the sentence. The picture is worked out from the records each time it is drawn; only what was kept is stored as it was.
 // Fetched when a sentence opens one. When it does not come nothing is changed, and that is said.
 import type { Answer, Away, Hands } from '@vidura/assistant';
-import { addDays, type Ahead, ASSUMED, type Clock, type Day, dow, type Happening, type Id, instant, isThing, keepAhead, limitsOf, longerDays, lookAhead, type Part, type Rec, type Said, type Stamp, type Thing, type Wall, type Wanted, wallAt } from '@vidura/core';
+import { addDays, type Ahead, ASSUMED, type Clock, type Day, dayNo, dow, type Happening, type Id, instant, isThing, keepAhead, limitsOf, longerDays, lookAhead, type Part, type Rec, type Said, type Stamp, type Thing, type Wall, type Wanted, wallAt } from '@vidura/core';
 import type { Done } from './api.ts';
 import { happening } from './commands.ts';
 import { goodWorks, holdsOf, workRecs } from './hours-record.ts';
@@ -66,8 +66,8 @@ function inWork(c: Ctx, at: { start: Wall; minutes: number }[]): boolean {
 
 const over = (l: Look, r: Pick<Reply, 'change'>, c: Ctx): boolean => { const at = l.change ?? r.change; return !!l.kept && !!at && !c.s.undone(at as Stamp); };
 const dueTo = (l: Look, d: Day): Wanted[] => l.wants.map((w) => (w.due && w.due < d ? { ...w, due: d } : w));
-/** Kept, they are away: what they go for stands on its own day, beside the days away. The money has its line (look-money.ts). */
-const marks = (c: Ctx, id: Id, l: Look): Happening[] => (l.trip?.on ?? []).filter((x) => x.day >= c.today).map((x, i) => ({ id: madeOf(id, 'on', i + 1), by: c.w.me, via: 'said', act: 'do', text: x.name, state: 'planned', give: 'fixed', ...(x.about ? { about: x.about } : {}), effects: [], when: { day: x.day, ...(x.at ? { start: `${x.day}T${x.at}` as Wall, ...(x.minutes ? { minutes: x.minutes } : {}) } : {}) } }));
+/** Kept, they are away: what they go for stands on its own day, or on each of its days, beside the days away. The money has its line (look-money.ts). */
+const marks = (c: Ctx, id: Id, l: Look): Happening[] => (l.trip?.on ?? []).flatMap((x) => Array.from({ length: x.until && x.until > x.day ? dayNo(x.until) - dayNo(x.day) + 1 : 1 }, (_, k) => ({ ...x, day: addDays(x.day, k) }))).filter((x) => x.day >= c.today).map((x, i) => ({ id: madeOf(id, 'on', i + 1), by: c.w.me, via: 'said', act: 'do', text: x.name, state: 'planned', give: 'fixed', ...(x.about ? { about: x.about } : {}), effects: [], when: { day: x.day, ...(x.at ? { start: `${x.day}T${x.at}` as Wall, ...(x.minutes ? { minutes: x.minutes } : {}) } : {}) } }));
 const clean = (a: Ahead): boolean => a.fresh.every((f) => !f.late && !f.none && !f.unknown) && !a.moved.length && !a.clash.length;
 /** The day behind the second answer: the first one, whole weeks on, at which it fits and nothing moves. One that was said stands there as it was said. */
 function laterDay(c: Ctx, l: Look, asked: Ahead): Day | undefined {

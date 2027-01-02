@@ -35,6 +35,13 @@ test('he has taken one day when she takes the plan back: that one stays with him
   // Kept again, he is not asked a second time for what he has.
   await tap(meera, id, (await see(meera, id)).keep!.key); await t.round(...all); assert.deepEqual(await list(arjun), [`School pickup ${THU}, me`, `School pickup ${FRI}, I am asked`]);
 });
+// The acts are those that the real AI gave for this sentence on 2 January 2027: one for each day.
+test('said without a plan, "Ask Arjun to do the school pickup on Thursday and Friday" asks him for both days, leaves nothing on her own list, and one Undo takes both back', async () => {
+  const { t, meera, arjun, all } = await family(); t.time = Date.parse(`${MON}T08:40:00+05:30`); const said = 'Ask Arjun to do the school pickup on Thursday and Friday.', act = (day: string) => ({ do: 'task', medicine: 'no', what: 'Ask P1 to do the school pickup', who: 'P1', day, shared: { how: 'ask', asks: 'P1', things: ['School pickup'] } });
+  for (const x of [said, ...['P1', 'P2'].map((p) => said.replace('Arjun', p))]) t.acts[x] = [act(THU), act(FRI)].map((a) => JSON.parse(JSON.stringify(a).replaceAll('P1', /P\d/.exec(x)?.[0] ?? 'Arjun'))) as never;
+  const x = await t.say(meera, said); assert.equal(x.state, 'done'); assert.match(x.line ?? '', /School pickup, Thu 11 and Fri 12/); await t.round(...all); assert.deepEqual(await list(arjun), ASKED('I am')); assert.equal([...meera.e.store.things('task')].length, 0, 'nothing on her own list');
+  assert.ok((await meera.e.run({ do: 'undo', change: x.change! })).ok); await t.round(...all); assert.deepEqual(await list(arjun), []);
+});
 test('"undo" as a word takes it back too', async () => {
   const { t, meera, arjun, all } = await family(), id = await looks(meera, t); await keep(meera, id); await t.round(...all); assert.equal((await list(arjun)).length, 2); const a = await t.say(meera, 'undo'); assert.equal(a.state, 'done', a.line); await t.round(...all); assert.deepEqual(await list(arjun), []);
 });

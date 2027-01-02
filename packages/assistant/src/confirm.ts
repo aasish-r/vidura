@@ -99,6 +99,8 @@ function done(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
       }
       if (d.dose && d.repeat === 'daily' && d.when.at) return say('tablet', { thing, time: clocks() }, v);
       if (d.repeat && hasDays(d)) return say('thing', { thing, when: daysText(d, h) }, v);      // no hour was said, but a last day was
+      // "Amma is coming, Thu 11." sounded as if the days until Saturday had not been heard.
+      if (d.do === 'event' && !d.repeat && !d.when.at && d.when.day && d.when.untilDay && d.when.untilDay > d.when.day) return say('daysAway', { thing, from: whenText({ day: d.when.day }, h), until: whenText({ day: d.when.untilDay }, h) }, v);
       if (!when) return d.when.untilDay ? say('thingBy', { thing, when: whenText({ day: d.when.untilDay }, h) }, v) : say('thingNoDay', { thing }, v);
       return d.repeat ? say('thingRepeats', { thing, when, often: OFTEN[d.repeat] }, v) : say('thing', { thing, when }, v);
     }

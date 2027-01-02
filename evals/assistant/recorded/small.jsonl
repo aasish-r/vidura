@@ -1,57 +1,56 @@
-{"id":"e9","key":"28bea7e56a52da0a","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
-{"id":"e10","key":"230847d340b0d0e0","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
-{"id":"p2","key":"34f0783097450b16","job":"act","out":{"acts":[{"do":"receive","medicine":"no","what":"Teapot that came broken","id":"S1","kind":"refund"}],"sure":true}}
-{"id":"p1","key":"7e60336ce8228696","job":"act","out":{"acts":[{"do":"borrow","medicine":"no","who":"Asha","id":"S1"}],"sure":true}}
-{"id":"p3","key":"cb02c98248271847","job":"act","out":{"acts":[{"do":"receive","medicine":"no","who":"P1","id":"S2","kind":"back"}],"sure":true}}
-{"id":"p4","key":"eebef4d2fb0fb0e1","job":"act","out":{"acts":[{"do":"answer","medicine":"no","id":"Q1a"}],"sure":true}}
-{"id":"s1","key":"168ef7ca24770856","job":"act","out":{"acts":[{"do":"move","medicine":"no","what":"Present to the team","day":"2026-12-18","id":"T20"}],"sure":true}}
-{"id":"s2","key":"a9e8914979ab5bce","job":"act","out":{"acts":[{"do":"done","medicine":"no","what":"Review: Q4 plan","id":"T3"}],"sure":true}}
-{"id":"p5","key":"cec884e2c78163de","job":"act","out":{"acts":[{"do":"answer","medicine":"no","id":"Q1b"}],"sure":true}}
-{"id":"s3","key":"ae08e15c19589fb4","job":"act","out":{"acts":[{"do":"ask_records","medicine":"no","what":"Spending","day":"2026-12-01","until":"2026-12-17","id":"S1","kind":"spent"}],"sure":true}}
-{"id":"s5","key":"0b9f09f96f2f94fb","job":"act","out":{"acts":[{"do":"move","medicine":"no","time":"19:00","id":"T3"}],"sure":true}}
-{"id":"s6","key":"953585d76477b467","job":"act","out":{"acts":[{"do":"ask_records","medicine":"no","what":"Goa trip","id":"G2","kind":"figure","words":["fund","savings","flights","stay"]}],"sure":true}}
-{"id":"s7","key":"917d074f84ec1679","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Call P1","who":"P1","day":"2026-12-18","time":"11:00"}],"sure":true}}
-{"id":"s3","key":"59a79a4c5a2f65f6","job":"recall","out":{"tongue":"English","line":"{C1} spent {C1a}, made up of {C2} on bills, {C3} on food and {C4} on shopping.","show":["C1","C2","C3","C4"],"enough":"partly"}}
-{"id":"n1","key":"e04ecc3450275aeb","job":"act","out":{"acts":[{"do":"spend","medicine":"no","what":"Auto to work","sum":"240"}],"sure":true}}
-{"id":"s4","key":"ce0abebc668f9d4b","job":"act","out":{"acts":[{"do":"drop","medicine":"no","ids":["T33","T10"]}],"sure":false,"ask":"Which one should I delete?","options":[]}}
-{"id":"d1","key":"2e3bfc02070f35d3","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"Long day, but the walk with P1 in the evening made up for it","who":"P1","day":"2026-12-17","kind":"diary"}],"sure":true}}
-{"id":"n2","key":"c1fce1dd850d5b06","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Buy lemons","day":"2026-12-18","kind":"buy"}],"sure":true}}
-{"id":"s6","key":"3d7aa9f7843b84e8","job":"recall","out":{"tongue":"English","line":"{C1} in the Goa fund by {C1a}, and the target is {C2}.","show":["C1","C2"],"enough":"yes"}}
-{"id":"n3","key":"ce835375580d663e","job":"act","out":{"acts":[{"do":"event","medicine":"no","what":"P5 has physio","who":"P5","day":"2026-12-22","time":"17:00"}],"sure":true}}
-{"id":"d2","key":"69a5714ece0fb060","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"Felt proud of how I spoke up in the meeting today","day":"2026-12-17","kind":"diary"}],"sure":true}}
-{"id":"d3","key":"c642bcab91c28683","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"It rained and we all sat on the balcony, nobody said much, it was lovely","kind":"diary"}],"sure":true}}
-{"id":"d4","key":"c3951c82dcc2903c","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"Oh nice, I didn't know you could do that"}],"sure":true}}
-{"id":"d5","key":"b7ba19d8bace792d","job":"act","out":{"acts":[{"do":"ask_words","medicine":"no","day":"2026-12-12","until":"2026-12-13","kind":"diary"}],"sure":true}}
-{"id":"d7","key":"a383fdea852340a7","job":"act","out":{"acts":[{"do":"log","medicine":"no","what":"Slept badly","n":5,"unit":"h","day":"2026-12-17"}],"sure":true,"hard":false}}
-{"id":"d8","key":"8e2b8b4f2d4579b6","job":"act","out":{"acts":[{"do":"cannot","medicine":"no","what":"Why are mangoes so expensive these days","kind":"other"}],"sure":true}}
-{"id":"d6","key":"1e22bf1602f9e61b","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Get candles","until":"2026-12-19","kind":"buy"}],"sure":true}}
-{"id":"c1","key":"35a3998da55600b2","job":"act","out":{"acts":[{"do":"choice","medicine":"no","what":"Pottery class dinner","day":"2026-12-17","time":"21:30","kind":"go","weight":"everyday","rule":"K1"}],"sure":true,"used":["K1"]}}
-{"id":"c3","key":"dce115e963904ee3","job":"act","out":{"acts":[{"do":"choice","medicine":"no","what":"Buy the green lamp","sum":"1800","kind":"buy","weight":"everyday"}],"sure":true}}
-{"id":"d5","key":"a7303bd589ee46d6","job":"recall","out":{"tongue":"English","line":"You never regret an evening with P1, you said {R1}. And {R2}, the long run felt easy for the first time.","show":["R1","R2"],"enough":"yes"}}
-{"id":"c2","key":"0f6a66760dd7543e","job":"act","out":{"acts":[{"do":"choice","medicine":"no","what":"Stay up and watch the match","day":"2026-12-17","end":"01:00","kind":"go","weight":"everyday","rule":"K5"}],"sure":true,"used":["K5"]}}
-{"id":"c5","key":"371400121bc37716","job":"act","out":{"acts":[{"do":"choice","medicine":"no","what":"Skip guitar","day":"2026-12-18","id":"T11","kind":"skip","weight":"everyday"}],"sure":true}}
-{"id":"c4","key":"f2e26e809520a268","job":"act","out":{"acts":[{"do":"choice","medicine":"no","what":"Film","day":"2026-12-19","time":"13:00","kind":"go","weight":"everyday"}],"sure":true}}
-{"id":"c2","key":"21e9736e458de49b","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Sleep comes first, you said, and staying up also moves calling Amma and dinner to {F2}, and the review to {F3}.","quote":"","used":["K5"]}}
-{"id":"c7","key":"88516ec1b1c0bd58","job":"act","out":{"acts":[{"do":"choice","medicine":"no","what":"Call P5","day":"2026-12-18","id":"T5","kind":"move","weight":"everyday"}],"sure":true}}
-{"id":"c6","key":"aa1097dd755cc753","job":"act","out":{"acts":[{"do":"avoid","medicine":"no","what":"Running (knee)","until":"2026-12-31"},{"do":"choice","medicine":"no","what":"Long run","day":"2026-12-20","id":"T17","kind":"go","weight":"body"}],"sure":true}}
-{"id":"e1","key":"e9288f0c93e6dea6","job":"act","out":{"acts":[{"do":"spend","medicine":"no","what":"Tea","sum":"60"}],"sure":true}}
-{"id":"e2","key":"c471ec9a63192390","job":"act","out":{"acts":[{"do":"event","medicine":"no","what":"Kiran's birthday","who":"Kiran","day":"2027-03-04","every":"year"}],"sure":true}}
-{"id":"e3","key":"48da1110ae635a5b","job":"act","out":{"acts":[{"do":"move","medicine":"no","day":"2026-12-19","time":"16:00","id":"T15"}],"sure":true}}
-{"id":"c6","key":"433b725e5d8dc17e","job":"careful","out":{"tongue":"English","line":"Best ask the doctor who said two weeks, and hold off on the long run until you've heard back."}}
-{"id":"c4","key":"95f5dfd9d6af7fc5","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The film is at the same hour as P1, so going means giving that up.","quote":"","used":[]}}
-{"id":"e4","key":"97278ac03924308d","job":"act","out":{"acts":[{"do":"spend","medicine":"no","what":"Plumber","who":"plumber","sum":"900"},{"do":"task","medicine":"no","what":"Ring the plumber about the tap","who":"plumber","day":"2026-12-21"}],"sure":true}}
-{"id":"e5","key":"28a8a724245624df","job":"act","out":{"acts":[{"do":"done","medicine":"yes","id":"M2"}],"sure":true}}
-{"id":"e6","key":"29c8bab7ad095b78","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Buy rice and dal"}],"sure":true}}
-{"id":"e8","key":"77ceb7e6ac207b29","job":"act","out":{"acts":[{"do":"event","medicine":"no","what":"P5 visiting for two nights","who":"P5","day":"2026-12-19","until":"2026-12-21"}],"sure":true}}
-{"id":"f1","key":"165137ebd47a748a","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Ask mom to prepare tea","who":"P5","shared":{"how":"ask","asks":"mom","things":["Prepare tea"]}}],"sure":true}}
-{"id":"f2","key":"516a0800f56275f4","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Ask P5 to prepare tea","who":"P5","shared":{"how":"ask","asks":"P5","things":["Prepare tea"]}}],"sure":true}}
-{"id":"e7","key":"eaea9a3c40e92085","job":"act","out":{"acts":[{"do":"log","medicine":"no","what":"Legs are dead after the 5k run this morning","day":"2026-12-17"}],"sure":true}}
-{"id":"f3","key":"8f6992b3a4168df8","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Ask P4 to book the hall","who":"P4","until":"2026-12-18","shared":{"how":"ask","asks":"P4","things":["Book the hall"]}}],"sure":true}}
-{"id":"f4","key":"f3e17d8c5c53fb00","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Ask P2 to call the school","who":"P2","day":"2026-12-18","shared":{"how":"ask","asks":"P2","things":["Call the school"]}}],"sure":true}}
-{"id":"k1","key":"367e14b1bb87eb2b","job":"act","out":{"acts":[{"do":"forget","medicine":"no","what":"P5's balcony","id":"S5"}],"sure":true}}
-{"id":"f5","key":"4ca286691e8783be","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Ask P5 for her rasam recipe","who":"P5"}],"sure":true}}
-{"id":"k3","key":"18a5c9445e52a925","job":"act","out":{"acts":[{"do":"note","medicine":"no","what":"Blue door on Hill Road, ask them about the rent"}],"sure":true}}
-{"id":"k2","key":"56858801c91db826","job":"act","out":{"acts":[{"do":"ask_words","medicine":"no","what":"The trip","words":["flights","stay","budget","travel","holiday","vacation"]}],"sure":true}}
-{"id":"g2","key":"64a9a0f94d610baf","job":"act","out":{"acts":[{"do":"tag","medicine":"no","what":"Health","id":"T33"}],"sure":true}}
-{"id":"g1","key":"425bc3a48a0055b7","job":"act","out":{"acts":[{"do":"tag","medicine":"no","what":"Work","id":"T27"}],"sure":true}}
-{"id":"k2","key":"fe5975685ae5fe2b","job":"recall","out":{"tongue":"English","line":"Just \"Goa trip\", in {R1}.","show":["R1"],"enough":"yes"}}
+{"id":"e9","key":"09efdc02bb170683","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"id":"e10","key":"6149153f9473111c","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"id":"p1","key":"36e7eeac71b56e65","job":"act","out":{"acts":[{"do":"borrow","medicine":"no","who":"Asha","id":"S1"}],"sure":true}}
+{"id":"p2","key":"94a5887826701d1c","job":"act","out":{"acts":[{"do":"receive","medicine":"no","what":"Refund for the broken teapot","id":"S1","kind":"refund"}],"sure":true}}
+{"id":"p3","key":"f08377b8682391d8","job":"act","out":{"acts":[{"do":"receive","medicine":"no","who":"P1","id":"S2","kind":"back"}],"sure":true}}
+{"id":"p4","key":"b210f0d911034d14","job":"act","out":{"acts":[{"do":"answer","medicine":"no","id":"Q1a"}],"sure":true}}
+{"id":"s2","key":"3238b60defc120ef","job":"act","out":{"acts":[{"do":"done","medicine":"no","id":"T3"}],"sure":true}}
+{"id":"s1","key":"c474d1fd62f793ba","job":"act","out":{"acts":[{"do":"move","medicine":"no","day":"2026-12-18","id":"T20"}],"sure":true}}
+{"id":"p5","key":"ef6a2c5d1d55883d","job":"act","out":{"acts":[{"do":"answer","medicine":"no","id":"Q1b"}],"sure":true}}
+{"id":"s3","key":"4fe93abc26cc9f39","job":"act","out":{"acts":[{"do":"ask_records","medicine":"no","what":"Spending","day":"2026-12-01","until":"2026-12-17","id":"S1","kind":"spent"}],"sure":true}}
+{"id":"s5","key":"66439a6e611dc2f8","job":"act","out":{"acts":[{"do":"move","medicine":"no","what":"Review: Q4 plan","time":"19:00","id":"T3"}],"sure":true}}
+{"id":"s6","key":"843ba08b8012044b","job":"act","out":{"acts":[{"do":"ask_records","medicine":"no","what":"Goa trip","id":"G2","kind":"figure"}],"sure":true}}
+{"id":"s4","key":"2b2c3cd85caefae5","job":"act","out":{"acts":[{"do":"drop","medicine":"no","ids":["T33","T10"]}],"sure":false,"ask":"Which one should I delete?"}}
+{"id":"s3","key":"59a79a4c5a2f65f6","job":"recall","out":{"tongue":"English","line":"{C1} spent {C1a}. Of that, {C2} went on bills, {C3} on food and {C4} on shopping.","show":["C1","C2","C3","C4"],"enough":"partly"}}
+{"id":"s7","key":"2bcc8b592a76b466","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Call P1","who":"P1","day":"2026-12-18","time":"11:00"}],"sure":true}}
+{"id":"n1","key":"e540e5a0dc7b0e06","job":"act","out":{"acts":[{"do":"spend","medicine":"no","what":"Auto to work","sum":"240"}],"sure":true}}
+{"id":"n2","key":"d1843848f94f5879","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Buy lemons","day":"2026-12-18"}],"sure":true}}
+{"id":"s6","key":"3d7aa9f7843b84e8","job":"recall","out":{"tongue":"English","line":"{C1} of the {C2} target for Goa, as of {C1a}.","show":["C1","C2"],"enough":"yes"}}
+{"id":"n3","key":"3c80bbaabb9cb8d8","job":"act","out":{"acts":[{"do":"event","medicine":"no","what":"P5 has physio","who":"P5","day":"2026-12-22","time":"17:00"}],"sure":true}}
+{"id":"d3","key":"20bbcb51d0eeb662","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"It rained and we all sat on the balcony, nobody said much, it was lovely","day":"2026-12-17","kind":"diary"}],"sure":true}}
+{"id":"d2","key":"51e3facbeb874cf6","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"Felt proud of how I spoke up in the meeting today","kind":"diary"}],"sure":true}}
+{"id":"d4","key":"0d13ad23aedce64a","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"Oh nice, I didn't know you could do that"}],"sure":true}}
+{"id":"d5","key":"0fb8b542fe277ad0","job":"act","out":{"acts":[{"do":"ask_words","medicine":"no","day":"2026-12-12","until":"2026-12-13","kind":"diary"}],"sure":true}}
+{"id":"d6","key":"8fa46aa74a56b348","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Get candles","until":"2026-12-19","kind":"buy"}],"sure":true}}
+{"id":"d1","key":"4bd7ab271d9cdd97","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"Long day, but the walk with P1 in the evening made up for it","kind":"diary"}],"sure":true}}
+{"id":"d7","key":"1e93c332cb26851e","job":"act","out":{"acts":[{"do":"log","medicine":"no","what":"Slept badly, maybe five hours","n":5,"unit":"h","day":"2026-12-17","id":"G7"}],"sure":true}}
+{"id":"d5","key":"a7303bd589ee46d6","job":"recall","out":{"tongue":"English","line":"On {R1}, \"I never regret an evening with P1.\" On {R2}, that the long run felt easy for the first time.","show":["R1","R2"],"enough":"yes"}}
+{"id":"d8","key":"26ac5c49a5c526b0","job":"act","out":{"acts":[{"do":"cannot","medicine":"no","what":"Why mangoes are so expensive these days","kind":"other"}],"sure":true}}
+{"id":"c1","key":"b6962cd949191282","job":"act","out":{"acts":[{"do":"choice","medicine":"no","what":"Pottery class dinner","day":"2026-12-17","time":"21:30","kind":"go","weight":"everyday","rule":"K1"}],"sure":true,"used":["K1"]}}
+{"id":"c2","key":"3b756721a77a1b69","job":"act","out":{"acts":[{"do":"choice","medicine":"no","what":"Stay up and watch the match","day":"2026-12-17","end":"01:00","kind":"go","weight":"everyday","rule":"K5"}],"sure":true,"used":["K5"]}}
+{"id":"c3","key":"87afbcd4bdaaf7c5","job":"act","out":{"acts":[{"do":"choice","medicine":"no","what":"Buy the green lamp","sum":"1800","kind":"buy","weight":"everyday"}],"sure":true}}
+{"id":"c4","key":"68d17f07f8d41785","job":"act","out":{"acts":[{"do":"choice","medicine":"no","what":"Film","day":"2026-12-19","time":"13:00","kind":"go","weight":"everyday"}],"sure":true}}
+{"id":"c5","key":"f64513417690d65d","job":"act","out":{"acts":[{"do":"choice","medicine":"no","what":"Guitar","day":"2026-12-18","id":"T11","kind":"skip","weight":"everyday"}],"sure":true}}
+{"id":"c2","key":"21e9736e458de49b","job":"weigh","out":{"tongue":"English","kind":"cost","line":"You said sleep comes first, and for the match, calling Amma and dinner move to {F2} and the review to {F3}.","quote":"","used":["K5"]}}
+{"id":"c7","key":"62d853a1cfa598d1","job":"act","out":{"acts":[{"do":"choice","medicine":"no","what":"Call P5","who":"P5","day":"2026-12-18","id":"T5","kind":"move","weight":"everyday"}],"sure":true}}
+{"id":"c6","key":"b31d911c49efbae7","job":"act","out":{"acts":[{"do":"avoid","medicine":"no","what":"Running","until":"2026-12-31"},{"do":"choice","medicine":"no","what":"Long run on Sunday despite my knee","day":"2026-12-20","id":"T17","kind":"go","weight":"body"}],"sure":true}}
+{"id":"e1","key":"3c53ed81617402ba","job":"act","out":{"acts":[{"do":"spend","medicine":"no","what":"Tea","sum":"60"}],"sure":true}}
+{"id":"c4","key":"95f5dfd9d6af7fc5","job":"weigh","out":{"tongue":"English","kind":"cost","line":"The film is at the same hour as P1, so going means giving up that time with your close friend.","quote":"","used":["K3"]}}
+{"id":"e3","key":"3e21997e978e019d","job":"act","out":{"acts":[{"do":"move","medicine":"no","what":"Shortlist three flats","day":"2026-12-19","time":"16:00","id":"T15"}],"sure":true}}
+{"id":"e2","key":"f6332f48678a72ff","job":"act","out":{"acts":[{"do":"event","medicine":"no","what":"Kiran's birthday","who":"Kiran","day":"2027-03-04","every":"year"}],"sure":true}}
+{"id":"e4","key":"5cfd38791704c08d","job":"act","out":{"acts":[{"do":"spend","medicine":"no","what":"Plumber","who":"plumber","sum":"900"},{"do":"task","medicine":"no","what":"Ring the plumber about the tap","day":"2026-12-21"}],"sure":true}}
+{"id":"e5","key":"d2ce734524d666fe","job":"act","out":{"acts":[{"do":"done","medicine":"yes","id":"M2"}],"sure":true}}
+{"id":"e6","key":"e5f311870fb04ce5","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Buy rice and dal"}],"sure":true}}
+{"id":"e8","key":"4e37397fcbcc29f6","job":"act","out":{"acts":[{"do":"event","medicine":"no","what":"P5 visiting for two nights","who":"P5","day":"2026-12-19","until":"2026-12-21"}],"sure":true}}
+{"id":"e7","key":"c2cc5553a4abfe20","job":"act","out":{"acts":[{"do":"log","medicine":"no","what":"Ran 5k, my legs are dead","n":5,"unit":"km","day":"2026-12-17","id":"S1"}],"sure":true}}
+{"id":"f2","key":"a9db8e36e794b653","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Ask P5 to prepare tea","who":"P5","shared":{"how":"ask","asks":"P5","things":["Prepare tea"]}}],"sure":true}}
+{"id":"f1","key":"188b818543d71590","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Ask mom to prepare tea","who":"P5","shared":{"how":"ask","asks":"mom","things":["Prepare tea"]}}],"sure":true}}
+{"id":"f3","key":"0f711cd3af8c0335","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Ask P4 to book the hall","who":"P4","until":"2026-12-18","shared":{"how":"ask","asks":"P4","things":["Book the hall"]}}],"sure":true}}
+{"id":"f4","key":"ac51d3982e5ec557","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Ask P2 to call the school","who":"P2","day":"2026-12-18","shared":{"how":"ask","asks":"P2","things":["Call the school"]}}],"sure":true}}
+{"id":"k1","key":"6f0de6daa320d811","job":"act","out":{"acts":[{"do":"forget","medicine":"no","id":"S5"}],"sure":true}}
+{"id":"f5","key":"c95f026579a3f039","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Ask P5 for her rasam recipe","who":"P5"}],"sure":true}}
+{"id":"k3","key":"23b9d9ab0bf7b202","job":"act","out":{"acts":[{"do":"note","medicine":"no","what":"Blue door on Hill Road, ask them about the rent"}],"sure":true}}
+{"id":"k2","key":"d77a0e05a096146a","job":"act","out":{"acts":[{"do":"ask_words","medicine":"no","what":"The trip","words":["travel","holiday","flights","stay","places","budget"]}],"sure":true}}
+{"id":"g1","key":"1d67dce1a5b858ac","job":"act","out":{"acts":[{"do":"tag","medicine":"no","what":"Work","id":"T27"}],"sure":true}}
+{"id":"g2","key":"e4fb8232283e33df","job":"act","out":{"acts":[{"do":"tag","medicine":"no","what":"Health","id":"T33"}],"sure":true}}
+{"id":"k2","key":"fe5975685ae5fe2b","job":"recall","out":{"tongue":"English","line":"Just \"Goa trip\", on {R1}.","show":["R1"],"enough":"yes"}}

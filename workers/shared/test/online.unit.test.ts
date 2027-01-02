@@ -6,7 +6,7 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { files, site as page } from '../../../apps/front/build.ts';
-import { askRelay, askVault, carries, day, go, type Hands, inMain, lineSays, look, lookOffer, offer, type Plan, Stop, steps, theChains, theOffer } from '../../online.ts';
+import { askRelay, askVault, carries, day, go, type Hands, inMain, lineSays, look, lookOffer, offer, type Plan, Stop, steps, chainsEarly, theChains, theOffer } from '../../online.ts';
 import { older } from './lives.ts';
 import { folder, HERE, KEYS, service, type Service, tidy, tree, type Wish } from './service.ts';
 
@@ -140,6 +140,13 @@ test('the line that names what is online is held against what answers, once a da
 test('started once more after it stopped half-way: the chains of what was online before are asked for, and not our own', { timeout: 120_000 }, async () => {
   const c = new Cloud(); c.names = { vault: c.version, relay: '28761d1' }; c.old = () => OLD.steps; c.line('28761d1');
   try { assert.match(await theChains(c, c.version), /what 28761d1 wrote down/); await assert.rejects(theChains(c), /chains of abcdef1, which is online, are not kept/); c.line('b28c0db'); await assert.rejects(theChains(c, c.version), /chains of b28c0db/); } finally { await c.down(); }
+});
+test('before the click, without a key: the chains that are missing stop it, and a site that gives no answer does not', { timeout: 120_000 }, async () => {
+  const c = new Cloud(); c.line('28761d1'); c.wrangler = () => { throw new Error('there is no key here'); };
+  const online = (version: string) => { c.instead = () => new Response('', { headers: { 'x-vidura-version': version } }); };
+  online('28761d1'); assert.match(await chainsEarly(c, c.version), /what 28761d1 wrote down/); online('b28c0db'); await assert.rejects(chainsEarly(c, c.version), /chains of b28c0db, which is online, are not kept/);
+  online(c.version); assert.match(await chainsEarly(c, c.version), /what 28761d1 wrote down/, 'a deployment that stopped half-way is started once more');
+  c.instead = () => new Response('', { status: 503 }); assert.match(await chainsEarly(c), /does not say which version/); c.instead = () => { throw new Error('no line'); }; assert.match(await chainsEarly(c), /does not say which version/);
 });
 test('the next deployment: the vaults go on, and what was written down about who may open has to be among the tests', { timeout: 120_000 }, async () => {
   const c = new Cloud(); c.filled = 2; assert.match(await run(c), /2 vaults with something in them, which this version cannot read/); assert.deepEqual(c.did, [], 'nothing was changed, and nothing can be deleted'); c.filled = 0; assert.equal(await run(c), 'all is online');

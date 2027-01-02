@@ -39,6 +39,9 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24 }
       - run: npm ci --ignore-scripts
+      # Asked here without a key, so that a file somebody forgot is missed before the owner is asked for the click and not after it.
+      - name: The chains of the version that is online are kept
+        run: node workers/online.ts --chains
       - run: npm run build --workspace apps/web
       # The phone app that the settings name lies beside the page, at one address of ours. Without it, or with another file, nothing goes online.
       - run: apps/front/fetch-app.sh

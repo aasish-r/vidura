@@ -1,6 +1,6 @@
 # The phone app, from `main` to a friend's phone
 
-Why it is so: decisions [239](decisions/239-one-place-to-get-the-phone-app.md) and [280](decisions/280-one-release-of-the-phone-app.md). The key belongs to the owner alone. Nobody else sees it, makes one or asks for it.
+Why it is so: decisions [239](decisions/239-one-place-to-get-the-phone-app.md) and [281](decisions/281-one-release-of-the-phone-app.md). The key belongs to the owner alone. Nobody else sees it, makes one or asks for it.
 
 ## Once
 

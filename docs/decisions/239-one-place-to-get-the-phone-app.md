@@ -1,6 +1,6 @@
 # 239: One place to get the phone app, and one key that signs it
 
-Holds in part: how a version gets out changed on 2 January 2027, one run with two clicks ([280](280-one-release-of-the-phone-app.md)).
+Holds in part: how a version gets out changed on 2 January 2027, one run with two clicks ([281](281-one-release-of-the-phone-app.md)).
 
 31 December 2026 · the App download team · the owner said yes to a final signing key and to one clear place to get the app, before the link is shared with friends.
 

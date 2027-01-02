@@ -1,4 +1,4 @@
-# 280: One release of the phone app, with two clicks
+# 281: One release of the phone app, with two clicks
 
 2 January 2027 · the App release team · the owner: "Change the app release pipeline accordingly". It changes how an app gets out in [239](239-one-place-to-get-the-phone-app.md); where it lies and who signs it stays.
 

@@ -14,7 +14,6 @@ import { came, reading } from './mail-said.ts';
 import { speaksOften } from './say/spoken.ts';
 import { go } from './router.ts';
 import { address, placeAt } from './routes.ts';
-import { send } from './say/say.ts';
 
 declare const __HOSTS__: string[];
 /** How it stands with the records, for a page that rings by itself. */

@@ -23,7 +23,6 @@ import { EntryRow } from './entry.tsx';
 import { Mailed } from './mailed.tsx';
 import { NameAsk } from './name-ask.tsx';
 import { reading } from '../../mail-said.ts';
-import { send } from '../../say/say.ts';
 import { handOver, offer } from '../../say/say-bar.tsx';
 
 type Track = Out<'track'>;

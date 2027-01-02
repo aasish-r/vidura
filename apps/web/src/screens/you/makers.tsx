@@ -10,7 +10,6 @@ import { announce } from '../../parts/announce.tsx';
 import { Chevron } from '../../parts/icons.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
 import { Button, Pair } from '../../parts/words.tsx';
-import { send } from '../../say/say.ts';
 
 type Leaves = Out<'leaves'>;
 

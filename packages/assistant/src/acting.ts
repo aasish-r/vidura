@@ -17,7 +17,7 @@ export interface Done {
   do: (typeof DOES)[number]; what?: string; who?: string; sum?: string; currency?: string; n?: number; unit?: string; day?: Day; until?: Day; /** From this day on, for good. `day` is only that day. */ from?: Day; time?: Clock; end?: Clock;
   every?: (typeof EVERY)[number]; each?: number; on?: number[]; id?: string; name?: string; dose?: string; times?: Clock[]; whose?: string; needed?: boolean; remind?: number; kind?: (typeof KINDS)[number];
   shared?: ToOthers;
-  /** Only while there are fewer calls (docs/decisions/283). How heavy a choice is, what it means to them out of their own words, and other words to search for. Each is checked where it is used. */
+  /** Of a choice and a question (docs/decisions/283). How heavy a choice is, what it means to them out of their own words, and other words to search for. Each is checked where it is used. */
   weight?: string; heart?: string; words?: string[];
 }
 /** `answers`: this was the answer to what Vidura asked last, so that question is over. `hard`: a bad day, or something painful. Vidura says less then, and quotes nothing of it later. */

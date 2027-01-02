@@ -33,7 +33,6 @@ import { SealedScreen } from './screens/keys/sealed.tsx';
 import { forgetHere } from './screens/keys/forget-here.ts';
 import { NoteScreen, NotesScreen } from './screens/notes/notes.tsx';
 import { TurnScreen } from './screens/say/turn.tsx';
-import { answers } from './say/say.ts';
 import { who } from './signed-in.ts';
 import { GoalScreen, LineScreen, TrackScreen } from './screens/track/index.tsx';
 import { EntriesScreen, HaveOweScreen, HealthScreen, MedicinesScreen } from './screens/track/records.tsx';

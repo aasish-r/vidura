@@ -29,4 +29,4 @@ export class Town {
 }
 export type Dev = ReturnType<Town['device']>;
 /** `app`: the version that all three begin with. */
-export const family = async (app: typeof shelvesOf = shelvesOf) => { const t = new Town(), one = (name: string) => t.device(name, undefined, undefined, app), meera = one('Meera'), arjun = one('Arjun'), kiran = one('Kiran'); await meera.shelves.make('The family', 'Meera'); await t.meet(meera, arjun, 'Arjun'); await t.meet(meera, kiran, 'Kiran'); await t.round(meera, arjun, kiran); return { t, meera, arjun, kiran, all: [meera, arjun, kiran] as const, sid: meera.shelf().id }; };
+export const family = async (app: typeof shelvesOf = shelvesOf, her = 'Meera') => { const t = new Town(), one = (name: string) => t.device(name, undefined, undefined, app), meera = one('Meera'), arjun = one('Arjun'), kiran = one('Kiran'); await meera.shelves.make('The family', her); await t.meet(meera, arjun, 'Arjun'); await t.meet(meera, kiran, 'Kiran'); await t.round(meera, arjun, kiran); return { t, meera, arjun, kiran, all: [meera, arjun, kiran] as const, sid: meera.shelf().id }; };

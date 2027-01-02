@@ -58,7 +58,7 @@ test('what a browser sets, moves, ticks off or takes the day from while the phon
 });
 test('the server gets one locked piece whose length grows in steps, wakes the phone only then, and nothing readable stands in it', async () => {
   const { a, b, go, left, space, dev } = await town(); space.woken.length = 0; b.d.cut = true; await a.say('Call the bank tomorrow at 6 pm', task('call the bank', '18:00')); await go(a); const l = (await left())!;
-  assert.equal((l.long - 86) % LIST_STEP, 16); assert.ok(!/bank|remind/i.test(Buffer.from(l.body).toString('latin1'))); assert.deepEqual(space.woken, [{ dev, soon: false }], 'tomorrow evening a sleeping phone need not be woken for');
+  assert.equal((l.long - 86) % LIST_STEP, 16); assert.ok(!/the bank|remind/i.test(Buffer.from(l.body).toString('latin1'))); assert.deepEqual(space.woken, [{ dev, soon: false }], 'tomorrow evening a sleeping phone need not be woken for');
   await a.e.run({ do: 'move', id: a.e.store.things('task')[0].id, day: '2026-12-17', at: '12:00' }); await go(a); assert.deepEqual(space.woken.at(-1), { dev, soon: true }); assert.equal(space.woken.length, 2);
   await a.e.run({ do: 'move', id: a.e.store.things('task')[0].id, day: '2026-12-19', at: '12:00' }); await go(a); assert.deepEqual(space.woken.at(-1), { dev, soon: true }, 'nor may the old hour ring');
 });

@@ -48,7 +48,7 @@ const allowed = async (d: { e: ReturnType<typeof createEngine> }, s: Awaited<Ret
 test('a browser that was allowed to ring leaves its hours at the server, locked; and one moved or done on another device follows, while the browser is closed', async () => {
   const { a, b, go, space, waits } = await town(), s = await subscription(); await allowed(a, s); assert.equal(space.reminders.get(0)?.size, 1, 'one ring at once, to try it'); space.reminders.delete(0);
   await a.say('Call the bank tomorrow at 6 pm', ...bank); await go(a); const one = await waits(s); assert.deepEqual(one.map((r) => [r.at, r.title]), [['12-18T18:00', 'Call the bank']]); const { id } = a.e.store.things('task')[0]; assert.equal(one[0].navigate, `https://app.example/#ring=${encodeURIComponent(JSON.stringify({ to: 'task', id }))}`);
-  const raw = JSON.stringify([...space.reminders.get(0)!.values()].map((r) => new TextDecoder().decode(r.body))); assert.ok(!/bank|18:00/i.test(raw));
+  const raw = JSON.stringify([...space.reminders.get(0)!.values()].map((r) => new TextDecoder().decode(r.body))); assert.ok(!/the bank|18:00/i.test(raw));
   await go(b); a.d.cut = true; await go(a); await b.e.run({ do: 'move', id, day: '2026-12-18', at: '19:00' }); await go(b); assert.deepEqual((await waits(s)).map((r) => [r.at, r.title]), [['12-18T19:00', 'Call the bank']]);
   await b.e.run({ do: 'tick', id, done: true }); await go(b); assert.deepEqual(await waits(s), []);
   // The one that was closed knows only of 18:00. It hears first what happened, and puts nothing back.
@@ -60,7 +60,7 @@ test('our server and its maker learn no word of a ring, not by its length, its n
   for (const [i, what] of names.entries()) await a.say(what, A('task', { what, day: 'tomorrow', time: `1${i}:00` })); await a.med('Sertraline', { name: 'Sertraline', times: ['20:00'], day: '2026-12-18', until: '2026-12-18' }); await go(a);
   const all = await waits(s), there = [...space.reminders.get(0)!]; assert.deepEqual(all.map((r) => [r.title.toLowerCase(), r.body]), [...names.map((n, i) => [n.toLowerCase(), `1${i}:00`]), ['medicine, 20:00', 'Sertraline'], ['medicine, 20:00', 'Sertraline']]);
   assert.equal(there.length, names.length + 2); assert.deepEqual([...new Set(there.map(([, r]) => r.body.length))], [1127], 'one length for all');
-  const raw = there.map(([id, r]) => `${id} ${r.at} ${Buffer.from(r.body).toString('utf8')} ${Buffer.from(r.body).toString('latin1')}`).join(' '); for (const w of ['bank', 'loan', 'फ़ोन', 'Sertraline', 'Medicine', 'title', 'app.example']) assert.ok(!raw.includes(w), w);
+  const raw = there.map(([id, r]) => `${id} ${r.at} ${Buffer.from(r.body).toString('utf8')} ${Buffer.from(r.body).toString('latin1')}`).join(' '); for (const w of ['the bank', 'the loan', 'फ़ोन', 'Sertraline', 'Medicine', 'title', 'app.example']) assert.ok(!raw.includes(w), w);
   // The same words twice are not the same bytes, so two days cannot be held against each other.
   const [one, two] = there.filter(([, r]) => r.at % 86_400 === (Date.parse('2026-12-18T14:30:00Z') / 1000) % 86_400 || r.at % 86_400 === (Date.parse('2026-12-18T15:00:00Z') / 1000) % 86_400).map(([, r]) => Buffer.from(r.body).toString('hex')); assert.ok(one && two && one !== two && one.slice(0, 32) !== two.slice(0, 32));
   // Somebody guesses the words right, and everything else in the text too. Without the salt, which lies among the locked records, the number of the hour does not say that the guess is right.

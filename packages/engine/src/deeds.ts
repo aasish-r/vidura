@@ -1,7 +1,7 @@
 // What a sentence becomes. A deed is already checked: every amount, day and person in it is settled, so here is only filing.
 // All deeds of one sentence are laid on one draft and written as one change, so that one Undo takes them all back.
 import { addDays, beforeHour, canon, type Clock, type Day, dayNo, days as daysOf, digitsOf, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isMoney, isThing, isWork, mins, personCalled, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, spotOf, terms, type Thing, wall, type Window, WORK, goesBy, keptForThem, MEMORY, DIARY } from '@vidura/core';
-import { tagUnder } from './answers/tags.ts';
+import { canTag, tagged, tagUnder } from './answers/tags.ts';
 import { type Deed, parseAmount, type When, type Who, whoseIs } from '@vidura/assistant';
 import { balanceOf, byHand, Draft, gaveBack, lastTime, type LineId, LINES, moves, owedBy, saidName, sharedOut, sort, UNSORTED } from '@vidura/money';
 import type { Go } from './api.ts';
@@ -149,6 +149,7 @@ class Filing {
       case 'task': this.task(x); if (x.dose && !x.needed && !x.past) this.oneNight(x); break;
       case 'event': if (x.when.at && x.dose) this.medicine(x); else if (x.when.day || x.repeat) this.event(x); else this.task(x); break;
       case 'move': this.move(x); if (x.dose) this.oneNight(x); break;
+      case 'tag': { const t = this.d.thing(x.id!), next = x.tag && canTag(t) ? tagged(this.c, t, x.tag.name, x.tag.on, x.tag.of) : undefined; if (!next) this.same = true; else if ('which' in next) this.cannot.add(x); else this.change([next]); break; }
       case 'done': this.done(x); break;
       case 'drop': this.drop(x); break;
       case 'log': this.log(x); break;

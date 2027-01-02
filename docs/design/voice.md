@@ -177,7 +177,7 @@ In code the address is a slot, `{address}`, with its comma: "Two things{, addres
 | 26 | Asked to pay or book | I cannot pay for it. I have put it at 18:00, with the amount beside it. |
 | 27 | Asked to message someone | Asha has not been told. That part is yours. |
 | 28 | Asked for what it cannot do yet | I cannot do that yet. I have written down that you asked. |
-| 29 | Did not understand | I kept your words but could not file them. Is it a task, or money? |
+| 29 | Did not understand | I could not make anything of this. Is it a task, or money? |
 | 30 | It was wrong about a fact | That was wrong. It is Tuesday, not Thursday, and I have moved it. |
 | 31 | It was wrong about them | Noted. I will not use that line again. |
 | 32 | Its guess was wrong | I guessed the other way. I will keep asking. |
@@ -255,15 +255,15 @@ R4 asked for these. No model writes them. `{…}` is filled by the phone. The Hi
 | A change to it that was not understood | I did not understand that. Call Asha still rings at 17:00. | Samajh nahi aaya. Asha ko call karna abhi bhi 17:00 bajega. |
 | A weight without a unit, where it could be either | 141: kilos or pounds? · 141 kg · 141 lb | 141: kilo ya pound? · 141 kg · 141 lb |
 | A last day, and no day of its own | Finish the form, by Friday. | Finish the form, Friday tak. |
-| The records cannot hold what was asked | Your words are kept. I could not change that. | Aapki baat rakh li hai. Woh badla nahi ja saka. |
+| The records cannot hold what was asked | I could not change that, so it is as it was. Open it and change it there, or tell me once more with its name. | Aapki baat rakh li hai. Woh badla nahi ja saka. |
 | A reminder for a day that is over | Sun 20 is past. Which day, for calling the bank? | Sun 20 nikal chuka hai. Calling the bank kis din? |
 | Paid, on a day still to come | ₹600, dinner: is it paid already? · Paid already · To pay tomorrow | ₹600, dinner: kya de diye? · De diye · kal dene hain |
 | Not read, and one number in it could be money | 340: did you spend it? · Yes, ₹340 · No | 340: kya yeh kharch hue? · Haan, ₹340 · Nahi |
 
 **For the native readers, first of all:** the question about the yes and what explains it (every line that begins with `mayGo` in `lines.ts` and `abroad.ts`). It is the one thing somebody agrees to, so a wrong tone or a wrong word costs more there than anywhere else.
 | A dose that was left out | Noted. {thing}, left out {day}. | Likh liya. {thing}, {day}, nahi li. |
-| Could not file | I kept your words but could not file them. | Aapki baat rakh li, par samajh nahi paya. |
-| Model refused or failed | That one did not work. Your words are kept. | Yeh nahi hua. Aapki baat rakh li hai. |
+| Could not file | I could not make anything of this, and nothing has changed. Say it once more in other words. | Aapki baat rakh li, par samajh nahi paya. |
+| Model refused or failed | That did not work, and nothing has changed. Say it once more, or in other words. | Yeh nahi hua. Aapki baat rakh li hai. |
 | Offline, simple | {amount}, {kind}. As heard, and I will check it later. | {amount}, {kind}. Jaisa suna, baad mein dekh lunga. |
 | Offline, not simple | Kept on this phone. I will read it when there is a connection. | Isi phone par rakh liya. Connection aane par padhunga. |
 | 25 worded answers used | The figures are all here. My longer answers return at midnight. | Saare aankde yahin hain. Lambe jawab raat barah baje ke baad. |

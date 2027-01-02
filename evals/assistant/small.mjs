@@ -1,4 +1,4 @@
-// The small test before a release: 48 everyday sentences of invented people, each said once in the app itself, on the page where somebody would say it. Beside each in small.jsonl stands the right outcome, written down before anybody was asked.
+// The small test before a release: 50 everyday sentences of invented people, each said once in the app itself, on the page where somebody would say it. Beside each in small.jsonl stands the right outcome, written down before anybody was asked.
 //   node evals/assistant/small.mjs rehearse [--show]     nobody is asked: every `gold` answer has to pass, and one that did nothing has to be noticed
 //   small.mjs --show, with its cap                       as a line of paid.txt (paid.mjs). It spends money, so only after the owner's yes
 //   node evals/assistant/small.mjs recorded --show       the saved answers of that run, played through the app as it is now

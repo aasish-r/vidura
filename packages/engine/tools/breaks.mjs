@@ -1355,7 +1355,12 @@ const BREAKS = [
   ['the day says "nothing yet" after something was said', 'packages/engine/src/answers/day.ts', "for (const h of c.s.haps()) if (h.act === 'said') yield h.when.day;", '', 'first', 'after two things said'],
   // Notes and You
   ['what is written on Notes is no note when no AI answers', 'packages/engine/src/turns.ts', "...(isNoting(c, here) ? { noting: true as const", '...(false ? { noting: true as const', 'you', 'what is written on Notes becomes a note'],
-  ['the page does not go along with a sentence', 'packages/engine/src/turns.ts', "...(onIt ? { screen: onIt.screen } : {}),", '', 'on-screen', 'I think this is a loan'],
+  ['the page does not go along with a sentence', 'packages/engine/src/turns.ts', "withAsked(onIt?.screen, ", 'withAsked(undefined, ', 'on-screen', 'I think this is a loan'],
+  ['a tap on "which one?" does nothing', 'packages/assistant/src/one-road.ts', "if (o.goes) return read(said, h, undefined, undefined, {}, o.goes);", '', 'which-one', 'the tap does all of it'],
+  ['what else was said is lost with the tap', 'packages/assistant/src/which.ts', "const acts = [withSign(a, k), ...more];", 'const acts = [{ do: a.do, medicine: a.medicine, id: k } as Done];', 'which-one', 'the tap does all of it'],
+  ['the page is forgotten with the tap', 'packages/engine/src/turns.ts', "handsFor(id, pages.get(id), at, () => {}), a = await road()", 'handsFor(id, undefined, at, () => {}), a = await road()', 'which-one', 'the owner, 2 January 2027'],
+  ['only a note gets a tag by a sentence', 'packages/engine/src/answers/tags.ts', "if (!canTag(t) || !word) return", "if (!canTag(t) || t.role !== 'note' || !word) return", 'which-one', 'is known at once'],
+  ['a tag that has the name of a group is shared or not without a question', 'packages/assistant/src/which.ts', "if (group) out.asks.push(", 'if (group && !group) out.asks.push(', 'which-one', 'a group called Work'],
   ['a loan that was told of a payment is written down a second time', 'packages/assistant/src/one-road.ts', "if (a.id?.[0] === 'S') {", 'if (false) {', 'on-screen', 'I think this is a loan'],
   ['her own name on the page goes to the AI', 'packages/assistant/src/road.ts', "...r.screen?.hide.filter((x) => !nobodys(x)) ?? [], ", '', 'on-screen', 'I think this is a loan'],
   ['what the calendar says goes along in a sentence of ours', 'packages/engine/src/on-screen.ts', "return dates.some((d) => t.includes(d));", 'return false;', 'on-screen', 'nothing goes by looking'],
@@ -1999,7 +2004,7 @@ const BREAKS = [
   ['"never forget" takes a warning back', 'packages/engine/src/warning.ts', 'bare(text).replace(KEEP, \' \')', 'bare(text)', 'must-not', 'takes nothing back'],
   ['every lunch waits until fifty thousand records were looked through', 'packages/engine/src/must-not.ts', "as === 'unread' && !(askish(q.said) ||", "as === 'unread' && !c && !(askish(q.said) ||", 'must-not', 'looks through no record'],
   ['something to do for somebody allergic looks nowhere', 'packages/engine/src/must-not.ts', "as === 'task' ? !names.length && !he :", "as === 'task' ? !he :", 'must-not', 'to be done for somebody'],
-  ['two things that were cancelled are "both kept" (068)', 'packages/assistant/src/confirm.ts', '[\'move\', \'done\', \'drop\', \'forget\'].includes(d.do)', '[\'move\', \'done\'].includes(d.do)', 'still-rings', 'said as they were done'],
+  ['two things that were cancelled are "both kept" (068)', 'packages/assistant/src/confirm.ts', '[\'move\', \'done\', \'drop\', \'forget\', \'tag\'].includes(d.do)', '[\'move\', \'done\'].includes(d.do)', 'still-rings', 'said as they were done'],
   ['a note about an allergy is not looked at', 'packages/engine/src/must-not.ts', "for (const t of c.s.things('note')) if (!keptForThem(t) && !t.gone", "for (const t of c.s.things('note')) if (!keptForThem(t) && t.gone", 'must-not', 'stands in a note'],
   // Forgotten has to be true also for what was taken back
   ["what was taken back stays when its sentence is forgotten", 'packages/core/src/store.ts', "for (const id of this.leavings({ of: all })) all.add(id);", "", 'undone', "one and the same change"],

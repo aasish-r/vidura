@@ -1,5 +1,6 @@
 // The tags of a note, a task or a routine: what it has, and what it could have. One that names a person, a goal, a project or a note holds which one is meant (docs/decisions/260), and opens its page.
 import { asTag, DIARY, isDose, isPlan, keptForThem, linksOf, MEDICINE, MEMORY, plansOf, planOf, tagKey, TAGS_MOST, type Id, type Thing, WORK } from '@vidura/core';
+import type { TagSaid } from '@vidura/assistant';
 import { same } from '../called.ts';
 import type { Ctx } from '../views/types.ts';
 import type { Tag } from '../views/notes.ts';
@@ -53,3 +54,10 @@ export const tagShelves = (c: Ctx, t: Thing): { key: string; name: string }[] =>
 };
 /** The tag that a list of notes is open under: what is written there has it too. */
 export const tagUnder = (c: Ctx, filter: string | undefined): string | undefined => { const k = filter?.startsWith('tag:') ? filter.slice(4) : ''; return k ? ours(k) ?? others(c).find((w) => tagKey(w) === k) : undefined; };
+/** What a tag that somebody says would do. Nothing is written by it. One that is in use is found whatever its capitals are, and a new one begins with a capital like the others. */
+export function tagTold(c: Ctx, id: Id, said: string, on: boolean, of?: Id): TagSaid {
+  const t = c.s.find(id), h = t ? undefined : c.s.get(id), word = asTag(said), k = tagKey(word), name_ = c.s.find(of)?.name ?? ours(k) ?? named(c, word, id)[0]?.name ?? others(c).find((w) => tagKey(w) === k), name = name_ ?? word.replace(/^\p{Ll}/u, (x) => x.toUpperCase());
+  const thing = t?.name ?? (h && 'text' in h ? h.text : undefined) ?? '', is = { thing, name, ...(t?.role === 'note' && !keptForThem(t) ? { isNote: true as const } : {}) }; if (!canTag(t) || !word) return { ...is, also: [], no: 'kind' };
+  const has = tagsOf(c, t).filter((x) => x.on && !x.fixed && tagKey(x.name) !== tagKey(MEMORY)), also = has.filter((x) => tagKey(x.name) !== k).map((x) => x.name), next = tagged(c, t, name, on, of);
+  return { ...is, also, ...(next && 'which' in next ? { which: next.which } : {}), ...(next ? {} : { no: !on ? 'hasnt' as const : also.length < has.length ? 'has' as const : 'full' as const }), ...(on && !name_ ? { fresh: true as const } : {}) };
+}

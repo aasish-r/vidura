@@ -9,6 +9,7 @@ import { saysMedicine } from './medicine-words.ts';
 import { sealed } from './secrets.ts';
 import { sayShelf } from './shelf-lines.ts';
 import { called as calledSo } from './shelf-whom.ts';
+import { apartBy } from './which.ts';
 
 type ShelfDeed =
   /** `whom`: one person whom it is for. `unknown`: they named a group that is none of theirs, and each of theirs is offered. */
@@ -253,13 +254,18 @@ async function carried(d: Exclude<ShelfDeed, { do: 'stays' }>, said: Said, own_:
   if (d.do === 'share') {
     // One thing lives in one place. What goes to another group is a copy, and it says so.
     const mine = await own(d.what, h), there = mine.length ? [] : every(shelves.all.filter((s) => !s.over)).filter(({ thing }) => { const n = tokens(thing.name), t = tokens(d.what); return n.length === t.length && n.every((w) => t.some((x) => same(w, x))); }), n = mine.length + there.length;
-    if (!n) return done(sayShelf('notFound', {}, v)); if (n > 1) return done(sayShelf('whichThing', { names: list([...mine.map((f) => f.name), ...there.map((f) => `${f.thing.name} (${f.on.name})`)].slice(0, 4), 'or') }, v));
+    if (!n) return done(sayShelf('notFound', {}, v)); 
+    // Each button says what goes, and where it goes when that is open too.
+    if (n > 1) {
+      const all: { name: string; note?: string; on?: SharedWith; copy: Omit<Extract<Shares, { do: 'copy' }>, 'on' | 'do'> }[] = [...mine.map((f) => ({ name: f.name, ...(f.note ? { note: f.note } : {}), copy: { own: f.id, name: f.name } })), ...there.filter((f) => mayGo(`${f.thing.name}\n${f.thing.text ?? ''}`, h.me.medicines)).map((f) => ({ name: `${f.thing.name} (${f.on.name})`, on: f.on, copy: { name: f.thing.name, ...(f.thing.text ? { text: f.thing.text } : {}), role: f.thing.role === 'task' ? 'task' as const : 'known' as const } }))].slice(0, 4), names = apartBy(all), to = d.on.all.length > 1;
+      const options = all.flatMap((x, i) => d.on.all.filter((on) => on !== x.on).map((on): Option => ({ key: `thing:${i}:${on.id}`, label: to ? `${names[i]}, to ${on.name}` : names[i], shares: { on: on.id, do: 'copy', ...x.copy } }))); return options.length ? { ...base, state: 'asking', question: { text: sayShelf('whichThing', {}, v), options } } : done(sayShelf('notThere', {}, v));
+    }
     if (there.length && !mayGo(`${there[0].thing.name}\n${there[0].thing.text ?? ''}`, h.me.medicines)) return done(sayShelf('notThere', {}, v));
     const ways = d.on.all.filter((on) => on !== there[0]?.on).map((on): Way => ({ on, shares: { on: on.id, do: 'copy', ...(mine.length ? { own: mine[0].id, name: mine[0].name } : { name: there[0].thing.name, ...(there[0].thing.text ? { text: there[0].thing.text } : {}), role: there[0].thing.role === 'task' ? 'task' as const : 'known' as const }) } })); if (!ways.length) return undefined;
     return which(ways, d.on.sure, []);
   }
   if (d.do === 'mark') {
-    const mine = h.me.open.filter((o) => d.of.some((x) => flat(o.name) === flat(x.thing.name))), several = d.of.filter((x, i) => d.of.some((y, j) => i !== j && y.on === x.on)); if (several.length) return done(sayShelf('whichThing', { names: list(d.of.map((x) => `${x.thing.name} (${x.on.name})`), 'or') }, v));
+    const mine = h.me.open.filter((o) => d.of.some((x) => flat(o.name) === flat(x.thing.name))), several = d.of.filter((x, i) => d.of.some((y, j) => i !== j && y.on === x.on)); if (several.length) { const names = apartBy(d.of.map((x) => ({ name: `${x.thing.name} (${x.on.name})` }))); return { ...base, state: 'asking', question: { text: sayShelf('whichThing', {}, v), options: [...d.of.map((x, i): Option => ({ key: `thing:${i}`, label: names[i], shares: { on: x.on.id, do: 'mark', how: d.how, id: x.thing.id } })), ...(d.how === 'done' ? mine.slice(0, 2).map((o, i): Option => ({ key: `own:${i}`, label: o.name, deeds: [{ do: 'done', id: o.id, what: o.name, when: {} }] })) : [])] } }; }
     // It stands in exactly one group, and nowhere among their own things: there it is. "I'll take it" can only be about something shared.
     return which(d.of.map(({ on, thing }) => ({ on, shares: { on: on.id, do: 'mark', how: d.how, id: thing.id } })), d.of.length === 1 && (!mine.length || d.how !== 'done'), d.how === 'done' ? mine.slice(0, 1).map((o) => ({ do: 'done', id: o.id, what: o.name, when: {} })) : []);
   }

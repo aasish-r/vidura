@@ -13,4 +13,5 @@ export { namedIn, saysMedicine, whoseIs } from './medicine-words.ts';
 export { secretKind, without } from './shared.ts';
 export * from './habit.ts';
 export { notTold } from './confirm.ts';
+export { needsTap } from './needs-tap.ts';
 export * from './rhythm.ts';

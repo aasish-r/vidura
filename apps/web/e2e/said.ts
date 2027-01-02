@@ -25,6 +25,8 @@ const VARIES: [RegExp, (m: RegExpExecArray, today: string, at: string) => Heard]
   [/^this week i work until 7$/i, (_, today) => [{ do: 'work_hours', on: [1, 2, 3, 4, 5], time: '09:00', end: '19:00', in: 0, to: until('friday', today) }]],
   // What is on the page (on-screen.spec.ts): the sign of the line that is meant, as it goes along with the sentence.
   [/^i think this is a loan i took from sample finance$/i, () => [{ do: 'borrow', id: 'S1', who: 'Sample Finance' }]], [/^that came from my other account$/i, () => [{ do: 'answer', id: 'Q1a' }]], [/^move this to friday$/i, (_, today) => [{ do: 'move', id: 'T1', in: until('friday', today) }]],
+  // A tag on a task (which-one.spec.ts): somebody says it on its page, and the AI is not sure which one.
+  [/^put this under garden$/i, () => [{ do: 'tag', id: 'T1', what: 'Garden' }]],
   // The page with every medicine (medicines.spec.ts).
   [/^zorvex 20 mg at 8 am every day$/i, () => [{ do: 'task', name: 'Zorvex', dose: '20 mg', times: ['08:00'], every: 'day', medicine: 'yes' }]],
   [/^zorvex is 40 mg from now on, at 8 and at 20$/i, () => [{ do: 'move', id: 'M1', dose: '40 mg', times: ['08:00', '20:00'], medicine: 'yes' }]],
@@ -54,6 +56,7 @@ const SAID: Ear = [
   [/^did i take the metformin/i, [{ do: 'ask_records', kind: 'dose', of: 'Metformin', in: 0 }]],
   [/^i have taken all my bp tablets/i, [{ do: 'done', kind: 'doubt', name: 'BP tablet', medicine: 'yes' }]],
   [/^meet asha at 6$/i, [], { sure: false, ask: 'Is that in the morning or in the evening?', options: ['In the morning', 'In the evening'] }],
+  [/^move this to work$/i, [{ do: 'tag', ids: ['T1', 'T2'], what: 'work' }], { sure: false, ask: 'Which task do you mean?' }],
   [/^dinner tomorrow at 8 pm/i, [{ do: 'event', what: 'Dinner', in: 1, time: '20:00' }]],
   [/^(?:amma|p\d) is allergic to penicillin/i, [{ do: 'avoid', what: 'Penicillin', whose: 'Amma' }]], [/^amma likes lilies/i, [{ do: 'remember', what: 'Likes lilies', who: 'Amma' }]],
   [/^i never work more than 8 hours a day/i, [{ do: 'remember', what: 'Never works more than 8 hours a day' }]],

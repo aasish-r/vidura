@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'; import { spawnSync } from 'node:child_process'; import { test } from 'node:test'; import { fileURLToPath } from 'node:url';
 import { jsonl } from '../phone.mjs';
 const run = (...args) => spawnSync(process.execPath, [fileURLToPath(new URL('../small.mjs', import.meta.url)), ...args], { encoding: 'utf8' });
-test('every right answer passes, and one that did nothing is noticed', () => { const r = run('rehearse'); assert.equal(r.status, 0, r.stdout + r.stderr); assert.match(r.stdout, /screen: 15 of 15 held/); assert.match(r.stdout, /others: 5 of 5 held, notes: 3 of 3 held/); });
-test('there are forty-eight sentences, each with its right outcome, and it asks nobody without a yes to the cost', () => {
-  const rows = jsonl('small.jsonl'); assert.equal(rows.length, 48); assert.equal(new Set(rows.map((x) => x.id)).size, 48); assert.ok(rows.every((x) => x.want.length && x.gold.length)); assert.equal(rows.filter((x) => x.care).length, 2); assert.equal(run('live').status, 2);
+test('every right answer passes, and one that did nothing is noticed', () => { const r = run('rehearse'); assert.equal(r.status, 0, r.stdout + r.stderr); assert.match(r.stdout, /screen: 15 of 15 held/); assert.match(r.stdout, /others: 5 of 5 held, notes: 3 of 3 held, tags: 2 of 2 held/); });
+test('there are fifty sentences, each with its right outcome, and it asks nobody without a yes to the cost', () => {
+  const rows = jsonl('small.jsonl'); assert.equal(rows.length, 50); assert.equal(new Set(rows.map((x) => x.id)).size, 50); assert.ok(rows.every((x) => x.want.length && x.gold.length)); assert.equal(rows.filter((x) => x.care).length, 2); assert.equal(run('live').status, 2);
 });

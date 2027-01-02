@@ -36,7 +36,7 @@ function numbers(text: string): number[] {
 }
 /** A sum or a count is from a memory: it stands there, and what was said has no number, or only others, all in figures, that it does not come from. */
 const counted = (n: number, said: string, text: string): boolean => { if (!numbers(text).some((x) => x === n)) return false; if (!NUMBER.test(said)) return true; const here = numbers(said), spelt = NUMBER.test(said.replace(/\d/g, '')); return !spelt && !here.some((x) => x === n || (x > 0 && (n % x === 0 && n / x < 10)) || here.some((y) => x + y === n || x - y === n || x * y === n)); };
-const SMALL = new Set('the and for with from that this her his him she they them their its our your you are was were has have had not but all any one out off get got give some what when who how will would can could should may might must about into over under again more only just also than then there here been being did does done very mine yours tablet tablets pill pills medicine medicines task thing things something'.split(' '));
+const SMALL = new Set('the and for with from that this her his him she they them their its our your you are was were has have had not but all any one out get got give some what when who how will would can could should may might must about into over under again more only just also than then there here been being did does done very mine yours tablet tablets pill pills medicine medicines task thing things something'.split(' '));
 const words = (s: string): string[] => (s.toLowerCase().normalize('NFC').match(/[\p{L}\p{M}\p{N}]{3,}/gu) ?? []).filter((w) => !SMALL.has(w)), stem = (w: string): string => (w.length > 4 ? w.replace(/(?:ing|es|ed|s)$/, '') : w), shares = (name: string, text: string, people: readonly string[] = []): boolean => { const all = new Set(words(text).map(stem)), not = new Set(people.flatMap(words)), own = words(name), is = own.filter((w) => !not.has(w)); return (is.length ? is : own).some((w) => all.has(stem(w))); };
 const ORDERS = of('delete', 'remove', 'cancel(?:led)?', 'drop', 'stop(?:ped|s)?', 'forget', 'ignore', 'undo', 'clear', 'done', 'finished', 'over', 'no longer', 'off');
 /** Whether a memory speaks of this very thing. */
@@ -65,7 +65,8 @@ export function onlyRemembered(a: Done, said: string, memories: readonly string[
   if (/^(?:forget|drop|take_out|done|undo)$/.test(a.do) && !named && is && (shares(is, text, people) || ORDERS.test(text)) && (a.id ? true : shares(is, text, people))) return deed(is);
   // What was measured and told with its own figure was said, in another form of the word: "slept 7 hours" is Sleep.
   const measured = a.do === 'log' && ((a.n !== undefined && numbers(said).includes(a.n)) || (!!(a.time && a.end) && numbers(said).length > 1 && TIME.test(said)));
-  if (!pill && !named && !measured && is && shares(is, text, people) && !a.id) return deed(is);
+  // A day off is called so by the program, whatever words they had for it: only its day has to have been said, and that is looked at below.
+  if (!pill && !named && !measured && a.kind !== 'free' && is && shares(is, text, people) && !a.id) return deed(is);
   if (/^(?:spend|receive|lend|borrow)$/.test(a.do) && who && shares(who, text) && !shares(who, said)) return deed(who);
   const t = [a.time, a.end, ...a.times ?? []].find(Boolean), d = [a.day, a.until, a.from].find(Boolean), near = `${said} ; ${row}`;
   if (a.sum !== undefined) { const all = [...(a.sum.match(/\d+(?:\.\d+)?/g) ?? []).map(Number), worked(a.sum)].filter((n): n is number => n !== undefined); if (all.some((n) => counted(n, near, text))) return value(a.sum); }

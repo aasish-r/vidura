@@ -479,6 +479,8 @@ const BREAKS = [
   ["a day off on which nothing stands is a page to answer", "packages/engine/src/ahead.ts", "return a.moved.length || a.clash.length ? l : undefined;", "return l;", "look", "nothing stands is written down at once"],
   ["a day off keeps its hours of work", "packages/engine/src/deeds.ts", "if (x.off) for (", "if (x.off && false) for (", "look", "nothing stands is written down at once"],
   ["work without an hour stays on a day off", "packages/core/src/look-ahead.ts", "(offDays.size ? planned : [])", "([] as typeof planned)", "look", "a day and no hour moves as well"],
+  ["memories: a day off is taken for hours of work that were only remembered", "packages/assistant/src/memories.ts", " && a.kind !== 'free' && is && shares(is, text, people) && !a.id", " && is && shares(is, text, people)", "go-along", "a day off is no memory of hours of work"],
+  ["a bill names its sum twice", "packages/assistant/src/confirm.ts", "amount && d.what.endsWith(`, ${amount}`) ? '' : amount", "amount", "stated", "the sum is said once"],
   ["memories: days that were said are taken for remembered ones", "packages/assistant/src/memories.ts", "(dayIn(said) && inARow(a, today))", "false", "go-along", "school pickup this week"],
   ["a promise is late though it fits in two parts", "packages/core/src/look-ahead.ts", "if (x.due && n >= 2 * HOUR) {", "if (x.due && n < 0) {", "../core/look-ahead", "not late only because work moves whole"],
   ["a part is shorter than an hour", "packages/core/src/look-ahead.ts", "all.filter((x) => x.b - x.a >= HOUR)", "all.filter((x) => x.b - x.a >= 15)", "../core/look-ahead", "not late only because work moves whole"],

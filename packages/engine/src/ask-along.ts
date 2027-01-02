@@ -18,9 +18,9 @@ export interface Gave { line: string; h: Id; on: string; id: Id; who: Id }
 export interface Askable { on: string; who: Id; name: string; group: string }
 
 const plannedTurn = (c: Ctx, id: Id): Happening | undefined => { const h = happening(c, id); return h?.act === 'do' && h.state === 'planned' ? h : undefined; };
-/** The same rule as for a copy that is shared by a sentence: what somebody else wrote, what is locked, and whatever speaks of a body, of money or of a person stays here. */
+/** As for a copy that is shared by a sentence: what somebody else wrote, what is locked, and whatever speaks of a body, of money or of a secret stays here. Whom it is about ("Pick up Divya") may be in its name: the person reads that very name in the line before they tap, and the field itself never goes. */
 function mayLeave(c: Ctx, h: Happening): boolean {
-  const t = c.s.find(h.thing); if (isDose(c.s, h) || h.via === 'read' || h.about || h.effects.some((f) => f.kind !== 'serves') || (t && (t.sealed || t.locked || t.with || t.via === 'read' || t.about || t.does?.length))) return false;
+  const t = c.s.find(h.thing); if (isDose(c.s, h) || h.via === 'read' || h.effects.some((f) => f.kind !== 'serves') || (t && (t.sealed || t.locked || t.with || t.via === 'read' || t.does?.length))) return false;
   return mayGo([nameOf(c.s, h), t?.text ?? ''].join('\n'), [...c.s.things('line')].filter((l) => l.line?.unit === 'dose'));
 }
 /** Everybody who can be asked for all of these turns. Nobody, where there is no group, or where one of them may not go. */

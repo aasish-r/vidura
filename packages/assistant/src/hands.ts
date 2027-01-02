@@ -169,7 +169,7 @@ export interface Hands {
   hoursFor?(all: { from: Day; until: Day; on?: number[]; at: Clock; minutes: number }[], usual?: { on: number[]; at: Clock; minutes: number; /** Of days of its own, or of the same ones. */ more?: { on?: number[]; at: Clock; minutes: number }; /** They begin on that day, and until then it is as it was. */ from?: Day }, most?: number): Promise<{ change: string; told: HoursTold[]; back?: Day; stays?: Day; gone?: Day } | undefined>;
   /** The longest day of work that they allow themselves, in minutes. A line that says why, where it cannot be. */
   atMost?(minutes: number): Promise<{ change?: string; line: string }>;
-  ahead?(asks: { name: string; minutes?: number; due?: Day; at?: { start: Wall; minutes: number }[]; about?: Id; /** It stands on their list, with a last day and no hours in the plan yet. */ listed?: Id; /** Whole days off work. Their hours are the hours of work on record. */ off?: Day[] }[], /** They ask. Without it they have said that it is so, and it opens only where something has to move or is fixed there. */ question?: true): Promise<boolean>;
+  ahead?(asks: { name: string; minutes?: number; due?: Day; at?: { start: Wall; minutes: number }[]; about?: Id; /** It stands on their list, with a last day and no hours in the plan yet. */ listed?: Id; /** Whole days off work. Their hours are the hours of work on record. */ off?: Day[]; away?: Away }[], /** They ask. Without it they have said that it is so, and it opens only where something has to move or is fixed there. */ question?: true): Promise<boolean>;
   /** What is promised for a day up to this one, the nearest first. */
   due?(until: Day): Promise<{ name: string; day: Day }[]>;
   never?(q: Query, how?: 'task' | 'unread' | 'own'): MustNot | undefined;
@@ -179,6 +179,8 @@ export interface Hands {
 /** `is`: the record behind each sign. For a medicine all of its hours, in the order of the day. `goal`: money can be put into it. */
 export interface OnRoad { on: OnRecord; /** The sentences before, and what was made of them: when one of these is forgotten, its words go from what was sent as well. */ before: Id[]; is: Map<string, { ids: Id[]; name: string; /** These are their hours of work. */ hold?: true; /** A thing to do once, which can have a sum. */ todo?: true; /** Of a person: every word that leads to them. It stays on the device. */ calls?: string[]; goal?: true; /** It has a sum to reach and a day for it. */ aim?: true; /** A payment that stands on the page: what it came to, above zero where money came in, and its day. */ paid?: { minor: number; currency: string; day: Day } }> }
 /** No deeds: nothing changes. `stands`: what was filed already is right. `instead`: these deeds take the place of what was filed already. */
+/** With `off`: on these days they are somewhere else. `spend`: what all of it costs, once. `on`: what they go for, each on its day. */
+export interface Away { spend?: Money; on: { name: string; day: Day; at?: Clock; minutes?: number; about?: Id }[] }
 /** `what`: its name alone. `money`: what it will cost. `plain`: how it is written down where nothing moves. */
 export interface Stated { what: string; money?: Money; plain: Deed }
 /** `gives`: this fund gives way from now on, and then the choice that waited for it is answered. `line`: what is said about it whatever it costs. */

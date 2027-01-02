@@ -2,6 +2,8 @@
 import { addDays, type Day } from '@vidura/core';
 import { count } from '@vidura/assistant';
 
+/** "Write the report would be ready" is no sentence. What begins with something to do is quoted. */
+export const DOES = /^(?:write|paint|give|go|make|build|design|prepare|draft|translate|edit|finish|help|visit|attend|join|take|move|clean|fix|plan|meet|teach|record|cook|bake|drive|run)(?!\p{L})/iu;
 const T = {
   title: 'A look ahead',
   open: 'Nothing is saved yet',
@@ -71,7 +73,12 @@ const T = {
   held: 'Room is kept for {x}, promised before.',
   uncounted: 'Not counted, because I do not know how long it takes: {x}.',
   keep: 'Keep this plan', keepAnd: 'Keep this plan and {x}',
-  work: 'Work', atHome: 'Home', money: 'Money', you: 'You', leave: 'Leave my plan as it is',
+  work: 'Work', atHome: 'Home', money: 'Money', you: 'You',
+  // The lines: what each part of life says about one choice.
+  forTrip: 'For {x}, {y}.', andAlso: ', and ', awayFrom: 'You would be away from {a} to {b}.', awayOn: 'You would be away on {d}.', hasToBe: '{x} has to be ready on {d}', waitsUntil: '{x} waits until {d}',
+  reached: '{x} reached', whichGoal: '{n}: which goal gives way for it?', outOfOne: '{n} comes out of the deposit of {x}.', outOfMany: '{n} comes out of the next deposits: {x}.', sumOn: '{n} on {d}', restFrom: '{n} more comes out of your account: no further deposit is planned.', haveStays: 'The {n} you have stays.',
+  stillBefore: '{d} is still before {t}, the day you set.', notKnownYet: 'Nobody has told me how much is there for {x}, so I name no day.', justThen: '{d} is the day you set.', afterThat: '{d} is after {t}, the day you set.', notReached: 'With what is planned there would be {n} of {m} on {t}, the day you set.', notThen: 'not with what is planned', stays2: 'stays', less: '{n} less', noGoal: '{n} comes out of your account. No goal gives way for it.', tripCosts: 'What {x} costs', shortOn: '{n} short on {d}', shortMore: 'By what is decided already, before everyday spending.',
+  readyStill: 'still ready on', inAll: '{n} in all.', hoursGo: 'The {n} from {a} go to {b}.', promisedFor: 'Promised for {d}.', otherTasks: '{n} other tasks', someTasks: '{n} tasks', itsDay: '{x}, from {d}.', nobodyWaits: 'No last day is on record for it.', nobodyWaitsAll: 'No last day is on record for them.', leave: 'Leave my plan as it is',
   waits: 'Ready by {d}, so {x} waits',
   freeDay: 'Nothing on {d}', sayHours: 'Say how long it takes, like “It takes 10 hours”.', sayWork: 'Say it like “I work Monday to Friday, 10 to 6”.',
   goneHours: 'Your hours of work are taken back.',
@@ -107,13 +114,14 @@ const T = {
   seen: 'That is in the picture now.',
 };
 export type Key = keyof typeof T;
-export interface Says { /** "2 more hours", as each language says it. */ longer(m: number): string; (k: Key, slots?: Record<string, string>): string; day(d: Day, short?: true): string; /** A last day: "the 20th". */ last(d: Day): string; /** A day of the week, 0 is Sunday. */ week(n: number, short?: true): string; days(n: number): string; hours(min: number): string }
+export interface Says { /** "2 more hours", as each language says it. */ longer(m: number): string; (k: Key, slots?: Record<string, string>): string; day(d: Day, short?: true): string; /** A last day: "the 20th". */ last(d: Day): string; /** A day of the week, 0 is Sunday. */ week(n: number, short?: true): string; days(n: number): string; count(n: number): string; hours(min: number): string }
 /** Everything of one picture in one language. `today`: another month is named, this one is not. */
 export function saysIn(today: Day): Says {
   const say = ((k, slots = {}) => { const s = T[k].replace(/\{(\w)\}/g, (_, x: string) => slots[x] ?? ''); return s.charAt(0).toUpperCase() + s.slice(1); }) as Says, f = new Map<string, Intl.DateTimeFormat>();
   say.day = (d, short) => { const far = d.slice(0, 7) !== today.slice(0, 7) && d > addDays(today, 14), key = `${short ? 's' : 'l'}${far ? 'm' : ''}`; if (!f.has(key)) f.set(key, new Intl.DateTimeFormat('en-GB', { weekday: short ? 'short' : 'long', day: 'numeric', ...(far ? { month: short ? 'short' as const : 'long' as const } : {}), timeZone: 'UTC' })); return f.get(key)!.format(Date.parse(`${d}T12:00:00Z`)).replace(',', '').replace(/\.$/, ''); };
   say.week = (n, short) => new Intl.DateTimeFormat('en-GB', { weekday: short ? 'short' : 'long', timeZone: 'UTC' }).format(Date.UTC(2026, 11, 20 + n, 12)).replace(/\.$/, '');
   say.last = (d) => { const n = +d.slice(8); return d.slice(0, 7) !== today.slice(0, 7) ? say.day(d, true) : `the ${n}${n > 10 && n < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`; };
+  say.count = (n) => count(n);
   say.days = (n) => (n === 1 ? 'one day' : `${count(n).toLowerCase()} days`);
   const num = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 }); say.hours = (m) => (m < 60 ? `${m} min` : m === 60 ? 'one hour' : m % 30 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${num.format(m / 60)} hours`); say.longer = (m) => (m === 30 ? 'half an hour more' : m === 60 ? 'one more hour' : `${num.format(m / 60)} more hours`); return say;
 }

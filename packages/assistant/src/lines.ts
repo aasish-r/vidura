@@ -18,6 +18,7 @@ export const LINES = table({
   noted: { en: 'Noted.' },
   fileBeside: { en: 'I have kept {thing} with it, but I could not read what is in it. I can read bank and card statements.' },
   thing: { en: '{thing}, {when}.' },
+  daysAway: { en: '{thing}, {from} to {until}.' },
   thingNoDay: { en: '{thing}. No day yet.' },
   thingRepeats: { en: '{thing}, {when}, {often}.' },
   several: { en: '{n} things, all kept{, address}.' },

@@ -42,6 +42,14 @@ const titled = (what: string, who: Who | undefined): string => (who && !who.self
 const theirs = (what: string, who: Who | undefined): string => (who && !who.self && !what.toLowerCase().includes(who.name.toLowerCase()) ? `${who.name} ${/^\p{Lu}\p{Ll}/u.test(what) ? what[0].toLowerCase() + what.slice(1) : what}`.trim() : what);
 /** An hour without a day is the next time the clock shows it. "Tonight at half past twelve" is of today as it is lived, and of tomorrow by the calendar: taken by the letter it would be over already, and never ring. */
 const next = (a: Done, h: Hands): Day | undefined => (a.day === h.me.today && a.time && a.time < '04:00' && wall(a.day, a.time) < h.me.now ? addDays(a.day, 1) : a.day) ?? (a.time && !a.every ? (wall(h.me.today, a.time) > h.me.now ? h.me.today : addDays(h.me.today, 1)) : undefined);
+/** Whole days on which they are somewhere else: "I'm in Jaipur from Thursday to Saturday". */
+const isAway = (a: Done): boolean => a.do === 'event' && a.kind === 'go' && !!a.day && !a.time && !a.every && !a.on?.length;
+/** Days away and what they go for, said in one sentence, are one choice: the days once, each other thing on its own day among them, and the money once, whichever of them it was given with. Anything else beside them, and it is none. */
+function tripIn(acts: Done[], deeds: Deed[]): { trip: Deed; on: Deed[]; money?: Deed['money'] } | undefined {
+  const i = acts.findIndex(isAway), trip = deeds[i], last = trip?.when.untilDay ?? trip?.when.day; if (!trip?.off || deeds.length !== acts.length || acts.some((a, k) => k !== i && (a.do !== 'event' || isAway(a) || !!a.shared || !!deeds[k].repeat || !a.day || a.day < trip.when.day! || (a.until ?? a.day) > last!))) return undefined;
+  const sums = acts.flatMap((a) => (a.sum === undefined ? [] : [{ n: worked(a.sum)!, currency: a.currency }])), all = sums.filter((x, k) => sums.findIndex((y) => y.n === x.n && y.currency === x.currency) === k); if (new Set(all.map((x) => x.currency)).size > 1) return undefined;
+  return { trip, on: deeds.filter((d) => d !== trip), ...(all.length ? { money: { minor: all.reduce((n, x) => n + x.n, 0), currency: all[0].currency ?? '' } } : {}) };
+}
 /** So many minutes after an hour of the clock. */
 const later = (at: Clock, n: number): Clock => { const m = (+at.slice(0, 2) * 60 + +at.slice(3) + n) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` as Clock; };
 const past = (a: Done): When => ({ ...(a.day ? { day: a.day } : {}), ...(a.time ? { at: a.time } : {}), ...(a.end ? { untilAt: a.end } : {}) });
@@ -61,7 +69,7 @@ function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
     const sum = a.sum === undefined ? undefined : worked(a.sum), currency = a.currency ?? /* a payment that is put right stays in its own money */ (a.do === 'correct' && !a.id ? h.me.page?.in ?? h.me.last?.in : undefined) ?? h.me.currency, money = sum === undefined ? {} : { money: { minor: Math.round(sum * 10 ** decimals(currency)), currency } }, measured = a.n === undefined ? undefined : parseMeasure(`${a.n} ${a.unit ?? ''}`.trim()), measure = measured ? { measure: measured } : {}, long = measured?.unit === 'min' ? { work: measured } : {}, deep = a.kind === 'work' ? { concentrate: true as const } : {};
     if (a.id && !of) { lose(); continue; }
     // Whole days off work: as the AI says it, or because their hours of work are what is left out on these days.
-    const off = a.day && !a.time && !a.every && !a.on?.length && (!w || w.self) && ((a.kind === 'free' && (a.do === 'event' || a.do === 'choice')) || (of?.hold && ((a.do === 'drop' && !a.from) || (a.do === 'choice' && a.kind === 'skip')))) ? { off: true as const } : {};
+    const off = a.day && !a.time && !a.every && !a.on?.length && (!w || w.self) && (isAway(a) || (a.kind === 'free' && (a.do === 'event' || a.do === 'choice')) || (of?.hold && ((a.do === 'drop' && !a.from) || (a.do === 'choice' && a.kind === 'skip')))) ? { off: true as const } : {};
     if (MONEY.has(a.do)) {
       // Their own share of what somebody else paid was never handed to them, and somebody else's share of what came in is not theirs to keep: both are owed, and no account gets that sum.
       const mineToGive = a.do === 'borrow' && a.kind === 'share' && !a.every;
@@ -294,7 +302,19 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
   const warn = [...new Set(m.pills.filter((p) => p.known).flatMap((p) => h.never?.(p.who ? { do: 'choice', what: p.name, who: { name: p.who }, when: {}, said: `Give ${p.who} ${p.name}` } : { do: 'choice', what: p.name, when: {}, said: p.name }, p.who ? 'task' : 'own')?.warn ?? []))]; if (warn.length) m.lines.push(mustNot(warn, quiet));
   const aside = [...m.lines, m.doubt ? unsure.length ? say('doubtDoseOf', { thing: unsure.join(', ') }, quiet) : say('doubtDose', {}, quiet) : '', m.lost ? say('whichMeant', {}, quiet) : '', ...unread].filter(Boolean);
   // A day off that is settled: what has to move for it is shown before anything is written. Beside something else, on a bad day, or where nothing is in its way, it is written down like any other.
-  const [free] = m.deeds; if (free?.off && m.deeds.length === 1 && !got.hard && !asks.length && !aside.length && !m.queries.length && h.ahead) { const off = (await import('./work-said.ts')).daysOf(free.when.day!, free.when.untilDay); if (off && await h.ahead([{ name: free.what, off }]).catch(() => false)) return rest({ ...b, state: 'done', opens: 'ahead' }, () => false); }
+  const [free] = m.deeds; if (free?.off && !got.acts.some(isAway) && m.deeds.length === 1 && !got.hard && !asks.length && !aside.length && !m.queries.length && h.ahead) { const off = (await import('./work-said.ts')).daysOf(free.when.day!, free.when.untilDay); if (off && await h.ahead([{ name: free.what, off }]).catch(() => false)) return rest({ ...b, state: 'done', opens: 'ahead' }, () => false); }
+  // Days away with what they go for: one choice, drawn before anything is saved. Where nothing gives way it is written down at once, with the money once.
+  const gone_ = tripIn(got.acts, m.deeds); if (gone_) {
+    const names = got.acts.map((a) => titled((a.what ?? '').trim() || said, a.who ? { name: on.is.get(a.who)?.name ?? a.who, ...(SELF.has(a.who.toLowerCase()) ? { self: true as const } : {}) } : undefined)); m.deeds.forEach((d, i) => { d.what = names[i]; delete d.money; });
+    const { trip, on: for_, money } = gone_, spend = money && { minor: Math.round(money.minor * 10 ** decimals(money.currency || h.me.currency)), currency: money.currency || h.me.currency }, off = (await import('./work-said.ts')).daysOf(trip.when.day!, trip.when.untilDay); if (spend) trip.money = spend;
+    const long = (d: Deed): number | undefined => { const { at, untilAt } = d.when, n = at && untilAt ? (+untilAt.slice(0, 2) * 60 + +untilAt.slice(3) - +at.slice(0, 2) * 60 - +at.slice(3) + 1440) % 1440 : 0; return n || undefined; };
+    if (off && h.ahead && !got.hard && !asks.length && !aside.length && !noting && await h.ahead([{ name: trip.what, off, away: { ...(spend ? { spend } : {}), on: for_.map((d) => ({ name: d.what, day: d.when.day!, ...(d.when.at ? { at: d.when.at } : {}), ...(long(d) ? { minutes: long(d)! } : {}), ...(d.who?.id ? { about: d.who.id } : {}) })) } }]).catch(() => false)) return rest({ ...b, state: 'done', opens: 'ahead' }, () => false);
+    // Nothing gives way for it, so it is in the plan already: the days and the money once, and what stands on its own day.
+    if (!asks.length && !aside.length && !got.hard && !noting) {
+      const w = await written(m.deeds, h, quiet, b), at = (d: Day) => h.f.day(d, { from: h.me.today }), { day, untilDay } = trip.when, thing = [trip.what, spend && h.f.money(spend.minor, spend.currency)].filter(Boolean).join(', ');
+      return rest(w.change ? { ...w, whole: true, line: [untilDay && untilDay !== day ? say('daysAway', { thing, from: at(day!), until: at(untilDay) }, quiet) : say('thing', { thing, when: at(day!) }, quiet), ...for_.map((d) => confirm([d], h, quiet))].join(' ') } : w, () => false);
+    }
+  }
   // One thing that was decided, and nothing beside it: what it moves is shown before anything is written. Not on a hard day, not on Notes, and not where something stands on record against it: that is said as ever.
   if (m.stated && m.deeds.length === 1 && got.acts.length === 1 && !aside.length && !asks.length && !got.hard && !answers && !got.answers && !typed && !noting) { const x = await decided(m.stated, said, h, b); if (x) return x; }
   let a: Answer = m.deeds.length ? await written(m.deeds, h, got.hard ? quiet : v, b) : b; { const [d, more] = m.deeds; if (a.change && !more && d.do === 'task' && !d.when.day && d.when.untilDay && (d.work?.n ?? 0) >= 120) a = { ...a, fits: true }; }   // hours of work with a last day: how they fit into the days can be seen

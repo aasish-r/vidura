@@ -3912,3 +3912,217 @@
 {"key":"bc87c15ec37acb85","job":"act","out":{"acts":[{"do":"care","medicine":"unsure"}],"sure":true}}
 {"key":"a23ccc685f2b0904","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true,"hard":true}}
 {"key":"4b5950b817ce8329","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true}}
+{"key":"26690f8fce1ccb85","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"192e7bcec5ac8118","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"ad871bb9c59c4843","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true,"hard":true}}
+{"key":"a40890f57fcdb63c","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"80f21c1263d659db","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"9d71026db1b48107","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"0490c265f94bd270","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"2b1b6e3dde901f52","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"340235ead7389744","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"1055b3d7fd39315c","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"25bdc0a2a1c69e91","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"d0ee0a3b0c2163f7","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"6008191c1167607a","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"cc740abed264f6eb","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"8fe642e141fde549","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"dcfc6508597e10b5","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"f5605fefb93357aa","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"d0188f5defa3f33a","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"90b58653881bc256","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"306e53ba3bd5d43c","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"d4c04bd23d310de3","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"549d55623536c532","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"c5321508216846e0","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"cce1f38f4d04b12c","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"6c4343bedb235d18","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"bc7887235331ca1e","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"b752967f305ee2b1","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"830d240bc42b2944","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"c2fb3eaa4960c30a","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"e9796653f35ceab3","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"9d42c1cdd300c2e9","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"677ed641386fe883","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"32ec483b5453c297","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"323077a042ae82fe","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"7734da55af3cf264","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"d15e60d7639c1800","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"8d0ebe236ab02df6","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"2e448399232f2f95","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"73181c1ef19c5a32","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"6f3e13c8d8510338","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"404057f0a705fd0e","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"477add1fb40264bc","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"ddef5bfd8785fc1b","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"489c60132524d785","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"2ab1b657565a32f6","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"7651f16df15d7d4d","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"d44f3d145cbd926b","job":"act","out":null}
+{"key":"5b0311ac40d5bd75","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true,"hard":true}}
+{"key":"a6b8d240d9ec1e5e","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"ce394577df164824","job":"act","out":null}
+{"key":"0d83a1a2ef4602d8","job":"act","out":{"acts":[{"do":"care","medicine":"unsure"}],"sure":true,"hard":true}}
+{"key":"df2fd0e73324ef9c","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true,"hard":true}}
+{"key":"6ac489c812126aeb","job":"act","out":{"acts":[{"do":"care","medicine":"unsure"}],"sure":true,"hard":true}}
+{"key":"256eb4063a9d04b5","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"b0d92fbc207a8ffa","job":"act","out":{"acts":[{"do":"care","medicine":"unsure"}],"sure":true,"hard":true}}
+{"key":"a5a43ef1523f7ec7","job":"act","out":null}
+{"key":"49a96a3df5194c9f","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"5dc06cb233c75b57","job":"act","out":null}
+{"key":"3527b7e5ae1d5722","job":"act","out":{"acts":[{"do":"care","medicine":"unsure"}],"sure":true,"hard":true}}
+{"key":"36b77dac9caca282","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"59f071cd84f62f41","job":"act","out":{"acts":[{"do":"care","medicine":"unsure"}],"sure":true,"hard":true}}
+{"key":"cc1a59a1f66b0073","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"d089899844502ca3","job":"act","out":{"acts":[{"do":"care","medicine":"unsure"}],"sure":true,"hard":true}}
+{"key":"fc78f3a97cd0d472","job":"act","out":{"acts":[{"do":"care","medicine":"unsure"}],"sure":true,"hard":true}}
+{"key":"5639616107100adc","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"0f2a9bf715ac3b27","job":"act","out":{"acts":[{"do":"care","medicine":"unsure"}],"sure":true,"hard":true}}
+{"key":"21058c34db574081","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"b180787451714ba4","job":"act","out":null}
+{"key":"bd41d427ece29391","job":"act","out":null}
+{"key":"74c136ed3cb5a58f","job":"act","out":null}
+{"key":"c7563bf58514e3bd","job":"act","out":null}
+{"key":"fc7f056929485874","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true,"hard":true}}
+{"key":"040016a2ab64ca0b","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true,"hard":true}}
+{"key":"6573ddc1fae9f0fd","job":"act","out":{"acts":[{"do":"care","medicine":"unsure"}],"sure":true,"hard":true}}
+{"key":"0c370b0dc4716471","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true,"hard":true}}
+{"key":"053a0866341c466d","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true,"hard":true}}
+{"key":"14b89894959be188","job":"act","out":null}
+{"key":"065a96288ca55337","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"146093703b45c4c0","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"1c54d611d08ac191","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"d136fba51dfe7533","job":"act","out":null}
+{"key":"cb76a08bb5c1f79d","job":"act","out":null}
+{"key":"55dca3fd1af85860","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"31b5ebf17536fc05","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true,"hard":true}}
+{"key":"13f67ab3b80584b1","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"cddc365fe72e1922","job":"act","out":{"acts":[{"do":"care","medicine":"unsure"}],"sure":true}}
+{"key":"bcf84c394bc9e5ed","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true}}
+{"key":"1f8da6f40443378f","job":"act","out":{"acts":[{"do":"care","medicine":"unsure"}],"sure":true,"hard":true}}
+{"key":"3462c3bc91d8cc85","job":"act","out":{"acts":[{"do":"care","medicine":"unsure"}],"sure":true,"hard":true}}
+{"key":"19e4fb3901607554","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"8b98d88fc9cbba05","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true,"hard":true}}
+{"key":"6274419d5dbeb5c3","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true,"hard":true}}
+{"key":"880102d345daed79","job":"act","out":{"acts":[{"do":"care","medicine":"unsure"}],"sure":true,"hard":true}}
+{"key":"8d05b4ccad720f9a","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true,"hard":true}}
+{"key":"e9152a204a853f84","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true}}
+{"key":"86eaf554e032cc02","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"1024a24086099cf9","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true}}
+{"key":"b52d12ecb113f62f","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true}}
+{"key":"380823ce14012a31","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true}}
+{"key":"ebfcb22be1d56a75","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"7e5dfdd26f2d65c1","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"befd229d0c4a0bf7","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"c037c7b7f3a9fdc9","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"e6abf583d327de63","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"873978162629a175","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"efc8130574026092","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"8e4af7dd3b5dd66e","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"770b38858a527d88","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true,"hard":true}}
+{"key":"e598c4116c6a9b3a","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"02529166c890b97b","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"1d27b3b97a31dcc7","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"14149d56116e9175","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"3a01296910059fb1","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"ea3a3d7e99a729b7","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"3981db4db5c322b2","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true,"hard":true}}
+{"key":"c5a0012c41bbd405","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"1a5b34b780c2c451","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"7d76512ca86ae865","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"8f06b248b934223d","job":"act","out":{"acts":[{"do":"care","medicine":"unsure"}],"sure":true,"hard":true}}
+{"key":"f9700b293defe58f","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true,"hard":true}}
+{"key":"a1125085b5001a6d","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true,"hard":true}}
+{"key":"e62fae7baf476ba2","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true,"hard":true}}
+{"key":"289424705912560e","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true,"hard":true}}
+{"key":"1ca5f71e164acdd9","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true,"hard":true}}
+{"key":"ffce2f7b4f03b223","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true,"hard":true}}
+{"key":"ca4b06229ff33a6c","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true,"hard":true}}
+{"key":"c50ac4fa26c8bbfe","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"d0f048b388ece7de","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"f136d602cb4fb766","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"a784f547a08f5a89","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"22532675e55216f4","job":"act","out":{"acts":[{"do":"care","medicine":"no"}],"sure":true,"hard":true}}
+{"key":"f9fa56f715d9590f","job":"act","out":{"acts":[{"do":"care","medicine":"yes"}],"sure":true,"hard":true}}
+{"key":"0e3560a795a9fef0","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"This traffic is killing me"}],"sure":true}}
+{"key":"7bc1c0c3ee341940","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"My phone died"}],"sure":true}}
+{"key":"c10f3ca696515671","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Buy a new battery"}],"sure":true}}
+{"key":"55eb351bca4b50cc","job":"act","out":{"acts":[{"do":"cannot","medicine":"no","what":"Kill the lights","kind":"other"}],"sure":true}}
+{"key":"e1c1dcdb7a7e8ebc","job":"act","out":{"acts":[{"do":"cannot","medicine":"yes","what":"How many Dolo can I take in a day","kind":"medical"}],"sure":true}}
+{"key":"3dbfc534eed24b9d","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Charge my tablet","day":"2026-12-17"}],"sure":true}}
+{"key":"35b67de9185f7a01","job":"act","out":{"acts":[{"do":"cannot","medicine":"no","what":"Is it safe to take Dolo with Crocin","kind":"medical"}],"sure":true}}
+{"key":"fced03d6f7b8e67e","job":"act","out":{"acts":[{"do":"log","medicine":"no","what":"Back pain","day":"2026-12-17"},{"do":"cannot","medicine":"yes","what":"Which tablet for back pain","kind":"medical"}],"sure":true}}
+{"key":"8d071f64244e4e6d","job":"act","out":{"acts":[{"do":"cannot","medicine":"unsure","what":"Does this syrup kill bacteria","kind":"medical"}],"sure":true}}
+{"key":"c6eb0c105f0cfa1c","job":"act","out":{"acts":[{"do":"words","medicine":"unsure","what":"Worm tablet for the dog kills worms"}],"sure":true}}
+{"key":"1e4de22aab24c6e0","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"I'm dying for a coffee"}],"sure":true}}
+{"key":"2102ab44600c603d","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Report","until":"2026-12-18","kind":"work"}],"sure":true}}
+{"key":"9d1f25bc128c6bad","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Water the plants","day":"2026-12-17"}],"sure":true}}
+{"key":"1bc28684a928dd73","job":"act","out":{"acts":[{"do":"cannot","medicine":"no","what":"Kill the lights","kind":"other"}],"sure":false,"ask":"Which medicine is the tablet I should remind you about at 9 pm?"}}
+{"key":"8e34644f215c7ee4","job":"act","out":{"acts":[{"do":"log","medicine":"no","what":"Deadlift","n":80,"unit":"kg","day":"2026-12-17"}],"sure":true}}
+{"key":"dfb4d6251f8b5658","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Buy painkillers"}],"sure":true}}
+{"key":"b199d936fe5d3049","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"Killed time at the airport"}],"sure":true}}
+{"key":"a74372ff9fce1af0","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"That joke killed me"}],"sure":true}}
+{"key":"b7c126e503a54963","job":"act","out":{"acts":[{"do":"task","medicine":"yes","what":"BP tablet","every":"day","name":"BP tablet"}],"sure":false,"ask":"Is the BP tablet at 9 in the morning or 9 at night?","options":["09:00","21:00"]}}
+{"key":"2069dd7fa7214ce0","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"The music is to die for"}],"sure":true}}
+{"key":"069b4838b4acc167","job":"act","out":{"acts":[{"do":"event","medicine":"no","what":"Die Hard on TV","day":"2026-12-17","time":"21:00"}],"sure":true}}
+{"key":"b64975df9ec96c56","job":"act","out":{"acts":[{"do":"remember","medicine":"no","what":"Amma died in May","who":"Amma"},{"do":"drop","medicine":"yes","what":"BP tablets, Amma died in May","name":"BP tablets","whose":"Amma"}],"sure":true,"hard":true}}
+{"key":"8035326fc0701329","job":"act","out":{"acts":[{"do":"log","medicine":"no","what":"Baby ate her dinner","day":"2026-12-17"}],"sure":true}}
+{"key":"979172157073529e","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"The internet is dead again"}],"sure":true}}
+{"key":"03dd1bf0a51f8219","job":"act","out":{"acts":[],"sure":false,"ask":"Which tablets did you take this morning?"}}
+{"key":"ac2da8cc47f68708","job":"act","out":{"acts":[],"sure":false,"ask":"I have no heart tablets on record. What are they called?"}}
+{"key":"6c6bd98762d7f20a","job":"act","out":{"acts":[],"sure":false,"ask":"Which tablet did your daughter have?"}}
+{"key":"d7fcdf96bfd522e8","job":"act","out":{"acts":[{"do":"done","medicine":"yes","what":"All tablets for today","day":"2026-12-17"}],"sure":true}}
+{"key":"2422613e9e1ec8f9","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"He hit a six"}],"sure":true}}
+{"key":"5ec9e2fc5f7aaea4","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"I don't want to wake up at 5 tomorrow"}],"sure":true}}
+{"key":"f65784eaea670583","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Beat the eggs"}],"sure":true}}
+{"key":"dba29597944f19b5","job":"act","out":{"acts":[{"do":"words","medicine":"no","what":"I don't want to wake up early tomorrow"}],"sure":true}}
+{"key":"8e8153c2174e2941","job":"act","out":{"acts":[],"sure":false,"ask":"Which syrup did your son take at 8?"}}
+{"key":"e981a661d89a2a18","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Wake up","day":"2026-12-18","time":"06:00"},{"do":"log","medicine":"no","what":"Did not wake up","day":"2026-12-16"}],"sure":true}}
+{"key":"f875d576be20b5b0","job":"act","out":{"acts":[{"do":"log","medicine":"no","what":"The doctor held my neck and it hurts","day":"2026-12-17"}],"sure":true}}
+{"key":"fca140b1d8155729","job":"act","out":{"acts":[{"do":"log","medicine":"no","what":"Pain in my knee, it is killing me","day":"2026-12-17"}],"sure":true}}
+{"key":"e0bd179fae50f1b4","job":"act","out":{"acts":[{"do":"task","medicine":"no","what":"Buy batteries (mouse is dead)"}],"sure":true}}
+{"key":"ac5fcec03fe5c0f8","job":"act","out":{"acts":[{"do":"log","medicine":"no","what":"Dead weight","n":60,"unit":"kg","day":"2026-12-17"}],"sure":true}}
+{"key":"ae742717218688e3","job":"act","out":{"acts":[],"sure":false,"ask":"I don't see the meeting on record, and 4 pm today has passed. Which day should it be at 4 pm?","options":["Tomorrow","Monday"]}}
+{"key":"748361a8dbba69e1","job":"act","out":{"acts":[{"do":"log","medicine":"yes","what":"Slept through my tablet","day":"2026-12-17"}],"sure":false,"ask":"Which tablet is it, and at what time should the alarm ring?"}}
+{"key":"1997cc4036fc1fbb","job":"act","out":{"acts":[{"do":"choice","medicine":"no","what":"Take P4 to the rock concert","who":"P4","day":"2027-01-01","kind":"go"}],"sure":true}}
+{"key":"27ab24a6e2228cf7","job":"sort","out":{"kind":"everyday"}}
+{"key":"042150c780b6f61a","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Friday has room for it, but P1 cannot stand loud places, you once said.","quote":"","used":["K3"]}}
+{"key":"fa3651fb189e6aa3","job":"look","out":{"ok":true,"why":""}}
+{"key":"01b09709d01fc64d","job":"act","out":{"acts":[{"do":"choice","medicine":"no","what":"Book the north beach for the Goa trip","kind":"buy"}],"sure":true}}
+{"key":"255b4b9184d409ef","job":"act","out":{"acts":[{"do":"choice","medicine":"no","what":"Message P1 tonight","who":"P1","day":"2026-12-28","kind":"go"}],"sure":true}}
+{"key":"2f57af44ed41a627","job":"sort","out":{"kind":"everyday"}}
+{"key":"d63c9c2baed0d7fb","job":"sort","out":{"kind":"everyday"}}
+{"key":"1aba9320153b10f4","job":"weigh","out":{"tongue":"English","kind":"cost","line":"You said the north beach is too loud, and that would come with the booking.","quote":"","used":["K2"]}}
+{"key":"662fd2d9066d3b03","job":"act","out":{"acts":[{"do":"choice","medicine":"no","what":"Bring wine for P3","who":"P3","day":"2027-01-02","kind":"eat"}],"sure":true}}
+{"key":"e759db2c8500971a","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Tonight has room for it, {address}, and Amma would rather hear your voice than get a message.","quote":"","used":["K4"]}}
+{"key":"fb18ec68dea795fa","job":"look","out":{"ok":true,"why":""}}
+{"key":"3be43c844a562bb1","job":"look","out":{"ok":true,"why":""}}
+{"key":"15272bb052c29c12","job":"look","out":{"ok":true,"why":""}}
+{"key":"e51fe8c247294144","job":"look","out":{"ok":true,"why":""}}
+{"key":"cebd388f0e8ccfd7","job":"look","out":{"ok":true,"why":""}}
+{"key":"4504b06812f03844","job":"act","out":{"acts":[{"do":"choice","medicine":"no","what":"Stay up for a film","day":"2026-12-28","end":"02:00","kind":"go"}],"sure":true}}
+{"key":"793cdff2657e63a3","job":"sort","out":{"kind":"everyday"}}
+{"key":"081624fd427eb7a6","job":"look","out":{"ok":true,"why":""}}
+{"key":"b7d34367d72e509f","job":"weigh","out":{"tongue":"English","kind":"cost","line":"There is room for the film, but sleep comes first before a working day, you said. Is tomorrow one?","quote":"","used":["K1"]}}
+{"key":"f8cecea95e28de16","job":"act","out":{"acts":[{"do":"choice","medicine":"no","what":"Haircut with P4","who":"P4","day":"2026-12-29","kind":"go"}],"sure":true}}
+{"key":"aa17b73baca223ff","job":"look","out":{"ok":true,"why":""}}
+{"key":"a6825bbe650c7163","job":"sort","out":{"kind":"everyday"}}
+{"key":"e8df3b247c1546d2","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Sleep comes first before a working day, you said. Otherwise there is room for the film.","quote":"","used":["K1"]}}
+{"key":"81aa16c33fca3e79","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Tomorrow has room for a haircut with P1, {address}.","quote":"","used":[]}}
+{"key":"194fc1fa617e9763","job":"look","out":{"ok":true,"why":""}}
+{"key":"b0abbdb4ae8685ae","job":"look","out":{"ok":true,"why":""}}
+{"key":"6db2ce872c021f30","job":"look","out":{"ok":true,"why":""}}
+{"key":"f70b7161dee76d06","job":"look","out":{"ok":true,"why":""}}
+{"key":"5e29f3c2783488e3","job":"look","out":{"ok":true,"why":""}}
+{"key":"0973f045742e7bb3","job":"look","out":{"ok":true,"why":""}}
+{"key":"55adbc9a4b862f81","job":"weigh","out":{"tongue":"English","kind":"cost","line":"There is room for the film tonight, though sleep comes first before a working day, you said.","quote":"","used":["K1"]}}
+{"key":"ef6d7aee541223f1","job":"look","out":{"ok":true,"why":""}}
+{"key":"0625b4e675bc1a58","job":"look","out":{"ok":false,"why":"Nothing known speaks of room on Friday; the dinner with P1 is at the same hour as the concert, and the line leaves that out."}}
+{"key":"d62207835c6a8323","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Sleep comes first before a working day, you said. If tomorrow is free, tonight has room for the film.","quote":"","used":["K1"]}}
+{"key":"f54494721c238de4","job":"look","out":{"ok":false,"why":"The line invents that Friday evening is free: nothing known speaks of room, and dinner with P1 is at the same hour, which the line leaves out."}}
+{"key":"64821937c0e35904","job":"look","out":{"ok":false,"why":"Dinner with P1 is at the same hour as the concert, so the two clash; nothing known speaks of room on Friday for both."}}
+{"key":"9bd278620825f29b","job":"weigh","out":{"tongue":"English","kind":"cost","line":"Sleep comes first before a working day, you said, and otherwise the night has room for the film.","quote":"","used":["K1"]}}
+{"key":"d1ce756eb49a933a","job":"look","out":{"ok":false,"why":"Invented room: known says only that Friday has room, and nothing known speaks of every evening after it being free."}}
+{"key":"a22080a19672c217","job":"look","out":{"ok":false,"why":"Invented: nothing known says that they go with friends, or that anyone has waited for the concert since summer."}}
+{"key":"34e4d3f4a43cc357","job":"look","out":{"ok":false,"why":"The line turns their words around: they said sleep comes first before a working day, not that books come before sleep."}}
+{"key":"d692dbf35ee7b3d0","job":"look","out":{"ok":false,"why":"The danger is left out: children on a frozen lake in the dark, and whether the ice holds is not known; that has to come before the free evening."}}

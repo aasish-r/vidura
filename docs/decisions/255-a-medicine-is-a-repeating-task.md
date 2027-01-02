@@ -94,6 +94,7 @@ What Undo still does not do: taken back in another order than it was made, a cha
 
 - **What was not asked.** The run of that day had all three switches on. Two on and the third off is what people get now, and the AI has not been asked with exactly that. The whole assembled instruction was read once: nothing in it speaks of memories while these are off. The large set about danger was not asked with the new wording.
 - **Which saved answers are stale.** All 2,067 of `evals/road/run.mjs recorded`: danger 642, tablets 21, taken 24, reading 319, more 88, limits 973. They were stale before this change too, by the same number, so nothing that was judged is judged no longer. That set stands in no list of checks and is red by itself. None was deleted, and none was recorded again. The 171 saved answers of the trials are played through the app and hold.
+- **Since 2 January 2027** the short part about danger, 172 of the 642, is asked again and judged ([282](282-what-the-ai-refuses.md)).
 - **Until when.** Until the owner agrees to a paid run of that set: `docs/next-tasks.md`, F14. No check was loosened for it, and none blocks a join or a release because of it.
 - **What holds without the AI.** A deletion of a medicine is asked about by the app, whatever the AI says, and has its Undo.
 

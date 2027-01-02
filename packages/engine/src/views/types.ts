@@ -44,7 +44,7 @@ export interface Ctx { s: Store; w: World; /** The money this person counts in. 
   /** What the pages show of the coach and of an earned trust. There once its file is, and only for somebody who has it open. */
   coach?: Coach;
   /** What is asked and said about payments that the bank has told of. There once its file is (bank-told.ts), for whoever has such payments. */
-  bank?: typeof import('../bank-told.ts');
+  bank?: typeof import('../bank-told.ts'); /** Asking about names that nobody sorted (name-asks.ts). Left out: switched off, or nothing that a bank told. `ask`: nothing while another question about money is open or mail is being read. */ names?: { ask(): import('./track.ts').NameNow | undefined; here(h: import('@vidura/core').Happening): import('./track.ts').NameNow | undefined; has(h: import('@vidura/core').Happening): boolean };
   /** For the explanation of what went wrong, and for no other view: the diary, and how copying and mail stand. */
   here?: Here;
   model?: 'ask' | 'yes' | 'no' }                                          // whether words may go to a model. Absent: there is no way to one from here

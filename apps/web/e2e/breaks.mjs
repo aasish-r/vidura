@@ -381,7 +381,7 @@ const BREAKS = [
   ['nobody can tell that they are in', 'src/screens/first/first.tsx', '{onlyGoogle ? COPY.keys.google.first : v.line}', '{v.line}', 'whoever came in can tell', 'world'],
   ['an answer from Google that nobody here asked for is taken', 'src/google-way.ts', "one('state') !== asked.state", 'false', 'an answer nobody asked for', 'world'],
   ['the folder is not given, and nobody says so', 'src/google-way.ts', "if (!one('scope').split(' ').includes(LEAVE))", 'if (false)', 'a box that is not ticked', 'world'],
-  ['a lost device keeps the key that opens everything', '../../packages/engine/src/keys.ts', 'await account.remove([s.id, ...old,', 'await account.remove([s.id,', 'a device that is shut out: Google once', 'world'],
+  ['a lost device keeps the key that opens everything', '../../packages/engine/src/keys.ts', 'await account.remove(() => [s.id, ...old(),', 'await account.remove(() => [s.id,', 'a device that is shut out: Google once', 'world'],
   ['the key at Google does not open what is sealed', 'src/google-key.ts', "sealed: await of('sealed')", 'sealed: crypto.getRandomValues(new Uint8Array(32))', 'what is sealed opens with it too', 'world'],
   ['the line about records on their way stays when they are here', 'src/screens/keys/asked.tsx', "if (comes.value && status.value?.sync === 'synced')", 'if (false)', 'whose records come a moment later', 'world'],
   ['a day from before the records came is shown once more', 'src/engine.ts', 'whole = true; last.clear();', 'whole = true;', 'meets no day from before them', 'world'],

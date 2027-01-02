@@ -24,7 +24,7 @@ export const MUTANTS: Mutant[] = [
   m('asked', TAKE, 'the notes of such a link are small', 'size <= (DAY_NOTE[slot] ?? 0)', 'size > 0'),
   m('day', PROTOCOL, 'while the switch is off the longer wait is refused', '(DAY_LINK && day(v))', 'day(v)'),
   // ---- what several people share ----
-  m('asked', TAKE, 'only devices and keys on paper come into it', "if (!s.in.every((m) => mayHold(opens, m))) return { no: 'bad' };", ''),
+  m('asked', TAKE, 'only devices and keys on paper come into it', "!s.in.every((m) => mayHold(opens, m)) ||", ''),
   m('asked', MEMORY, 'nor with its first changes', "if (![...took.vault.members.values()].every((m) => mayHold(used.opens ?? [], m))) return { no: 'bad' };", ''),
   // ---- the merge, in the core ----
   m('story', CORE, 'the newest write wins, not the last to arrive', "if (!isWords(o.f)) { if (!cur || cur.at < at) {", 'if (!isWords(o.f)) { if (at) {'),

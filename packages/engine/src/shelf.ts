@@ -56,6 +56,8 @@ const words = (s: unknown): string => { const x = typeof s === 'string' ? s.repl
  *  Never one that begins with `dev_`: a device from before takes one it does not know for a device that was lost, and throws it out. */
 const ILL = /^(as|is|nm|was|dev)_(who:|~)(.*)$/, WELL = /^(as|is|nm|was|dev)([wt])_(.*)$/;
 export const wellNamed = (f: string): string => f.replace(ILL, (_, what: string, of: string, id: string) => `${what}${of === '~' ? 't' : 'w'}_${id}`), asMeant = (f: string): string => f.replace(WELL, (_, what: string, of: string, id: string) => `${what}_${of === 't' ? '~' : 'who:'}${id}`);
+/** Whoever took somebody out makes the new key on paper. Stopped in between, and not back after this long, anybody else does. */
+const HALF_HOUR = 1_800_000;
 const own = (id: string): Id => `shelf:${id}`, DOOR = 'door', NAME = 'shelf';
 
 /** The link that is sent. All of it stands behind the `#`, so no server gets it. */
@@ -148,7 +150,7 @@ export function shelvesOf(o: Around) {
     if (!mine || !id || !one.vault.heard()) return; const s = one.life.store;
     if (mine.over) { if (!one.vault.unsent()) one.vault.stop(); return; }
     keyed(one, mine); mine = mineOf(one.sid)!; speak(one, mine); if (kept<boolean>(one.sql, 'fresh') && !one.vault.unsent()) one.sql.transaction([keep('fresh', false)]);
-    if (kept<boolean>(one.sql, 'owes') || (!holdersOf(one).some((h) => h.kind === 'paper' && !h.unsure) && holdersOf(one).find((h) => h.kind === 'device')?.me)) await newDoor(one); else hang(one);
+    if (kept<boolean>(one.sql, 'owes') || (!holdersOf(one).some((h) => h.kind === 'paper' && !h.unsure) && (holdersOf(one).find((h) => h.kind === 'device')?.me || account.now() - (account.told.findLast((x) => x.did === 'remove')?.at ?? Infinity) > HALF_HOUR))) await newDoor(one); else hang(one);
     // A group from before: its key went out in a change that nobody could take. It is made anew once, because the same one would be no change and would not go out again.
     const w = written(one.sid)!, ill = Object.keys(w).filter((f) => ILL.test(f) && !(wellNamed(f) in w)); if (ill.some((f) => f.startsWith('dev_'))) await newDoor(one); if (ill.length) note(one.sid, Object.fromEntries(ill.map((f) => [f, w[f]])) as Partial<Mine>);
     greet(one); const door = doorOf(one), name = line(s.find(NAME)?.name, 80), at = o.holders(); note(one.sid, { ...(door ? { door } : {}), ...(name ? { name } : {}), ...(at ? { [`dev_${at.me}`]: id } : {}), ...learnt(one) });

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { add, type Bytes, confirm, holder, type Holder, Lock, type Member, memberEntry, memberOf, paperHolder, parseRecovery, type Kind, prove, type Ring, signIn, type Signed, unb64 } from '@vidura/crypto';
 import { apply, currentKey, follows, remove, signed } from '../../crypto/src/ring.ts';
+import { Offline } from '@vidura/sync';
 import { groupViews } from '../src/groups.ts';
 import type { Ctx } from '../src/views/types.ts';
 import type { shelvesOf } from '../src/shelf.ts';
@@ -71,6 +72,11 @@ test('whole: a device goes by another way, and the key on paper is made anew onc
     if (how === 'late') { await takeOut(arjun, sid, 'Kiran'); for (const h of keys) assert.equal(memberOf(ringOf(t), h), undefined, 'gone with the tap'); }
     await only(t, sid, [meera, arjun], { keys }); const { n } = ringOf(t); t.time += DAY; for (const d of [meera, arjun]) await d.again(); await t.round(meera, arjun); assert.equal(ringOf(t).n, n, `${how}: and then it is quiet`);
   }
+});
+test('whole: whoever took somebody out is stopped before the new key on paper, and another one makes it', async () => {
+  const { t, meera, arjun, kiran, sid } = await family(); t.late = ''; const handle = t.server.handle.bind(t.server); let out = false; t.server.handle = async (c, ...more) => { if (out && c === 'paperPut') throw new Offline('stopped'); const r = await handle(c, ...more); if (c === 'ringAdd') out = true; return r; };
+  await takeOut(meera, sid, 'Kiran').catch(() => {}); meera.shelves.stop(); t.server.handle = handle; const papers = () => [...ringOf(t).members.values()].filter((m) => m.kind === 'paper').length; assert.equal(papers(), 0);
+  await t.round(arjun); assert.equal(papers(), 0, 'not at once'); t.time += 3_600_000; await t.round(arjun); assert.equal(papers(), 1); const tablet = t.device('Arjun', arjun.records, arjun.devices); await tablet.shelves.start(); await meera.again(); await only(t, sid, [meera, arjun, tablet], { devs: [kiran] });
 });
 test('whole: somebody comes in again', async () => {
   const { t, meera, arjun, kiran, sid } = await family(), k = await keysOf(kiran), one = await puts(t, k, 'passkey'), { door } = kiran.records.find(`shelf:${sid}`) as unknown as { door: string };

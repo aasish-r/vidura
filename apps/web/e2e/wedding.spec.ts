@@ -13,7 +13,7 @@ const main = (page: Page) => page.locator('main'), look = (page: Page) => page.l
 /** Her week, said line by line, as a person would tell it. */
 const WEEK = ['I work Monday to Friday, 9 to 5', 'I want 1,20,000 for Goa by 31 May', 'There is 1,00,000 in the Goa fund', 'I put 20,000 into Goa on the 1st of every month', 'Launch page, Thursday 12:00, 3 hours, promised for Friday', 'Team call, fixed, Thursday 11:00, 1 hour'];
 /** The rest of it, for the pictures: what nobody waits for on Tuesday and Wednesday, the pickup, the run and a call on Sunday. */
-const FULL = ['Invoices, Tuesday 13:00, 3 hours', 'Pricing notes, Wednesday 13:00, 3 hours', 'Planning, fixed, Tuesday 09:00, 4 hours', 'Numbers, fixed, Wednesday 09:00, 4 hours', 'School pickup, every Thursday and Friday at 15:30', 'Run, every Thursday at 07:00', 'Call with Amma, every Sunday at 11:00'];
+const FULL = ['Meetings today from nine to five', 'Invoices, Tuesday 13:00, 3 hours', 'Pricing notes, Wednesday 13:00, 3 hours', 'Planning, fixed, Tuesday 09:00, 4 hours', 'Numbers, fixed, Wednesday 09:00, 4 hours', 'School pickup, every Thursday and Friday at 15:30', 'Run, every Thursday at 07:00', 'Call with Amma, every Sunday at 11:00'];
 const week = async (page: Page) => { for (const x of WEEK) await say(page, x); };
 const shot = async (page: Page, name: string) => { await page.evaluate(() => document.fonts.ready); await page.screenshot({ path: `pictures/wedding/${test.info().project.name}-${name}.png`, fullPage: true }); };
 const day = async (page: Page, d: string) => { await page.goto(`/#/day/${d}`); await expect(page.locator('.day').first()).toBeVisible(); };

@@ -56,3 +56,7 @@ test('anything else in the sentence, and a hard day: it is written down as it wa
 test('the week shows what has a day and no hour: the wedding over Friday, and the days away', async () => {
   const w = await wedding(), t = await w.say(); await w.tap(t.id, (await w.see(t.id)).keep!.key); const v = await w.e.once('week', { day: '2027-02-08' }); assert.deepEqual(v.days.map((d) => (d.whole ?? []).map((x) => x.name).sort()), [[], [], [], ['Jaipur'], ["Asha's wedding in Jaipur", 'Jaipur'], ['Jaipur'], []]);
 });
+test('work that was only said, and bears no word for it, makes room as well where it stands in the hours of work', async () => {
+  const said = week().map((r) => { const x = r as { role?: string; tagWords?: string[] }; if (x.role !== 'task') return r; const { tagWords: _, ...rest } = x; return { ...rest, concentrate: true }; }), w = await wedding(said), t = await w.say(), all = lines(await w.see(t.id));
+  for (const x of ['Work: Launch page, from Fri 12 to Wed 10.', 'Work: Two other tasks, Mon 15.']) assert.ok(all.includes(x), all.join(' | '));
+});

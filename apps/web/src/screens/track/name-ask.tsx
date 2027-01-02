@@ -22,7 +22,7 @@ export function NameAsk({ of, next }: { of?: Out<'line'>['name']; next?: true })
       {did.value?.line && <div class="name-said" tabIndex={-1} ref={said}><Voice>{did.value.line}</Voice>{did.value.change && !rests.value && <Undo key={did.value.change} change={did.value.change} label={COPY.undoSorting} onDone={() => { did.value = undefined; }} />}</div>}
       {rests.value && next && of && <Button small look="text" onClick={() => { rests.value = false; did.value = undefined; }}>{COPY.nextName}</Button>}
       {of?.now && !anew.value && !did.value && <div class="name-said"><p class="second">{of.now.text}</p><Button small look="text" onClick={() => { anew.value = true; }}>{of.now.label}</Button></div>}
-      {open && <><h2 class="name-what" dir="auto">{of.asks.title}</h2><p dir="auto">{of.asks.text}</p>{!single.value && <p class="second">{of.asks.note}</p>}
+      {open && <><h2 class="name-what" dir="auto">{of.asks.title}</h2>{!single.value && <p dir="auto">{of.asks.text}</p>}<p class="second">{single.value ? of.one!.note : of.asks.note}</p>
         {of.one && <label class="name-one"><input type="checkbox" checked={single.value} onChange={(e) => { single.value = e.currentTarget.checked; }} /><span>{of.one.label}</span></label>}
         <div class="name-ways">{of.asks.options.filter((o) => !single.value || !o.key.includes(':') || o.key.startsWith('line:')).map((o) => <Button key={o.key} small disabled={busy.value} onClick={() => void answer(`${single.value ? of.one!.before : ''}${o.key}`)}>{o.label}</Button>)}</div>
         {of.skip && <div class="name-foot"><p class="second">{of.skip.note}</p> <Button small look="text" disabled={busy.value} onClick={() => void answer('skip')}>{of.skip.label}</Button></div>}</>}

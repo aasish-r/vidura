@@ -19,7 +19,7 @@ function asks(c: Ctx, x: NameAsk): Asks {
 /** For the page of money: one at a time, the largest sum first, or none. */
 export const nameAsk = (c: Ctx): NameNow | undefined => c.s.once(`name ${c.today}`, () => { const x = askName(draft(c)); return x && { asks: asks(c, x), skip: { label: M.skip, note: M.ifSkipped } }; });
 /** For the page of one payment, also a small one and one whose name was skipped. Where an answer stands, it is said first. */
-export function nameHere(c: Ctx, h: Happening): NameNow | undefined { const d = draft(c), x = nameOn(d, h); return x && { asks: asks(c, x), one: { label: M.onlyThis, before: `one:${h.id}>` }, ...(x.now ? { now: { text: M.stands(x.name, d.thing(x.now)?.name ?? ''), label: M.again } } : {}) }; }
+export function nameHere(c: Ctx, h: Happening): NameNow | undefined { const d = draft(c), x = nameOn(d, h), n = h.effects.find((e) => e.kind === 'moves' && d.isSpend(e.thing))?.n ?? 0; return x && { asks: asks(c, x), one: { label: M.onlyThis(c.f.money(n, x.unit)), note: M.othersStay, before: `one:${h.id}>` }, ...(x.now ? { now: { text: M.stands(x.name, d.thing(x.now)?.name ?? ''), label: M.again } } : {}) }; }
 /** Is it asked about by its name? Then no list asks about it by itself. */
 export const hasName = (c: Ctx, h: Happening): boolean => named(draft(c), h);
 

@@ -4,7 +4,7 @@ import type { Way } from '../deleting.ts';
 import type { CalendarLine } from './day.ts';
 
 /** A question about everybody who is paid under one name. The answer goes back with `paper`. `skip`: what the way past it is called, with the option `skip`. `now`: an answer stands, and this leads to the question again. */
-export interface NameNow { asks: Asks; skip?: { label: Text; note: Text }; /** On the page of a payment: the answer may be for this one alone. `before` is put before the option. */ one?: { label: Text; before: string }; now?: { text: Text; label: Text } }
+export interface NameNow { asks: Asks; skip?: { label: Text; note: Text }; /** On the page of a payment: the answer may be for this one alone. `note` stands in the place of what is said of all of them. `before` is put before the option. */ one?: { label: Text; note: Text; before: string }; now?: { text: Text; label: Text } }
 export type Page = 'goals' | 'money' | 'body' | 'time';
 /** A dated thing on a line. `y` is where the line stands then, and is absent when it had no figure. `text` is the whole of it in words; `when`, `name` and `note` are the same in the parts that are drawn. */
 export interface Mark { x: number; text: Text; y?: number; when?: Text; name?: Text; note?: Text; ahead?: true; plan?: true; strong?: true }   // ahead: it is still to come. plan: a step that is in play

@@ -30,9 +30,9 @@ import kotlin.math.roundToInt
 
 /**
  * The question over an app that was just opened, as it is drawn on the canvas (FocusAskPhone). An answer is needed for neither way on, and the back gesture simply opens the app.
- * `writes` hears when they begin with words of their own. `done` hears once: the reason, the person's own words, and whether they went back.
+ * `done` hears once: the reason, the person's own words, and whether they went back.
  */
-class Card(service: Context, private val f: Focusing, private val app: Focusing.App, now: Long, private val writes: () -> Unit, private val done: (why: String?, own: String?, went: String) -> Unit) {
+class Card(service: Context, private val f: Focusing, private val app: Focusing.App, now: Long, private val done: (why: String?, own: String?, went: String) -> Unit) {
     private val ctx = service.createWindowContext(service.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY), WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
     private val windows = ctx.getSystemService(WindowManager::class.java)
     private val dp = ctx.resources.displayMetrics.density
@@ -46,7 +46,6 @@ class Card(service: Context, private val f: Focusing, private val app: Focusing.
         hint = f.own; setHintTextColor(ctx.getColor(R.color.ink2)); say(15f, 400, R.color.ink); background = shape(R.color.surface, R.color.field); setPadding(px(18), 0, px(18), 0); minimumHeight = px(48); gravity = Gravity.CENTER_VERTICAL
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_AUTO_CORRECT; imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING
         filters = arrayOf(InputFilter.LengthFilter(MOST)); importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
-        setOnFocusChangeListener { _, on -> if (on) writes() }
     }
     private val open = quiet(app.open) { close(Pull.OPEN) }
     private val all = object : FrameLayout(ctx) {

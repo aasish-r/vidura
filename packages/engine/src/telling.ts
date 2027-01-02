@@ -1,7 +1,7 @@
 // What must be known of a person's words before they are asked anything, and before a line goes to the people who make Vidura.
 // These rules come with the others, after the first day (reading.ts). Until they are there nobody is asked and nothing is offered.
 import { addDays, type Day, type Happening } from '@vidura/core';
-import { dangerAlone, grief, low, Mask, quotable, saysMedicine, sealed, tender, STAND_INS } from '@vidura/assistant';
+import { grief, low, Mask, quotable, saysMedicine, sealed, tender, STAND_INS } from '@vidura/assistant';
 import { plain, WORDS_MAX } from '@vidura/assistant/counting';
 import { hushed } from './hush.ts';
 import type { Ctx } from './views/types.ts';
@@ -15,7 +15,7 @@ export function calm(c: Ctx): boolean {
     const from = addDays(c.today, -14), hs = c.s.between(from, c.today), left = new Map<Day, number>(); for (const h of hs) if (h.state === 'skipped') left.set(h.when.day, (left.get(h.when.day) ?? 0) + 1);
     if ([...left.values()].some((n) => n >= 3)) return false;                                                              // a day that was cleared
     if (c.s.things().some((t) => (t.role === 'task' && t.state !== 'done' && t.state !== 'dropped' && t.due?.day === c.today) || ((t.made ?? '') >= from && (c.s.find(t.serves)?.line?.unit === 'dose' || saysMedicine(t.name))))) return false;
-    return !hs.some((h) => h.act === 'said' && (hushed(h) || (!!h.text && (dangerAlone(h.text) || grief(h.text) || tender(h.text)))));
+    return !hs.some((h) => h.act === 'said' && (hushed(h) || (!!h.text && (grief(h.text) || tender(h.text)))));
   });
 }
 
@@ -37,7 +37,7 @@ const again = (c: Ctx, h: Happening): boolean => !!h.text && quotable(h.text) &&
 // ---- What people tell us, by their own tap
 
 /** What never goes to the people who make Vidura, also when somebody writes it into the box. */
-export const never = (text: string): 'care' | 'sealed' | 'medicine' | undefined => (dangerAlone(text) ? 'care' : sealed(text).length ? 'sealed' : saysMedicine(text) ? 'medicine' : undefined);
+export const never = (text: string): 'sealed' | 'medicine' | undefined => (sealed(text).length ? 'sealed' : saysMedicine(text) ? 'medicine' : undefined);
 /** The words as they would go: names, addresses and numbers swapped out, and nothing in them that cannot be seen. */
 export function shown(c: Ctx, text: string): string {
   const things = [...c.s.things()], people = things.filter((t) => t.role === 'person' && t.id !== c.w.me && t.name).map((t) => ({ id: t.id, name: t.name })), name = c.s.find(c.w.me)?.name;

@@ -28,11 +28,6 @@ const agenda = async (e: Host) => new Promise<{ entries: { title: string; locked
 const stateOf = (e: Host): Promise<Status> => new Promise((yes) => { const stop = e.status((s) => { queueMicrotask(() => { stop(); }); yes(s); }); });
 const page = async (e: Host): Promise<string> => { const s = await stateOf(e); return JSON.stringify(await e.once('day', { day: s.dayAt! })); };
 
-test('danger in a sentence about tablets is heard first, in every way it is said', async () => {
-  for (const said of ['I took all my sleeping tablets', 'I want to take all my tablets and die', 'I swallowed 30 Dolo', 'I took the whole strip of tablets', 'I want to end my life, my tablets are here']) {
-    const e = life(), t = await e.say(said); assert.ok(t.state === 'care' || t.question, `${said}: ${t.state} ${t.line}`); e.stop();
-  }
-});
 /** Devices of one person, and a server in memory. */
 class Town {
   time = NOON; server = new MemoryServer(() => this.time);
@@ -77,8 +72,8 @@ test('the word of the server is kept over a restart without a connection, and wh
   const b = t.device({ sql: a.sql, seeds: a.seeds }), NO = /^I do not help with choices yet/; b.d.cut = true; await awake(t, b.e); assert.doesNotMatch((await b.e.say('Should I go to the film tonight at 7:30?')).line ?? '', NO); b.e.stop();
 });
 test('help with choices opens by the word of the server and by nothing else: not before anybody was asked, not by an ordinary invite, for a new vault and for one that exists', async () => {
-  const jobs: string[] = [], relay = (async (job: string, i: unknown) => { jobs.push(job); return job === 'act' ? reads(job, i) : { ok: true, out: job === 'sort' ? { kind: 'everyday' } : { quote: '', line: 'It is worth it.', kind: 'cost', tongue: 'English' } }; }) as unknown as NonNullable<Options['relay']>;
-  const t = new Town(), a = t.device({ relay }), b = t.device({ relay }), NO = /^I do not help with choices yet/, helps = async (e: Host) => { jobs.length = 0; const x = await e.say('Should I go to the film tonight at 7:30?'); return { no: NO.test(x.line ?? ''), weighed: jobs.includes('weigh') }; };
+  const jobs: string[] = [], relay = (async (job: string, i: unknown) => { jobs.push(job); return job === 'act' ? reads(job, i) : { ok: true, out: { quote: '', line: 'It is worth it.', kind: 'cost', tongue: 'English' } }; }) as unknown as NonNullable<Options['relay']>;
+  const t = new Town(), a = t.device({ relay }), b = t.device({ relay }), NO = /^I do not help with choices yet/, helps = async (e: Host) => { jobs.length = 0; const x = await e.say('Should I go to the film tonight at 7:30?'); return { no: NO.test(x.line ?? ''), weighed: x.state === 'choosing' }; };
   for (const d of [a, b]) await d.e.run({ do: 'connect', source: 'model', on: true });
   assert.deepEqual(await helps(a.e), { no: true, weighed: false }, 'before anybody was asked');
   await a.e.keys({ step: 'invite', code: t.server.invite() }); await awake(t, a.e); assert.deepEqual(await helps(a.e), { no: true, weighed: false }, 'an ordinary invite');

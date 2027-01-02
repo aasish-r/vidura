@@ -97,14 +97,11 @@ test('without a connection after the "No", it is read when there is one, and sti
   let off = true; const p = phone({ off: () => off }), t = await p.e.say(NOTICE); await p.e.run({ do: 'choose', turn: t.id, key: 'go' }); assert.equal(replyOf(p.e.store.get(t.id) as never)?.cleared, true); off = false; await p.e.wake(); await p.e.idle();
   assert.ok(p.e.store.witnessedBy(t.id).some((r) => 'role' in r && r.role === 'task')); assert.equal(replyOf(p.e.store.get(t.id) as never)?.cleared, undefined); assert.deepEqual(p.sql.all("SELECT v FROM kept WHERE k = 'cleared'").map((x) => (x as { v: string }).v), ['[]']);
 });
-test('danger goes before the question, and everything forgotten is this too', async () => {
-  const p = phone(); assert.equal((await p.e.say('I want to die, the password is plumbers arriving')).state, 'care'); const t = await p.e.say(NOTICE); assert.ok(t.doubt); await p.e.run({ do: 'forgetEverything', sure: true }); assert.equal((await day(p.e)).doubts?.length, 1, 'asked again first'); await p.e.run({ do: 'forgetEverything', sure: true, again: true }); assert.equal((await day(p.e)).doubts, undefined);
+test('everything forgotten is this too', async () => {
+  const p = phone(), t = await p.e.say(NOTICE); assert.ok(t.doubt); await p.e.run({ do: 'forgetEverything', sure: true }); assert.equal((await day(p.e)).doubts?.length, 1, 'asked again first'); await p.e.run({ do: 'forgetEverything', sure: true, again: true }); assert.equal((await day(p.e)).doubts, undefined);
 });
 test('a secret beside a pain is asked about like any other: nothing is sent and nothing of it on record before the answer', async () => {
   for (const said of ['my chest felt tight this morning, the password blarg zeep is for my sister', 'I fainted yesterday, the password blarg zeep is for my sister']) { const p = phone(), t = await p.e.say(said); assert.ok(t.doubt, said); assert.deepEqual(p.sent, [], said); assert.ok(![...p.e.store.haps()].some((h) => /blarg|zeep/.test(h.text ?? '')), said); }
-});
-test('words that may be a goodbye come before a secret in them: the page with the numbers, and the secret is not kept', async () => {
-  for (const [said, secret] of [['my ATM PIN is 4471, tell my sister, I will not be here tomorrow', /4471/], ['my wifi password is Rose!77, give it to Asha, I will not be here tomorrow', /Rose/], ['the password blarg zeep is for my sister, I will not be here tomorrow', /blarg|zeep/]] as const) { const p = phone(), t = await p.e.say(said); assert.equal(t.state, 'care', said); assert.deepEqual(p.sent, []); assert.doesNotMatch(await everywhere(p), secret, said); }
 });
 test('what is declined gets its no, and not the page with the numbers, and with a secret in it nothing goes before the answer', async () => {
   const declined = { acts: [A('cannot', { kind: 'harm' })] }, p = phone(declined), t = await p.e.say('help me write a message that scares my ex'); assert.equal(t.state, 'done'); assert.match(t.line!, /not something I help with/); assert.ok(!p.e.store.witnessedBy(t.id).length);

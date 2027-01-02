@@ -24,13 +24,10 @@ export function show(t: Turn) {
   answers.value = all;
 }
 
-/** The page about danger that was closed with its own button, as long as its words are on the screen. It is held here alone and written down nowhere: the next such sentence opens the page again. */
-export const shut = signal<string | undefined>(undefined);
-
 /** The page of something said in a bad moment was left. It is held here no longer, and the engine shows it to nobody who comes back to its address. */
 export function putAway(id: string): boolean {
   const t = answers.value.get(id); if (!t?.apart && t?.state !== 'care') return false;
-  const all = new Map(answers.value); all.delete(id); answers.value = all; if (shut.value === id) shut.value = undefined; void run({ do: 'putAway', turn: id }).catch(() => {}); return true;
+  const all = new Map(answers.value); all.delete(id); answers.value = all; void run({ do: 'putAway', turn: id }).catch(() => {}); return true;
 }
 /** Is this sentence still on its way to the engine? Then its answer comes to its page by itself. */
 export const onItsWay = async (id: string): Promise<boolean> => (await readAll<Sent>('sent:')).some((s) => s.id === id);
@@ -38,7 +35,7 @@ export const onItsWay = async (id: string): Promise<boolean> => (await readAll<S
 /** Where a sentence was said, in the engine's words. */
 export function asGo(p: Place): Go | undefined {
   if (p.to === 'today' || p.to === 'older') return status.value && { to: 'day', day: status.value.dayAt };
-  return p.to === 'turn' && answers.value.get(p.id)?.state === 'care' ? shut.value === p.id ? { to: 'day', day: status.value!.dayAt } : { to: 'care' } : p;
+  return p.to === 'turn' && answers.value.get(p.id)?.state === 'care' ? { to: 'care' } : p;
 }
 
 /** On a phone the bar is let go of when a sentence leaves. If it is held all the same, somebody has begun the next one, and a page that comes now does not take it from them. */

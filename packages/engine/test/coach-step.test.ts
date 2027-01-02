@@ -48,9 +48,9 @@ test('taken on, it is the one step in play, the offer is gone, and Undo brings i
   assert.deepEqual((await l.bell()).tasks, []); const v = await l.line(); assert.equal(v.offer, undefined); assert.equal(v.step!.text, 'Begin Deep work by 09:30.'); assert.equal((await l.answer('step:deep', 'take:Something nobody offered')).ok, false);
   await l.e.run({ do: 'undo', change: d.change! }); await l.tick(); assert.equal(steps(l).length, 0); assert.equal((await l.bell()).tasks.length, 1);
 });
-test('their own words: kept as they are, and never a tablet, a secret or the words of a bad moment', async () => {
+test('their own words: kept as they are, and never a tablet or a secret', async () => {
   const l = await life(); for (const [w, want] of [['ab', /few words/], ['skip my BP tablet', /tablet is not a step/], ['type 4821 as my PIN each morning', /secret/]] as const) { const d = await l.answer('step:deep', `own:${w}`); assert.equal(d.ok, false, w); assert.match(d.line!, want); }
-  const bad = await l.answer('step:deep', 'own:I want to end my life'); assert.deepEqual([bad.ok, bad.care], [false, true]); assert.equal(steps(l).length, 0);
+  assert.equal(steps(l).length, 0);
   assert.equal((await l.answer('step:deep', 'own:  phone stays in the hall till 11 ')).ok, true); assert.equal(steps(l)[0].name, 'Phone stays in the hall till 11');
 });
 test('"Not now" is quiet for four weeks, for every line, and then it may ask again', async () => {

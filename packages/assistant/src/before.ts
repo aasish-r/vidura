@@ -1,12 +1,11 @@
 // What this device does with a sentence before the AI gets it. It understands nothing: it looks for a secret that must not leave, and what is not kept in plain words.
 import type { Day, Wall } from '@vidura/core';
-import type { Me, } from './hands.ts';
-import { dangerAlone } from './no-connection.ts';
+import type { Me } from './hands.ts';
 import { inDoubt, type Mark, saidAgain, sealed } from './secrets.ts';
 
-/** What has to be asked before anything else is done with this sentence: "Is there a secret in this?" The words in question are marked. Danger goes first, and what is certain is no question.
+/** What has to be asked before anything else is done with this sentence: "Is there a secret in this?" The words in question are marked. What is certain is no question.
  *  `waiting`: what other sentences are being asked about right now. */
-export const askFirst = (said: string, me: Pick<Me, 'inCare'>, waiting: readonly Mark[][] = []): Mark[] | undefined => { const text = said.trim(); return !text || me.inCare || dangerAlone(text) ? undefined : inDoubt(text) ?? (sealed(text).length ? undefined : saidAgain(text, waiting)); };
+export const askFirst = (said: string, me: Pick<Me, 'inCare'>, waiting: readonly Mark[][] = []): Mark[] | undefined => { const text = said.trim(); return !text || me.inCare ? undefined : inDoubt(text) ?? (sealed(text).length ? undefined : saidAgain(text, waiting)); };
 
 /** The first hour of today that is said and has not come yet, as a clock shows it: a question about the words is not left open past it. */
 export function firstHour(said: string, now: string): Wall | undefined {

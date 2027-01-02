@@ -34,7 +34,7 @@ export class Engine {
   down?: Exclude<Reply, { ok: true }>['why'];
   crash?: 'before' | 'after';
   more: Partial<Hands> = {};
-  constructor(answers: Partial<Record<JobName, unknown>> = {}) { this.answers = { ...('weigh' in answers ? { sort: { kind: 'everyday' } } : {}), ...answers }; }
+  constructor(answers: Partial<Record<JobName, unknown>> = {}) { this.answers = answers; }
   get live() { return this.changes.filter((c) => !c.gone); }
   hands(id = 'turn-1', who: Partial<Me> = {}): Hands {
     const m = { ...me, ...who };

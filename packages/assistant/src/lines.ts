@@ -182,7 +182,7 @@ export const LINES = table({
 
   // ---- What it does not do. Never a bare no
   meaning: { en: 'I can show you the readings by date. What they mean is a question for your doctor.' },
-  medicine: { en: 'I keep count of medicines and do not choose them. Your pharmacist can answer that today.' },
+  medicine: { en: 'That is for a doctor or a pharmacist to say. I only count and remind.' },
   invest: { en: 'I do not pick investments. I can show what an amount would do to your goals.' },
   pay: { en: 'I cannot pay for it.' },
   refund: { en: 'I cannot claim money back from anyone. It is written down as yours to do.' },
@@ -282,8 +282,6 @@ export const LINES = table({
 
   // ---- Care. The owner has to read these before friends use the product
   /** The AI refused the sentence, and nothing could tell whether somebody is in danger (docs/decisions/282). */
-  notReadDanger: { en: 'I could not read that one. If somebody may be in danger, there are people to call.' },
-  whoToCall: { en: 'Show who to call' },
   care: { en: 'I am glad you said it. I am only a program, and this needs a person.' },
 
   // ---- The sealed guess

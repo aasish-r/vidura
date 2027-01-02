@@ -594,7 +594,7 @@ export function createEngine(given: Options): Host {
       case 'shared': case 'groupName': case 'personName': case 'letGo': return (await theGroups()).run(cmd);
       case 'holdBack': { counts.stop(); return { ok: true, line: L.counts.held }; }
       case 'tell': {
-        const { never, shown } = (await read()).telling, text = plain(cmd.words), no = never(text); if (!send || !mayCount()) return { ok: false }; if (!text) return { ok: false, line: L.tell.empty }; if (no === 'care') return { ok: false, care: true }; if (no) return { ok: false, line: L.tell[no] };
+        const { never, shown } = (await read()).telling, text = plain(cmd.words), no = never(text); if (!send || !mayCount()) return { ok: false }; if (!text) return { ok: false, line: L.tell.empty }; if (no) return { ok: false, line: L.tell[no] };
         if (!cmd.sure) return { ok: true, shown: shown(ctx(), text) };
         const k = readCounting(), month = new Date(o.clock()).toISOString().slice(0, 7), next = nextWords(k, month), m = next && toldWords({ kind: cmd.kind, words: text, on: on() }); if (!next) return { ok: false, line: L.tell.many }; if (!m) return { ok: false, line: L.notWritten };
         try {
@@ -659,8 +659,6 @@ export function createEngine(given: Options): Host {
     const focus = f.source === 'focus' ? await focusWords() : undefined, now = Math.floor(Math.min(f.at, o.clock()) / 60_000), then = ctx({ day: dayToday({ ...ctx().w, now }), now: wallAt(now, o.zone) }), next = [...taken, f.id].slice(-1000); let id: Id | undefined;
     change(() => { if (focus && f.source === 'focus') { const recs = focus.handed(then, f); if (recs.length) then.s.commit(me, recs); } else id = filed(then, f, shared); }, () => [keep('taken', next), ...(id && shared ? stored(id, shared) : []), ...(paper && id ? [paper.toRead(id)] : [])]); taken = next;
     if (f.source === 'screen' && f.kind === 'day' && !f.body.whole && f.body.day === wallAt(now, o.zone).slice(0, 10)) { soFar = { day: f.body.day, apps: f.body.apps.filter((a) => a.id && a.at) }; refresh(); }
-    // Somebody may have written there what nobody should be left alone with. It is read as anything they say is, and the page with the numbers stands in their day.
-    if (f.source === 'focus' && f.kind === 'pulled' && f.body.own && (await read()).telling.never(f.body.own) === 'care') await (await read()).turns.say(f.body.own, undefined, undefined, newId());
   };
 
   /** Sentences that wait are read at the start, when the app comes to the front, and once a minute while there is a way to the model. */

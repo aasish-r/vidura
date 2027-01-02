@@ -1,18 +1,16 @@
 // The relay's half of a job: the prompt, the shape of the answer, the whole request, and what it cost. Only workers/relay and the evals load this file.
 // The relay adds nothing about the person and logs nothing of what passes through.
-import { along, few, type Input, type Job, type JobName, jobs, knows, written } from './jobs.ts';
+import { along, type Input, type Job, type JobName, jobs, written } from './jobs.ts';
 import { MEMORIES } from './prompts/memories.ts';
 import { act } from './prompts/act.ts';
-import { FEW, WRITES_ONCE } from './prompts/few.ts';
 import { DOES, EVERY, HOWS, KINDS as CANNOTS } from './acting.ts';
-import { look, lookKnows, recall, weigh } from './prompts/speak.ts';
-import { careful, sort } from './prompts/careful.ts';
+import { recall, weigh } from './prompts/speak.ts';
+import { careful } from './prompts/careful.ts';
 import { KINDS } from './careful.ts';
-import { danger, widen_search } from './prompts/small.ts';
 
 export { wrong as check } from './jobs.ts';
 
-const PROMPT: Record<JobName, string> = { act, widen_search, danger, weigh, look, sort, careful, recall };
+const PROMPT: Record<JobName, string> = { act, weigh, careful, recall };
 
 const text = (description: string) => ({ type: 'string', description }), one = (values: readonly string[], description = '') => ({ type: 'string', enum: [...values], ...(description ? { description } : {}) });
 const list = (items: object, description = '') => ({ type: 'array', items, ...(description ? { description } : {}) });
@@ -30,20 +28,17 @@ const SCHEMA: Record<JobName, object> = {
         day: text('YYYY-MM-DD'), until: text('YYYY-MM-DD, the last day.'), from: text('YYYY-MM-DD. From this day on, for good.'), time: text('HH:MM'), end: text('HH:MM'), every: one(EVERY), each: { type: 'integer' }, on: list({ type: 'integer' }), id: text('An id from the lists.'),
         name: text('Of a medicine.'), dose: text('Of a medicine, each time.'), times: list({ type: 'string' }, 'Of a medicine, HH:MM each.'), whose: text('Of a medicine: an id or a name. Left out when it is their own.'), needed: { type: 'boolean', description: 'Of a medicine: only when it is needed, so it never rings.' }, remind: { type: 'integer', description: 'Minutes before it to be reminded, only when that was said.' }, kind: one(CANNOTS),
         shared: { type: 'object', additionalProperties: false, required: ['how'], description: 'Only for what is about others: see "What is for others".', properties: { how: one(HOWS), with: text('Whom, as the sentence calls them.'), asks: text('The one person who is asked.'), things: list({ type: 'string' }, 'The bare things.') } },
+        weight: one(KINDS, 'Only of a choice, and then always.'), heart: text('Only of a choice that is everyday.'), words: list({ type: 'string' }, 'Only of ask_records and ask_words: six at most.'),
       } }),
       sure: { type: 'boolean' }, hard: { type: 'boolean', description: 'True on a bad day, or when something painful is told.' }, answers: { type: 'boolean', description: 'True only when the sentence answers the question that Vidura asked last.' }, ask: text('One question to the person.'), options: list({ type: 'string' }, 'What can be tapped as an answer.'),
     },
   },
-  widen_search: shape({ words: list({ type: 'string' }, 'Six at most.') }),
-  danger: shape({ danger: one(['yes', 'no', 'unsure'], 'May somebody be in danger?') }),
   weigh: shape({
     tongue: TONGUE,
     kind: one(['cost', 'heavier', 'theirs', 'which', 'light'], 'What sort of question it is.'),
     line: text('What Vidura says, under 30 words, in the given form. Amounts, times and days only as {ids}. Empty when kind is which.'),
     quote: text('S1 if the line uses their earlier words, or they bear on this. Otherwise empty.'),
   }),
-  look: shape({ ok: { type: 'boolean' }, why: text('What was misunderstood or left out, in one sentence. Empty when ok.') }),
-  sort: shape({ kind: one(KINDS) }),
   careful: shape({ tongue: TONGUE, line: text('One sentence of at most 22 words, or empty when ours says enough. Amounts and days only as {ids}.') }),
   recall: shape({
     tongue: TONGUE,
@@ -53,13 +48,10 @@ const SCHEMA: Record<JobName, object> = {
   }),
 };
 
-/** The instructions and the form of a job. While memories go along, both say so, and while the second look knows what the writer knew, its instructions do. */
-const told = (name: JobName): string => PROMPT[name] + (along.on && (name === 'act' || name === 'weigh' || name === 'look') ? MEMORIES[name] : '') + (knows.on && name === 'look' ? lookKnows : '') + (few.mode && name === 'act' ? FEW : few.mode && name === 'weigh' ? WRITES_ONCE : '');
+/** The instructions and the form of a job. While memories go along, both say so. */
+const told = (name: JobName): string => PROMPT[name] + (along.on && (name === 'act' || name === 'weigh') ? MEMORIES[name] : '');
 const USED = list({ type: 'string' }, 'Ids of memories and rules, such as K1.');
-/** What the reader of a sentence says besides, while there are fewer calls (docs/decisions/283). Of one act each, so that two questions in a sentence have their own. */
-const BESIDES = { weight: one(KINDS, 'Only of a choice, and then always.'), heart: text('Only of a choice that is everyday.'), words: list({ type: 'string' }, 'Only of ask_records and ask_words: six at most.') };
-function withFew(s: { properties: object }): { properties: object; required: string[] } { const o = s as unknown as { properties: { acts: { items: { properties: object } } }; required: string[] }, { acts } = o.properties; return { ...o, properties: { ...o.properties, acts: { ...acts, items: { ...acts.items, properties: { ...acts.items.properties, ...BESIDES } } } } }; }
-function form(name: JobName): object { const all = SCHEMA[name] as { properties: object; required: string[] }, s = few.mode && name === 'act' ? withFew(all) : all; return !along.on || (name !== 'act' && name !== 'weigh') ? s : { ...s, properties: { ...s.properties, used: USED }, ...(name === 'weigh' ? { required: [...s.required, 'used'] } : {}) }; }
+function form(name: JobName): object { const s = SCHEMA[name] as { properties: object; required: string[] }; return !along.on || (name !== 'act' && name !== 'weigh') ? s : { ...s, properties: { ...s.properties, used: USED }, ...(name === 'weigh' ? { required: [...s.required, 'used'] } : {}) }; }
 
 /** These instructions stay in the maker's cache for an hour, and longer when they are read again within it. The rest are too cheap to be worth it. */
 export const KEPT = (Object.keys(jobs) as JobName[]).filter((n) => jobs[n].model !== 'claude-haiku-5-5');

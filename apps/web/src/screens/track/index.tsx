@@ -210,7 +210,7 @@ function Step({ s, o }: { s?: Out<'line'>['step']; o?: Out<'line'>['offer'] }) {
 /** A step to try: at most two from the person's own records, each with its reason, and a field for their own words. Words that are no step but a bad moment go to the bar, where they are answered. */
 function TryOne({ o, press }: { o: NonNullable<Out<'line'>['offer']>; press(id: string, key: string): Promise<Done> }) {
   const words = useSignal(''), wrong = useSignal<string | undefined>(undefined);
-  const own = async () => { wrong.value = undefined; const text = words.value, d = await press(o.id, `own:${text}`); if (d.care) { words.value = ''; send(text); } else if (!d.ok) wrong.value = d.line; };
+  const own = async () => { wrong.value = undefined; const text = words.value, d = await press(o.id, `own:${text}`); if (!d.ok) wrong.value = d.line; };
   return (
     <section class="card step">
       <Voice>{o.line}</Voice>

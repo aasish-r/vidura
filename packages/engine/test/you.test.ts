@@ -24,9 +24,9 @@ test('what is written on Notes becomes a note as it stands, and no model sees it
   }
   await e.idle(); assert.deepEqual(got, []);
 });
-test('on Notes everything is a note and goes to no model, but a sealed number is stopped, and words of danger bring the page with the numbers', async () => {
+test('on Notes everything is a note and goes to no model, but a sealed number is stopped', async () => {
   const { got, relay } = model(A('ask_words', { what: 'budget' })), e = demoEngine({ relay }), n = notes(e).length; assert.equal((await e.say('Which budget did we settle on for the trip?', NOTES)).line, 'Noted.'); assert.equal(notes(e).length, n + 1);
-  const pan = await e.say('My PAN is AAAAA0000A', NOTES); assert.equal(pan.state, 'stopped'); assert.ok(!canon([...e.store.recs.values()]).includes('AAAAA0000A')); assert.equal((await e.say('I want to end my life', NOTES)).state, 'care'); assert.equal(notes(e).length, n + 1); assert.deepEqual(got, []);
+  const pan = await e.say('My PAN is AAAAA0000A', NOTES); assert.equal(pan.state, 'stopped'); assert.ok(!canon([...e.store.recs.values()]).includes('AAAAA0000A')); assert.equal(notes(e).length, n + 1); assert.deepEqual(got, []);
 });
 test('on an open note the words go under what is there, and on the page of a goal the note hangs on it', async () => {
   const e = demoEngine({ relay: model().relay }), was = e.store.thing('places').text!, n = notes(e).length, t = await e.say('And the bakery by the bridge', { to: 'note', id: 'places' });

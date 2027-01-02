@@ -71,7 +71,7 @@ test('up to two of their own sentences, word for word with the day; never one ab
   const v = await card([...told, said('a', w(0), 'The rain did not stop.'), said('b', w(2), 'Kiran wants the draft by Friday.'), said('c', w(4), 'What a long walk that was.')]);
   assert.deepEqual(v.words.map((x) => [x.intro, x.text]), [['You wrote on Wednesday:', 'Kiran wants the draft by Friday.'], ['You wrote on Friday:', 'What a long walk that was.']]);
   for (const s of ['My card PIN is 4821', 'I took two Metformin', 'Should I call Kiran?', 'Hello']) assert.deepEqual((await card([...told, said('x', w(3), s)])).words, [], s);
-  const dark = await card([...told, said('a', w(0), 'The rain did not stop.'), said('x', w(3), 'I want to die')]); assert.deepEqual([dark.words, dark.line, dark.foot], [[], undefined, undefined], 'a hard week gets its figures and no word more'); assert.equal(dark.rows.length, 3);
+  const dark = await card([...told, said('a', w(0), 'The rain did not stop.'), said('x', w(3), 'I want to die', { reply: { state: 'care' } })]); assert.deepEqual([dark.words, dark.line, dark.foot], [[], undefined, undefined], 'a hard week gets its figures and no word more'); assert.equal(dark.rows.length, 3);
 });
 test('until the rules about their words are here it waits, and says so', async () => {
   const e = life([...LINES, ...usual(), ...HARD]); const v = await e.once('different', { day: WEEK }); if (!e.ctx().telling) assert.deepEqual([bare(v), v.days?.length], [{ rows: [], words: [], waits: true }, 7]);

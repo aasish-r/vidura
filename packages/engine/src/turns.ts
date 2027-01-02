@@ -9,7 +9,7 @@ import { mustNot } from './must-not.ts';
 import { ruleText, inCalendar, nameOf } from './answers/rows.ts';
 import { dosesNow, oftenOf } from './doses.ts';
 import { addDays, canon, isMoney, type Day, deviceOf, doseName, fold, type Future, givesWay, type Happening, type Id, instant, isDose, isTask, isThing, mins, type Rec, sentField, spotOf, type Stamp, type Thing, timeOf, wall, goesBy, keptForThem } from '@vidura/core';
-import { type Deed, type Answer, askFirst, blank, dangerAlone, firstHour, type Hands, type Input, type JobName, keptNone, type Me, type Medicine, type Standing, type Named, notTold, type Option, say, sealed, secretKind, type Sent, type Took, type Voice, whoseIs, type Why, without, type Asks, type Pending, voiceFor, saysMedicine, namedIn, WRITES } from '@vidura/assistant';
+import { type Deed, type Answer, askFirst, blank, firstHour, type Hands, type Input, type JobName, keptNone, type Me, type Medicine, type Standing, type Named, notTold, type Option, say, sealed, secretKind, type Sent, type Took, type Voice, whoseIs, type Why, without, type Asks, type Pending, voiceFor, saysMedicine, namedIn, WRITES } from '@vidura/assistant';
 import type { Open } from '@vidura/sync';
 import type { Doubts, Held } from './doubt.ts';
 import { COMMON_PLACE } from '@vidura/assistant/remind';
@@ -108,7 +108,7 @@ export function turnsOf(o: Told): Turns {
     c.s.agree(id, (x) => x.at !== at, 'vidura');
   };
   const counted = (c: Ctx, id: Id, r: Reply): Pick<Reply, 'counts' | 'asked'> => { const b = began.get(id), had = replyOf(get(id))?.asked, asked = [...new Set([...had ?? [], ...r.asked ?? [], ...b?.replaced ?? []])]; return { counts: r.counts && !b ? r.counts : [...new Set([...(r.counts ?? []).filter((x) => !b?.replaced.includes(c.s.numberOf(x) ?? x)), ...b?.known ?? [], ...causedBy(c, id).map((x) => x.at).filter((at) => deviceOf(at) === c.s.device && ![...b?.there ?? []].some((x) => c.s.numberOf(x) === at))])], ...(asked.length ? { asked } : {}) }; };
-  /** A sentence that brought up the care page is one for good, also once a model has read it. With the quiet line it is one as long as the line stands, or when it was made a task under it. */
+  /** A sentence that brought up the care page is one for good, also once a model has read it. */
   const stays = (h: Happening): boolean => { const r = replyOf(h); return r?.state === 'care' || !!r?.hush; };
   /** Does it speak of a medicine, by a word for one, by a name people know, or by one of their own? Where the rules cannot tell yet, the records do (said.ts). */
   const ofMedicine = (c: Ctx, said: string): boolean => { try { return saysMedicine(said) || namedIn(said, medicinesOf(c)).length > 0; } catch { return false; } };
@@ -231,7 +231,7 @@ export function turnsOf(o: Told): Turns {
       ...(a.question ? { question: (({ pending: _, ...q }) => q)(change ? withOwners(knowsWhat(a.question, deeds)) : broughtUp(withOwners(knowsWhat(a.question, deeds)), get(id)?.text ?? '', o.ctx().now)), ...(a.question.pending ? { pending: a.question.pending } : {}) } : {}),
       ...(held && a.state === 'stopped' ? { sealedKind: a.sealed?.name ?? '', question: { text: held.over ? L.sealedAlready(SEALS[held.kind]) : L.sealOffer, options: [{ key: 'seal', label: held.over ? L.takePlace : L.sealIt }, { key: 'forget', label: L.forgetNumber }] } } : a.sealed ? { sealedKind: a.sealed.name } : {}),
       ...(choosing ? { ...kept, cards: inOrder(kept.cards, a.order), ...(a.order?.quote ? {} : { quote: undefined }) } : {}), ...(!choosing && kept.ask ? { ask: kept.ask } : {}), ...(!choosing && kept.sums?.length ? { sums: kept.sums } : {}),
-      ...(a.show?.length ? { show: a.show } : {}), ...(a.same ? { same: a.same } : {}), ...(a.care ? { care: { ...a.care, foot: a.care.foot ?? L.careFoot } } : {}), ...(a.hush ? { hush: true as const } : {}),
+      ...(a.show?.length ? { show: a.show } : {}), ...(a.same ? { same: a.same } : {}), ...(a.care ? { care: { ...a.care, foot: a.care.foot ?? L.careFoot } } : {}),
       ...(a.from?.length ? { from: a.from } : {}), ...(a.leads ? { leads: a.leads } : {}), ...(a.ofGroup ? { ofGroup: true as const } : {}), ...(a.on ? { shows: { view: 'group' as const, in: { id: a.on } } } : a.opens === 'whatNow' ? { shows: { view: 'whatNow' as const, in: {} } } : a.opens === 'ahead' && kept.look ? { shows: { view: 'ahead' as const, in: { turn: id } }, look: kept.look } : a.opens === 'different' && a.week ? { shows: { view: 'different' as const, in: { day: a.week } } } : a.opens === 'planned' && change ? { shows: { view: 'planned' as const, in: { change } } } : {}), ...(page ? { go: page } : {}), ...(leaving ? { leaving } : {}), ...(a.opens === 'could' ? { could: a.about ?? true as const } : {}), ...(a.opens === 'wrong' ? { wrong: a.of ? { of: a.of } : {} } : {}),
       ...(a.fits ? { fit: true as const } : {}), ...(a.whole ? { whole: true as const } : {}), ...(a.uses.length ? { uses: a.uses } : {}), ...(kept.quiet ? { quiet: kept.quiet } : {}), ...(of.length ? { of } : {}), ...(a.again ? { waits: waitsFor(why) } : {}), ...(a.wish ? { wish: a.wish } : {}), ...(a.asksDose ? { asksDose: true as const } : {}), ...(a.beside ? { beside: true as const } : {}),
     };
@@ -306,7 +306,6 @@ export function turnsOf(o: Told): Turns {
   }
   const choose = async (id: Id, key: string, at?: { day: Day; now: string }, open?: Open): Promise<Done> => { const waiting = get(id) ? undefined : o.doubts.get(id); if (waiting) return answerDoubt(waiting, key, open); if (!working.has(id)) begin(id); try { return await chosen(id, key, at); } finally { if (!working.has(id)) began.delete(id); o.met(); } };
   /** Words that are being written down as a note: a second tap meanwhile makes no second one. */
-  const noting = new Set<Id>();
   /** "Today's, or more than that?" was asked beside a dose, and it was more, or nobody can tell: that dose is no longer marked as taken. The AI is believed about it, and nothing reads the words. */
   const doubts = (a: Pick<Answer, 'state' | 'beside'>): boolean => a.state === 'care' || !!a.beside, unmark = (id: Id): boolean => { const recs = unmarked(o.ctx(), id, (replyOf(get(id))?.deeds as Deed[] | undefined)?.flatMap((d) => d.dose ?? [])); if (recs.length) o.change((c) => c.s.commit(c.w.me, recs)); return !!recs.length; };
   async function chosen(id: Id, key: string, at?: { day: Day; now: string }, when?: { day?: Day; at: string }): Promise<Done> {
@@ -324,14 +323,6 @@ export function turnsOf(o: Told): Turns {
         o.change((c) => c.s.commit(c.w.me, [sealedLine(c, held.kind, got.locked)], { from: id }));
       }
       caught.delete(id); const line = key === 'seal' ? held ? L.isSealed : L.sayAgain : L.numberGone; write(id, { state: 'done', line }); return { ok: true, line };
-    }
-    // The page about danger was closed, and they want their words on record. Only this tap files anything, and closing it is written down nowhere.
-    if (key === 'note') {
-      if (r.state !== 'care' || !r.care?.note || !h.text || noting.has(id)) return { ok: false }; noting.add(id);
-      try {
-        const { hands, kept, why } = handsFor(id, undefined, at, () => {}), a = await road().then((m) => m.asNote(h.text!, hands)); if (!a.change) return { ok: false, ...(a.line ? { line: a.line } : {}) };
-        write(id, { ...replyFor(id, a, kept, why.last, r), tapped: true }); closed(id); return { ok: true, change: a.change, ...(a.line ? { line: a.line } : {}) };
-      } finally { noting.delete(id); }
     }
     // "Right" comes from the card alone, with its rows. No button elsewhere confirms a medicine that is not on the screen.
     if (r.weigh) return pickWay(id, key);
@@ -378,7 +369,7 @@ export function turnsOf(o: Told): Turns {
     const r = replyOf(h)!, at = { day: h.when.day, now: h.when.start ?? wall(h.when.day, '12:00') };
     const { hands, kept, why } = handsFor(h.id, undefined, at, () => {});
     // What the old rules had filed before this version stands as it is: read once more it would be there twice.
-    const once = async (): Promise<Answer | null> => { if (r.change) return null; const x = await (await road()).oneRoad(h.text ?? '', hands); return x.again && !x.care ? null : x; };
+    const once = async (): Promise<Answer | null> => { if (r.change) return null; const x = await (await road()).oneRoad(h.text ?? '', hands); return x.again ? null : x; };
     const a = await once().catch((e: unknown) => { failedAt(h.id, e); why.last = 'broken'; return null; });
     if (!a && why.last && why.last !== 'refused') {                       // its line says why it waits now, and not why it waited before
       const w = waitsFor(why.last === 'broken' ? 'late' : why.last), line = r.state === 'kept' && !/^I work in English for now\./.test(r.line ?? '') ? without(why.last === 'broken' ? 'late' : why.last, hands, voice(o.ctx())) : r.line;
@@ -403,7 +394,7 @@ export function turnsOf(o: Told): Turns {
     busy: (id) => working.has(id) || began.has(id),
     async answered(yes) { if (yes) { if (!spentToday) notBefore = 0; failed = 0; } hold(); },
     release() { if (!spentToday) notBefore = 0; const c = o.ctx(), yes = c.s.writes(CONSENT).at(-1), hs = recent(c).filter((h) => isHeld(h) && !hushed(h)); if (yes && hs.length) o.change((x) => { x.s.commit(x.w.me, hs.map((h) => ({ ...h, reply: { ...h.reply, waits: 'offline', yes } }))); }); },
-    say: (text, here, onStep, id, typed) => run(id, () => answer(id, text, here, onStep, undefined, typed, typed || dangerAlone(text) ? undefined : ahead())), choose,
+    say: (text, here, onStep, id, typed) => run(id, () => answer(id, text, here, onStep, undefined, typed, typed ? undefined : ahead())), choose,
     again(now) {
       if (now && !spentToday) { notBefore = 0; failed = 0; }
       // One is under way that began when there was no reason to try. What is new gets its turn after it.
@@ -468,7 +459,7 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
   };
 }
 /** What a button can do here, and what only says how. A field that is on neither list was written by a newer Vidura. */
-const DOES = ['says', 'deeds', 'undo', 'gives', 'shares', 'leads', 'care'] as const satisfies (keyof Option)[], HOW = ['stands', 'key', 'label', 'instead'] as const satisfies (keyof Option)[];
+const DOES = ['says', 'deeds', 'undo', 'gives', 'shares', 'leads'] as const satisfies (keyof Option)[], HOW = ['stands', 'key', 'label', 'instead'] as const satisfies (keyof Option)[];
 /** Every field of a button is on one of the two lists, or the types do not fit. */
 const known: ReadonlySet<string> = new Set<Exclude<keyof Option, (typeof DOES)[number] | (typeof HOW)[number]> extends never ? string : never>([...DOES, ...HOW]);
 /** A button that does nothing this version knows, and something that it does not. */

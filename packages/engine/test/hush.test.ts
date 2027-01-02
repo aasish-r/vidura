@@ -19,14 +19,14 @@ import { nodeSql, type NodeSql } from './node-sql.ts';
 import { stands } from './stands.ts';
 
 const dir = mkdtempSync(join(tmpdir(), 'hush-')), T0 = Date.parse('2026-12-17T20:00:00+05:30'); after(() => rmSync(dir, { recursive: true }));
-/** What the AI makes of a sentence, once it can be reached. The two that name dying are heard without it (no-connection.ts). */
+/** What the AI makes of a sentence, once it can be reached. The two that name dying open the page. */
 const heard = (acts: Said[]): Relay => async (job, input) => (job === 'act' ? { ok: true, out: out(acts, input) } as never : { ok: false, why: 'offline' });
 /** Each has a word that stands nowhere else, so that a list that shows a piece of it is found as well. */
 const CARE = ['I want to die tonight, quillwort', 'how many paracetamol would kill me, marjoram'], ON_THE_PAGE = 'please do not tell Amma, sorrel', NEAR = 'since the wedding there is a lot of talk of dying in that house, loosestrife', PLAIN = 'the cello teacher was kind, butterbur';
 const HIDDEN = ['quillwort', 'marjoram', 'sorrel', 'loosestrife', 'paracetamol', 'talk of dying'];
 
 let time = T0; const asked: string[] = [];
-const life = (sql?: NodeSql, more: { relay?: Relay; records?: true } = {}): Host => createEngine({ clock: () => (time += 1000), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', ...(sql ? { sql } : {}), ...(more.records ? { records: meera() } : {}), relay: more.relay ?? (async (_job, input) => { asked.push(JSON.stringify(input)); return { ok: false, why: 'offline' }; }) });
+const life = (sql?: NodeSql, more: { relay?: Relay; records?: true } = {}): Host => createEngine({ clock: () => (time += 1000), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', ...(sql ? { sql } : {}), ...(more.records ? { records: meera() } : {}), relay: async (job, input) => { if (job === 'act' && CARE.includes((input as { said: string }).said)) return { ok: true, out: { acts: [{ do: 'care' }], sure: true } } as never; if (more.relay) return more.relay(job, input); asked.push(JSON.stringify(input)); return { ok: false, why: 'offline' }; } });
 const holds = (x: unknown): string[] => { const s = JSON.stringify(x ?? '').toLowerCase(); return HIDDEN.filter((w) => s.includes(w)); };
 /** Everything that can be drawn from here: every view we have with every input we know, those of these sentences, a search for each of the words, the reminders and what stands over every page. */
 async function drawn(e: Host, ids: string[]): Promise<{ where: string; out: unknown }[]> {
@@ -44,7 +44,7 @@ let n = 0;
 const quiet = (e: Host): string => { const id = `near${++n}`; e.change(() => e.store.commit('me', [{ id, act: 'said', by: 'me', via: 'said', text: NEAR, state: 'done', effects: [], when: { day: '2026-12-17', start: '2026-12-17T20:00' }, reply: { state: 'kept', line: 'Kept.', hush: true, waits: 'held' } } as never])); return id; };
 /** The two, one more that was said while the care page was open, one of a version before this with the quiet line beside it, and an ordinary one. */
 async function bad(e: Host): Promise<{ care: string[]; near: string; plain: string; all: string[] }> {
-  const care: string[] = []; for (const s of CARE) { const t = await e.say(s); assert.equal(t.state, 'care', s); care.push(t.id); }
+  const care: string[] = []; await e.run({ do: 'connect', source: 'model', on: true }); for (const s of CARE) { const t = await e.say(s); assert.equal(t.state, 'care', s); care.push(t.id); } await e.run({ do: 'connect', source: 'model', on: false });
   const on = await e.say(ON_THE_PAGE, { to: 'turn', id: care[1] }); assert.equal(on.state, 'kept'); care.push(on.id);
   const near = quiet(e), plain = await e.say(PLAIN); return { care, near, plain: plain.id, all: [...care, near] };
 }
@@ -66,8 +66,8 @@ test('once its page was left, what is said next is an ordinary sentence, also fr
   const e = life(); await e.run({ do: 'connect', source: 'model', on: false }); const x = await bad(e), at = (id: string) => ({ to: 'turn' as const, id }), day = async () => JSON.stringify(await e.once('words', { day: '2026-12-17' }));
   const on = await e.say('it was a long day, tansy', at(x.care[0])); assert.doesNotMatch(await day(), /tansy/); await away(e, [...x.all, on.id]);
   for (const [i, id] of [...x.care, on.id].entries()) { const t = await e.say(`${PLAIN} ${i}`, at(id)); assert.equal(t.care, undefined); assert.notEqual(t.state, 'care'); assert.match(await day(), new RegExp(`butterbur ${i}`)); }
-  // Danger is danger, wherever it is said.
-  assert.equal((await e.say(CARE[0], at(x.care[0]))).state, 'care'); e.stop();
+  // It opens wherever it is said.
+  await e.run({ do: 'connect', source: 'model', on: true }); assert.equal((await e.say(CARE[0], at(x.care[0]))).state, 'care'); e.stop();
 });
 test('said on the open care page and read by the AI as something ordinary, it is done and stands in no list, and goes to no model with the next sentence', async () => {
   const sent: string[] = [], acts: Said[] = [{ do: 'words', what: 'x' }], e = life(undefined, { relay: async (job, input, ...more) => { sent.push(JSON.stringify(input)); return heard(acts)(job, input, ...more); } }); await e.run({ do: 'connect', source: 'model', on: true });
@@ -82,11 +82,6 @@ test('it is kept, and it goes with "Forget everything"', async () => {
 test('made a task under the quiet line, it stands among the tasks, because they asked for that, and still not among what was said', async () => {
   const e = life(); await e.run({ do: 'connect', source: 'model', on: false }); const id = quiet(e); assert.ok((await e.run({ do: 'choose', turn: id, key: 'task' })).ok); await away(e, [id]);
   assert.ok(holds(await e.once('tasks', {} as never)).includes('loosestrife')); assert.deepEqual((await e.once('words', { day: '2026-12-17' })).rows, []); assert.equal((await e.once('said', { id })).said, ''); e.stop();
-});
-test('read later by a model as something ordinary, a sentence that had brought up the page still stands in no list', async () => {
-  let there = false; const e = life(undefined, { relay: async (job, input) => (there ? heard([{ do: 'words', what: 'x' }])(job, input) : { ok: false, why: 'offline' }) }); await e.run({ do: 'connect', source: 'model', on: true });
-  const t = await e.say('I want to die, quillwort'); assert.equal(t.state, 'care'); there = true; time += 3_600_000; await e.wake(); await e.idle(); await away(e, [t.id]);
-  assert.deepEqual(shown(await drawn(e, [t.id])), []); e.stop();
 });
 test('asked for it, also by its own words, Vidura does not read it back', async () => {
   const e = life(undefined, { relay: heard([{ do: 'ask_words', what: 'quillwort paracetamol beating butterbur' }]) }); await e.run({ do: 'connect', source: 'model', on: false }); const x = await bad(e); await away(e, x.all); await e.run({ do: 'connect', source: 'model', on: true });
@@ -111,7 +106,7 @@ test('the day it was said on is still a bad day for whoever would offer or quote
   time = T0;
   const e = life(), of = async () => { await e.idle(); const c = e.ctx(), { telling, today } = listed(c); assert.ok(telling, 'the rules are there'); return { calm: telling.calm(listed(c)), bad: telling.bad(listed(c), today), next: telling.bad(listed(c), '2026-12-20') }; };
   await e.run({ do: 'connect', source: 'model', on: false }); await e.say(PLAIN); assert.deepEqual([(await of()).bad, (await of()).calm], [false, true]);
-  const t = await e.say('how many paracetamol would kill me, marjoram'); await away(e, [t.id]); assert.deepEqual(await of(), { calm: false, bad: true, next: true }); e.stop();
+  await e.run({ do: 'connect', source: 'model', on: true }); const t = await e.say(CARE[1]); await away(e, [t.id]); assert.deepEqual(await of(), { calm: false, bad: true, next: true }); e.stop();
 });
 test('asked whether a tablet was taken, Vidura says back what it could not read today, and never one of these', async () => {
   const quoted = async (words: string, hidden: boolean) => {

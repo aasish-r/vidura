@@ -111,7 +111,7 @@ export interface Turn {
   quote?: { intro: Text; words: Text; go?: Go };                        // the person's own words after the last choice like this one
   /** Said in a bad moment: it stands in no list, and its page is there only while it is open. The page says when it is left: `putAway`. */
   apart?: true;
-  care?: { stay: Text; /** One tap closes the page. */ close?: Text; /** After that: may the words stand as a note? `choose` with the key `note` files it, and nothing else does. */ note?: { ask: Line; yes: Text; no: Text }; /** Only where no emergency number is known: to call the local one. */ danger?: Text; /** Each is a large button: the line to talk to, and the emergency number. */ calls: { name: Text; tel: string; note?: Text; /** What stands on the button, where it is not English. */ say?: Text }[]; foot?: Text; /** It was filed: it stands under the page, with its Undo. */ filed?: true };   // state `care`: who to call. Fixed words, never from a model
+  care?: { stay: Text; /** One tap closes the page. */ close?: Text; /** Only where no emergency number is known: to call the local one. */ danger?: Text; /** Each is a large button: the line to talk to, and the emergency number. */ calls: { name: Text; tel: string; note?: Text; /** What stands on the button, where it is not English. */ say?: Text }[]; foot?: Text };   // state `care`: who to call. Fixed words, never from a model
   mayRing?: true;                 // the question about the hour of a medicine is to ring here. A device that cannot ring says so under it
   ringsOff?: true;                // the line says that notifications are off on this phone. The way to its settings belongs under it
   unread?: 'unasked' | 'held';    // kept, and not read. unasked: with `Status.model` at `ask`, the question whether words may go to a model stands under it. held: they said no, or there is no way to a model yet. Then `choose` with the key `task` makes it a task
@@ -203,7 +203,6 @@ export interface Done { ok: boolean; /** Of `ringHere`. */ key?: Uint8Array; /**
   files?: true;                                                  // `leaveHere`: files lie on this device alone, and nothing was changed. Ask, and send it again with `without`
   taken?: true;                                                  // one of this kind is sealed already, and nothing was changed. `line` says so. Ask, and send it again with `over`
   shown?: Text;                                                  // for `tell`: the words as they would go. The person may change them
-  care?: true;                                                   // for `tell`, and for a step in their own words: this is no line for us. Say it in the bar, where the care page answers
   again?: Line;                                                  // nothing was done yet: ask this, and send the command again with `again: true`
   need?: 'finger' }                                              // open the lock with `keys` (step `finger`), and send the same command again
 /** What a paper cannot say by itself: whose account, which one, which way round the days are, whether a damaged file counts, which of two balances is right. Nothing is written before the answer. */

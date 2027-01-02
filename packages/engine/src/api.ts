@@ -207,6 +207,8 @@ export interface Done { ok: boolean; /** Of `ringHere`. */ key?: Uint8Array; /**
   need?: 'finger' }                                              // open the lock with `keys` (step `finger`), and send the same command again
 /** What a paper cannot say by itself: whose account, which one, which way round the days are, whether a damaged file counts, which of two balances is right. Nothing is written before the answer. */
 export interface Asks { paper: Id; key: string; text: Line; options: { key: string; label: Text }[];
+  /** The records that it is about, where there are any, so that an answer in somebody's own words finds them. */
+  of?: Id[];
   /** `title`: where it is asked on a page that has none for it. What it is about, some lines of it, and all others behind a tap. `note`: how long the answer holds, and where it can be changed. */
   title?: Text; shown?: Text[]; rest?: { label: Text; rows: Text[] }; note?: Text;
   /** What was read, before any of it counts. `edit`: the figure, to be put right: send `paper` with the row's key and the figure, or `out` to leave it out. `mark`: the lab marked it. */

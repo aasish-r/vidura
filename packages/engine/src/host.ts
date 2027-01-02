@@ -114,6 +114,8 @@ export interface Options {
   labs?: true;
   /** Whether hours of work that are named for some days hold for those days only. Off, unless it is said: then they become the usual ones, and the answer says so. These records carry a later format, which the version before sets aside (docs/decisions/257). What another device wrote counts either way. */
   someDays?: true;
+  /** What is said on Notes goes to the AI as well, which tells an order ("delete the last one") from a note. Left out: `NOTES_HEARD`. */
+  notesHeard?: boolean;
   /** One question at a time about a shop or a person that nobody sorted, on the page of money (docs/decisions/280). Off, unless it is said. An answer that another device wrote holds either way. */
   names?: true;
   /** What it takes to read a statement: another thread for each file, and the sealed facts that passwords are made of. Left out: a paper is kept and not read. */
@@ -464,7 +466,7 @@ export function createEngine(given: Options): Host {
   /** Whoever has just been answered may well say the next thing. What is only made ready for later waits a second after an answer, or it stood in the way of that next sentence. Where nobody spoke it waits for nothing. */
   let resting: Promise<void> | undefined; const REST = 1000, rested = () => { const mine: Promise<void> = new Promise<void>((yes) => { const t = setTimeout(yes, REST); (t as { unref?(): void }).unref?.(); }).then(() => { if (resting === mine) resting = undefined; }); resting = mine; };
   const calmed = async (): Promise<void> => { while (said.size || resting) { await Promise.allSettled(said); await resting; } };
-  const told = { doubts, ctx, change: <T>(work: (c: Ctx) => T) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, ...(o.zoneNow ? { zoneNow: () => o.zoneNow!() } : {}), relay, may: () => model() === 'yes', soon: () => taking, weighs: () => o.weighs?.() ?? isOpen('choices', said0()), seal: lockIt, canSeal: () => !!o.seal || (!!o.joins && lockHere() !== 'none'), ...(o.labs ? { labs: o.labs } : {}), ...(o.someDays ? { someDays: o.someDays } : {}), met: () => { met(); }, shelves: () => groups?.now(), sharing: (at: () => Ctx) => groups?.sharing(at), noGroup: () => canShare() && (!shares() || !!groups?.now()?.all().every((g) => g.over)) } satisfies Told, said = new Set<Promise<unknown>>();
+  const told = { once: (view, input) => host.once(view, input), press: (c) => host.run(c), doubts, ctx, change: <T>(work: (c: Ctx) => T) => change(() => work(ctx())), clock: o.clock, locale: o.locale, zone: o.zone, ...(o.zoneNow ? { zoneNow: () => o.zoneNow!() } : {}), relay, may: () => model() === 'yes', soon: () => taking, weighs: () => o.weighs?.() ?? isOpen('choices', said0()), seal: lockIt, canSeal: () => !!o.seal || (!!o.joins && lockHere() !== 'none'), ...(o.labs ? { labs: o.labs } : {}), ...(o.someDays ? { someDays: o.someDays } : {}), ...(o.notesHeard ?? NOTES_HEARD ? { notesHeard: true as const } : {}), met: () => { met(); }, shelves: () => groups?.now(), sharing: (at: () => Ctx) => groups?.sharing(at), noGroup: () => canShare() && (!shares() || !!groups?.now()?.all().every((g) => g.over)) } satisfies Told, said = new Set<Promise<unknown>>();
   /** The same sum as in `change`, on a store that is thrown away. */
   const tooLong = (rs: Rec[]): boolean => {
     const t = new Store(life.store.device, clock); t.restore({ recs: rs.flatMap((r) => life.store.recs.get(r.id) ?? []), regs: [], forgotten: [], seen: [] }); return tooLarge(t.commit(me, rs));
@@ -771,6 +773,8 @@ export function createEngine(given: Options): Host {
   later(() => { void wake(); }); return host;
 }
 
+/** THE SWITCH for orders on Notes. Off: the privacy page promises that what is written there does not go when it is written, and only the owner can change that. */
+const NOTES_HEARD: boolean = false;
 /** Why the server has nothing left to do for this device. The messages are ours, from packages/sync. */
 const OUTSIDE = new Set(['the vault has gone', 'not in the ring', 'taken out of the ring', 'no key']);
 /** Only what Vidura wrote down about devices and sources, and no word of the person yet. */

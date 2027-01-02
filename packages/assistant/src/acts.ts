@@ -43,6 +43,8 @@ export interface Deed {
   ahead?: number;                // the person asked to be reminded so many minutes before it. See ahead.ts
   id?: Id;                       // the record it changes: move, done, drop, correct, forget
   on?: { id: Id; name: string }; // spend: the goal, project or piece of work it was for, beside the kind it is of. correct: the plan it goes over to
+  /** correct, of a payment that is there already: what it is after all. Only its other side changes, never its account, its sum or its day. `loan`: it was borrowed. `lent`. `back`: it pays back what was owed. `less`: a refund, or somebody's share, so less was spent. `came`: money that came in, such as a gift. `money`: the whole of it, or a part. */
+  is?: 'loan' | 'lent' | 'back' | 'less' | 'came';
   as?: 'task' | 'note' | 'part';          // correct: the last thing is a task, a note, or a part of the plan in `on`
   dose?: string;                 // a medicine, by its name. On a log, empty: one of them, and nobody said which
   turn?: { id: Id; at: Wall };   // log of a dose: exactly this one, and its hour

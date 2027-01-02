@@ -59,6 +59,8 @@ function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
     if (MONEY.has(a.do)) {
       // Their own share of what somebody else paid was never handed to them, and somebody else's share of what came in is not theirs to keep: both are owed, and no account gets that sum.
       const mineToGive = a.do === 'borrow' && a.kind === 'share' && !a.every;
+      // "This is a loan I took", of a payment that stands on the page: that one is changed, and none is written beside it.
+      if (a.id?.[0] === 'S') { const d = of?.paid && paidAs(a, { ...of, paid: of.paid }, sum === undefined ? undefined : Math.round(sum * 10 ** decimals(currency)), whose); if (d) out.deeds.push(d); else lose(); continue; }
       const back = !a.every && w && (a.do === 'spend' || a.do === 'receive') ? { back: a.kind === 'back' ? 'yes' as const : a.kind === 'apart' || a.kind === 'share' ? 'no' as const : 'unsaid' as const } : {};
       const d: Deed = { do: a.do as 'spend', what, ...whose, ...money, ...back, ...((a.kind === 'owed' && (a.do === 'lend' || a.do === 'borrow')) || mineToGive ? { owes: true as const } : {}), ...(mineToGive && got.acts.some((x) => x.do === 'receive' && !x.every && (worked(x.sum ?? '') ?? 0) >= (sum ?? 0)) ? { part: true as const } : {}), ...(of ? { on: { id: of.ids[0], name: of.name } } : {}), when: { ...past(a), ...(a.until ? { untilDay: a.until } : {}) }, ...rhythm(a) };
       if ((a.do === 'lend' || a.do === 'receive') && !a.every && !/^(?:apart|owed|back)$/.test(a.kind ?? '')) shares.push({ d, at: out.deeds.length, said: a.kind === 'share' }); else out.deeds.push(d); continue; }
@@ -106,6 +108,15 @@ function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
     if (is) { if (bill) bill.left -= d.money!.minor; out.deeds.push(part); } else if (bill) out.open.push({ part, own: d, bill: bill.d }); else out.deeds.push(d);
   }
   return out;
+}
+/** What a payment on record is after all. Undefined where the act does not fit to it: money that went out was not borrowed. */
+function paidAs(a: Done, of: { ids: string[]; paid: NonNullable<ReturnType<OnRoad['is']['get']>>['paid'] & object }, part: number | undefined, whose: { who?: Who }): Deed | undefined {
+  const { minor, currency, day } = of.paid, all = Math.abs(minor), came = minor > 0, what = (a.what ?? '').trim(), to = (is: NonNullable<Deed['is']>): Deed => ({ do: 'correct', id: of.ids[0], is, what, ...whose, money: { minor: part ?? all, currency }, when: { day } }); if (part !== undefined && part > all) return undefined;
+  switch (a.do) {
+    case 'borrow': return came ? to('loan') : undefined; case 'lend': return came ? undefined : to('lent');
+    case 'receive': return came ? to(a.kind === 'back' ? 'back' : a.kind === 'refund' || a.kind === 'share' ? 'less' : 'came') : undefined;
+    case 'spend': return came ? undefined : a.kind === 'back' ? { ...to('back'), flow: 'out' } : what ? { do: 'correct', id: of.ids[0], what, when: {} } : undefined; default: return undefined;
+  }
 }
 /** The name of the medicine that an act is about, where it gives one. */
 const named = (a: Done, on: OnRoad): string => (on.is.get(a.id ?? '')?.name ?? a.name ?? '').trim().toLowerCase();
@@ -184,16 +195,16 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
   // What is under the lock never leaves, and it is said so.
   if (sealed(said).length && said !== h.me.cleared) return secretStop(said, h, v, keep);
   // A note is a note as it stands, and no model reads it.
-  if (h.me.noting) return written([{ do: 'note', what: said, when: {} }], h, quiet, base);
+  const asNote = () => written([{ do: 'note', what: said, when: {} }], h, quiet, base); if (h.me.noting && (!h.me.orders || said.length > 1000)) return asNote();
   // The people on record go under signs, as they do today. What of the lists goes along is the owner's to decide (#192).
   const list = await h.road?.(); if (!list) return { ...base, line: say('failed', {}, quiet) }; const on = await tamed(list);
-  const before = answers ? [...on.on.before ?? [], `They said: ${keep}. ${answers.filed?.length ? `Of it this is written down already, so do not give it again: ${answers.filed.map((d) => [d.what, d.who?.name, d.money && h.f.money(d.money.minor, d.money.currency)].filter(Boolean).join(', ')).join('; ')}.` : 'Nothing of it is written down yet.'} Vidura asked: ${answers.asked}`] : on.on.before, { input, ids, shown, cut, along } = given({ ...on.on, ...(h.me.along?.length ? { memories: h.me.along, signOf: (who: string) => [...on.is].find(([k, x]) => k[0] === 'P' && x.ids.includes(who))?.[0] } : {}), ...(h.me.places?.length ? { places: h.me.places } : {}), ...(h.me.name ? { name: h.me.name } : {}), ...(before ? { before } : {}) }, answers?.with ?? keep, true), sent: Answer['sent'] = [];
+  const before = answers ? [...on.on.before ?? [], `They said: ${keep}. ${answers.filed?.length ? `Of it this is written down already, so do not give it again: ${answers.filed.map((d) => [d.what, d.who?.name, d.money && h.f.money(d.money.minor, d.money.currency)].filter(Boolean).join(', ')).join('; ')}.` : 'Nothing of it is written down yet.'} Vidura asked: ${answers.asked}`] : on.on.before, { input, ids, shown, cut, along, seen } = given({ ...on.on, ...(h.me.along?.length ? { memories: h.me.along, signOf: (who: string) => [...on.is].find(([k, x]) => k[0] === 'P' && x.ids.includes(who))?.[0] } : {}), ...(h.me.places?.length ? { places: h.me.places } : {}), ...(h.me.name ? { name: h.me.name } : {}), ...(before ? { before } : {}) }, answers?.with ?? keep, true), sent: Answer['sent'] = [];
   if (cut && !typed) far.cut = cut;
   // Each line of a list stands beside the records that it was drawn from, so that whatever is forgotten goes from what was sent as well: from any line, and not from the first one alone.
   const all = (mark: string) => [...on.is].filter(([k]) => k[0] === mark && ids.has(k)).flatMap(([, x]) => x.ids), rows = (field: string, mark: string): Took[] => [...on.is].flatMap(([k, x]) => (k[0] === mark && ids.has(k) ? [{ field, row: +k.slice(1) - 1, of: x.ids }] : []));
-  const earlier = [...on.before, ...h.me.from?.last ?? []], took: Took[] = [{ field: 'people', of: all('P') }, ...rows('medicines', 'M'), ...rows('open', 'T'), ...rows('goals', 'G'), { field: 'hours', of: h.me.from?.hours ?? [] }, ...(input.before ?? '').split('\n').map((_, row) => ({ field: 'before', row, of: earlier })), ...along.map((m, row) => ({ field: 'memories', row, of: [m.id] }))];
+  const earlier = [...on.before, ...h.me.from?.last ?? []], took: Took[] = [{ field: 'people', of: all('P') }, ...rows('medicines', 'M'), ...rows('open', 'T'), ...rows('goals', 'G'), { field: 'hours', of: h.me.from?.hours ?? [] }, ...(input.before ?? '').split('\n').map((_, row) => ({ field: 'before', row, of: earlier })), ...along.map((m, row) => ({ field: 'memories', row, of: [m.id] })), ...seen.map((of, row) => ({ field: 'screen', row, of }))];
   const ours = typed ? actsOf(typed, h.me.today) : answers ? undefined : ofAButton(said), r = ours ? { ok: true as const, out: { acts: ours.map((a) => ({ medicine: 'no', ...a })), sure: true } } : await h.send('act', input, took.filter((t) => t.of.length)), late = (why: Why): Answer => ({ ...base, sent, line: without(why, h, v), again: true });   // after a no, too: it is held here, can be made a task with a tap, and is offered after a later yes
-  if (!r.ok) return late(r.why);
+  if (!r.ok) return h.me.noting ? asNote() : late(r.why);
   // THE ONE WAY TO THE HELP PAGE (docs/decisions/286): the AI that reads the sentence anyway said `care`, somebody may want to end their life or hurt themselves. It is believed, also when the rest of its answer is of no form.
   // To take it out: this line, `care` in acting.ts and act.ts, care.ts and whom.ts, and what the compiler names then.
   const raws = (r.out as { acts?: unknown } | null)?.acts; if (Array.isArray(raws) && raws.some((x) => (x as { do?: unknown } | null)?.do === 'care')) return { ...care(keep, h, v), sent, ...(!answers && (r.out as { answers?: unknown }).answers === true ? { answers: true as const } : {}) }; const x = heard(shown(r.out), ids); if (!x) return late('broken');
@@ -202,16 +213,20 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
   const bare = ({ medicine: _, id: _id, what: _w, name: _n, ...y }: Done): string => JSON.stringify(Object.entries(y).sort(([p], [q]) => (p < q ? -1 : 1))), named = (y: Done): string => fold(on.is.get(y.id ?? '')?.name ?? y.what ?? y.name ?? '');
   // Two records may go by one name: by two signs they are two.
   const same = (y: Done, z: Done): boolean => bare(y) === bare(z) && (y.id && z.id ? y.id === z.id : named(y) === named(z)); got.acts = got.acts.filter((y, i, all) => !LATER.has(y.do) || !!FOCUS[y.do] || all.findIndex((z) => same(z, y)) === i);
+  // A note is kept as it was written, and not as it was understood.
+  if (h.me.noting && !got.acts.some((y) => !/^(?:note|words|remember)$/.test(y.do))) return { ...await asNote(), sent };
   const has = (d: Done['do']) => got.acts.find((a) => a.do === d), b: Answer = { ...base, sent, uses: usedOf(r.out, along), ...(got.answers && !answers ? { answers: true as const } : {}) }; if (has('foreign')) return { ...b, line: say('englishKept', {}, quiet) };
   // It says itself that it cannot tell. What stands whatever the answer is, is written, and only the rest is asked. A medicine is not set, changed or stopped on a guess: that waits for the answer.
   const asks: Asks[] = got.ask && !got.sure ? [{ text: got.ask.text, options: got.ask.options.map((o, i): Option => ({ key: `s${i + 1}`, label: o, says: o })) }] : []; if (asks.length) got.acts = got.acts.filter((a) => !a.medicine || a.medicine === 'no' || !/^(?:task|move|drop)$/.test(a.do) || a.kind === 'missed'); if (asks.length && !got.acts.length && !bad.length) return { ...b, state: 'asking', question: asks[0] };
   // A sum that stands nowhere in the sentence, while a figure of the sentence went nowhere: nothing is written on that, and the tap says which it is. What was asked once is not asked again.
-  if (!asks.length && !answers && !typed && !ours && got.acts.some((x) => x.sum !== undefined)) { const x = amiss(keep, got.acts, [input.medicines, input.open, input.goals, input.before].map((t) => shown(t ?? '')).join(' ; ')), of = x?.is.currency ?? h.me.last?.in ?? h.me.currency, says = (n: number) => h.f.money(Math.round(n * 10 ** decimals(of)), of); if (x) return { ...b, state: 'asking', question: { text: say('whichSum', { one: says(x.theirs), two: says(x.its) }, quiet), options: [x.theirs, x.its].map((n, i): Option => ({ key: `s${i + 1}`, label: says(n), says: says(n) })) } }; }
+  if (!asks.length && !answers && !typed && !ours && got.acts.some((x) => x.sum !== undefined)) { const x = amiss(keep, got.acts, [input.medicines, input.open, input.goals, input.before, input.screen].map((t) => shown(t ?? '')).join(' ; ')), of = x?.is.currency ?? h.me.last?.in ?? h.me.currency, says = (n: number) => h.f.money(Math.round(n * 10 ** decimals(of)), of); if (x) return { ...b, state: 'asking', question: { text: say('whichSum', { one: says(x.theirs), two: says(x.its) }, quiet), options: [x.theirs, x.its].map((n, i): Option => ({ key: `s${i + 1}`, label: says(n), says: says(n) })) } }; }
   // What stands only in a memory is never written down by itself: no sum, no hour, no day, no medicine, and nothing is taken away for it. It is asked, and the tap says it.
   if (along.length && !typed && !ours) {
-    const near = [keep, answers?.with ?? '', ...before ?? []].join(' ; '), texts = along.map((m) => m.text), lines = [input.medicines, input.open, input.goals].join('\n').split('\n'), called = (x?: string): string => on.is.get(x ?? '')?.name ?? x ?? '';
+    const near = [keep, answers?.with ?? '', ...before ?? []].join(' ; '), texts = along.map((m) => m.text), lines = [input.medicines, input.open, input.goals, input.screen].join('\n').split('\n'), called = (x?: string): string => on.is.get(x ?? '')?.name ?? x ?? '';
     for (const y of got.acts) {
-      const x = onlyRemembered(y, near, texts, shown(y.id ? lines.find((l) => l.startsWith(`${y.id} `)) ?? '' : ''), on.is.get(y.id ?? '')?.name ?? '', called(y.who), on.on.people.map((p) => p.name), h.me.today); if (!x) continue;
+      // What they point at on the page was not only remembered. Of a medicine that holds only on its own page.
+      const there = (input.screen ?? '').split('\n').find((l) => l.startsWith(`${y.id} `)), points = there && (y.id![0] !== 'M' || there.includes('open now')) ? ` ; ${on.is.get(y.id!)?.name ?? ''}` : '';
+      const x = onlyRemembered(y, near + points, texts, shown(y.id ? lines.find((l) => l.startsWith(`${y.id} `)) ?? '' : ''), on.is.get(y.id ?? '')?.name ?? '', called(y.who), on.on.people.map((p) => p.name), h.me.today); if (!x) continue;
       const what = /^\d\d:\d\d$/.test(x.what) ? h.f.clock(x.what as Clock) : /^\d{4}-\d\d-\d\d$/.test(x.what) ? h.f.day(x.what as Day, { from: h.me.today }) : x.what; return { ...b, state: 'asking', question: { text: say(x.which ? 'whichMedicine' : x.tap ? 'onlyRemembered' : 'sayItFirst', { what }, quiet), options: [...(x.tap ? [{ key: 's1', label: say('yesThat', { what }, quiet), says: what }] : []), { key: 'leave', label: say('leaveIt', {}, quiet), stands: true as const }] } };
     }
   }
@@ -271,6 +286,8 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
     for (const { g, one } of all) { left.delete(g); if (!one.length) { a = { ...a, line: [a.line, say('whichMeant', {}, quiet)].filter(Boolean).join(' ') }; break; } a = await offTheList(one, g.day, called, h, quiet, a); if (a.question) break; }
     return rest(a, (x) => x.do === 'forget' && !left.has(x));
   }
+  // One of the answers that a question on the page offers, in other words. It is that button, and nothing else.
+  const press = got.acts.find((x) => x.do === 'answer'); if (press && h.press && !a.change) { const d = await h.press(press.id!); return rest({ ...a, state: 'done', line: [a.line, d.line ?? say(d.ok ? 'noted' : 'notChanged', {}, quiet)].filter(Boolean).join(' '), ...(d.change ? { change: d.change } : {}) }, (x) => x === press); }
   const run = got.acts.filter((x) => FOCUS[x.do]); if (run.length && h.focus) {
     const f = await h.focus(run.map((x) => focusIn(x, on))), x = f.other && run.find((y) => on.is.get(y.id ?? '')?.ids[0] === f.other), over = x ? on.is.get(x.id!) : undefined;
     if (over && !a.change) return rest(await written([{ do: 'done', what: over.name, id: over.ids[0], when: past(x as Done) }], h, v, b), (y) => !!FOCUS[y.do]);
@@ -296,11 +313,11 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
   return rest(a.line ? a : { ...a, line: say('kept', {}, quiet) }, (x) => !!got.hard && x.do === 'help');   // on a hard day what was done is enough
 }
 /** What is no deed, and can be left out beside something else. */
-const LATER = new Set<Done['do']>(['undo', 'forget', 'focus', 'focus_end', 'focus_more', 'worked', 'work_hours', 'app', 'week_was', 'choice', 'ask_records', 'ask_words', 'ask_known', 'plan_now', 'help']);
+const LATER = new Set<Done['do']>(['undo', 'forget', 'focus', 'focus_end', 'focus_more', 'worked', 'work_hours', 'app', 'week_was', 'answer', 'choice', 'ask_records', 'ask_words', 'ask_known', 'plan_now', 'help']);
 /** What was not done, as a thing to do. */
 function undone(x: Done, on: OnRoad, h: Hands): string {
   const is = (x.what ?? x.name ?? on.is.get(x.id ?? '')?.name ?? '').trim(), name = is && `“${is}”`; if (x.do === 'help') return x.what === 'fault' ? 'look up what went wrong' : x.what === 'privacy' ? 'say who sees what you write' : 'show what I can do'; if (x.do.startsWith('ask_')) return name ? `answer your question about ${name}` : x.do === 'ask_known' ? 'show what I know about you' : 'answer your question';
-  return x.do === 'plan_now' ? 'say what comes next' : x.do === 'forget' ? `forget ${name || 'that'}` : x.do === 'choice' ? `weigh ${name || 'that'}` : x.do === 'work_hours' ? x.time ? `note the hours ${h.f.clock(x.time)} to ${h.f.clock(x.end!)}` : 'note the longest day of work' : x.do === 'week_was' ? 'look at that week' : name || 'the focus';
+  return x.do === 'answer' ? `answer with ${name}` : x.do === 'plan_now' ? 'say what comes next' : x.do === 'forget' ? `forget ${name || 'that'}` : x.do === 'choice' ? `weigh ${name || 'that'}` : x.do === 'work_hours' ? x.time ? `note the hours ${h.f.clock(x.time)} to ${h.f.clock(x.end!)}` : 'note the longest day of work' : x.do === 'week_was' ? 'look at that week' : name || 'the focus';
 }
 /** Something was done and something was asked in one sentence: both are said, or nobody sees which dose was marked. */
 const told = (did: Answer, x: Answer): Answer => (did.line && x.line !== did.line ? { ...x, line: [did.line, x.line].filter(Boolean).join(' ') } : x);

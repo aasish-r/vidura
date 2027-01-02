@@ -79,6 +79,8 @@ new old first last second third next final big small little good best better ext
 
 const everyday = (w: string): boolean => KIN.has(w) || BRANDS.has(w) || PLACES.has(w) || COMMON.has(w), bare = (w: string) => w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/['’]s$/, '');
 
+/** A name made of everyday words, brands and places alone, such as "Amazon" or "Salary": it points at nobody. */
+export const nobodys = (name: string): boolean => name.split(/[^\p{L}\p{M}'’]+/u).filter(Boolean).every((w) => everyday(bare(w))) && /\p{L}/u.test(name);
 /** One letter apart, for names of five letters or more. */
 function near(a: string, b: string): boolean {
   if (Math.min(a.length, b.length) < 5 || Math.abs(a.length - b.length) > 1) return false;

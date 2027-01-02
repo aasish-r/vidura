@@ -28,9 +28,11 @@ export interface Deed {
   diary?: true;
   /** Its hour is certain: every word of it was understood, or it was tapped. Then the answer may promise that it rings. */
   sure?: true;
-  do: Write | 'plan_day' | 'plan_week' | 'delete';     // delete: what the bin does, at once and with Undo. No model writes it
+  do: Write | 'plan_day' | 'plan_week' | 'delete' | 'tag';     // delete: what the bin does, at once and with Undo. No model writes it. tag: see `tag`
   what: string;
   gloss?: string;
+  /** tag: this one is put onto the thing, or taken off it. `of`: whom or what it names. `fresh`: nothing had it before. `also`: what else the thing has, and keeps. */
+  tag?: { name: string; on: boolean; of?: Id; fresh?: true; also?: string[] };
   who?: Who;
   money?: Money;
   measure?: Measure;

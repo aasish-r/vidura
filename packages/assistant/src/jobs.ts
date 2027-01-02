@@ -29,7 +29,7 @@ const SPOKEN = { lang: { max: 20 }, mood: { max: 10 } } as const;
 
 export const jobs = {
   // The one reader (#192): a sentence into finished acts, with what is on record beside it. Nothing reads the sentence after it. Of a choice it also says how heavy it is and what it means (docs/decisions/283), and at most one of the jobs below follows
-  act: job({ ...SONNET, version: 11, kind: 'read', maxTokens: 2400, timeoutMs: 10000, units: 1070,
+  act: job({ ...SONNET, version: 13, kind: 'read', maxTokens: 2400, timeoutMs: 10000, units: 1070,
     fields: { now: { max: 60 }, days: { max: 700 }, currency: { max: 3 }, hours: { max: 80 }, people: { max: 1200 }, medicines: { max: 1600, many: true }, open: { max: 2400, many: true }, goals: { max: 800, many: true }, screen: { max: SCREEN, many: true }, before: { max: 800, many: true }, said: { max: 1200 } } }),
   // The line above two futures. Nobody looks at it again, and it is not written anew
   weigh: job({ ...SPEAKS, version: 12, kind: 'words', maxTokens: 3200, timeoutMs: 12000, units: 730,

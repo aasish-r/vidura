@@ -47,7 +47,7 @@ export const SHELF_LINES = {
   make: { en: 'Make a group' },
   onlyMine: { en: 'Only mine' },
   wentAway: { en: 'That group is not open any more. Nothing was shared.' },
-  whichThing: { en: 'Which one: {names}? Say it once more by its name.' },
+  whichThing: { en: 'Which one do you mean? Nothing has changed yet.' },
   notThere: { en: 'Health, money and secret numbers do not go to others from here. It is not shared.' },
   notFound: { en: 'I have nothing by that name to share.' },
 } as const satisfies Record<string, { en: string }>;

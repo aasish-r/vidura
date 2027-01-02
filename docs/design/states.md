@@ -59,7 +59,7 @@ No question, no bell and no "conflict". If the money differs, the bell asks: "â‚
 | **Worded answers used up for the day** | *The figures are all here. My longer answers return at midnight.* | Filing, both futures with fixed lines, everything else |
 | **Readings used up** | *Kept. I will read it after midnight.* | Exact commands, simple entries, every screen |
 | **The whole service's limit** | *I am working from this phone alone for now.* | The same as offline |
-| **The model declines or breaks** | *That one did not work. Your words are kept.* | "Say it another way" puts the words back in the bar |
+| **The model declines or breaks** | *That did not work, and nothing has changed. Your words are kept, so you can try once more, or say it in other words.* | "Say it another way" puts the words back in the bar |
 | **Slow** | After one second: "Reading that." After eight: the offline line. An answer in words may take twelve, and both futures or the figures are on the screen while it does | A late answer is dropped |
 
 Each is said once, on the turn where it matters. The limit is never shown as a meter. Undo, sealed numbers and the care screen never depend on it.

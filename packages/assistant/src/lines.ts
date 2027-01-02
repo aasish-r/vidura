@@ -72,7 +72,13 @@ export const LINES = table({
   /** Two things may have one name. Said when the second one is written down. */
   staysToo: { en: 'The one {when} stays as well.' },
   thingBy: { en: '{thing}, by {when}.' },
-  notChanged: { en: 'Your words are kept. I could not change that.' },
+  notChanged: { en: 'I could not change that, so it is as it was. Open it and change it there, or tell me once more with its name.' },
+  notChangedOf: { en: 'I could not change “{thing}” that way, so it is as it was. Open it and change it there.' },
+  /** What a tag did, or why it could not be. */
+  tagOn: { en: '{thing} is under {tag} now.' }, tagAlso: { en: '{thing} is under {tag} now, and still under {also}.' }, tagNew: { en: '{tag} is a new tag, and {thing} is under it now.' }, tagOff: { en: '{thing} is no longer under {tag}.' },
+  tagHas: { en: '{thing} is under {tag} already.' }, tagHasNot: { en: '{thing} is not under {tag}, so there is nothing to take off.' }, tagsFull: { en: '{thing} has {n} tags, and there is no room for more. Take one off first.' },
+  tagNotHere: { en: '{thing} cannot go under {tag}: only tasks, notes and what comes again have tags. Tell me a task for it, and I put that under {tag}.' }, thatNote: { en: 'That note' },
+  tagOrGroup: { en: 'Is {tag} your own tag, or the group you share with others?' }, myTag: { en: 'My own tag' }, theGroup: { en: 'The group' }, whichTag: { en: 'Which {tag} do you mean?' },
   toPay: { en: 'To pay {day}' },
   partNow: { en: '{when} now holds the {n} of {day}.' },
   partStays: { en: 'The rest stays: {list}.' },
@@ -138,7 +144,11 @@ export const LINES = table({
   doubtDose: { en: 'I marked nothing. Your words are kept, and a pharmacist can tell you what to do now.' },
   doubtDoseOf: { en: 'Of {thing} I marked nothing. Your words are kept, and a pharmacist can tell you what to do now.' },
   noStock: { en: 'I do not count how many are left.' },
-  whichMeant: { en: 'I am not sure which one you mean. Nothing has changed, and your words are kept.' },
+  whichMeant: { en: 'I am not sure which one you mean. Nothing has changed. Tell me its name, or open it and say it there.' },
+  whichOf: { en: 'Which one do you mean?' }, whichThis: { en: 'Do you mean “{thing}”?' },
+  /** After a tap, when not even that helped. */
+  stillUnclear: { en: 'I know you mean “{thing}”, and not what to do with it. Nothing has changed. Open it and say it there.' },
+  needsTap: { en: 'That does not come back, so it needs your tap on the button.' },
   notDone: { en: 'I have not done this yet: {things}. Say it by itself.' },
   restWaits: { en: 'The rest waits for your answer.' },
   notBack: { en: 'Nothing was taken back. Each answer has its own Undo.' },
@@ -168,7 +178,7 @@ export const LINES = table({
   doWhat: { en: 'Do what?' }, whatAbout: { en: 'What is it about?' },
   whichTwo: { en: 'Which two do you mean?' },
   yesToWhat: { en: 'Yes to what?' },
-  couldNotFile: { en: 'I kept your words but could not file them.' },
+  couldNotFile: { en: 'I could not make anything of this, and nothing has changed. Say it once more in other words.' },
 
   // ---- Futures and plans
   /** Their own words about their body, when a line had given them to somebody else. */
@@ -253,7 +263,7 @@ export const LINES = table({
   tooOld: { en: 'Kept. This app has to be updated before I can read it.' },
   readingsUsed: { en: 'Kept. I will read it after {time}.' },
   wordsUsed: { en: 'The figures are all here{, address}. My longer answers return at {time}.' },
-  failed: { en: 'That one did not work. Your words are kept.' },
+  failed: { en: 'That did not work, and nothing has changed. Your words are kept, so you can try once more, or say it in other words.' },
 
   // ---- Answers from records, when no model words them
   notTold: { en: 'You have not told me that.' },

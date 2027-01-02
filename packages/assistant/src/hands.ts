@@ -71,7 +71,9 @@ export interface Looked { /** They asked for the day of something by its name, a
 export interface DoseSeen { doses: { name: string; /** What it was called on that day, where its amount is another one today. */ was?: string; day: Day; at?: Wall; state: 'planned' | 'done' | 'skipped'; took?: Wall; loose?: true }[]; open: Unread[]; last?: true }
 /** A sentence that nobody read since the day that is asked about, or that waits for an answer. It may say more about a tablet than its mark does. `asked`: Vidura asked something about it, and the question is `open` or was `left`. */
 export interface Unread { at: Clock; day?: Day; text: string; asked?: 'open' | 'left'; /** It was read, and stands as words or as a note. */ words?: true }
-export interface Weighed { facts: Fact[]; ways: { id: string; moves: string[] }[]; earlier?: { id: Id; text: string }; tender?: boolean; /** Whether the AI heard something painful in the sentence. False: "Dad's car, I can't book a cab yet" is no death, whatever its words look like. */ hard?: boolean; of?: Record<string, Id[]>;
+/** What leaving out or moving one thing on record means, as its days show it. `free`: nothing else stands in the time that it takes. `next`: when it comes again. `there`: what stands at that hour, or without an hour on that day. */
+export type OnDays = { name: string; day: Day; at?: Wall; to?: Wall; due?: Day } & ({ is: 'skip'; free?: true; next?: Day; again?: true; goal?: string } | { is: 'move'; there: { name: string; at?: Wall; to?: Wall }[]; more?: number; clear?: true });
+export interface Weighed { /** Said by the device alone. */ own?: OnDays; facts: Fact[]; ways: { id: string; moves: string[] }[]; earlier?: { id: Id; text: string }; tender?: boolean; /** Whether the AI heard something painful in the sentence. False: "Dad's car, I can't book a cab yet" is no death, whatever its words look like. */ hard?: boolean; of?: Record<string, Id[]>;
   /** Several funds could give way and none is marked. The person is asked which, once. */
   among?: { id: Id; name: string }[] }
 
@@ -100,6 +102,13 @@ export interface Standing { names: string[]; repeats: boolean; first?: Day; last
 export type SaidOnLook = Done & { long: number; ids?: Id[] };
 /** Hours that hold on these days only. `whole`: all that is left of this week of work, or the next one. `starts`: they begin when work usually does. `off`: a day off before, which stays one. */
 export interface HoursTold { days: Day[]; at: Clock; minutes: number; whole?: 'this' | 'next'; starts?: true; off?: Day[] }
+/** `no`: why it cannot be. `kind`: it is nothing that carries tags. `which`: two go by that name. */
+export interface TagSaid { thing: string; isNote?: true; name: string; also: string[]; fresh?: true; which?: { id: Id; name: string; note?: string }[]; no?: 'kind' | 'full' | 'has' | 'hasnt' }
+/** `said`: the sentence that was asked about, `change`: what of it is on record already. */
+export interface Replying { said: string; text: string; options: Option[]; /** The records that its words are from: when one is forgotten, they go from what was sent too. */ of: Id[]; change?: string }
+/** What a tap goes on with: the acts as they were understood, with the thing that was tapped, and what each sign in them stands for. */
+export interface Goes { acts: Done[]; of: [string, SignOf][]; hard?: true }
+type SignOf = OnRoad['is'] extends Map<string, infer X> ? X : never;
 export interface Hands {
   /** Only on the page of a look ahead that is still open: is what was said about that plan itself? `answers`: it answers what was asked last. */
   onLook?(acts: SaidOnLook[], answers: boolean): Promise<Answer['onPlan']>;
@@ -115,8 +124,10 @@ export interface Hands {
   f: { money(minor: number, currency: string): string; minutes(n: number): string; amount(n: number, unit: string): string; day(d: Day, o?: { from?: Day; long?: boolean }): string; clock(c: Clock | Wall): string };
   send<J extends JobName>(job: J, input: Input<J>, took?: Took[]): Promise<Reply>;                       // through the relay, with one more try when an answer was garbled
   /** A button of a question that stands on the page, by its sign: it does what a tap on it does. */
-  /** "Move this to Work", of a note: it gets that tag. Undefined: it is no note. */
-  tag?(id: Id, word: string): Promise<{ ok: boolean; line?: string; change?: string } | undefined>;
+  /** "Move this to Work": what would come of it. Nothing is written by asking. */
+  tag?(id: Id, word: string, on: boolean, of?: Id): TagSaid;
+  /** The question that a sentence may answer just now, as its buttons have it. */
+  replying?(): Replying | undefined;
   press?(sign: string): Promise<{ ok: boolean; line?: string; change?: string }>;
   /** They want all that one source brought to go: the line that says where that is done. Undefined: no source is meant, or nothing of it is here. */
   brought?(words: string): Promise<string | undefined>;
@@ -167,7 +178,7 @@ export interface Hands {
 export interface OnRoad { on: OnRecord; /** The sentences before, and what was made of them: when one of these is forgotten, its words go from what was sent as well. */ before: Id[]; is: Map<string, { ids: Id[]; name: string; /** Of a person: every word that leads to them. It stays on the device. */ calls?: string[]; goal?: true; /** It has a sum to reach and a day for it. */ aim?: true; /** A payment that stands on the page: what it came to, above zero where money came in, and its day. */ paid?: { minor: number; currency: string; day: Day } }> }
 /** No deeds: nothing changes. `stands`: what was filed already is right. `instead`: these deeds take the place of what was filed already. */
 /** `gives`: this fund gives way from now on, and then the choice that waited for it is answered. `line`: what is said about it whatever it costs. */
-export interface Option { key: string; label: string; /** What a tap on it says: the one reader reads it as the answer to its own question (#192). */ says?: string; /** What goes to the group `on` once they have chosen it. Nothing does before. */ shares?: Shares; /** They say that this person is not in the group yet. */ leads?: Leads; undo?: string; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; stands?: true; instead?: true; /** They say that nobody in their groups is called so. */ nobody?: string }
+export interface Option { key: string; label: string; /** What a tap on it says: the one reader reads it as the answer to its own question (#192). */ says?: string; /** It is this one: all that was said is done with it, and nothing is read again. */ goes?: Goes; /** What goes to the group `on` once they have chosen it. Nothing does before. */ shares?: Shares; /** They say that this person is not in the group yet. */ leads?: Leads; undo?: string; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; stands?: true; instead?: true; /** They say that nobody in their groups is called so. */ nobody?: string }
 /** `aside`: words that were said and not understood, such as "not on Sunday". The text names them, so nobody may answer where the text cannot be read. */
 export interface Asks { text: string; options: Option[]; pending?: Pending; rings?: string[]; /** The medicine that waits for its hour, as it was told. */ waits?: Done; next?: Asks[]; aside?: string; /** Only for one that waits behind another: what had been filed when it was asked. By then an earlier answer stands in the reply, and "No" would not find what it is about. */ had?: Deed[] }
 /** Things only the app can open or start. The engine turns each into a page or a command. */

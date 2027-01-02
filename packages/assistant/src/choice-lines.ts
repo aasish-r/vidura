@@ -4,6 +4,18 @@ import type { Entry } from './lines.ts';
 
 export const CHOICE = {
   fitsFree: { en: 'There is time for it{, address}.' },
+  /** Leaving something out, and putting it somewhere else: what the device sees on the days by itself. */
+  freed: { en: '{when} would be free.' },
+  againOn: { en: '{thing} comes again {day}.' },
+  noOther: { en: 'It has no other day yet.' },
+  ofGoal: { en: 'It is part of “{goal}”.' },
+  lastDay: { en: 'Its last day is {day}.' },
+  nothingHangs: { en: 'Nothing else on record hangs on it.' },
+  hourFree: { en: '{when} is free.' },
+  hourTaken: { en: '{when} there is {things}.' },
+  noHourFree: { en: 'It has no hour of its own. {when} nothing else has an hour.' },
+  noHourDay: { en: 'It has no hour of its own. {when} there is {things}.' },
+  youTold: { en: 'You told me: “{text}”.' },
   nothingBetween: { en: 'Either is easy enough. Nothing hangs on it.' },
   ownRule: { en: 'One of your rules: “{rule}”.' },
   yours: { en: 'This one is yours to decide.' },

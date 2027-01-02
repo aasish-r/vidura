@@ -93,9 +93,10 @@ const theirs = { calendar: () => import('./google-row.tsx').then((m) => m.Google
 /** The rows about Google are fetched where they are offered at all. A calendar that a phone brings needs no second way, and keeps the plain row. */
 function Fetched({ r, row }: { r: Source; row: () => Promise<Row> }) {
   const Its = useSignal<Row | undefined>(undefined); useEffect(() => { void row().then((R) => { Its.value = R; }).catch(() => { /* then nothing is offered */ }); }, []);
-  const G = Its.value; return G ? <G r={r} /> : <Reading r={r} />;
+  const G = Its.value; return G ? <G r={r} /> : <Reading r={r} bare />;
 }
-function Reading({ r }: { r: Source }) {
+/** `bare`: with no button. What Google shows is said before mail or a calendar is switched on, and the part that says it is not here yet, or did not come. */
+function Reading({ r, bare }: { r: Source; bare?: true }) {
   const refused = useRefused(), connect = async (source: Exclude<Source['source'], 'files'>, on: boolean) => { refused.told(await run({ do: 'connect', source, on })); };
   const how = r.on && r.can ? rowState(r.source) : undefined, S = COPY.source, shut = how?.is === 'no' || how?.is === 'ask';
   const note = !how ? r.note : how.is === 'on' ? how.some ? S.soFar(upper(list.format(how.came.map((n) => S.names[n])))) : r.note : how.is === 'ask' || how.is === 'no' ? r.came ? S.stopped : r.note : how.is === 'empty' && r.came ? r.note : S[how.is];
@@ -104,11 +105,11 @@ function Reading({ r }: { r: Source }) {
   return (
   <li class="row list-row used-row"><div class="row-in">
     <span class="name">{r.name}<span class="note">{note}</span>{refused.line}</span>
-    {r.source === 'files' || (!r.can && r.on) ? r.right && <span class={on ? 'right plan strong' : 'right'}>{r.right}</span>
+    {bare ? r.on && <span class={on ? 'right plan strong' : 'right'}>{on ? S.on : S.notYet}</span> : r.source === 'files' || (!r.can && r.on) ? r.right && <span class={on ? 'right plan strong' : 'right'}>{r.right}</span>
       : r.can && (shut ? <Button small onClick={() => void askPhone(r.source)}>{COPY.connect}</Button>
         : r.on ? <button type="button" class={on ? 'right plan strong is-on' : 'right is-on'} aria-label={on ? COPY.turnOff(r.name) : S.turnOff(r.name)} onClick={() => void connect(turn, false)}>{on ? S.on : S.notYet}</button>
         : <Button small onClick={() => void connect(turn, true)}>{COPY.connect}</Button>)}
-  </div>{again && <div class="ways"><button type="button" class="used" onClick={() => void lookAgain()}>{S.again}</button></div>}<TakeOut of={r.source} /></li>
+  </div>{again && !bare && <div class="ways"><button type="button" class="used" onClick={() => void lookAgain()}>{S.again}</button></div>}<TakeOut of={r.source} /></li>
   );
 }
 

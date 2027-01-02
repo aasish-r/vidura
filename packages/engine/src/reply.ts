@@ -49,6 +49,7 @@ export interface Reply {
   of?: Id[]; lost?: true;
   /** The changes this answer knew of: those it made, and those of the answer before it. `asked`: what else had been made of the sentence, and is settled: another device's answer that the person was asked about, or one that a better one replaced (twins.ts). */
   counts?: Stamp[]; asked?: Stamp[];
+  asIs?: true;                   // said on Notes, and only asked about: `change` is the note that holds the words until the answer
   yes?: Stamp;                   // read although it is older than this yes, because the person said so
 }
 /** Why a sentence is still to be read. `stopped`: the app ended while it was being read. `unasked`: the question whether words may go to a model stands under it.

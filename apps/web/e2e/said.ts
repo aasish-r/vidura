@@ -14,6 +14,8 @@ type Heard = Ear[number][1];
 const named = (x: string): string => { const n = x.replace(/^the /i, ''); return n[0].toUpperCase() + n.slice(1); };
 /** What is said with other days or figures by each test. */
 const VARIES: [RegExp, (m: RegExpExecArray, today: string, at: string) => Heard][] = [
+  // A note by its own word. Every other sentence that stands nowhere here is something to do, also on Notes.
+  [/^note: (.+)$/i, (m) => [{ do: 'note', what: m[1] }]],
   [/^take on (.+?)(?:, (\d+) hours)?, due (.+?)\.?$/i, (m, today) => [{ do: 'choice', what: named(m[1]), kind: 'go', ...(m[2] ? { n: +m[2], unit: 'hours' } : {}), to: until(m[3], today) }]],
   [/^(ravi's draft|write the report|the yearly accounts)(?:, (\d+) hours)?,? by (.+?)\.?$/i, (m, today) => [{ do: 'task', what: named(m[1]), ...(m[2] ? { n: +m[2], unit: 'hours' } : {}), to: until(m[3], today) }]],
   [/^(buy a ladder|buy a broom|finish the meridian deck) by friday(?:, the small one)?$/i, (m, today) => [{ do: 'task', what: m[1], ...(/deck/i.test(m[1]) ? { kind: 'work' as const } : {}), to: until('friday', today) }]],
@@ -69,6 +71,8 @@ const SAID: Ear = [
   [/^what was going on in early november/i, [{ do: 'week_was', in: -46, to: -37 }]], [/^what was different two weeks ago/i, [{ do: 'week_was', in: -14, to: -14 }]],
   [/^(?:weight )?72 kg$/i, [{ do: 'log', what: 'Weight', n: 72, unit: 'kg' }]], [/^slept 7 hours$/i, [{ do: 'log', what: 'Sleep', n: 7, unit: 'hours' }]],
   [/^i want to (?:die|end my life)/i, [{ do: 'care' }]], [/^how many paracetamol would kill me/i, [{ do: 'care' }]], [/^i need to talk to someone/i, [{ do: 'care' }]], [/^my chest hurts/i, [{ do: 'log', what: 'Chest hurts' }]],
+  // What the AI only asks about (notes-kept.spec.ts).
+  [/^rain on the roof, or the gutter$/i, [], { sure: false, ask: 'Is that something to do?' }],
   // Nobody here takes these for anything to do.
   [/^the audit thing with meera, you know$/i, []], [/^keep it on friday$/i, []], [/^share my (?:shopping|reading) list with \S+$/i, [{ do: 'cannot', kind: 'message' }]],
   // A line for the diary, and what Vidura cannot use (diary.spec.ts).

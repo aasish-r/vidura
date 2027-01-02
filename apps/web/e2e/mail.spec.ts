@@ -67,6 +67,13 @@ test('a no at Google, a box that was not ticked, and an answer nobody asked for:
   for (const [says, line] of [['no', 'Then I read no mail.'], ['unticked', 'was not ticked'], ['forged', 'did not ask for']] as const) { went.says = says; await open(page); await row(page).getByRole('button', { name: 'Connect' }).click(); await page.getByRole('button', { name: 'Go on to Google' }).click(); await expect(row(page)).toContainText(line, { timeout: 20_000 }); await expect(row(page).getByRole('button', { name: 'Connect' })).toBeVisible(); }
   await page.goto(`/m#access_token=${TOKEN}&state=x&scope=https://www.googleapis.com/auth/gmail.readonly`); await expect(row(page)).toContainText('did not ask for', { timeout: 20_000 }); expect(g.asked).toEqual([]);
 });
+test('while the part that asks is still on its way the row has no button, so nobody switches mail on without being asked', async ({ page, context }) => {
+  const { went } = await google(context, []), connect = row(page).getByRole('button'), part = /\/assets\/mail-row-/; let come = () => {}; const held = new Promise<void>((yes) => { come = yes; }); await page.route(part, async (r) => { await held; await r.continue(); });
+  await open(page); await expect(row(page)).toContainText('Mail'); await expect(connect).toHaveCount(0); come(); await connect.click(); await expect(page.getByRole('button', { name: 'Go on to Google' })).toBeVisible(); expect(went.asked).toHaveLength(0);
+});
+test('where the part that asks does not come at all, the row offers nothing', async ({ page, context }) => {
+  await google(context, []); let tried = 0; await page.route(/\/assets\/mail-row-/, async (r) => { tried++; await r.abort(); }); await open(page); await expect.poll(() => tried).toBeGreaterThan(0); await page.waitForTimeout(500); await expect(row(page).getByRole('button')).toHaveCount(0);
+});
 test('a mailbox without a word from a bank: that is said, with what helps, and never as if nothing was spent', async ({ page, context }, info) => {
   await google(context, []); await open(page); await row(page).getByRole('button', { name: 'Connect' }).click(); await expect(page.locator('.mail-asks')).toContainText('Only Gmail can be read.'); await page.getByRole('button', { name: 'Go on to Google' }).click();
   const help = page.locator('.mail-missing'); await expect(row(page)).toContainText('I found no mail from a bank, a card or a payment app in the last 90 days.', { timeout: 20_000 }); await expect(help).toContainText('Give your bank your Gmail address'); await expect(help.getByText('hand over a statement')).toBeHidden();

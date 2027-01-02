@@ -46,6 +46,29 @@ function Asks({ a, send }: { a: NonNullable<AheadOut['asks']>; send: (key: strin
   );
 }
 
+type Moved = NonNullable<AheadOut['lines']>[number];
+const Ways = ({ x, send }: { x: Moved; send: (key: string) => Promise<boolean> }) => <>{x.ways?.map((w) => <button key={w.key} type="button" class="look-way" aria-pressed={w.on} onClick={() => void send(w.key)}>{w.label}</button>)}</>;
+/** One thing that moves: what it is, where it stood and where it would stand. A tap opens the rest of it. What they have to decide has its answers in the line, or stands in a box of its own. */
+function Lines({ lines, send, over }: { lines: Moved[]; send: (key: string) => Promise<boolean>; over: boolean }) {
+  const open = useSignal<string>(), rows = lines.filter((x) => !x.ask), asks = lines.filter((x) => x.ask);
+  return (
+    <>
+      {rows.length > 0 && <ul role="list" class="look-lines">{rows.map((x, i) => {
+        const at = open.value === x.id, again = rows[i - 1]?.area === x.area, to = (x.from || x.to) && <span class="to">{x.stays && `${x.stays} `}{x.from && <>{x.from} <span aria-hidden="true">→</span> </>}<b class={x.cost ? 'cost' : x.stays ? 'still' : undefined}>{x.to}</b></span>;
+        // Heard, a line is one sentence with its area and both days. What the eye gets is for the eye alone.
+        const inside = <><span class="hidden">{x.spoken}</span><span class="seen" aria-hidden="true"><small>{!again && x.areaName}</small><span class="what">{x.name}</span>{to}</span></>;
+        return (
+          <li key={x.id}>
+            <div class="look-line">{x.more ? <button type="button" aria-expanded={at} onClick={() => { open.value = at ? undefined : x.id; }}>{inside}</button> : <p>{inside}</p>}{!over && <Ways x={x} send={send} />}</div>
+            {at && <p class="more">{x.more}</p>}
+          </li>
+        );
+      })}</ul>}
+      {!over && asks.map((x) => <fieldset key={x.id} class="look-decide"><legend>{x.ask}</legend><div><Ways x={x} send={send} /></div></fieldset>)}
+    </>
+  );
+}
+
 /** `own`: it stands under the sentence that opened it. Under a later one, which has a line of its own, this is no second heading of the page. `answers`: the later sentence has no line, because this headline is the answer to it. */
 export function LookAhead({ turn, own, answers }: { turn: string; own: boolean; answers: boolean }) {
   const v = useView('ahead', { turn }), refused = useRefused(), said = useRef(''), box = useRef<HTMLDivElement>(null);
@@ -81,8 +104,8 @@ export function LookAhead({ turn, own, answers }: { turn: string; own: boolean; 
         </div>
       )}
       <div class="look-changes">
-        {v.changes.rows.length > 0 && <h2>{v.changes.title}</h2>}
-        <ul role="list">{v.changes.rows.map((r) => <li key={r.id}><span>{r.what}</span><span class="to">{r.stays}{r.from && <>{r.from} <span aria-hidden="true">→</span><span class="hidden">, </span> </>}<b>{r.to}</b></span></li>)}</ul>
+        {v.lines ? <Lines lines={v.lines} send={send} over={over} /> : <>{v.changes.rows.length > 0 && <h2>{v.changes.title}</h2>}
+        <ul role="list">{v.changes.rows.map((r) => <li key={r.id}><span>{r.what}</span><span class="to">{r.stays}{r.from && <>{r.from} <span aria-hidden="true">→</span><span class="hidden">, </span> </>}<b>{r.to}</b></span></li>)}</ul></>}
         {v.hours && !v.kept && <Hours key={v.hours.value ?? ''} h={v.hours} send={send} />}
         {v.notes?.map((n) => <p key={n} class="second">{n}</p>)}
       </div>

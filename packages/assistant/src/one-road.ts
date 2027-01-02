@@ -68,8 +68,8 @@ function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
     const what = (a.what ?? '').trim(), of = a.id ? on.is.get(a.id) : undefined, w = who(a.who ?? a.whose), whose = w ? { who: w } : {}, ahead = a.remind === undefined ? {} : { ahead: a.remind };
     const sum = a.sum === undefined ? undefined : worked(a.sum), currency = a.currency ?? /* a payment that is put right stays in its own money */ (a.do === 'correct' && !a.id ? h.me.page?.in ?? h.me.last?.in : undefined) ?? h.me.currency, money = sum === undefined ? {} : { money: { minor: Math.round(sum * 10 ** decimals(currency)), currency } }, measured = a.n === undefined ? undefined : parseMeasure(`${a.n} ${a.unit ?? ''}`.trim()), measure = measured ? { measure: measured } : {}, long = measured?.unit === 'min' ? { work: measured } : {}, deep = a.kind === 'work' ? { concentrate: true as const } : {};
     if (a.id && !of) { lose(); continue; }
-    // Whole days off work: as the AI says it, or because their hours of work are what is left out on these days.
-    const off = a.day && !a.time && !a.every && !a.on?.length && (!w || w.self) && (isAway(a) || (a.kind === 'free' && (a.do === 'event' || a.do === 'choice')) || (of?.hold && ((a.do === 'drop' && !a.from) || (a.do === 'choice' && a.kind === 'skip')))) ? { off: true as const } : {};
+    // Whole days off work: as the AI says it, or because their hours of work are what is left out on these days. Who is named beside days away is whom they go to: "visiting Amma".
+    const off = a.day && !a.time && !a.every && !a.on?.length && (isAway(a) || ((!w || w.self) && ((a.kind === 'free' && (a.do === 'event' || a.do === 'choice')) || (of?.hold && ((a.do === 'drop' && !a.from) || (a.do === 'choice' && a.kind === 'skip')))))) ? { off: true as const } : {};
     if (MONEY.has(a.do)) {
       // Their own share of what somebody else paid was never handed to them, and somebody else's share of what came in is not theirs to keep: both are owed, and no account gets that sum.
       const mineToGive = a.do === 'borrow' && a.kind === 'share' && !a.every;

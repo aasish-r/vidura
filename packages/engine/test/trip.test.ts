@@ -37,6 +37,10 @@ test('days away with work and no money, and with money and no work', async () =>
   const w = await wedding(week(['money'])), t = await w.say("I'm in Pune Thursday and Friday", [{ do: 'event', kind: 'go', what: 'Pune', in: 3, to: 4 }]), v = await w.see(t.id); assert.ok(lines(v).includes('Work: Launch page, from Fri 12 to Wed 10.')); assert.deepEqual(money(v), []);
   const m = await wedding(week(['work', 'home', 'own'])), u = await m.say(); assert.deepEqual(lines(await m.see(u.id)), ['Money: Goa reached, from 1 Mar to 1 May.']);
 });
+test('whom they go to may be named beside the days: "visiting Amma" is away as well, and its money is counted', async () => {
+  const w = await wedding(), t = await w.say("We're visiting Amma from Saturday to Tuesday, train and gifts 12,000", [{ do: 'event', kind: 'go', what: 'Visiting Amma', who: 'Amma', sum: '12000', in: 5, to: 8 }]); assert.deepEqual(t.shows, { view: 'ahead', in: { turn: t.id } }); await w.tap(t.id, (await w.see(t.id)).keep!.key);
+  assert.deepEqual(spent(w), [['2027-02-13', 1_200_000]]); assert.ok(!w.day(15).includes('Work')); assert.ok(w.day(16).includes('Visiting Amma'));
+});
 test('in an empty app nothing gives way, so it is written down at once: the days and the money once, the wedding on Friday, and one Undo', async () => {
   const w = await wedding([]), t = await w.say(); assert.equal(t.shows, undefined); assert.equal(t.line, "Jaipur, ₹40,000, Thu 11 to Sat 13. Asha's wedding in Jaipur, Fri 12."); assert.deepEqual(w.day(12).sort(), ["Asha's wedding in Jaipur", 'Jaipur']); assert.deepEqual(spent(w), [['2027-02-11', 4_000_000]]);
   await w.e.run({ do: 'undo', change: t.change! }); assert.deepEqual([11, 12, 13].flatMap((n) => w.day(n)), []);

@@ -14,3 +14,6 @@ test('what is stated opens what it moves, and a question, a plan or a payment do
   const rows = jsonl('stated.jsonl'); assert.equal(rows.length, 32); assert.equal(new Set(rows.map((x) => x.text)).size, 32); const gold = run('rehearse', '--set', 'stated'), real = run('recorded', '--set', 'stated');
   assert.equal(gold.status, 0, gold.stdout + gold.stderr); assert.deepEqual(failed(real), ['yoga'], real.stdout); assert.match(real.stdout, /stated: 15 of 15 held/);
 });
+test('the week of the wedding: with the right answers every sentence opens what it has to, and stands on record once, and one that did nothing is noticed', () => {
+  const rows = jsonl('wedding.jsonl'), gold = run('rehearse', '--set', 'wedding'); assert.equal(rows.length, 18); assert.equal(new Set(rows.map((x) => x.text)).size, 18); assert.equal(gold.status, 0, gold.stdout + gold.stderr); assert.match(gold.stdout, /stated: 8 of 8 held, plain: 10 of 10 held/);
+});

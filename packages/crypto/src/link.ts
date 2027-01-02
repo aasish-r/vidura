@@ -38,7 +38,7 @@ export const kept = (secret: Bytes, commit: Bytes, entry: Bytes): boolean => equ
 export const answerTo = (key: Bytes, old1: Bytes, new1: Bytes): Bytes => derive(key, 'vidura/1/link-answer', old1, new1)
 
 /**
- * `new1` of a link that waits for a day, since one tap lets somebody in (docs/decisions/283): the fingerprint of the newcomer's entry, and behind it the name they gave. So whoever invited reads the name with the
+ * `new1` of a link that waits for a day, since one tap lets somebody in (docs/decisions/284): the fingerprint of the newcomer's entry, and behind it the name they gave. So whoever invited reads the name with the
  * first answer, and a yes to these very bytes is a yes to these very keys. Always of one length, or the server would learn how long a name is.
  */
 const NAME = 240, BOUND = 32 + 1 + NAME

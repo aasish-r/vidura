@@ -1,4 +1,4 @@
-# 283: One tap lets somebody into a group
+# 284: One tap lets somebody into a group
 
 **The Let in team, 2 January 2027.** The owner asked: "Do we need the code comparison logic? Link to invite to group is not secure enough?" The lead said what the six digits add: they show that whoever opened the link is really the person meant. Asked whether one tap should take the place of comparing, with the digits kept as a check for whoever wants it, the owner said: "Yes, use the 'Let her in' tap". It changes the last step of [279](279-an-invite-waits-for-a-day.md) and [212](212-sharing-between-people.md). **Built and switched on,** by the owner's word of the same day, with the same switch as 279 (`DAY_LINK` in `packages/sync/src/day-link.ts`). Links of ten minutes, which an app of the version before makes, keep their digits.
 

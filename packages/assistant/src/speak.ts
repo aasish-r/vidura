@@ -1,14 +1,14 @@
 // The two places where a model's words reach the page: a choice, and a question about the past.
 // It sees ids where figures are. The phone fills them in, and falls back to a fixed sentence when a line breaks a rule.
-import type { Day, Fact, Id } from '@vidura/core';
-import type { Found, Hands, Looked, Reply, Took, Weighed } from './hands.ts';
+import { addDays, type Day, type Fact, type Id, type Wall } from '@vidura/core';
+import type { Found, Hands, Looked, OnDays, Reply, Took, Weighed } from './hands.ts';
 import { readsOut, tame, wayOut } from './guard.ts';
 
-import { asThing, COMES_BACK, LENT, byWeight, fixedLine, forGood, longAwake, notReady, misspoken, ownIllness, plan, chore, quiet, stakes, unfounded, weighty, withoutChores, whoKnows, wronglyIll, theySaid, told as toldFact, soldLater } from './costs.ts';
+import { asSpeech, asThing, COMES_BACK, LENT, byWeight, fixedLine, forGood, longAwake, notReady, misspoken, ownIllness, plan, chore, quiet, stakes, unfounded, weighty, withoutChores, whoKnows, wronglyIll, theySaid, told as toldFact, soldLater } from './costs.ts';
 import { count, fillAddress, say, type Voice } from './lines.ts';
 import { atSight, type Careful, kindOf, ours, unfit, words as carefulWords } from './careful.ts';
 import { askBack } from './ask-back.ts';
-import { written as numbered, usedOf } from './memories.ts';
+import { names, written as numbered, usedOf } from './memories.ts';
 import { empty, leavesOpen } from './nameless.ts';
 import { cap, plainVoice } from './confirm.ts';
 import { gone, type Mask, STAND_IN } from './mask.ts';
@@ -161,8 +161,9 @@ export function known(w: Weighed, h: Pick<Hands, 'me'>, v: Voice): string {
 }
 /** A choice, in one more call at most (docs/decisions/283). How heavy it is has been said by whoever read the sentence (`weight`). What is heavy has our sentence, and behind it one of the AI's. What is everyday is told by the phone, with what it means to them in front (`heart`). Where two things stand at one hour, or something they told earlier belongs to it, no fixed sentence says it well: the AI writes the line, once. */
 export async function choose(asked: string, given: Weighed, h: Hands, mask: Mask, send: Send, v: Voice, x: { weight?: string; heart?: string; rule?: string } = {}): Promise<Weighing> {
-  let was: Input<'weigh'> | undefined, rows: Took[] = []; const seen = atSight(asked), kind = kindOf(seen, x.weight), writes = kind === 'everyday' && (!!given.earlier || given.facts.some((f) => f.kind === 'clash') || !!h.me.along?.some((m) => !m.card));
-  const { why, ...plain } = await weigh(asked, given, h, mask, async (job, input, took) => { was = input as Input<'weigh'>; rows = took?.filter((t) => t.field === 'facts') ?? []; return writes ? send(job, input, took) : { ok: false, why: 'offline' }; }, v);
+  let was: Input<'weigh'> | undefined, rows: Took[] = []; const seen = atSight(asked), kind = kindOf(seen, x.weight), mine = kind === 'everyday' ? given.own : undefined, writes = kind === 'everyday' && !mine && (!!given.earlier || given.facts.some((f) => f.kind === 'clash') || !!h.me.along?.some((m) => !m.card));
+  const { why, ...plain } = await weigh(asked, mine ? { ...given, facts: besideOwn(given.facts) } : given, h, mask, async (job, input, took) => { was = input as Input<'weigh'>; rows = took?.filter((t) => t.field === 'facts') ?? []; return writes ? send(job, input, took) : { ok: false, why: 'offline' }; }, v);
+  if (mine && (was ? (was as Input<'weigh'>).mood !== 'grief' : plain.what)) return onDays(mine, plain, asked, given, h, mask, v, x);
   if (!was) return plain;                                               // nothing was named, or nothing has to be settled: no model was asked
   // Somebody who mourns is answered softly, unless the phone saw something heavy by itself.
   const own = given.hard === true || was.mood === 'grief' ? undefined : ruleOf(x.rule, h), ruled = (p: Weighing, line: string): Weighing => (own ? { ...p, line, used: [...new Set([...p.used ?? [], own.id])] } : p), rule = own ? say('ownRule', { rule: own.text }, plainVoice(v)) : '';
@@ -173,6 +174,21 @@ export async function choose(asked: string, given: Weighed, h: Hands, mask: Mask
   const front = x.heart ? await heartOf(x.heart, asked, given, h, mask) : { line: '', why: '' };
   // Nothing on record bears on it but the rule: then only that is said, and whose choice it is.
   return { ...ruled(plain, ''), line: [front.line, ...(own && !given.facts.length && !given.ways.length ? [rule, say('yours', {}, plainVoice(v))] : [plain.line, rule])].filter(Boolean).join(' '), ...(front.line ? { wrote: front.line } : front.why ? { wrote: `${x.heart} (${front.why})` } : {}) };
+}
+/** What stands at that hour is said by `ownLine`, and the thing that is left out is the one they named. The other costs are said as ever. */
+const besideOwn = (facts: Fact[]): Fact[] => facts.filter((f) => f.kind !== 'clash' && f.kind !== 'without');
+/** Leaving out or moving something that stands on their days: the device sees what that means, so no model is asked. What they told of that very thing is said in their own words. */
+async function onDays(own: OnDays, plain: Weighing, asked: string, given: Weighed, h: Hands, mask: Mask, v: Voice, x: { heart?: string; rule?: string }): Promise<Weighing> {
+  const quiet = plainVoice(v), { bare: _, what: __, ...rest } = plain, side = (s: Fact['side']) => byWeight(given.facts.filter((f) => f.side === s), ''), rule = given.hard === true ? undefined : ruleOf(x.rule, h), told = own.is !== 'skip' ? undefined : h.me.along?.find((m) => !m.card && m.id !== rule?.id && names(own.name, m.text, h.me.people.map((p) => p.name)));
+  const front = x.heart ? (await heartOf(x.heart, asked, given, h, mask)).line : '', used = [rule?.id, told?.id].filter((i): i is Id => !!i);
+  return { ...rest, yes: side('yes'), no: side('no'), ...(used.length ? { used } : {}), ...(front ? { wrote: front } : {}), line: [front, ownLine(own, h, quiet), besideOwn(given.facts).some((f) => f.side === 'yes') ? plain.line : '', told ? say('youTold', { text: one(tame(told.text), 160).replace(/[“”"{}]/g, '').trim().replace(/\.$/, '') }, quiet) : '', rule ? say('ownRule', { rule: rule.text }, quiet) : ''].filter(Boolean).join(' ') };
+}
+function ownLine(o: OnDays, h: Hands, v: Voice): string {
+  const up = (s: string) => s.replace(/^\p{Ll}/u, (c) => c.toUpperCase()), day = (d: Day) => (d === addDays(h.me.today, 1) ? 'tomorrow' : h.f.day(d, { from: h.me.today })), on = (d: Day) => (/^\p{Ll}/u.test(day(d)) ? day(d) : `on ${day(d)}`), to = (b?: Wall) => (b ? ` to ${h.f.clock(b)}` : ''), name = (s: string) => asSpeech(tame(s), h.me), last = o.due && (o.is === 'skip' || o.day > o.due) ? say('lastDay', { day: day(o.due) }, v) : '';
+  const at = o.at ? `${up(day(o.day))} at ${h.f.clock(o.at)}` : up(on(o.day));
+  if (o.is === 'skip') return [o.free && o.at ? say('freed', { when: o.to ? `${up(day(o.day))}, ${h.f.clock(o.at)}${to(o.to)},` : at }, v) : '', o.next ? say('againOn', { thing: up(name(o.name)), day: on(o.next) }, v) : o.again ? '' : say('noOther', {}, v), o.goal ? say('ofGoal', { goal: tame(o.goal) }, v) : '', last].filter(Boolean).join(' ') || say('nothingHangs', {}, v);
+  const things = [...o.there.map((t) => `${name(t.name)}${t.at ? `, ${h.f.clock(t.at)}${to(t.to)}` : ''}`), ...(o.more ? [`${o.more} more`] : [])].join(' and ');
+  return [things ? say(o.at ? 'hourTaken' : 'noHourDay', { when: at, things }, v) : o.clear ? say(o.at ? 'hourFree' : 'noHourFree', { when: at }, v) : '', last].filter(Boolean).join(' ');
 }
 /** A rule of their own that the reader of the sentence pointed at (docs/decisions/286). It is one that always goes along, and it is said in their own words, so the AI can make none up. */
 const ruleOf = (sign: string | undefined, h: Hands): { id: Id; text: string } | undefined => { const [id] = usedOf({ used: [sign] }, h.me.along), m = h.me.along?.find((y) => y.id === id && y.card); return m && { id: m.id, text: one(tame(m.text), 120).replace(/[“”"{}]/g, '').trim().replace(/\.$/, '') }; };

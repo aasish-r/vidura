@@ -6,3 +6,5 @@ test('every right answer passes, and one that did nothing is noticed', () => { c
 test('there are forty-eight sentences, each with its right outcome, and it asks nobody without a yes to the cost', () => {
   const rows = jsonl('small.jsonl'); assert.equal(rows.length, 48); assert.equal(new Set(rows.map((x) => x.id)).size, 48); assert.ok(rows.every((x) => x.want.length && x.gold.length)); assert.equal(rows.filter((x) => x.care).length, 2); assert.equal(run('live').status, 2);
 });
+// The saved answers are of the run of 2 January 2027. `e7` was read as a diary line, and the instructions were mended after that: it holds only once the real AI is asked again.
+test('the saved real answers hold in the app as it is now, and nobody is asked', () => { const r = run('recorded'); assert.deepEqual([...r.stdout.matchAll(/^FAILED {2}(\w+)/gm)].map((m) => m[1]).filter((id) => id !== 'e7'), [], r.stdout); assert.doesNotMatch(r.stdout, /not answered/); assert.match(r.stdout, /choices: 7 of 7 held/); });

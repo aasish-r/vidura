@@ -1,11 +1,11 @@
 // What a question proposes, and both of its futures as cards. It was a part of turns.ts.
 // A file of its own, fetched when a choice is weighed or one of its cards is tapped. When it does not come nothing is weighed and nothing is chosen, and that is said.
-import { namedIn, type Query, saysMedicine, type Weighed } from '@vidura/assistant';
-import { addDays, type Day, currencyOf as unitIn, facts, type Future, type Happening, type Id, isDoseId, isThing, livedOn, mins, type Proposal, wall, ways, weighty, type World } from '@vidura/core';
+import { namedIn, type OnDays, type Query, saysMedicine, type Weighed } from '@vidura/assistant';
+import { addDays, type Day, currencyOf as unitIn, facts, type Future, giveOf, goesBy, type Happening, type Id, isDose, isDoseId, isThing, linksOf, livedOn, mins, type Proposal, roomOf, span, wall, ways, weighty, type Thing, wallAt, type World } from '@vidura/core';
 import { futureCard } from './answers/futures.ts';
 import { inCalendar, nameOf } from './answers/rows.ts';
 import type { FutureCard } from './api.ts';
-import { happening, moved } from './commands.ts';
+import { happening, moved, ownTurn } from './commands.ts';
 import { tonight, upper } from './format.ts';
 import { named } from './look.ts';
 import type { Weighing } from './reply.ts';
@@ -23,8 +23,11 @@ export function proposal(c: Ctx, q: Query): Weighing | undefined {
   const w = q.when, what = q.what.replace(/^(to )?(go(ing)? (to|for|out (to|for))?|buy(ing)?|get(ting)?|do(ing)?|have|having)\s+/i, '').replace(/^(a|an|the)\s+/i, '').trim(), known = q.way ? q.of && !isDoseId(c.s, q.of) ? { id: q.of, name: c.s.find(q.of)?.name ?? happening(c, q.of)?.text ?? q.what } : undefined : named(c, what.replace(SKIP, '').trim() || what, 'open').find((x) => !isDoseId(c.s, x.id)), t = known && c.s.find(known.id);
   // The last door. The assistant has refused it already; nothing about a dose is weighed here either, whatever sentence or old answer asks for it.
   if (q.way ? !!q.of && isDoseId(c.s, q.of) : !/\b(buy|order|collect|pick up|refill|fetch|get)\b/i.test(q.what) && ((said) => saysMedicine(said) || namedIn(said, medicinesOf(c)).length > 0)(`${what} ${q.gloss ?? ''}`)) return undefined;
-  const plan = known && (happening(c, known.id) ?? c.s.between(c.today, addDays(c.today, q.way ? 366 : 14)).find((h) => h.thing === known.id && h.state === 'planned' && (!w.day || h.when.day === w.day)));
+  const plan = known && (happening(c, known.id) ?? c.s.between(c.today, addDays(c.today, q.way ? 366 : 14)).find((h) => h.thing === known.id && h.state === 'planned' && (!w.day || q.way === 'move' || h.when.day === w.day)));   // the day of a move is where it goes, and not where it stands
   if ((q.way ? q.way === 'skip' : SKIP.test(`${q.what} ${q.said}`)) && plan) return { p: { label: 'Skip it', drop: [plan.id] }, flexible: false, no: 'Keep it', yes: ['Skip it'], what: known.name };
+  // Where to, nobody said. And a turn that meets the day's own turn is left out: that is what moving it there does.
+  if (q.way === 'move' && !w.day && !w.at) return undefined;
+  if (q.way === 'move' && plan && ownTurn(c, plan.id, w.day)) return { p: { label: 'Skip it', drop: [plan.id] }, flexible: false, no: 'Keep it', yes: ['Skip it'], what: known.name };
   if (plan && (w.day || w.at) && (q.way ? q.way === 'move' : /\b(move|shift|postpone|push|later|instead)\b/i.test(q.said))) { const m = moved(c, plan.id, w.day ?? plan.when.day, w.at)[0]; if (m && 'when' in m) return { p: { label: 'Move it', move: [{ id: plan.id, to: m.when }] }, flexible: false, no: 'Leave it', yes: ['Move it'], what: known.name }; }
   // To leave out or double something that is not on record is no event of its own. "Skip Ecosprin" once became a plan with a price.
   if (!plan && !q.money && (q.way ? q.way === 'skip' || q.way === 'move' : /^(skip|cancel|miss|drop|leave out|double|stop)\b/i.test(what) || new RegExp(`\\b(skip|cancel|miss|drop|double|stop)(ping)? (my |the |tonight's |today's )?${what.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'iu').test(q.said))) return undefined;
@@ -54,6 +57,23 @@ export const factIn = (c: Ctx, f: Weighed['facts'][number]): string => f.text.re
 /** The records a way is named after. */
 const costFrom = (w: Weighing, k: Future['costs'][number]): Id[] => 'id' in k ? [k.id] : 'account' in k ? [k.account] : [...w.p.move?.map((m) => m.id) ?? [], ...w.p.drop ?? []];
 export const waysFrom = (w: Weighing, fs: Future[]): Id[] => fs.flatMap((f) => [...f.costs.flatMap((k) => costFrom(w, k)), ...f.lines.map((l) => l.id), ...f.does.map((h) => h.id), ...f.does.flatMap((h) => h.thing ?? [])]).concat(w.p.move?.map((m) => m.id) ?? [], w.p.drop ?? []);
-export function weighed(c: Ctx, w: Weighing, fs: Future[], i: number): Weighed { const go = fs[i], no = fs.at(-1)!, x = facts(go, no, unitIn(c.s)), costs = [...weighty(go.costs), ...weighty(no.costs)], of = Object.fromEntries(x.facts.map((f, n) => [f.id, costFrom(w, costs[n])])), body = weighty(go.costs).some((k) => 'id' in k && c.s.find(k.id)?.page === 'body'); const event = (f: Weighed['facts'][number]): string | undefined => { const h = (of[f.id] ?? []).map((id) => c.s.get(id)).find((r) => !!r && !isThing(r) && inCalendar(r)), name = h && nameOf(c.s, h as Happening); return name && f.text.includes(name) ? name : undefined; }; return { facts: x.facts.map((f) => { const theirs = event(f); return theirs ? { ...f, theirs } : f; }), ways: x.ways, of, ...(body ? { tender: true } : {}) }; }
+const open = (t: Thing | undefined): t is Thing => !!t && !t.sealed && !t.gone && t.state !== 'done' && t.state !== 'dropped';
+/** What stands beside it on a day, in the order of the hours. The hours of work and the night are no things on it, and a dose takes no room. */
+const others = (c: Ctx, day: Day, but: Id): Happening[] => c.s.between(day, day).filter((h) => h.id !== but && h.act === 'do' && h.state === 'planned' && !!h.when.start && !h.focus && !isDose(c.s, h) && giveOf(c.s, h) !== 'hold' && !goesBy(c.s.find(h.thing)?.serves, 'sleep')).sort((a, b) => (a.when.start! < b.when.start! ? -1 : 1));
+/** What leaving it out or moving it means, from what stands on their days. Undefined where nothing is left out or moved, or where its new hour has passed. */
+function onDays(c: Ctx, w: Weighing, go: Future): OnDays | undefined {
+  const id = w.p.drop?.[0] ?? w.p.move?.[0]?.id, h = id ? happening(c, id) : undefined; if (!h) return undefined;
+  const t = c.s.find(h.thing), when = w.p.move?.[0]?.to ?? h.when, zone = c.w.zone, long = (x: Happening['when']) => { const s = x.start && x.minutes ? span(x, zone) : undefined; return s ? { to: wallAt(s[1], zone) } : {}; }, base = { name: nameOf(c.s, h), day: when.day, ...(when.start ? { at: when.start, ...long(when) } : {}), ...(t?.due ? { due: t.due.day } : {}) };
+  if (w.p.drop) {
+    const mine = roomOf(h, zone), free = !!mine && mine[1] > c.w.now && ![-1, 0, 1].some((n) => c.s.between(addDays(h.when.day, n), addDays(h.when.day, n)).some((x) => { const r = x.id !== h.id && x.act === 'do' && x.state === 'planned' && !isDose(c.s, x) ? roomOf(x, zone) : undefined; return !!r && r[0] < mine[1] && r[1] > mine[0]; }));
+    const next = t && c.s.between(h.when.day, addDays(h.when.day, 366)).filter((x) => x.thing === t.id && x.id !== h.id && x.act === 'do' && x.state === 'planned' && (x.when.start ?? x.when.day) > (h.when.start ?? h.when.day)).sort((a, b) => ((a.when.start ?? a.when.day) < (b.when.start ?? b.when.day) ? -1 : 1))[0];
+    const goal = t && [c.s.find(t.parent), c.s.find(t.serves), ...linksOf(c.s, t)].find((x) => open(x) && x.role === 'goal');
+    return { ...base, is: 'skip', ...(free ? { free: true as const } : {}), ...(next ? { next: next.when.day } : {}), ...(t?.role === 'rhythm' ? { again: true as const } : {}), ...(goal ? { goal: goal.name } : {}) };
+  }
+  if (when.start ? when.start <= c.now : when.day < c.today) return undefined;
+  const all = when.start ? go.costs.flatMap((k) => { const x = k.k === 'clash' ? happening(c, k.id) : undefined; return x ? [x] : []; }) : others(c, when.day, h.id);
+  return { ...base, is: 'move', there: all.slice(0, 3).map((x) => ({ name: nameOf(c.s, x), ...(x.when.start ? { at: x.when.start, ...long(x.when) } : {}) })), ...(all.length > 3 ? { more: all.length - 3 } : {}), ...(go.costs.length ? {} : { clear: true as const }) };
+}
+export function weighed(c: Ctx, w: Weighing, fs: Future[], i: number): Weighed { const go = fs[i], no = fs.at(-1)!, x = facts(go, no, unitIn(c.s)), costs = [...weighty(go.costs), ...weighty(no.costs)], of = Object.fromEntries(x.facts.map((f, n) => [f.id, costFrom(w, costs[n])])), body = weighty(go.costs).some((k) => 'id' in k && c.s.find(k.id)?.page === 'body'); const event = (f: Weighed['facts'][number]): string | undefined => { const h = (of[f.id] ?? []).map((id) => c.s.get(id)).find((r) => !!r && !isThing(r) && inCalendar(r)), name = h && nameOf(c.s, h as Happening); return name && f.text.includes(name) ? name : undefined; }; const own = onDays(c, w, go); return { ...(own ? { own } : {}), facts: x.facts.map((f) => { const theirs = event(f); return theirs ? { ...f, theirs } : f; }), ways: x.ways, of, ...(body ? { tender: true } : {}) }; }
 /** Two drawings of one choice are the same when their rows, costs and lines are, in any order of costs. */
 export const face = (cs: FutureCard[]): string => JSON.stringify(cs.map((x) => [x.key, x.label, x.day.map((r) => [r.name, r.time]), x.costs.map((k) => k.text).sort(), x.lines.map((l) => [l.id, l.after])]));

@@ -53,13 +53,13 @@ function Lines({ lines, send, over }: { lines: Moved[]; send: (key: string) => P
   const open = useSignal<string>();
   return (
     <ul role="list" class="look-lines">{lines.map((x, i) => {
-      const at = open.value === x.id, again = lines[i - 1]?.area === x.area, to = (x.from || x.to) && <span class="to">{x.stays && `${x.stays} `}{x.from && <>{x.from} <span aria-hidden="true">→</span> </>}<b class={x.cost ? 'cost' : x.stays ? 'still' : undefined}>{x.to}</b></span>;
+      const one = !over && x.ways?.length === 1, at = open.value === x.id, again = lines[i - 1]?.area === x.area, to = (x.from || x.to) && <span class="to">{x.stays && `${x.stays} `}{x.from && <>{x.from} <span aria-hidden="true">→</span> </>}<b class={x.cost ? 'cost' : x.stays ? 'still' : undefined}>{x.to}</b></span>;
       // Heard, a line is one sentence with its area and both days. What the eye gets is for the eye alone.
       const inside = <><span class="hidden">{x.spoken}</span><span class="seen" aria-hidden="true"><small>{!again && x.areaName}</small><span class="what">{x.name}</span>{to}</span></>;
       return (
         <li key={x.id}>
-          <div class="look-line">{x.more ? <button type="button" aria-expanded={at} onClick={() => { open.value = at ? undefined : x.id; }}>{inside}</button> : <p>{inside}</p>}</div>
-          {!over && !!x.ways?.length && <div class="look-ways"><Ways x={x} send={send} /></div>}
+          <div class="look-line">{x.more ? <button type="button" aria-expanded={at} onClick={() => { open.value = at ? undefined : x.id; }}>{inside}</button> : <p>{inside}</p>}{one && <Ways x={x} send={send} />}</div>
+          {!over && !one && !!x.ways?.length && <div class="look-ways"><Ways x={x} send={send} /></div>}
           {at && <p class="more">{x.more}</p>}
         </li>
       );

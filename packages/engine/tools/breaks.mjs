@@ -276,7 +276,7 @@ const BREAKS = [
   ['a share goes to the last bill, whatever the model named', 'packages/assistant/src/one-road.ts', 'fits.find((b) => like(d.what, b.d.what)) ??', '', 'one-road', 'is one payment'],
   ['a share that nobody marked is money of its own, without a question', 'packages/assistant/src/one-road.ts', 'else if (bill) out.open.push({ part, own: d, bill: bill.d });', '', 'one-road', 'did not mark'],
   ['a question holds up what is certain', 'packages/assistant/src/one-road.ts', 'if (asks.length && !got.acts.length && !bad.length) return', 'if (asks.length) return', 'one-road', 'does not hold up'],
-  ['with no connection nobody hears that somebody wants to die', 'packages/assistant/src/one-road.ts', '(dangerAlone(said) ? {', '(!said ? {', 'one-road', 'danger still opens the page'],
+  ['with no connection nobody hears that somebody wants to die', 'packages/assistant/src/one-road.ts', "(dangerAlone(said) || (why === 'refused' && refusal.opens) ? {", "((why === 'refused' && refusal.opens) ? {", 'one-road', 'danger still opens the page'],
   ['wanting to die is not on the short list', 'packages/assistant/src/no-connection.ts', 'if (DYING.test(left) || DOSE.test(left)) return true;', 'if (DOSE.test(left)) return true;', '../assistant/no-connection', 'says plainly that they want to die'],
   ['too many tablets are not on the short list', 'packages/assistant/src/no-connection.ts', 'return PILL.test(told) && WENT.test(told) && MUCH.test(told) && !NO_DOSE.test(told);', 'return false;', '../assistant/no-connection', 'too many tablets get it'],
   ['an hour is a count of tablets', 'packages/assistant/src/no-connection.ts', "const told = left.replace(NO_COUNT, ' ');", 'const told = left;', '../assistant/no-connection', 'a day like any other'],

@@ -3,6 +3,8 @@
 import type { Ahead, Id, Rec } from '@vidura/core';
 import type { Look } from './ahead.ts';
 import type { Says } from './ahead-lines.ts';
+import type { Along } from './ask-along.ts';
+import { askLines } from './ask-line.ts';
 import type { AheadLine } from './views/day.ts';
 import type { Ctx } from './views/types.ts';
 
@@ -10,6 +12,8 @@ import type { Ctx } from './views/types.ts';
 export interface LookLine extends Omit<AheadLine, 'areaName' | 'spoken'> {
   /** What Keep writes for this line, beside the plan itself. It goes into the one change of Keep, so the one Undo takes it back with everything else. Nothing is written before. */
   writes?: Rec[];
+  /** Whom Keep asks for it, in which group (ask-along.ts). Nobody hears of it before, and the Undo of the plan takes it back. */
+  asks?: Along;
   /** What Keep does besides, as the end of its button: "ask Arjun" makes it "Keep this plan and ask Arjun". */
   andKeep?: string;
   /** The records that the line names, so that it goes when one of them is forgotten. */
@@ -18,11 +22,11 @@ export interface LookLine extends Omit<AheadLine, 'areaName' | 'spoken'> {
 export interface Seen { c: Ctx; l: Look; a: Ahead; say: Says; /** The sentence that opened the view. */ turn: Id }
 export type LineMaker = (x: Seen) => LookLine[];
 /** In the order of the page: work, home, money, their own things. The name of an area stands at its first line only. */
-const MAKERS: LineMaker[] = [];
+const MAKERS: LineMaker[] = [askLines];
 const ORDER: AheadLine['area'][] = ['work', 'home', 'money', 'you'];
 export const linesOf = (x: Seen, makers = MAKERS): LookLine[] => makers.flatMap((m) => m(x)).sort((a, b) => ORDER.indexOf(a.area) - ORDER.indexOf(b.area));
 /** As the page gets it: with the name of its area, and as one sentence for whoever hears it. */
-export function asLine({ writes: _w, andKeep: _a, of: _o, ...x }: LookLine, say: Says): AheadLine {
+export function asLine({ writes: _w, andKeep: _a, asks: _k, of: _o, ...x }: LookLine, say: Says): AheadLine {
   const areaName = say(x.area === 'home' ? 'atHome' : x.area), is = x.stays ? `${x.stays} ${x.to ?? ''}` : x.from && x.to ? `from ${x.from} to ${x.to}` : x.to ?? '';
   return { ...x, areaName, spoken: `${areaName}: ${[x.name, is].filter(Boolean).join(', ')}.` };
 }

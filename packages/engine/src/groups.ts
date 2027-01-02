@@ -1,7 +1,7 @@
 // The pages about groups, the steps in which somebody comes and goes, and what a tap does (docs/decisions/212). Fetched when the first of them is needed.
 // It draws what shelf.ts keeps, and holds nothing itself but one meeting that is going on.
 import type { Command, Done, Go } from './api.ts';
-import { type Happening, wallAt } from '@vidura/core';
+import { type Happening, type Id, wallAt } from '@vidura/core';
 import { DAY_LINK } from '@vidura/sync/day-link';
 import { spoken, upper } from './format.ts';
 import type { Options } from './host.ts';
@@ -13,6 +13,7 @@ import { type Meeting, readLink, type Shelf, type ShelfItem, type ShelfPerson, t
 import { waitsThere } from './shelf-whose.ts';
 import type { Came, Coming, Ended } from './shelf-waits.ts';
 import { looksAlike, typedName } from './typed-name.ts';
+import { type Along, type Askable, askedFor, type Gave, sendAlong, standsNow, takeBackAsked, whoCould } from './ask-along.ts';
 import { type Gathered, gather, type Lends, type SaidAt, sharedBy } from './shelf-hands.ts';
 import type { Hands } from '@vidura/assistant';
 import type { Watched } from './news.ts';
@@ -20,7 +21,7 @@ import type { GroupAsks, GroupBack, GroupFace, GroupFrom, GroupPerson, GroupRow,
 import type { Ctx, Impl } from './views/types.ts';
 
 /** What the engine hands to the views about groups. Absent: the switch is off. */
-export interface GroupsHere { all(): Shelf[]; /** Some stand in this person's records and are not open yet. */ coming(): boolean; /** Whose words an answer is made of. */ from(refs: { on: string; id: string }[]): GroupFrom[]; /** Links that wait for a day, which this person said yes to. */ comings(): Coming[]; /** Those that came to nothing while nobody looked. */ overs(): Ended[]; /** What of such links stands in the bell, on either side. */ met(): { id: string; name: string; note: string; go: Go }[] }
+export interface GroupsHere { all(): Shelf[]; /** Some stand in this person's records and are not open yet. */ coming(): boolean; /** Whose words an answer is made of. */ from(refs: { on: string; id: string }[]): GroupFrom[]; /** Links that wait for a day, which this person said yes to. */ comings(): Coming[]; /** Those that came to nothing while nobody looked. */ overs(): Ended[]; /** Who can be asked for these turns while a plan is looked at (ask-along.ts). */ could(of: Id[]): Askable[]; /** How it stands with a turn that was asked for. */ stands(x: Gave): ReturnType<typeof standsNow> | undefined; /** What stands beside a turn on its day, because somebody was asked for it. */ asked(h: Id): string | undefined; /** What of such links stands in the bell, on either side. */ met(): { id: string; name: string; note: string; go: Go }[] }
 
 const calledOf = (p: ShelfPerson | null | undefined): string => p?.name || (p?.says ? G.says(p.says) : G.someone);
 const nameOf = (p: ShelfPerson | null | undefined): string => (p?.me ? G.you : calledOf(p)), letter = (s: string): string => ([...s.normalize('NFC')].find((x) => /[\p{L}\p{N}]/u.test(x)) ?? '·').toUpperCase();
@@ -174,11 +175,16 @@ export function hold(h: Omit<Lends, 'o'> & { o: Options; /** Is the switch on, a
   /** undefined: nothing can be shared here now. */
   const open = async (): Promise<Gathered | undefined> => {
     if (!h.can()) return undefined;
-    opening ??= h.joined().then(() => gather({ ...h, o: { ...h.o, sql: h.o.sql!, joins: h.o.joins! } })).then((s) => { if (h.can()) { shelves = s; h.refresh(); } else s.stop(); return s; }).catch((e: unknown) => { opening = undefined; throw e; }); return opening;
+    opening ??= h.joined().then(() => gather({ ...h, o: { ...h.o, sql: h.o.sql!, joins: h.o.joins! } })).then((s) => { if (h.can()) { shelves = s; takeBackAsked(h.ctx(), s); h.refresh(); } else s.stop(); return s; }).catch((e: unknown) => { opening = undefined; throw e; }); return opening;
   };
+  /** Worked out once for each drawing. */
+  const beside = new WeakMap<Ctx, Map<Id, string>>();
   const steps = stepsOf({ shelves: open, ctx: h.ctx, mistake: h.mistake });
   return {
-    open, step: steps.step, comings: (): Coming[] => shelves?.day.comings() ?? [], overs: (): Ended[] => shelves?.day.overs() ?? [], met: (): ReturnType<GroupsHere['met']> => (shelves ? [...shelves.all().filter((g) => g.invited?.answered && !g.invited.yes).map((g) => ({ id: `invite:${g.id}:${g.invited!.until}`, name: G.day.bell(g.invited!.as ?? '', g.name), note: G.day.bellNote, go: { to: 'groupInvite' as const, id: g.id } })), ...shelves.day.overs().map((x) => ({ id: `join:${x.of}`, name: G.day.bellNot(x.shelf), note: G.day.bellNotNote, go: { to: 'join' as const, on: x.of } }))] : []), now: (): Gathered | undefined => shelves, wake(): void { shelves?.wake(); }, from: groupsFrom, news: (): Watched[] => (shelves ? shelves.watched().map((w) => ({ ...w, ...G.news(shelves!.all().find((g) => g.id === w.id)?.name ?? ''), go: JSON.stringify({ to: 'group', id: w.id }) })) : []), sharing: (at: () => Ctx, from?: SaidAt): Hands['shelves'] => shelves && sharedBy(shelves, at, from),
+    open, step: steps.step,
+    could: (c: Ctx, of: Id[]): Askable[] => whoCould(c, of), stands: (c: Ctx, x: Gave) => standsNow(c, x), asked: (c: Ctx, id: Id): string | undefined => { const all = beside.get(c) ?? askedFor(c); beside.set(c, all); return all.get(id); },
+    /** With "Keep", and after an Undo. */
+    send: (c: Ctx, along: Along[], had?: Gave[]) => sendAlong(c, shelves, along, had), back: (c: Ctx): string | undefined => shelves && takeBackAsked(c, shelves), comings: (): Coming[] => shelves?.day.comings() ?? [], overs: (): Ended[] => shelves?.day.overs() ?? [], met: (): ReturnType<GroupsHere['met']> => (shelves ? [...shelves.all().filter((g) => g.invited?.answered && !g.invited.yes).map((g) => ({ id: `invite:${g.id}:${g.invited!.until}`, name: G.day.bell(g.invited!.as ?? '', g.name), note: G.day.bellNote, go: { to: 'groupInvite' as const, id: g.id } })), ...shelves.day.overs().map((x) => ({ id: `join:${x.of}`, name: G.day.bellNot(x.shelf), note: G.day.bellNotNote, go: { to: 'join' as const, on: x.of } }))] : []), now: (): Gathered | undefined => shelves, wake(): void { shelves?.wake(); }, from: groupsFrom, news: (): Watched[] => (shelves ? shelves.watched().map((w) => ({ ...w, ...G.news(shelves!.all().find((g) => g.id === w.id)?.name ?? ''), go: JSON.stringify({ to: 'group', id: w.id }) })) : []), sharing: (at: () => Ctx, from?: SaidAt): Hands['shelves'] => shelves && sharedBy(shelves, at, from),
     run: async (cmd: Tap): Promise<Done> => groupDone(await open(), cmd, h.mistake),
     async out(): Promise<void> { await steps.end(); await shelves?.outOfAll(); shelves = undefined; opening = undefined; },
     stop(): void { void steps.end(); shelves?.stop(); },

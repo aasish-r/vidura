@@ -91,6 +91,7 @@ export function dayRow(c: Ctx, h: Happening): Row {
   else if (!t && h.when.minutes && h.when.start) { row.note = `till ${c.f.clock(end(c, h))}`; row.time!.to = c.f.clock(end(c, h)); }
   const was = h.moves?.at(-1);
   if (was && livedOn(c.w, was.at) === c.today && was.from.start && was.from.day === h.when.day && was.from.start !== h.when.start) row.note = `was ${c.f.clock(was.from.start)}`;
+  const asked = c.groups?.asked(h.id); if (asked) row.note = asked;      // somebody in a group was asked for it, with a plan that stands
   if (!h.when.start && t?.due?.day === c.today) { row.right = 'last day'; row.tone = 'attention'; }
   return row;
 }

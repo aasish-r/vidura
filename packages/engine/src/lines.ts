@@ -146,6 +146,7 @@ export const L = {
   limits: { hoursOf: 'Hours', onlyOn: 'Only', fromTo: (a: string, b: string) => (a === b ? a : `${a} to ${b}`), button: 'Change the limits', day: 'At most a day', extra: 'At most extra', set: 'Use these limits', hours: (n: number) => (n === 60 ? 'one hour' : `${Math.round(n / 15) / 4} hours`) },
   nothingChanges: 'Nothing changes.', untold: (who: string) => `${who || 'Nobody'} has${who ? ' not' : ''} been told; that part is yours.`,
   hourPassed: 'That hour has passed. Ask me again, and I will look at what is left.',
+  backAgain: 'Back as it was.',
   changedSince: 'Your day has changed since. Here it is as it stands now.',
   /** The page with every medicine, now and earlier. */
   medicinePage: { title: 'Medicines', took: 'I took it', theirs: (who: string) => `${who}'s medicines`, needed: 'only when needed', since: (d: string) => `since ${d}`, sinceUnknown: 'since when: unknown', until: (d: string) => `Until ${d}.`, lastMarked: (d: string) => `last marked ${d}`, noAmount: 'amount unknown', none: 'You have told me no medicine yet.', noneTheirs: (who: string) => `You have told me no medicine for ${who} yet.`,

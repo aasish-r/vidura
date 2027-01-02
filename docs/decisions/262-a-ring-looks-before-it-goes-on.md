@@ -44,7 +44,14 @@ The December way is gone from the code. Analytics is not in it, nothing of it be
 2. The four public names of the project go into `apps/android/wake.json`. They are in every app and are no secret. The key for the app is limited at Google to our two apps and to the two services that the library asks. The service account's key goes to our server as `WAKE_KEY` and nowhere else.
 3. Once on the owner's own phone with the debug app. Nobody else before that.
 4. `debugImplementation` becomes `implementation`, the two parts of the debug manifest go into the main one, `src/debug/.../Woken.kt` takes the place of the one in `src/release`, and `shipped.txt` is written anew.
-5. The page about privacy says what Google learns (the table above and the one in 248).
+5. The page about privacy says what Google learns (the table above and the one in 248). Words for it lie ready below.
+6. What holds today that it is off is turned round in the same commit, so that it holds that it is on: `packages/sync/test/google-off.test.ts`; in `apps/web/test/privacy.test.ts` the line that lets the page say nothing of Google; in `apps/android/test/shell.test.ts` the one line of Firebase that the build may have, and that `shipped.txt` has none; in `PhoneSafeTest.kt` the right `c2dm.permission.RECEIVE`, which goes from `forTests` to `ours`; the planted fault "the app that people install asks to be woken by Google" in `tools/safe/breaks.mjs`. And the texts: `docs/server.md` (the phone's address at Google, and `WAKE_KEY`), and the head of `packages/sync/src/closed-phone.ts`.
+7. Online in this order: our server with its key, then the page about privacy, then the Android app. An app before its server is not woken and looks by itself, as today. An app before the page would tell Google something that nobody has read.
+
+**Words for the page about privacy,** written for the older way on 31 December and brought up to this one on 2 January 2027. Nobody has read them yet, and whoever switches it on checks them against what the library really sends:
+
+- In the list of what our server can see, with the locked list for a phone: "and the phone's address at Google".
+- After "Your phone also hears of what you set, move or tick on another device while its app is closed": "So that it hears of it sooner, our server asks Google to wake the phone, with a message that says "look" and nothing else. Google learns that Vidura is on that phone, when something that rings was changed on another device, and whether it is about the next eight hours. It does not learn what it is or for which hour. Google knows whose phone it is. It keeps a number for this installation of the app until the app gives it back, and up to 180 days more. If you do not let the app ring, none of this happens."
 
 ## Tried on a simulated phone (Android 17, in its deepest sleep, app closed and locked, 1 January 2027)
 

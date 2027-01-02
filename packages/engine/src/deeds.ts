@@ -148,7 +148,7 @@ class Filing {
       case 'spend': case 'receive': case 'lend': case 'borrow': this.money(x); break;
       case 'task': this.task(x); if (x.dose && !x.needed && !x.past) this.oneNight(x); break;
       case 'event': if (x.when.at && x.dose) this.medicine(x); else if (x.when.day || x.repeat) this.event(x); else this.task(x); break;
-      case 'move': this.move(x); if (x.dose) this.oneNight(x); break;
+      case 'move': this.move(x); if (x.dose) this.oneNight(x); else this.price(x); break;
       case 'tag': { const t = this.d.thing(x.id!), next = x.tag && canTag(t) ? tagged(this.c, t, x.tag.name, x.tag.on, x.tag.of) : undefined; if (!next) this.same = true; else if ('which' in next) this.cannot.add(x); else this.change([next]); break; }
       case 'done': this.done(x); break;
       case 'drop': this.drop(x); break;
@@ -362,6 +362,11 @@ class Filing {
   private planOf(task: Id): Happening | undefined { return this.c.s.touching(task).find((h) => h.act === 'do' && h.thing === task && h.state === 'planned'); }
   /** The day of something that has happened. No day later than today can be meant. */
   private lived(x: Deed): Day { const { today } = this.c; return x.when.day && x.when.day < today ? x.when.day : today; }
+  /** "Pay the electricity bill, 1,800, by Friday", and the bill is on the list: it has its sum from then on. It is not paid by that. */
+  private price(x: Deed): void {
+    const t = x.money && this.d.thing(x.id ?? ''); if (!t || t.role !== 'task' || t.state !== 'open' || t.gone || x.repeat) return; const { minor, currency } = x.money!, name = this.c.s.find(t.id)?.name ?? t.name;
+    this.put({ ...t, name: x.what || t.name, does: (t.does?.some((e) => e.unit === currency) ? withAmount(t.does, minor) : undefined) ?? [...(t.does ?? []).filter((e) => e.kind !== 'moves'), ...this.legs({ ...x, do: 'task', what: name }, minor, currency)] });
+  }
   private done(x: Deed): void {
     const { c } = this, t = c.s.find(x.id), day = this.lived(x);
     if (!x.id) { this.put(this.hap({ text: upper(x.what), when: { day }, state: 'done' })); return; }

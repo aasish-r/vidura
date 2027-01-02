@@ -43,3 +43,28 @@ test('promised for the Monday after, and Monday is free: it goes there, and noth
 test('work that is promised and has no hours yet gets its room before the days off as well', () => {
   const s = week([], ['plan:launch:1', 'plan:launch:2', 'plan:launch:3', 'plan:launch:4']), a = look(s); assert.deepEqual(a.moved.map((m) => m.name), ['Invoices', 'Pricing notes']); assert.equal(a.open, 0);
 });
+
+// Away, and not only off: whole days, and what is their own.
+const GONE: Wanted = { id: 'trip', name: 'Jaipur', off: true, away: true, at: [11, 12, 13].map((n) => ({ start: `${D(n)}T00:00` as Wall, minutes: 1440 })) };
+const habit = (id: string, name: string, on: number[], at: string, minutes: number, more: object = {}): Rec => ({ ...base, id, role: 'rhythm', name, state: 'open', rule: { freq: 'week', on, from: D(8), at, minutes }, ...more }) as Rec;
+const OWN = [habit('run', 'Run', [1, 4], '07:00', 45), habit('amma', 'Call with Amma', [0], '11:00', 30), habit('sleep', 'Sleep', [0, 1, 2, 3, 4, 5, 6], '22:30', 480, { serves: 'sleep' }), habit('lunch', 'Lunch at home', [1, 2, 3, 4, 5], '12:30', 30, { sameDay: true, give: 'move' })];
+const gone = (s: Store, said?: Said): Ahead => lookAhead({ s, now: NOW, zone: IST, me: by }, [GONE], said), own = (a: Ahead): string[] => a.own.map((o) => `${o.name} ${+o.from.day.slice(8)} > ${o.to ? `${+o.to.day.slice(8)} ${o.to.start?.slice(11) ?? ''}` : 'nowhere'}${o.can ? ' can' : ''}`), ownGone = (a: Ahead): string[] => says({ ...a, moved: a.moved.filter((m) => m.own) });
+
+test('nobody knows whether the run goes along: it stays where it is, nothing of it is written, and the day it could go to is known', () => {
+  const a = gone(week(OWN)); assert.deepEqual(own(a), ['Run 11 > 10 07:00']); assert.deepEqual(ownGone(a), []); assert.ok(!a.recs.some((r) => 'thing' in r && r.thing === 'run')); assert.deepEqual(a.clash.map((x) => x.name), ['Team call'], 'sleep and a meal are wherever they are');
+  assert.equal(says(a)[0], 'Launch page: 12 > 10 13:00 [9 13:00 180, 10 13:00 180]');
+});
+test('the run cannot be done there: it finds the morning before, once kept it stands there once, and Undo brings it back', () => {
+  for (const [s, said] of [[week(OWN), { here: ['run'] }], [week([...OWN, habit('run', 'Run', [1, 4], '07:00', 45, { afar: false })].filter((r, i, all) => all.findLastIndex((x) => x.id === r.id) === i)), {}]] as [Store, Said][]) {
+    const a = gone(s, said), was = stands(s, 'run'); assert.deepEqual([own(a), ownGone(a)], [[], ['Run: 11 > 10 07:00']]); const ch = keepAhead(s, by, a); assert.deepEqual(stands(s, 'run').slice(0, 2), ['8 07:00 45', '10 07:00 45'].filter((x) => was.includes('8 07:00 45') || !x.startsWith('8 '))); assert.ok(!stands(s, 'run').some((x) => x.startsWith('11 '))); s.undo(ch.at, by); assert.deepEqual(stands(s, 'run'), was);
+  }
+});
+test('a day that has its turn already takes no second one, and one for which there is no day is left out', () => {
+  const a = gone(week([habit('run', 'Run', [0, 1, 2, 3, 4, 5, 6], '07:00', 45, { afar: false })])); assert.deepEqual(ownGone(a), ['Run: 11 > out', 'Run: 12 > out', 'Run: 13 > out']);
+});
+test('they said that it goes there too: it stays, and is no question', () => {
+  const s = week([habit('run', 'Run', [1, 4], '07:00', 45, { afar: false })]), a = gone(s, { keep: ['run'] }); assert.deepEqual([own(a), ownGone(a)], [['Run 11 > 10 07:00 can'], []]);
+});
+test('a call that they join on the way stays and is in nobody\'s way, and one that is left out goes', () => {
+  const a = gone(week(), { join: ['call'] }); assert.deepEqual([a.clash, a.joined.map((x) => `${x.name} ${x.at.start}`)], [[], [`Team call ${D(11)}T11:00`]]); assert.ok(!a.recs.some((r) => r.id === 'call')); const b = gone(week(), { drop: ['call'] }); assert.deepEqual([b.clash, b.dropped.map((x) => x.name)], [[], ['Team call']]);
+});

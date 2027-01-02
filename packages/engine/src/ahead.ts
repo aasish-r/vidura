@@ -118,7 +118,7 @@ function picture(c: Ctx, turn: Id, l: Look, say: Says): { out: AheadOut; names: 
     }
     const other = a.moved.filter((m) => !late.includes(m)), rest = other.filter((m) => m.to), first = rest[0]; if (!bad.length) for (const m of other.filter((x) => !x.to && !(l.stated && x === other[0])).slice(0, 2)) line.push(say('skips', { x: use(m.id, m.name) })); if (first?.to && !bad.length) { if (!l.stated || first !== other[0]) line.push(first.also ? say('halves', { x: use(first.id, first.name), d: say.day(first.to.day), l: say.day(first.also.day) }) : say('moves', { x: use(first.id, first.name), d: first.to.day === first.from.day ? `${say.day(first.to.day)}, ${clock(first.to.start!)}` : say.day(first.to.day) })); if (rest.length > 1) line.push(rest.length === 2 ? say('more1') : say('more', { n: String(rest.length - 1) })); }
     // Nobody has asked whether the day can be free, so what is fixed there stands in nobody's way: it stays until they say otherwise.
-    if (l.stated && a.clash.length) { const xs = [...new Set(a.clash.map((x) => use(x.id, x.name)))]; line.push(say(xs.length > 1 ? 'offFixedAll' : 'offFixed', { x: xs.join(', ') })); }
+    if (l.stated && a.clash.length && !l.wants.some((x) => x.away)) { const xs = [...new Set(a.clash.map((x) => use(x.id, x.name)))]; line.push(say(xs.length > 1 ? 'offFixedAll' : 'offFixed', { x: xs.join(', ') })); }
   }
 
   // The way that is offered says it itself, right below. What was said in own words is said back here.
@@ -144,11 +144,11 @@ function picture(c: Ctx, turn: Id, l: Look, say: Says): { out: AheadOut; names: 
     // Something at an hour of its own: the nearest hour at which nothing has to give way.
     const hour = l.wants.length === 1 && w.at?.length === 1 && !w.off ? w.at[0] : undefined, near = hour && (a.clash.length || l.first) ? l.first ? hour.start : nearest(c, l, hour) : undefined; if (near) { const y = heard(w).replace(/[“”]/g, ''); chip(`at:${near}`, near.slice(0, 10) === (l.first ?? hour!.start).slice(0, 10) ? say('giveAt', { x: cap(y), a: clock(near) }) : say('giveOn', { x: cap(y), d: say.day(near.slice(0, 10) as Day, true), a: clock(near) }), !!l.first); }
     for (const id of waits) { const t = c.s.find(id); if (t) chip(`wait:${id}`, w.due && a.fresh.every((f) => !f.late && !f.none) && moved.has(id) ? say('waits', { d: say.last(w.due), x: use(id, t.name) }) : say('mayWait', { x: use(id, t.name) }), true); }
-    for (const id of kept) { const p = a.days.flatMap((d) => d.before.map((q) => ({ q, d: d.day }))).find((x) => x.q.id && taskOf(x.q.id) === id); if (p) chip(`stay:${id}`, say('stay1', { x: use(id, p.q.name!), d: say.day(p.d, true) }), true); }
-    for (const x of a.dropped) chip(`drop:${x.id}`, say('drop', { x: use(x.id, x.name) }), true);
+    for (const id of kept) { if (a.own.some((x) => x.thing === id)) continue; const p = a.days.flatMap((d) => d.before.map((q) => ({ q, d: d.day }))).find((x) => x.q.id && taskOf(x.q.id) === id); if (p) chip(`stay:${id}`, say('stay1', { x: use(id, p.q.name!), d: say.day(p.d, true) }), true); }
+    if (!l.wants.some((x) => x.away)) for (const x of a.dropped) chip(`drop:${x.id}`, say('drop', { x: use(x.id, x.name) }), true);
     for (const d of l.said.offers ?? []) chip(`offer:${d}`, say('offer', { d: say.day(d, true) }), true);
     for (const d of l.said.free ?? []) chip(`free:${d}`, say('freeDay', { d: say.day(d, true) }), true);
-    for (const x of a.clash) chip(`drop:${x.id}`, say('drop', { x: use(x.id, x.name) }), false);
+    if (!l.wants.some((x) => x.away)) for (const x of a.clash) chip(`drop:${x.id}`, say('drop', { x: use(x.id, x.name) }), false);
     // An older promise may wait only when somebody says so. It is offered where that makes the new thing ready in time.
     if (a.fresh.some((f) => f.late) && w.due) for (const id of promises(c, a, w.due)) { if (waits.has(id)) continue; const b = lookAhead(c.w, l.wants, { ...l.said, waits: [...waits, id], keep: [...kept].filter((x) => x !== id) }, a.free.until); if (b.fresh.every((f) => !f.late && !f.none)) { chip(`wait:${id}`, say('waits', { d: say.last(w.due), x: use(id, c.s.find(id)!.name) }), false); break; } }
     // Days that fall away, and a promise that does not fit before them: another promise that could give it its room, if they say so.
@@ -220,7 +220,11 @@ export function tapped(l: Look, key: string, set?: boolean): Look | undefined {
   switch (k) {
     case 'asked': case 'later': case 'no': return id ? undefined : { ...rest, said: usual(s), way: k };
     case 'wait': { const yes = on(s.waits); return now({ ...s, waits: has(s.waits, id, yes), ...(yes ? { keep: has(s.keep, id, false) } : {}) }); }
-    case 'stay': { const yes = on(s.keep); return now({ ...s, keep: has(s.keep, id, yes), ...(yes ? { waits: has(s.waits, id, false) } : {}) }, same); }
+    case 'stay': { const yes = on(s.keep); return now({ ...s, keep: has(s.keep, id, yes), ...(yes ? { waits: has(s.waits, id, false), here: has(s.here, id, false) } : {}) }, same); }
+    // What is fixed while they are away: it stays and they join on the way, or it is left out. One takes the place of the other, the same once more takes it off, and all turns of it go together.
+    case 'join': case 'out': { const ids = id.split('|'), at = k === 'join' ? 'join' : 'drop', other = at === 'join' ? 'drop' : 'join', yes = set ?? !ids.every((x) => s[at]?.includes(x)), rest_ = (xs?: string[]) => (xs ?? []).filter((x) => !ids.includes(x)); return now({ ...s, [at]: [...rest_(s[at]), ...(yes ? ids : [])], [other]: rest_(s[other]) }, same); }
+    // "Not while I am away": said of a thing of their own.
+    case 'here': { const yes = on(s.here); return now({ ...s, here: has(s.here, id, yes), ...(yes ? { keep: has(s.keep, id, false) } : {}) }, same); }
     case 'drop': return now({ ...s, drop: has(s.drop, id, on(s.drop)) });
     case 'offer': { const yes = on(s.offers); return now({ ...s, offers: has(s.offers, id as Day, yes), ...(yes ? { free: has(s.free, id as Day, false) } : {}) }, same); }
     // "No work on Tuesday": the day is kept free, and it is offered no more.

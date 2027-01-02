@@ -1,5 +1,5 @@
 // The line of something at home that stands in the days away: whose it is, and whom they can ask for it (ask-along.ts). No group, or nobody else in one: the line stands without a button.
-import { type Happening, type Id, isDose, isWork } from '@vidura/core';
+import { type Happening, type Id, isDose, isWork, type Thing } from '@vidura/core';
 import { nameOf } from './answers/rows.ts';
 import type { Look } from './ahead.ts';
 import type { Along } from './ask-along.ts';
@@ -12,10 +12,12 @@ import type { Ctx } from './views/types.ts';
 const lineOf = (row: Id): string => `ask:${row}`, wayOf = (x: { on: string; who: Id }): string => `${x.on}/${x.who}`;
 /** Work has a line of its own, and so has whatever is with one person: nobody else can take that. Of a mere text nobody knows what it is. */
 const forSomebody = (c: Ctx, h: Happening): boolean => { const t = c.s.find(h.thing); return !!t && !isWork(t) && !h.job && !h.about && !t?.about && !isDose(c.s, h); };
+/** What comes on most days, as a pickup does, has no other day to go to: it is done by somebody, or not at all. A run twice a week finds another morning (look-own.ts). */
+const mostDays = (t: Thing | undefined): boolean => t?.role === 'rhythm' && (t.rule?.every ?? 1) === 1 && (t.rule?.freq === 'day' || (t.rule?.freq === 'week' && (t.rule.on?.length ?? 0) > 3));
 interface Askable { row: Id; hs: Happening[]; can: ReturnType<NonNullable<Ctx['groups']>['could']> }
 function askable({ c, l, a }: Pick<Seen, 'c' | 'l' | 'a'>): Askable[] {
   if (!l.wants.some((w) => w.away)) return [];      // away, and not only off work: then they are not there for it
-  const turns = new Map<Id, Happening[]>(); for (const { id } of a.clash) { const h = happening(c, id); if (!h || !forSomebody(c, h)) continue; const row = h.thing ?? h.id; turns.set(row, [...turns.get(row) ?? [], h]); }
+  const turns = new Map<Id, Happening[]>(); for (const id of [...a.clash.map((x) => x.id), ...a.own.filter((x) => !x.can && mostDays(c.s.find(x.thing))).map((x) => x.id)]) { const h = happening(c, id); if (!h || !forSomebody(c, h)) continue; const row = h.thing ?? h.id; turns.set(row, [...turns.get(row) ?? [], h]); }
   return [...turns].flatMap(([row, hs]) => { const can = c.groups?.could(hs.map((h) => h.id)) ?? []; return can.length ? [{ row, hs, can }] : []; });
 }
 /** The turns that a line here speaks of already, so that no other line names them again. */

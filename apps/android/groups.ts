@@ -4,7 +4,7 @@
 import { dealt } from '../../tools/safe/deal.ts';
 
 /** In the order in which they are played. `kotlin` and `release` are played by emulator.sh, and all others stand in device.ts. A test holds the two lists together. */
-export const GROUPS = ['kotlin', 'first', 'keys', 'ringing', 'gentle alarm', 'group link', 'rings behind', 'rings ended', 'gone', 'two tablets', 'whose tablet', 'not signed in', 'restart', 'papers', 'other device', 'closed phone', 'look at the ring', 'lab', 'hearing', 'tile', 'screen', 'focus', 'focus care', 'no room', 'phone safe', 'new', 'forget', 'release'] as const;
+export const GROUPS = ['kotlin', 'first', 'keys', 'ringing', 'gentle alarm', 'group link', 'rings behind', 'rings ended', 'gone', 'two tablets', 'whose tablet', 'not signed in', 'restart', 'papers', 'other device', 'closed phone', 'look at the ring', 'lab', 'hearing', 'tile', 'screen', 'focus', 'no room', 'phone safe', 'new', 'forget', 'release'] as const;
 /** Played only when they are asked for by name or with a file, so they stand in no share. */
 export const ASKED_FOR = ['update', 'night', 'focus restart', 'newer', 'move'] as const;
 export type Group = (typeof GROUPS)[number] | (typeof ASKED_FOR)[number];

@@ -9,6 +9,7 @@ import path from 'node:path';
 import { Lock, add, create, holder, memberEntry, apply, prove, rand, signIn } from '@vidura/crypto';
 import { decode, encode } from '@vidura/sync/cbor';
 import { type Call, type In, type Out, type Pass, TIMES, isNo } from '@vidura/sync/protocol';
+import { jobs } from '../packages/assistant/src/jobs.ts';
 import { httpTransport } from '../packages/sync/src/http.ts';
 import { AS_A_BROWSER } from './online.ts';
 import { aBrowser } from './a-browser.ts';
@@ -108,7 +109,7 @@ for (const code of codes) {
     for (let i = 0; i < 40 && !heard.length; i++) await new Promise((r) => setTimeout(r, 100));
     assert.ok(heard.length > 0, 'the socket said nothing'); stop();
 
-    const { tickets } = await call('tickets', { kind: 'read' }, me), ask = (ticket: string) => got('/v1/ask', { method: 'POST', body: JSON.stringify({ job: 'careful', version: 1, input: { choice: 'that tap' }, ticket }) }).then((r) => r.json() as Promise<{ no?: string; out?: unknown }>);
+    const { tickets } = await call('tickets', { kind: 'read' }, me), ask = (ticket: string) => got('/v1/ask', { method: 'POST', body: JSON.stringify({ job: 'careful', version: jobs.careful.version, input: { choice: 'that tap' }, ticket }) }).then((r) => r.json() as Promise<{ no?: string; out?: unknown }>);
     const first = await ask(tickets[0]);
     assert.ok('out' in first || first.no === 'resting', `the relay: ${first.no}`);
     assert.equal((await ask(forged(tickets[1]))).no, 'ticket');

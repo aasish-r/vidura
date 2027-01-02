@@ -2,7 +2,7 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import type { Browser, BrowserContext } from '@playwright/test';
 import { expect, type Page, test } from '../errors.ts';
-import { account, at, button, first, type Folder, goes, google, hasTask, inside, ONE, say, says, SLOW, seen, TWO, window_, world } from './google-played.ts';
+import { account, at, button, first, type Folder, goes, google, hasTask, inside, isLetIn, joinsAs, ONE, say, says, SLOW, seen, TWO, window_, world } from './google-played.ts';
 
 const CLOSED = JSON.stringify({ JOIN: 'invite', OPEN_FOR_ALL: 'choices' }), vaults = async () => Object.keys(await world<object>('changes')).length, bar = (page: Page) => page.getByRole('textbox', { name: 'Tell Vidura, or ask' });
 test.beforeEach(async () => { await world('shipped'); });
@@ -86,7 +86,7 @@ test('the link to a group leads somebody who has no account through signing in a
   await button(a.page, 'Invite somebody').click(); await expect(a.page.locator('.code')).toBeVisible(SLOW); await a.page.evaluate(() => { Object.defineProperty(navigator, 'share', { configurable: true, value: async (x: { url: string }) => { (window as unknown as { sent: string }).sent = x.url; } }); }); await button(a.page, 'Send the link').click(); const link = await a.page.evaluate(() => (window as unknown as { sent: string }).sent), secret = link.split('#')[1].slice(0, 20);
   const b = await newcomer(browser); await b.page.goto(link); await expect(says(b.page, 'Then the group you were invited to opens.')).toBeVisible(SLOW); await seen(b.page, 'o7-group'); await google(b.page);      // and no page of its own between Google and the invitation (decision 278)
   await expect(b.page.getByRole('heading', { level: 1 })).toHaveText('Meera wants to share Flat 402 with you', SLOW); expect(await b.page.evaluate(() => JSON.stringify([location.href, history.state, { ...sessionStorage }, { ...localStorage }]))).not.toContain(secret); await seen(b.page, 'o8-join');
-  await b.page.getByLabel('Your name, if you like').fill('Arjun'); await button(b.page, 'Join').click(); for (const p of [a.page, b.page]) await button(p, 'Yes, the same').click(SLOW); await expect(b.page.getByRole('heading', { level: 1 })).toHaveText('Flat 402', SLOW);
+  await joinsAs(b.page, 'Arjun'); await isLetIn(a.page, b.page, 'Arjun'); await expect(b.page.getByRole('heading', { level: 1 })).toHaveText('Flat 402', SLOW);
   // It is read once: the page of the link has nothing to open afterwards.
   await b.page.reload(); await goes(b.page, '#/join'); await expect(b.page.getByLabel('The link')).toBeVisible(SLOW); await b.page.waitForTimeout(3000); await expect(b.page.getByLabel('The link'), 'a link that was kept would be read by now').toBeVisible(); await expect(b.page.getByText(/wants to share/)).toHaveCount(0); await a.context.close(); await b.context.close();
 });

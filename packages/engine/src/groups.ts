@@ -108,7 +108,11 @@ export function stepsOf(o: { shelves(): Promise<Shelves | undefined>; ctx(): Ctx
           case 'make': { if (!s.name.trim()) return { ok: false, line: G.nameless }; return { ok: true, id: await all.make(s.name, s.from) }; }
           case 'no': { const d = s.id ? { sid: s.id } : now?.day; await end(); if (d && 'sid' in d) { const as = all.all().find((g) => g.id === d.sid)?.invited?.as ?? ''; return { ok: true, line: backs[await all.day.takeBack(d.sid)] ?? G.day.refused(as) }; } if (d) await all.day.leaveIt(d.n); return { ok: true, line: G.day.stopped }; }
           case 'takeBack': { await end(); return { ok: true, line: backs[await all.day.takeBack(s.id)] ?? G.day.tookBack }; }
-          case 'back': { await end(); const over = all.day.told(s.id); if (over) return ended(over); const g = all.day.comings().find((x) => String(x.n) === s.id); if (!g) return { ok: false, line: G.not.none }; begins({ stop: new AbortController(), day: { n: g.n } }); return { ok: true, waits: theirs(g) }; }
+          case 'back': {
+            await end(); const g = all.day.comings().find((x) => String(x.n) === s.id);
+            // The row was drawn a moment before they came in, or before it was over. It leads to what has become of it.
+            if (!g) { const id = all.day.entered(s.id), over = id ? undefined : all.day.told(s.id); return id ? { ok: true, id, line: G.joined(called(id)) } : over ? ended(over) : { ok: false, line: G.not.none }; }
+            begins({ stop: new AbortController(), day: { n: g.n } }); return { ok: true, waits: theirs(g) }; }
           case 'invite': { await end(); if (DAY_LINK) { const mine = begins({ stop: new AbortController(), day: { sid: s.id } }); try { const link = await all.day.invite(s.id, s.base, !!s.anew, ((g) => g && wantedBy(o.ctx(), g, s.turn))(all.all().find((x) => x.id === s.id))); return now === mine ? { ok: true, link } : { ok: false, line: G.stopped }; } catch (e) { if (now === mine) now = undefined; throw e; } }
             const stop = new AbortController(), mine = begins({ stop, id: s.id }); try { const { link, meeting } = await all.invite(s.id, s.base, stop.signal, ((g) => g && wantedBy(o.ctx(), g, s.turn))(all.all().find((x) => x.id === s.id))); meeting.catch(() => {}); if (now !== mine) { stop.abort(); return { ok: false, line: G.stopped }; } mine.meeting = meeting; return { ok: true, link }; } catch (e) { if (now === mine) now = undefined; throw e; } }
           case 'came': { const mine = now; if (mine?.day) {

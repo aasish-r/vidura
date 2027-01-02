@@ -19,7 +19,7 @@ export interface Invited { until: number; answered: boolean; digits: boolean; of
 /** Who came in by a link: the device, the answer it gave, the name that was typed and when. */
 export interface Came { who: string; of: string; as: string; at: number }
 /** A yes of this person's that came to nothing while nobody looked. `late`: its day went by. `no`: it was taken back or answered with no. `used`: somebody else was first. */
-export interface Ended { of: string; from: string; shelf: string; why: 'late' | 'no' | 'used'; at: number }
+export interface Ended { of: string; /** The number its row had until then. */ n: number; from: string; shelf: string; why: 'late' | 'no' | 'used'; at: number }
 /** How far one has come that this person said yes to. */
 export interface Coming { n: number; offer: Offer; until: number; answered: boolean; digits: boolean; as: string }
 interface Lent {
@@ -92,7 +92,7 @@ export function waitsOf(o: Lent) {
   const use = (said: string): void => { const of = linkOf(said); firmly(o.sql, () => { o.sql.transaction([keep(DONE, [...spent().filter(([x]) => x !== of), [of, o.clock() + 2 * DAY]])]); }); };
   function done(n: number): void { const g = guestOf(n); met.delete(n); if (g) use(g.said); o.drop(n); o.refresh(); }
   /** Told for a week, or until it is read. */
-  const overs = (): Ended[] => (kept<Ended[]>(o.sql, OVER) ?? []).filter((x) => x.at > o.clock() - 7 * DAY), told = (of: string): Ended | undefined => { const all = overs(), it = all.find((x) => x.of === of); if (it) { o.sql.transaction([keep(OVER, all.filter((x) => x !== it))]); o.refresh(); } return it; };
+  const overs = (): Ended[] => (kept<Ended[]>(o.sql, OVER) ?? []).filter((x) => x.at > o.clock() - 7 * DAY), told = (of: string): Ended | undefined => { const all = overs(), it = all.find((x) => x.of === of || String(x.n) === of); if (it) { o.sql.transaction([keep(OVER, all.filter((x) => x !== it))]); o.refresh(); } return it; };
   /** One look. `used` and `over`: it is gone from this device. */
   async function lookIn(one: One): Promise<'waits' | 'used' | 'over' | { sid: string }> {
     if (one.sid) return { sid: one.sid }; const g = guestOf(one.n); if (!g) return 'over'; const secret = secretOf(g.said), { account } = one.vault, in_ = async () => { use(g.said); const sid = await o.arrives(one, g.as ?? '', o.read(`#${g.said}`)!.offer.shelf); met.delete(one.n); return { sid }; };
@@ -108,7 +108,7 @@ export function waitsOf(o: Lent) {
   /** Each waiting one is looked at, now and then while Vidura is open. `soon`: now, whenever the last look was. */
   async function round(soon = false): Promise<void> {
     if (!soon && o.clock() - looked < MINUTE / 3) return; looked = o.clock();
-    for (const one of o.all()) { if (o.over()) return; try { if (one.sid) { await sweep(one); await look(one); } else { const g = guestOf(one.n); if (g) { const { offer } = o.read(`#${g.said}`)!, of = linkOf(g.said), how = await lookIn(one); if (!g.no && (how === 'used' || how === 'over')) { o.sql.transaction([keep(OVER, [...overs().filter((x) => x.of !== of), { of, from: offer.from, shelf: offer.shelf, why: how === 'used' ? 'used' : one.vault.now() >= g.until ? 'late' : 'no', at: o.clock() } satisfies Ended])]); o.refresh(); } } } } catch (e) { if (e instanceof LinkFailed) { const w = one.sid ? waitOf(one.sid) : undefined; if (w) ends(one, w); else if (guestOf(one.n)) done(one.n); } } }
+    for (const one of o.all()) { if (o.over()) return; try { if (one.sid) { await sweep(one); await look(one); } else { const g = guestOf(one.n); if (g) { const { offer } = o.read(`#${g.said}`)!, of = linkOf(g.said), how = await lookIn(one); if (!g.no && (how === 'used' || how === 'over')) { o.sql.transaction([keep(OVER, [...overs().filter((x) => x.of !== of), { of, n: one.n, from: offer.from, shelf: offer.shelf, why: how === 'used' ? 'used' : one.vault.now() >= g.until ? 'late' : 'no', at: o.clock() } satisfies Ended])]); o.refresh(); } } } } catch (e) { if (e instanceof LinkFailed) { const w = one.sid ? waitOf(one.sid) : undefined; if (w) ends(one, w); else if (guestOf(one.n)) done(one.n); } } }
     if (timed || !o.all().some((x) => (x.sid ? waitOf(x.sid) : guestOf(x.n)))) return; timed = true; o.after(MINUTE, () => { timed = false; if (!o.over()) void o.turn(() => round()); });
   }
   /** Looks again and again while a page stands open: often in the first minutes, and then ever more rarely. */
@@ -117,7 +117,7 @@ export function waitsOf(o: Lent) {
   }
 
   return {
-    round, overs, told, came: (sid: string): Came | undefined => { const c = cameOf(sid), one = o.all().find((x) => x.sid === sid); return c && one && one.vault.now() - c.at < DAY && inside(one).includes(c.who) ? c : undefined; }, look: (sid: string): Invited | undefined => { const w = waitOf(sid), one = o.all().find((x) => x.sid === sid); if (!w || !one || past(one, w)) return undefined; const pin = pinned(one, w); return { until: w.u, answered: !!pin, digits: met.get(one.n)?.of === nameOf(w.s), ...(pin ? { of: pin, as: asOf(pin) } : {}), ...(pin && o.mineOf(sid)?.yes === pin ? { yes: true as const } : {}), ...(w.for ? { for: w.for } : {}) }; },
+    round, overs, told, /** The group that such a yes has led into meanwhile. */ entered: (n: string): string | undefined => o.all().find((x) => String(x.n) === n)?.sid, came: (sid: string): Came | undefined => { const c = cameOf(sid), one = o.all().find((x) => x.sid === sid); return c && one && one.vault.now() - c.at < DAY && inside(one).includes(c.who) ? c : undefined; }, look: (sid: string): Invited | undefined => { const w = waitOf(sid), one = o.all().find((x) => x.sid === sid); if (!w || !one || past(one, w)) return undefined; const pin = pinned(one, w); return { until: w.u, answered: !!pin, digits: met.get(one.n)?.of === nameOf(w.s), ...(pin ? { of: pin, as: asOf(pin) } : {}), ...(pin && o.mineOf(sid)?.yes === pin ? { yes: true as const } : {}), ...(w.for ? { for: w.for } : {}) }; },
     /** The link of this group: the one that waits, or a new one. `anew`: the old one ends, and only once the new one is there. */
     invite: (one: One, base: string, anew: boolean, wanted?: Wanted): Promise<string> => o.turn(async () => {
       const was = waitOf(one.sid!), good = was && !past(one, was); if (good && !anew) return `${base}/with#${was.said}`; if (full(one)) throw new o.No('many');

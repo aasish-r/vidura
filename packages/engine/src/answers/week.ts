@@ -29,6 +29,9 @@ function blocksOf(c: Ctx, d: Day): (Block & { end: number })[] {
       time: h.when.minutes ? `${c.f.clock(h.when.start!)} – ${c.f.clock(wallAt(roomOf(h, c.w.zone)![1], c.w.zone))}` : c.f.clock(h.when.start!), ...(isDose(c.s, h) ? { dose: true as const } : {}), ...(inCalendar(h) ? { theirs: true as const } : {}), ...(unanswered(h) ? { open: true as const } : {}), ...(goTo(c, h) ? { go: goTo(c, h)! } : {}) })).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
 }
 
+/** What takes a day and has no hour. A task with a day alone is on the list of tasks, and not here. */
+const wholeOf = (c: Ctx, d: Day): NonNullable<DayViews['week']['out']['days'][number]['whole']> => c.s.between(d, d).filter((h) => h.act === 'do' && h.state !== 'skipped' && !h.when.start && !h.thing && !!h.text && !h.effects.some((e) => e.kind === 'reads')).map((h) => ({ id: h.id, name: nameOf(c.s, h), ...(goTo(c, h) ? { go: goTo(c, h)! } : {}) })).sort((a, b) => (a.id < b.id ? -1 : 1));
+
 /** What is there on every day of the week, by name, with the hour it has on most of them. Worked out each time and kept nowhere. It counts by the day a routine was meant for,
  *  so one that was moved, left out or not marked is still a daily one. Two routines of one name, such as an early and a late dinner, are one thing to whoever looks. */
 function dailyHours(c: Ctx, mon: Day, sun: Day): Map<string, string> {
@@ -75,7 +78,8 @@ export const weekViews: Pick<Impl<DayViews>, 'week' | 'night' | 'changed' | 'pla
     return {
       title: `Week of ${c.f.day(mon, { long: true }).replace(/^\S+ /, '')}`, ...(shorts.length ? { line: P.weekShort(shorts.map((d) => weekday(addDays(d, -1)))) } : {}),
       ...calendarLine(c), from: clock(top), to: clock(bottom), minutes: bottom - top, hours, ...(days.includes(c.today) && now >= 0 && now <= bottom - top ? { now: { day: c.today, at: now } } : {}),
-      days: cols.map(({ d, blocks }) => { const h = nightBefore(c, d); return {
+      days: cols.map(({ d, blocks }) => { const h = nightBefore(c, d), whole = wholeOf(c, d); return {
+        ...(whole.length ? { whole } : {}),
         day: d, label: `${weekday(d).charAt(0)} ${+d.slice(8)}`, name: c.f.day(d, { long: true }), isToday: d === c.today, past: d < c.today, go: { to: 'day' as const, day: d }, strip: strip(c, d),
         ...(h && shorts.includes(d) ? { shortNight: c.f.minutes(asleepFor(h)) } : {}),
         blocks: blocks.flatMap((x) => { const { end, ...b } = x, at = Math.max(0, b.at - top); return end - top > at ? [{ ...b, ...(quiet(x, blocks) ? { daily: true as const } : {}), at, minutes: end - top - at }] : []; }) }; }),

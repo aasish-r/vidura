@@ -30,7 +30,7 @@ export interface DayViews {
   /** The timetable. Times are minutes from the top of the drawn stretch, so a screen only multiplies. */
   week: { in: { day: Day }; out: {
     title: Text; line?: Line; from: Clock; to: Clock; minutes: number; hours: { at: number; label: Text }[]; now?: { day: Day; at: number };
-    days: { day: Day; label: Text; name: Text; isToday: boolean; past: boolean; go: Go; shortNight?: Text; strip: Strip;   // label: T 17. name: Thursday 17 December
+    days: { /** What is on that day and has no hour: a wedding, days away. It stands over the hours. */ whole?: { id: string; name: Text; go?: Go }[]; day: Day; label: Text; name: Text; isToday: boolean; past: boolean; go: Go; shortNight?: Text; strip: Strip;   // label: T 17. name: Thursday 17 December
       blocks: { id: string; name: Text; at: number; minutes: number; kind: 'sleep' | 'sleepAhead' | 'done' | 'planned' | 'fixed' | 'new' | 'unmarked'; time: Text; go?: Go; dose?: true; daily?: true; theirs?: true; open?: true }[] }[];   // theirs: it stands in the person's calendar. open: an invitation nobody has answered. daily: it is there every day of this week at this hour, so it steps back
     noDay: { count: number; text: Text }; calendar?: CalendarLine;
   } };

@@ -31,7 +31,8 @@ function Column({ day, now, week, chosen, onMove }: { day: Day; now?: number; we
   return (
     <section class={`day-column${day.isToday ? ' is-today' : ''}${day.day === chosen ? ' chosen' : ''}`}>
       <h2 data-day={day.day}><To place={day.go} {...picks(day.day, chosen)} draggable={false}><span class="letters" aria-hidden="true">{day.label}</span><Hidden>{day.name}{day.isToday && ', today'}</Hidden></To></h2>
-      <ul role="list">
+      {day.whole && <ul role="list" class="whole-day">{day.whole.map((w) => <li key={w.id}>{w.go ? <To place={w.go}>{w.name}</To> : <span>{w.name}</span>}</li>)}</ul>}
+      <ul role="list" class="day-hours">
         {sleeps.map((b) => (
           <li key={b.id} class={`block ${b.kind}${b.at === 0 && day.shortNight ? ' short-night' : ''}${b.at === 0 ? ' first' : ' last'}`} style={{ top: minutes(b.at), height: minutes(b.minutes) }}>
             {b.at === 0 && b.minutes >= NIGHT_LINE && <span aria-hidden="true">{b.name.replace(/m$/, '')}</span>}<Hidden>{b.name}</Hidden>
@@ -64,7 +65,7 @@ export function Timetable({ week, chosen, onMove }: { week: Week; chosen?: strin
   useEffect(() => { const a = to && to === chosen && [...all.current!.querySelectorAll<HTMLElement>(`[data-day="${to}"] a[href]`)].find((x) => x.checkVisibility()); if (a) { reach.value = undefined; a.focus({ preventScroll: true }); } }, [to, chosen, week]);
   return (
     <div class="week-days" ref={all}>
-      <div class="timetable" style={{ '--minutes': week.minutes }}>
+      <div class="timetable" style={{ '--minutes': week.minutes, '--whole': Math.max(0, ...week.days.map((d) => d.whole?.length ?? 0)) }}>
         <div class="hours" aria-hidden="true">{week.hours.map((h) => <span key={h.at} style={{ top: minutes(h.at) }}>{h.label}</span>)}</div>
         {week.days.map((d) => <Column key={d.day} day={d} week={week} chosen={chosen} onMove={onMove} now={week.now?.day === d.day ? week.now.at : undefined} />)}
       </div>

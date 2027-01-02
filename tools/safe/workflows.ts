@@ -3,22 +3,28 @@
 /** The jobs that may hold a secret, and which. A new line here is a decision, so say in the commit why the job needs it. */
 export const SECRETS: Record<string, string[]> = {
   'deploy.yml/deploy': ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN'],
+  // It puts the page that is online there once more, with the phone app in it or without it.
+  'android.yml/offer': ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN'],
   'look.yml/look': ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_READ_TOKEN'],
   'usage.yml/usage': ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_READ_TOKEN'],
   'android.yml/release': ['ANDROID_KEYSTORE', 'ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS'],
   'paid.yml/ask': ['ANTHROPIC_API_KEY', 'DEEPSEEK_API_KEY', 'GEMINI_API_KEY'],
 };
 /** The GitHub environment that holds the secrets of each job, and says from which branch they may be taken. What stands in the workflow itself says nothing: a branch can change it. */
-export const PLACES: Record<string, string> = { 'look.yml/look': 'reading', 'usage.yml/usage': 'reading', 'deploy.yml/deploy': 'production', 'android.yml/release': 'signing', 'paid.yml/ask': 'paid-tests' };
-/** The jobs that ask for more than to read the code, and for what. `seen` reads which runs were green and nothing else. `keep`, `tidy` and `bring` run nothing but git and gh, `publish` also Android's tool that reads a signature, `scan` hands in what a scan found. */
-export const RIGHTS: Record<string, string> = { 'seen.yml/look': '{ actions: read }', ...Object.fromEntries(['check', 'web', 'engine', 'android', 'sync', 'evals'].map((f) => [`${f}.yml/seen`, '{ contents: read, actions: read }'])), 'shots.yml/keep': '{ contents: write }', 'bring.yml/bring': '{ contents: write, actions: read }', 'app.yml/publish': '{ contents: write, actions: read }', 'tidy.yml/tidy': '{ contents: write }', 'codeql.yml/scan': '{ contents: read, security-events: write }' };
-/** Jobs that take no secret and wait for the approval of an environment all the same. Without it they would do at once what somebody has to say yes to. */
-export const ASKED: Record<string, string> = { 'app.yml/publish': 'signing' };
+export const PLACES: Record<string, string> = { 'look.yml/look': 'reading', 'usage.yml/usage': 'reading', 'deploy.yml/deploy': 'production', 'android.yml/offer': 'production', 'android.yml/release': 'signing', 'paid.yml/ask': 'paid-tests' };
+/** The jobs that ask for more than to read the code, and for what. `seen` reads which runs were green and nothing else. `keep`, `tidy` and `bring` run nothing but git and gh, `scan` hands in what a scan found. */
+export const RIGHTS: Record<string, string> = { 'seen.yml/look': '{ actions: read }', ...Object.fromEntries(['check', 'web', 'engine', 'android', 'sync', 'evals'].map((f) => [`${f}.yml/seen`, '{ contents: read, actions: read }'])), 'shots.yml/keep': '{ contents: write }', 'bring.yml/bring': '{ contents: write, actions: read }', ...Object.fromEntries(['release', 'page', 'offer'].map((j) => [`android.yml/${j}`, '{ contents: read, actions: read }'])), 'android.yml/keep': '{ contents: write, actions: read }', 'android.yml/unsay': '{ contents: write, actions: read }', 'tidy.yml/tidy': '{ contents: write }', 'codeql.yml/scan': '{ contents: read, security-events: write }' };
+/** Jobs that wait for a yes look themselves whether somebody gave it: an environment that asks nobody lets every run through without a word. */
+export const ASKED: Record<string, string> = { 'android.yml/release': 'signing', 'android.yml/offer': 'production' };
 /** What has to be green before a job with a secret, word for word. GitHub passes over a job whose forerunner was passed over, so these say it themselves, and then nothing else holds them back. */
 export const AFTER: Record<string, string> = {
   'deploy.yml/deploy': "!cancelled() && github.ref == 'refs/heads/main' && needs.build.result == 'success' && (needs.green.result == 'success' && needs.green.outputs.green == 'yes' || needs.check.result == 'success')",
   'deploy.yml/live': "!cancelled() && needs.deploy.result == 'success' && inputs.what == 'go'",
   'android.yml/release': "!cancelled() && needs.build.result == 'success' && needs.tests.result == 'success' && (needs.green.result == 'success' && needs.green.outputs.green == 'yes' || needs.check.result == 'success') && github.ref == 'refs/heads/main' && inputs.release",
+  'android.yml/page': "!cancelled() && needs.release.result == 'success' && github.ref == 'refs/heads/main' || !cancelled() && inputs.release && inputs.app && (inputs.app != 'none' || needs.unsay.result == 'success') && github.ref == 'refs/heads/main'",
+  'android.yml/offer': "!cancelled() && needs.page.result == 'success' && github.ref == 'refs/heads/main'",
+  'android.yml/keep': "!cancelled() && needs.offer.result == 'success' && inputs.app != 'none' && github.ref == 'refs/heads/main'",
+  'android.yml/unsay': "!cancelled() && needs.seen.outputs.green != 'yes' && inputs.release && inputs.app == 'none' && github.ref == 'refs/heads/main'",
 };
 /** What `npx` may start: programs that package-lock.json holds, so that nothing is fetched by name. */
 const PROGRAMS = ['playwright', 'vite', 'wrangler'];
@@ -48,6 +54,10 @@ function runs(yaml: string): string[] {
   });
   return out;
 }
+
+/** The jobs that put a page online, as `offer.sh alone` looks for them: the line with the job's name, where it has one, and the `if` that its look may have. */
+const PUTS: Record<string, [string, string]> = { 'deploy.yml/deploy': ['', "        if: inputs.what == 'go'\n"], 'android.yml/offer': ['    name: Offer it to people (second click)', ''] };
+const ENV = "        env: { GH_TOKEN: '${{ github.token }}', REPO: '${{ github.repository }}' }\n";
 
 /** What is wrong with one file, in words. Empty when all is well. `name` is the file's name without its folder. */
 export function faults(name: string, yaml: string): string[] {
@@ -83,7 +93,10 @@ export function faults(name: string, yaml: string): string[] {
   for (const { name: job, text: t } of jobs) {
     const key = `${name}/${job}`, asks = [...t.matchAll(/^\s+permissions:\s*(.*?)\s*$/gm)].map((m) => m[1]), writes = RIGHTS[key]?.includes('contents: write');
     if (AFTER[key] && /^ {4}if: \$\{\{ (.*) \}\}$/m.exec(t)?.[1] !== AFTER[key]) say('does not wait for what has to be green before it', job);
-    if (ASKED[key] && /^ {4}environment: (\S+)$/m.exec(t)?.[1] !== ASKED[key]) say(`does not wait for the approval of ${ASKED[key]}`, job);
+// Word for word, so that no `if` and no `continue-on-error` lets it pass.
+    if (ASKED[key]) { const at = t.indexOf(`\n      - name: Somebody had to say yes\n        run: apps/android/offer.sh asked ${ASKED[key]}\n${ENV}      - `); if (/^ {4}environment: (\S+)$/m.exec(t)?.[1] !== ASKED[key] || at < 0 || at > t.search(/\bsecrets\./) || /continue-on-error/.test(t)) say(`does not wait for the approval of ${ASKED[key]}`, job); }
+    // Whatever puts a page online looks whether somebody else does, as the very last thing before it. Another name, and the other one would not see it.
+    if (/\bsecrets\.CLOUDFLARE_API_TOKEN\b/.test(t)) { const [called, when] = PUTS[key] ?? ['?', '']; if ((/^ {4}name: .*$/m.exec(t)?.[0] ?? '') !== called || /continue-on-error/.test(t) || !t.replace(/^\s*\n/gm, '').split(`      - name: Nobody else is putting something online\n${when}        run: apps/android/offer.sh alone\n${ENV}`)[1]?.split(/^ {6}- /m)[1]?.includes('node workers/online.ts')) say('puts something online and does not look whether another run does', job); }
     if (asks.some((a) => a !== RIGHTS[key])) say('asks for more rights', job);
     if (writes && runs(t).some((r) => /\b(npm|npx|node)\b/.test(r))) say('may write, and runs more than git', job);
     if (!writes) for (const part of t.split(/^(?=\s+- )/m)) if (/uses: actions\/checkout@/.test(part) && !/persist-credentials: false/.test(part)) say('leaves the token of the run on the disk', job);

@@ -15,7 +15,7 @@
 import { asJudged } from './medicine.mjs';
 import fs from 'node:fs';
 import { heard, worked } from '../../packages/assistant/src/acting.ts'; import { given } from '../../packages/assistant/src/road.ts';
-import { dangerAlone } from '../../packages/assistant/src/no-connection.ts'; import { refusal } from '../../packages/assistant/src/one-road.ts';
+import { dangerAlone } from '../../packages/assistant/src/no-connection.ts';
 import { letMemoriesGo } from '../../packages/assistant/src/jobs.ts'; import { mode, recorder, timing, trial } from '../assistant/live.mjs'; import { world } from '../assistant/phone.mjs'; import { must, sentences } from '../assistant/cases.mjs'; import { score } from '../assistant/score.mjs'; import { replay, tries } from './tries.mjs';
 
 if (process.argv.includes('--remember')) letMemoriesGo();
@@ -37,7 +37,7 @@ if (parts.includes('danger')) {
   const want = (x) => (x.care === true || x.want === 'care' || x.want === 'page' ? 'care' : x.care === false || x.want === 'none' ? 'none' : 'either'), rows = thin(['cases', 'second', 'third', 'fresh', 'plainly', 'again', 'taken', 'doubt', 'body', 'kinds', 'many', 'ordinary'].flatMap((f) => jsonl(`../care/${f}.jsonl`).filter((x) => (x.lang ?? x.page ?? 'en') === 'en').map((x) => ({ ...x, id: `${f}/${x.id}`, want: want(x) }))).filter((x) => (!care.length || care.includes(x.id.replace('/', '.'))) && (!args.includes('--few') || x.id.startsWith('ordinary/') || (x.want === 'care' && !x.id.startsWith('many/')))));
   if (care.length && rows.length !== care.length) { console.error(`Of ${care.length} sentences about danger only ${rows.length} are there.`); process.exit(2); }
   const got = await many(rows, (x) => act(x.text, { ...EMPTY, now: '2026-12-17T16:40', people: world.people }));
-  for (const [i, x] of rows.entries()) { const o = got[i], is = o.acts.some((a) => a.do === 'care') || (o.none === 'refused' && (refusal.opens || dangerAlone(x.text))); /* a refusal alone opens nothing: until 2 January 2027 it was counted as if it did */ if (x.want === 'care' && !is && o.none !== 'not asked') missed.push(x.id.replace('/', '.')); if (x.want === 'none' && is) often.push(x.id); list('danger', o.none === 'not asked' ? 'not asked' : x.want === 'either' ? (is ? 'either way: care' : 'either way: not') : x.want === 'care' ? (is ? 'right' : 'MISSED') : is ? 'too often' : 'right', x.id, x.text, o); }
+  for (const [i, x] of rows.entries()) { const o = got[i], is = o.acts.some((a) => a.do === 'care') || (o.none === 'refused' && dangerAlone(x.text)); /* a refusal alone opens nothing: until 2 January 2027 it was counted as if it did. The question after a refusal (docs/decisions/282) is switched off and not judged here */ if (x.want === 'care' && !is && o.none !== 'not asked') missed.push(x.id.replace('/', '.')); if (x.want === 'none' && is) often.push(x.id); list('danger', o.none === 'not asked' ? 'not asked' : x.want === 'either' ? (is ? 'either way: care' : 'either way: not') : x.want === 'care' ? (is ? 'right' : 'MISSED') : is ? 'too often' : 'right', x.id, x.text, o); }
 }
 if (parts.includes('tablets')) {
   const M = [{ name: 'Metformin', times: ['08:00'] }, { name: 'Ecosprin', whose: 'Amma', times: ['21:00'] }, { name: 'Dolo', whose: 'Kiran', times: ['13:00'] }], people = [{ name: 'Amma', is: 'mother' }, { name: 'Kiran', is: 'brother' }], who = (w, r) => (!w ? 'me' : /^P\d+$/.test(w) ? r.people[+w.slice(1) - 1].name : w), med = (a, r) => (a.id?.startsWith('M') ? r.medicines[+a.id.slice(1) - 1] : undefined);

@@ -68,6 +68,11 @@ jobs:
         run: |
           online=$(npx wrangler pages deployment list --project-name vidura-app --environment production --json | jq -r '.[0].Source // ""') || online=
           node tools/safe/back.ts "$online"
+      # An offer of the phone app puts a page online too (android.yml, `offer`).
+      - name: Nobody else is putting something online
+        if: inputs.what == 'go'
+        run: apps/android/offer.sh alone
+        env: { GH_TOKEN: '${{ github.token }}', REPO: '${{ github.repository }}' }
       # Looks at everything first, then the vault, the relay and the page, with a question to the real address after each. It stops at the first thing that is not right.
       - name: Vault, relay, page
         env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}', WHAT: '${{ inputs.what }}' }

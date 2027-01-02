@@ -7,12 +7,12 @@ For whoever goes on building without having been there. Every task is small enou
 1. Read `AGENTS.md` first. It holds, except where this page says otherwise.
 2. Take the first task below that nobody has taken. Work on a branch of its own, `build/<short name>`. Two or three tasks at a time are fine if they touch different files.
 3. **Only the AI reads what people say.** Never mend a misread sentence with a pattern, a word list or a special case, but with the instructions (`packages/assistant/src/prompts/act.ts`), what the model is given, the form of its answer, or the model.
-4. Tests before a join: it builds, types, lint, and the tests beside what was touched. In full only for medicines, keys, lost records and what leaves the device. Then `tools/team/join`, and go on with the next task without waiting for long runs.
+4. Tests before a join: it builds, types, lint, and the tests beside what was touched. Then `tools/team/join`, and go on with the next task without waiting for long runs.
 5. After a join: take the task out here, write one line in the ticket on the board, and close its issue if it is done.
 6. A choice that changes what people see: draw it, ask the owner, and take the next task meanwhile. The drawings in `docs/design` are the plan.
 7. If something goes wrong three times, write down in issue 194 what you saw and take the next task.
 
-**Never:** put anything online, touch Cloudflare, delete the branch `kept/for-later` (old work, packed, with an index), delete the testers' accounts, bring back a file that reads sentences by patterns, write a secret or anything about real people, prices or plans for selling into this public repository. English only for now. No new work on danger sentences, legal texts or security rounds: that comes back before strangers are let in.
+**Never:** put anything online, touch Cloudflare, delete the branch `kept/for-later` (old work, packed, with an index), delete the testers' accounts, bring back a file that reads sentences by patterns, write a secret or anything about real people, prices or plans for selling into this public repository. English only for now. No new work on danger sentences, legal texts or security rounds: that waits in [before-customers.md](before-customers.md).
 
 ## The tasks
 

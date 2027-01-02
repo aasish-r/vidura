@@ -9,14 +9,14 @@ The owner asked for it: whatever this project learns, from its own faults and fr
 
    | | When | Where |
    | --- | --- | --- |
-   | A **check** | a program can see it | `npm run lines`, a test, a workflow. With a planted fault that it notices |
+   | A **check** | a program can see it | `npm run lines`, a test, a workflow |
    | A **rule** | only somebody who works can see it | one line in `AGENTS.md` |
    | A **skill or role** | it takes steps, or a tool | `.claude/skills/`, `.claude/agents/` |
    | A **text** | nothing else fits | `docs/learned.md`, short |
 
    What is there already is made sharper before something new is written. A rule that was broken twice becomes a check, or goes.
 3. At most three new things a round, by how often they will be needed times what a mistake there costs. Throw out what nobody would miss.
-4. **Prove it.** A check: a planted fault, and the real case it would have caught. A skill: a real task from this project for one fresh agent that has it and one that has not. If it makes no difference, it is no skill. Run every script.
+4. **Prove it.** A check: the real case it would have caught. A skill: a real task from this project for one fresh agent that has it and one that has not. If it makes no difference, it is no skill. Run every script.
 5. `docs/learned.md`: one line for each thing kept or thrown out, how it was proven, when it was last used.
 6. Push to `main`, and say it on the board: `TICKET learnings:` in plain words.
 

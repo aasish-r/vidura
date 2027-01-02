@@ -1,12 +1,12 @@
 // tools/team/push     pushes the commit you stand on to `main`. The last step of `tools/team/join`, which takes `main` in first.
 //
 // It never forces, and it pushes nothing that does not hold the newest `main`. Nobody can hold `main` any more: whoever comes second merges (the lead, 27 December).
-// Before that it asks for the planted faults about danger, medicines, keys and what leaves the device, where the branch has touched them: green for exactly this commit, from `tools/team/faults` or from GitHub. All others play on `main`.
+// It asks for no planted faults any more (docs/decisions/285-short-rules.md). `tools/team/faults` plays them for whoever wants to know.
 // None of the six kinds starts at a push: `tools/team/six` does that for a commit the lead names. Should one start at a push again, this starts it where the last commit says [skip ci] and GitHub does not.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { type Missing, missing, onGitHub, repoOf } from './faults.ts';
+import { onGitHub, repoOf } from './faults.ts';
 import { KINDS } from './six.ts';
 
 /** The workflows that a push to `main` with these files starts, by GitHub's own lists: `paths` in each file, or every push where there is none. Those that a person cannot start by hand are left out. */
@@ -25,8 +25,6 @@ if (import.meta.main) {
   const repo = repoOf('.') ?? stop(2, 'Which repository? There is no remote "origin".');
   if (!run('git', 'fetch', '--quiet', 'origin', 'main').ok) stop(2, 'main could not be fetched. Nothing was pushed.');
   if (!run('git', 'merge-base', '--is-ancestor', 'FETCH_HEAD', 'HEAD').ok) stop(3, 'main has moved on. Merge origin/main, look at what met, and come back. Nothing was pushed.');
-  let open: Missing[]; try { open = missing(run('git', 'rev-parse', '--show-toplevel').out, repo, run('git', 'rev-parse', 'HEAD').out, run('git', 'rev-parse', 'FETCH_HEAD').out); } catch (e) { open = stop(2, `The planted faults could not be counted: ${(e as Error).message}. Nothing was pushed.`); }
-  if (open.length) stop(4, 'Planted faults stand on what this branch has touched, and no green run of them is known for this commit:', ...open.map((o) => `  ${o.list.name}: ${o.n}${o.red ? ', RED at the last try' : ''}`), 'Play them: tools/team/faults. An unnoticed one is a question about the app first. Nothing was pushed.');
   const sha = run('git', 'rev-parse', 'HEAD').out, top = run('git', 'rev-parse', '--show-toplevel').out, files = run('git', 'diff', '--name-only', 'FETCH_HEAD', sha).out.split('\n').filter(Boolean), said = run('git', 'log', '-1', '--format=%B', sha).out;
   const p = run('git', 'push', 'origin', `${sha}:refs/heads/main`); if (!p.ok) stop(3, 'The push was refused. Somebody was quicker, or it is not allowed here. Nothing was pushed.', p.err);
   if (run('git', 'status', '--porcelain', '--untracked-files=no').out) process.stdout.write('Changes that are in no commit stayed here.\n');

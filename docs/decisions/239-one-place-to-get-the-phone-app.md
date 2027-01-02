@@ -1,5 +1,7 @@
 # 239: One place to get the phone app, and one key that signs it
 
+Holds in part: how a version gets out changed on 2 January 2027, one run with two clicks ([280](280-one-release-of-the-phone-app.md)).
+
 31 December 2026 · the App download team · the owner said yes to a final signing key and to one clear place to get the app, before the link is shared with friends.
 
 **The choice.** The app lies on our own site, at `https://vidura.day/vidura.apk`, and that address stays from version to version. One quiet line offers it on an Android phone: on the first page, and as a row under You. At a computer the line stands on "What Vidura reads", where the phone app is spoken of already. On an iPhone nothing is offered. Behind the line stands what Android asks when an app does not come from the Play Store. How an app gets there: [phone-app.md](../phone-app.md).
@@ -21,7 +23,7 @@
 
 - **What new can be read, by whom?** Our site can see that some address fetched the app, or asked for the number, as with every other file. The question holds no number of the app, no token, no cookie. We count and keep nothing of it. The certificate is public.
 - **Who could misuse it?** Somebody who wants people to install an app that is not ours, by a changed file, a changed setting, or a run of a branch.
-- **What stops them?** The key lies in the environment `signing`, which is for `main` alone. After signing, `final.sh` holds the certificate, the name, the number and the closed debugging door against the settings; the publishing does it again, and so does the build of the site, which also compares the file to the byte. Publishing stops when the environment has nobody who must approve. An update needs the same key, and Android itself refuses any other. The number that the app reads only shows a line; the address behind it is fixed in the app.
+- **What stops them?** The key lies in the environment `signing`, which is for `main` alone. After signing, `final.sh` holds the certificate, the name, the number and the closed debugging door against the settings; the publishing does it again, and so does the build of the site, which also compares the file to the byte. Signing and offering each stop when nobody has approved. An update needs the same key, and Android itself refuses any other. The number that the app reads only shows a line; the address behind it is fixed in the app.
 - **When that fails?** Without the file, with another one or with another certificate no site is built, and what is online stays. Without the number nothing is said. A stolen or lost key: [when-it-goes-wrong.md](../when-it-goes-wrong.md).
 
 **A lower number never goes out.** The number is that of the run of Android. Publishing refuses one that is not higher than all before it, and Android refuses it on the phone. So the way back from a bad app is a newer one with the older code.

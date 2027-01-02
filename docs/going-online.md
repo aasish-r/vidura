@@ -17,7 +17,7 @@ Deploy first asks whether **exactly this commit** was checked already: whole, gr
 
 **One click.** The vault, the relay and the page go online with it, and the look at the live site follows by itself ([252](decisions/252-one-click-and-no-owner-key.md)).
 
-**The phone app** is signed after its build, its tests, lint and a green check of exactly its commit. The simulated phones are a run of their own, by hand before a major release. When one part is red for a reason that is not ours, *Re-run failed jobs* plays only that part. A run that waits for the click keeps its files for 30 days and holds up nobody: what is signed is the very file that was tested, and nothing is played again. Another commit, or a run without `release`, cannot be signed that way.
+**The phone app** goes out by a run of its own, which leaves the website as it is ([phone-app.md](phone-app.md)). A Deploy carries the app that `main` names, and stops when it would take away one that is offered. It is signed after its build, its tests, lint and a green check of exactly its commit. The simulated phones are a run of their own, by hand before a major release. When one part is red for a reason that is not ours, *Re-run failed jobs* plays only that part. A run that waits for the click keeps its files for 30 days and holds up nobody: what is signed is the very file that was tested, and nothing is played again. Another commit, or a run without `release`, cannot be signed that way.
 
 ## What the script does
 
@@ -30,6 +30,7 @@ Deploy first asks whether **exactly this commit** was checked already: whole, gr
 | | preview deployments | there is one |
 | | every address in the settings | it does not lead to our project, or something sends people on |
 | | the vaults that are there | this version could not read them |
+| | the phone app that is offered | this version would offer an older one or none. It looks once more just before the page |
 | | the line "Online now", below | it names another commit than the one that answers. Not when this very version answers already, because a deployment stopped half-way |
 | The vault | its version, the key for reminders, a name nobody has, a made-up vault | an answer is not right three times running within two minutes |
 | The relay | its version, and a made-up ticket through the front | the same |

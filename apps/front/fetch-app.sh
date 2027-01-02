@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# fetch-app.sh: brings the phone app that android.json names, before the site that goes online is built. It was published by app.yml, and here it is looked at once more: the same file to the byte, and signed with the final key.
+# fetch-app.sh: brings the phone app that android.json names, before the site that goes online is built. It was published by the job `keep` of android.yml, and here it is looked at once more: the same file to the byte, and signed with the final key.
 set -euo pipefail
 cd "$(dirname "$0")"; settings=android.json
 [ "$(jq -r '.app == null' "$settings")" = false ] || { echo "No phone app is offered."; exit 0; }

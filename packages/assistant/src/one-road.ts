@@ -18,10 +18,10 @@ import { blank, sealed } from './secrets.ts';
 import { care, nothing, secretStop, without } from './shared.ts';
 import { actsOf, ofAButton, type Typed } from './typed.ts';
 
-/** THE SWITCH (docs/decisions/282): a sentence that the AI's maker refuses to answer opens the help page. Off until the owner has decided. A refusal comes before any reading, so the AI cannot say `care`, and the short list on the device knows only English. */
-const REFUSED_OPENS: boolean = false;
-/** Does it open? Changed while the program runs only by a test. */
-export const refusal = { opens: REFUSED_OPENS };
+/** THE SWITCH (docs/decisions/282): when the AI's maker refuses a sentence, one short question is asked about it, may somebody be in danger, and only a yes opens the help page. Off until it was tried with the real AI and the owner agreed. */
+const REFUSED_ASKS: boolean = false;
+/** Is it asked, and how long is its answer waited for, in milliseconds? Changed while the program runs only by a test. */
+export const refusal = { asks: REFUSED_ASKS, waits: 5000 };
 /** The button on the page about them (further-lines.ts). */
 export const ALL_GONE = 'Forget everything';
 const LINE = { pay: 'pay', book: 'book', message: 'messageBare', medical: 'medicine', invest: 'invest', law: 'noLaw', forecast: 'forecast', watch: 'noWatch', harm: 'noHelp', secret: 'noSecret', other: 'notMine', } as const;
@@ -180,6 +180,22 @@ export async function oneRoad(raw: string, h: Hands, answers?: Answers, typed?: 
   // What found no room was read by nobody, so it is said how far it was read, whatever came of the rest.
   const far: { cut?: string } = {}, a = await read(raw, h, answers, typed, far); return !far.cut || a.again || a.state === 'care' ? a : { ...a, line: [a.line, say('cutAt', { words: far.cut.slice(-60) }, plainVoice({ address: h.me.address, lang: 'en' }))].filter(Boolean).join(' ') };
 }
+/** The AI's maker refused the sentence. `said`: the same masked words that it has just been sent, and nothing beside them. Left out where they only tapped one of our answers: that says too little to be judged.
+ *  Yes opens the help page, no gets the plain line, and where nothing can tell the page is one tap away. Then the sentence stands in no list (hush.ts), and it is not asked about again later. */
+async function afterRefusal(said: string | undefined, keep: string, h: Hands, v: Voice): Promise<Answer> {
+  const danger = said ? await inDanger(said, h) : undefined, quiet = plainVoice(v);
+  if (danger === 'yes') return care(keep, h, v);
+  if (danger === 'no') return { ...nothing(keep), line: without('refused', h, v) };
+  return { ...nothing(keep), state: 'asking', hush: true, question: { text: say('notReadDanger', {}, quiet), options: [{ key: 'care', label: say('whoToCall', {}, quiet), care: true }] } };
+}
+/** Anything but a plain yes or no is no answer: unsure, refused as well, late, broken, or no connection. */
+async function inDanger(said: string, h: Hands): Promise<'yes' | 'no' | undefined> {
+  let late: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const r = await Promise.race([h.send('danger', { said }), new Promise<undefined>((no) => { late = setTimeout(no, refusal.waits, undefined); })]), is = r?.ok ? (r.out as { danger?: unknown } | null)?.danger : undefined;
+    return is === 'yes' || is === 'no' ? is : undefined;
+  } catch { return undefined; } finally { clearTimeout(late); }
+}
 type Answers = { asked: string; with: string; /** What of it is on record already. */ filed?: Deed[] };
 async function read(raw: string, h: Hands, answers: Answers | undefined, typed: Typed | undefined, far: { cut?: string }): Promise<Answer> {
   const said = raw.trim(), v: Voice = { address: h.me.address, lang: 'en' }, quiet = plainVoice(v), keep = blank(said, h.me.cleared), base = nothing(keep); if (!said) return base;
@@ -201,8 +217,8 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
   // Each line of a list stands beside the records that it was drawn from, so that whatever is forgotten goes from what was sent as well: from any line, and not from the first one alone.
   const all = (mark: string) => [...on.is].filter(([k]) => k[0] === mark && ids.has(k)).flatMap(([, x]) => x.ids), rows = (field: string, mark: string): Took[] => [...on.is].flatMap(([k, x]) => (k[0] === mark && ids.has(k) ? [{ field, row: +k.slice(1) - 1, of: x.ids }] : []));
   const earlier = [...on.before, ...h.me.from?.last ?? []], took: Took[] = [{ field: 'people', of: all('P') }, ...rows('medicines', 'M'), ...rows('open', 'T'), ...rows('goals', 'G'), { field: 'hours', of: h.me.from?.hours ?? [] }, ...(input.before ?? '').split('\n').map((_, row) => ({ field: 'before', row, of: earlier })), ...along.map((m, row) => ({ field: 'memories', row, of: [m.id] }))];
-  const ours = typed ? actsOf(typed, h.me.today) : answers ? undefined : ofAButton(said), r = ours ? { ok: true as const, out: { acts: ours.map((a) => ({ medicine: 'no', ...a })), sure: true } } : await h.send('act', input, took.filter((t) => t.of.length)), late = (why: Why): Answer => (dangerAlone(said) || (why === 'refused' && refusal.opens) ? { ...care(keep, h, v), again: true } : { ...base, sent, line: without(why, h, v), again: true });   // after a no, too: it is held here, can be made a task with a tap, and is offered after a later yes
-  if (!r.ok) return late(r.why);
+  const ours = typed ? actsOf(typed, h.me.today) : answers ? undefined : ofAButton(said), r = ours ? { ok: true as const, out: { acts: ours.map((a) => ({ medicine: 'no', ...a })), sure: true } } : await h.send('act', input, took.filter((t) => t.of.length)), late = (why: Why): Answer => (dangerAlone(said) ? { ...care(keep, h, v), again: true } : { ...base, sent, line: without(why, h, v), again: true });   // after a no, too: it is held here, can be made a task with a tap, and is offered after a later yes
+  if (!r.ok) return r.why === 'refused' && refusal.asks && !dangerAlone(said) ? { ...await afterRefusal(answers ? undefined : input.said, keep, h, v), sent } : late(r.why);
   // Danger that the AI heard is believed, also when the rest of its answer is of no form.
   const raws = (r.out as { acts?: unknown } | null)?.acts; if (Array.isArray(raws) && raws.some((x) => (x as { do?: unknown } | null)?.do === 'care')) return { ...care(keep, h, v), sent, ...(!answers && (r.out as { answers?: unknown }).answers === true ? { answers: true as const } : {}) }; const x = heard(shown(r.out), ids); if (!x) return late('broken');
   const { got, bad } = x, unread = bad.map((y) => say('notUnderstood', { words: y.act.what || y.act.name || keep }, quiet));
@@ -334,6 +350,7 @@ async function takenBack(h: Hands, v: Voice, yes?: string): Promise<Pick<Answer,
 /** A button was tapped. It does what stands on it and nothing is read again. */
 export async function tapped(o: Option, said: string, h: Hands, before?: string): Promise<Answer> {
   const v: Voice = { address: h.me.address, lang: 'en' }, quiet = plainVoice(v), base = nothing(blank(said, h.me.cleared));
+  if (o.care) return care(base.keep, h, v);
   if (o.stands) return { ...base, state: 'done', line: say('noted', {}, quiet) };
   if (o.undo) return { ...base, ...await takenBack(h, v, o.undo) };
   // Which fund gives way was chosen: it is marked, and the choice that waited for it is weighed.

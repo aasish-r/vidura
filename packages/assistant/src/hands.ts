@@ -163,8 +163,8 @@ export interface Hands {
   /** When they work, as they said it: a record of its own, one change with one Undo. */
   worksAt?(rule: { on: number[]; at: Clock; minutes: number; more?: { at: Clock; minutes: number } }, most?: number): Promise<string>;
   /** Hours for some days only, and usual ones of the same sentence, all as one change (docs/decisions/257). Not there: switched off, and then such hours become the usual ones. Undefined: nothing of it can be.
-   *  `back`: from that day on it is as it was before. `stays`: new usual hours were told, and up to this day other hours were named before, which stay. */
-  hoursFor?(all: { from: Day; until: Day; on?: number[]; at: Clock; minutes: number }[], usual?: { on: number[]; at: Clock; minutes: number; more?: { at: Clock; minutes: number } }, most?: number): Promise<{ change: string; told: HoursTold[]; back?: Day; stays?: Day } | undefined>;
+   *  `back`: from that day on it is as it was before. `stays`: new usual hours were told, and up to this day other hours were named before, which stay. `gone`: usual hours that were to begin on that day, and do not any more. */
+  hoursFor?(all: { from: Day; until: Day; on?: number[]; at: Clock; minutes: number }[], usual?: { on: number[]; at: Clock; minutes: number; /** Of days of its own, or of the same ones. */ more?: { on?: number[]; at: Clock; minutes: number }; /** They begin on that day, and until then it is as it was. */ from?: Day }, most?: number): Promise<{ change: string; told: HoursTold[]; back?: Day; stays?: Day; gone?: Day } | undefined>;
   /** The longest day of work that they allow themselves, in minutes. A line that says why, where it cannot be. */
   atMost?(minutes: number): Promise<{ change?: string; line: string }>;
   ahead?(asks: { name: string; minutes?: number; due?: Day; at?: { start: Wall; minutes: number }[]; about?: Id; /** It stands on their list, with a last day and no hours in the plan yet. */ listed?: Id; /** Whole days off work. Their hours are the hours of work on record. */ off?: Day[] }[], question?: true): Promise<boolean>;

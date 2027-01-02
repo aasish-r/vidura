@@ -46,6 +46,18 @@ The form of its acts has all that is needed: `day`, `until` and `from`. In recor
 
 What new can be read, and by whom: nothing, and nothing more leaves the device. Who could misuse it: nobody new. What stops a wrong answer: only real days, at most two years ahead, and 1 to 16 hours. What happens when that fails: nothing is written, and the line says so.
 
+## Usual hours that begin later, and a day with hours of its own (2 January 2027)
+
+Held by: `packages/engine/test/hours-later.test.ts` "begins in February", "do not count today", "takes the place of hours", "the other is named", "no day counts twice", "it reads hours that begin later"
+
+- **"From February I work 10 to 6" begins in February.** It began at once, although the AI gave the day. The hours of now end on the day before, and the answer says both. Every version can read it: these are two rules of the usual kind.
+- **Until then nothing of it counts:** not for the AI, not for the longest day, and not for hours of this week.
+- **"From now on" takes the place of what was to begin later,** and says so. What was said last holds.
+- **"Monday to Thursday 9 to 5, Friday until 1" is five days.** Friday had nothing, and the other four had both. Where two stretches meet on a day, that day has the hours that were said for fewer days. Two that do not meet both stand.
+- **Two beginnings in one sentence:** the first is written, and the other one is named as not done.
+
+The AI's instructions are as they were. What it gives for the first sentence was asked of the real AI on 1 January (`week8`); for the second one nobody has asked it yet.
+
 ## Weighed
 
 - **End the usual hours, and begin them anew after the stretch.** Every version can read that. But two devices that are apart then write the usual hours twice, and "from now on" in such a week has three records to put right.
@@ -53,7 +65,7 @@ What new can be read, and by whom: nothing, and nothing more leaves the device. 
 
 ## Not covered
 
-Usual hours that begin on a later day ("from February") begin today, as before.
+Two devices that change the usual hours while they are apart, on two different days: both stretches then stand on the same days, and the hours count twice. It was so before, and hours that begin later can come to it too.
 
 ## What would change our mind
 

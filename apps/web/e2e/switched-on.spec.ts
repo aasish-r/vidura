@@ -13,6 +13,13 @@ test('"This week I work until 7" is on the page of this week, the next one and t
   await week('2026-12-28', '19:00', '17:00'); await picture(page, info.project.name, 'WeekLonger'); await week('2027-01-04', '17:00', '19:00');
   await to(page, answer); await main(page).getByRole('button', { name: 'Undo', exact: true }).first().click(); await week('2026-12-28', '17:00', '19:00'); await week('2027-01-04', '17:00', '19:00');
 });
+test('"From February I work 10 to 6, and on Friday until 1" leaves the weeks until then alone, gives Friday its own hours, and Undo takes it back', async ({ page }, info) => {
+  await begin(page); await tell(page, 'I work Monday to Friday, 9 to 5'); await expect(voice(page)).toContainText('09:00 to 17:00'); await tell(page, 'From February I work 10 to 6, and on Friday until 1');
+  await expect(voice(page)).toHaveText('Work, Monday to Thursday, 10:00 to 18:00, and Friday, 10:00 to 13:00, from Mon 1 Feb. Until then as before.'); const answer = await here(page); await picture(page, info.project.name, 'HoursLater');
+  const week = async (day: string, has: string[], not: string) => { await to(page, `#/week/${day}`); for (const x of has) await expect(main(page)).toContainText(x); await expect(main(page)).not.toContainText(not); };
+  await week('2026-12-28', ['17:00'], '18:00'); await week('2027-02-01', ['18:00', '13:00'], '17:00'); await picture(page, info.project.name, 'WeekLater');
+  await to(page, answer); await main(page).getByRole('button', { name: 'Undo', exact: true }).first().click(); await week('2027-02-01', ['17:00'], '18:00');
+});
 test('a tablet typed in by mistake is asked about before it goes, kept when they say so, and Undo brings it back; one that is not taken any more is a stop, with nothing asked', async ({ page }, info) => {
   const row = main(page).locator('.task-row', { hasText: 'Thyronorm' }), button = (name: string) => main(page).getByRole('button', { name, exact: true }), rows = async (n: number) => { await to(page, '#/tasks'); await expect(page.getByRole('navigation').first()).toBeVisible(); await expect(row).toHaveCount(n); };
   await begin(page); await tell(page, 'Thyronorm at 8 pm every day'); await expect(main(page)).toContainText('20:00'); await rows(1);

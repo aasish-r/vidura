@@ -373,7 +373,7 @@ class Filing {
   private ofThatDay(x: Deed, t: Thing): boolean {
     const { c } = this, a = x.when.day && x.when.day > c.today ? x.when.day : c.today, b = x.when.untilDay ?? x.when.day, only = c.s.hoursOnly(a, b && b > a ? b : a);
     if (x.do === 'move') { const [of] = only.get(a) ?? []; if (!of || of === t.id) return false; this.move({ ...x, id: of }); return true; }
-    if (x.do !== 'drop') return false; if (!b) { this.change(c.s.things('rhythm').filter((r) => r.forDays && r.id !== t.id && r.state !== 'dropped' && r.rule!.until! >= c.today).map((r) => ({ ...r, state: 'dropped' as const, closed: c.now }))); return false; }
+    if (x.do !== 'drop') return false; if (!b) { this.change(c.s.things('rhythm').filter((r) => r.give === 'hold' && (r.forDays || r.rule!.from > c.today) && r.id !== t.id && r.state !== 'dropped' && (r.rule!.until ?? '9') >= c.today).map((r) => ({ ...r, state: 'dropped' as const, closed: c.now }))); return false; }
     if (!only.size) return false; for (let d = a; d <= b; d = addDays(d, 1)) this.change(c.s.hoursOf(d).map((h) => ({ ...h, state: 'skipped' as const }))); return true;
   }
   private drop(x: Deed): void {

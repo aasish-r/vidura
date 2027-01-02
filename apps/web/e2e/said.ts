@@ -60,6 +60,7 @@ const SAID: Ear = [
   [/^dinner tomorrow at 8 pm/i, [{ do: 'event', what: 'Dinner', in: 1, time: '20:00' }]],
   [/^(?:amma|p\d) is allergic to penicillin/i, [{ do: 'avoid', what: 'Penicillin', whose: 'Amma' }]], [/^amma likes lilies/i, [{ do: 'remember', what: 'Likes lilies', who: 'Amma' }]],
   [/^i never work more than 8 hours a day/i, [{ do: 'remember', what: 'Never works more than 8 hours a day' }]],
+  [/^from february i work 10 to 6, and on friday until 1$/i, [{ do: 'work_hours', on: [1, 2, 3, 4], time: '10:00', end: '18:00', from: '2027-02-01' }, { do: 'work_hours', on: [5], time: '10:00', end: '13:00', from: '2027-02-01' }]],
   [/^i work monday to friday, 9 to 5/i, [{ do: 'work_hours', on: [1, 2, 3, 4, 5], time: '09:00', end: '17:00' }]],
   [/^keep this plan$/i, [{ do: 'choice', what: 'this plan', kind: 'go' }], { answers: true }], [/^i can do 2 more hours a day until friday$/i, [{ do: 'work_hours', on: [1, 2, 3, 4, 5], time: '09:00', end: '19:00', in: 0, till: 5 }]],
   [/^plan my week/i, [{ do: 'plan_week' }]], [/^what now\??$/i, [{ do: 'plan_now' }]], [/^what can you do\??$/i, [{ do: 'help' }]], [/^what do you know about me\??$/i, [{ do: 'ask_known' }]],

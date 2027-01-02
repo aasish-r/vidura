@@ -25,6 +25,9 @@ const VARIES: [RegExp, (m: RegExpExecArray, today: string, at: string) => Heard]
   // What was switched on, on 1 January 2027 (switched-on.spec.ts).
   [/^delete (thyronorm), i typed that in by mistake$/i, (m) => [{ do: 'forget', of: named(m[1]), medicine: 'yes' }]], [/^i don't take (thyronorm) any more$/i, (m) => [{ do: 'drop', of: named(m[1]), medicine: 'yes' }]],
   [/^this week i work until 7$/i, (_, today) => [{ do: 'work_hours', on: [1, 2, 3, 4, 5], time: '09:00', end: '19:00', in: 0, to: until('friday', today) }]],
+  // A full week, said line by line, and what somebody chose in it (stated.spec.ts): "Pricing page, work, Friday 10:00, 2 hours". What is fixed is an event, the rest is a task for work.
+  [/^(.+), (work|fixed), (monday|tuesday|wednesday|thursday|friday|saturday) (\d\d):00, (\d+) hours?$/i, (m, today) => [{ do: m[2] === 'fixed' ? 'event' : 'task', what: m[1], in: until(m[3], today), time: `${m[4]}:00`, n: +m[5], unit: 'hours', ...(m[2] === 'work' ? { kind: 'work' as const } : {}) }]],
+  [/^i'll do the school pickup this week$/i, (_, today) => [{ do: 'task', what: 'School pickup', every: 'day', in: 0, to: until('friday', today) }]],
   // What is on the page (on-screen.spec.ts): the sign of the line that is meant, as it goes along with the sentence.
   [/^i think this is a loan i took from sample finance$/i, () => [{ do: 'borrow', id: 'S1', who: 'Sample Finance' }]], [/^that came from my other account$/i, () => [{ do: 'answer', id: 'Q1a' }]], [/^move this to friday$/i, (_, today) => [{ do: 'move', id: 'T1', in: until('friday', today) }]],
   // A tag on a task (which-one.spec.ts): somebody says it on its page, and the AI is not sure which one.

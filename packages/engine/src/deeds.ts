@@ -3,7 +3,7 @@
 import { addDays, beforeHour, canon, type Clock, type Day, dayNo, days as daysOf, digitsOf, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isMoney, isThing, isWork, mins, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, spotOf, terms, type Thing, wall, type Window, WORK, goesBy, keptForThem, MEMORY } from '@vidura/core';
 import { tagUnder } from './answers/tags.ts';
 import { type Deed, parseAmount, type When, type Who, whoseIs } from '@vidura/assistant';
-import { balanceOf, Draft, gaveBack, lastTime, type LineId, LINES, moves, owedBy, sharedOut, sort, UNSORTED } from '@vidura/money';
+import { balanceOf, byHand, Draft, gaveBack, lastTime, type LineId, LINES, moves, owedBy, saidName, sharedOut, sort, UNSORTED } from '@vidura/money';
 import type { Go } from './api.ts';
 import { given } from './apart.ts';
 import { idsFrom } from './made-of.ts';
@@ -405,7 +405,7 @@ class Filing {
   }
   /** What it was for: the shop as it was filed last time, then an everyday word, then a line of their own by name. Else it waits unsorted, and still counts. */
   private kind(what: string, unit: string): Id {
-    const known = what ? sort(this.d, what, unit, lastTime(this.d)) : undefined; if (known) return known.line;
+    const name = what ? saidName(this.d, what, unit) : undefined; if (name) return name; const known = what ? sort(this.d, what, unit, lastTime(this.d)) : undefined; if (known) return known.line;
     const own = pick(this.c.s, what, [...this.d.things()].filter((t) => t.line?.kind === 'spend' && t.line.unit === unit && t.parent)); if ('one' in own) return own.one.id;
     return this.d.line((SPOKEN.find(([r]) => r.test(what))?.[1] ?? UNSORTED) as typeof UNSORTED, unit);
   }
@@ -654,13 +654,13 @@ class Filing {
     }
     // "That was a gift", "it was travel": the name of a kind of spending says where it belongs. The shop keeps its name, and by that the next one lands there too (#128).
     const into = x.what && !x.money && !x.who && !w.day && !w.at && r.effects.some((e) => e.kind === 'moves' && this.d.isSpend(e.thing)) ? this.spendNamed(x.what, r.effects.find((e) => e.kind === 'moves')!.unit!) : undefined;
-    if (into && !r.effects.some((e) => e.thing === into)) { this.change([{ ...r, effects: r.effects.map((e) => (e.kind === 'moves' && this.d.isSpend(e.thing) ? { ...e, thing: into } : e)) }]); return; }
+    if (into && !r.effects.some((e) => e.thing === into)) { this.change([{ ...r, effects: byHand(r.effects).map((e) => (e.kind === 'moves' && this.d.isSpend(e.thing) ? { ...e, thing: into } : e)) }]); return; }
     const paid = r.effects.some((e) => e.kind === 'moves'); let effects = r.effects;
     const plan = r.effects.find((e) => e.kind === 'serves' && isMoney(e.unit));
     if (x.money && plan) effects = (plan.unit === x.money.currency ? withAmount(r.effects, x.money.minor) : undefined) ?? this.forPlan({ ...x, do: 'spend', what: x.what || r.text || '' }, plan.thing, x.money.minor, x.money.currency);
     else if (x.money) effects = (r.effects[0]?.unit === x.money.currency ? withAmount(r.effects, x.money.minor) : undefined) ?? this.legs({ ...x, do: 'spend', what: x.what || r.text || '' }, x.money.minor, x.money.currency);
     else if (x.measure?.n !== undefined) effects = r.effects.map((e) => e.kind === 'reads' && e.unit === x.measure!.unit ? { ...e, n: x.measure!.n } : e);
-    if (x.what && paid) { const to = this.kind(x.what, r.effects.find((e) => e.kind === 'moves')!.unit!); effects = effects.map((e) => e.kind === 'moves' && this.d.isSpend(e.thing) ? { ...e, thing: to } : e); }
+    if (x.what && paid) { const to = this.kind(x.what, r.effects.find((e) => e.kind === 'moves')!.unit!); effects = byHand(effects).map((e) => e.kind === 'moves' && this.d.isSpend(e.thing) ? { ...e, thing: to } : e); }
     const day = w.day ?? (w.at ? this.dayFor(r, w.at) : r.when.day), at = w.at ?? r.when.start?.slice(11), when = { ...r.when, day, ...(x.measure?.unit === 'min' && x.measure.n && r.when.start && !r.effects.some((e) => e.kind === 'reads') ? { minutes: x.measure.n } : {}), ...(at ? { start: !w.at && !w.day ? r.when.start! : r.state === 'done' ? this.at(day, at) : wall(day, at) } : {}) };
     if (!x.who && canon(effects) === canon(r.effects) && canon(when) === canon(r.when) && (!x.what || fold(x.what.trim()) === fold((r.text ?? '').trim())) && (x.money || x.what || w.day || w.at)) { this.same = true; return; }
     // Only a sum stands on the sentence that said it. A day or a word does not: two devices that put right one thing each would both have written there, and the one could not be taken back without the other (#118).

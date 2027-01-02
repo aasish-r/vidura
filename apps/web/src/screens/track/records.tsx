@@ -1,6 +1,6 @@
 // The records behind Track: every entry, what is had and owed, and the health record. Lists, and nothing that is worked out here.
 import type { Go, Out, Row } from '@vidura/engine';
-import { COPY } from '../../copy.ts';
+import { COPY, NAMES } from '../../copy.ts';
 import { run, useView } from '../../engine.ts';
 import { BackBar, Page } from '../../parts/frame.tsx';
 import { To } from '../../parts/link.tsx';
@@ -36,7 +36,7 @@ export function HaveOweScreen() {
       <BackBar right={v?.day} />
       {v && (
         <>
-          <Title note={v.foot}>Have and owe</Title>
+          <Title note={v.foot}>{NAMES.haveOwe}</Title>
           {v.have.length > 0 && <section class="titled figures"><h2 class="label">{COPY.have}</h2><RowCard rows={v.have} /></section>}
           {v.owe.length > 0 && <section class="titled figures"><h2 class="label">{COPY.owe}</h2><RowCard rows={v.owe} /></section>}
           {v.free && <div class="free"><p>{v.free.text}</p><p class="note">{v.free.note}</p></div>}

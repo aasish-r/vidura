@@ -18,7 +18,7 @@ test('with no records every page of Track has its frame: the four words, the mon
     for (const k of v.groups.flatMap((g) => g.cards)) { assert.equal(k.empty, true, k.name); if (page !== 'time') assert.deepEqual([k.value, points(k), k.drawing!.path], ['nothing yet', 0, undefined], k.name); }
   }
   const names = async (p: Page) => (await cards(e, p)).map((k) => k.name); assert.deepEqual([await names('goals'), await names('money'), await names('body')], [[], ['Spending', 'Put away'], ['Weight', 'Sleep', 'Steps']]);
-  assert.deepEqual((await e.once('track', { page: 'money' })).rows.map((r) => r.name), ['Every entry', 'Have and owe']); assert.deepEqual((await e.once('track', { page: 'body' })).rows.map((r) => [r.name, r.note]), [['Health record', 'Nothing yet']]);
+  assert.deepEqual((await e.once('track', { page: 'money' })).rows.map((r) => r.name), ['Every entry', 'What you have and what you owe']); assert.deepEqual((await e.once('track', { page: 'body' })).rows.map((r) => [r.name, r.note]), [['Health record', 'Nothing yet']]);
   // Nobody has seen any of the last seven days. Deep work and screen time are for whoever asks for them.
   assert.deepEqual(await cards(e, 'time'), []); const { week } = await e.once('timeWeek', {}), { phone } = await e.once('time', {}); assert.deepEqual([week.days.length, week.kinds.map((k) => [k.label, k.text])], [7, [['Not known', '168h']]]); assert.equal(phone!.ask, true);
   const all = JSON.stringify(await Promise.all(PAGES.map(async (page) => ({ ...await e.once('track', { page }), past: undefined })))); assert.doesNotMatch(all, /[₹$]\s?0|"0|deep work|screen time|cycle|loan/i); e.stop();

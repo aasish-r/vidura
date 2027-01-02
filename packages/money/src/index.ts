@@ -15,6 +15,8 @@ export { closes, explain, parted } from './explain.ts';
 export { gaveBack, owedBy, lastTime, past, share, sort, sharedOut } from './categories.ts';
 export { askedOn, doubt, TAP, teach, type Doubt } from './teach.ts';
 export { UNSORTED } from './unsorted.ts';
+export { answerName, askName, type NameAsk, named, nameOn, type Said, type Sorted, sortNames } from './names.ts';
+export { byHand, byName, isPayee, PAYEE, saidName } from './payee-id.ts';
 /** For a payment that was said: the same lines and the same shops as one that was read. */
 export { balanceOf, Draft, moves } from './draft.ts';
 export { commitTo, repeats, type Repeat } from './ahead.ts';

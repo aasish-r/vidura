@@ -8,6 +8,7 @@ import { atOf, best, fit, nameOf, onlySaid } from './match.ts';
 import { noise } from './noise.ts';
 import type { Due, Line, Paper, Statement } from './statement.ts';
 import { alike, fold, tag } from './text.ts';
+import { sortNames } from './names.ts';
 import { banksIn } from './posts.ts';
 import { nameFits } from './own.ts';
 import { agreeing } from './whose.ts';
@@ -57,7 +58,7 @@ export function propose(given: Paper, k: PaperKnown, answers: Answers = {}, only
     }
     if (s.due && !only) bill(d, account, s.due, s.unit, { id: paper.id, as: 'statement', n: s.due.n }, s.to);
   });
-  return filed ? finish(d, out, paper.id) : out;
+  if (filed && !only) sortNames(d); return filed ? finish(d, out, paper.id) : out;
 }
 function finish(d: Draft, out: Filing, id: Id): Filing {
   if (out.needs.length) return { ...empty(), needs: out.needs };

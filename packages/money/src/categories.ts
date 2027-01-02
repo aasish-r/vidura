@@ -2,6 +2,7 @@
 import { type Effect, type Happening, type Id, type Rec, isThing, rescale } from '@vidura/core';
 import { Draft, type Known } from './draft.ts';
 import { noise } from './noise.ts';
+import { byName, isPayee } from './payee-id.ts';
 import { alike, fold, telling } from './text.ts';
 import { UNSORTED } from './unsorted.ts';
 
@@ -12,7 +13,7 @@ const spendLeg = (d: Draft, h: Happening) => h.effects.find((e) => e.kind === 'm
 export type Why = 'taught' | 'last time' | 'known shop';
 /** The line for a payee, and what it rests on. Undefined: not known, so it lands on "Not sorted yet" and still counts in the total. */
 export function sort(d: Draft, payee: string, unit: string, past: Pick<Past, 'get'>): { line: Id; why: Why } | undefined {
-  const shop = [...d.things('service')].find((t) => t.serves && d.isSpend(t.serves) && alike(t.name, payee, noise(d))); if (shop && d.thing(shop.serves!)?.line?.unit === unit) return { line: shop.serves!, why: 'taught' };
+  const shop = [...d.things('service')].find((t) => t.serves && !isPayee(t.id) && d.isSpend(t.serves) && alike(t.name, payee, noise(d))); if (shop && d.thing(shop.serves!)?.line?.unit === unit) return { line: shop.serves!, why: 'taught' };
   const last = past.get(shopKey(d, payee)); if (last && d.thing(last)?.line?.unit === unit) return { line: last, why: 'last time' };
   const t = ` ${fold(payee)} `, joined = t.replaceAll(' ', ''), known = d.k.pack.shops.find((s) => t.includes(` ${fold(s.word)} `) || (s.word.length > 5 && joined.includes(fold(s.word).replaceAll(' ', ''))));
   return known && { line: d.line(known.line, unit), why: 'known shop' };
@@ -22,18 +23,18 @@ export function lastTime(d: Draft): Pick<Past, 'get'> {
   return { get(key) {
     const gift = d.find('gift', d.k.pack.unit), [word] = key.split(' '); let at = '', line: Id | undefined;
     for (const h of d.k.s.haps()) {
-      if (h.act !== 'do' || h.state !== 'done' || !h.text || h.when.day < at || (/^[\x20-\x7e]*$/.test(h.text) && !h.text.toLowerCase().includes(word))) continue;
+      if (h.act !== 'do' || h.state !== 'done' || !h.text || byName(h.effects) || h.when.day < at || (/^[\x20-\x7e]*$/.test(h.text) && !h.text.toLowerCase().includes(word))) continue;
       const to = spendLeg(d, h)?.thing; if (to && to !== gift && shopKey(d, h.text) === key) { at = h.when.day; line = to; }
     }
     return line;
   } };
 }
-/** What each shop was, the last time it was sorted. A gift says nothing about the shop. Built once for a paper. */
+/** What each shop was, the last time it was sorted. A gift says nothing about the shop, and neither does an answer about one name: that holds for this very name (names.ts). Built once for a paper. */
 export type Past = Map<string, Id>;
 export function past(d: Draft): Past {
   const gift = d.find('gift', d.k.pack.unit), out: Past = new Map(), when = new Map<string, string>();
   for (const h of d.k.s.haps()) {
-    const to = h.act === 'do' && h.state === 'done' && h.text ? spendLeg(d, h)?.thing : undefined; if (!to || to === gift) continue;
+    const to = h.act === 'do' && h.state === 'done' && h.text && !byName(h.effects) ? spendLeg(d, h)?.thing : undefined; if (!to || to === gift) continue;
     const key = shopKey(d, h.text!); if ((when.get(key) ?? '') <= h.when.day) { when.set(key, h.when.day); out.set(key, to); }
   }
   return out;

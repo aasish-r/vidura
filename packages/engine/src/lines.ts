@@ -8,6 +8,7 @@ export const to = (address: string): string => address ? `, ${address}` : '';
 const things = (n: number) => (n === 1 ? '1 thing' : `${n} things`);
 /** What is for today is named, the first two of them, and the rest is counted. */
 export const L = {
+  moneySpent: 'Money spent',
   notWritten: 'I could not write that down. Nothing was changed.',
   tooLong: 'That is more than I can take in at once, so nothing was changed. A statement for half the time will do.',
   inCalendar: 'That stands in your calendar, and I change nothing there. Change it there, and I follow.',

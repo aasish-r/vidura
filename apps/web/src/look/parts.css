@@ -61,7 +61,7 @@
 /* The mail that a payment was read from, quiet under it. */
 .mail-behind { display: grid; justify-items: start; padding-left: 12px; border-left: 2px solid var(--rule); font: var(--type-meta); color: var(--ink-2); overflow-wrap: anywhere; }
 .card > .mail-behind, .gutter > .mail-behind { margin: 10px 0; }
-.mail-more > summary { min-height: 44px; align-content: center; cursor: pointer; font: var(--type-meta); color: var(--ink-2); }
+.asked-about li > details > summary { min-height: 44px; align-content: center; cursor: pointer; font: var(--type-meta); color: var(--ink-2); }
 .card { display: block; margin: 0 16px; background: var(--surface); border-radius: var(--radius-card); padding: 16px; }
 .card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
 .card-head h2 { font: var(--type-card); }

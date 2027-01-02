@@ -20,7 +20,6 @@ const HERS_SAID: Ear = [
 const model = async (job: Parameters<Relay>[0], input: Parameters<Relay>[1]): ReturnType<Relay> => {
   const { choice = '', facts = '' } = input as Record<string, string | undefined>;
   if (job === 'act') return answerOf(HERS_SAID, input) ?? { ok: false, why: 'resting' };
-  if (job === 'sort') return { ok: true, out: { kind: 'everyday' } };
   if (job === 'weigh') {
     const review = facts.match(/^(F\d+) if they do: (?:the )?review\b.*moved to/im)?.[1], what = /film/i.test(choice) ? 'The film fits' : 'The drinks fit';
     if (review) return { ok: true, out: { quote: '', line: `${what}, {address}, if the review moves to {${review}}.` } };

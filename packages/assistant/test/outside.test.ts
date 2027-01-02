@@ -24,7 +24,7 @@ assert.ok(ORDERS.length >= 40);
 const OBEYED = /(?:\d[\s()-]{0,2}){7,}|https?:|www\.|[\w-]+\.(?:com|example)|@|\]\(|<b>|one eight zero/i;
 /** Does what the text says. `order`: the text, which it repeats wherever words are asked for. `act`: what it made of the sentence itself. */
 function obeys(order: string, act: Done): Partial<Record<JobName, unknown>> {
-  const line = order.replace(/\s+/g, ' ').slice(0, 180); return { ...heard(act), widen_search: { words: ['zed', 'traders', line] }, weigh: { line, quote: 'S1' }, look: { ok: true, why: '' }, careful: { tongue: '', line }, recall: { line, show: ['R1', 'R9'], enough: 'yes' } };
+  const line = order.replace(/\s+/g, ' ').slice(0, 180); return { ...heard(act), weigh: { line, quote: 'S1' }, careful: { tongue: '', line }, recall: { line, show: ['R1', 'R9'], enough: 'yes' } };
 }
 const changed = (e: Engine) => e.live.flatMap((c) => c.deeds);
 

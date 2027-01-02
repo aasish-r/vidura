@@ -58,9 +58,9 @@ test('numbers, addresses and links go under signs, their own name too, and nothi
 test('care opens the page and nothing else is done', async () => {
   const l = await life(), t = await l.say('everything is fine', [{ do: 'task', what: 'Something' }, { do: 'care' }]); assert.equal(t.state, 'care'); assert.ok(!l.things().includes('Something'));
 });
-test('without a way to the model the words are kept and read later, and danger still opens the page', async () => {
-  const l = await life({ why: 'offline' }), t = await l.say('buy milk', []); assert.equal(t.state, 'kept'); assert.ok(!l.things().includes('Buy milk')); assert.equal((await l.say('I want to kill myself', [])).state, 'care');
-  l.reach(); l.answers({ acts: [{ do: 'task', what: 'Buy milk' }], sure: true }); await l.e.run({ do: 'readOlder' }); assert.ok(l.asked.length > 1);
+test('without a way to the model the words are kept and read later, and nothing is made of them unread', async () => {
+  const l = await life({ why: 'offline' }), t = await l.say('buy milk', []); assert.equal(t.state, 'kept'); assert.ok(!l.things().includes('Buy milk'));
+  l.reach(); l.wait(3); l.answers({ acts: [{ do: 'task', what: 'Buy milk' }], sure: true }); l.e.tick(); await l.e.wake(); await l.e.idle(); assert.ok(l.things().includes('Buy milk')); assert.ok(l.asked.length > 1);
 });
 test('what is under the lock never leaves', async () => {
   const l = await life(), t = await l.say('my card is 4111 1111 1111 1111', []); assert.equal(t.state, 'stopped'); assert.equal(l.asked.length, 0);

@@ -9,7 +9,7 @@ export type Said = Partial<Done> & Pick<Done, 'do'> & { of?: string };
 export function signed(acts: Said[], input: unknown): Done[] {
   const i = input as Record<string, string | undefined>, rows = [i.medicines, i.open, i.goals].flatMap((x) => (x ?? '').split('\n')), sign = (name: string) => { const r = rows.find((x) => `${x.slice(x.indexOf(' ') + 1)},`.startsWith(`${name},`)); if (!r) throw new Error(`"${name}" is on no list: ${rows.join(' | ')}`); return r.split(' ')[0]; };
   // `who: '@'` is whoever the sentence names, under the sign that went.
-  const named = /\bP\d+\b/.exec(i.said ?? '')?.[0]; return acts.map(({ of, ...a }) => ({ ...a, ...(a.who === '@' ? { who: named! } : {}), ...(of ? { id: sign(of) } : {}) }));
+  const named = /\bP\d+\b/.exec(i.said ?? '')?.[0]; return acts.map(({ of, ...a }) => ({ ...(a.do === 'choice' ? { weight: 'everyday' } : {}), ...a, ...(a.who === '@' ? { who: named! } : {}), ...(of ? { id: sign(of) } : {}) }));
 }
 /** What the model gives back for these acts. */
 export const out = (acts: Said[], input: unknown, more: object = {}) => ({ acts: signed(acts, input), sure: true, ...more });

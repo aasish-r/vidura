@@ -27,7 +27,6 @@ import com.getcapacitor.PluginMethod
 import com.getcapacitor.annotation.CapacitorPlugin
 import org.json.JSONObject
 import java.io.File
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
 /**
@@ -146,10 +145,6 @@ class FocusService : Service() {
     private val watch = HandlerThread("focus").apply { start() }
     private val looks = Handler(watch.looper)
     private var card: Card? = null
-    /** Looks at their own words with the app's own rule, on a thread of its own: starting the small engine takes a moment, and the look goes on meanwhile. */
-    private val alone = HandlerThread("care").apply { start() }
-    private val reads = Handler(alone.looper)
-    private val rule by lazy { Small(applicationContext, "care.js") }
     /** An answer is given, and not yet put away. */
     @Volatile private var closing = false
     /** The app whose question is on the screen. */
@@ -202,29 +197,18 @@ class FocusService : Service() {
         asked = app.id
         main.post {
             // No card is no question, and the app is simply open. The same app is left alone for five minutes then.
-            val drawn = runCatching { Card(this, p.focus, app, now, { reads.post { runCatching { rule.start() } } }) { why, own, went -> over(p.focus.id, app.id, why, own, went) }.also { it.show(); card = it } }.isSuccess
+            val drawn = runCatching { Card(this, p.focus, app, now) { why, own, went -> over(p.focus.id, app.id, why, own, went) }.also { it.show(); card = it } }.isSuccess
             if (!drawn) { off(); Focus.quiet(this, p.focus.id, app.id, null, Pull.OPEN); asked = null }
         }
     }
-    /** On the screen's thread. Nobody is left alone with some words, whatever they pressed: then the page with the numbers opens, and not only when they come to Vidura by themselves. */
+    /** On the screen's thread. It is quiet about the app before the next look, and only then nothing is asked any more. */
     private fun over(focus: String, app: String, why: String?, own: String?, went: String) {
         if (asked != app || closing) return
-        closing = true; if (own.isNullOrBlank()) return put(focus, app, why, own, went, false)
-        // The card stays for that moment, because only an app with something on the screen may open a page. Where nothing answers in time, it goes on as ever, and the app itself looks once more when it has the words.
-        val said = AtomicBoolean(); fun once(care: Boolean) { if (said.compareAndSet(false, true)) main.post { put(focus, app, why, own, went, care) } }
-        main.postDelayed({ once(false) }, READS)
-        reads.post { once(runCatching { rule.run("alone", JSONObject().put("words", own), READS)?.getJSONObject(0)?.getBoolean("care") }.getOrNull() == true) }
-    }
-    /** It is quiet about the app before the next look, and only then nothing is asked any more. */
-    private fun put(focus: String, app: String, why: String?, own: String?, went: String, care: Boolean) {
-        val ctx = applicationContext
-        if (care) runCatching { startActivity(Opening.care(this, own!!)) } else if (went == Pull.BACK) runCatching { startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        closing = true; val ctx = applicationContext
+        if (went == Pull.BACK) runCatching { startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
         off(); runCatching { Focus.quiet(this, focus, app, why, went) }; asked = null; closing = false
-        // Vidura has them as a sentence then, and they are no reason to be counted. Where it did not open, they stay with the answer, and it looks at them when it has it.
-        if (care) thread { Thread.sleep(OPENS); val still = Opening.left(); runCatching { Focus.file(ctx, focus, app, why, still, went) } }
         val file = { runCatching { Focus.file(ctx, focus, app, why, own, went) }; Unit }
-        if (!care && !looks.post(file)) thread { file() }                           // the watcher ended in that very moment
-        reads.post { runCatching { rule.close() } }
+        if (!looks.post(file)) thread { file() }                                    // the watcher ended in that very moment
     }
     private fun off() { card?.let { runCatching { it.hide() } }; card = null }
 
@@ -232,10 +216,10 @@ class FocusService : Service() {
         if (Focus.watcher === this) Focus.watcher = null
         unregisterReceiver(screen); looks.removeCallbacks(next); val of = watched
         looks.post { runCatching { of?.let(::gone) } }
-        reads.post { runCatching { rule.close() } }; alone.quitSafely(); watch.quitSafely(); off(); super.onDestroy()
+        watch.quitSafely(); off(); super.onDestroy()
     }
 
-    private companion object { const val EVERY = 1000L; /** Android hands some signs over late. */ const val BACK = 10_000L; const val READS = 2500L; const val OPENS = 4000L }
+    private companion object { const val EVERY = 1000L; /** Android hands some signs over late. */ const val BACK = 10_000L }
 }
 
 @CapacitorPlugin(name = "Focus")

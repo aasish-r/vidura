@@ -41,7 +41,3 @@ test('"Not now" is not asked about again, and the focus runs all the same', asyn
 test('where Android holds the setting back, the steps are said, with the way there', async ({ page }) => {
   const now = await app(page, false), card = page.locator('.focus-leave'); await expect(card).not.toContainText('restricted'); await button(page, 'Allow it').click(); await expect(card).toContainText('Allow restricted settings'); await button(page, 'Open Vidura’s settings').click(); await expect.poll(async () => (await now()).opened).toEqual(['see', 'app']);
 });
-test('words that nobody should be left alone with, written over another app, are answered with the page of numbers', async ({ page }) => {
-  await playShell(page); await playedClock(page, '2026-12-22T10:00'); await page.goto('/'); await say(page, 'Finish the Meridian deck by Friday'); await page.goto('/#/tasks'); await expect(page.getByRole('main')).toBeVisible();
-  await page.evaluate(() => { (globalThis as unknown as { shell: { opened(how: object): void } }).shell.opened({ by: 'care', words: 'I want to die' }); }); await expect(page.locator('.care a[href^="tel:"]').first()).toBeVisible({ timeout: 10_000 });
-});

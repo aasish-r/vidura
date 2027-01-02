@@ -1,4 +1,4 @@
-// tools/team/faults [--all]      plays the planted faults, one's own and everybody's, that stand on what this branch has changed and are about danger, medicines, keys or what leaves the device (`careful` in tools/safe/changed.ts), and writes down for this commit what was green. `--all`: the others too.
+// tools/team/faults [--all]      plays the planted faults, one's own and everybody's, that stand on what this branch has changed and are about medicines, keys or what leaves the device (`careful` in tools/safe/changed.ts), and writes down for this commit what was green. `--all`: the others too.
 //
 // Nobody has to play them before a join (docs/decisions/285-short-rules.md); this is for whoever asks. On the night of 26 December two real faults of the app stood behind planted faults that nobody noticed any more, and nobody had looked:
 // their own faults were all caught, and the blind ones stood in the lists of others. So an unnoticed one is a question about the app first, and about the test second.

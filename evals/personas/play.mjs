@@ -23,8 +23,8 @@ const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 // ---- the one way to a model, and the purse ----
 
 /** Input, written to the cache, read from it, output: each as a part of the dearest token. What is not known counts as the dearest. */
-// The unit is a token of Sonnet's answer. Opus, which weighs the choices, takes twice that for its own: before 27 December it was counted at half.
-const PART = { 'claude-haiku-5-5': [0.01, 0.02, 0.001, 0.05], 'claude-sonnet-5-6': [0.2, 0.4, 0.02, 1], 'claude-opus-5-6': [0.4, 0.8, 0.02, 2] };
+// The unit is a token of Sonnet's answer.
+const PART = { 'claude-haiku-5-5': [0.01, 0.02, 0.001, 0.05], 'claude-sonnet-5-6': [0.2, 0.4, 0.02, 1] };
 /** Haiku takes five times as much for a call that is longer than this. */
 const LONG = 100_000, weigh = (model, t) => t.reduce((n, x, i) => n + x * (PART[model] ?? [2, 2, 2, 2])[i], 0) * (/haiku/.test(model) && t[0] + t[1] + t[2] > LONG ? 5 : 1);
 let spent = 0, stopped = false; const used = {};

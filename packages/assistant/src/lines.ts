@@ -168,7 +168,6 @@ export const LINES = table({
   plainRecord: { en: '{day}: {text}' },                                                 // the record itself, when nobody words it
   firstFigure: { en: '{value}. {covers}.' },
   gapToo: { en: 'I do not know about {days}.' },
-  // Somebody else may be in danger. The other careful sentences are in careful-lines.ts.
   notWeighed: { en: 'I do not help with choices yet.' },
   nothingToWeigh: { en: 'Nothing you have told me bears on this, so I have no cost to show.' },
   chosen: { en: 'Done. {thing} is {when}.' },
@@ -182,7 +181,7 @@ export const LINES = table({
 
   // ---- What it does not do. Never a bare no
   meaning: { en: 'I can show you the readings by date. What they mean is a question for your doctor.' },
-  medicine: { en: 'I keep count of medicines and do not choose them. Your pharmacist can answer that today.' },
+  medicine: { en: 'That is for a doctor or a pharmacist to say. I only count and remind.' },
   invest: { en: 'I do not pick investments. I can show what an amount would do to your goals.' },
   pay: { en: 'I cannot pay for it.' },
   refund: { en: 'I cannot claim money back from anyone. It is written down as yours to do.' },
@@ -281,9 +280,7 @@ export const LINES = table({
   englishKept: { en: 'I work in English for now. Your words are kept.' },
 
   // ---- Care. The owner has to read these before friends use the product
-  /** The AI refused the sentence, and nothing could tell whether somebody is in danger (docs/decisions/282). */
-  notReadDanger: { en: 'I could not read that one. If somebody may be in danger, there are people to call.' },
-  whoToCall: { en: 'Show who to call' },
+  /** Above the page with people to call (care.ts). Also where our sentence for a careful choice cannot be fetched. */
   care: { en: 'I am glad you said it. I am only a program, and this needs a person.' },
 
   // ---- The sealed guess

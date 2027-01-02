@@ -1,6 +1,6 @@
 # 121: The fixed instructions stay in the maker's cache, for everybody at once
 
-Holds in part: the jobs are not these three any more: every job of Sonnet or Opus is kept warm, `act` among them, see [226](226-one-road.md) and [150](150-understood-first-and-looked-at-twice.md).
+Holds in part: the jobs are not these three any more: every job of Sonnet is kept warm, `act` among them, see [226](226-one-road.md) and [287](287-sonnet-at-most.md).
 
 **M1, 22 December 2026.** Accepted by the lead. V3 took over the part in `workers/relay`, with the three changes under "When it goes wrong".
 

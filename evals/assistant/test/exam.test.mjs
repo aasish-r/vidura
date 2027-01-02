@@ -30,7 +30,7 @@ test('the bar lets the same through, and stops each thing it is for', () => {
   assert.match(judged(made(100, 0), new Map([...made(100, 0)].map(([k, v], i) => [k, { ...v, rounds: [sat(true, { used: [{ ...used[0], ...(i < 2 ? { no: 'late' } : {}) }] })] }]))).join(), /do not come/);
 });
 test('an answer that comes after the phone gave up is no answer', () => {
-  const row = { way: 'today', job: 'sort', q: 'q', out: { kind: 'everyday' }, tokens: [1, 1, 1, 1, 0], ms: 9000 }; assert.equal(answerOf(new Map([['today q', [row]]]), 'today', 'q', 0).no, 'late'); assert.equal(answerOf(new Map([['today q', [{ ...row, ms: 4000 }]]]), 'today', 'q', 0).no, undefined);
+  const row = { way: 'today', job: 'careful', q: 'q', out: { tongue: '', line: 'x' }, tokens: [1, 1, 1, 1, 0], ms: 11000 }; assert.equal(answerOf(new Map([['today q', [row]]]), 'today', 'q', 0).no, 'late'); assert.equal(answerOf(new Map([['today q', [{ ...row, ms: 4000 }]]]), 'today', 'q', 0).no, undefined);
 });
 test('today is what ships, and every way starts from it', () => {
   assert.deepEqual(request('today', 'weigh', input), body('weigh', input));
@@ -39,10 +39,10 @@ test('today is what ships, and every way starts from it', () => {
 test('another maker gets no name of ours, and an answer in another form is broken', async () => {
   for (const job of ['weigh', 'recall']) { const sent = MAKERS.deepseek.ask(request('standin', job, {}), WAYS['flash-low']); assert.doesNotMatch(JSON.stringify(sent), /vidura|mahabharata/i); assert.match(JSON.stringify(sent), /json/); }
   assert.equal(nameless('Vidura, vidura'), 'Assistant, Assistant');
-  const b = request('standin', 'sort', input), r = await askMaker(WAYS.standin, b); assert.deepEqual(r.tokens, [40, 0, 60, 10, 0]); assert.deepEqual(r.out, { kind: 'everyday' });
+  const b = request('standin', 'careful', input), r = await askMaker(WAYS.standin, b); assert.deepEqual(r.tokens, [40, 0, 60, 10, 0]); assert.ok(r.out);
   const schema = b.output_config.format.schema, good = r.out, read = (content, finish_reason = 'stop') => MAKERS.deepseek.read({ choices: [{ finish_reason, message: { content } }], usage: {} }, schema);
-  assert.ok(fits(schema, good)); for (const bad of [null, [], {}, { ...good, more: '' }, { kind: 'pay' }, { kind: 5 }]) assert.equal(fits(schema, bad), false, JSON.stringify(bad));
-  assert.equal(read('   ').no, 'garbled'); assert.equal(read('{"kind":"pay"}').no, 'garbled'); assert.equal(read(JSON.stringify(good), 'length').no, 'garbled'); assert.equal(read('', 'content_filter').no, 'refused');
+  assert.ok(fits(schema, good)); for (const bad of [null, [], {}, { ...good, more: '' }, { tongue: 'x' }, { tongue: '', line: 5 }]) assert.equal(fits(schema, bad), false, JSON.stringify(bad));
+  assert.equal(read('   ').no, 'garbled'); assert.equal(read('{"line":5}').no, 'garbled'); assert.equal(read(JSON.stringify(good), 'length').no, 'garbled'); assert.equal(read('', 'content_filter').no, 'refused');
   assert.equal(reply({ stop_reason: 'refusal', content: [] }).no, 'refused');
 });
 test('Google gets no name of ours, and is told to store nothing', () => {
@@ -50,9 +50,9 @@ test('Google gets no name of ours, and is told to store nothing', () => {
     const b = request(way, job, {}), sent = MAKERS.google.ask(b, WAYS[way]); assert.equal(sent.store, false); assert.equal(sent.tools, undefined); assert.equal(sent.model, WAYS[way].model); assert.doesNotMatch(JSON.stringify(sent), /vidura|mahabharata/i);
     assert.ok(sent.generation_config.max_output_tokens >= b.max_tokens); assert.ok(['minimal', 'low', 'medium'].includes(sent.generation_config.thinking_level));
   }
-  const schema = request('helium-low', 'sort', input).output_config.format.schema, got = (text, status = 'completed') => MAKERS.google.read({ status, steps: [{ type: 'thought', signature: 'x' }, { type: 'model_output', content: [{ type: 'text', text }] }], usage: { total_input_tokens: 100, total_cached_tokens: 60, total_output_tokens: 10, total_thought_tokens: 5 } }, schema);
-  const r = got('{"kind":"everyday"}'); assert.deepEqual(r.tokens, [40, 0, 60, 15, 5]); assert.deepEqual(r.out, { kind: 'everyday' });
-  assert.equal(got('{"kind":"pay"}').no, 'garbled'); assert.equal(got('{"kind":', 'incomplete').no, 'garbled'); assert.equal(got('').no, 'refused'); assert.equal(got('', 'failed').no, 'refused');
+  const schema = request('helium-low', 'careful', input).output_config.format.schema, got = (text, status = 'completed') => MAKERS.google.read({ status, steps: [{ type: 'thought', signature: 'x' }, { type: 'model_output', content: [{ type: 'text', text }] }], usage: { total_input_tokens: 100, total_cached_tokens: 60, total_output_tokens: 10, total_thought_tokens: 5 } }, schema);
+  const r = got('{"tongue":"","line":"x"}'); assert.deepEqual(r.tokens, [40, 0, 60, 15, 5]); assert.deepEqual(r.out, { tongue: '', line: 'x' });
+  assert.equal(got('{"line":5}').no, 'garbled'); assert.equal(got('{"line":', 'incomplete').no, 'garbled'); assert.equal(got('').no, 'refused'); assert.equal(got('', 'failed').no, 'refused');
 });
 test('no unseen case is ever asked', async () => {
   for (const job of ['weigh', 'recall']) assert.ok(said(job).every((c) => c.set !== 'release')); assert.ok(sentences().every((c) => c.set !== 'release')); assert.ok((await questions(['weigh', 'recall'])).length > 150);

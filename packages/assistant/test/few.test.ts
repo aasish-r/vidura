@@ -1,4 +1,4 @@
-// When the phone answers a question about the past by itself, while there are fewer calls (docs/decisions/283).
+// When the phone answers a question about the past by itself (docs/decisions/283).
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Query } from '../src/acts.ts';

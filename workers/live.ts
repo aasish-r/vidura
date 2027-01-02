@@ -108,7 +108,7 @@ for (const code of codes) {
     for (let i = 0; i < 40 && !heard.length; i++) await new Promise((r) => setTimeout(r, 100));
     assert.ok(heard.length > 0, 'the socket said nothing'); stop();
 
-    const { tickets } = await call('tickets', { kind: 'read' }, me), ask = (ticket: string) => got('/v1/ask', { method: 'POST', body: JSON.stringify({ job: 'widen_search', version: 1, input: { question: 'that tap' }, ticket }) }).then((r) => r.json() as Promise<{ no?: string; out?: unknown }>);
+    const { tickets } = await call('tickets', { kind: 'read' }, me), ask = (ticket: string) => got('/v1/ask', { method: 'POST', body: JSON.stringify({ job: 'careful', version: 1, input: { choice: 'that tap' }, ticket }) }).then((r) => r.json() as Promise<{ no?: string; out?: unknown }>);
     const first = await ask(tickets[0]);
     assert.ok('out' in first || first.no === 'resting', `the relay: ${first.no}`);
     assert.equal((await ask(forged(tickets[1]))).no, 'ticket');

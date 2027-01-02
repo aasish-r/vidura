@@ -1,6 +1,6 @@
 # 126: What kind of question a choice is
 
-Holds in part: answers are in English only, see [214](214-english-only-for-now.md); the line about a choice is written by Opus and looked at twice, see [150](150-understood-first-and-looked-at-twice.md).
+Holds in part: answers are in English only, see [214](214-english-only-for-now.md); nobody looks at the line a second time, see [286](286-no-emergency-service.md).
 
 **M1, 22 December 2026.** Two readers turned down 22 of the 48 answers of round six. The lead named seven causes.
 

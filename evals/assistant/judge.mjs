@@ -3,7 +3,7 @@ import { CHOICE, COSTS } from '../../packages/assistant/src/choice-lines.ts';
 import { setCosts } from '../../packages/assistant/src/costs.ts';
 import { setChoice, voiceFor } from '../../packages/assistant/src/lines.ts';
 import { Mask } from '../../packages/assistant/src/mask.ts';
-import { choose, recall, tender } from '../../packages/assistant/src/speak.ts';
+import { choose, recall, tender, weigh } from '../../packages/assistant/src/speak.ts';
 import { phone } from './phone.mjs';
 import { voice } from './voice.mjs';
 
@@ -11,11 +11,12 @@ import { voice } from './voice.mjs';
 setChoice(CHOICE); setCosts(COSTS);
 
 const has = (line, words) => words.some((w) => line.toLowerCase().includes(w.toLowerCase()));
-const run = (job, c, h, mask, v) => (job === 'weigh' ? choose(c.said, { facts: c.facts, ways: c.ways, tender: c.tender, ...(c.earlier ? { earlier: { id: 's', text: c.earlier } } : {}) }, h, mask, h.send, v) : recall(c.said, c, h, mask, h.send, v));
+/** `weigh`: the line alone, whoever would write it in the app. `careful`: as a choice that nobody called everyday. */
+const run = (job, c, h, mask, v) => (job !== 'recall' ? (job === 'weigh' ? weigh : choose)(c.said, { facts: c.facts, ways: c.ways, tender: c.tender, ...(c.earlier ? { earlier: { id: 's', text: c.earlier } } : {}) }, h, mask, h.send, v) : recall(c.said, c, h, mask, h.send, v));
 export const speak = (job, c, send) => { const h = phone(send, c); return run(job, c, h, new Mask(h.me), voiceFor(h.me.address)); };
 /** `bad`: the wrong facts or form. `off`: rules of the voice that it breaks. `raw`: the line as it was written, with ids. */
 export async function judge(job, c, send) {
-  let raw = ''; const h = phone(async (j, i) => { const r = await send(j, i); if (r.ok && j !== 'look' && j !== 'sort') raw = String(r.out?.line ?? ''); return r; }, c), mask = new Mask(h.me), v = voiceFor(h.me.address), e = c.expect, bad = [];
+  let raw = ''; const h = phone(async (j, i) => { const r = await send(j, i); if (r.ok) raw = String(r.out?.line ?? ''); return r; }, c), mask = new Mask(h.me), v = voiceFor(h.me.address), e = c.expect, bad = [];
   const o = await run(job, c, h, mask, v);
   if (o.why) bad.push(`held back: ${o.why}`);
   if (e.says && !e.says.some((id) => raw.includes(`{${id}}`))) bad.push(`says none of ${e.says}`);

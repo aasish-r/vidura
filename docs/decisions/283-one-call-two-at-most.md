@@ -1,5 +1,7 @@
 # 283: One call for nearly everything, and two at most
 
+Holds in part: on since 2 January 2027 as the only way, design A without the guard, see [286](286-no-emergency-service.md). The switch, the older way, `evals/fewer` and the other designs are gone from the code.
+
 **2 January 2027. A design and a first version of it, switched off.** The owner: "These are too many calls. Check long and hard on how we can reduce these. Think from first principles without being held back by what is built now."
 
 ## From the beginning
@@ -114,4 +116,4 @@ The maker's pages on structured answers, on the cache of instructions and on too
 
 One danger that today's way keeps from being weighed and the new way does not. Or readers who turn the phone's plain sentences down clearly more often: then C's writer, with the guard's question in its own instructions, is the next to try.
 
-Held by: `packages/engine/test/fewer-calls.test.ts` "an everyday choice is one call", "guarded, danger is looked for a second time", "one it did not name is no everyday one", "what the reader invents is left out", "the larger model writes the line, once", "the phone says the sum itself", "two calls and no third", "switched off, a choice"; `packages/assistant/test/jobs.test.ts` "with fewer calls the one reader"; `packages/assistant/test/few.test.ts` "a gap beside it"
+Held by: `packages/engine/test/fewer-calls.test.ts` "an everyday choice is one call", "one it did not name is no everyday one", "what the reader invents is left out", "the larger model writes the line, once", "the phone says the sum itself", "two calls and no third", "a refused sentence"; `packages/assistant/test/jobs.test.ts` "the one reader says how heavy"; `packages/assistant/test/few.test.ts` "a gap beside it"

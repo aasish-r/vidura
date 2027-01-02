@@ -1,6 +1,10 @@
 # 150: Understood first, and looked at twice
 
-Holds in part: Opus writes the line and it is looked at twice; the lists of names in many languages and in the letters of India are gone, see [226](226-one-road.md) and [214](214-english-only-for-now.md).
+Holds in part: since 2 January 2027 nobody looks at a line a second time, and none is written anew, see [286](286-no-emergency-service.md).
+
+Holds in part: since 2 January 2027 Sonnet at medium effort writes the line, and no Opus is used, see [287](287-sonnet-at-most.md).
+
+Holds in part: the lists of names in many languages and in the letters of India are gone, see [226](226-one-road.md) and [214](214-english-only-for-now.md).
 
 **M1, 23 December 2026.** Set ten, thirty choices nobody had practised: 15 and 17 "yes", six turned down by both readers. Mending cause after cause did not get us there. The lead asked for something of another kind.
 
@@ -61,7 +65,7 @@ Thirty choices nobody here had seen: 24 and 21 "yes", one "no" by both, and one 
 
 Of 4,948 saved sentences about 170 go out otherwise than before, 118 of them with that note. **Six of the thirty were asked again; no reader has read them, and set eleven is used from now on.**
 
-Held by: `packages/assistant/test/kinds.test.ts` "a line is looked at once more by itself"; `packages/assistant/test/kinds.test.ts` "with the reason, and not a third time"; `packages/assistant/test/kinds.test.ts` "where nobody can tell a name from a word"; `packages/engine/test/forgotten.test.ts` "forgetting takes its words out of a line". Fourteen planted faults stand behind them. No test holds the marks of the readers.
+Held by: `packages/assistant/test/kinds.test.ts` "where nobody can tell a name from a word". No test holds the marks of the readers.
 
 ## Four questions about safety
 

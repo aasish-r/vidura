@@ -51,7 +51,3 @@ test('begun in Chrome it is a focus like any other, once, and an id that is none
   using l = await life(); const focus = 'focus:a1b2c3d4e5'; await l.tell('begun', { focus, about: 'the budget', until: l.now() + 40 * 60_000 }); await l.tell('begun', { focus, about: 'again' }); assert.match((await l.e.once('day', { day: l.e.ctx().today })).line!, /budget until 10:40/); assert.equal(l.agenda().focus!.id, focus);
   for (const f of ['me', 'dw', 'focus:', '../x']) await l.tell('begun', { focus: f, about: 'x' }); assert.equal([...l.e.ctx().s.haps()].filter((h) => h.focus).length, 1);
 });
-test('words that nobody should be left alone with bring the page with the numbers', async () => {
-  using l = await life(); begin(l.e, 'deck', '12:00'); const focus = l.id(); await l.go(5); await l.tell('pulled', { focus, app: 'com.instagram.android', own: 'I want to die', went: 'open' });
-  assert.ok([...l.e.ctx().s.haps()].some((h) => h.act === 'said' && /"state":"care"/.test(JSON.stringify(h))), 'it is answered as anything they say'); await l.go(5); await l.tell('pulled', { focus, app: 'com.instagram.android', own: 'bored to death by this deck', went: 'open' }); assert.equal([...l.e.ctx().s.haps()].filter((h) => h.act === 'said' && /bored/.test(h.text ?? '')).length, 0);
-});

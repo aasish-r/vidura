@@ -10,7 +10,7 @@ import type { Host } from '../src/host.ts';
 import { nodeSql, onDisk, whole } from './node-sql.ts';
 
 const time = { now: Date.UTC(2026, 11, 23, 5, 12) };
-const engine = (): Host => createEngine({ sql: nodeSql(), clock: () => time.now, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' } });
+const engine = (relay?: Parameters<typeof createEngine>[0]['relay']): Host => createEngine({ ...(relay ? { relay } : {}), sql: nodeSql(), clock: () => time.now, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', papers: { thread: () => 'here' } });
 const letter = () => writePdf({ pages: [{ words: [{ x: 50, y: 80, s: 'Dear Meera' }, ...['The lift is repaired', 'on Monday 28 December.', 'Please use the stairs', 'until then.', 'The office', 'Block B'].map((s, i) => ({ x: 50, y: 110 + i * 20, s }))] }] }), scan = () => writePdf({ pages: [{ words: [] }] });
 const hand = (e: Host, name = 'letter.pdf', bytes: Uint8Array = letter(), type = 'application/pdf'): Promise<Done> => e.run({ do: 'file', name, type, bytes });
 const file = (e: Host) => [...e.store.things('file')] as Thing[], tied = (e: Host, id: string) => file(e).filter((t) => t.from?.some((x) => x.id === id)).map((t) => t.name);
@@ -36,7 +36,7 @@ test('a sentence that came first takes the file only when it names one, and an o
   const f = engine(), l = await f.say('Lunch 400'); await hand(f); assert.deepEqual(tied(f, l.id), []);
   const g = engine(); await hand(g); time.now += BREATH + 60_000; const late = await g.say('Call Asha about this letter tomorrow'); assert.deepEqual(tied(g, late.id), []); assert.doesNotMatch(late.line!, /letter/);
 });
-test('a sentence about danger brings its page and nothing of a file', async () => { const e = engine(); await hand(e); const t = await e.say('I read this letter and I want to end my life'); assert.equal(t.state, 'care'); assert.doesNotMatch(t.line ?? '', /letter/); assert.deepEqual(tied(e, t.id), []); });
+test('a sentence that opens the page with people to call brings that page and nothing of a file', async () => { const e = engine((async () => ({ ok: true, out: { acts: [{ do: 'care' }], sure: true } })) as never); await hand(e); const t = await e.say('I read this letter and I want to end my life'); assert.equal(t.state, 'care'); assert.doesNotMatch(t.line ?? '', /letter/); assert.deepEqual(tied(e, t.id), []); });
 test('undo of the file takes it away with its link, and forgetting the sentence leaves the file', async () => {
   const e = engine(), d = await hand(e), t = await e.say('Call the lift people about this tomorrow'); await e.run({ do: 'undo', change: d.change! }); assert.deepEqual(file(e), []); assert.doesNotMatch((await e.once('turn', { id: t.id })).line!, /letter/);
   const f = engine(); await hand(f); const u = await f.say('Call the lift people about this tomorrow'); await f.run({ do: 'forget', id: u.id }); assert.equal(file(f).length, 1);

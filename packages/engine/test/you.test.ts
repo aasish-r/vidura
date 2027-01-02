@@ -24,9 +24,9 @@ test('what is written on Notes becomes a note as it stands, and no model sees it
   }
   await e.idle(); assert.deepEqual(got, []);
 });
-test('on Notes everything is a note and goes to no model, but a sealed number is stopped, and words of danger bring the page with the numbers', async () => {
+test('on Notes everything is a note and goes to no model, but a sealed number is stopped', async () => {
   const { got, relay } = model(A('ask_words', { what: 'budget' })), e = demoEngine({ relay }), n = notes(e).length; assert.equal((await e.say('Which budget did we settle on for the trip?', NOTES)).line, 'Noted.'); assert.equal(notes(e).length, n + 1);
-  const pan = await e.say('My PAN is AAAAA0000A', NOTES); assert.equal(pan.state, 'stopped'); assert.ok(!canon([...e.store.recs.values()]).includes('AAAAA0000A')); assert.equal((await e.say('I want to end my life', NOTES)).state, 'care'); assert.equal(notes(e).length, n + 1); assert.deepEqual(got, []);
+  const pan = await e.say('My PAN is AAAAA0000A', NOTES); assert.equal(pan.state, 'stopped'); assert.ok(!canon([...e.store.recs.values()]).includes('AAAAA0000A')); assert.equal(notes(e).length, n + 1); assert.deepEqual(got, []);
 });
 test('on an open note the words go under what is there, and on the page of a goal the note hangs on it', async () => {
   const e = demoEngine({ relay: model().relay }), was = e.store.thing('places').text!, n = notes(e).length, t = await e.say('And the bakery by the bridge', { to: 'note', id: 'places' });
@@ -91,7 +91,7 @@ test('about a person: what was told, and what the days show, which is counted an
 });
 
 // ---- what an answer used
-const film: Relay = async (job, input) => job === 'act' ? { ok: true, out: out([A('choice', { what: 'The film', who: 'P4', kind: 'go', sum: '600', day: '2026-12-17', time: '19:30' })], input) } as never : { ok: true, out: { lead: 'W1', costs_yes: ['F1'], costs_no: ['F5'], quote: 'S1', line: 'It fits.' } }, FILM = 'Should I go to the film with Asha tonight at 7:30? 600';
+const film: Relay = async (job, input) => job === 'act' ? { ok: true, out: out([A('choice', { what: 'The film', who: 'P4', kind: 'go', sum: '600', day: '2026-12-17', time: '19:30' })], input) } as never : { ok: true, out: { lead: 'W1', costs_yes: ['F1'], costs_no: ['F5'], quote: 'S1', line: 'Dinner gives way for the film.' } }, FILM = 'Should I go to the film with Asha tonight at 7:30? 600';
 test('used: the lines stand by where they come from, and what was left out is named only when none of it went', async () => {
   const e = demoEngine({ relay: film }), t = await e.say(FILM), u = await e.once('used', { answer: t.id }); assert.deepEqual(u.groups.map((g) => g.title), ['From your day and your lines', 'From your words']); assert.doesNotMatch(JSON.stringify(u.groups), /[{]F\d/); assert.match(u.left, /and your card of nine\./); assert.equal(u.always!.note, 'Nine lines that go with every answer');
   assert.match(u.out!.rows[0].name, /your notes/i); assert.ok(!e.store.things('note').some((x) => !isMemory(x) && u.request!.includes(x.text!.slice(0, 20))), 'no note went');
@@ -156,11 +156,11 @@ test('a file handed over on a note goes with that note and with nothing else; a 
   await e.run({ do: 'forget', id: 'rasam' }); assert.equal(files('rasam').length, 0); assert.deepEqual((await e.once('reads', {})).rows.find((r) => r.source === 'files')!.right, '2 files');
 });
 test('an entry of a statement: asked about the shop, its name goes to the model and its sum does not; the paper goes nowhere', async () => {
-  const m = model(A('ask_records', { what: 'Swiggy', kind: 'spent', day: '2026-12-01', until: '2026-12-17' })), e = demoEngine({ relay: m.relay });
+  const m = model(A('ask_records', { what: 'Swiggy', kind: 'open', day: '2026-12-01', until: '2026-12-17' })), e = demoEngine({ relay: m.relay });
   e.change(() => e.store.commit('meera', [{ id: 'paid1', act: 'do', by: 'meera', via: 'read', text: 'Swiggy Ltd Bangalore', state: 'done', when: { day: '2026-12-10' }, effects: [{ thing: 'hdfc', kind: 'moves', n: -48765, unit: 'INR' }, { thing: 'food', kind: 'moves', n: 48765, unit: 'INR' }], from: [{ id: 'x', as: 'statement', n: 48765 }] } as never]));
   for (const q of ['How much did I spend on Swiggy this month?', 'What did I say about Swiggy?']) await e.say(q);
-  const went = m.got.slice().join('\n'); assert.match(went, /record on [^\n]*: Swiggy/, 'the shop does go: the page says so'); assert.match(went, /an amount/, 'a sum was found, and only its place went'); assert.doesNotMatch(went.replace(/"memories":"(?:[^"\\]|\\.)*"/g, (m) => { assert.doesNotMatch(m, /487|907|Swiggy/); return ''; }) /* her own card speaks of ₹2,000 */, /₹|487|907/, 'neither her entry nor the total of the month'); assert.ok(m.got.length > 2);
+  const went = m.got.slice().join('\n'); assert.match(went, /record on [^\n]*: Swiggy/, 'the shop does go: the page says so'); assert.doesNotMatch(went.replace(/"memories":"(?:[^"\\]|\\.)*"/g, (m) => { assert.doesNotMatch(m, /487|907|Swiggy/); return ''; }) /* her own card speaks of ₹2,000 */, /₹|487|907/, 'neither her entry nor the total of the month'); assert.ok(m.got.length > 2);
 });
 test('what was measured is asked about: the figure itself does not go to the model, and only its place does', async () => {
-  const m = model(A('ask_records', { of: 'Weight', kind: 'figure' })), e = demoEngine({ relay: m.relay }), t = await e.say('How has my weight been?'), went = m.got.slice().join('\n'), figures = JSON.stringify(t).match(/\d\d\.\d(?= kg)/g) ?? []; assert.ok(figures.length, 'the answer has a figure'); assert.match(went, /C1 /, 'and its place went'); for (const f of figures) assert.ok(!went.includes(f), f);
+  const m = model(A('ask_records', { of: 'Weight', kind: 'open' })), e = demoEngine({ relay: m.relay }), t = await e.say('How has my weight been?'), went = m.got.slice().join('\n'), figures = JSON.stringify(t).match(/\d\d\.\d(?= kg)/g) ?? []; assert.ok(figures.length, 'the answer has a figure'); assert.match(went, /C1 /, 'and its place went'); for (const f of figures) assert.ok(!went.includes(f), f);
 });

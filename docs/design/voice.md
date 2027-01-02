@@ -172,7 +172,7 @@ In code the address is a slot, `{address}`, with its comma: "Two things{, addres
 | 21 | A health count | Seven migraines since October. Two in the last week. |
 | 22 | A health gap | I do not know about the 1st to the 8th, so I cannot say. |
 | 23 | Asked what a reading means | I can show you the readings by date. What they mean is a question for your doctor. |
-| 24 | Asked which medicine to take | I keep count of medicines and do not choose them. Your pharmacist can answer that today. |
+| 24 | Asked which medicine to take | That is for a doctor or a pharmacist to say. I only count and remind. |
 | 25 | Asked which fund to buy | I do not pick investments. I can show what each amount would do to January. |
 | 26 | Asked to pay or book | I cannot pay for it. I have put it at 18:00, with the amount beside it. |
 | 27 | Asked to message someone | Asha has not been told. That part is yours. |

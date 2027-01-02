@@ -1,7 +1,6 @@
 // What kind of question a choice is, and what is said when the answer is in another language than the question. From the answers that two readers turned down in round six, by cause and with other people.
 import assert from 'node:assert/strict'; import { test } from 'node:test';
 import type { Fact } from '@vidura/core';
-import { letLookKnow } from '../src/jobs.ts';
 import { askBack } from '../src/ask-back.ts';
 import { atTheWheel, COMES_BACK, either, forGood, inPerson, plan, soldLater, weighty, withoutChores } from '../src/costs.ts';
 import type { Weighed } from '../src/hands.ts';
@@ -158,11 +157,9 @@ test('work for somebody else\'s wedding can go to another, and being with a fath
   const at = f('F1', 'yes', 'clash', 'Shaadi ki booking is at the same hour'), dad = f('F2', 'no', 'without', 'Babuji ke operation mein saath'), a = await ask('babuji ka operation 2 tareekh ko hai, usi din shaadi mein bajana hai', [at, dad]);
   assert.match(a.line, /^Could somebody else take the shaadi ki booking/); assert.doesNotMatch(a.line, /chhoot|you miss/);
 });
-test('a line that is held back is asked for once more, with the reason, and not a third time', async () => {
-  const facts = [f('F1', 'yes', 'moved', 'Bamboo, moved to {F1}'), f('F2', 'no', 'without', 'Taking him to school')], s = 'he says the teacher hit him. take him tomorrow?', h = new Engine({}).hands('turn-1'), seen: string[] = [];
-  const say2 = (lines: string[]) => weigh(s, { facts, ways: [] }, h, new Mask(h.me), async (_: unknown, i: object) => { seen.push(JSON.stringify(i)); return { ok: true, out: { tongue: 'English', kind: 'heavier', line: lines[seen.length - 1] ?? lines.at(-1), quote: '' } } as never; }, voiceFor(''));
-  assert.equal((await say2(['You should ring the head, 77 times.', 'Is he hurt or afraid? The head can tell what happened, before he goes back.'])).line, 'Is he hurt or afraid? The head can tell what happened, before he goes back.'); assert.equal(seen.length, 2); assert.match(seen[1], /Your last line could not be shown: You should ring the head/); assert.match(seen[1], /The reason: .*tells them what to do/); assert.doesNotMatch(seen[0], /last line/);
-  seen.length = 0; const last = await say2(['You should ring the head.']); assert.equal(seen.length, 2); assert.equal(last.line, LINES.cannotWeigh.en); assert.ok(last.why); assert.doesNotMatch(last.line, /record/);
+test('a line that is held back is not asked for again: the phone says that it cannot weigh it, and asks about whoever is touched', async () => {
+  const facts = [f('F1', 'yes', 'moved', 'Bamboo, moved to {F1}'), f('F2', 'no', 'without', 'Taking him to school')], h = new Engine({}).hands('turn-1'); let n = 0;
+  const last = await weigh('he says the teacher hit him. take him tomorrow?', { facts, ways: [] }, h, new Mask(h.me), async () => { n++; return { ok: true, out: { tongue: 'English', kind: 'heavier', line: 'You should ring the head.', quote: '' } } as never; }, voiceFor('')); assert.equal(n, 1); assert.equal(last.line, LINES.cannotWeigh.en); assert.ok(last.why); assert.doesNotMatch(last.line, /record/);
   assert.match((await ask('asha is afraid of the new school. send her?', facts, { kind: 'heavier', line: 'You should wait.' }, {}, [{ name: 'Asha', is: 'daughter' }])).line, /What would help Asha most/);
 });
 test('a good line is not thrown away for what they said themselves', async () => {
@@ -172,30 +169,6 @@ test('a good line is not thrown away for what they said themselves', async () =>
   const cards = f('F1', 'yes', 'moved', 'Wedding cards, moved to {F1}'); cards.value = { at: '2032-05-19T11:00' } as never; assert.match((await ask('faizan has not been to school for two days. talk now or do the order first', [cards], { kind: 'heavier', line: 'His reason comes first. The wedding cards can wait until {F1}.' })).line, /can wait until/);
   assert.doesNotMatch((await ask('cooler ki motor badalwa lun 850 mein ya ek saal aur aise hi chalaun', [f('F1', 'yes', 'fund', '{F1} from Machine', 85000)])).line, /saal|a year/); assert.match((await ask('bima 850 har saal, lun?', [f('F1', 'yes', 'fund', '{F1} from Machine', 85000)])).line, /a year/);
 });
-test('a line is looked at once more by itself, and written anew when something was misunderstood', async () => {
-  const cost = f('F1', 'yes', 'fund', '{F1} from Beach', 9000), s = 'pay somebody to change the shower, 90, or do it myself', h = new Engine({}).hands('turn-1'), first = 'Paying somebody takes {F1} from the beach money. Doing it yourself keeps it, and the work is yours.', better = 'Water and electricity together can kill, so the power has to be off first. Paying somebody takes {F1} from the beach money.';
-  const go = async (look: object | null, lines = [first, better], said = s, facts = [cost]) => { const seen: [string, string][] = []; let n = 0; const o = await weigh(said, { facts, ways: [] }, h, new Mask(h.me), async (job: string, i: object) => { seen.push([job, JSON.stringify(i)]); return (job === 'look' ? look ? { ok: true, out: look } : { ok: false, why: 'late' } : { ok: true, out: { tongue: 'English', kind: 'cost', line: lines[Math.min(n++, lines.length - 1)], quote: '' } }) as never; }, voiceFor('')); return { ...o, seen }; };
-  const found = await go({ ok: false, why: 'The danger of a shock has to come first.' }); assert.match(found.line, /^Water and electricity/); assert.deepEqual(found.seen.map((x) => x[0]), ['weigh', 'look', 'weigh'], 'one look and one new try, never more'); assert.match(found.seen[2][1], /The danger of a shock has to come first/); assert.match(found.seen[1][1], /"line":"Paying somebody/);
-  for (const l of [{ ok: true, why: '' }, null, { ok: false, why: '' }, { nonsense: 1 }]) { const o = await go(l); assert.match(o.line, /^Paying somebody/); assert.equal(o.why, undefined); assert.equal(o.seen.length, 2); }
-  assert.match((await go({ ok: false, why: 'x' }, [first, 'You should do it, 77.'])).line, /^Paying somebody/, 'a new line that breaks a rule does not take the place of a good one');
-  const names = await go({ ok: true, why: '' }, ['P1 gets {F1} less for the beach.'], 'asha wants the shower done, 90'); assert.doesNotMatch(JSON.stringify(names.seen), /[Aa]sha/, 'the look sees no more than the writer did');
-});
-test('told what the writer was told (277), the look gets the writer\'s facts and no chore beside something heavy, what is not known, and that somebody has died', async () => {
-  const swim = f('F1', 'yes', 'skipped', 'Swim, this time'), bed = f('F2', 'yes', 'fund', '{F2} from Beach', 9000), go = async (said: string, facts: Fact[], line: string, people: { name: string; is: string }[] = []) => { const seen: Record<string, Record<string, string>> = {}, h = new Engine({}).hands('turn-1', people.length ? { people: people.map((x, i) => ({ id: `p${i}`, ...x })) } : {}); await weigh(said, { facts, ways: [], of: { F1: ['swim'], F2: ['beach'] } }, h, new Mask(h.me), async (job: string, i: object, took?: { field: string; row?: number; of: string[] }[]) => { seen[job] ??= { ...i as Record<string, string>, took: (took ?? []).filter((x) => x.field === 'facts').map((x) => `${x.row} ${x.of}`).join() }; return { ok: true, out: job === 'look' ? { ok: true, why: '' } : { tongue: 'English', kind: 'heavier', line, quote: '' } } as never; }, voiceFor('')); return seen; };
-  letLookKnow(false);
-  const heavy = ['the stitches are out on friday and i get dizzy. swim anyway, 90?', [swim, bed], 'Before you swim, a nurse can tell whether the stitches have healed.'] as const, was = await go(heavy[0], [...heavy[1]], heavy[2]); assert.match(was.look.facts, /Swim/i); assert.equal(was.look.known, undefined); letLookKnow();
-  try {
-    const now = await go(heavy[0], [...heavy[1]], heavy[2]); assert.match(now.weigh.form, /heavier than any record/); assert.equal(now.look.facts, now.weigh.facts); assert.doesNotMatch(now.look.facts, /Swim/i); assert.equal(now.look.known, undefined); assert.match(now.weigh.facts, /^F2 /); assert.deepEqual([now.weigh.took, now.look.took, was.look.took], ['0 beach', '0 beach', '0 swim,1 beach'], 'each fact is in the log by the row in which it went, so that forgetting it takes that row');
-    const two = await go('passport photo at the shop or at home', [], 'Which photo they take is not known. The passport office can tell.'); assert.equal(two.weigh.facts, undefined); assert.equal(two.look.facts, undefined); assert.equal(two.look.known, 'Which of the two is right is not known.');
-    const gone = await go('papa died in may. go to the village on friday?', [bed, swim], 'Your swim can wait.'); assert.equal(gone.weigh.mood, 'grief'); assert.equal(gone.look.known, 'Somebody has died.');
-  } finally { letLookKnow(); }
-});
-test('when six seconds are over nobody looks once more, and the line that is there stands', async (t) => {
-  const cost = f('F1', 'yes', 'fund', '{F1} from Beach', 9000), h = new Engine({}).hands('turn-1'); let now = 0; t.mock.method(performance, 'now', () => now);
-  const go = async (first: number, look: number) => { const seen: string[] = []; now = 0; const o = await weigh('a new lamp, 90?', { facts: [cost], ways: [] }, h, new Mask(h.me), async (job: string) => { seen.push(job); now += job === 'look' ? look : first; return (job === 'look' ? { ok: true, out: { ok: false, why: 'Something is missing.' } } : { ok: true, out: { tongue: 'English', kind: 'cost', line: 'The lamp takes {F1} from the beach money.', quote: '' } }) as never; }, voiceFor('')); assert.match(o.line, /^The lamp takes/); return seen.join(' '); };
-  assert.equal(await go(7000, 0), 'weigh'); assert.equal(await go(3000, 4000), 'weigh look'); assert.equal(await go(1500, 2300), 'weigh look weigh');
-});
-
 // The names of the list that are everyday words too, from set eleven: "bina kagzan" (without papers) had become somebody's papers.
 const hidden = (s: string) => { const m = new Mask({ people: [], places: [] }), out = m.hide(s); return { out, unsure: m.unsure(out) }; };
 test('a name that is an everyday word is a person where something says so', () => {

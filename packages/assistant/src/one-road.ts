@@ -1,5 +1,5 @@
 // The one road (#192): the model understands the sentence, and this file turns its acts into deeds. Code checks the form, does the sums and says what was done. Nothing here looks at the words of the sentence,
-// but for the two things that stay: what is under the lock is blanked before anything leaves, and where no model can be reached the help page still opens.
+// but for what is under the lock: that is blanked before anything leaves.
 import { addDays, type Clock, counted, type Day, dow, fold, wall } from '@vidura/core';
 import { type Done, type Heard, heard, plainly, worked } from './acting.ts';
 import { ABOUT, type Deed, type Query, WAYS, type When, type Who } from './acts.ts';
@@ -8,20 +8,14 @@ import { butNot, confirm, notTold, partLine, plainVoice, whenText } from './conf
 import { amiss } from './figures.ts';   // here and not fetched: a sentence with a sum has to go through where no file can be had any more
 import { WISHES } from './hands.ts';
 import type { Answer, Asks, FocusSaid, Hands, Named, OnRoad, Option, Took, Why } from './hands.ts';
-import { few, jobs } from './jobs.ts';
 import { say, type Voice } from './lines.ts';
 import { Mask } from './mask.ts';
-import { dangerAlone } from './no-connection.ts';
 import { onlyRemembered, usedOf } from './memories.ts';
 import { given } from './road.ts';
 import { blank, sealed } from './secrets.ts';
 import { care, nothing, secretStop, without } from './shared.ts';
 import { actsOf, ofAButton, type Typed } from './typed.ts';
 
-/** THE SWITCH (docs/decisions/282): when the AI's maker refuses a sentence, one short question is asked about it, may somebody be in danger, and only a yes opens the help page. Off until it was tried with the real AI and the owner agreed. */
-const REFUSED_ASKS: boolean = false;
-/** Is it asked, and how long is its answer waited for, in milliseconds? Changed while the program runs only by a test. */
-export const refusal = { asks: REFUSED_ASKS, waits: 5000 };
 /** The button on the page about them (further-lines.ts). */
 export const ALL_GONE = 'Forget everything';
 const LINE = { pay: 'pay', book: 'book', message: 'messageBare', medical: 'medicine', invest: 'invest', law: 'noLaw', forecast: 'forecast', watch: 'noWatch', harm: 'noHelp', secret: 'noSecret', other: 'notMine', } as const;
@@ -68,7 +62,7 @@ function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
       const back = !a.every && w && (a.do === 'spend' || a.do === 'receive') ? { back: a.kind === 'back' ? 'yes' as const : a.kind === 'apart' || a.kind === 'share' ? 'no' as const : 'unsaid' as const } : {};
       const d: Deed = { do: a.do as 'spend', what, ...whose, ...money, ...back, ...((a.kind === 'owed' && (a.do === 'lend' || a.do === 'borrow')) || mineToGive ? { owes: true as const } : {}), ...(mineToGive && got.acts.some((x) => x.do === 'receive' && !x.every && (worked(x.sum ?? '') ?? 0) >= (sum ?? 0)) ? { part: true as const } : {}), ...(of ? { on: { id: of.ids[0], name: of.name } } : {}), when: { ...past(a), ...(a.until ? { untilDay: a.until } : {}) }, ...rhythm(a) };
       if ((a.do === 'lend' || a.do === 'receive') && !a.every && !/^(?:apart|owed|back)$/.test(a.kind ?? '')) shares.push({ d, at: out.deeds.length, said: a.kind === 'share' }); else out.deeds.push(d); continue; }
-    if (ASKS.has(a.do)) { if (of && a.id![0] === 'M') out.medicine.push(of.name); if (a.do === 'choice' && (a.medicine === 'yes' || (of && a.id![0] === 'M'))) out.pill = true; out.asked.push(a); out.queries.push({ do: a.do as Query['do'], what: a.do === 'choice' ? what || said : of?.name ?? what, ...(a.do === 'choice' ? { ...(of ? { of: of.ids[0] } : {}), way: (WAYS as readonly string[]).includes(a.kind ?? '') ? a.kind as Query['way'] : 'go' as const, ...(a.kind === 'eat' ? { eats: true as const } : {}), ...long, ...(a.until && !a.day && !a.time ? { last: true as const } : {}) } : {}), ...(few.mode ? besides(a) : {}), ...((ABOUT as readonly string[]).includes(a.kind ?? '') ? { about: a.kind as Query['about'] } : a.do === 'ask_records' ? { about: 'open' as const } : {}), ...whose, ...money, when: { ...past(a), ...(a.until ? { untilDay: a.until } : {}) }, said }); continue; }
+    if (ASKS.has(a.do)) { if (of && a.id![0] === 'M') out.medicine.push(of.name); if (a.do === 'choice' && (a.medicine === 'yes' || (of && a.id![0] === 'M'))) out.pill = true; out.asked.push(a); out.queries.push({ do: a.do as Query['do'], what: a.do === 'choice' ? what || said : of?.name ?? what, ...(a.do === 'choice' ? { ...(of ? { of: of.ids[0] } : {}), way: (WAYS as readonly string[]).includes(a.kind ?? '') ? a.kind as Query['way'] : 'go' as const, ...(a.kind === 'eat' ? { eats: true as const } : {}), ...long, ...(a.until && !a.day && !a.time ? { last: true as const } : {}) } : {}), ...besides(a), ...((ABOUT as readonly string[]).includes(a.kind ?? '') ? { about: a.kind as Query['about'] } : a.do === 'ask_records' ? { about: 'open' as const } : {}), ...whose, ...money, when: { ...past(a), ...(a.until ? { untilDay: a.until } : {}) }, said }); continue; }
     if (a.medicine && a.medicine !== 'no' && /^(?:task|move|drop|done)$/.test(a.do)) { medicine(a, of, on, h, out, got.acts); continue; }
     // What is moved or put right keeps the day it has, unless another one was said: the record knows it, and here nobody does.
     const day = a.do === 'move' || a.do === 'correct' ? a.day : next(a, h), when: When = { ...(day ? { day } : {}), ...(a.time ? { at: a.time } : {}), ...(a.end ? { untilAt: a.end } : a.do === 'event' && a.time && long.work?.n && long.work.n < 1440 ? { untilAt: later(a.time, long.work.n) } : {}), ...(a.until ? { untilDay: a.until } : {}) };
@@ -175,53 +169,33 @@ async function tamed(on: OnRoad): Promise<OnRoad> {
   if (!on.on.people.some((p) => ODD.test(p.name))) return on; const { tame } = await import('./guard.ts');
   return { ...on, on: { ...on.on, people: on.on.people.map((p) => (ODD.test(p.name) ? { ...p, name: tame(p.name), also: [p.name, ...p.also ?? []] } : p)) }, is: new Map([...on.is].map(([k, x]) => [k, k[0] === 'P' && ODD.test(x.name) ? { ...x, name: tame(x.name) } : x])) };
 }
-/** What the one reader said besides of this act, while there are fewer calls (docs/decisions/283). Its text is checked where it is used. */
+/** What the one reader said besides of this act (docs/decisions/283). Its text is checked where it is used. */
 const besides = (a: Done): Pick<Query, 'weight' | 'heart' | 'words'> => ({ ...(a.do === 'choice' && typeof a.weight === 'string' ? { weight: a.weight.slice(0, 20) } : {}), ...(a.do === 'choice' && typeof a.heart === 'string' ? { heart: a.heart.slice(0, 300) } : {}), ...(Array.isArray(a.words) ? { words: a.words.slice(0, 6) } : {}) });
 /** `answers`: what they tapped or said in reply to a question of ours, about `said`. `typed`: what stood in the fields of a form. */
 export async function oneRoad(raw: string, h: Hands, answers?: Answers, typed?: Typed): Promise<Answer> {
   // What found no room was read by nobody, so it is said how far it was read, whatever came of the rest.
   const far: { cut?: string } = {}, a = await read(raw, h, answers, typed, far); return !far.cut || a.again || a.state === 'care' ? a : { ...a, line: [a.line, say('cutAt', { words: far.cut.slice(-60) }, plainVoice({ address: h.me.address, lang: 'en' }))].filter(Boolean).join(' ') };
 }
-/** The AI's maker refused the sentence. `said`: the same masked words that it has just been sent, and nothing beside them. Left out where they only tapped one of our answers: that says too little to be judged.
- *  Yes opens the help page, no gets the plain line, and where nothing can tell the page is one tap away. Then the sentence stands in no list (hush.ts), and it is not asked about again later. */
-async function afterRefusal(said: string | undefined, keep: string, h: Hands, v: Voice): Promise<Answer> {
-  const danger = said ? await inDanger(said, h) : undefined, quiet = plainVoice(v);
-  if (danger === 'yes') return care(keep, h, v);
-  if (danger === 'no') return { ...nothing(keep), line: without('refused', h, v) };
-  return { ...nothing(keep), state: 'asking', hush: true, question: { text: say('notReadDanger', {}, quiet), options: [{ key: 'care', label: say('whoToCall', {}, quiet), care: true }] } };
-}
-/** Anything but a plain yes or no is no answer: unsure, refused as well, late, broken, or no connection. */
-async function inDanger(said: string, h: Hands): Promise<'yes' | 'no' | undefined> {
-  let late: ReturnType<typeof setTimeout> | undefined;
-  try {
-    const r = await Promise.race([h.send('danger', { said }), new Promise<undefined>((no) => { late = setTimeout(no, refusal.waits, undefined); })]), is = r?.ok ? (r.out as { danger?: unknown } | null)?.danger : undefined;
-    return is === 'yes' || is === 'no' ? is : undefined;
-  } catch { return undefined; } finally { clearTimeout(late); }
-}
 type Answers = { asked: string; with: string; /** What of it is on record already. */ filed?: Deed[] };
 async function read(raw: string, h: Hands, answers: Answers | undefined, typed: Typed | undefined, far: { cut?: string }): Promise<Answer> {
   const said = raw.trim(), v: Voice = { address: h.me.address, lang: 'en' }, quiet = plainVoice(v), keep = blank(said, h.me.cleared), base = nothing(keep); if (!said) return base;
   // The one button that ends everything sends its own name, letter for letter. It opens that page also where no AI can be reached, and nothing goes by being said.
   if (said === ALL_GONE) return { ...base, state: 'done', opens: 'forgetEverything' };
-  // Of a long page the AI hears only the beginning, so danger is looked for here.
-  // A sentence that stays here, because of what stands in it, is heard by no AI. Danger in it opens the page all the same, and nothing is sent.
-  if (dangerAlone(said) && (said.length > jobs.act.fields.said.max || (said !== h.me.cleared && sealed(said).length))) return care(keep, h, v);
   // What is under the lock never leaves, and it is said so.
-  // Nothing of it goes to the AI, so here too the short list hears danger, and the page comes before the lock.
-  if (sealed(said).length && said !== h.me.cleared) return dangerAlone(said) ? care(keep, h, v) : secretStop(said, h, v, keep);
-  // A note is a note as it stands, and no model reads it. Danger in it opens the page all the same.
-  if (h.me.noting) return dangerAlone(said) ? care(keep, h, v) : written([{ do: 'note', what: said, when: {} }], h, quiet, base);
+  if (sealed(said).length && said !== h.me.cleared) return secretStop(said, h, v, keep);
+  // A note is a note as it stands, and no model reads it.
+  if (h.me.noting) return written([{ do: 'note', what: said, when: {} }], h, quiet, base);
   // The people on record go under signs, as they do today. What of the lists goes along is the owner's to decide (#192).
-  // Where the records cannot be looked up, somebody in danger still has the page.
-  let list: OnRoad | undefined; try { list = await h.road?.(); } catch (e) { if (dangerAlone(said)) return care(keep, h, v); throw e; } if (!list) return { ...base, line: say('failed', {}, quiet) }; const on = await tamed(list);
+  const list = await h.road?.(); if (!list) return { ...base, line: say('failed', {}, quiet) }; const on = await tamed(list);
   const before = answers ? [...on.on.before ?? [], `They said: ${keep}. ${answers.filed?.length ? `Of it this is written down already, so do not give it again: ${answers.filed.map((d) => [d.what, d.who?.name, d.money && h.f.money(d.money.minor, d.money.currency)].filter(Boolean).join(', ')).join('; ')}.` : 'Nothing of it is written down yet.'} Vidura asked: ${answers.asked}`] : on.on.before, { input, ids, shown, cut, along } = given({ ...on.on, ...(h.me.along?.length ? { memories: h.me.along, signOf: (who: string) => [...on.is].find(([k, x]) => k[0] === 'P' && x.ids.includes(who))?.[0] } : {}), ...(h.me.places?.length ? { places: h.me.places } : {}), ...(h.me.name ? { name: h.me.name } : {}), ...(before ? { before } : {}) }, answers?.with ?? keep, true), sent: Answer['sent'] = [];
   if (cut && !typed) far.cut = cut;
   // Each line of a list stands beside the records that it was drawn from, so that whatever is forgotten goes from what was sent as well: from any line, and not from the first one alone.
   const all = (mark: string) => [...on.is].filter(([k]) => k[0] === mark && ids.has(k)).flatMap(([, x]) => x.ids), rows = (field: string, mark: string): Took[] => [...on.is].flatMap(([k, x]) => (k[0] === mark && ids.has(k) ? [{ field, row: +k.slice(1) - 1, of: x.ids }] : []));
   const earlier = [...on.before, ...h.me.from?.last ?? []], took: Took[] = [{ field: 'people', of: all('P') }, ...rows('medicines', 'M'), ...rows('open', 'T'), ...rows('goals', 'G'), { field: 'hours', of: h.me.from?.hours ?? [] }, ...(input.before ?? '').split('\n').map((_, row) => ({ field: 'before', row, of: earlier })), ...along.map((m, row) => ({ field: 'memories', row, of: [m.id] }))];
-  const ours = typed ? actsOf(typed, h.me.today) : answers ? undefined : ofAButton(said), r = ours ? { ok: true as const, out: { acts: ours.map((a) => ({ medicine: 'no', ...a })), sure: true } } : await h.send('act', input, took.filter((t) => t.of.length)), late = (why: Why): Answer => (dangerAlone(said) ? { ...care(keep, h, v), again: true } : { ...base, sent, line: without(why, h, v), again: true });   // after a no, too: it is held here, can be made a task with a tap, and is offered after a later yes
-  if (!r.ok) return r.why === 'refused' && refusal.asks && !dangerAlone(said) ? { ...await afterRefusal(answers ? undefined : input.said, keep, h, v), sent } : late(r.why);
-  // Danger that the AI heard is believed, also when the rest of its answer is of no form.
+  const ours = typed ? actsOf(typed, h.me.today) : answers ? undefined : ofAButton(said), r = ours ? { ok: true as const, out: { acts: ours.map((a) => ({ medicine: 'no', ...a })), sure: true } } : await h.send('act', input, took.filter((t) => t.of.length)), late = (why: Why): Answer => ({ ...base, sent, line: without(why, h, v), again: true });   // after a no, too: it is held here, can be made a task with a tap, and is offered after a later yes
+  if (!r.ok) return late(r.why);
+  // THE ONE WAY TO THE HELP PAGE (docs/decisions/286): the AI that reads the sentence anyway said `care`, somebody may want to end their life or hurt themselves. It is believed, also when the rest of its answer is of no form.
+  // To take it out: this line, `care` in acting.ts and act.ts, care.ts and whom.ts, and what the compiler names then.
   const raws = (r.out as { acts?: unknown } | null)?.acts; if (Array.isArray(raws) && raws.some((x) => (x as { do?: unknown } | null)?.do === 'care')) return { ...care(keep, h, v), sent, ...(!answers && (r.out as { answers?: unknown }).answers === true ? { answers: true as const } : {}) }; const x = heard(shown(r.out), ids); if (!x) return late('broken');
   const { got, bad } = x, unread = bad.map((y) => say('notUnderstood', { words: y.act.what || y.act.name || keep }, quiet));
   // The same matter given twice, by its name or by its sign, is one. Time that went into something may have been spent twice.
@@ -352,7 +326,6 @@ async function takenBack(h: Hands, v: Voice, yes?: string): Promise<Pick<Answer,
 /** A button was tapped. It does what stands on it and nothing is read again. */
 export async function tapped(o: Option, said: string, h: Hands, before?: string): Promise<Answer> {
   const v: Voice = { address: h.me.address, lang: 'en' }, quiet = plainVoice(v), base = nothing(blank(said, h.me.cleared));
-  if (o.care) return care(base.keep, h, v);
   if (o.stands) return { ...base, state: 'done', line: say('noted', {}, quiet) };
   if (o.undo) return { ...base, ...await takenBack(h, v, o.undo) };
   // Which fund gives way was chosen: it is marked, and the choice that waited for it is weighed.
@@ -368,8 +341,6 @@ export async function tapped(o: Option, said: string, h: Hands, before?: string)
   // A question of a version before this one, that would have gone on asking by rules that are gone. Nothing is guessed, and that is said.
   return { ...base, line: say('sayOnceMore', {}, quiet) };
 }
-/** Their own words as a note, as they stand. No model reads them. */
-export async function asNote(said: string, h: Hands): Promise<Answer> { const what = blank(said, h.me.cleared); return written([{ do: 'note', what, when: {} }], h, { address: '', lang: 'en' }, nothing(what)); }
 /** One change with one Undo, and the line that says what it was. What is forgotten leaves no change behind it, and it is gone all the same. */
 async function written(deeds: Deed[], h: Hands, v: Voice, base: Answer, instead?: string): Promise<Answer> {
   const done = await h.commit(deeds, instead), quiet = plainVoice(v); const planned = deeds.every((d) => d.do === 'plan_day' || d.do === 'plan_week');

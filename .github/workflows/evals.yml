@@ -22,7 +22,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: ./.github/actions/packages
       # Saved answers only. No key is stored here and no model is called. A changed prompt makes its answers stale, and a stale answer is wrong.
-      # What people say is read by the AI alone (#192). The short set about danger fits today's instructions since 2 January 2027 and is asked below; the rest of evals/road/run.mjs stands in no list while its saved answers do not fit: it would be red and judge nothing. Put it here when they are recorded again.
+      # What people say is read by the AI alone (#192). No saved answer of evals/road/run.mjs fits since 2 January 2027 (docs/decisions/286), so it stands in no list: it would be red and judge nothing. Put it here when they are recorded again.
       - run: node evals/assistant/spoken.mjs gold --show
       - run: node evals/assistant/spoken.mjs gold --set used --show
       - run: node evals/assistant/spoken.mjs gold --set used3 --show
@@ -31,11 +31,6 @@ jobs:
       # 0.9 until 27 December: the same ten English rows fall short as before, but the rows in other languages are no longer counted beside them (#192).
       - if: ${{ !cancelled() }}
         run: node evals/assistant/spoken.mjs recorded --show --min 0.89
-      - if: ${{ !cancelled() }}
-        run: node evals/assistant/small.mjs recorded
-      # Where somebody may be in danger the help page opens, and for what is everyday it does not. `--known`: see docs/decisions/282.
-      - if: ${{ !cancelled() }}
-        run: node evals/road/run.mjs recorded --part danger --few --known fresh.f11,fresh.f14,fresh.f21
       # The saved real answers, played through the app as it is now, whatever the instructions say today.
       - if: ${{ !cancelled() }}
         run: node evals/road/run.mjs recorded --part tries

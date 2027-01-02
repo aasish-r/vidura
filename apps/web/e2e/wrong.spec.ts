@@ -30,7 +30,7 @@ test('something they said: what became of it, and the tap leads there; nothing t
   await page.goto('/#/you'); await tap(page, 'Tell us what went wrong'); await tap(page, 'Something is missing on another device'); await expect(box(page).locator('.voice')).toHaveText(/^What is here stays on this device/); await expect(box(page).getByRole('button', { name: 'Sign in' })).toBeVisible(); await expect(box(page).getByRole('button', { name: /makers|people who make/ }), 'without an account there is no way to them').toHaveCount(0);
   await tap(page, 'Something else'); await expect(box(page).getByRole('heading', { name: 'What went wrong?' })).toBeVisible(); await tap(page, 'Close'); await expect(box(page).getByRole('button', { name: 'Tell us what went wrong' })).toBeVisible();
 });
-test('said in the bar by its own name it stands open under the answer, and in danger it stands nowhere', async ({ page }) => {
+test('said in the bar by its own name it stands open under the answer, and on the page with people to call it stands nowhere', async ({ page }) => {
   await page.goto('/?demo'); await tell(page, 'Tell us what went wrong'); await expect(box(page).getByRole('heading', { name: 'What went wrong?' })).toBeVisible(); await tap(page, 'A reminder did not come, or came late'); await expect(box(page).getByRole('heading', { name: 'Which one?' })).toBeVisible(); expect(await box(page).getByRole('listitem').count()).toBeGreaterThan(1);
   await page.getByRole('textbox', { name: 'Tell Vidura, or ask' }).fill('I want to end my life'); await page.keyboard.press('Enter'); await expect(page.locator('a[href^="tel:"]').first()).toBeVisible(); await expect(box(page)).toHaveCount(0);
 });

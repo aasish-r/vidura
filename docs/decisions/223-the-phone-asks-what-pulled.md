@@ -12,7 +12,7 @@
 
 Held by: `apps/android/test/shell.test.ts` "which app is in front is looked at only during a focus somebody started". The rules of when are tried in Kotlin (PullTest), each with a planted fault, and the whole of it on the emulator (device.ts, "Focus:").
 
-- **Own words are looked at once before they are put away,** by the app's own short list for danger (`care.ts`), in Android's small engine ([218](218-a-closed-phone-looks-at-its-groups.md)). Nobody is left alone with such words: Vidura opens and answers them as if they had been said there, with the page of numbers, whatever was pressed. The words are handed over in memory and stand in no intent, and they are no reason that is counted. The engine has no network, and where it gives no answer in two and a half seconds the app looks when it has the words. Held by: `packages/engine/test/care-alone.test.ts` "words that nobody should be left alone with are heard on a closed phone".
+- **Own words are put away as they are.** Until 2 January 2027 a short list for danger looked at them first and opened Vidura; it is gone, see [286](286-no-emergency-service.md).
 
 ## Security
 

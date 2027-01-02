@@ -14,7 +14,7 @@ const WED = '2026-12-16T18:42', PHONE: Partial<Options> = { place: () => ({ kind
 /** A new person, whose clock can be moved. `acts`: what a model would make of the next sentence. Without it there is none. */
 function person(at = WED, o: Partial<Options> = {}, never = '\n') {
   const sent: string[] = []; let now = 0, acts: Act[] | undefined; const to = (t: string) => { now = Date.parse(`${t}:00+05:30`); }; to(at);
-  const relay: Relay = async (job, i) => { sent.push(`${job} ${JSON.stringify(i)}`); return job === 'sort' ? { ok: true, out: { kind: 'everyday' } } : job === 'weigh' ? { ok: true, out: { quote: 'S1', line: '' } } : (job as string) === 'understand' && acts && !JSON.stringify(i).includes(never) ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: acts ? 'late' : 'offline' }; };
+  const relay: Relay = async (job, i) => { sent.push(`${job} ${JSON.stringify(i)}`); return job === 'weigh' ? { ok: true, out: { quote: 'S1', line: '' } } : (job as string) === 'understand' && acts && !JSON.stringify(i).includes(never) ? { ok: true, out: { acts, unsure: 'none' } } : { ok: false, why: acts ? 'late' : 'offline' }; };
   const e = createEngine({ clock: () => now, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay, ...o });
   return {
     e, sent, to: (t: string) => { to(t); e.tick(); }, yes: () => e.run({ do: 'connect', source: 'model', on: true }),
@@ -80,7 +80,7 @@ const film = A('choice', { what: 'the film', who: 'Kiran', amount: '600', day: '
 /** Said on a day in November, and then the question. */
 const quoted = async (...said: [string, Act?][]) => {
   const p = person('2026-11-18T21:00'); await p.yes(); for (const [w, as] of said) { await p.says(w, as ?? A('words', { what: w })); } p.to(WED);
-  const t = await p.says(ASK, film); assert.equal(t.state, 'choosing', t.line); const weighed = p.sent.findLast((x) => x.startsWith('weigh'))!; assert.ok(weighed);
+  const t = await p.says(ASK, film); assert.equal(t.state, 'choosing', t.line); const weighed = p.sent.findLast((x) => x.startsWith('weigh')); if (!weighed) { assert.equal(t.quote, undefined); return undefined; }
   if (!t.quote) for (const [w] of said) assert.ok(!weighed.includes(w.replaceAll('Kiran', 'P1')), `${w}: not sent either`); return t.quote?.words;
 };
 test('what was said after the last choice like this one comes back at the next, also in a life that is only spoken to', async () => {

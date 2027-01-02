@@ -1,5 +1,7 @@
 # 193 · Danger is known by groups of words, and the number follows the phone
 
+Over since 2 January 2027: no words on the phone listen for danger, see [286](286-no-emergency-service.md). The numbers by country stay.
+
 Holds in part: the note about #142 below is over: the help page opens for a body in danger again, by the AI, see [235](235-the-help-page-can-be-closed.md).
 
 *Since 27 December 2026 only the AI reads what a person says ([226](226-one-road.md)). What stands here of lists, patterns and the files that held them is over. The promise is not, and the tests below hold it.*
@@ -23,7 +25,7 @@ Holds in part: the note about #142 below is over: the help page opens for a body
 
 **Security.** Nothing new is read, kept or sent. If it fails, the page opens once too often, or a note stands without the line.
 
-Held by: `packages/engine/test/care-first.test.ts` "the line to talk to is that of the country the phone is in now"; `packages/engine/test/one-road.test.ts` "danger still opens the page"
+Held by: `packages/engine/test/care-first.test.ts` "the line to talk to is that of the country the phone is in now"
 
 **What would change our mind.** A second reader who tries sentences of their own and finds a whole kind missing.
 

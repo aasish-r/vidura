@@ -3,7 +3,6 @@ import type { Day } from '@vidura/core';
 import type { Deed, Query } from './acts.ts';
 import { confirm, plainVoice } from './confirm.ts';
 import type { Answer, Hands } from './hands.ts';
-import { few } from './jobs.ts';
 import { say, type Voice } from './lines.ts';
 import type { Mask } from './mask.ts';
 import type { Send } from './speak.ts';
@@ -49,8 +48,8 @@ export async function answerIt({ weight, heart, ...choice }: Query, said: string
   // What an investment would cost is shown, and nobody words it as a choice of ours: the line says that Vidura picks none.
   if (refusal && !w) return { ...a, state: 'done', line: refusal };
   // No day, no price, and yet something they told that is about this: then it is weighed, and "nothing you have told me bears on this" is said only when that is so.
-  const words = await speak(), about = !!h.me.along?.some((m) => !m.card);
-  const ask: Send = refusal ? async () => ({ ok: false, why: 'offline' }) : send, it = { ...(w ?? { facts: [], ways: [] }), ...(hard === undefined ? {} : { hard }) }, only = w || about ? {} : { sortOnly: true as const }, o = few.mode ? await words.chooseInFew(said, it, h, mask, ask, v, { weight, heart, ...only }) : await words.choose(said, it, h, mask, ask, v, only); if (!w && !o.careful && !o.used?.length) return choice.last ? notYet(choice, h, a, quiet, first) : { ...a, state: 'done', line: say('nothingToWeigh', {}, quiet) };
+  const words = await speak();
+  const ask: Send = refusal ? async () => ({ ok: false, why: 'offline' }) : send, it = { ...(w ?? { facts: [], ways: [] }), ...(hard === undefined ? {} : { hard }) }, o = await words.choose(said, it, h, mask, ask, v, { weight, heart }); if (!w && !o.careful && !o.used?.length) return choice.last ? notYet(choice, h, a, quiet, first) : { ...a, state: 'done', line: say('nothingToWeigh', {}, quiet) };
   if (o.what && !refusal) return { ...a, state: 'asking', question: { text: say(askBack(said), {}, quiet), options: [], pending: { need: 'what', said } } };
   const line = [first, refusal ?? reason(o.why) ?? o.line].filter(Boolean).join(' ');
   if (o.bare || !w) return { ...a, state: 'done', line, uses: [...new Set([...a.uses, ...o.used ?? []])] };

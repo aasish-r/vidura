@@ -8,7 +8,7 @@ const at = (f) => new URL(f, import.meta.url);
 const MOST = 10;                                 // dollars for one push, all lines together
 /** A line as the public log may show it. */
 const bare = (l) => l.replace(/ ?--max-dollars \S*/g, '');
-/** `ask.mjs`, `second.mjs` and the personas may name their cap in tokens. It counts here as what they cost at the most, so the cap of a push is the same. */
+/** `ask.mjs` and the personas may name their cap in tokens. It counts here as what they cost at the most, so the cap of a push is the same. */
 const tokens = (l) => (/^(?:ask\.mjs|second\.mjs|\.\.\/personas\/play\.mjs) /.test(l) ? /--max-tokens (\d{3,6})(?: |$)/.exec(l) : null);
 const lines = fs.readFileSync(at('paid.txt'), 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#')); let sum = 0;
 for (const l of lines) {

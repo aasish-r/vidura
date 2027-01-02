@@ -24,7 +24,6 @@ const LANES = [
         // One to a line, so that two teams can each add their own.
         ...['all', 'used', 'used3', 'used4'].map((set) => ({ run: node('evals/assistant/spoken.mjs', 'gold', '--set', set, '--show') })),
         { run: node('evals/assistant/spoken.mjs', 'recorded', '--show', '--min', '0.89') },
-        { run: node('evals/assistant/small.mjs', 'recorded') },
         { run: node('evals/masking/score.mjs', '--show') },
         { run: node('--test', 'evals/assistant/test/*.test.mjs') },
       ], },

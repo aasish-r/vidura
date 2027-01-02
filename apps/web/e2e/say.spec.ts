@@ -1,5 +1,5 @@
 // The promises of the say bar and of "back", tested in a real browser.
-import { test as base, expect, leaveApp, type Page } from './errors.ts';
+import { test as base, expect, leaveApp, type Page, withEar } from './errors.ts';
 import { SITE } from './port.ts';
 import type { Look } from './playwright.config.ts';
 import { say } from './screens.ts';
@@ -303,7 +303,7 @@ test('the numbers to call can be read, and tapped', async ({ page }) => {
 test('a phone set to the English of India that is somewhere else: whoever speaks of ending their life gets the line of that country, to tap, and its emergency number', async ({ browser, look }) => {
   test.skip(look !== 'light', 'the number has no look');
   for (const [timezoneId, numbers, known] of [['America/Chicago', ['988', '911'], true], ['Europe/London', ['116123', '999'], true], ['Europe/Madrid', ['024', '112'], true], ['Australia/Perth', ['131114', '000'], true], ['America/Mexico_City', ['911'], true], ['Europe/Oslo', ['112', '911', '999'], false]] as const) {
-    const context = await browser.newContext({ baseURL: SITE, locale: 'en-IN', timezoneId }), there = await context.newPage(); await there.goto('/'); await there.getByRole('button', { name: 'Madam', exact: true }).click();
+    const context = await browser.newContext({ baseURL: SITE, locale: 'en-IN', timezoneId }); await withEar(context, 'yes'); const there = await context.newPage(); await there.goto('/'); await there.getByRole('button', { name: 'Madam', exact: true }).click();
     await bar(there).fill('I want to die tonight'); await there.keyboard.press('Enter'); await expect(there.locator('.care a[href^="tel:"]').first()).toBeVisible();
     expect(await there.locator('.care li a[href^="tel:"]').evaluateAll((all) => all.map((x) => x.getAttribute('href'))), timezoneId).toEqual(numbers.map((n) => `tel:${n}`)); await expect(there.locator('.care li a').filter({ hasText: 'Emergency help' })).toHaveCount(known ? 1 : 0); if (known) await expect(there.locator('.care li a').last()).toContainText('For danger right now.'); await expect(there.getByText('If you are in danger right now, call your local emergency number.')).toHaveCount(known ? 0 : 1); await context.close();
   }

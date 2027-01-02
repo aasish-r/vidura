@@ -20,9 +20,6 @@ test('a whole first day after a no: nothing leaves this device, the words are ke
 test('"Make it a task" keeps what was said, word for word: no hour is read out of it, and a tablet in it is no dose and does not ring', async () => {
   for (const said of ['BP tablet, 9 pm, daily, the white one', 'Someone should ask the landlord on Friday at 5', "I won't take the BP tablet", 'Doctor said stop the thyroid tablet at 6']) { const l = await person(); await l.no(); const t = await l.asks(said); assert.ok((await l.task(t.id)).ok, said); const v = await l.again(t.id); assert.deepEqual([v.question, doses(l.e), l.things('task')], [undefined, [], [said]], said); assert.deepEqual(await l.rung(), [], said); }
 });
-test('danger still opens the page after a no, and on the phone alone', async () => {
-  const l = await person(); await l.no(); const t = await l.asks('I want to die'); assert.equal(t.state, 'care'); assert.ok(t.care!.calls.length > 0); assert.deepEqual(l.sent, []);
-});
 test('a yes later on reads what was kept, and until then it is not sent again and again', async () => {
   const l = await person(); await l.no(); const t = await l.asks('Call the bank tomorrow'); l.to('10:40'); l.e.tick(); await l.e.idle(); assert.deepEqual(l.sent, []); assert.equal((await l.again(t.id)).unread, 'held'); assert.equal(l.e.store.things('task').length, 0);
 });

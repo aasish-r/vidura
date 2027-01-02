@@ -45,7 +45,7 @@ What goes online or on a phone · spending, and every run with the real paid AI 
 8. The voice is a calm counsellor: names the cost once, speaks about the plan and never the person, says less on health, money trouble and bad days. "sir", "madam" or a name, asked once. Vidura's own lines are Newsreader italic; everything else is Inter.
 9. Health: count and remind. Never interpret a reading or suggest a medicine.
 
-Vidura keeps one person's days, money, body and memory. What it declines: [guardrails.md](docs/guardrails.md). Inside it, the AI is never above the Opus tier.
+Vidura keeps one person's days, money, body and memory. What it declines: [guardrails.md](docs/guardrails.md). Inside it, the AI is Sonnet at most, and Haiku for small jobs ([287](docs/decisions/287-sonnet-at-most.md)).
 
 ## Where work runs
 

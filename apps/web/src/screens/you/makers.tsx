@@ -10,7 +10,6 @@ import { announce } from '../../parts/announce.tsx';
 import { Chevron } from '../../parts/icons.tsx';
 import { ListRow, Rows } from '../../parts/rows.tsx';
 import { Button, Pair } from '../../parts/words.tsx';
-import { send } from '../../say/say.ts';
 
 type Leaves = Out<'leaves'>;
 
@@ -33,7 +32,6 @@ export function TellForm({ note, max, start, done }: { note?: string; max: numbe
     e.preventDefault(); if (busy.value) return; busy.value = true;
     const kind = start !== undefined || new FormData(e.currentTarget as HTMLFormElement).get('kind') ? 'wish' as const : 'word' as const;
     const d = await run({ do: 'tell', kind, words: words.value, ...(shown.value ? { sure: true as const } : {}) }).finally(() => { busy.value = false; });
-    if (d.care) { send(words.value); words.value = ''; return; }
     if (d.shown !== undefined) { words.value = d.shown; shown.value = true; said.value = COPY.makers.thisGoes; } else { said.value = d.line ?? ''; if (d.ok) { words.value = ''; shown.value = false; if (done) { done(d.line ?? ''); return; } } }
     announce(said.value);
   };

@@ -54,9 +54,9 @@ async function asked(events: object[], out: Record<string, object>) {
   await e.run({ do: 'connect', source: 'model', on: true }); await e.run({ do: 'connect', source: 'calendar', on: true }); await e.take([{ id: 'x', at: T('2026-12-28T09:00'), source: 'calendar', kind: 'events', body: { from: T('2026-12-28T00:00'), to: T('2027-03-20T00:00'), events } } as Fact], async () => null);
   return { e, sent, say: (words: string, a: Says) => { act = a; return e.say(words); } };
 }
-const CLINIC = ev('o', '2026-12-28T19:00', '2026-12-28T20:00', 'Oncology with Dr Zorbing'), DRINKS: Says = { do: 'choice', what: 'Team drinks', sum: '1200', kind: 'go', day: '2026-12-28', time: '19:00', end: '22:00' };
+const CLINIC = ev('o', '2026-12-28T19:00', '2026-12-28T20:00', 'Oncology with Dr Zorbing'), DRINKS: Says = { do: 'choice', weight: 'everyday', what: 'Team drinks', sum: '1200', kind: 'go', day: '2026-12-28', time: '19:00', end: '22:00' };
 test('a clash is weighed without the name of the event, and the device puts the name in', async () => {
-  const p = await asked([CLINIC], { sort: { kind: 'everyday' }, weigh: { tongue: 'English', kind: 'cost', line: '{F1} is at the same hour, and it takes {F2}.', quote: '' }, look: { ok: true } }), t = await p.say('Team drinks tonight at 7 for 1200, should I go?', DRINKS);
+  const p = await asked([CLINIC], { weigh: { tongue: 'English', kind: 'cost', line: '{F1} is at the same hour, and it takes {F2}.', quote: '' } }), t = await p.say('Team drinks tonight at 7 for 1200, should I go?', DRINKS);
   assert.match(t.line!, /“Oncology with Dr Zorbing” is at the same hour/); assert.ok(p.sent.some((s) => s.startsWith('weigh') && s.includes('something in their calendar'))); for (const s of p.sent) assert.doesNotMatch(s, /oncology|zorbing/i, s);
 });
 test('asked about meetings alone, the device answers by itself and names them all', async () => {

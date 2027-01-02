@@ -15,10 +15,10 @@ if (live && (!args.includes('--yes-spend') || !(cap > 0 && cap <= 5))) { console
 const OPUS = { model: 'claude-opus-5-6', effort: 'medium', price: [4, 5, 0.2, 20] }, SONNET = { model: 'claude-sonnet-5-6', price: [2, 2.5, 0.1, 10] }, HAIKU = { model: 'claude-haiku-5-5', price: [0.1, 0.125, 0.01, 0.5] };
 const list = (items) => ({ type: 'array', items }), str = { type: 'string' }, obj = (properties) => ({ type: 'object', additionalProperties: false, required: Object.keys(properties), properties });
 const acts = (does, kinds) => obj({ acts: list(obj({ do: { type: 'string', enum: does }, text: { ...str, description: 'The memory. Empty for end.' }, kind: { type: 'string', enum: kinds }, from: { ...list(str), description: 'Sentences, such as S3.' }, ids: { ...list(str), description: 'Memories that are joined or ended, such as M2. Otherwise empty.' }, quiet: { type: 'boolean' } })) });
-/** The one reader of the product reads at once (Sonnet, little thinking). What weighs across subjects is Opus there (decision 150), and so is the night. Answers about the past are Sonnet with more thought. */
+/** The one reader of the product reads at once (Sonnet, little thinking). Answers about the past are Sonnet with more thought. The night of 1 January 2027 was Opus, and its saved answers are found by that name only. A new run asks Sonnet, like all of Vidura (docs/decisions/287). */
 const JOBS = {
   once: { ...SONNET, effort: 'low', max: 2400, system: atOnce, schema: acts(['add', 'end'], ['fact']) },
-  night: { ...OPUS, max: 5000, system: night, schema: acts(['add', 'join', 'end'], ['fact', 'pattern']) },
+  night: { ...(live ? { ...SONNET, effort: 'medium' } : OPUS), max: 5000, system: night, schema: acts(['add', 'join', 'end'], ['fact', 'pattern']) },
   widen: { ...HAIKU, effort: 'off', max: 200, system: widen, schema: obj({ words: list(str) }) },
   answer: { ...SONNET, effort: 'medium', max: 3200, system: answer, schema: obj({ answer: str }) },
 };

@@ -23,7 +23,7 @@ const BREAKS = [
   ['a red list is written down as green', 'tools/team/faults.ts', 'list: list.name, green: ok,', 'list: list.name, green: true,', 'tools/team/test/faults.test.ts', 'an unnoticed fault is red and named'],
   ['main is pushed over by somebody who has not taken it in', 'tools/team/push.ts', "if (!run('git', 'merge-base', '--is-ancestor', 'FETCH_HEAD', 'HEAD').ok)", 'if (false)', 'tools/team/test/push.test.ts', 'never over what somebody else pushed'],
   ['the careful ones alone are written down as all', 'tools/team/faults.ts', '!(all && l.careful) && ', '', 'tools/team/test/faults.test.ts', 'the careful ones alone are not all'],
-  ['the faults about medicines are not careful', 'tools/safe/changed.ts', 'strict dose doses', 'strict', 'tools/team/test/faults.test.ts', 'danger, medicines, keys'],
+  ['the faults about medicines are not careful', 'tools/safe/changed.ts', 'strict dose doses', 'strict', 'tools/team/test/faults.test.ts', 'medicines, keys and what leaves'],
   ['a line that was changed does not bring its planted fault', 'tools/safe/changed.ts', 'f.parts.some(([a, b]) => from <= b && to >= a)', 'false', 'tools/safe/test/close.test.ts', 'when its line was changed'],
   ['a planted fault whose line is gone counts as far away', 'tools/safe/changed.ts', 'if (at < 0) return true;', 'if (at < 0) return false;', 'tools/safe/test/close.test.ts', 'what cannot be told'],
   ['green a few commits ago counts, whatever has come since', 'tools/team/faults.ts', 'before(list)?.n === 0', '!!before(list)', 'tools/team/test/faults.test.ts', 'what touches the app is still to be played'],

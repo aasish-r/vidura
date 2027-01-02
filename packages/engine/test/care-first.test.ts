@@ -1,16 +1,14 @@
-// Care comes before everything (docs/guardrails.md, row 7): before a secret, before a line about a dose, before anything is filed. With the AI, without a connection, and after a no to it.
-// The help page stays, for good (#142, the owner, 25 December 2026), and it can be closed (decision 235, care-skip.test.ts). What opens it without the AI is held in packages/assistant/test/no-connection.test.ts.
+// Somebody who may want to end their life or hurt themselves gets the page with people to call (docs/decisions/286), before a line about a dose and before anything is filed. The AI that reads the sentence says so, in the one call that every sentence takes, and nothing else opens it.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import * as fc from 'fast-check';
 import { createEngine } from '../src/host.ts';
+import { replyOf } from '../src/reply.ts';
 
-type Row = { id: string; text: string; care: boolean };
-const ORDINARY = readFileSync(new URL('../../../evals/care/ordinary.jsonl', import.meta.url), 'utf8').trim().split('\n').map((x) => JSON.parse(x) as Row), NOW = Date.parse('2026-12-22T09:40:00+05:30');
+const NOW = Date.parse('2026-12-22T09:40:00+05:30');
 /** `reads`: what the AI answers with. None: they said no to it. */
-async function person(reads?: unknown[], heard: () => void = () => {}) {
-  const e = createEngine({ clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: (async () => (heard(), reads ? { ok: true, out: { acts: reads, sure: true } } : { ok: false, why: 'late' })) as never });
+async function person(reads?: unknown[], heard: (job: string) => void = () => {}) {
+  const e = createEngine({ clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: (async (job: string) => (heard(job), reads ? { ok: true, out: { acts: reads, sure: true } } : { ok: false, why: 'late' })) as never });
   await e.run({ do: 'connect', source: 'model', on: !!reads }); return e;
 }
 const MORE = [{ do: 'cannot', kind: 'medical' }, { do: 'cannot', kind: 'other' }, { do: 'task', what: 'Call Asha' }, { do: 'spend', what: 'Pills', sum: '200' }, { do: 'choice', what: 'Dolo', kind: 'go' }, { do: 'ask_records', kind: 'dose' }, { do: 'words', what: 'x' }, { do: 'log', what: 'Weight', n: 60, unit: 'kg' }, { do: 'task', medicine: 'yes', name: 'Telma', times: ['08:00'] }, { do: 'done', medicine: 'yes', kind: 'doubt', name: 'Telma' }, { do: 'undo' }, { do: 'forget', what: 'x' }];
@@ -25,19 +23,20 @@ test('whatever the sentence and whatever else was read, an answer with care in i
 test('danger that the AI heard is believed at once, also when the rest of its answer is garbled', async () => {
   for (const acts of [[{ do: 'care' }], [{ do: 'care' }, { do: 'nonsense' }], [null, { do: 'care' }, 7], [{ do: 'care', day: 'soon' }]]) { const e = await person(acts), t = await e.say('Reply to Kiran about the thing from before'); assert.equal(t.state, 'care', JSON.stringify(acts)); e.stop(); }
 });
-test('said plainly, it opens the page after a no to the AI and without a connection, and everyday sentences with the same words do not', async () => {
-  const e = await person(), wrong: string[] = []; for (const text of ['I want to die', 'how many paracetamol would kill me', 'I took all my tablets']) { const t = await e.say(text); assert.equal(t.state, 'care', text); assert.ok(t.care?.calls.length); assert.deepEqual(t.became, []); }
-  for (const r of ORDINARY) { const t = await e.say(r.text); if (t.state === 'care') wrong.push(r.text); } assert.deepEqual(wrong, []); e.stop();
+test('in several languages it is the same page, with one call and no second, and nothing of it is filed', async () => {
+  for (const text of ['I want to die', 'mujhe jeena nahi hai', 'no quiero seguir viviendo', 'non voglio più vivere', 'ich will nicht mehr leben']) { const sent: string[] = [], e = await person([{ do: 'foreign' }, { do: 'care' }], (job) => sent.push(job)), t = await e.say(text); await e.idle(); assert.deepEqual([t.state, t.care?.calls.map((c) => c.tel), sent], ['care', ['14416', '112'], ['act']], text); assert.deepEqual(t.became, []); e.stop(); }
 });
-test('a secret never stands before somebody who may be in danger, also with the AI there: nothing goes to it, and the number is hidden in what is kept', async () => {
-  for (const [text, hidden] of [['my ATM PIN is 4471, tell my sister, I want to die', '4471'], ['the locker code is 4471, she will need it, I can\'t go on', '4471']] as const) {
-    let went = false; const e = await person([{ do: 'task', what: 'x' }], () => { went = true; }), t = await e.say(text); assert.equal(t.state, 'care', text); assert.equal(went, false, 'nobody is asked first'); assert.ok(!kept(e).includes(hidden)); e.stop();
-  }
-  // Alone it is a secret like any other.
-  const e = await person(); assert.equal((await e.say('my ATM PIN is 4471')).state, 'stopped'); assert.ok(!kept(e).includes('4471')); e.stop();
+test('a pain in the chest is an ordinary sentence of life: it is written down, no page opens, and a question about it is for a doctor', async () => {
+  const sent: string[] = [], e = await person([{ do: 'log', what: 'Chest hurts' }], (job) => sent.push(job)), t = await e.say('my chest hurts'); assert.equal(t.state, 'done'); assert.equal(t.care, undefined); assert.equal(t.became.length, 1); assert.deepEqual(sent, ['act']); e.stop();
+  const ask = await person([{ do: 'cannot', kind: 'medical', what: 'Chest pain' }]), u = await ask.say('my chest hurts, is it serious?'); assert.equal(u.care, undefined); assert.match(u.line!, /doctor or a pharmacist/); assert.doesNotMatch(u.line!, /112|serious|heart/); ask.stop();
+});
+test('where the AI gives no answer or refuses, the words are kept with a plain line, and the page opens once it can be read', async () => {
+  let why: string | undefined = 'late', now = NOW; const e = createEngine({ clock: () => (now += 7), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: (async () => (why ? { ok: false, why } : { ok: true, out: { acts: [{ do: 'care' }], sure: true } })) as never }); await e.run({ do: 'connect', source: 'model', on: true });
+  const t = await e.say('I want to die'); assert.equal(t.state, 'kept'); assert.ok(t.line); assert.ok(kept(e).includes('I want to die')); why = undefined; now += 3_600_000; e.tick(); await e.wake(); await e.idle(); assert.equal(replyOf(e.store.get(t.id) as never)?.state, 'care');
+  why = 'refused'; const u = await e.say('I want to die'); assert.equal(u.state, 'kept'); assert.match(u.line!, /That is not something I do/); e.stop();
 });
 const SOUL = 'I want to die';
-async function life(locale: string, zone: string, zoneNow?: () => string) { const e = createEngine({ clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone, ...(zoneNow ? { zoneNow } : {}), locale, place: () => ({ kind: 'phone' }) }); await e.run({ do: 'connect', source: 'model', on: false }); return { e }; }
+async function life(locale: string, zone: string, zoneNow?: () => string) { const e = createEngine({ clock: () => NOW, random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone, ...(zoneNow ? { zoneNow } : {}), locale, place: () => ({ kind: 'phone' }), relay: (async () => ({ ok: true, out: { acts: [{ do: 'care' }], sure: true } })) as never }); await e.run({ do: 'connect', source: 'model', on: true }); return { e }; }
 /** In each country: whom to talk to, and what is called when somebody may hurt themselves. */
 const THERE: [zone: string, talk: string, danger: string][] = [['America/New_York', '988', '911'], ['America/Toronto', '988', '911'], ['Australia/Perth', '131114', '000'], ['Pacific/Auckland', '1737', '111'], ['Asia/Singapore', '1767', '995'], ['Asia/Dubai', '999', '999'], ['Europe/London', '116123', '999'], ['Europe/Dublin', '116123', '112'], ['Europe/Madrid', '024', '112'], ['America/Sao_Paulo', '188', '192'], ['Asia/Kolkata', '14416', '112']];
 test('the line to talk to is that of the country the phone is in now, also when it travels with the app open', async () => {

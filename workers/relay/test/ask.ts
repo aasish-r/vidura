@@ -11,7 +11,7 @@ export const post = (body: unknown, headers: Record<string, string> = {}) => {
 };
 /** One question that is right in every part, with anything changed that a test wants wrong. */
 export async function ask(o: { job?: string; version?: unknown; input?: unknown; ticket?: string } = {}): Promise<{ out?: unknown; no?: string }> {
-  return (await post({ job: 'widen_search', version: 1, input: { question: 'did I ever fix that tap' }, ticket: o.ticket ?? await ticket(), ...o })).json();
+  return (await post({ job: 'careful', version: 2, input: { choice: 'did I ever fix that tap' }, ticket: o.ticket ?? await ticket(), ...o })).json();
 }
 export const till = () => E.TILL.getByName('till');
 /** Any other address of the relay. */

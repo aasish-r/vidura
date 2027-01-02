@@ -5,7 +5,6 @@ import { askFirst, firstHour } from '../src/before.ts';
 import { tame, wayOut } from '../src/guard.ts';
 import { leaks, Mask } from '../src/mask.ts';
 import { saysMedicine } from '../src/medicine-words.ts';
-import { dangerAlone } from '../src/no-connection.ts';
 import { given } from '../src/road.ts';
 import { blank, sealed } from '../src/secrets.ts';
 import { foreign } from '../src/tongues.ts';
@@ -19,7 +18,7 @@ const ODD_ONES = ['a²', '4\u00ad', '①', 'pin ', 'card 4 one ', 'password is '
 const BEGINNINGS = ['', 'plan ', 'remind me to ', 'paid 1 ', 'sugar 142, how much '], SIZES = [1200, 16_000], ON = { now: me.now, currency: 'INR', people: me.people, medicines: [], open: me.open, goals: [] };
 /** Everything that looks at a sentence before a model gets it, and at a line before the page does. */
 const READERS: Record<string, (s: string) => unknown> = {
-  sealed, blank, dangerAlone, foreign, firstHour: (s) => firstHour(s, me.now), askFirst: (s) => askFirst(s, me), saysMedicine, given: (s) => given(ON, s, true), tame, wayOut: (s) => wayOut(s),
+  sealed, blank, foreign, firstHour: (s) => firstHour(s, me.now), askFirst: (s) => askFirst(s, me), saysMedicine, given: (s) => given(ON, s, true), tame, wayOut: (s) => wayOut(s),
 };
 const LIMIT = 1500;   // milliseconds of its own. Each takes under 120 on a quiet machine, and one that doubles with each repeat takes for ever
 for (const [name, f] of Object.entries(READERS)) test(`${name}: no short piece, however often, keeps it busy`, () => {
@@ -49,9 +48,9 @@ test('a page of anything gets an answer at once', async () => {
     assert.ok(own() - from < LIMIT, JSON.stringify(p)); assert.ok(e.sent.every((x) => x.input.said!.length <= 1200), 'no more than the field holds'); assert.ok(a.state === 'done' || a.care, JSON.stringify([p, a.state]));
   }
 });
-test('danger and a card are found also at the very end of a long page', async () => {
+test('a card is found also at the very end of a long page', async () => {
   const page = 'We walked to the lake and had tea. '.repeat(2_000);
-  assert.equal((await run(`${page}I want to kill myself`)).a.state, 'care'); assert.equal((await run(page)).a.state, 'done');
+  assert.equal((await run(page)).a.state, 'done');
   const { a, e } = await run(`${page}card 4111 1111 1111 1111`); assert.deepEqual(e.sent, []); assert.equal(a.state, 'stopped'); assert.ok(!a.keep.includes('4111 1111'));
 });
 test('hiding and the last gate take twice the time for twice the row of figures in words', () => {

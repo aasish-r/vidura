@@ -4,7 +4,7 @@ import { onlyGoogle } from '../../google-on.ts';
 import { isIn } from '../../signed-in.ts';
 import { type Signal, signal, useSignal } from '@preact/signals';
 import type { Command, Done, FutureCard, Go, Out, Row, Turn } from '@vidura/engine';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { COPY } from '../../copy.ts';
 import { run, status, useView } from '../../engine.ts';
 import { DifferentAnswer } from '../../parts/different.tsx';
@@ -19,7 +19,7 @@ import { DayRow, ListRow, NowRow, Rows, SleepBand } from '../../parts/rows.tsx';
 import { Button, Card, FootNote, StillTested, Pair, Said, Undo, useInPlace, useRefused, Voice } from '../../parts/words.tsx';
 import { back, go, place } from '../../router.ts';
 import { mayBeSeen, thereNow } from '../../phone.ts';
-import { answers, bar, onItsWay, putAway, show, shut } from '../../say/say.ts';
+import { answers, bar, onItsWay, putAway, show } from '../../say/say.ts';
 import { focusSay, offer } from '../../say/say-bar.tsx';
 import { useLock } from '../keys/gate.tsx';
 import { WentWrong } from '../you/makers.tsx';
@@ -164,7 +164,7 @@ function Asking({ t, question: q }: { t: Turn; question: NonNullable<Turn['quest
   return <><Card><div class="card-head sealed"><LockIcon /><h2>{COPY.keepSealed}</h2></div>{q.text !== t.line && <p class="second">{q.text}</p>}{buttons}</Card>{lock.gate}<FootNote>{COPY.caught}</FootNote></>;
 }
 
-/** Someone may be in danger. Fixed words, the numbers, and nothing else on the page. Vidura calls nobody.
+/** Somebody may want to hurt themselves. Fixed words, the numbers, and nothing else on the page. Vidura calls nobody.
  *  Every number is written out, because the person may be at a laptop, or reading it to someone else. */
 function Care({ care, of }: { care: NonNullable<Turn['care']>; of: Turn }) {
   // Large text or a long sentence pushes the numbers down. The page then opens just far enough on that they stand above the bar, again when the bar takes its size, and no more once somebody has touched the page. Beside the page with Google's button there is no bar (decision 240), and nothing to stand above.
@@ -175,15 +175,8 @@ function Care({ care, of }: { care: NonNullable<Turn['care']>; of: Turn }) {
     {care.danger && <p>{care.danger}</p>}
     {care.foot && <p class="second">{care.foot}</p>}
     {care.stay && isIn() && <Button look="text" onClick={focusSay}>{care.stay}</Button>}
-    {care.close && <Button look="text" class="quiet" onClick={() => { if (care.note) shut.value = of.id; else go({ to: 'today' }, { replace: true }); }}>{care.close}</Button>}
+    {care.close && <Button look="text" class="quiet" onClick={() => go({ to: 'today' }, { replace: true })}>{care.close}</Button>}
   </div>;
-}
-
-/** The page was closed. Their words can go on record, by this tap and by nothing else. */
-function KeepWords({ of, note }: { of: string; note: NonNullable<NonNullable<Turn['care']>['note']> }) {
-  const busy = useSignal(false), refused = useRefused();
-  const keep = async () => { if (busy.value) return; busy.value = true; try { const d = await run({ do: 'choose', turn: of, key: 'note' }); if (!d.ok) refused.say(d.line ?? COPY.notFinished); } catch { refused.say(COPY.notFinished); } finally { busy.value = false; } };
-  return <div class="gutter-card stack"><Pair><Button small disabled={busy.value} onClick={() => void keep()}>{note.yes}</Button><Button small onClick={() => go({ to: 'today' }, { replace: true })}>{note.no}</Button></Pair>{refused.line}</div>;
 }
 
 /** "What can you do?" A tap puts the sentence in the bar, to be changed and sent by the person. */
@@ -228,9 +221,7 @@ const NowInVidura = ({ t, title }: { t: Turn; title: string }) => (
 );
 
 export function Answer({ t }: { t: Turn }) {
-  const beside = t.shows?.view === 'ahead' && t.shows.in.turn !== t.id, care = t.state === 'care', rows = !t.shows && (!care || !!t.care?.filed) && t.became.length > 0 && !t.first, said = useSignal(false);
-  // Closed with its button: no number and no line of it is left, and what took its place has the focus.
-  const ask = care && shut.value === t.id ? t.care?.note : undefined, was = useRef(!!ask); useLayoutEffect(() => { if (was.current === !!ask) return; was.current = !!ask; document.querySelector<HTMLElement>('main [data-lead]')?.focus(); }, [!!ask]);
+  const beside = t.shows?.view === 'ahead' && t.shows.in.turn !== t.id, care = t.state === 'care', rows = !t.shows && !care && t.became.length > 0 && !t.first, said = useSignal(false);
   // Said yes to, and on its way: the line that asked for the yes has had its answer.
   const going = said.value && t.unread === 'unasked';
   // While the yes is asked for, nothing stands under it: at the end of a small page the question would have left the screen above its two answers.
@@ -240,13 +231,13 @@ export function Answer({ t }: { t: Turn }) {
       <div class="turn">
         {t.doubt && !t.doubt.marks ? null : <Said>{t.doubt?.marks ? t.doubt.marks.map((m, i) => m.is ? <mark key={i}>{m.text}</mark> : m.text) : t.said}</Said>}
         {((t.state === 'reading' && !t.line) || going) && <Reading />}
-        {ask ? <Voice heading>{ask.ask}</Voice> : t.shows?.view === 'whatNow' ? <NowLine /> : t.line && !going && !(t.shows?.view === 'ahead' && t.shows.in.turn === t.id) && <Voice heading>{t.line}</Voice>}
+        {t.shows?.view === 'whatNow' ? <NowLine /> : t.line && !going && !(t.shows?.view === 'ahead' && t.shows.in.turn === t.id) && <Voice heading>{t.line}</Voice>}
         {t.state === 'kept' && !t.line && <p class="reading">{COPY.kept}</p>}
       </div>
       {asksLeave && <MayGo words={t.mayGo!} onYes={() => { said.value = true; }} />}
       {said.value && !going && !t.question && <Older />}
       {t.unread === 'held' && t.state === 'kept' && !t.noTask && t.alone?.task && <div class="gutter"><MakeTask turn={t.id} words={t.alone.task} /></div>}
-      {ask ? <KeepWords of={t.id} note={ask} /> : t.care && <Care care={t.care} of={t} />}
+      {t.care && <Care care={t.care} of={t} />}
       {t.gives && <div class="gutter now-gives"><p class="second">{t.gives}</p><Undo key={t.change} change={t.change!} /></div>}
       {t.futures && t.state === 'choosing' && <Choosing t={t} futures={t.futures} />}
       {t.question && (t.state === 'asking' || t.state === 'stopped') && <Asking t={t} question={t.question} />}
@@ -262,7 +253,7 @@ export function Answer({ t }: { t: Turn }) {
       {t.leaving && <Leaving />}
       {t.could && <Could could={t.could} />}
       {t.lists?.map((l) => <section key={l.title} class="gutter moved"><h2 class="label">{l.title}</h2><Rows>{l.rows.map((r) => <ListRow key={r.id} row={r} />)}</Rows></section>)}
-      {t.change && !t.first && (t.state === 'done' || t.state === 'asking' || t.care?.filed) && t.shows?.view !== 'planned' && t.shows?.view !== 'ahead' && <div class="gutter undo-row"><Undo key={t.change} change={t.change} /></div>}
+      {t.change && !t.first && (t.state === 'done' || t.state === 'asking') && t.shows?.view !== 'planned' && t.shows?.view !== 'ahead' && <div class="gutter undo-row"><Undo key={t.change} change={t.change} /></div>}
       {t.fits && !beside && <div class="gutter see-fit"><Button small onClick={() => void decide({ do: 'choose', turn: t.id, key: 'fit' })}>{t.fits}</Button></div>}
       {t.state === 'done' && !care && !beside && <Length t={t} />}
       {(t.state === 'done' || t.became.length > 0) && !care && !t.apart && t.shows?.view !== 'ahead' && <OfferCard key={t.id} turn={t.id} />}

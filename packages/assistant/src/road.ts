@@ -36,7 +36,7 @@ export function given(open: OnRecord, words: string, hide = false): { input: Inp
 /** So many people stand on the list. Whoever comes after them has a sign as a place has one. */
 const LISTED = 40;
 /** What somebody typed that looks like one of our signs: "park at P2", "the BMW X1". It goes under a sign of its own, or it would come back as a person. */
-const SIGN = /(?<![\p{L}\p{N}])(?:[PLXS]\d+|Q\d+[a-z]?)(?![\p{L}\p{N}])/gu;
+const SIGN = /(?<![\p{L}\p{N}])[PLX]\d+(?![\p{L}\p{N}])/gu;
 /** The people on record under their signs, wherever they are named. Letter for letter, as they stand on the list, and nothing is understood by it: a slip in a name is not found, and goes as it was typed. */
 function hidden(r: OnRecord, said: string): { r: OnRecord; said: string; shown<T>(x: T): T; sign(s: string): string } {
   const places = [...r.places ?? [], ...r.name ? [r.name] : [], ...r.screen?.hide.filter((x) => !nobodys(x)) ?? [], ...r.people.slice(LISTED).flatMap((p) => [p.name, ...p.also ?? []])], held: string[] = [], names = r.people.slice(0, LISTED).flatMap((p, i) => [p.name, ...p.also ?? []].map((n) => ({ n: n.trim(), sign: `P${i + 1}` }))).concat(places.map((n, i) => ({ n: n.trim(), sign: `L${i + 1}` }))).filter((x) => x.n.length > 1).sort((a, b) => b.n.length - a.n.length), of = new Map(names.map((x) => [x.n.toLowerCase(), x.sign]));

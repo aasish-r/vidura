@@ -62,7 +62,7 @@ function look(out: unknown, view: ViewName): { asks: Ask[]; lines: Line[] } {
   };
   const o = out as Bag; if (view === 'turn') { into({ became: o.became, lists: o.lists }, ''); return { asks, lines }; }
   // Of the page itself Vidura's own sentence on top is enough: its name stands in front, and what is open on it is said first.
-  const top = [str(o.line), str(o.note)].filter(Boolean).join(' '); if (top) lines.push({ name: top, more: '' }); const first = (ORDER[view] ?? []) as string[]; for (const k of [...first, ...Object.keys(o).filter((x) => !first.includes(x))]) if (!PASSED.has(k)) into(o[k], k); return { asks, lines };
+  const top = str(o.line); if (top) lines.push({ name: top, more: '' }); const first = (ORDER[view] ?? []) as string[]; for (const k of [...first, ...Object.keys(o).filter((x) => !first.includes(x))]) if (!PASSED.has(k)) into(o[k], k); return { asks, lines };
 }
 
 /** So far back a payment's name is looked for on the page, to put it under a sign. */

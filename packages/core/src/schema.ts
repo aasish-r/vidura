@@ -71,6 +71,7 @@ export interface Thing extends Base {
     windows?: Window[]; notBefore?: Wall; after?: Id; energy?: 'deep' | 'light'; place?: Id;
   };
   concentrate?: true;            // task: it needs somebody's concentration, as the AI read it or because they began a focus on it. Missing is not known, and then no focus is offered (docs/decisions/241)
+  afar?: boolean;                // can it be done while they are somewhere else? They said so on a look ahead. Missing is not known, and then it is asked and left where it stands
   give?: 'fixed' | 'move' | 'skip' | 'squeeze' | 'hold';  // what a clash may do to it. squeeze: down to leastMinutes. hold: the hours of work, free to what has the tag Work
   forDays?: Id;                  // hours of work (`hold`) for some days only: on the days of their rule they stand in place of the usual ones, which are not touched. The sentence that said so: two stretches of one sentence belong together. Marked with format 3, because an older version would lay them beside the usual ones (docs/decisions/257)
   leastMinutes?: number;

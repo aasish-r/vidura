@@ -7,6 +7,7 @@ import { happening } from './commands.ts';
 import { moneyLines } from './look-money.ts';
 import { forWork, workLines } from './look-work.ts';
 import type { AheadLine } from './views/day.ts';
+import { fixedLines, ownLines } from './look-own.ts';
 import type { Ctx } from './views/types.ts';
 
 /** One line, and what becomes of it. What it only shows is `AheadLine`. */
@@ -25,7 +26,7 @@ export interface LookLine extends Omit<AheadLine, 'areaName' | 'spoken'> {
 export interface Seen { c: Ctx; l: Look; a: Ahead; say: Says; /** The sentence that opened the view. */ turn: Id }
 export type LineMaker = (x: Seen) => LookLine[];
 /** In the order of the page: work, home, money, their own things. The name of an area stands at its first line only. */
-const MAKERS: LineMaker[] = [workLines, moneyLines];
+const MAKERS: LineMaker[] = [workLines, fixedLines, moneyLines, ownLines];
 const ORDER: AheadLine['area'][] = ['work', 'home', 'money', 'you'];
 /** What moves, stays fixed or is left out, and no maker has named: nothing is left unsaid because nobody made a line for it. */
 function others({ c, a, say }: Seen, named: Set<Id>): LookLine[] {

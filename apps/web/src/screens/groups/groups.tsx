@@ -251,10 +251,9 @@ export function GroupInviteScreen({ at }: { at: Extract<Go, { to: 'groupInvite' 
           {v.isFor && <div class="gutter-card"><p class="second" dir="auto">{v.isFor}</p></div>}
           {v.waits && <div class="line" role="status"><Voice>{v.waits.line}</Voice></div>}
           {v.waits?.answered ? null : link.value ? <Card label={v.send}>{new TextEncoder().encode(link.value).length <= MOST && <Code link={link.value} />}<div class="stack"><Button onClick={() => void send()}>{v.send}</Button></div>{sent.value && <p class="second">{sent.value}</p>}</Card> : !lock.gate && <p class="gutter second" role="status">{G.making}</p>}
-          {v.waits && (link.value || v.waits.answered) && <div class="gutter-card stack"><Button disabled={busy.value} onClick={() => void back_()}>{v.waits.back}</Button><Button look="text" disabled={busy.value} onClick={() => void start(true)}>{v.waits.anew}</Button></div>}
+          {v.waits && (link.value || v.waits.answered) && <div class="gutter-card stack"><Button disabled={busy.value} onClick={() => void back_()}>{v.waits.back}</Button>{!v.waits.answered && <Button look="text" disabled={busy.value} onClick={() => void start(true)}>{v.waits.anew}</Button>}</div>}
           {lock.gate}
-          <FootNote>{v.foot}</FootNote>
-          <Points of={v.points} />
+          {!v.waits?.answered && <><FootNote>{v.foot}</FootNote><Points of={v.points} /></>}
         </>}
     </Page>
   );

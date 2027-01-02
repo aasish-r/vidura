@@ -2,7 +2,7 @@
 
 **The owner, 2 January 2027:** "People won't ask an AI what to do. They need the AI to show them what happens when they choose something and replan around that."
 
-Held by: `packages/engine/test/stated.test.ts`, `apps/web/e2e/stated-choice.spec.ts`
+Held by: `packages/engine/test/stated.test.ts` "saves nothing before the tap", "it is spent only once it is ticked", "what moves nothing is written down at once", "never moves: it is named"; `apps/web/e2e/stated-choice.spec.ts` "one tap keeps it, and Undo brings the evening back"
 
 ## The choice
 

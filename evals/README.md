@@ -16,6 +16,7 @@ Invented people only. Every line here was written by hand for this repository, e
 | `assistant/release/` | Choices about people nobody has tuned on. **Do not tune on them.** Read `release/README.md` before you open the files |
 | `assistant/weigh.jsonl`, `recall.jsonl` | Choices and questions about the past, with the facts a good answer picks. A row with `"english": false` judges nothing, because Vidura answers in English only |
 | `assistant/world.json` | The person, the people around her, the clock (Thursday 17 December 2026, 16:40) and the open tasks |
+| `assistant/small.jsonl` | Forty everyday sentences, each on the page where somebody would say it, with the right outcome beside it: what is on the screen, the diary, choices, everyday talk. `small.mjs` says each once in the app itself; `rehearse` asks nobody. For a look before a release, and not for tuning |
 | `assistant/voice.mjs` | What code can check about the voice of a line |
 | `assistant/samples.md` | Real answers, for a person to read and mark |
 | `assistant/recorded/` | Saved answers, so that they can be scored without a key |

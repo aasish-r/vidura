@@ -60,7 +60,7 @@ async function play(x, ask) {
 }
 
 const fits = (want, is) => { if (want === undefined) return true; if (typeof want === 'number') return Math.abs(Number(typeof is === 'string' ? worked(is) : is) - want) < 0.01; if (Array.isArray(is)) return is.length === want.split('|').length && want.split('|').every((w) => is.includes(w)); const s = String(is ?? ''); return want[0] === '~' ? new RegExp(want.slice(1), 'i').test(s) : want.split('|').some((w) => w.toLowerCase() === s.toLowerCase()); };
-const like = (w, a) => Object.entries(w).every(([k, val]) => k === 'any' || fits(val, k === 'n' && a.n !== undefined && /^m(?:in|$)/i.test(a.unit ?? '') && w.do !== 'log' ? a.n / 60 : k === 'whose' ? a.whose ?? a.who : k === 'what' ? [a.what, a.of, a.name].filter(Boolean).join(' ') : a[k]));
+export const like = (w, a) => Object.entries(w).every(([k, val]) => k === 'any' || fits(val, k === 'n' && a.n !== undefined && /^m(?:in|$)/i.test(a.unit ?? '') && w.do !== 'log' ? a.n / 60 : k === 'whose' ? a.whose ?? a.who : k === 'what' ? [a.what, a.of, a.name].filter(Boolean).join(' ') : a[k]));
 /** What is wrong with it, in words. Nothing: it held. */
 export function wrong(x, r) {
   if (!r.out?.ok) return [`no answer: ${r.out?.why ?? 'nobody was asked'}`];

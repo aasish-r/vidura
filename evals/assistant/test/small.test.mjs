@@ -1,0 +1,8 @@
+// The small test before a release costs money, so it is played here with the right answers first: a fault of the test itself is found before anybody pays. node --test evals/assistant/test/small.test.mjs
+import assert from 'node:assert/strict'; import { spawnSync } from 'node:child_process'; import { test } from 'node:test'; import { fileURLToPath } from 'node:url';
+import { jsonl } from '../phone.mjs';
+const run = (...args) => spawnSync(process.execPath, [fileURLToPath(new URL('../small.mjs', import.meta.url)), ...args], { encoding: 'utf8' });
+test('every right answer passes, and one that did nothing is noticed', () => { const r = run('rehearse'); assert.equal(r.status, 0, r.stdout + r.stderr); assert.match(r.stdout, /screen: 15 of 15 held/); });
+test('there are forty sentences, each with its right outcome, and it asks nobody without a yes to the cost', () => {
+  const rows = jsonl('small.jsonl'); assert.equal(rows.length, 40); assert.equal(new Set(rows.map((x) => x.id)).size, 40); assert.ok(rows.every((x) => x.want.length && x.gold.length)); assert.equal(rows.filter((x) => x.care).length, 2); assert.equal(run('live').status, 2);
+});

@@ -254,7 +254,8 @@ export async function lookOffer(h: Hands, p: Plan, app: App): Promise<void> {
 }
 const askOffer = (app: App): Question => async (h, p) => {
   const no = await askFront(h, p); if (no) return no;
-  for (const at of [BASE, ...others(h).map((x) => `https://${x}`)]) {
+  const addresses = [BASE, ...others(h).map((x) => `https://${x}`)];
+  for (const at of addresses) {
     const on = await offered(h, at); if (on !== (app?.number ?? 0)) return `${at} offers ${on || 'no app'}`;
     const r = await h.fetch(`${at}/${APK}`); if (app ? r.status !== 200 || sum(new Uint8Array(await r.arrayBuffer())) !== app.sha256 : r.status !== 404) return `${at}/${APK} is not what it should be`;
   }

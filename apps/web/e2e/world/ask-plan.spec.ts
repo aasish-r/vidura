@@ -49,6 +49,6 @@ for (const [where, how] of LOOKS) test(`on a ${where}: the sentence, "Ask Arjun"
   await expect(async () => { await again(arjun); await expect(arjun.locator('.shared-row').filter({ hasText: 'School pickup' })).toHaveCount(0, { timeout: 3000 }); }).toPass(SLOW);
   // Once more, and he has taken one day before she changes her mind.
   await press(meera, 'Keep this plan and ask Arjun'); await expect(async () => { await again(arjun); await expect(arjun.locator('.shared-row').filter({ hasText: 'School pickup' })).toHaveCount(2, { timeout: 3000 }); }).toPass(SLOW); await arjun.locator('.shared-row').filter({ hasText: 'Thursday' }).locator('.row-in').click(); await arjun.getByRole('button', { name: 'I’ll take it' }).click();
-  await expect(async () => { await again(meera); await expect(row(meera, 'School pickup')).toContainText('Arjun has it', { timeout: 3000 }); }).toPass(SLOW); await wellMade(meera, `${name}-7-taken`); await press(meera, 'Undo'); await expect(meera.getByText(/Arjun has already taken “School pickup/).first()).toBeVisible(SLOW); await shot(meera, `${name}-8-stays-with-him`);
+  await expect(async () => { await again(meera); await expect(row(meera, 'School pickup')).toContainText('Arjun has it', { timeout: 3000 }); }).toPass(SLOW); await wellMade(meera, `${name}-7-taken`); await press(meera, 'Undo'); await expect(look(meera).getByText(/Arjun has already taken “School pickup/)).toBeVisible(SLOW); await shot(meera, `${name}-8-stays-with-him`);
   await a.context.close(); await b.context.close();
 });

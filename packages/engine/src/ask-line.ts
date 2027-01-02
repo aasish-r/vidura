@@ -43,4 +43,9 @@ export function askedNow(c: Ctx, l: Look, lines: AheadLine[]): AheadLine[] {
     return { ...rest, ...(on && hs.length ? { more: A.went(whenOf(c, hs, (d) => c.f.day(d, { from: c.today })), x.name, on.called || on.name) } : {}), to, spoken: `${x.areaName}: ${x.name}, ${to}.` };
   });
 }
+/** The plan was taken back, and somebody had said yes to a part of it by then: it stands on the page for as long as it is so, for whoever did not hear it at the Undo. */
+export function stillWith(c: Ctx, l: Look): string | undefined {
+  const all = (l.gave ?? []).flatMap((g) => { const x = c.groups?.stands(g), h = happening(c, g.h), on = c.groups?.all().find((y) => y.id === g.on); return x?.how === 'taken' && h && on ? [{ who: x.name, what: `${nameOf(c.s, h)}, ${c.f.day(h.when.day, { from: c.today })}`, group: on.called || on.name }] : []; });
+  return all.length ? A.tookIt(all) : undefined;
+}
 export const asksOf = (lines: LookLine[]): Along[] => lines.flatMap((x) => x.asks ?? []);

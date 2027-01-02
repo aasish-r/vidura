@@ -9,7 +9,7 @@ import { goodWorks, holdsOf, workRecs } from './hours-record.ts';
 import { DOES, saysIn, type Says } from './ahead-lines.ts';
 import type { AheadOut, Bar, DayBars, LimitsForm } from './views/day.ts';
 import type { Along, Gave } from './ask-along.ts';
-import { askedNow, asksOf } from './ask-line.ts';
+import { askedNow, asksOf, stillWith } from './ask-line.ts';
 import { linesOf, type LookLine, asLine } from './look-lines.ts';
 import { HOME, knowsNothing, lookGone, lookOn } from './look-open.ts';
 import { apartOf, asked, inOrder, toldTasks, untaken } from './look-told.ts';
@@ -212,7 +212,7 @@ export const aheadViews: Pick<Impl<Views>, 'ahead'> = {
   ahead(c, { turn }) {
     const x = lookAt(c, turn); if (!x) return NOTHING; const { r, l, say } = x;
     if (over(l, r, c)) { const open = untaken(c, l); return { ...l.kept!, ...(l.kept!.lines ? { lines: askedNow(c, l, l.kept!.lines) } : {}), turn, ...(open.length ? { notes: [say('notTaken', { x: open.map((q) => `“${q.text}”`).join(', ') }), ...l.kept!.notes ?? []] } : {}), saved: true, status: say('saved'), kept: { text: say('kept'), change: (l.change ?? r.change)! }, chips: [] }; }
-    const { out } = picture(c, turn, l, say); return l.left ? { ...out, kept: { text: say(l.task ? 'staysListed' : 'nothing') }, chips: [] } : out;
+    const { out } = picture(c, turn, l, say), still = stillWith(c, l); if (still) out.notes = [still, ...out.notes ?? []]; return l.left ? { ...out, kept: { text: say(l.task ? 'staysListed' : 'nothing') }, chips: [] } : out;
   },
 };
 

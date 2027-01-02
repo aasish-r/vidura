@@ -31,6 +31,7 @@ test('he has taken one day when she takes the plan back: that one stays with him
   const { t, meera, arjun, all } = await family(), id = await looks(meera, t), k = await keep(meera, id); await t.round(...all); const s = (await arjun.e.shelves())!, g = s.all()[0]; s.mark(g.id, g.items.find((i) => i.day === THU)!.id, 'take'); await t.round(...all);
   assert.equal(home(await see(meera, id))!.to, 'Thu 11: Arjun has it, Fri 12: Arjun is asked'); assert.equal((await day(meera, THU))!.note, 'Arjun has it');
   const u = await meera.e.run({ do: 'undo', change: k.change! }); assert.ok(u.ok); assert.match(u.line!, /Arjun has already taken “School pickup, Thursday”, so it stays in The family\. Telling Arjun is up to you\.$/); await t.round(...all); assert.deepEqual(await list(arjun), [`School pickup ${THU}, me`]); assert.deepEqual(await list(meera), [`School pickup ${THU}, Arjun`]);
+  assert.match((await see(meera, id)).notes![0], /^Arjun has already taken “School pickup, Thu 11”, so it stays in The family/, 'and it stands on the page');
   // Kept again, he is not asked a second time for what he has.
   await tap(meera, id, (await see(meera, id)).keep!.key); await t.round(...all); assert.deepEqual(await list(arjun), [`School pickup ${THU}, me`, `School pickup ${FRI}, I am asked`]);
 });

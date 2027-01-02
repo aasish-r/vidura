@@ -1,6 +1,6 @@
 // Track: goals, money, body and time, and the pages of one goal and one line. Every figure and every sentence is the engine's.
 import { MemoryRows } from '../notes/memory.tsx';
-import { useSignal } from '@preact/signals';
+import { signal, useSignal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
 import type { Done, Drawing, Go, Out, Row } from '@vidura/engine';
 import { COPY, NAMES, PAGES } from '../../copy.ts';
@@ -22,7 +22,6 @@ import { FileChip } from '../../parts/file.tsx';
 import { AppsLater, AskLater, TimeLater, WeekLater } from './begin.tsx';
 import { EntryRow } from './entry.tsx';
 import { Mailed } from './mailed.tsx';
-import { NameAsk } from './name-ask.tsx';
 import { reading } from '../../mail-said.ts';
 import { handOver, offer } from '../../say/say-bar.tsx';
 
@@ -52,6 +51,12 @@ const mailHere = !!mailClient || byPhone;
 function BankMail() {
   const Its = useSignal<typeof import('./mail-card.tsx')['MailCard'] | undefined>(undefined); useEffect(() => { if (mailHere || elsewhere) void import('./mail-card.tsx').then((m) => { Its.value = m.MailCard; }).catch(() => { /* its row under "What Vidura reads" is still there */ }); }, []);
   const C = Its.value; return C ? <C hand={handOver} /> : null;
+}
+/** A question about a name is fetched when there is one. It stays afterwards: what came of the answer stands in it. */
+const asksNames = signal<typeof import('./name-ask.tsx')['NameAsk'] | undefined>(undefined);
+function NameAsk(p: { of?: Out<'line'>['name']; next?: true }) {
+  useEffect(() => { if (p.of) void import('./name-ask.tsx').then((m) => { asksNames.value = m.NameAsk; }).catch(() => { /* it is asked again the next time the page is opened */ }); }, [!p.of]);
+  const It = asksNames.value; return It ? <It {...p} /> : null;
 }
 function Money({ v }: { v: Track }) {
   const lines = v.groups.filter((g) => !g.name), drawn = lines.some((g) => g.cards.some(isLane));

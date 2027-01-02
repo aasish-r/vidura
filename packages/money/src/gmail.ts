@@ -7,6 +7,7 @@ import { DOMAINS } from './posts.ts';
 import { header, signers, under, toName } from './signed.ts';
 import { clean } from './text.ts';
 export { type Pace, pace } from './gmail-pace.ts';
+export { IS_ID, type OneMail, oneMail, pathOf } from './one-mail.ts';
 
 /** All of it is below this address, and nothing else is ever asked. */
 export const GMAIL = 'https://gmail.googleapis.com/gmail/v1/users/me/';

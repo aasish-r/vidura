@@ -42,6 +42,15 @@ class MailAskedTest : Screens() {
         Kept.of(ctx).edit().putStringSet("mail.have", setOf("m0001")).commit(); assertEquals("ended", reads())
     }
 
+    /** "Open the mail": that one mail, and a word for everything that can stand in the way. */
+    @Test fun oneMailIsLookedAtAndNotKept() {
+        val id = "19a0c0de00001234"; fun look(id: String) = runBlocking { Mail.look(ctx, id) }; val g = google("yes"); val before = Inbox.take(ctx).size
+        look(id).let { assertEquals(200, it.getInt("status")); assertEquals(id, JSONObject(it.getString("body")).getString("id")) }; assertEquals(before, Inbox.take(ctx).size); assertFalse("kept nowhere", Kept.of(ctx).all.toString().contains(id))
+        for (bad in listOf("", "../profile", "$id?x", "M0001", "$id/modify")) assertEquals(bad, 400, look(bad).getInt("status"))
+        g.leave = "ask"; assertEquals("ask", look(id).getString("leave")); g.leave = "cannot"; assertEquals("cannot", look(id).getString("leave")); g.leave = "offline"; assertEquals(0, look(id).getInt("status"))
+        g.leave = "yes"; Mail.played = { JSONObject().put("status", 404) }; assertEquals(404, look(id).getInt("status"))
+    }
+
     /** From an empty app to the end of the first reading, by the buttons of the page. */
     @Test fun theWayFromMoneyToTheFirstReading() = screen { s ->
         fun page(script: String): String { var got: String? = null; test.runOnMainSync { s.bridge.webView.evaluateJavascript(script) { got = it } }; until("the page answers") { got != null }; return got!! }

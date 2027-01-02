@@ -7,7 +7,6 @@
     "./payee-id": "./src/payee-id.ts",
     "./clean-name": "./src/clean-name.ts",
     "./gmail": "./src/gmail.ts",
-    "./one-mail": "./src/one-mail.ts",
     "./eyes": "./src/eyes.ts",
     "./gmail-pace": "./src/gmail-pace.ts",
     "./pdf-thread": "./src/pdf-thread.ts",

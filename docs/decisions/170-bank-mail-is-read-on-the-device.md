@@ -12,9 +12,9 @@ Holds in part: how a mail is understood stands in [266](266-a-payment-is-proven-
 2. **What is opened:** first the sender, the recipient and the subject. Only a mail that passes 1, and whose subject does not speak of a code, a password or signing in, is opened.
 3. **What it says:** one sum that nothing else in the mail explains away, a word for how money moved on the person's own side, one day. **A mail that is not plain is unread:** money that went and came again, a correction, a cheque that is not cleared, two sums, two days. Unread ones are counted and said. Two things make it strict: **every word must be known** (`plain-words.ts`), so one word nobody foresaw leaves the mail unread; and **the direction must stand beside the person's own account** ("debited from your account", "you spent"), so "credited to the account of your beneficiary" is not income.
 4. **What it writes:** one reading is one change. An account nobody has confirmed is asked about first. What a payment app tells never makes an entry; it is one more witness to the bank's.
-5. **What is kept:** the entry, the id of the mail and one sentence, in the records. On the device also the ids of the mails looked at and, since 2 January 2027 (the owner), the address of the mailbox, so that "Open the mail" opens that account. It is in no record, no log and nothing that goes to the AI, and it goes when mail is stopped. Another device that has not read that mail itself does not know it, and there Gmail opens its first account, as before. Google describes `authuser` nowhere for Gmail's links; its server takes an address there, and answers 404 to one in the path.
+5. **What is kept:** the entry, the id of the mail and one sentence, in the records. On the device also the ids of the mails looked at and, since 2 January 2027 (the owner), the address of the mailbox, so that "Open the mail" asks that account. It is in no record, no log and nothing that goes to the AI, and it goes when mail is stopped. Opening one mail is the last chapter.
 
-   Held by: `packages/engine/test/mail-beside.test.ts` "the link names the mailbox"
+   Held by: `packages/engine/test/mail-beside.test.ts` "opening a mail names the mailbox"
 
 6. **How far back:** the first reading takes the last 90 days, so that nobody waits for it. The rest of a year is read only when somebody asks for it, on Money or under "What Vidura reads" ([issue 186](https://github.com/aasish-r/vidura/issues/186)). It goes in stretches of 90 days, the newest first. Each is filed as one change when it is read, so a break loses nothing, and the next time goes on from there. Of the past only payments count: a bill from last spring is no news. While more than 500 payments wait for an answer about their account, it stops. Afterwards its row under "What Vidura reads" says from when to when, with the way to take it out ([256](256-take-out-stands-only-in-the-settings.md)); what the person changed stays. The phone's app does the same.
 
@@ -183,6 +183,28 @@ Held by: `apps/front/test/front.test.ts` "switched on, one address may"
 - **Who could misuse it?** A sender who imitates a bank; a bank's real mail to somebody else, sent on; somebody who has the leave for its one hour; somebody holding the phone, who sees entries as before.
 - **What stops them?** Points 1 to 3. The leave is in no file, log, record or message, and Kotlin sends it only to addresses that fit a short pattern. Nothing in a mail is followed, loaded or run. `/m` has every other rule of the site.
 - **When that fails?** One Undo takes back one reading. Stopping gives the leave back and can take out all that only mails told. If Google changes how it writes its check, nobody is believed and nothing is read.
+
+## The mail opens in Vidura (2 January 2027)
+
+The owner: "Open mail in money opens the mail inbox. I want it to open the specific email which is being asked about."
+
+**Choice.** "Open the mail" fetches that one mail from Google at the tap, with the leave that is there, and shows its words under the question. There is no link into Gmail any more.
+
+- **Why no link.** Gmail's website for phones leaves out the part that names the mail. Its own phone address opens a conversation and not a mail, and Google describes it nowhere. On a computer the link is reported to work only in a Gmail tab that is already loaded. The Gmail app has no public way to one mail. Nothing of this was tried in a real mailbox by us.
+- **The mail is data.** Only words come through: no script, picture, form or link. It is in no record, no storage, no address, and does not go to the AI.
+- **On the phone** Kotlin fetches it and hands it to the page. The leave stays in Kotlin.
+- **In a browser** the page goes to Google and back to `/m`, first without a page of Google's. The leave is forgotten when the mail is there. The right to speak to Gmail goes with the page: at once when the mail is closed, after an answer once nobody touches anything, after 15 minutes at most.
+- **What stands in the way is said:** a yes that Google wants again, a mail that is gone, no line, a mail without words.
+- **After a stop there is no button,** so an old payment never asks for a new leave. The sentence stays.
+
+**Weighed.** *Gmail's phone address:* smaller, but not the very mail, and it can change any day. *Keeping the mails:* opens without Google, and breaks point 5.
+
+**The four questions.** New to read: one mail that was read before, by the person who taps. A mail could try to run or load something: only its words are drawn, as text. If that fails, the rules of the page still let nothing of a stranger's run or load.
+
+Held by: `packages/money/test/one-mail.test.ts` "a mail comes out as its words"
+Held by: `apps/web/e2e/one-mail.spec.ts` "the mail opens under the question"
+Held by: `apps/web/e2e/one-mail.spec.ts` "the right to speak to Gmail goes after an answer"
+Held by: `apps/android/test/mail.test.ts` "one mail to look at"
 
 ## What would change our mind
 

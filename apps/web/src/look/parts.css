@@ -308,7 +308,8 @@ a.band { --pressed: color-mix(in srgb, var(--on-sleep) 10%, transparent); }
   .row-tags { max-width: 100%; flex-wrap: wrap; }
   .segmented { flex-direction: column; }
 }
-/* The whole mail, a sheet of paper under the payment. */
+/* The whole mail, a sheet of paper under the payment. It holds the sentence too. */
+.mail-behind:has(> .one-mail) > p { display: none; }
 .one-mail { display: grid; gap: 10px; width: 100%; margin: 8px 0 4px; padding: 14px; border: 1px solid var(--rule); border-radius: 12px; background: var(--canvas); font: var(--type-second); color: var(--ink); overflow-wrap: anywhere; }
 .one-mail header { padding-bottom: 10px; border-bottom: 1px solid var(--rule); }
 .card .mail-behind .one-mail p, .mail-asks .mail-behind .one-mail p { font: var(--type-second); color: var(--ink); }

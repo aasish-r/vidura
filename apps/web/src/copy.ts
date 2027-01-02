@@ -75,11 +75,7 @@ export const COPY = {
     empty: 'Allowed. Nothing has come from it yet.', refused: 'Your phone allows it, and does not hand it over yet.', failed: 'I could not read it just now.', cannot: 'This phone has none.', stopped: 'Your phone stopped this.',
     again: 'Look again', on: 'On', notYet: 'Not yet', turnOff: (name: string) => `Nothing has come from ${name} yet. Turn it off`, soFar: (what: string) => `${what} so far`,
     names: { calendar: 'calendar', sleep: 'sleep', steps: 'steps', weight: 'weight', cycle: 'cycle', exercise: 'exercise', screen: 'screen time', mail: 'mail' },
-  }, mailElsewhere: 'Bank mail can be read at ', whyMail: 'Why do you think this?', mailSays: (words: string) => `The mail says: “${words}”`, openMail: 'Open the mail', one: {
-    asks: 'I am fetching the mail from Google.', close: 'Close the mail', rest: 'Show the rest of the mail', cut: 'The mail goes on. I show its first part.', words: 'Only the words of the mail. It is not kept.', again: 'Try again', ask: 'Ask Google',
-    leave: 'Google wants your yes again before I can open the mail. Then it opens by itself.', no: 'Google gave no yes, so the mail stays closed.', line: 'I could not reach Google just now.', empty: 'This mail holds no words that I can show.',
-    gone: 'This mail is no longer in your mailbox. The payment stays, with the sentence I kept.', other: 'I do not find this mail in the mailbox that is connected here. It was deleted, or another device read it in another mailbox.',
-  }, theMail: 'What the mail says', whatWent: 'What went, and when',
+  }, mailElsewhere: 'Bank mail can be read at ', whyMail: 'Why do you think this?', mailSays: (words: string) => `The mail says: “${words}”`, theMail: 'What the mail says', whatWent: 'What went, and when',
   /** An early version says so itself (issue 138). `page`: behind the initial. */
   early: { page: 'An early version: what it cannot do yet, and the terms', wrong: 'Tell us what went wrong' },
   /** Beside the owner's own words, which stand in first-page.ts. `locked` and `asks` were held against the code and approved with the page. `is`: behind the initial. `short` and `terms`: the two small links at the foot. */

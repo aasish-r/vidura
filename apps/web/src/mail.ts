@@ -38,9 +38,11 @@ export async function toOne(one: NonNullable<Asked['one']>): Promise<void> {
 const NEEDS = ['interaction_required', 'login_required', 'consent_required', 'account_selection_required'];
 /** The mail is fetched at this page, which may speak to Gmail, and the leave is forgotten at once. The page lets go of that right when the mail is closed, or after a quarter of an hour. */
 async function showOne(one: NonNullable<Asked['one']>, leave: string): Promise<void> {
-  const { fromPage, looking } = await import('./one-mail.ts'), { GMAIL, LARGEST } = await import('@vidura/money/gmail'), { pathOf } = await import('@vidura/money/one-mail'); go(placeAt(one.hash), { replace: true }); looking.value = { id: one.id, is: 'asks' };
+  const { fromPage, looking } = await import('./parts/one-mail.tsx'), { GMAIL, LARGEST, pathOf } = await import('@vidura/money/gmail'); go(placeAt(one.hash), { replace: true }); looking.value = { id: one.id, is: 'asks' };
   let status = 0, body: unknown; try { const r = await fetch(GMAIL + pathOf(one.id), { ...plain, headers: { authorization: `Bearer ${leave}` }, signal: AbortSignal.timeout(30_000) }); status = r.status; const text = await r.text(); if (r.ok && text.length <= LARGEST) body = JSON.parse(text) as unknown; } catch { status = 0; }
-  await fromPage(one.id, status, body, () => location.reload()); setTimeout(() => location.reload(), 15 * MINUTE);
+  const end = Date.now() + 15 * MINUTE, touched = touches(), goes = () => { looking.value = undefined; location.reload(); };
+  // Somebody who has just answered may still want to undo that, so it waits until nobody touches anything.
+  if (await fromPage(one.id, status, body, (now) => { if (now) goes(); else void still(end, touched).then(goes); })) setTimeout(goes, 15 * MINUTE); else location.reload();
 }
 
 /** What Google sent back, if this window asked for it a moment ago. A page that sends somebody here with an answer of its own finds no question that fits. A question is good for one answer. */
@@ -50,7 +52,7 @@ async function answer(): Promise<{ how: How; leave?: string; line?: string; one?
   const g = new URLSearchParams(said), said1 = (k: string) => (g.getAll(k).length === 1 ? g.get(k)! : ''), age = asked ? Date.now() - asked.at : NaN;
   if (!client || !asked?.state || said1('state') !== asked.state || !(age >= 0 && age <= OLD)) return { how: 'read', line: M.notAsked };
   if (asked.how === 'one') {
-    const { IS_ID } = await import('@vidura/money/one-mail'), { LEAVE } = await import('@vidura/money/gmail'), { one } = asked; if (!one || !IS_ID.test(one.id) || !one.hash.startsWith('#/')) return undefined;
+    const { IS_ID, LEAVE } = await import('@vidura/money/gmail'), { one } = asked; if (!one || !IS_ID.test(one.id) || !one.hash.startsWith('#/')) return undefined;
     if (one.quiet && NEEDS.includes(g.get('error') ?? '')) { const { quiet: _, ...page } = one; await toOne(page); return await new Promise(() => {}); }
     return { how: 'one', one, ...(said1('scope') === LEAVE && said1('token_type').toLowerCase() === 'bearer' && said1('access_token') ? { leave: said1('access_token') } : {}) };
   }
@@ -65,9 +67,11 @@ async function answer(): Promise<{ how: How; leave?: string; line?: string; one?
 function afresh(x: NonNullable<typeof came.value>): void { try { sessionStorage.setItem(CAME, JSON.stringify(x)); } catch { /* then it is not said */ } history.replaceState(null, '', `/${location.hash.startsWith('#/') ? location.hash : AT[begun].hash}`); location.reload(); }
 /** While it reads, somebody may be on any other page of ours. The page has to be loaded afresh at the end, because only that takes away its right to speak to Google; the leave itself is forgotten before. So that waits for a moment in which
  *  nobody loses anything: they look at the mail again, or they put the app away or touch nothing for a while, and write and say nothing. Not beyond `end`: the wider right has its limit. They come back to the place where they were. */
-async function quiet(end: number, touched: () => number): Promise<void> {
+const quiet = (end: number, touched: () => number): Promise<void> => still(end, touched, looksOn);
+/** `goes`: a reason to wait no longer, though somebody is there. */
+async function still(end: number, touched: () => number, goes: () => boolean = () => false): Promise<void> {
   const writes = () => { const at = document.activeElement; return hearing.value || (at instanceof HTMLElement && (at.isContentEditable || ((at instanceof HTMLInputElement || at instanceof HTMLTextAreaElement) && !!at.value))); };
-  while (Date.now() < end && (writes() || (!looksOn() && !document.hidden && Date.now() - touched() < STILL))) await new Promise((go) => { setTimeout(go, 500); });
+  while (Date.now() < end && (writes() || (!goes() && !document.hidden && Date.now() - touched() < STILL))) await new Promise((go) => { setTimeout(go, 500); });
 }
 /** When somebody last touched this page. */
 function touches(): () => number { let at = Date.now(); const now = () => { at = Date.now(); }; for (const x of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'scroll']) addEventListener(x, now, { capture: true, passive: true }); return () => at; }
@@ -79,7 +83,7 @@ const plain: RequestInit = { credentials: 'omit', cache: 'no-store', redirect: '
 let back: Awaited<ReturnType<typeof answer>>;
 /** Google said no, or nobody had asked. Then this page has nothing to do, and is loaded afresh before the engine has begun. `first`: what the page was fetching already, which must not be cut off. */
 export async function turnedAway(first: Promise<unknown>): Promise<void> {
-  back = await answer(); if (!back || back.leave) return; if (back.one) { const { notOpened } = await import('./one-mail.ts'); await first.catch(() => {}); notOpened(back.one.id); history.replaceState(null, '', `/${back.one.hash}`); location.reload(); await new Promise(() => {}); } await first.catch(() => {}); afresh({ line: back.line!, ...(back.how === 'stop' ? { revoke: true } : {}) }); await new Promise(() => {}); }
+  back = await answer(); if (!back || back.leave) return; if (back.one) { const { notOpened } = await import('./parts/one-mail.tsx'); await first.catch(() => {}); notOpened(back.one.id, 'no'); history.replaceState(null, '', `/${back.one.hash}`); location.reload(); await new Promise(() => {}); } await first.catch(() => {}); afresh({ line: back.line!, ...(back.how === 'stop' ? { revoke: true } : {}) }); await new Promise(() => {}); }
 /** Back from Google with the leave. `engine`: the records, once they are open. */
 export async function fromGoogle(engine: Promise<Engine>): Promise<void> {
   const a = back; back = undefined; if (!a?.leave) return; if (a.one) { const { one, leave } = a; delete a.leave; await showOne(one, leave); return; } go(AT[begun].go, { replace: true }); let leave: string | undefined = a.leave; delete a.leave;

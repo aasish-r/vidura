@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # way.sh <folder>              the way of the app to people, up to the site: `app-release.apk` and `next.apk` in that folder are signed with a key that is made here, looked at as in the job `release`, and put into the site as in a Deploy.
 # way.sh <folder> <pictures>   and then on an emulator: the first is installed, somebody lives in it, and the second is put over it. In CI (android.yml, `way`).
-# The key is thrown away with the machine, and nothing here is published. It changes apps/front/android.json, so never in a folder that somebody works in.
+# The key is thrown away with the machine, and nothing here is published. It changes apps/front/android.json and registered.json, so never in a folder that somebody works in.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd) folder=$(cd "$1" && pwd) front=$(cd "$(dirname "$0")/../front" && pwd)
 [ "${GITHUB_ACTIONS:-}" = true ] || { echo "Only on a machine of GitHub's: it changes the settings of the site."; exit 1; }
@@ -13,9 +13,11 @@ if [ $# = 1 ]; then
   for k in final other; do keytool -genkeypair -keystore "$folder/$k.p12" -storetype PKCS12 -storepass:env KEYSTORE_PASSWORD -alias vidura -keyalg RSA -keysize 4096 -validity 10000 -dname 'CN=Thrown away'; done
   cp "$folder/next.apk" "$folder/stranger.apk"; cp "$folder/next.apk" "$folder/stand-in.apk"
   "$here/sign.sh" "$folder/final.p12" vidura "$folder/app-release.apk" "$folder/next.apk"; "$here/sign.sh" "$folder/other.p12" vidura "$folder/stranger.apk"
-  names() { jq -n --arg c "$1" --argjson app "$2" '{ package: "day.vidura.app", certs: [$c | select(. != "")], app: $app }' > "$front/android.json"; }
+  # The key of today stands in for the one that Google knows, too.
+  names() { jq -n --arg c "$1" '{ package: "day.vidura.app", sha256: $c }' > "$here/registered.json"; jq -n --arg c "$1" --argjson app "$2" '{ package: "day.vidura.app", certs: [$c | select(. != "")], app: $app }' > "$front/android.json"; }
   names '' null; refused 'No certificate is named yet' "$here/final.sh" "$folder/next.apk"
   names "$(keytool -list -v -keystore "$folder/final.p12" -storepass:env KEYSTORE_PASSWORD -alias vidura | sed -n 's/^[[:space:]]*SHA256: //p')" null
+  cp "$here/registered.json" "$folder/known.json"; jq '.sha256 = "AB"' "$folder/known.json" > "$here/registered.json"; refused 'An app whose key Google does not know' "$here/final.sh" "$folder/next.apk"; cp "$folder/known.json" "$here/registered.json"
   "$here/final.sh" "$folder/app-release.apk"; read -r this _ <<< "$("$here/final.sh" "$folder/app-release.apk" | tail -1)"
   read -r number sum <<< "$("$here/final.sh" "$folder/next.apk" "$((this + 1))" | tail -1)"
   refused 'An app signed with another key' "$here/final.sh" "$folder/stranger.apk"

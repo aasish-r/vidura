@@ -2,9 +2,11 @@
 // clean `main` after `npm run build --workspace apps/web && npm run build --workspace apps/front`:
 //   CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... node workers/online.ts [--look | --day]
 //   --look      only what is looked at before. Changes nothing.
+//   --offer <folder> <number>:<SHA-256> | none    only the phone app changes: the folder holds the version that is online, built once more with this app or without one (android.yml, `page` and `offer`). With --look, and then without a token, only what is looked at before.
 //   --day       what can change by itself, looked at once a day (look.yml): the token, the secrets, previews, the addresses, the vaults, the line that names the version online. Needs no build, and a token that only reads.
 // It knows secrets by name only: Cloudflare never gives back what is in one. docs/going-online.md is the page to it.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -24,6 +26,10 @@ export interface Hands {
   fetch(at: string, init?: RequestInit): Promise<Response>;
   /** A file of an older commit, or undefined. */
   old(commit: string, file: string): string | undefined;
+  /** The phone app that main names at this moment, which is not always the main that this was built from. 0 for none. */
+  app(): number;
+  /** Has main ever named the phone app with this number? */
+  named(app: number): boolean;
   say(line: string): void;
   wait(ms: number): Promise<void>;
 }
@@ -184,6 +190,88 @@ export function noPreview(h: Hands): string {
 /** The commits that were online, as Pages knows them, the newest first. Empty for one that it does not know. */
 export const history = (h: Hands): string[] => list(h.wrangler(['pages', 'deployment', 'list', '--project-name', PROJECT, '--environment', 'production', '--json'])).map((d) => { const s = String(d.Source ?? ''); return /^[0-9a-f]{7,40}$/.test(s) ? s : ''; });
 
+// --- The phone app that the site offers ----------------------------------------------------------------------------------------------------------------
+
+const APK = 'vidura.apk', NUMBER = 'phone-app.json';
+export type App = { number: number; sha256: string } | null;
+const sum = (b: Uint8Array) => createHash('sha256').update(b).digest('hex');
+const numberIn = (text: string): number => { let n: unknown; try { n = (JSON.parse(text) as { number?: unknown }).number; } catch { n = undefined; } return Number.isSafeInteger(n) && (n as number) >= 0 ? n as number : Number.NaN; };
+/** The number of the app that an address offers, 0 for none. Not knowing is not none. */
+async function offered(h: Hands, at = BASE): Promise<number> {
+  const r = await h.fetch(`${at}/${NUMBER}`).catch(() => undefined), n = r?.status === 404 ? 0 : r?.status === 200 ? numberIn(await r.text()) : Number.NaN;
+  if (Number.isNaN(n)) throw new Stop(`${at} does not say which phone app it offers.`, 'Look at it in a browser. Nothing more was changed.');
+  return n;
+}
+/** What main says about the phone app. It is fetched anew into a place of its own, because a run keeps the main that it began with. Its whole history: without that git passes over a side of a merge that ends up the same. */
+export const inMain = (git: (...a: string[]) => string): Pick<Hands, 'app' | 'named'> => {
+  const NOW = 'refs/now/main', FILE = 'apps/front/android.json', fetched = () => git('fetch', '--quiet', '--no-tags', 'origin', `+refs/heads/main:${NOW}`);
+  return {
+    app: () => { fetched(); return (JSON.parse(git('show', `${NOW}:${FILE}`)) as { app: App }).app?.number ?? 0; },
+    named: (n) => { fetched(); return git('log', '--full-history', '--format=%h', '-G', `"number": ?${n}([^0-9]|$)`, NOW, '--', FILE) !== ''; },
+  };
+};
+/** A deployment never takes away an app that was just offered and that main does not know of yet. One that main has named before and names no more was taken away on purpose, and a website that went back to an older version stops nothing. */
+export async function theOffer(h: Hands): Promise<string> {
+  const on = await offered(h), here = numberIn(read(h, `${DIST}/${NUMBER}`));
+  const now = h.app(); if (now !== here) throw new Stop(`main names the phone app ${now || 'none'} by now, and this version would offer ${here || 'none'}.`, 'It was offered or taken away since this was built. Start Deploy again from the newest main.');
+  if (!(here >= on) && !h.named(on)) throw new Stop(`The phone app ${on} is offered, and this version would offer ${here || 'none'}.`, 'The run of Android that offered it has not finished its last job, "Written down". Start that job again, and then Deploy the newest main.');
+  return here ? `the site offers the phone app ${here}` : 'the site offers no phone app';
+}
+/** Files of the site that no address gives as they are, or that are the app's own. `.vite` is the build's own list, which no page asks for. */
+const APART = (f: string) => ['_headers', '_redirects', '_routes.json', '404.html', NUMBER, APK].includes(f) || f.startsWith('.vite/');
+/** Its rules cannot be fetched. They are made from the settings alone, without a package, so they are made here once more. */
+async function otherRules(h: Hands, app: App): Promise<string[]> {
+  const front = await import(pathToFileURL(path.join(h.root, 'apps/front/build.ts')).href) as typeof import('../apps/front/build.ts');
+  const named = { ...JSON.parse(read(h, 'apps/front/android.json')) as object, app }, made = front.files(front.site(read(h, VAULT), JSON.stringify(named), read(h, 'apps/front/google.json')));
+  made['404.html'] = read(h, 'apps/front/public/404.html');
+  return Object.entries(made).filter(([f, text]) => !existsSync(path.join(h.root, DIST, f)) || read(h, `${DIST}/${f}`) !== text).map(([f]) => f);
+}
+/** The website is the one that is online, to the byte, but for the line about the app. */
+async function onlyTheApp(h: Hands, app: App): Promise<string> {
+  const dist = path.join(h.root, DIST), files = readdirSync(dist, { recursive: true }).map((f) => String(f).replaceAll(path.sep, '/')).filter((f) => statSync(path.join(dist, f)).isFile() && !APART(f));
+  const plain = (f: string, b: Uint8Array) => (f === 'index.html' ? new TextEncoder().encode(new TextDecoder().decode(b).replace(/<meta name="phone-app" content="\d*" \/>/, '')) : b), other = await otherRules(h, app);
+  for (let i = 0; i < files.length; i += 12) await Promise.all(files.slice(i, i + 12).map(async (f) => {
+    const r = await h.fetch(`${BASE}/${f === 'index.html' ? '' : f.replace(/\.html$/, '')}`, { headers: AS_A_BROWSER }), there = new Uint8Array(await r.arrayBuffer());
+    if (r.status !== 200 || !same(plain(f, there), plain(f, new Uint8Array(readFileSync(path.join(dist, f)))))) other.push(f);
+  }));
+  if (other.length) throw new Stop(`More than the app would change: ${other.sort().slice(0, 5).join(', ')}${other.length > 5 ? ` and ${other.length - 5} more` : ''}.`, 'The website that is online is not the one that its servers name: somebody took it back, or something is added on the way. Nothing was changed. A Deploy of the newest main puts both right, and the app with it, as main names it.');
+  return `the website stays as it is: ${files.length} files, the same to the byte, and its rules. Not compared: .vite, a list of the build that no page asks for`;
+}
+/** What is looked at before an app is offered or taken away: once before anybody is asked, and once more after the yes. It needs no token. */
+export async function lookOffer(h: Hands, p: Plan, app: App): Promise<void> {
+  h.say(`  ${theSite(h, p)}`);
+  const apk = path.join(h.root, DIST, APK), here = numberIn(read(h, `${DIST}/${NUMBER}`));
+  if (here !== (app?.number ?? 0) || (app ? !existsSync(apk) || sum(readFileSync(apk)) !== app.sha256 : existsSync(apk))) throw new Stop('The app in this site is not the one that was signed and tried.', 'Somebody or something has changed it since. Nothing was changed. Tell the lead.');
+  const { commit, named } = await running(h);
+  if (!named || commit !== p.version) throw new Stop(`The website is at ${commit || 'another version'} now, and this was made for ${p.version}.`, 'Start the job "What people will get" of this run again. It takes the version that is online now, and you are asked once more.');
+  const on = await offered(h), now = h.app();
+  if (!app && now) throw new Stop(`main names the phone app ${now} again.`, 'It was written there since this run began. Start a new run that takes it away.');
+  if (app && now !== app.number && h.named(app.number)) throw new Stop(`The app ${app.number} was taken away.`, 'It is never offered again. Sign a new one.');
+  if (app && on > app.number) throw new Stop(`The app ${on} is offered already, and ${app.number} is older.`, 'Android puts no lower number over a higher one. Sign a new app.');
+  // Put there already, by this very run before it stopped half-way.
+  if (app && on === app.number && sum(new Uint8Array(await (await h.fetch(`${BASE}/${APK}`)).arrayBuffer())) !== app.sha256) throw new Stop(`Another app with the number ${on} is offered already.`, 'Sign a new app.');
+  h.say(`  ${await onlyTheApp(h, app)}`);
+}
+const askOffer = (app: App): Question => async (h, p) => {
+  const no = await askFront(h, p); if (no) return no;
+  const addresses = [BASE, ...others(h).map((x) => `https://${x}`)];
+  for (const at of addresses) {
+    const on = await offered(h, at); if (on !== (app?.number ?? 0)) return `${at} offers ${on || 'no app'}`;
+    const r = await h.fetch(`${at}/${APK}`); if (app ? r.status !== 200 || sum(new Uint8Array(await r.arrayBuffer())) !== app.sha256 : r.status !== 404) return `${at}/${APK} is not what it should be`;
+  }
+  return undefined;
+};
+/** Only the page is put online, as it is there already, with this app or with none. The vault and the relay are not touched. */
+export async function offer(h: Hands, p: Plan, app: App): Promise<void> {
+  h.say(`${app ? `The phone app 0.1.${app.number} is offered` : 'The phone app is taken away'}. The website stays at ${p.version}`);
+  h.say(`  ${await theToken(h)}`); h.say(`  ${noPreview(h)}`); h.say(`  ${await theAddresses(h)}`);
+  await lookOffer(h, p, app);
+  const back = 'To take it away again: docs/phone-app.md, "Back".';
+  try { FRONT.put(h, p); } catch { throw new Stop('The page could not be put online.', 'What wrangler said stands above. What was there is still there. Start this job again.'); }
+  try { await until(h, p, askOffer(app)); } catch (e) { throw new Stop(`The page is online and does not answer rightly: ${(e as Error).message}.`, `GitHub and main know nothing of it yet. Start this job again. ${back}`); }
+  h.say(app ? `Everybody can get 0.1.${app.number} at https://vidura.day/${APK} now, at both addresses the same file. ${back}` : 'Nobody is offered the app now. Whoever has it keeps it.');
+}
+
 // --- After each part: a question to the real address that only the new version answers rightly ------------------------------------------------------------
 
 const same = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -237,10 +325,12 @@ export async function until(h: Hands, p: Plan, ask: Question): Promise<void> {
 
 // --- The order --------------------------------------------------------------------------------------------------------------------------------------------
 
-const PARTS: { name: string; put(h: Hands, p: Plan): void; ask: Question; back: string }[] = [
+interface Part { name: string; put(h: Hands, p: Plan): void; ask: Question; back: string }
+const FRONT: Part = { name: 'the front', put: (h, p) => { h.wrangler(['pages', 'deploy', '--branch', 'main', '--commit-hash', p.commit], 'apps/front'); }, ask: askFront, back: 'Cloudflare, Workers & Pages, vidura-app, Deployments, the one before, "Rollback to this deployment"' };
+const PARTS: Part[] = [
   { name: 'the vault', put: (h, p) => { h.wrangler(['deploy', '--config', VAULT, '--var', `VERSION:${p.version}`]); }, ask: askVault, back: `npx wrangler rollback --config ${VAULT}` },
   { name: 'the relay', put: (h, p) => { h.wrangler(['deploy', '--config', RELAY, '--var', `VERSION:${p.version}`]); }, ask: askRelay, back: `npx wrangler rollback --config ${RELAY}` },
-  { name: 'the front', put: (h, p) => { h.wrangler(['pages', 'deploy', '--branch', 'main', '--commit-hash', p.commit], 'apps/front'); }, ask: askFront, back: 'Cloudflare, Workers & Pages, vidura-app, Deployments, the one before, "Rollback to this deployment"' },
+  FRONT,
 ];
 /** What can go wrong while nobody does anything. A red run is a mail, long before the day it is needed. */
 export async function day(h: Hands, p: Plan): Promise<void> {
@@ -257,6 +347,7 @@ export async function look(h: Hands, p: Plan): Promise<void> {
   for (const one of [theSite, theSecrets, theBucket, theLimits, noPreview]) h.say(`  ${one(h, p)}`);
   h.say(`  ${await theAddresses(h)}`);
   h.say(`  ${await theVaults(h)}`); h.say(`  ${await theChains(h, p.version)}`);
+  h.say(`  ${await theOffer(h)}`);
   h.say(`  ${await theLine(h, p.version)}`);
 }
 /** The Workers first: the page may need a call that only the new vault knows. An old page still works with a new vault. */
@@ -265,6 +356,8 @@ export async function go(h: Hands, p: Plan): Promise<void> {
   const done: string[] = [];
   for (const part of PARTS) {
     const so = done.length ? `New already: ${done.join(' and ')}. They work with the older parts` : 'Nothing else was changed';
+    // An app may have been offered while the servers went first.
+    if (part === FRONT) await theOffer(h);
     h.say(`${part.name}: going online`);
     try { part.put(h, p); } catch { throw new Stop(`${part.name} could not be put online.`, `What wrangler said stands above. ${so}, so nothing has to be taken back in a hurry. Mend it and start again: what is there already is only put there once more.`); }
     try { await until(h, p, part.ask); } catch (e) {
@@ -276,23 +369,27 @@ export async function go(h: Hands, p: Plan): Promise<void> {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const root = path.resolve(import.meta.dirname, '..'), git = (...a: string[]) => execFileSync('git', a, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  const here = path.resolve(import.meta.dirname, '..'), { values } = parseArgs({ options: { look: { type: 'boolean' }, day: { type: 'boolean' }, offer: { type: 'string' } }, allowPositionals: true }), root = values.offer ? path.resolve(values.offer) : here, git = (...a: string[]) => execFileSync('git', a, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   const say = (line: string) => { process.stdout.write(`${line}\n`); if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n\n`); };
-  const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token } = process.env, wrangler = path.join(root, 'node_modules/.bin/wrangler');
+  const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token } = process.env, wrangler = path.join(here, 'node_modules/.bin/wrangler');
   try {
-    const { values } = parseArgs({ options: { look: { type: 'boolean' }, day: { type: 'boolean' } } });
-    if (!account || !token) throw new Stop('CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_API_TOKEN is not here.', 'Use the Deploy workflow, which has them.');
-    if (git('status', '--porcelain')) throw new Stop('Something here is in no commit.', 'Only what is on main goes online.');
+    if (!(values.offer && values.look) && (!account || !token)) throw new Stop('CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_API_TOKEN is not here.', 'Use the Deploy workflow, which has them.');
+    if (!values.offer && git('status', '--porcelain')) throw new Stop('Something here is in no commit.', 'Only what is on main goes online.');
     const commit = git('rev-parse', 'HEAD');
-    if (git('rev-parse', 'origin/main') !== commit) throw new Stop('This is not the newest main.', 'Merge first. Only main goes online.');
+    if (!values.offer && git('rev-parse', 'origin/main') !== commit) throw new Stop('This is not the newest main.', 'Merge first. Only main goes online.');
     const h: Hands = {
       root, say, wait: (ms) => new Promise((r) => { setTimeout(r, ms); }),
       wrangler: (args, cwd = '.') => execFileSync(wrangler, args, { cwd: path.join(root, cwd), encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, WRANGLER_HIDE_BANNER: 'true', WRANGLER_SEND_METRICS: 'false' } }),
       api: async (at) => (await fetch(`https://api.cloudflare.com/client/v4${at.startsWith('/') ? at : `/accounts/${account}/${at}`}`, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(30_000) })).json() as ReturnType<Hands['api']>,
-      fetch: (at, init) => fetch(at, { ...init, signal: AbortSignal.timeout(15_000), cache: 'no-store' }),
+      fetch: (at, init) => fetch(at, { ...init, signal: AbortSignal.timeout(at.endsWith(`/${APK}`) ? 120_000 : 15_000), cache: 'no-store' }),
+      ...inMain(git),
       old: (c, file) => { try { return git('show', `${c}:${file}`); } catch { return undefined; } },
     };
-    await (values.day ? day : values.look ? look : go)(h, { version: commit.slice(0, 7), commit });
+    const plan = { version: commit.slice(0, 7), commit };
+    if (values.offer) {
+      const said = process.argv.at(-1) ?? '', m = /^([1-9]\d*):([0-9a-f]{64})$/.exec(said); if (!m && said !== 'none') throw new Stop('Which app? Its number and its SHA-256, or none.', 'docs/phone-app.md');
+      await (values.look ? lookOffer : offer)(h, plan, m ? { number: Number(m[1]), sha256: m[2] } : null);
+    } else await (values.day ? day : values.look ? look : go)(h, plan);
   } catch (e) {
     if (!(e instanceof Stop)) throw e;
     say(`STOPPED. ${e.message}\n${e.todo}`); process.exitCode = 1;

@@ -7,11 +7,11 @@ import { DOES, EVERY, HOWS, KINDS as CANNOTS } from './acting.ts';
 import { look, lookKnows, recall, weigh } from './prompts/speak.ts';
 import { careful, sort } from './prompts/careful.ts';
 import { KINDS } from './careful.ts';
-import { widen_search } from './prompts/small.ts';
+import { danger, widen_search } from './prompts/small.ts';
 
 export { wrong as check } from './jobs.ts';
 
-const PROMPT: Record<JobName, string> = { act, widen_search, weigh, look, sort, careful, recall };
+const PROMPT: Record<JobName, string> = { act, widen_search, danger, weigh, look, sort, careful, recall };
 
 const text = (description: string) => ({ type: 'string', description }), one = (values: readonly string[], description = '') => ({ type: 'string', enum: [...values], ...(description ? { description } : {}) });
 const list = (items: object, description = '') => ({ type: 'array', items, ...(description ? { description } : {}) });
@@ -34,6 +34,7 @@ const SCHEMA: Record<JobName, object> = {
     },
   },
   widen_search: shape({ words: list({ type: 'string' }, 'Six at most.') }),
+  danger: shape({ danger: one(['yes', 'no', 'unsure'], 'May somebody be in danger?') }),
   weigh: shape({
     tongue: TONGUE,
     kind: one(['cost', 'heavier', 'theirs', 'which', 'light'], 'What sort of question it is.'),

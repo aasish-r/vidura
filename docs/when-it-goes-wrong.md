@@ -31,10 +31,10 @@ You notice it by: the file or its password is not where it should be, or an app 
 
 **Stolen.** Somebody can build an app that a phone takes for an update of ours, if they get a person to install it.
 
-1. Take the certificate out of `apps/front/android.json`, and the app too (`"app": null`), merge to `main`, deploy. From then on Vidura's address no longer vouches for apps signed with it, so they get no passkey.
+1. Take the app away ([phone-app.md](phone-app.md), "Back"), then the certificate out of `apps/front/android.json`, merge to `main`, deploy. From then on Vidura's address no longer vouches for apps signed with it, so they get no passkey.
 2. Take the three secrets out of the GitHub environment `signing`.
 3. Make a new key on a device you trust, and a proof that it follows the old one: `apksigner rotate --out proof --old-signer --ks old.keystore --new-signer --ks new.keystore`.
-4. Sign the next version with both and the proof (`--lineage proof --rotation-min-sdk-version 31`), put the new certificate into `apps/front/android.json`, deploy, and send the app out.
+4. Sign the next version with both and the proof (`--lineage proof --rotation-min-sdk-version 31`), register the new key at Google, put the new certificate into `apps/front/android.json` and `apps/android/registered.json`, deploy, and send the app out.
 5. Tell people to update only from the place they know, and what a false app could have seen.
 
 It costs people the phone's passkey between step 1 and the update. The app itself goes on, because its keys lie in the phone.
@@ -68,7 +68,7 @@ You notice it by: **Deploy** that stops, its live check, a red **Usage**, people
 2. **Can it lose or show records?** Then go back first and ask afterwards. If not, a mended version is better than going back.
 3. **The page:** Cloudflare, Workers & Pages, `vidura-app`, Deployments, the one before, "Rollback to this deployment". Two are kept. Never a preview.
 4. **The Workers,** if they were changed: `npx wrangler rollback --config workers/<worker>/wrangler.jsonc`. If the bad version added a step for the tables, going back needs the lead. **Never roll the vault back past the version that first bound the bucket;** mend forward ([server.md](server.md#files-in-a-bucket)). **To what stood there before the first opening there is no way back once somebody has an account** ([going-online.md](going-online.md)). Which version answers now stands in the header `x-vidura-version`.
-5. **The phone app** cannot go back: Android takes no lower number. Revert the change on `main`, and the next build is the old code with a higher number. Where there is no way back, the old code refuses the records on the phone too: then step 1 holds here as well.
+5. **The phone app** cannot go back: Android takes no lower number. Take it away first ([phone-app.md](phone-app.md), "Back"). Revert the change on `main`, and the next build is the old code with a higher number. Where there is no way back, the old code refuses the records on the phone too: then step 1 holds here as well.
 6. Revert the bad part on `main` in any case. Otherwise the next deployment brings the fault back.
 
 It costs people this: a browser that has the bad version fetches the mended one the next time Vidura is opened or come back to, and shows it then or at the load after that ([251](decisions/251-the-newest-version-arrives-by-itself.md)). Say so when you write to them. Records are kept on each device, so nobody loses words because of going back.

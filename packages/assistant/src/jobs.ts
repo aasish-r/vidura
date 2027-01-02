@@ -31,6 +31,8 @@ export const jobs = {
     fields: { now: { max: 60 }, days: { max: 700 }, currency: { max: 3 }, hours: { max: 80 }, people: { max: 1200 }, medicines: { max: 1600, many: true }, open: { max: 2400, many: true }, goals: { max: 800, many: true }, before: { max: 800, many: true }, said: { max: 1200 } } }),
   // Other words to search for, after a search that found nothing
   widen_search: job({ ...HAIKU, version: 1, kind: 'read', maxTokens: 120, timeoutMs: 3000, units: 2, fields: { question: { max: 400 } } }),
+  // May somebody be in danger? Asked only when the maker of the AI refused the sentence in `act`, with the same words, and never by itself (docs/decisions/282). Another model than the one that refused
+  danger: job({ ...HAIKU, version: 1, kind: 'read', maxTokens: 60, timeoutMs: 4000, units: 3, fields: { said: { max: 1200 } } }),
   // The line above two futures
   weigh: job({ ...WEIGHS, version: 10, kind: 'words', maxTokens: 3200, timeoutMs: 12000, units: 1420,
     fields: { choice: { max: 400 }, form: { max: 1000 }, facts: { max: 2400, many: true }, earlier: { max: 300 }, rules: { max: 600, many: true }, ...SPOKEN } }),
@@ -61,8 +63,8 @@ export function letMemoriesGo(on = true): void {
 }
 if (MEMORIES_GO) letMemoriesGo();
 
-/** THE SWITCH for the second look at a line to be told what its writer was told (docs/decisions/277), off until it was tried with the real AI and the owner agreed. Both fields and the instructions come with it, here and at the relay. It stands by itself: memories may go along or not. */
-const LOOK_KNOWS: boolean = false;
+/** THE SWITCH for the second look at a line to be told what its writer was told (docs/decisions/277), on since 2 January 2027, when it had been tried with the real AI and the owner said yes. Both fields and the instructions come with it, here and at the relay. It stands by itself: memories may go along or not. */
+const LOOK_KNOWS: boolean = true;
 /** Is it told? */
 export const knows = { on: false };
 /** Turns it on or off while the program runs, as `letMemoriesGo` does. Two steps of the version, so that each of the four ways in which the two switches can stand has a number of its own. */

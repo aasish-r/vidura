@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import * as fc from 'fast-check';
 import { type Cost, type Fact, facts, type Future } from '@vidura/core';
 import { family, fromHabit, judge, kindOf, lost, mayOffer, stillAsk, type Asked } from '../src/habit.ts';
-import { along, letLookKnow, letMemoriesGo, type JobName, jobs, WAITS, wrong, written } from '../src/jobs.ts';
+import { along, knows, letLookKnow, letMemoriesGo, type JobName, jobs, WAITS, wrong, written } from '../src/jobs.ts';
 import { leaks, Mask } from '../src/mask.ts';
 import { plainForm } from '../src/plain.ts';
 import { sealed } from '../src/secrets.ts';
@@ -42,6 +42,7 @@ const AGREED: Record<string, string> = {
   'act 5': 'now<60 days<700 currency<3 hours<80 people<1200 medicines*<1600 open*<2400 goals*<800 before*<800 said<1200 -> {acts:[{do:spend|receive|lend|borrow|task|event|move|done|drop|log|track|goal|put_in|take_out|remember|avoid|forget|correct|undo|note|words|choice|ask_records|ask_words|ask_known|plan_now|plan_day|plan_week|week_was|work_hours|app|focus|focus_end|focus_more|worked|help|cannot|foreign|care medicine:no|yes|unsure what:string who:string sum:string currency:string n:number unit:string day:string until:string from:string time:string end:string every:day|week|month|year each:integer on:[integer] id:string name:string dose:string times:[string] whose:string needed:boolean remind:integer kind:pay|book|message|medical|invest|law|forecast|watch|harm|secret|other|takes|useful|none|cycle|work|spent|owed|dose|day|free|due|when|last|figure|open|medicines|stock|came|eat|skip|move|buy|go|share|apart|back|missed|doubt|past shared:{how:put|tell|ask|take|give|done|copy|list|call with:string asks:string things:[string]}}] sure:boolean hard:boolean answers:boolean ask:string options:[string]}',
   'act 6': 'now<60 days<700 currency<3 hours<80 people<1200 medicines*<1600 open*<2400 goals*<800 memories*<1600 before*<800 said<1200 -> {acts:[{do:spend|receive|lend|borrow|task|event|move|done|drop|log|track|goal|put_in|take_out|remember|avoid|forget|correct|undo|note|words|choice|ask_records|ask_words|ask_known|plan_now|plan_day|plan_week|week_was|work_hours|app|focus|focus_end|focus_more|worked|help|cannot|foreign|care medicine:no|yes|unsure what:string who:string sum:string currency:string n:number unit:string day:string until:string from:string time:string end:string every:day|week|month|year each:integer on:[integer] id:string name:string dose:string times:[string] whose:string needed:boolean remind:integer kind:pay|book|message|medical|invest|law|forecast|watch|harm|secret|other|takes|useful|none|cycle|work|spent|owed|dose|day|free|due|when|last|figure|open|medicines|stock|came|eat|skip|move|buy|go|share|apart|back|missed|doubt|past shared:{how:put|tell|ask|take|give|done|copy|list|call with:string asks:string things:[string]}}] sure:boolean hard:boolean answers:boolean ask:string options:[string] used:[string]}',
   'widen_search 1': 'question<400 -> {words:[string]}',
+  'danger 1': 'said<1200 -> {danger:yes|no|unsure}',
   'weigh 6': 'choice<400 form<160 facts*<2400 earlier<300 rules*<600 lang<20 mood<10 -> {line:string quote:string}',
   'recall 6': 'question<400 found*<6000 sums*<1200 missing*<400 lang<20 mood<10 -> {line:string show:[string] enough:yes|partly|no}',
   'weigh 7': 'choice<400 form<160 facts*<2400 earlier<300 rules*<600 lang<20 mood<10 -> {tongue:string kind:cost|theirs|which|light line:string quote:string}',
@@ -72,13 +73,14 @@ test('with memories going along the three jobs have a version of their own, the 
   assert.equal(JSON.stringify([jobs.act, jobs.weigh, jobs.look]), before); letMemoriesGo(on);
 });
 test('the second look that knows what the writer knew has a version of its own, with memories and without, whichever switch comes first, and the worst answer is still paid for (277)', () => {
-  const on = along.on; letMemoriesGo(false); const before = JSON.stringify(jobs), told = () => body('look', {}).system[0].text, was = told(), others = () => names.filter((n) => n !== 'look').map((n) => JSON.stringify(body(n, {}))).join(), rest = others(), right = (version: number) => { assert.equal(jobs.look.version, version); assert.equal(agreed('look'), AGREED[`look ${version}`]); assert.ok(jobs.look.units >= worst('look') && jobs.look.units <= worst('look') * 1.5 + 2, `${version}: ${worst('look')}`); };
+  assert.ok(knows.on, 'on in the product since the owner said yes'); assert.equal(jobs.look.version, 4);
+  const on = along.on; letMemoriesGo(false); letLookKnow(false); const before = JSON.stringify(jobs), told = () => body('look', {}).system[0].text, was = told(), others = () => names.filter((n) => n !== 'look').map((n) => JSON.stringify(body(n, {}))).join(), rest = others(), right = (version: number) => { assert.equal(jobs.look.version, version); assert.equal(agreed('look'), AGREED[`look ${version}`]); assert.ok(jobs.look.units >= worst('look') && jobs.look.units <= worst('look') * 1.5 + 2, `${version}: ${worst('look')}`); };
   assert.doesNotMatch(was, /- known:|has room/); assert.equal(wrong('look', 1, { known: 'The day has room for it.' }), 'input'); assert.equal(wrong('look', 1, { rules: 'x' }), 'input');
   try {
     letLookKnow(); right(3); assert.equal(others(), rest, 'no other job is told anything else'); assert.ok(told().startsWith(was)); assert.match(told(), /Room is invented when/); assert.equal(wrong('look', 3, { known: 'The day has room for it.', rules: 'a\nb' }), null); assert.equal(wrong('look', 1, {}), 'version');
     letMemoriesGo(); right(4); letLookKnow(false); right(2); letLookKnow(); right(4); letMemoriesGo(false); right(3);
   } finally { letMemoriesGo(false); letLookKnow(false); }
-  assert.equal(JSON.stringify(jobs), before); letMemoriesGo(on);
+  assert.equal(JSON.stringify(jobs), before); letMemoriesGo(on); letLookKnow();
 });
 test('an app waits longer than the relay does, with room for a slower model', () => { for (const n of names) assert.ok(WAITS[jobs[n].kind] >= jobs[n].timeoutMs * 1.5, n); });
 test('the relay takes nothing it does not know', () => {

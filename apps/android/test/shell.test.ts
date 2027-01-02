@@ -86,7 +86,8 @@ test('the app for people: signed with the one certificate that the site names, w
   try {
     for (const d of [at, tools, join(home, 'apps/front')]) mkdirSync(d, { recursive: true });
     for (const f of ['final.sh', 'signed-by.txt']) cpSync(join(root, f), join(at, f)); writeFileSync(join(home, 'a.apk'), 'an app');
-    const run = ({ certs = [colons(final)], by = [final], holds = true, name = 'day.vidura.app', number = '512', open = false, ask = [] as string[] } = {}) => {
+    const run = ({ certs = [colons(final)], by = [final], holds = true, name = 'day.vidura.app', number = '512', open = false, ask = [] as string[], known = final, size = 6 } = {}) => {
+      writeFileSync(join(at, 'registered.json'), JSON.stringify({ package: 'day.vidura.app', sha256: colons(known) })); writeFileSync(join(home, 'a.apk'), 'a'.repeat(size));
       writeFileSync(join(home, 'apps/front/android.json'), JSON.stringify({ package: 'day.vidura.app', certs, app: null }));
       writeFileSync(join(tools, 'apksigner'), `#!/bin/sh\n${by.map((c, i) => `echo "Signer #${i + 1} certificate SHA-256 digest: ${c}"`).join('\n')}\nexit ${holds ? 0 : 1}\n`, { mode: 0o755 });
       writeFileSync(join(tools, 'aapt2'), `#!/bin/sh\necho "package: name='${name}' versionCode='${number}' versionName='0.1.${number}'"\n${open ? 'echo application-debuggable' : ''}\n`, { mode: 0o755 });
@@ -94,15 +95,16 @@ test('the app for people: signed with the one certificate that the site names, w
     };
     const good = run({ ask: ['512'] }); assert.ok(good.ok, good.said); assert.match(good.said, /^512 [0-9a-f]{64}$/); assert.ok(run().ok);
     for (const [what, how, why] of [['no certificate is named', { certs: [] }, /has to name one/], ['two are', { certs: [colons(final), colons('cd'.repeat(32))] }, /has to name one/], ['the test key', { by: [test] }, /test key/], ['the test key, and the site names it', { by: [test], certs: [colons(test)] }, /test key/], ['another key', { by: ['cd'.repeat(32)] }, /another key/], ['two keys', { by: [final, 'cd'.repeat(32)] }, /another key/], ['no signature', { by: [] }, /another key/], ['a broken one', { holds: false }, /does not hold/],
-      ['another name', { name: 'day.vidura.app.debug' }, /name is/], ['open over USB', { open: true }, /open to a computer/], ['another number', { ask: ['513'] }, /number is 512/]] as const) { const r = run(how as Parameters<typeof run>[0]); assert.ok(!r.ok, what); assert.match(r.said, why, what); }
+      ['another name', { name: 'day.vidura.app.debug' }, /name is/], ['open over USB', { open: true }, /open to a computer/], ['another number', { ask: ['513'] }, /number is 512/], ['a key that Google does not know, and the site names it', { known: 'cd'.repeat(32) }, /registered at Google/], ['one that the site cannot hold', { size: 26 * 1024 * 1024 + 1 }, /larger than the 25 MB/]] as const) { const r = run(how as Parameters<typeof run>[0]); assert.ok(!r.ok, what); assert.match(r.said, why, what); }
   } finally { rmSync(home, { recursive: true, force: true }); }
 });
 test('the app for people is looked at after it is signed and before it is kept, and is made only on main, after the build, its tests and lint, and with the approval of its environment', () => {
-  const flow = read('../../.github/workflows/android.yml'), release = flow.slice(flow.indexOf('\n  release:'), flow.indexOf('\n  breaks:')), way = flow.slice(flow.indexOf('\n  way:'), flow.indexOf('\n  release:'));
+  const flow = read('../../.github/workflows/android.yml'), release = flow.slice(flow.indexOf('\n  release:'), flow.indexOf('\n  page:')), way = flow.slice(flow.indexOf('\n  way:'), flow.indexOf('\n  release:'));
   assert.ok(release.indexOf('sign.sh') < release.indexOf('final.sh') && release.indexOf('final.sh') < release.indexOf('upload-artifact')); assert.match(release, /^ {4}needs: \[build, tests, green, check\]$/m); for (const j of ['build', 'tests']) assert.match(release, new RegExp(`if: .*&& needs\\.${j}\\.result == 'success' &&`), j); assert.match(release, /^ {4}environment: signing$/m);
   const quick = flow.slice(flow.indexOf('\n  tests:'), flow.indexOf('\n  next:')); assert.match(quick, /gradlew testDebugUnitTest lintRelease /);
   assert.doesNotMatch(way, /secrets\.|environment:/); assert.match(way, /path: pictures/); assert.equal(way.split('upload-artifact').length, 2, 'neither the key nor an app that is signed with it is kept');
 });
+test('Google knows one name and one key, and they are the ones that the site names', () => { const known = JSON.parse(read('registered.json')) as { package: string; sha256: string }, site = JSON.parse(read('../front/android.json')) as { package: string; certs: string[] }; assert.deepEqual([[known.sha256], known.package], [site.certs, site.package]); });
 test('the app installs nothing by itself: it asks Android for no leave to, and the browser gets the file', () => { assert.doesNotMatch(manifest, /INSTALL_PACKAGES|UPDATE_PACKAGES|DOWNLOAD_WITHOUT/); });
 
 test('a build with another signature than the one Google knows, or with none, is red and makes no new one by itself (#171)', () => {

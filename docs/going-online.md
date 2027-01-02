@@ -17,7 +17,7 @@ Deploy first asks whether **exactly this commit** was checked already: whole, gr
 
 **One click.** The vault, the relay and the page go online with it, and the look at the live site follows by itself ([252](decisions/252-one-click-and-no-owner-key.md)).
 
-**The phone app** is signed after its build, its tests, lint and a green check of exactly its commit. The simulated phones are a run of their own, by hand before a major release. When one part is red for a reason that is not ours, *Re-run failed jobs* plays only that part. A run that waits for the click keeps its files for 30 days and holds up nobody: what is signed is the very file that was tested, and nothing is played again. Another commit, or a run without `release`, cannot be signed that way.
+**The phone app** goes out by a run of its own, which leaves the website as it is ([phone-app.md](phone-app.md)). A Deploy carries the app that `main` names, and stops when it would take away one that `main` does not know of yet. It is signed after its build, its tests, lint and a green check of exactly its commit. The simulated phones are a run of their own, by hand before a major release. When one part is red for a reason that is not ours, *Re-run failed jobs* plays only that part. A run that waits for the click keeps its files for 30 days and holds up nobody: what is signed is the very file that was tested, and nothing is played again. Another commit, or a run without `release`, cannot be signed that way.
 
 ## What the script does
 
@@ -30,6 +30,7 @@ Deploy first asks whether **exactly this commit** was checked already: whole, gr
 | | preview deployments | there is one |
 | | every address in the settings | it does not lead to our project, or something sends people on |
 | | the vaults that are there | this version could not read them |
+| | the phone app that is offered | `main` does not know of it yet, so this version would take it away. It looks once more just before the page |
 | | the line "Online now", below | it names another commit than the one that answers. Not when this very version answers already, because a deployment stopped half-way |
 | The vault | its version, the key for reminders, a name nobody has, a made-up vault | an answer is not right three times running within two minutes |
 | The relay | its version, and a made-up ticket through the front | the same |
@@ -42,7 +43,7 @@ Every answer names the commit that gave it, in the header `x-vidura-version`. To
 
 ## From what is online now
 
-**Online now:** `42f1c092bce261906ee43ccdb27a3b336b87c3b2` (reminders that ring like a gentle alarm, one page with every medicine, what is known as notes with the tag Memory, two free times for what has no place yet, 1 January 2027). Whoever puts another version online changes this line: a test lets the app of that commit and ours share one life ([`beside-online.test.ts`](../packages/engine/test/beside-online.test.ts)).
+**Online now:** `ffe6af50e64b9dbe919f12bc2a07718d4c552c0c` (a shorter first page, what leaves in few words, one sentence read after the other, medicines on one page and open to everybody, 1 January 2027, in the evening). Whoever puts another version online changes this line: a test lets the app of that commit and ours share one life ([`beside-online.test.ts`](../packages/engine/test/beside-online.test.ts)).
 
 The vaults are people's. The script looks whether this version goes on with those that are there, and stops when it does not. Nothing in it can delete a vault: what could, for the days before the opening, was taken out on 1 January 2027 ([249](decisions/249-the-deep-look.md)).
 

@@ -30,3 +30,30 @@ test('it does not fit: how much is missing and how late it is stand first, and l
   await l.tap(id, v.longer!.key!); const w = await l.see(id); assert.equal(w.longer!.on, true); assert.doesNotMatch(w.line, /after you promised/); await l.tap(id, w.longer!.key!); assert.equal((await l.see(id)).line, v.line);
   await l.tap(id, v.chips.find((c) => c.label === 'Pricing notes can wait')!.key); assert.doesNotMatch((await l.see(id)).line, /Launch page would come/);
 });
+
+// Away, and not only off. How a trip is said is another team's part: here the days off are made days away on the sentence itself.
+const habit = (id: string, name: string, on: number[], at: string, minutes: number, more = {}) => ({ ...base, id, role: 'rhythm', name, state: 'open', give: 'move', rule: { freq: 'week', on, from: D(8), at, minutes }, ...more });
+const OWN = [habit('run', 'Run', [1, 4], '07:00', 45), habit('amma', 'Call with Amma', [0], '11:00', 30, { give: 'fixed' }), habit('sleep', 'Sleep', [0, 1, 2, 3, 4, 5, 6], '22:30', 480, { serves: 'sleep', give: 'fixed' })];
+async function gone(...more: { id: string }[]) {
+  const l = await life(...OWN, ...more), id = (await l.say(OFF, off)).id, h = l.e.store.get(id) as unknown as { reply: { look: { wants: object[] } } };
+  l.e.store.commit(by, [{ ...h, reply: { ...h.reply, look: { ...h.reply.look, wants: h.reply.look.wants.map((w) => ({ ...w, away: true, at: [11, 12, 13].map((n) => ({ start: `${D(n)}T00:00`, minutes: 1440 })) })) } } }] as never); l.e.tick();
+  return { ...l, id, line: async (x: string) => (await l.see(id)).lines?.find((y) => y.id === x) };
+}
+test('away: whether the run goes along is asked in its line, and what stays is named', async () => {
+  const l = await gone(), was = l.stands(), run = (await l.line('own:run'))!; assert.equal(run.spoken, 'You: Run, stays, Thu 11.'); assert.deepEqual(run.ways!.map((w) => w.label), ['I can do it there', 'Move to Wed 10']); assert.match(run.more!, /^At .*7.*I do not know whether it goes while you are away/); assert.equal((await l.line('back:amma@2027-02-14'))?.spoken, 'You: Call with Amma, stays, Sun 14.');
+  await l.tap(l.id, run.ways![1].key); const moved = (await l.line('own:run'))!; assert.equal(moved.spoken, 'You: Run, from Thu 11 to Wed 10.'); assert.deepEqual(l.stands(), was, 'nothing is saved by it');
+  const v = await l.see(l.id), d = await l.tap(l.id, v.keep!.key); assert.equal(d.ok, true); assert.ok(l.stands().includes('run 10 07:00') && !l.stands().includes('run 11 07:00'), l.stands().join()); assert.equal((l.e.store.find('run') as { afar?: boolean }).afar, false);
+  await l.e.run({ do: 'undo', change: d.change! }); assert.deepEqual(l.stands(), was); assert.equal((l.e.store.find('run') as { afar?: boolean }).afar, undefined, 'one Undo takes back what was learned too');
+});
+test('away: once they have said that a run does not go along, the next trip moves it by itself, and they can say otherwise', async () => {
+  const l = await gone(habit('run', 'Run', [1, 4], '07:00', 45, { afar: false })), run = (await l.line('own:run'))!; assert.equal(run.spoken, 'You: Run, from Thu 11 to Wed 10.'); await l.tap(l.id, run.ways![0].key); const is = (await l.line('own:run'))!; assert.equal(is.spoken, 'You: Run, stays, Thu 11.'); assert.deepEqual(is.ways!.map((w) => [w.label, w.on]), [['I can do it there', true]]);
+});
+test('away: the fixed call stays in the box until they say; on the way it is no clash and stays, left out it goes, and each takes the place of the other', async () => {
+  const l = await gone(), box = (await l.line('fixed:call'))!; assert.match(box.ask!, /^Team call, Thu 11 11:00.*, is fixed\. Yours to decide\.$/); assert.deepEqual(box.ways!.map((w) => [w.label, w.on]), [['Join on the way', false], ['Leave it out', false]]); const v = await l.see(l.id); assert.ok(v.keep); assert.ok(!v.chips.some((c) => c.key.startsWith('drop:'))); assert.doesNotMatch(v.line, /Team call/);
+  await l.tap(l.id, box.ways![0].key); const on = (await l.line('fixed:call'))!; assert.match(on.ask!, /you join on the way$/); await l.tap(l.id, on.ways![1].key); const out = (await l.line('fixed:call'))!; assert.match(out.ask!, /left out$/); assert.deepEqual(out.ways!.map((w) => w.on), [false, true]);
+  await l.tap(l.id, out.ways![0].key); const d = await l.tap(l.id, (await l.see(l.id)).keep!.key); assert.equal(d.ok, true); assert.ok(l.stands().includes('call 11 11:00')); await l.e.run({ do: 'undo', change: d.change! });
+  await l.tap(l.id, out.ways![1].key); await l.tap(l.id, (await l.see(l.id)).keep!.key); assert.ok(!l.stands().includes('call 11 11:00'));
+});
+test('away: many things are no long list, and the rest is counted', async () => {
+  const l = await gone(...['Guitar', 'Yoga', 'Reading', 'Piano', 'Chess'].map((n) => habit(n.toLowerCase(), n, [4], '19:00', 30))), v = await l.see(l.id); assert.equal(v.lines!.filter((x) => x.id.startsWith('own:')).length, 4); assert.equal(v.lines!.find((x) => x.id === 'own-more')!.name, '2 more of your own stay as they are');
+});

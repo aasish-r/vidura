@@ -4,6 +4,7 @@ import type { Ahead, Id, Rec } from '@vidura/core';
 import type { Look } from './ahead.ts';
 import type { Says } from './ahead-lines.ts';
 import type { AheadLine } from './views/day.ts';
+import { fixedLines, ownLines } from './look-own.ts';
 import type { Ctx } from './views/types.ts';
 
 /** One line, and what becomes of it. What it only shows is `AheadLine`. */
@@ -18,7 +19,7 @@ export interface LookLine extends Omit<AheadLine, 'areaName' | 'spoken'> {
 export interface Seen { c: Ctx; l: Look; a: Ahead; say: Says; /** The sentence that opened the view. */ turn: Id }
 export type LineMaker = (x: Seen) => LookLine[];
 /** In the order of the page: work, home, money, their own things. The name of an area stands at its first line only. */
-const MAKERS: LineMaker[] = [];
+const MAKERS: LineMaker[] = [ownLines, fixedLines];
 const ORDER: AheadLine['area'][] = ['work', 'home', 'money', 'you'];
 export const linesOf = (x: Seen, makers = MAKERS): LookLine[] => makers.flatMap((m) => m(x)).sort((a, b) => ORDER.indexOf(a.area) - ORDER.indexOf(b.area));
 /** As the page gets it: with the name of its area, and as one sentence for whoever hears it. */

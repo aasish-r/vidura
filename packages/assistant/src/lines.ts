@@ -281,6 +281,9 @@ export const LINES = table({
   englishKept: { en: 'I work in English for now. Your words are kept.' },
 
   // ---- Care. The owner has to read these before friends use the product
+  /** The AI refused the sentence, and nothing could tell whether somebody is in danger (docs/decisions/282). */
+  notReadDanger: { en: 'I could not read that one. If somebody may be in danger, there are people to call.' },
+  whoToCall: { en: 'Show who to call' },
   care: { en: 'I am glad you said it. I am only a program, and this needs a person.' },
 
   // ---- The sealed guess

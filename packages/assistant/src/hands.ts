@@ -163,7 +163,7 @@ export interface Hands {
 export interface OnRoad { on: OnRecord; /** The sentences before, and what was made of them: when one of these is forgotten, its words go from what was sent as well. */ before: Id[]; is: Map<string, { ids: Id[]; name: string; goal?: true; /** It has a sum to reach and a day for it. */ aim?: true }> }
 /** No deeds: nothing changes. `stands`: what was filed already is right. `instead`: these deeds take the place of what was filed already. */
 /** `gives`: this fund gives way from now on, and then the choice that waited for it is answered. `line`: what is said about it whatever it costs. */
-export interface Option { key: string; label: string; /** What a tap on it says: the one reader reads it as the answer to its own question (#192). */ says?: string; /** What goes to the group `on` once they have chosen it. Nothing does before. */ shares?: Shares; /** They say that this person is not in the group yet. */ leads?: Leads; undo?: string; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; stands?: true; instead?: true }
+export interface Option { key: string; label: string; /** What a tap on it says: the one reader reads it as the answer to its own question (#192). */ says?: string; /** What goes to the group `on` once they have chosen it. Nothing does before. */ shares?: Shares; /** They say that this person is not in the group yet. */ leads?: Leads; undo?: string; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; stands?: true; /** It opens the help page. */ care?: true; instead?: true }
 /** `aside`: words that were said and not understood, such as "not on Sunday". The text names them, so nobody may answer where the text cannot be read. */
 export interface Asks { text: string; options: Option[]; pending?: Pending; rings?: string[]; /** The medicine that waits for its hour, as it was told. */ waits?: Done; next?: Asks[]; aside?: string; /** Only for one that waits behind another: what had been filed when it was asked. By then an earlier answer stands in the reply, and "No" would not find what it is about. */ had?: Deed[] }
 /** Things only the app can open or start. The engine turns each into a page or a command. */
@@ -185,6 +185,7 @@ export interface Answer {
   question?: Asks;
   answers?: true;                // this was the answer to the question that stood open, which is over with it
   care?: CareScreen;
+  hush?: true;                   // nobody can tell whether it was said in danger, so it stands in no list, like one that was
   doubt?: true;                  // state `stopped`, and nothing says that it is a secret. The engine asks before it comes to this (`askFirst`)
   sealed?: { name: string; seal: boolean };                                               // seal: it may be offered a place under Sealed. Only a PAN may
   /** For a choice: which way leads, and the costs on each side, the one that matters most first. */

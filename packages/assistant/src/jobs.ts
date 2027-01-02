@@ -31,6 +31,8 @@ export const jobs = {
     fields: { now: { max: 60 }, days: { max: 700 }, currency: { max: 3 }, hours: { max: 80 }, people: { max: 1200 }, medicines: { max: 1600, many: true }, open: { max: 2400, many: true }, goals: { max: 800, many: true }, before: { max: 800, many: true }, said: { max: 1200 } } }),
   // Other words to search for, after a search that found nothing
   widen_search: job({ ...HAIKU, version: 1, kind: 'read', maxTokens: 120, timeoutMs: 3000, units: 2, fields: { question: { max: 400 } } }),
+  // May somebody be in danger? Asked only when the maker of the AI refused the sentence in `act`, with the same words, and never by itself (docs/decisions/282). Another model than the one that refused
+  danger: job({ ...HAIKU, version: 1, kind: 'read', maxTokens: 60, timeoutMs: 4000, units: 3, fields: { said: { max: 1200 } } }),
   // The line above two futures
   weigh: job({ ...WEIGHS, version: 10, kind: 'words', maxTokens: 3200, timeoutMs: 12000, units: 1420,
     fields: { choice: { max: 400 }, form: { max: 1000 }, facts: { max: 2400, many: true }, earlier: { max: 300 }, rules: { max: 600, many: true }, ...SPOKEN } }),

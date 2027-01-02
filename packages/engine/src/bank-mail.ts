@@ -1,6 +1,7 @@
 // What was read in bank mails, on its way to the records. The mails themselves never come here: only what each one says happened, its id, and the one sentence it stands in.
 // One reading is one change. An account that a bank writes about to this person's own address is theirs (docs/decisions/275). Where several could be meant, the question shows the payments, and until the answer nothing of them counts.
 import { type Happening, type Id, isThing, livedOn, type Rec, toCheck, wallAt, isMemory, type Thing } from '@vidura/core';
+import { byName } from '@vidura/money/payee-id';
 import type { Answers, Loose, MailBox as ReadBox, MailTold as Told, Need } from '@vidura/money';
 import { nameOf } from './answers/rows.ts';
 import type { Asks, Done } from './api.ts';
@@ -104,7 +105,7 @@ export interface Post {
 const ofMail = (s: { id: Id }) => s.id.startsWith('mail:');
 export const onlyMail = (r: Rec): boolean => !isThing(r) && r.via === 'read' && !!r.from?.length && r.from.every(ofMail);
 /** Did somebody change it since? What a mail writes, it writes together with the mail it comes from. */
-const changed = (c: Ctx, h: Happening): boolean => { const by = c.s.regs.get(h.id); return !!by && ['when', 'effects', 'text', 'thing', 'state', 'about'].some((f) => by[f] && by[f].src !== by.act?.src && by[f].src !== by.from?.src); };
+const changed = (c: Ctx, h: Happening): boolean => { const by = c.s.regs.get(h.id); return !!by && ['when', ...(byName(h.effects) ? [] : ['effects']), 'text', 'thing', 'state', 'about'].some((f) => by[f] && by[f].src !== by.act?.src && by[f].src !== by.from?.src); };
 const mailOn = (c: Ctx): boolean => { const t = c.s.find('reads:mail'); return !!t && t.state !== 'dropped'; };
 
 /** What the pieces of one reading brought together. `app`: what a payment app alone has told so far. The bank's word on it may come in the next piece. `was`: the reading before had not come to the end. */
@@ -127,7 +128,7 @@ export function mailOf(o: Post) {
     try {
       return o.change(() => {
         const ch = f.records.length ? c.s.commit(c.w.me, f.records) : undefined, all = ch?.ops.length ? [...sum.all, ch.at] : sum.all, next: Sum = { ...sum, n: sum.n + 1, added: sum.added + f.counts.added, maybe: sum.maybe + f.maybe, here: sum.here + f.counts.agreed + f.counts.corrected, unread: sum.unread + f.counts.unread, apart: sum.apart + apart, by, app: facts.filter((x) => alone.has(x.id)), all };
-        return { ok: true, sum: next, ...(all.length ? { change: all.at(-1)! } : {}), line: [M.filed(next.added, next.here, next.unread, next.apart, [...by]), next.maybe ? M.check(next.maybe) : ''].filter(Boolean).join(' ') };
+        return { ok: true, sum: next, ...(all.length ? { change: all.at(-1)! } : {}), line: [M.filed(next.added, next.here, next.unread, next.apart, [...by]), next.maybe ? M.check(next.maybe) : '', goesOn ? '' : M.waiting(facts.filter((x) => held.has(x.id) && x.is === 'entry').length, next.added > 0)].filter(Boolean).join(' ') };
       }, (d) => [save({ ...k, ...more, silent, ...(out.length ? { owed: owed!, unsought: out.map((x) => x.name) } : { owed: undefined, unsought: undefined }), waiting: facts.filter((x) => held.has(x.id)).slice(-WAITING), needs: f.needs.map(({ key, kind, ends, bank, of, options }) => ({ key, kind, ...(ends ? { ends } : {}), ...(bank ? { bank } : {}), of: of ?? [], options })), banks: f.banks, ...(f.made.length ? { made: [...(k.made ?? []).filter((x) => !f.made.includes(x.id)), ...f.made.map((id) => ({ id, at: o.clock() }))] } : {}), loose: looseNow(f.loose, answers), ask: (k.ask ?? []).filter((key) => !answers[key]),
         ...gaveNow(facts, wrote), unread: k.unread + f.counts.unread, apart: k.apart + apart, others: k.others + counts.others, ...(k.opened === undefined ? {} : { opened: k.opened + counts.opened }), added: k.added + f.counts.added, ...(d.sum.all.length > sum.all.length ? { last: { change: d.change!, at: o.clock(), added: d.sum.added }, reading: d.sum.all } : {}) }), ...also]);
     } catch (e) { k = before; throw e; }
@@ -196,7 +197,7 @@ export function mailOf(o: Post) {
       const open = questions(c).find((q) => q.asks.key.startsWith(PLACE) || k.needs.some((n) => n.key === q.asks.key)), outs = leftOut(c), made = (k.made ?? []).flatMap((x) => { const t = o.clock() - x.at < 3 * DAY * 1000 ? c.s.find(x.id) : undefined; return t && t.state !== 'dropped' ? [{ id: t.id, name: t.name }] : []; }).sort((a, b) => a.name.localeCompare(b.name)), none = on && !k.none ? missing(k) : undefined, stopped = !on || k.none ? '' : k.ended ? `${M.endedWhy} ${M.kept}` : k.part !== undefined ? [M.stop[k.why ?? 'time'], M.goesOn, k.unsought && k.why !== 'search' ? M.notSought(k.unsought) : ''].filter(Boolean).join(' ') : k.unsought ? `${M.notSought(k.unsought)} ${M.askAgain}` : '', why = on && !k.none && !(far && o.clock() - far.at < STILL) ? nothing(c) : '';
       return { note: note(c, on), ...(none ? { missing: none } : {}), ...(stopped ? { stopped } : {}), ...(why ? { nothing: why } : {}), ...(on && !k.none && (k.again !== undefined || (k.gained?.n && o.clock() - k.gained.at < 3 * DAY * 1000)) ? { news: k.gained && k.again === undefined ? M.better(k.gained.n) : M.looksAgain } : {}), ...(on && k.none ? { offer: M.offer([...c.s.haps()].some((h) => h.from?.some(ofMail))) } : {}), ...(on && open ? { waits: open.title, asked: M.asks(k.needs.filter((n) => n.of).length + places(c).length), asks: open.asks } : {}), ...(outs.length && on ? { outs } : {}), ...(made.length && on ? { made: { text: M.made(made.length), accounts: made } } : {}), ...(on && far && o.clock() - far.at < STILL ? { far: { read: far.read, ...(far.of === undefined ? {} : { of: far.of }) } } : {}), ...(on && k.looked && Object.keys(k.wrote ?? {}).length && older() ? { older: true as const } : {}) };
     },
-    on: () => mailOn(o.ctx()), state: () => k,
+    on: () => mailOn(o.ctx()), state: () => k, /** A reading goes on: what a later mail may answer is not asked. */ reading: (): boolean => !!far && o.clock() - far.at < STILL,
     /** One reading. `also` goes in the same transaction: that this fact was seen. */
     take: (r: MailRead, also: () => Statement[] = () => []): Promise<Done> => inTurn(async () => {
       if (r.back !== undefined) return past(r, r.back);

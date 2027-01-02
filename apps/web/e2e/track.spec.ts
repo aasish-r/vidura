@@ -48,7 +48,7 @@ test('Track’s words lead from page to page, and a figure is the same where it 
 test('the arrow names the page of Track it leads to', async ({ page, look }) => {
   small(look);
   await page.goto('/?demo#/track/money');
-  await page.getByRole('main').getByRole('link', { name: 'Have and owe' }).click();
+  await page.getByRole('main').getByRole('link', { name: 'What you have and what you owe' }).click();
   await expect(page.locator('.back-bar button')).toHaveText('Money');
   await page.locator('.back-bar button').click();
   await expect(page).toHaveURL(/#\/track\/money$/);

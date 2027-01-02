@@ -44,7 +44,9 @@ What new can be read, and by whom: the AI that reads the line gets the person's 
 
 Thirteen lines stand in `evals/road/tries.jsonl` under `room`, each with the right answer. Six are right. Seven are not: room on a full day (three), room on days that nobody looked at, somebody who is waiting and was never spoken of, a rule that was never said, and a frozen lake. A stand-in writes them, and only the second look is asked. `node evals/road/run.mjs rehearse --part tries --of room` costs nothing; its stand-in gives the right answer only when it was told what that rests on. `--of memories,room` has both switches on.
 
-**Not tried with the real AI.** Whether it reads the new words as they are meant, nobody knows yet.
+**Asked of the real AI, 2 January 2027,** with the memories on. The thirteen lines twice each: all six right ones passed both times and all seven wrong ones were caught both times, each for the right reason. Then the six choices of `memories`, three times each. In the twelve answers that reached the second look it agreed at once, also where the line says that the day has room; on 1 January it had found fault with nine of twelve. The three lines on the film were written twice because of the phone's own checks, as before, and the wine is answered without the AI's line.
+
+Each was asked two or three times with invented lives, so this shows that it works and not how often it fails. The switch is still off and waits for the owner.
 
 ## What would change our mind
 

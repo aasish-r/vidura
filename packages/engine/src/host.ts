@@ -114,6 +114,8 @@ export interface Options {
   labs?: true;
   /** Whether hours of work that are named for some days hold for those days only. Off, unless it is said: then they become the usual ones, and the answer says so. These records carry a later format, which the version before sets aside (docs/decisions/257). What another device wrote counts either way. */
   someDays?: true;
+  /** One question at a time about a shop or a person that nobody sorted, on the page of money (docs/decisions/280). Off, unless it is said. An answer that another device wrote holds either way. */
+  names?: true;
   /** What it takes to read a statement: another thread for each file, and the sealed facts that passwords are made of. Left out: a paper is kept and not read. */
   papers?: Pick<Reader, 'thread' | 'secrets' | 'rules'>;
   /** Whether bank mail can be read here at all, and how its rules are fetched. Left out: mail is not offered. */
@@ -330,7 +332,10 @@ export function createEngine(given: Options): Host {
       const w = wallAt(Math.floor(timeOf(at) / 60_000_000), o.zone), id = deviceOf(at) === store.device ? 'me' : vault?.account.holderOf(deviceOf(at)), where = id === 'me' ? L.thisDevice.toLowerCase() : id && store.find(`holder:${id}`)?.name;
       return { where: where ?? L.keys.aDevice, when: `${spokenAt(f, w, c.now)} at ${f.clock(w)}` };
     };
-    c.doubts = () => doubts.all().filter((d) => !store.recs.has(d.id)); if (o.papers || o.mail) c.papers = () => [...papers?.open(c) ?? [], ...mail?.open(c) ?? []]; if (o.mail) { c.mail = (on) => mail?.row(c, on) ?? { note: L.mailNote }; c.mailAt = (t) => mail?.at(c, t); c.mailPay = (h) => mail?.pay(c, h); } return c;
+    c.doubts = () => doubts.all().filter((d) => !store.recs.has(d.id)); if (o.papers || o.mail) c.papers = () => [...papers?.open(c) ?? [], ...mail?.open(c) ?? []]; if (o.mail) { c.mail = (on) => mail?.row(c, on) ?? { note: L.mailNote }; c.mailAt = (t) => mail?.at(c, t); c.mailPay = (h) => mail?.pay(c, h); }
+    // What the mail asks comes first, and while it is not known yet whether it asks something, nothing is asked.
+    if (o.names && bank) { const b = bank; c.names = { ask: () => ((o.mail && !mail && o.sql && kept(o.sql, 'mail')) || mail?.reading() || c.papers?.().length ? undefined : b.nameAsk(c)), here: (h) => b.nameHere(c, h), has: (h) => b.hasName(c, h) }; }
+    return c;
   };
   const doubts: Doubts = doubtsOf({ read: (k) => o.sql && kept(o.sql, k), keep(k, v) { o.sql?.transaction([keep(k, v)]); }, clock: o.clock, unlock: (open) => unlock(open), changed: () => refresh() });
   // ---- the vault: opened when there is one, or when the page first asks for something about keys
@@ -537,12 +542,13 @@ export function createEngine(given: Options): Host {
         const t = life.store.find(cmd.id), was = forgets, bytes = t?.role === 'file' && t.file ? await depot.open(cmd.id) : undefined; if (typeof bytes === 'string') return { ok: false, line: bytes }; const paper = await paperwork().catch(() => undefined); if (was !== forgets) return { ok: false }; if (!paper || !bytes || !t?.file) return { ok: false, line: L.paper.noReader };
         return paper.hand({ bytes, type: t.file.type, name: t.name, from: [t.id] });
       }
-      case 'mail': { if (!o.mail) return { ok: false }; const m = await theMail(); if (cmd.read) { const d = await m.take(cmd.read as MailRead); readMail(cmd.read as MailRead); return d; } if (m.on() && !cmd.look) diary.mail('begun', Math.floor(o.clock() / 60_000)); const since = cmd.older ? m.older() : m.since(); return { ok: m.on(), ...(since ? { since } : {}) }; }
+      case 'mail': { if (!o.mail) return { ok: false }; const m = await theMail(); if (cmd.read) { if (o.names) await bankTold().catch(() => undefined); const d = await m.take(cmd.read as MailRead); readMail(cmd.read as MailRead); return d; } if (m.on() && !cmd.look) diary.mail('begun', Math.floor(o.clock() / 60_000)); const since = cmd.older ? m.older() : m.since(); return { ok: m.on(), ...(since ? { since } : {}) }; }
       case 'dismiss': return (await clearing()).off(cmd.keys);
       case 'paper': if (cmd.key === ASIDE && life.store.newer(cmd.paper)) return { ok: false, line: L.asideNewer() };
         if (cmd.key === BOTH) { const { answerBoth } = await import('./both-answered.ts').catch(() => { throw new NotRead('the answer did not come'); }); return change(() => answerBoth(ctx(), cmd.paper, cmd.option)); }
         if (cmd.key === REPEATS) { const { answerRepeat } = await bankTold(); return change(() => answerRepeat(ctx(), cmd.paper, cmd.option)); }
         if (cmd.key === ASIDE) return cmd.option === 'forget' && life.store.aside().some((r) => r.id === cmd.paper) ? change(() => { life.store.forget(cmd.paper, me); return { ok: true }; }) : { ok: false };
+        if (cmd.paper === 'names') { const { answered } = await bankTold().catch(() => { throw new NotRead('the answer did not come'); }); return change(() => answered(ctx(), cmd.key, cmd.option)); }
         if (cmd.paper === 'mail') return (await theMail()).answer(cmd.key, cmd.option);
         if (cmd.key === VERSIONS) { const { settled } = await import('./apart-settled.ts').catch(() => { throw new NotRead('the answer did not come'); }); return change(() => { const c = ctx(), rs = settled(c, cmd.paper, cmd.option); if (!rs.length) return { ok: false }; const ch = c.s.commit(me, rs); return { ok: true, change: ch.at }; }); }
         return papers?.answer(cmd.paper, cmd.key, cmd.option) ?? { ok: false, line: L.paper.noReader };
@@ -683,6 +689,8 @@ export function createEngine(given: Options): Host {
     // What was said on both, last: the parts of each are put together before two are compared. `bare`: this looks after every sentence, and needs nothing that only a page needs.
     if (saidOnBoth(c)) try { change(() => { bothSaid(bare()); }); } catch (e) { mistake(e); }
     if (inLine(bare()).length) try { change(() => { keepInLine(bare()); }); } catch (e) { mistake(e); }
+    // Names that both had sorted, or a payment that one had filed before it heard of the other's answer.
+    if (vault && life.store.things('service').some((t) => t.id.startsWith('payee:') && t.serves)) busy(bankTold().then((m) => { if (!over && !adrift && m.namesApart(ctx())) change(() => { m.namesEven(ctx()); }); }).catch(() => { /* when they meet again */ }));
   };
   /** A focus whose end has come is written down as what it was. Whoever looks first does it, and every device would write the same. */
   const settleFocus = () => { if (!over && !adrift && focusesOf(ctx()).some((r) => r.is === 'ended')) busy(import('./focus-record.ts').then((m) => { if (!over && !adrift) change(() => { const c = ctx(), recs = m.settleRecs(c); if (recs.length) c.s.commit(me, recs); }); }).catch(() => { /* the next look settles it */ })); };
@@ -710,7 +718,7 @@ export function createEngine(given: Options): Host {
   /** The other pages, and what looks things up, come in the quiet after the first day, so that whoever loses the connection a minute later can open them all the same. What did not come is asked for again when the app wakes, or when a page needs it. */
   const ahead = async (pages = true): Promise<void> => { if (over) return; await Promise.allSettled([pages ? pagesCome() : undefined, labsLack('track', ctx()) ? labsCome() : undefined, import('./look-up.ts')]); };
   /** The files that a page needs and that are not here: its own, those for the values of a lab where there are any, and for every entry the question about one that the bank told of. Without that last one it is drawn and asks nothing. */
-  const lacks = (view: Parameters<typeof mustCome>[0]): Promise<unknown> | undefined => { const all = [...(mustCome(view) ? [comes(view)] : []), ...(labsLack(view, ctx()) ? [labsCome()] : []), ...(view === 'entries' && !bank && toldByBank(ctx()) ? [bankTold().catch(() => undefined)] : [])]; return all.length ? Promise.all(all) : undefined; }; const labsIn = () => { if (!over) later(refresh); }; onLabs.add(labsIn);
+  const lacks = (view: Parameters<typeof mustCome>[0]): Promise<unknown> | undefined => { const all = [...(mustCome(view) ? [comes(view)] : []), ...(labsLack(view, ctx()) ? [labsCome()] : []), ...((view === 'entries' || (o.names && (view === 'track' || view === 'line'))) && !bank && toldByBank(ctx()) ? [bankTold().catch(() => undefined)] : [])]; return all.length ? Promise.all(all) : undefined; }; const labsIn = () => { if (!over) later(refresh); }; onLabs.add(labsIn);
   const host: Host = {
     async ready(breath) {
       // A sentence that is being read needs the thread more than this does.

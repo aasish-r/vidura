@@ -68,7 +68,7 @@ test('the hours of work go along by the name of what they are from', async () =>
   const { e, went } = made(parrot(A('words', { what: 'x' }))); await yes(e); e.change(() => e.store.commit('me', [T('x', 'rhythm', 'Work', { give: 'hold', rule: { freq: 'week', on: [1, 2, 3, 4, 5], at: '09:15', minutes: 500, from: '2026-01-01' } })])); const t = await e.say('Not the small ones, the other kind'); assert.match(went[0].input.hours, /09:15/); await e.run({ do: 'forget', id: 'x' }); assert.doesNotMatch(JSON.stringify(e.store.get(t.id)), /09:15/); assert.match(await request(e, t.id), /a repeating plan that has since been forgotten/);
 });
 test('every field of every job is known: whoever adds one says here whose words it holds', () => {
-  const theirs = ['now', 'days', 'currency', 'said', 'choice', 'question', 'words', 'form', 'lang', 'mood', 'missing', 'kind', 'ours', 'known'], taken = ['hours', 'people', 'before', 'things', 'facts', 'earlier', 'rules', 'found', 'sums', 'line', 'medicines', 'open', 'goals', 'memories'];
+  const theirs = ['now', 'days', 'currency', 'said', 'choice', 'question', 'words', 'form', 'lang', 'mood', 'missing', 'kind', 'ours', 'known'], taken = ['hours', 'people', 'before', 'things', 'facts', 'earlier', 'rules', 'found', 'sums', 'line', 'medicines', 'open', 'goals', 'memories', 'screen'];
   for (const [job, { fields }] of Object.entries(jobs)) for (const f of Object.keys(fields)) assert.ok(theirs.includes(f) || taken.includes(f), `${job}.${f}`);
 });
 test('a fund that was offered to give way leaves the question with its name', async () => {

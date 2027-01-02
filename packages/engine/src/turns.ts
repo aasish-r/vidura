@@ -9,13 +9,13 @@ import { mustNot } from './must-not.ts';
 import { ruleText, inCalendar, nameOf } from './answers/rows.ts';
 import { dosesNow, oftenOf } from './doses.ts';
 import { addDays, canon, isMoney, type Day, deviceOf, doseName, fold, type Future, givesWay, type Happening, type Id, instant, isDose, isTask, isThing, mins, type Rec, sentField, spotOf, type Stamp, type Thing, timeOf, wall, goesBy, keptForThem } from '@vidura/core';
-import { type Deed, type Answer, askFirst, blank, firstHour, type Hands, type Input, type JobName, keptNone, type Me, type Medicine, type Standing, type Named, notTold, type Option, say, sealed, secretKind, type Sent, type Took, type Voice, whoseIs, type Why, without, type Asks, type Pending, voiceFor, saysMedicine, namedIn, WRITES } from '@vidura/assistant';
+import { type Deed, type Answer, askFirst, blank, firstHour, type Hands, type Input, type JobName, keptNone, type Me, type Medicine, type Standing, type Named, notTold, type OnRoad, type Option, say, sealed, secretKind, type Sent, type Took, type Voice, whoseIs, type Why, without, type Asks, type Pending, voiceFor, saysMedicine, namedIn, WRITES } from '@vidura/assistant';
 import type { Open } from '@vidura/sync';
 import type { Doubts, Held } from './doubt.ts';
 import { COMMON_PLACE } from '@vidura/assistant/remind';
 import { along } from '@vidura/assistant/jobs';
 import type { Typed } from '@vidura/assistant/typed';
-import type { Done, FutureCard, Go, Turn } from './api.ts';
+import type { Command, Done, FutureCard, Go, In, Out, Turn, ViewName } from './api.ts';
 import { moment } from './answers/futures.ts';
 import { causes, doubtOf, turnOf } from './answers/said.ts';
 import { forget, goesWith, happening, marked, ownTurn, pieceMoves, stillSaid, toSave, unmarked } from './commands.ts';
@@ -67,6 +67,10 @@ export interface Told {
   labs?: true;
   /** Whether hours that are named for some days hold for those only: see `Options`. */
   someDays?: true;
+  /** A page as it is drawn, and a button on it. Left out: a sentence hears nothing of the page. */
+  once?<K extends ViewName>(view: K, input: In<K>): Promise<Out<K>>; press?(c: Command): Promise<Done>;
+  /** Words on Notes go to the AI as well, which tells an order from a note: see `Options`. */
+  notesHeard?: true;
   /** What waits is about to be read, as soon as the other devices were heard. */
   soon?(): Promise<unknown> | undefined;
   /** Work on a sentence has ended. What another device wrote about it meanwhile is looked at now. */
@@ -150,7 +154,10 @@ export function turnsOf(o: Told): Turns {
     /** Whatever the answer is worded, drawn or worked out from. Who somebody is and the hours of work are told to a model and never to the person. */
     const from = (ids: readonly (Id | undefined)[]) => { const all = namesOf(o.ctx().s, ids.filter((x) => x !== undefined)); if (!all.length) return; for (const x of all) of.add(x); kept.of = [...of]; };
     const onIt = here?.to === 'turn' ? replyOf(get(here.id))?.shows : undefined, look = onIt?.view === 'ahead' ? replyOf(get(onIt.in.turn))?.look : undefined;
+    // What they look at goes along with what they say, and with nothing else. Where it does not come, the sentence is read as it stands.
+    let buttons: ReadonlyMap<string, Command> = new Map(); const seen = async (c: Ctx, is: OnRoad['is']) => { if (!here || !o.once || me.inCare) return undefined; const m = await import('./on-screen.ts'), x = m.onScreen(c, here, await m.pageOf(here, o.once), is, id, own ?? '', mute); buttons = x?.press ?? buttons; return x; };
     const hands: Hands = {
+      async press(sign) { const b = buttons.get(sign); if (!b || !o.press) return { ok: false }; const d = await o.press(b); return { ok: d.ok, ...(d.line ? { line: d.line } : {}), ...(d.change ? { change: d.change } : {}) }; },
       ...(look && !look.left && !look.kept ? { onLook: async (acts, answers) => (await aheadOf()).onPlan(o.ctx(at), look, acts, answers) } satisfies Partial<Hands> : {}), me, f: o.ctx().f,
       async send<J extends JobName>(job: J, input: Input<J>, took?: Took[]) { if (alone) { why.last = 'no'; return { ok: false, why: 'no' }; } if (job === 'weigh' || job === 'careful' || job === 'recall') from(took?.flatMap((t) => t.of) ?? []); if (namesEvent(o.ctx(at), input as object, took)) { why.last = 'no'; return { ok: false, why: 'no' }; } const r = await send(id, job, input as Input, took); if (!r.ok) why.last = r.why; else if (job === 'act' && (r.out as { ask?: unknown } | null)?.ask) from(took?.flatMap((t) => (t.field === 'memories' ? t.of : [])) ?? []); return r; },
       /** Fetched when somebody says it. What is not there is then looked for as anything else. */
@@ -182,10 +189,11 @@ export function turnsOf(o: Told): Turns {
           return { ...(days.some(Boolean) ? { days } : {}), ...(stands.some((x) => x !== undefined) ? { stands } : {}), ...(f.cannot ? { cannot: f.cannot } : {}), change: ch?.ops.length ? ch.at : '', ...(ch?.ops.length && touches !== undefined ? { untold: touches } : {}), ...(f.placed !== undefined ? { placed: f.placed, left: f.left ?? 0, ...(f.unknown ? { unknown: f.unknown } : {}) } : {}), ...(f.rest ? { now: f.now ?? '', rest: f.rest } : {}), ...(f.same || (!f.cannot && f.recs.length && !ch?.ops.length) ? { same: true as const } : {}), ...(f.told ? { told: f.told } : {}), ...(f.settled ? { settled: f.settled } : {}), ...(met && ch?.ops.length ? { met: happening(c, met.id)!.when } : {}), ...(ch?.ops.length && had ? { had } : {}), ...(ch?.ops.length && stays ? { stays } : {}), ...(at_ ? { part: { to: at_, n: piece!.n, from: piece!.from, stays: piece!.stays } } : {}) };
         });
       },
-      async road() { const m = await import('./on-road.ts').catch(() => { throw new NotRead('what is on record did not come'); }), c = listed(o.ctx(at)), r = m.onRoad(c, { currency: me.currency, ...(me.hours ? { hours: me.hours } : {}) }, saidBefore(o.ctx(at), id).slice(-3), onRecord(c));
+      async road() { const m = await import('./on-road.ts').catch(() => { throw new NotRead('what is on record did not come'); }), c = listed(o.ctx(at)), r = m.onRoad(c, { currency: me.currency, ...(me.hours ? { hours: me.hours } : {}) }, saidBefore(o.ctx(at), id).slice(-3), onRecord(c)), onIt = alone ? undefined : await seen(c, r.is).catch(() => undefined);
         // "No, go on" was for that one sentence, this once. What stands on record and may hold a secret goes with no other: its row keeps its place, and says nothing.
         const row = <T extends { name: string; note?: string }>(x: T): T => (mute(x.name) ? { ...x, name: PRIVATE, note: undefined } : x);
-        return { ...r, on: { ...r.on, people: r.on.people.map((p) => (p.is && mute(p.is) ? { name: p.name } : p)), open: r.on.open.map(row), goals: r.on.goals.map(row), ...(r.on.before ? { before: r.on.before.filter((x) => !mute(x)) } : {}) } }; },
+        if (onIt) for (const [k, x] of onIt.is) r.is.set(k, x);
+        return { ...r, on: { ...r.on, ...(onIt ? { screen: onIt.screen } : {}), people: r.on.people.map((p) => (p.is && mute(p.is) ? { name: p.name } : p)), open: r.on.open.map(row), goals: r.on.goals.map(row), ...(r.on.before ? { before: r.on.before.filter((x) => !mute(x)) } : {}) } }; },
       ...((x) => (x ? { shelves: x } : {}))(o.sharing?.(() => o.ctx(at))), ...(o.noGroup?.() ? { noGroup: true as const } : {}),
       async undo(yes) {
         // Said right after something that is shared: that is what they mean, and not an older thing of their own.
@@ -454,7 +462,7 @@ function meOf(o: Told, id: Id, here: Go | undefined, at: { day: Day; now: string
     hours: hours ? `${hours.on?.length === 5 && !hours.on.includes(0) && !hours.on.includes(6) ? 'Monday to Friday' : (hours.on ?? []).map((d) => weekday(addDays('2026-12-20', d))).join(', ')} ${hours.at} to ${clockAt(mins(hours.at!) + (hours.minutes ?? 0))}` : '',
     rules: rules.map((t) => t.name), open: open.map((t) => ({ id: t.id, name: t.name })),
     medicines: medicinesOf(c), ...page,
-    ...(last ? { last: { ...last, ...ringsFor(c, it!), text: it && isThing(it) && it.role === 'note' && !keptForThem(it) ? 'Noted.' : r?.line ?? '', ...(paidIn ? { in: paidIn } : {}), ...(onPlan ? { plan: true as const } : {}), ...(once ? { once } : {}), ...(oneSetUp ? { fresh: true as const } : {}), ...(it && isThing(it) && isDose(s, it) ? { medicine: true as const } : {}) } } : {}), from: { hours: hoursOf ? [hoursOf.id] : [], rules: rules.map((t) => t.id), last: prev && last ? [prev.id, last.id, ...r?.of ?? [], ...r?.uses ?? []] : [], asked: prev ? [prev.id] : [] }, ...(on ? { here: on } : {}), ...(inCare ? { inCare: true as const } : {}), ...(isNoting(c, here) ? { noting: true as const } : {}),
+    ...(last ? { last: { ...last, ...ringsFor(c, it!), text: it && isThing(it) && it.role === 'note' && !keptForThem(it) ? 'Noted.' : r?.line ?? '', ...(paidIn ? { in: paidIn } : {}), ...(onPlan ? { plan: true as const } : {}), ...(once ? { once } : {}), ...(oneSetUp ? { fresh: true as const } : {}), ...(it && isThing(it) && isDose(s, it) ? { medicine: true as const } : {}) } } : {}), from: { hours: hoursOf ? [hoursOf.id] : [], rules: rules.map((t) => t.id), last: prev && last ? [prev.id, last.id, ...r?.of ?? [], ...r?.uses ?? []] : [], asked: prev ? [prev.id] : [] }, ...(on ? { here: on } : {}), ...(inCare ? { inCare: true as const } : {}), ...(isNoting(c, here) ? { noting: true as const, ...(o.notesHeard ? { orders: true as const } : {}) } : {}),
     ...(waits.length ? { waits } : {}), ...(o.weighs?.() === false ? { unweighed: true as const } : {}),
   };
 }
@@ -465,7 +473,7 @@ const known: ReadonlySet<string> = new Set<Exclude<keyof Option, (typeof DOES)[n
 /** A button that does nothing this version knows, and something that it does not. */
 const DEEDS: ReadonlySet<string> = new Set([...WRITES, 'plan_day', 'plan_week', 'delete'] satisfies Deed['do'][]);
 /** Everything a deed can say here. A new meaning comes as a new field, so the types ask for each one, and a deed with any other is not done by halves (#97, proposal 047). */
-const FIELDS: Record<keyof Deed, true> = { as: true, on: true, do: true, what: true, gloss: true, who: true, money: true, measure: true, job: true, when: true, concentrate: true, work: true, repeat: true, days: true, id: true, dose: true, many: true, turn: true, turns: true, from: true, times: true, now: true, needed: true, amount: true, but: true, note: true, another: true, replaces: true, beside: true, was: true, anyDay: true, part: true, owes: true, back: true, share: true, flow: true, left: true, byPlace: true, sure: true, ahead: true, past: true, diary: true };
+const FIELDS: Record<keyof Deed, true> = { as: true, is: true, on: true, do: true, what: true, gloss: true, who: true, money: true, measure: true, job: true, when: true, concentrate: true, work: true, repeat: true, days: true, id: true, dose: true, many: true, turn: true, turns: true, from: true, times: true, now: true, needed: true, amount: true, but: true, note: true, another: true, replaces: true, beside: true, was: true, anyDay: true, part: true, owes: true, back: true, share: true, flow: true, left: true, byPlace: true, sure: true, ahead: true, past: true, diary: true };
 const WHEN: Record<keyof Deed['when'], true> = { day: true, week: true, month: true, at: true, part: true, untilDay: true, untilAt: true }, OFTEN: Record<keyof NonNullable<Deed['days']>, true> = { on: true, every: true, weeks: true, months: true, monthDay: true };
 const only = (o: object | undefined, known: object): boolean => Object.keys(o ?? {}).every((f) => Object.hasOwn(known, f));
 const newerDeed = (d: Deed): boolean => !DEEDS.has(d.do) || !only(d, FIELDS) || !only(d.when, WHEN) || !only(d.days, OFTEN);

@@ -6,7 +6,7 @@ import type { Message, Words } from '@vidura/assistant/counting';
 import { DAYS_KEPT } from '@vidura/engine/diary';
 import { CLOSED_PHONE } from '@vidura/engine/closed-phone';
 import { ON as GROUPS } from '@vidura/engine/shelves';
-import { along, MOST } from '@vidura/assistant/jobs';
+import { along, MOST, SCREEN } from '@vidura/assistant/jobs';
 import { LINES } from '@vidura/assistant/lines';
 import { TO_THE_MINUTE } from '@vidura/sync/to-the-minute';
 import { COPY } from '../src/copy.ts';
@@ -50,4 +50,8 @@ test('the page speaks of memories that go along exactly when they do: whoever sw
   // The short page in the app says only that they go (e2e/remembers.spec.ts). How many at most, which ones and which stay is said here, in the words that lie ready beside the switch.
   const all = page.replace(/<[^>]+>/g, '').replace(/\s+/g, ' '), ready = readFileSync(`${import.meta.dirname}/../../../docs/decisions/263-memories-go-along.md`, 'utf8').split('## When it is switched on')[1];
   for (const words of [/tag Memory/, new RegExp(`\\b${MOST.rows} lines at most`), /Always with Vidura/, /Don.t bring up[^.]*stays on your devices/]) { assert.match(ready, words, 'the words that lie ready'); assert.equal(words.test(all), along.on, String(words)); }
+});
+test('the page says that what somebody is looking at goes along, how much of it at most, and what of it never does', () => {
+  const all = page.replace(/<[^>]+>/g, '').replace(/\s+/g, ' '); assert.match(all, new RegExp(`its lines from the top, up to ${SCREEN.toLocaleString('en')} characters`));
+  for (const words of [/Looking at a page sends nothing/, /What is under Sealed, what your calendar says, the words of your mails, the apps on your phone, your devices and what others share with you do not go this way/, /What you write in Notes does not go when you write it/]) assert.match(all, words);
 });

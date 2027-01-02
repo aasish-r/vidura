@@ -28,7 +28,7 @@ for (const id of ['p', 'b']) test(`each of its sentences puts right the payment 
 test('with its own name in the sentence only the sum changes, and what it was for stays', async () => {
   const l = await life(); await l.say('it was travel', on('p'), { do: 'correct', what: 'travel' }); const t = await l.say('Swiggy was 480', on('p'), { do: 'correct', what: 'Swiggy', sum: '480' }); assert.equal(t.state, 'done', t.line); assert.deepEqual([l.sum('p').n, l.sum('p').thing, l.at('p').text], [48_000, 'travel', 'Swiggy']); l.e.stop();
 });
-test('on another page it is not taken for that payment, what is named by its id is that one, and the AI hears nothing of the page', async () => {
+test('on another page it is not taken for that payment, what is named by its id is that one, and the AI hears of the page it is said on and of no other (288)', async () => {
   const l = await life(), was = JSON.stringify([l.at('p'), l.at('b')]); for (const here of [undefined, { to: 'tasks' } as Go, on('food')]) { await l.say('it was 480', here, { do: 'correct', sum: '480' }); assert.equal(JSON.stringify([l.at('p'), l.at('b')]), was); }
-  l.sent.length = 0; await l.say('it was 480', on('p'), { do: 'correct', sum: '480' }); assert.ok(l.sent.length); assert.ok(l.sent.every((x) => !/Swiggy/.test(x)), l.sent.join()); l.e.stop();
+  assert.ok(!/Swiggy/.test(l.sent[0]), 'said nowhere, and nothing of a page goes'); l.sent.length = 0; await l.say('it was 480', on('p'), { do: 'correct', sum: '480' }); assert.ok(l.sent.length); assert.match(l.sent[0], /S1 Swiggy, open now/); l.e.stop();
 });

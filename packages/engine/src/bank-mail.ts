@@ -153,7 +153,7 @@ export function mailOf(o: Post) {
   const listed = (all: ReturnType<typeof about>): Pick<Asks, 'shown' | 'mails' | 'rest'> => { const rest = all.slice(SHOWN), texts = (xs: typeof all) => xs.map((x) => x.text), mails = all.slice(0, SHOWN + REST).map((x) => x.mail); return { shown: texts(all.slice(0, SHOWN)), ...(mails.some(Boolean) ? { mails } : {}), ...(rest.length ? { rest: { label: M.others(rest.length), rows: [...texts(rest.slice(0, REST)), ...(rest.length > REST ? [M.older(rest.length - REST)] : [])] } } : {}) }; };
   /** All that is asked about the mail, in the order in which it is asked: one at a time, and the next one where somebody took the first off the bell. */
   const questions = (c: Ctx): { id: Id; title: string; asks: Asks; mark?: string }[] => {
-    const on = mailOn(c), at = (ms: number) => spoken(c.f, livedOn(c.w, wallAt(Math.floor(ms / 60_000), c.w.zone)), c.today), ask = (key: string, title: string, text: string, options: Asks['options'], mark?: number, mail?: MailOf) => ({ ...(mark === undefined ? {} : { mark: String(mark) }), id: MAIL_ASKS, title, asks: { paper: MAIL_ASKS, key, text, ...(mail ? { mails: [mail] } : {}), options } });
+    const on = mailOn(c), at = (ms: number) => spoken(c.f, livedOn(c.w, wallAt(Math.floor(ms / 60_000), c.w.zone)), c.today), ask = (key: string, title: string, text: string, options: Asks['options'], mark?: number, mail?: MailOf) => ({ ...(mark === undefined ? {} : { mark: String(mark) }), id: MAIL_ASKS, title, asks: { paper: MAIL_ASKS, key, text, ...(key.startsWith(CHECK) ? { of: [key.slice(CHECK.length)] } : {}), ...(mail ? { mails: [mail] } : {}), options } });
     if (k.left) return [ask(LEFT, M.stopped, M.whatOf, [{ key: 'keep', label: M.keepThem }, { key: 'forget', label: M.takeOut }])];
     if (!on) return [];
     const needs = k.needs.filter((n) => n.of).map((n) => {
@@ -162,7 +162,7 @@ export function mailOf(o: Post) {
     });
     const x = [...c.s.haps()].filter(toCheck).sort((a, b) => b.when.day.localeCompare(a.when.day) || a.id.localeCompare(b.id));
     const likely = x.map((h, i) => { const sum = h.effects.find((e) => e.kind === 'moves' && e.n! > 0), left = x.length - 1 - i; return ask(`${CHECK}${h.id}`, [nameOf(c.s, h) || M.payment, sum && c.f.money(sum.n!, sum.unit!), spoken(c.f, h.when.day, c.today)].filter(Boolean).join(', '), `${M.likely} ${left ? M.more(left) : ''}`.trim(), [{ key: 'right', label: M.right }, { key: 'wrong', label: M.wrong }], undefined, mailsOf(h)[0]); });
-    return [...needs, ...places(c).map(({ t, key, title, text, lines, options }) => ({ id: MAIL_ASKS, title, mark: t.id, asks: { paper: MAIL_ASKS, key, text, ...lines, options, note: M.placeHolds } })), ...likely, ...(k.ended && !k.ended.said ? [ask(ENDED, M.ended(at(k.ended.at)), M.endedHow, [{ key: 'ok', label: M.endedOk }], k.ended.at)] : [])];
+    return [...needs, ...places(c).map(({ t, of, key, title, text, lines, options }) => ({ id: MAIL_ASKS, title, mark: t.id, asks: { paper: MAIL_ASKS, key, text, ...lines, options, note: M.placeHolds, of } })), ...likely, ...(k.ended && !k.ended.said ? [ask(ENDED, M.ended(at(k.ended.at)), M.endedHow, [{ key: 'ok', label: M.endedOk }], k.ended.at)] : [])];
   };
   /** What stands under their own name at a place that they have not named yet. */
   const places = (c: Ctx) => [...c.s.things('line')].filter((t) => t.id.startsWith(PLACE) && t.state === 'waiting').flatMap((t) => {
@@ -171,7 +171,7 @@ export function mailOf(o: Post) {
     const sure = hs.some((h) => h.effects.some((e) => e.thing === t.id && e.kind === 'moves')), held = (h: Happening) => h.effects.find((e) => e.kind === 'moves' && e.thing !== t.id && ['account', 'loan'].includes(c.s.find(e.thing)?.line?.kind ?? '')), out = hs.some((h) => (held(h)?.n ?? 0) < 0), all = about(c, hs.flatMap((h) => h.from?.[0]?.id ?? []), ''), own = new Set(hs.map((h) => held(h)?.thing));
     const theirs = [...c.s.things('line')].filter((x) => !x.with && x.state !== 'dropped' && !x.about && !own.has(x.id) && ((x.line?.kind === 'account' && !x.id.startsWith(PLACE)) || (!out && !t.text && x.line?.kind === 'fund' && x.id.startsWith(PLACE)))).slice(0, 4);
     const says = (what: string) => (sure ? upper(what) : M.itsMe(what, out));
-    return [{ t, key: t.id, title: sure ? M.place(all.length, out) : M.isItYou(nameOf(c.s, hs[0])), text: [t.text ? M.placeAt(t.text, all.length, out) : M.noPlace(all.length, out), sure ? M.notCounted(all.length, out) : M.tillThen(all.length, out)].join(' '), lines: listed(all),
+    return [{ t, of: hs.slice(0, SHOWN).map((h) => h.id), key: t.id, title: sure ? M.place(all.length, out) : M.isItYou(nameOf(c.s, hs[0])), text: [t.text ? M.placeAt(t.text, all.length, out) : M.noPlace(all.length, out), sure ? M.notCounted(all.length, out) : M.tillThen(all.length, out)].join(' '), lines: listed(all),
       // Money that came back from an investment which they have named already: that one stands here, and "an investment" beside it would be the same answer twice.
       options: [...theirs.map((x) => ({ key: x.id, label: says(M.myOwn(x.name)) })), { key: 'own', label: says(M.placeIs.own) }, ...(theirs.some((x) => x.line?.kind === 'fund') ? [] : [{ key: 'invest', label: says(M.placeIs.invest) }]), { key: 'other', label: sure ? M.placeIs.other(out) : M.placeIs.nobody }] }];
   });

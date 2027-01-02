@@ -210,6 +210,8 @@ export interface Done { ok: boolean; /** Of `ringHere`. */ key?: Uint8Array; /**
 /** The mail that a payment was read from: the sentence that is kept of it, and its id where it lies in Gmail. */
 export interface MailOf { words?: Text; gmail?: string }
 export interface Asks { paper: Id; key: string; text: Line; options: { key: string; label: Text }[];
+  /** The records that it is about, where there are any, so that an answer in somebody's own words finds them. */
+  of?: Id[];
   /** `title`: where it is asked on a page that has none for it. What it is about, some lines of it, and all others behind a tap. `note`: how long the answer holds, and where it can be changed. */
   title?: Text; shown?: Text[]; rest?: { label: Text; rows: Text[] }; note?: Text;
   /** The mail behind each line of `shown` and then of `rest`, in their order, and nothing where a line has none. Without `shown` the first is that of the payment the question speaks of. */

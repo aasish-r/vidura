@@ -46,7 +46,7 @@ const NO_NAME = /^(?:the|my|one|s|am|pm|baje|uhr|w[ao]l[aie]|meri|वाली|�
 
 /** `home`: the currency they live in. A payment in another one is its own line, and is never added in. */
 export function file(c: Ctx, all: Deed[], from: Id, home: string, here?: Go, bank?: BankTold): Filed {
-  const deeds = all.map((d) => (d.do === 'correct' && d.what && d.money ? ofTwo(c, d) : d));
+  const deeds = all.map((d) => (d.do === 'correct' && !d.is && d.what && d.money ? ofTwo(c, d) : d));
   const f = new Filing(c, new Draft({ s: c.s, me: c.w.me, pack: packOf(home), today: c.today }), from, here, bank), debt = (d: Deed) => Number(!!d.owes || !!d.part || !!d.share), moves = deeds.some((d) => d.do === 'move' && d.dose), last = (d: Deed) => debt(d) + (moves && d.dose && (d.do === 'log' || d.do === 'done') ? 2 : 0); f.goes = new Set(deeds.flatMap((d) => d.replaces ?? [])); for (const d of [...deeds].sort((a, b) => last(a) - last(b))) f.one(d);   // what is owed may be a part of a payment beside it. A dose that was taken is marked after its hour is moved: the other way round it would ring once more
   // Of one medicine everything that was said is done, or nothing: half of "the evening one to ten and the morning one to eight" is another plan than anybody had.
   const not = new Set(deeds.filter((d) => !f.keepsTo(d)).map((d) => f.medicineOf(d) ?? d)), cannot = deeds.flatMap((d, i) => (not.has(f.medicineOf(d) ?? d) ? [i] : [])); return cannot.length ? { recs: [], forget: [], cannot } : f.out();
@@ -106,7 +106,7 @@ class Filing {
   /** Would the records hold what this deed claims, once it is filed? Only what changes something that is there, and everything about a medicine. An answer that says more than the records is worse than none. */
   keepsTo(x: Deed): boolean {
     if (this.mixes(x)) return false;
-    if (this.cannot.has(x)) return false; if (x.do === 'move' && (this.same || (x.when.untilDay && x.when.at && this.c.s.find(x.id)?.role === 'rhythm'))) return true;                                // it stands so already, and the answer says that
+    if (this.cannot.has(x)) return false; if (x.is) return !this.stayed; if (x.do === 'move' && (this.same || (x.when.untilDay && x.when.at && this.c.s.find(x.id)?.role === 'rhythm'))) return true;                                // it stands so already, and the answer says that
     const dose = this.medicineOf(x); if (dose) return this.keepsDose(x, dose); if ((x.do !== 'move' && x.do !== 'correct') || !x.id) return true; const w = x.when, all = [...this.d.records()], gone = new Set(this.gone.map((r) => r.id));
     const there = [x.id, ...this.c.s.touching(x.id).filter((h) => h.act === 'do' && h.thing === x.id).map((h) => h.id)].flatMap((id) => (gone.has(id) ? [] : [all.find((r) => r.id === id) ?? this.c.s.get(id)])).filter((r): r is Rec => !!r), recs = [...all, ...there], rules = recs.flatMap((r) => (isThing(r) && r.rule ? [r.rule] : [])), days = recs.flatMap((r) => (isThing(r) ? [] : [r.when]));
     if (x.do === 'correct' && this.stayed) return false;
@@ -624,8 +624,25 @@ class Filing {
     const was = this.c.s.find(x.id), t = was && !x.repeat ? this.d.thing(was.id) : undefined; if (!was || t?.role !== 'task' || t.with) return;
     const other = !!x.what && fold(t.name) !== fold(was.name) && fold(t.name) === fold(x.what); if (x.concentrate ? !t.concentrate : other && t.concentrate) this.change([{ ...t, concentrate: x.concentrate }]);
   }
+  /** "This is a loan I took": a payment that is there already is something else than it was taken for. Its account, its sum and its day stay, its other side changes, and nothing is written a second time. */
+  private paidAs(x: Deed): void {
+    const was = x.id ? this.d.get(x.id) : undefined, legs = was && !isThing(was) ? was.effects.filter((e) => e.kind === 'moves' && isMoney(e.unit)) : [], way = x.is === 'lent' || x.flow === 'out' ? -1 : 1, kind = (e: Effect) => this.d.thing(e.thing)?.line?.kind, own = (e: Effect) => !e.thing.startsWith('place:') && ['account', 'loan'].includes(kind(e) ?? '') && !this.d.thing(e.thing)?.about;
+    const side = legs.filter((e) => Math.sign(e.n!) === way), held = side.find(own) ?? (side.length === 1 ? side[0] : undefined), rest = legs.filter((e) => e !== held), unit = held?.unit, all = Math.abs(held?.n ?? 0), n = x.money?.minor ?? all;
+    if (!was || isThing(was) || this.notMine(was.id) || !held || !unit || rest.some((e) => e.unit !== unit || own(e)) || n <= 0 || n > all || (n < all && rest.length !== 1)) { this.stayed = true; return; }
+    const who = this.person(x.who, x.is === 'loan' || x.is === 'lent'), other = (thing: Id, sum: number): Effect => ({ thing, kind: 'moves', n: -way * sum, unit }), outside = () => this.d.line('outside', unit);
+    const to = (): Effect[] => {
+      if (x.is === 'less') return [other(this.kind(x.what || was.text || '', unit), n)]; if (x.is === 'came') return [other(this.d.line('money-in', unit), n)]; if (!who) return [other(outside(), n)];
+      const owed = owedBy(this.d, who, unit); if (x.is !== 'back') return [other(owed, n)];
+      // As far as a debt is on record it gets smaller. What was owed before anybody told of it has no line, and is neither income nor spending.
+      const open = way * (balanceOf(this.d, this.d.thing(owed)!) - was.effects.reduce((s, e) => s + (e.kind === 'moves' && e.thing === owed ? e.n! : 0), 0)), part = Math.max(0, Math.min(open, n)); if (part) this.settled = { who: this.d.thing(who)!.name, left: open - part, unit, ...(way < 0 ? { mine: true as const } : {}) };
+      return [...(part ? [other(owed, part), { thing: owed, kind: 'uses' as const }] : []), ...(part < n ? [other(outside(), n - part)] : [])];
+    }, name = who ? this.d.thing(who)!.name : '', text = x.what ? upper(x.what) : !name ? was.text : x.is === 'loan' ? `Borrowed from ${name}` : x.is === 'lent' ? `Lent to ${name}` : x.is === 'back' ? (way < 0 ? `Paid ${name}` : `From ${name}`) : was.text;
+    // What was asked about it is over: it leans on no place, no name and no old debt any more, and a mail that was only likely is right.
+    const effects = [held, ...(n < all ? [{ ...rest[0], n: rest[0].n! + way * n }] : []), ...to(), ...was.effects.filter((e) => e.kind !== 'moves' && e.kind !== 'serves' && !(e.kind === 'uses' && (e.thing.startsWith('place:') || e.thing.startsWith('owed:') || e.thing.startsWith('payee:'))))], { about: _, ...bare } = was;
+    this.put({ ...bare, effects, ...(text ? { text } : {}), ...(who ? { about: who } : {}), ...(was.from ? { from: was.from.map(({ maybe: __, ...s }) => s) } : {}) });
+  }
   private correct(x: Deed): void {
-    const { c } = this, id = x.id, rec = id ? this.d.get(id) : undefined; if (!id || !rec || (isThing(rec) && isDose(c.s, rec))) return;   // a medicine is put right as it is changed: see `move`
+    if (x.is) { this.paidAs(x); return; } const { c } = this, id = x.id, rec = id ? this.d.get(id) : undefined; if (!id || !rec || (isThing(rec) && isDose(c.s, rec))) return;   // a medicine is put right as it is changed: see `move`
     // "That was not a note, it is a task."
     if (x.as && x.as !== 'part') { if (!isThing(rec) || keptForThem(rec) || !['task', 'note'].includes(rec.role)) this.stayed = true; else if (rec.role === x.as) this.same = true; else this.change([x.as === 'note' ? { ...rec, role: 'note', text: rec.text ?? rec.name } : { ...rec, role: 'task', ...(rec.parent || rec.tagWords ? {} : this.under(rec.name)) }]); return; }
     if (x.on) { if (!this.toPlan(rec, x.on.id, x.as === 'part')) { this.stayed = true; return; } if (!x.money && !x.when.day && !x.when.at) return; const { on: _, ...more } = x; this.correct({ ...more, what: '' }); return; }

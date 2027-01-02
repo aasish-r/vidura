@@ -26,6 +26,8 @@ export interface Me extends Known {
   last?: Named & { /** The last sentence set up this one medicine, and no other. */ fresh?: true; /** It is a medicine itself, and not one dose of it. */ medicine?: true; text: string; rings?: 'hour' | 'day'; once?: Id; in?: string; plan?: true };   // what the last sentence changed, and how it was confirmed. `in`: the currency of a payment, which a correction without one keeps. `plan`: it hangs on one. `once`: today's dose alone, where the medicine itself is as it was. `rings`: it has an hour before which one can be reminded, or only a day
   waits?: Done[];                // what was told of the medicines whose hour was just asked for: their days, for whom and how much
   inCare?: true;                 // the care page is showing
+  /** Words on Notes may be an order as well, and the AI tells which (`noting`). Off until the owner says yes. */
+  orders?: true;
   noting?: true;                 // said on Notes or on an open note: it is a note as it stands, and no model reads it
   unweighed?: true;              // help with choices is not open to this person: no model is asked about one, and nothing is held against anything
   chosen?: { name: string; tel: string };
@@ -114,6 +116,8 @@ export interface Hands {
   noGroup?: true;
   f: { money(minor: number, currency: string): string; minutes(n: number): string; amount(n: number, unit: string): string; day(d: Day, o?: { from?: Day; long?: boolean }): string; clock(c: Clock | Wall): string };
   send<J extends JobName>(job: J, input: Input<J>, took?: Took[]): Promise<Reply>;                       // through the relay, with one more try when an answer was garbled
+  /** A button of a question that stands on the page, by its sign: it does what a tap on it does. */
+  press?(sign: string): Promise<{ ok: boolean; line?: string; change?: string }>;
   /** They want all that one source brought to go: the line that says where that is done. Undefined: no source is meant, or nothing of it is here. */
   brought?(words: string): Promise<string | undefined>;
   find(words: string, among: 'open' | 'entry' | 'known'): Promise<Named[]>;               // none, one, or several that fit equally well
@@ -160,7 +164,7 @@ export interface Hands {
 }
 
 /** `is`: the record behind each sign. For a medicine all of its hours, in the order of the day. `goal`: money can be put into it. */
-export interface OnRoad { on: OnRecord; /** The sentences before, and what was made of them: when one of these is forgotten, its words go from what was sent as well. */ before: Id[]; is: Map<string, { ids: Id[]; name: string; goal?: true; /** It has a sum to reach and a day for it. */ aim?: true }> }
+export interface OnRoad { on: OnRecord; /** The sentences before, and what was made of them: when one of these is forgotten, its words go from what was sent as well. */ before: Id[]; is: Map<string, { ids: Id[]; name: string; goal?: true; /** It has a sum to reach and a day for it. */ aim?: true; /** A payment that stands on the page: what it came to, above zero where money came in, and its day. */ paid?: { minor: number; currency: string; day: Day } }> }
 /** No deeds: nothing changes. `stands`: what was filed already is right. `instead`: these deeds take the place of what was filed already. */
 /** `gives`: this fund gives way from now on, and then the choice that waited for it is answered. `line`: what is said about it whatever it costs. */
 export interface Option { key: string; label: string; /** What a tap on it says: the one reader reads it as the answer to its own question (#192). */ says?: string; /** What goes to the group `on` once they have chosen it. Nothing does before. */ shares?: Shares; /** They say that this person is not in the group yet. */ leads?: Leads; undo?: string; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; stands?: true; instead?: true }

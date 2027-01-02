@@ -8,6 +8,7 @@ export { count, say, type Voice, voiceFor } from './lines.ts';
 export { leaks, Mask, STAND_INS } from './mask.ts';
 export { blank, keptNone, type Mark, names, sealed } from './secrets.ts';
 export * from './hands.ts';
+export type { OnScreen, SeenRow } from './road.ts';
 export { namedIn, saysMedicine, whoseIs } from './medicine-words.ts';
 export { secretKind, without } from './shared.ts';
 export * from './habit.ts';

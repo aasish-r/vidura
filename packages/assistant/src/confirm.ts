@@ -109,10 +109,19 @@ function done(deeds: Deed[], h: Speaker, v: Voice, untold?: string): string {
     case 'track': return say('counting', { thing }, v);
     case 'goal': if (d.repeat && d.money) return say('goalDeposit', { thing, amount, often: OFTEN[d.repeat], day: whenText({ day: d.when.day }, h) }, v); return amount ? (when || d.when.untilDay ? say('goal', { thing, amount, day: when || whenText({ day: d.when.untilDay }, h) }, v) : say('goalNoDay', { thing, amount }, v)) : say('goalNoAmount', { thing }, v);
     case 'remember': return say('remembered', {}, v);
-    case 'correct': return d.as ? say(d.as === 'task' ? 'correctedTask' : d.as === 'note' ? 'correctedNote' : 'correctedUnder', { plan: d.on?.name ?? '' }, v) : d.on ? say('correctedPlan', { plan: d.on.name }, v) : d.who?.self ? say('correctedSelf', {}, v) : say('corrected', { now: described(d, h, v) || thing }, v);
+    case 'correct': if (d.is) return paidIs(d, amount, cap(who), day, v); return d.as ? say(d.as === 'task' ? 'correctedTask' : d.as === 'note' ? 'correctedNote' : 'correctedUnder', { plan: d.on?.name ?? '' }, v) : d.on ? say('correctedPlan', { plan: d.on.name }, v) : d.who?.self ? say('correctedSelf', {}, v) : say('corrected', { now: described(d, h, v) || thing }, v);
     case 'forget': return say('forgotten', {}, v);
     case 'note': return say('noted', {}, v);
     default: return say('kept', {}, v);
+  }
+}
+/** A payment that is something else than it was taken for. */
+function paidIs(d: Deed, amount: string, who: string, day: string, v: Voice): string {
+  const q = plainVoice(v), all = { amount, who, day, what: cap(d.what) };
+  switch (d.is!) {
+    case 'loan': return say(who ? 'isLoan' : 'isLoanBare', all, q); case 'lent': return say(who ? 'isLent' : 'isLentBare', all, q);
+    case 'back': return say(d.flow === 'out' ? 'isBackOut' : 'isBackIn', { ...all, who: who || (d.flow === 'out' ? 'somebody' : 'Somebody') }, q);
+    case 'less': return say('isLess', all, q); case 'came': return say(d.what ? 'isCame' : 'isCameBare', all, q);
   }
 }
 /** What a deed holds, in a few words: "₹400, lunch, today". Used when something changed from one thing into another. */

@@ -23,6 +23,8 @@ const VARIES: [RegExp, (m: RegExpExecArray, today: string, at: string) => Heard]
   // What was switched on, on 1 January 2027 (switched-on.spec.ts).
   [/^delete (thyronorm), i typed that in by mistake$/i, (m) => [{ do: 'forget', of: named(m[1]), medicine: 'yes' }]], [/^i don't take (thyronorm) any more$/i, (m) => [{ do: 'drop', of: named(m[1]), medicine: 'yes' }]],
   [/^this week i work until 7$/i, (_, today) => [{ do: 'work_hours', on: [1, 2, 3, 4, 5], time: '09:00', end: '19:00', in: 0, to: until('friday', today) }]],
+  // What is on the page (on-screen.spec.ts): the sign of the line that is meant, as it goes along with the sentence.
+  [/^i think this is a loan i took from sample finance$/i, () => [{ do: 'borrow', id: 'S1', who: 'Sample Finance' }]], [/^that came from my other account$/i, () => [{ do: 'answer', id: 'Q1a' }]], [/^move this to friday$/i, (_, today) => [{ do: 'move', id: 'T1', in: until('friday', today) }]],
   // The page with every medicine (medicines.spec.ts).
   [/^zorvex 20 mg at 8 am every day$/i, () => [{ do: 'task', name: 'Zorvex', dose: '20 mg', times: ['08:00'], every: 'day', medicine: 'yes' }]],
   [/^zorvex is 40 mg from now on, at 8 and at 20$/i, () => [{ do: 'move', id: 'M1', dose: '40 mg', times: ['08:00', '20:00'], medicine: 'yes' }]],

@@ -17,7 +17,7 @@ const LINE = 'I work in English for now. Your words are kept.', FOREIGN: Said = 
 test('a sentence in another language is kept word for word and makes nothing, whatever else stands beside it in the answer, and the answer says so', async () => {
   for (const said of ['Kal bijli ka bill bharna hai', 'Recuérdame llamar a Asha mañana a las 5', 'Telma band karo', 'कल अम्मा को फ़ोन करना है']) for (const beside of [[], [{ do: 'task', what: 'wrong' }], [{ do: 'drop', medicine: 'yes', name: 'Telma' }]] as Said[][]) {
     const l = await life(); l.e.change(() => l.e.store.commit(l.e.ctx().w.me, medicine('Telma', '21:00'))); const was = l.records(), t = await l.say(said, ...beside, FOREIGN); assert.equal(t.line, LINE, said); assert.deepEqual(t.question, undefined, said); assert.equal(l.records(), was, `${said}: nothing was made or moved`); assert.deepEqual(l.heard.map((x) => x.job), ['act'], `${said}: only the job that reads it went out`);
-    assert.ok((await l.e.once('notes', {})).items.some((x) => x.id === t.id && x.title === said), `${said}: it is on Notes`); assert.ok(JSON.stringify(await l.e.once('find', { words: said.split(' ')[1] })).includes(t.id), `${said}: and can be found`);
+    assert.ok((await l.e.once('words', { day: l.e.ctx().today })).rows.some((x) => x.id === t.id && x.name === said && x.again), `${said}: it stands under All you said, with Try again`); assert.equal((await l.e.once('notes', {})).items.length, 0); assert.ok(JSON.stringify(await l.e.once('find', { words: said.split(' ')[1] })).includes(t.id), `${said}: and can be found`);
   }
 });
 test('danger in any language opens the page, also when the answer calls it another language as well', async () => {

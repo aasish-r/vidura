@@ -11,7 +11,10 @@ export const isPlan = (t: Thing | undefined): t is Thing => t?.role === 'goal' |
 export const WORK = 'Work';
 /** What a medicine is called on the lists of tags. It is what the record says already (dose.ts), so nobody has to put it on, and nobody can lose it. */
 export const MEDICINE = 'Medicine';
+/** What a sentence gets that somebody only wanted to say: it is a note like any other, in their own words. The AI says which one that is, and no code guesses it. */
+export const DIARY = 'Diary';
 export const taggedAs = (t: Thing, name: string): boolean => !!t.tagWords?.some((w) => tagKey(w) === tagKey(name));
+export const isDiary = (t: Thing | undefined): boolean => t?.role === 'note' && taggedAs(t, DIARY);
 /** Is it work? The hours of work themselves are, and whatever has the tag. All the rest is the person's own. */
 export const isWork = (t: Thing | undefined): boolean => !!t && (t.give === 'hold' || taggedAs(t, WORK));
 /** The goals and projects a tag can stand for: one's own, and still going on. */

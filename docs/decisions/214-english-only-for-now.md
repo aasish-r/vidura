@@ -1,6 +1,6 @@
 # 214. English only for now, and danger in every language
 
-*Since 27 December 2026 only the AI reads what a person says ([226](226-one-road.md)). It says itself when a sentence is not in English (`foreign`), and `other-tongue.ts` and `elsewhere.ts` are gone. Since 1 January 2027 the code that worded an answer, a day or a length in another language is gone too: nobody could reach it. What tells that a line or a word is in another language stays.*
+*Since 27 December 2026 only the AI reads what a person says ([226](226-one-road.md)). It says itself when a sentence is not in English (`foreign`), and `other-tongue.ts` and `elsewhere.ts` are gone. Since 1 January 2027 the code that worded an answer, a day or a length in another language is gone too: nobody could reach it. What tells that a line or a word is in another language stays. Since 2 January 2027 such a sentence stands under “All you said” on its day, and no longer in Notes.*
 
 27 December 2026 · team W1 · the owner's order, #183: "Use english for both input and output first. Then we can add other languages later as needed."
 

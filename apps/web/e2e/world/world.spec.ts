@@ -167,7 +167,7 @@ test('two tabs of one browser: the vault goes with the records to the tab in fro
 const sayYes = async (page: Page) => { await goes(page, '#/leaves'); await button(page, 'Yes, my words may go').click(); await expect(button(page, 'Stop sending my words')).toBeVisible(); mayGoAlready(page); };
 const HARD = 'zephyr quilt marmalade ponder', heard = () => world<string[]>('heard');
 test('a sentence that the device cannot read goes to the model only after a yes, and nothing with it says who asks', async ({ context }) => {
-  const page = await context.newPage(); await begun(page, tell); await tell(page, HARD); await expect(says(page, 'I wrote that down under Notes. I do not understand it without help.')).toBeVisible(); await page.waitForTimeout(1500); expect(await heard()).toEqual([]);
+  const page = await context.newPage(); await begun(page, tell); await tell(page, HARD); await expect(says(page, 'I wrote that down under “All you said” on your day. I do not understand it without help.')).toBeVisible(); await page.waitForTimeout(1500); expect(await heard()).toEqual([]);
   await sayYes(page); await hasTask(page, 'Oil the gate'); const all = await heard(); expect(all.length).toBeGreaterThan(0); expect(all.join('\n')).toContain('zephyr'); expect(all.join('\n')).not.toMatch(/Bearer|"user_id"|metadata/); await onlyLocked('zephyr');
 });
 /** The words that "What I used" shows for the sentence at the top of the list of what left. */

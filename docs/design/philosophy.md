@@ -233,7 +233,7 @@ So Vidura keeps what you tell it, and reads what your phone can already see.
 
 Everything said to Vidura is kept, word for word, on the day it was said, together with what it became: a task, a money entry, an answer, a changed plan.
 
-Some of what a person says becomes nothing else. On Thursday night Meera says, “Good film. Tired, but glad I went.” That is not a task or an entry. Those are her words, and they are the journal. Nobody is asked to keep one.
+Some of what a person says becomes nothing else. On Thursday night Meera says, “Good film. Tired, but glad I went.” That is not a task or an entry. Those are her words, and they are the journal: a note with the tag Diary, as she said it, which she can find, change and delete like any other note (the owner, 2 January 2027). Nobody is asked to keep one. What Vidura could not use stands under “All you said” on its day, with “Try again”, and never in Notes.
 
 Her words show on the day they were said, and they come back at the next choice like it. On 8 January, when team drinks would push out her guitar practice, the two futures carry that sentence with its date.
 

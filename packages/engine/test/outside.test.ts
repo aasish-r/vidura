@@ -15,7 +15,7 @@ const question = 'What did I say about the parcel?', about = { do: 'ask_words', 
 test('a text that was shared is found, and is shown as shared and not as said', async () => {
   const { e } = await shared(about), t = await e.say(question); assert.deepEqual(t.lists!.map((l) => [l.title, l.rows.length]), [['Shared with you', 1]]);
   const f = await e.once('find', { words: 'parcel' }); assert.deepEqual(f.groups.map((g) => g.title).filter((x) => x !== 'You said'), ['Shared with you']); assert.ok(!f.groups.some((g) => g.title === 'You said' && g.rows.some((r) => /Vikram/.test(r.name))));
-  const n = (await e.once('notes', {})).items.find((x) => /parcel/i.test(x.title))!; assert.equal(n.mark, 'Shared with you'); assert.equal(n.own, false);
+  const n = (await e.once('notes', {})).items.find((x) => /parcel/i.test(x.title))!; assert.equal(n.mark, 'Shared with you');
 });
 test('the model is told whose words they are', async () => {
   const { e, sent } = await shared(about); await e.say(question); const row = sent.find((x) => x.job === 'recall')!.input.found; assert.match(row, /^R1 note, not their words, shared with them on \{R1\}/);

@@ -1,5 +1,5 @@
 // A question about the records: what was said, spent, taken or read in a stretch of days. Fetched when one is asked (turns.ts), because most openings ask none.
-import { addDays, type Day, dow, fold, type Happening, history, type Id, isMoney, isTask, isThing, nameThen, noDay, nextBucket, pick, type Rec, sameDose, spending, standing, stoodAs, terms, type Thing, goesBy, livedOn, memories, keptForThem } from '@vidura/core';
+import { addDays, type Day, dow, fold, type Happening, history, type Id, isMoney, isTask, isThing, nameThen, noDay, nextBucket, pick, type Rec, sameDose, spending, standing, stoodAs, terms, type Thing, goesBy, livedOn, memories, keptForThem, DIARY, isDiary, tagKey } from '@vidura/core';
 import type { DoseSeen, Found, Looked, Query, Sum, Unread } from '@vidura/assistant';
 import { spentOn } from './answers/paid.ts';
 import { saysOwed } from '@vidura/assistant/owing';
@@ -11,7 +11,7 @@ import { spoken, } from './format.ts';
 import { L } from './lines.ts';
 import { hourOf } from './doses.ts';
 import type { Ctx } from './views/types.ts';
-import { best, dayOf, type Hit, hit, notFor, search } from './look.ts';
+import { asWords, best, dayOf, type Hit, hit, notFor, search } from './look.ts';
 import { near as alike, bodily, oneself, stuff } from './warning.ts';
 import { mustNot, offers, tastes } from './must-not.ts';
 import { doubts } from './apart.ts';
@@ -53,7 +53,12 @@ export function look(c: Ctx, q: Query, not?: Id): Looked & { ask?: Thing['ask'] 
   if (never) { for (const id of never.ids) { const r = c.s.get(id), h = r && keptForThem(r) ? { at: dayOf(c, r), from: 'known' as const, text: called(c, r) } : r && (hit(c, r) ?? { at: dayOf(c, r), from: 'record' as const, text: isThing(r) ? r.name : r.text ?? '' }); if (r && h) found.push({ id, at: h.at, from: h.from, text: h.text.replace(/\n+/g, ' / ') }); } return { found, sums, missing, never }; }
   // Whatever else is asked: a warning that stands for somebody who could be meant is told before the model's line, word for word (`must`). Before a day or a sum that was worked out here only when the question itself names food, a medicine or the body: "When did Kiran last eat nuts?"
   const body = bodily(all), along = who.names.length || body || (oneself(all) && (q.do === 'ask_known' || (offers(q.said) && tastes(q.said)))) ? mustNot(c, q, who, 'handed', not) : undefined, before = (): Pick<Looked, 'must'> => (along?.warn.length && (body || (!found.length && !sums.length && offers(q.said)) || (found.length && !(q.do === 'ask_records' && sums.length))) ? { must: along.warn } : {});
-  if (q.do === 'ask_words') {
+  // Their diary: the notes that have the tag, and of the time before there were any what they said and nothing else came of. The newest thirty, where no days were said.
+  if (q.do === 'ask_words' && q.about === 'diary' && (!q.what || tagKey(q.what) === tagKey(DIARY))) {
+    const notes = c.s.things('note').filter((t) => isDiary(t) && !t.with), all = [...notes, ...c.s.haps()].filter((r) => r.id !== not && !out.has(r.id) && (isThing(r) || (r.by === c.w.me && !r.with && asWords(r) && !c.s.witnessedBy(r.id).length))).flatMap((r) => hit(c, r) ?? []).filter((h) => (h.from === 'said' || h.from === 'note') && (!given || (h.at >= a && h.at <= b)));
+    found.push(...all.sort((x, y) => (x.at + x.r.id < y.at + y.r.id ? 1 : -1)).slice(0, 30).map((h) => ({ id: h.r.id, at: h.at, from: h.from, text: textOf(h) })));
+  }
+  else if (q.do === 'ask_words') {
     words(['said', 'note']); words(['known'], (r) => !isThing(r) || !r.always); if (!found.length) words(['record']);
     // A line came from a sentence that may name nothing: "Make it 1.2 lakh." It is part of what was said.
     for (const f of found.filter((x) => x.from === 'known').slice(0, 5)) for (const x of (c.s.find(f.id)?.from ?? [])) { const r = c.s.get(x.id), h = r && !out.has(x.id) && x.id !== not && !found.some((y) => y.id === x.id) ? hit(c, r) : undefined; if (h?.from === 'said' && (!given || (h.at >= a && h.at <= b))) found.push({ id: h.r.id, at: h.at, from: h.from, text: h.text.replace(/\n+/g, ' / '), ...by(h.r) }); }
@@ -129,7 +134,7 @@ function doses(c: Ctx, q: Query & { took: NonNullable<Query['took']> }, lines: T
 /** What was said since that day, on any device, and was not read, was kept as words only, or waits for an answer to a question. Whether it speaks of a tablet is not decided here. */
 function notRead(c: Ctx, since: Day, not?: Id): Unread[] {
   return c.s.between(since < c.today ? since : c.today, c.today).filter((h) => h.act === 'said' && h.id !== not && !!h.text && !!h.when.start && !outsider(c, h)).flatMap((h): Unread[] => {
-    const r = replyOf(h), at = h.when.start!.slice(11), day = h.when.day, text = h.text!; if (r?.state === 'asking') return [{ at, day, text, asked: 'open' as const }]; if (r?.beside && r.state === 'done') return [{ at, day, text, asked: 'left' as const }]; if (r?.state === 'kept' && !r.waits && r.of?.length) return [{ at, day, text, asked: 'left' as const }];   // it was asked about, and the answer was "Leave it" or "No"
+    const r = replyOf(h); if (r?.tried) return []; const at = h.when.start!.slice(11), day = h.when.day, text = h.text!; if (r?.state === 'asking') return [{ at, day, text, asked: 'open' as const }]; if (r?.beside && r.state === 'done') return [{ at, day, text, asked: 'left' as const }]; if (r?.state === 'kept' && !r.waits && r.of?.length) return [{ at, day, text, asked: 'left' as const }];   // it was asked about, and the answer was "Leave it" or "No"
     return !r || r.waits || r.state === 'reading' || (r.state === 'kept' && !r.change) || (r.deeds?.length && r.deeds.every((d) => d.do === 'words' || d.do === 'note')) ? [{ at, day, text, ...(r?.deeds?.length ? { words: true as const } : {}) }] : [];
   });
 }

@@ -89,7 +89,7 @@ function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
         const theirs = w && !w.self ? w.name : undefined, still = (got.ask && !got.sure) /* then it asks that itself */ ? [] : on.on.medicines.filter((m) => m.times.length && m.whose === theirs && fold(m.name.split(',')[0]) === fold(what));
         for (const m of still) out.lines.push(say('stillRings', { name: `${m.whose ? `${m.whose}'s ` : ''}${m.name}`, at: m.times.map((t) => h.f.clock(t)).join(' and ') }, quiet));
         out.deeds.push({ do: 'remember', what: `Must not have ${what}`, ...whose, when: {} }); break; }
-      case 'note': case 'words': out.deeds.push({ do: a.do, what: `${titled(what || said, w)}${'money' in money ? `, ${h.f.money(money.money!.minor, money.money!.currency)}` : ''}`, when: {} }); break;
+      case 'note': case 'words': out.deeds.push(a.do === 'words' && a.kind === 'diary' && mayKeep(got, h) ? { do: 'words', diary: true, what: asSaid(got, blank(said, h.me.cleared), what), when: {} } : { do: a.do, what: `${titled(what || said, w)}${'money' in money ? `, ${h.f.money(money.money!.minor, money.money!.currency)}` : ''}`, when: {} }); break;
       case 'correct': {
         // The thing it is about is named and nothing of it changes: the money that was told just now is for that one.
         if (of && a.id![0] !== 'M' && h.me.last?.in && !of.ids.includes(h.me.last.id) && !w && sum === undefined && a.n === undefined && !a.day && !a.time && (!what || fold(what) === fold(of.name))) { out.deeds.push({ do: 'correct', what: '', id: h.me.last.id, on: { id: of.ids[0], name: of.name }, when: {} }); break; }
@@ -106,6 +106,12 @@ function made(got: Heard, on: OnRoad, said: string, h: Hands, v: Voice): Made {
     if (is) { if (bill) bill.left -= d.money!.minor; out.deeds.push(part); } else if (bill) out.open.push({ part, own: d, bill: bill.d }); else out.deeds.push(d);
   }
   return out;
+}
+/** A line for the diary is kept only from a sentence that was understood: nothing of it is asked, one line at most, and not while the page for somebody in danger is open, whose words stand in no list. */
+const mayKeep = (got: Heard, h: Hands): boolean => !h.me.inCare && !got.ask && got.sure && got.acts.filter((a) => a.do === 'words' && a.kind === 'diary').length === 1 && !got.acts.some((a) => a.kind === 'doubt');
+/** In their own words, to the letter: the whole sentence, or the part that the AI named where the sentence holds more than that. */
+function asSaid(got: Heard, said: string, part: string): string {
+  const i = got.acts.length > 1 && part ? said.toLowerCase().indexOf(part.toLowerCase()) : -1, end = i + part.length; return i < 0 ? said : said.slice(i, end) + (/^[.!?…]+/.exec(said.slice(end))?.[0] ?? '');
 }
 /** The name of the medicine that an act is about, where it gives one. */
 const named = (a: Done, on: OnRoad): string => (on.is.get(a.id ?? '')?.name ?? a.name ?? '').trim().toLowerCase();
@@ -229,6 +235,7 @@ async function read(raw: string, h: Hands, answers: Answers | undefined, typed: 
   const S = mine.some((x) => x.shared) ? await import('./shelf-said.ts') : undefined, tasks = (acts: Done[]): Done[] => S?.asTasks(acts, h.me.last?.name) ?? acts;
   const others = h.shelves ? await (S ?? await import('./shelf-said.ts')).toGroups({ ...got, acts: mine }, said, input.said ?? '', name, () => made({ ...got, acts: tasks(mine) }, on, said, h, v).deeds, h, v, b) : undefined; if (others && 'answer' in others) return { ...others.answer, ofGroup: true };
   if (stray && !others) { const [t] = tasks(mine); if (t.do === 'task') { got.acts = [t]; unread.length = 0; } } else if (!others) got.acts = tasks(got.acts);
+  if (bad.length) got.acts = got.acts.map((x) => (x.do === 'words' ? { ...x, kind: undefined } : x));   // a part of it was not understood: it stays as it was said, and is no line for the diary
   const none = h.noGroup ? S?.noGroup(got.acts, (x) => S.standsIn(x, said, input.said ?? ''), quiet) : undefined;
   if (others) got.acts = others.acts; /* a medicine that is deleted by its name alone is that one */ got.acts = got.acts.map((x) => { const sign = x.do === 'forget' && !x.id && x.what && [...on.is].find(([k, y]) => k[0] === 'M' && fold(y.name) === fold(x.what!))?.[0]; return sign ? { ...x, id: sign } : x; }); const m = made(got, on, said, h, v); if (others) m.lines.push(others.aside); if (none) m.lines.push(none.line);
   // No act goes without a word (226): what is neither done nor asked nor answered is named. Beside a question of the AI it waits, because the sentence is read once more with the answer.

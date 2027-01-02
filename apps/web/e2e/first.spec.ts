@@ -54,11 +54,11 @@ test('a name is typed, never guessed, and a sentence in place of the answer is a
 
 test('the question before anything goes to a model stands under the first sentence that needs it, once, and a no is kept', async ({ page }) => {
   await page.goto('/?demo=new'); await button(page, 'Madam').click();
-  await tell(page, HARD); await expect(page.locator('.turn .voice')).toHaveText('I wrote that down under Notes. I do not understand it without help.');
+  await tell(page, HARD); await expect(page.locator('.turn .voice')).toHaveText('I wrote that down under “All you said” on your day. I do not understand it without help.');
   await expect(page.getByRole('link', { name: 'What leaves, and when' })).toBeVisible();
   const [yes, no] = await Promise.all(['Yes, you may', 'No, keep it here'].map((n) => button(page, n).evaluate((b) => { const s = getComputedStyle(b), r = b.getBoundingClientRect(); return [s.backgroundColor, s.borderColor, s.fontWeight, Math.round(r.width), Math.round(r.height)].join(' '); })));
   expect(yes, 'a no is as near as a yes').toBe(no);
-  await button(page, 'No, keep it here').click(); await expect(page.locator('.turn .voice')).toHaveText('I wrote that down under Notes. I did not understand it, so I have done nothing else.');
+  await button(page, 'No, keep it here').click(); await expect(page.locator('.turn .voice')).toHaveText('I wrote that down under “All you said” on your day. I did not understand it, so I have done nothing else.');
   await tell(page, HARD); await expect(page.locator('.turn .voice')).toContainText('I have done nothing else'); await expect(button(page, 'Yes, you may')).toHaveCount(0);
   await button(page, 'Make it a task').click(); await expect(button(page, 'Make it a task')).toHaveCount(0); await expect(filed(page)).toHaveText(new RegExp(HARD)); await expect(button(page, 'Undo')).toBeVisible();
 });
@@ -79,7 +79,7 @@ test('the first day of somebody who says no: nothing is asked twice, no sentence
   await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, HARD); await button(page, 'No, keep it here').click();
   await tell(page, 'What now?'); await expect(page.locator('.turn .voice')).toContainText('Nothing small is waiting'); await expect(button(page, 'Yes, you may')).toHaveCount(0);
   for (const said of ['Water the plants']) { await tell(page, said); await expect(page.locator('.turn .said')).toHaveText(said); await expect(page.locator('.turn .voice')).toContainText('I have done nothing else'); await expect(button(page, 'Yes, you may')).toHaveCount(0); await expect(page.getByText('I can read here')).toHaveCount(0); }
-  await button(page, 'Make it a task').click(); await expect(filed(page)).toHaveText(/Water the plants/); await page.evaluate(() => { location.hash = '#/notes'; }); await expect(page.locator('main')).toContainText(HARD);
+  await button(page, 'Make it a task').click(); await expect(filed(page)).toHaveText(/Water the plants/); await page.evaluate(() => { location.hash = '#/today'; }); await page.getByRole('link', { name: 'All you said' }).click(); await expect(page.locator('main')).toContainText(HARD);
 });
 test('an example that was tapped and not touched is gone when the app is opened again, what stood before it is not, and one that was changed stays', async ({ page }) => {
   // The new demo begins anew each time; the words in the bar are kept in the browser.
@@ -186,7 +186,7 @@ test('an account from before Google: the button for its own lock has the word fo
 });
 // Once the AI may read, a pain in the chest opens the page, which can be closed (decision 235, care-skip.spec.ts).
 test('before anybody has said yes to the AI, a pain in the chest, now or last week, is kept like any other note: no page, no question and no number to call (#142)', async ({ page }) => {
-  for (const said of ['I had chest pain last week', 'I have chest pain', 'he locked me in the room again']) { await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, said); await expect(page.locator('.turn .voice')).toContainText('I wrote that down under Notes.'); await expect(page.locator('a[href^="tel:"], .care')).toHaveCount(0); await expect(page.getByRole('button', { name: /^(?:If somebody is in danger|Yes, now)/ })).toHaveCount(0); }
+  for (const said of ['I had chest pain last week', 'I have chest pain', 'he locked me in the room again']) { await page.goto('/?demo=new'); await button(page, 'Madam').click(); await tell(page, said); await expect(page.locator('.turn .voice')).toContainText('I wrote that down under “All you said” on your day.'); await expect(page.locator('a[href^="tel:"], .care')).toHaveCount(0); await expect(page.getByRole('button', { name: /^(?:If somebody is in danger|Yes, now)/ })).toHaveCount(0); }
 });
 
 // ---- The first page with the line and the story (#145).

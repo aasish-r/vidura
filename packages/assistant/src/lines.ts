@@ -222,16 +222,16 @@ export const LINES = table({
   // ---- No model, for whatever reason. Each is said once, on the turn where it matters
   offline: { en: 'Kept on this device. I will read it when there is a connection.' },
   slow: { en: 'Kept. That took too long, so I will read it again shortly.' },
-  unasked: { en: 'I wrote that down under Notes. I do not understand it without help.' },
+  unasked: { en: 'I wrote that down under “All you said” on your day. I do not understand it without help.' },
   /** Nobody else reads it: they said no, or there is no way to a model. Where it is, and that nothing else came of it. Never "kept" and "read": two people did not know what had been kept, or where. */
-  notReadHere: { en: 'I wrote that down under Notes. I did not understand it, so I have done nothing else.' },
+  notReadHere: { en: 'I wrote that down under “All you said” on your day. I did not understand it, so I have done nothing else.' },
   // The question before any words go, and what stands round it. It is what somebody agrees to, so it is wholly in one language.
   mayGo: { en: 'May I ask an AI service to read what you say?' },
   mayGoWhat: { en: 'I need an AI service to understand what you say.' },
   mayGoAgain: { en: 'More goes to the AI now than when you said yes, so I ask once more.' },
   mayGoGets: { en: 'With each sentence it gets your medicines and their hours, your open things and goals, and what was said in the last half hour. Names I know go as signs, others as you typed them.' },
   mayGoMore: { en: 'What leaves, and when' },
-  mayGoWithout: { en: 'If not, what you say is kept in Notes, and you can make a task of it.' },
+  mayGoWithout: { en: 'If not, what you say is kept under “All you said” on your day, and you can make a task of it.' },
   mayGoWho: { en: 'The service is Claude, by Anthropic. I am for adults, 18 and over.' },
   mayGoYes: { en: 'Yes, you may' },
   mayGoNo: { en: 'No, keep it here' },

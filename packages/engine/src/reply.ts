@@ -42,6 +42,7 @@ export interface Reply {
   uses?: Id[]; facts?: { text: string; about?: Id }[];
   quiet?: number;                // so many memories of its subject stayed behind, because they are not to be brought up
   waits?: Waits;
+  tried?: true;                  // "Try again" was tapped: the same words were said once more, and this one waits for nothing
   cleared?: true;                // state still open, after "No, go on". It says only that another device asked, and opens nothing: that device reads it (doubt.ts)
   medicine?: true;               // the sentence speaks of a medicine, as the rules saw when it was answered
   /** The records this answer was made from, by name or by their words. When one of them is forgotten, every device takes the answer out, and `lost` is what is left (core/taken.ts). */

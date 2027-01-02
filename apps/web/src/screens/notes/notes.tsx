@@ -20,7 +20,7 @@ import { withGone } from '../tasks/ticked.ts';
 
 type Item = Out<'notes'>['items'][number];
 const Kept = ({ n, by }: { n: Item; by: Deleting }) => (
-  <DeletableRow id={n.id} name={n.title} ways={n.del} by={by} class={`row list-row note-row${n.own ? ' own' : ''}`}>
+  <DeletableRow id={n.id} name={n.title} ways={n.del} by={by} class={`row list-row note-row`}>
     <To place={n.go} class="row-in">
       <span class="lead">{n.day}</span>
       <span class="name" dir="auto"><b>{n.title}</b>{n.text && <span class="note one-line">{n.text}</span>}<span class="note">{n.mark}</span></span>

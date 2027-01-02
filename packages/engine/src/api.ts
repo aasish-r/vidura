@@ -188,6 +188,7 @@ export type Command =
   /** A line to the people who make Vidura. Without `sure` nothing goes: `shown` is what would. With it, exactly these words go. */
   | { do: 'tell'; kind: 'wish' | 'word'; words: string; sure?: true }
   | { do: 'putAway'; turn: Id }                                  // the page of an answer with `apart` was left. Nobody comes back to it
+  | { do: 'sayAgain'; id: Id }                                   // a sentence that Vidura could not use is about to be said once more: this one is read no more by itself
   | { do: 'readOlder' }                                          // the sentences of `Status.older`
   | { do: 'leaveHere'; without?: true; still?: string }                      // this device alone lets go of everything. Not while it is the only way in, and not before all of it is in the locked copy
   | { do: 'forgetEverything'; sure: true; again?: true };        // the first time it only answers `again`: one sentence, to be asked in a place of its own. Then with `again: true`

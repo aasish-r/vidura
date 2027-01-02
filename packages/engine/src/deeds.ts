@@ -1,6 +1,6 @@
 // What a sentence becomes. A deed is already checked: every amount, day and person in it is settled, so here is only filing.
 // All deeds of one sentence are laid on one draft and written as one change, so that one Undo takes them all back.
-import { addDays, beforeHour, canon, type Clock, type Day, dayNo, days as daysOf, digitsOf, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isMoney, isThing, isWork, mins, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, spotOf, terms, type Thing, wall, type Window, WORK, goesBy, keptForThem, MEMORY } from '@vidura/core';
+import { addDays, beforeHour, canon, type Clock, type Day, dayNo, days as daysOf, digitsOf, doseName, dow, type Effect, fold, type Happening, type Id, isDose, isMoney, isThing, isWork, mins, pick, planWeek, type Rec, type Rule, ruleOf, sameDose, spotOf, terms, type Thing, wall, type Window, WORK, goesBy, keptForThem, MEMORY, DIARY } from '@vidura/core';
 import { tagUnder } from './answers/tags.ts';
 import { type Deed, parseAmount, type When, type Who, whoseIs } from '@vidura/assistant';
 import { balanceOf, byHand, Draft, gaveBack, lastTime, type LineId, LINES, moves, owedBy, saidName, sharedOut, sort, UNSORTED } from '@vidura/money';
@@ -163,7 +163,7 @@ class Filing {
         const h = this.here, open = h?.to === 'note' ? this.c.s.find(h.id) : undefined; if (open?.role === 'note' && !keptForThem(open)) { this.change([{ ...open, text: [open.text ?? open.name, x.what.trim()].join('\n\n') }]); break; }
         const g = this.goalHere(), at = this.here, w = at?.to === 'notes' ? tagUnder(this.c, at.filter) : undefined; this.put(this.thing('note', title(upper(x.what.trim())), { text: x.what.trim(), ...(g ? { parent: g } : {}), ...(w ? { tagWords: [w] } : {}) })); break; }
       case 'plan_day': case 'plan_week': this.plan(x); break;
-      case 'words': break;                                                       // the sentence itself is the record
+      case 'words': if (x.diary) this.put(this.thing('note', title(upper(x.what)), { text: x.what, tagWords: [DIARY] })); break;                                                       // the sentence itself is the record, and only a line for the diary is a note as well
     }
   }
 

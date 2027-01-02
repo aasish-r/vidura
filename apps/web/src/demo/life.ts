@@ -12,7 +12,7 @@ const HERS_SAID: Ear = [
   [/drinks/i, [{ do: 'choice', what: 'Team drinks', kind: 'go', sum: '1200', in: 0, time: '19:30', end: '22:30' }]],
   [/buy.*shoes/i, [{ do: 'choice', what: 'Buy shoes', kind: 'buy', sum: '5000' }]],
   [/landlord.*about/i, [{ do: 'task', what: 'Write to the landlord about the heating' }]],
-  [/good film/i, [{ do: 'words', what: 'Good film. Tired, but glad I went.' }]],
+  [/good film/i, [{ do: 'words', kind: 'diary', what: 'Good film. Tired, but glad I went.' }]],
   [/goa budget/i, [{ do: 'ask_records', what: 'Goa budget', kind: 'open' }]],
   [/^paid 600 for dinner/i, [{ do: 'spend', what: 'Dinner', sum: '600' }]],
 ];

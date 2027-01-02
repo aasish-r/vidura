@@ -128,7 +128,7 @@ const BREAKS = [
   ['a window whose file for new versions was refused never hears of one', 'src/offline.ts', 'setTimeout(follows, again, Math.min(again * 2, 60_000));', '', 'asks for it again'],
   ['in a private window the other pages come only when one is opened', '../../packages/engine/src/worker.ts', 'page.attach(host); comesAhead(); return;', 'page.attach(host); return;', 'in a private window, which keeps no files'],
   ['on an unfolded phone the ring of a task of today is too low for a finger', 'src/look/wide.css', '  .laptop :is(.task-row, .mark) .ring, .laptop :is(.task-row, .mark) .ring input { height: 48px; }\n', '', 'an unfolded phone is not told to drag', 'chromium-laptop'],
-  ['the empty page of notes offers nothing to somebody who has told how they are called', '../../packages/engine/src/answers/notes.ts', '!words.length && !filter ?', '!words.length && !some && !filter ?', 'an empty page of tasks and of notes'],
+  ['the empty page of notes offers nothing to somebody who has told how they are called', '../../packages/engine/src/answers/notes.ts', '!all.length && !filter ?', '!all.length && !some && !filter ?', 'an empty page of tasks and of notes'],
   ['what leaves does not say that the card goes with every sentence', '../../packages/engine/src/further-lines.ts', ' your lines “Always with Vidura”,', '', 'what leaves says that memories go along'],
   ['half a sentence does not keep a window', 'src/newest.tsx', 'may() && !draft.value', 'may()', 'half a sentence keeps it'],
   ['an open form is shut by a new version', 'src/newest.tsx', "!main()?.querySelector(OPEN)", 'true', 'with a form open, or where a number may stand'],

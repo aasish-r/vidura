@@ -1,5 +1,5 @@
 // The tags of a note, a task or a routine: what it has, and what it could have. One that names a person, a goal, a project or a note holds which one is meant (docs/decisions/260), and opens its page.
-import { asTag, isDose, isPlan, keptForThem, linksOf, MEDICINE, MEMORY, plansOf, planOf, tagKey, TAGS_MOST, type Id, type Thing, WORK } from '@vidura/core';
+import { asTag, DIARY, isDose, isPlan, keptForThem, linksOf, MEDICINE, MEMORY, plansOf, planOf, tagKey, TAGS_MOST, type Id, type Thing, WORK } from '@vidura/core';
 import { same } from '../called.ts';
 import type { Ctx } from '../views/types.ts';
 import type { Tag } from '../views/notes.ts';
@@ -7,7 +7,7 @@ import { goTo } from './rows.ts';
 
 export const canTag = (t: Thing | undefined): t is Thing => (t?.role === 'note' || t?.role === 'task' || (t?.role === 'rhythm' && !t.serves && t.give !== 'hold')) && !t.with && !t.sealed;
 /** Words that mean something to Vidura. They are never taken for the name of a goal or a person. */
-const OURS = [WORK, MEMORY], ours = (k: string): string | undefined => OURS.find((w) => tagKey(w) === k);
+const OURS = [WORK, MEMORY, DIARY], ours = (k: string): string | undefined => OURS.find((w) => tagKey(w) === k);
 /** Work, and every other word that is in use somewhere, the most used first. */
 const others = (c: Ctx): string[] => { const n = new Map<string, { name: string; n: number }>(); for (const t of c.s.things()) if (canTag(t) && t.state !== 'dropped') for (const w of t.tagWords ?? []) { const k = tagKey(w), x = n.get(k); if (x) x.n++; else n.set(k, { name: w, n: 1 }); } n.delete(tagKey(WORK)); return [WORK, ...[...n.values()].sort((a, b) => b.n - a.n || (a.name < b.name ? -1 : 1)).map((x) => x.name)]; };
 const people = (c: Ctx): Thing[] => c.s.things('person').filter((p) => p.id !== c.w.me && !p.with && p.state !== 'dropped' && !!p.name).sort((a, b) => (a.name + a.id < b.name + b.id ? -1 : 1));

@@ -36,8 +36,8 @@ test('what is not promised yet is the lowest point after everything decided, say
   assert.equal((await demoEngine({ at: Date.UTC(2026, 11, 24, 6) }).once('haveOwe', {})).free, undefined);
 });
 test('notes: one list, newest first, each filed by what it hangs on; two versions of one note can both be kept', async () => {
-  const e = demoEngine(), n = await e.once('notes', {}); assert.equal(n.items[0].title, 'Goa: places Asha mentioned'); assert.equal(n.items[0].mark, 'Goa trip, 1 file'); assert.deepEqual((await e.once('notes', { filter: 'tag:health' })).items.map((i) => i.id), ['sensitive']); assert.ok((await e.once('notes', { filter: 'words' })).items.every((i) => i.own));
-  const said = await e.say('Quiet evening, rain on the roof'); assert.ok((await e.once('notes', { filter: 'words' })).items.some((i) => i.id === said.id), 'words said through the bar are in the list');
+  const e = demoEngine(), n = await e.once('notes', {}); assert.equal(n.items[0].title, 'Goa: places Asha mentioned'); assert.equal(n.items[0].mark, 'Goa trip, 1 file'); assert.deepEqual((await e.once('notes', { filter: 'tag:health' })).items.map((i) => i.id), ['sensitive']);
+  const said = await e.say('Quiet evening, rain on the roof'); assert.ok(!(await e.once('notes', {})).items.some((i) => i.id === said.id), 'what was only said stands on its day, and not among the notes'); assert.ok((await e.once('words', { day: '2026-12-17' })).rows.some((r) => r.id === said.id));
   // A laptop and a phone write different words for one note without seeing each other.
   const phone = demoEngine().store, laptop = new Store('laptop', () => Date.UTC(2026, 11, 17, 11, 30)); laptop.join(phone.snapshot()); const mine = createEngine({ records: phone, clock: () => Date.UTC(2026, 11, 17, 11, 20), random: (k) => new Uint8Array(k), zone: 'Asia/Kolkata', locale: 'en-IN', me: 'meera' });
   const write = async (text: string) => { await mine.run({ do: 'write', id: 'rasam', text }); }; await write('Rasam, less chilli'); mine.change(() => phone.receive(laptop.commit('meera', [{ ...laptop.thing('rasam'), text: 'Rasam, more pepper' }])));

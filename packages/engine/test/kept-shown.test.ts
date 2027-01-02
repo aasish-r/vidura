@@ -11,12 +11,12 @@ async function life(...acts: Said[]) {
   const turn = (id: string) => e.once('turn', { id }), say = async (words: string) => { const t = await e.say(words); await e.idle(); return turn(t.id); };
   return { e, say, turn };
 }
-const row = (id: string, name: string) => [{ id, name, right: 'in Notes', go: { to: 'said', id } }];
+const row = (id: string, name: string) => [{ id, name, right: 'under All you said', go: { to: 'said', id } }];
 
 test('the reader finds nothing to file: the answer shows what was kept and where, and it stands there', async () => {
   for (const [said, line] of [['The baby slept well and I feel human again', 'Kept.'], ['The game last night was far too beautiful', 'Kept.']] as const) {
     const l = await life({ do: 'words', what: said }), t = await l.say(said); assert.equal(t.line, line, said); assert.deepEqual(t.became, row(t.id, said), said);
-    const at = await l.e.once('said', { id: t.id }); assert.equal(at.said, said, 'the row leads to the words'); assert.ok((await l.e.once('notes', {})).items.some((x) => x.id === t.id && x.title === said), `${said}: it stands on Notes, as the row says`);
+    const at = await l.e.once('said', { id: t.id }); assert.equal(at.said, said, 'the row leads to the words'); assert.ok((await l.e.once('words', { day: '2026-12-23' })).rows.some((x) => x.id === t.id && x.name === said && !x.again), `${said}: it stands under All you said, as the row says`);
   }
 });
 test('what was made of a sentence stands there as before, and only once', async () => {

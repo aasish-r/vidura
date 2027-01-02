@@ -17,7 +17,7 @@ test('no sentence that is shown says “vault”, “model” or “say bar”',
   const files = [...globSync(['packages/engine/src/**/*lines.ts', 'packages/engine/src/*-words.ts', 'apps/web/src/screens/**/words.ts'], { cwd: root }), 'apps/web/src/copy.ts', 'packages/assistant/src/lines.ts']; assert.ok(files.length > 10, `${files.length} files`); let n = 0;
   for (const f of files) for (const s of shown(read(f))) { n++; assert.ok(!OURS.test(s), `${f}: ${s}`); } assert.ok(n > 1500, `${n} sentences were looked at`);
 });
-test('the question about the AI promises only what can be done without it', () => { const all = read('packages/assistant/src/lines.ts'); assert.match(all, /mayGoWithout: \{ en: 'If not, what you say is kept in Notes, and you can make a task of it\.' \}/); assert.doesNotMatch(all, /fill in everything by hand/); });
+test('the question about the AI promises only what can be done without it', () => { const all = read('packages/assistant/src/lines.ts'); assert.match(all, /mayGoWithout: \{ en: 'If not, what you say is kept under “All you said” on your day, and you can make a task of it\.' \}/); assert.doesNotMatch(all, /fill in everything by hand/); });
 
 test('the page about what leaves begins with what goes at this moment, in each state', () => {
   const now = (...x: Parameters<typeof P.goesNow>) => P.goesNow(...x); assert.equal(now('phone', false, false, false), 'Right now nothing you say or keep goes from this phone.'); assert.equal(now('web', true, false, false), 'Right now a locked copy of your records goes to our server.');

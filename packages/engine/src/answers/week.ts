@@ -9,7 +9,7 @@ import { asleepFor, isShort, nightBefore, sleepAfter, weekOf } from './day.ts';
 import { futureCard, moment } from './futures.ts';
 import { dayRow, goTo, inCalendar, inSentence, nameOf, nextDay, planned as length, strip } from './rows.ts';
 import { calendarLine } from './reads.ts';
-import { onlyWords, saidOn } from './said.ts';
+import { ownWords, saidOn } from './said.ts';
 
 type Block = DayViews['week']['out']['days'][number]['blocks'][number];
 const minuteOf = (w: string, d: Day) => (dayNo(w.slice(0, 10)) - dayNo(d)) * 1440 + +w.slice(11, 13) * 60 + +w.slice(14, 16);
@@ -89,7 +89,7 @@ export const weekViews: Pick<Impl<DayViews>, 'week' | 'night' | 'changed' | 'pla
     const moved = [...c.s.haps()].filter((h) => h.moves?.some((m) => m.from.day === d && livedOn(c.w, m.at) === d) && h.when.day > d).map((h) => nameOf(c.s, h)).sort();
     const fresh = done.filter((h) => !h.slot && !h.thing && h.via === 'said' && h.from?.length).map((h) => nameOf(c.s, h));
     const ahead = c.s.between(next, next).filter((h) => h.act === 'do' && h.when.start && c.s.find(h.thing)?.role === 'task'), one = ahead.find((h) => h.moves?.length) ?? ahead[0], line = movedLine(c, d);
-    const words = saidOn(c, d).filter((h) => onlyWords(c, h)).at(-1);
+    const words = saidOn(c, d).filter((h) => ownWords(c, h)).at(-1);
     return { ...base, ...(last ? { last: dayRow(c, last) } : {}),
       parts: [...(moved.length || fresh.length ? [{ key: 'changed' as const, label: 'What changed', text: P.whatChanged(fresh, moved.map((n) => inSentence(n, 'the'))) }] : []), ...(line ? [{ key: 'line' as const, label: 'The line it moved', text: line }] : []),
         ...(one ? [{ key: 'tomorrow' as const, label: next === c.today ? 'One thing for today' : 'One thing for tomorrow', text: P.tomorrow(nameOf(c.s, one), c.f.clock(one.when.start!), one.moves?.length ?? 0) }] : [])],

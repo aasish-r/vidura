@@ -35,6 +35,7 @@ import { hushed, listed } from './hush.ts';
 import { type Diary, diaryOf, type Here } from './diary.ts';
 import { faultOf, isMistake, type Mistake, withMistake } from './fault.ts';
 import { countryOf, currencyOf } from './place.ts';
+import { unused } from './answers/said.ts';
 import { agrees, CONSENT, covered, isHeld, replyOf, waits, WAITS_DAYS } from './reply.ts';
 import { even, uneven } from './twins.ts';
 import { bothParts, lostParts } from './both-parts.ts';
@@ -630,6 +631,7 @@ export function createEngine(given: Options): Host {
       case 'placing': if (where !== cmd.where) { where = cmd.where; refresh(); } return { ok: true };
       case 'offered': return change(() => { const c = ctx(), rs = cmd.key === 'wish' ? wished(c, cmd.turn, cmd.how) : noted(c, cmd.key, cmd.how); if (rs.length) c.s.commit(me, rs); return { ok: true }; });
       case 'putAway': onShow.delete(cmd.turn); refresh(); return { ok: true };
+      case 'sayAgain': if (reads?.busy(cmd.id)) return { ok: false, line: L.beingRead }; return change(() => { const c = ctx(), h = c.s.get(cmd.id); if (!h || isThing(h) || !unused(c, h)) return { ok: false }; const { waits: late, ...r } = replyOf(h)!; c.s.commit(me, [{ ...h, reply: { ...r, tried: true, ...(late ? { line: L.triedAgain } : {}) } }]); return { ok: true }; });
       case 'readOlder': (await read()).turns.release(); readWaiting(); return { ok: true };
       default:
         // A bill that is ticked may be a payment that the bank told of before. A tick is never lost over that, and a tablet does not wait for it.

@@ -2,7 +2,7 @@
 import { opens } from '../files.ts';
 import { knowsNothing, lookGone } from '../look-open.ts';
 import { couldBeTask } from '@vidura/assistant/could-be';
-import { addDays, type Change, type Day, dayNo, type Happening, type Id, isThing, type Rec, livedOn, isDose, type Thing, keptForThem, kindName } from '@vidura/core';
+import { addDays, type Change, type Day, dayNo, type Happening, type Id, isThing, type Rec, livedOn, isDose, type Thing, keptForThem, kindName, DIARY, isDiary } from '@vidura/core';
 import { listed } from '../called.ts';
 import { say, type Voice } from '@vidura/assistant/lines';
 import { reminds, saysLength } from '@vidura/assistant/remind';
@@ -25,23 +25,29 @@ import { restsOn, usedIn, whence } from './known.ts';
 import { hushed } from '../hush.ts';
 
 export const saidOn = (c: Ctx, d: Day): Happening[] => c.s.between(d, d).filter((h) => h.act === 'said' && !outsider(c, h));
+/** In the order in which they were said, also within one minute. */
+const inOrder = (c: Ctx, hs: Happening[]): Happening[] => { const at = new Map(hs.map((h) => [h, `${h.when.start ?? h.when.day} ${c.s.wrote(h.id, 'act') ?? ''}`])); return [...hs].sort((a, b) => (at.get(a)! < at.get(b)! ? -1 : 1)); };
 /** The records a sentence made, and the changes it caused. */
 const made = (c: Ctx, id: Id): Rec[] => c.s.witnessedBy(id).filter((r) => r.id !== id);
 export const causes = (c: Ctx, id: Id): { made: Rec[]; changed: Change[] } => ({ made: made(c, id), changed: causedBy(c, id) });
 const changedIds = (c: Ctx, id: Id, whose = false): Id[] => [...new Set(causedBy(c, id).flatMap((x) => x.ops.filter((o) => o.f === 'when' || o.f === 'lasts' || o.f === 'state' || o.f === 'ahead' || (whose && (o.f === 'about' || o.f === 'text'))).map((o) => o.id)))].filter((x) => x !== id);
 /** Something was said back that is worth opening again. "Kept." is not, also where a model read the sentence and found nothing but words in it. */
 const hasAnswer = (h: Happening): boolean => { const r = replyOf(h); return !!r?.lost || !!r?.line && r.state !== 'kept' && !(r.state === 'done' && !!r.deeds?.length && r.deeds.every((d) => d.do === 'words')); };
-/** Kept as words and as nothing else: no record, no change, no answer. */
 /** What repeats and comes on other days now, by this answer. */
 const ruled = (c: Ctx, id: Id): Rec[] => [...new Set(causedBy(c, id).flatMap((x) => x.ops.filter((o) => o.f === 'rule').map((o) => o.id)))].map((x) => c.s.get(x)).filter((x): x is Rec => !!x);
+/** Kept as words and as nothing else: no record, no change, no answer. */
 export const onlyWords = (c: Ctx, h: Happening): boolean => !hasAnswer(h) && !made(c, h.id).length && !changedIds(c, h.id).length;
+/** Words and nothing else, also where they stand as a note with the tag Diary. */
+export const ownWords = (c: Ctx, h: Happening): boolean => !hasAnswer(h) && made(c, h.id).every((r) => isThing(r) && isDiary(r)) && !changedIds(c, h.id).length;
+/** Vidura could not use it: not understood, no connection, another language. It can be said once more, where there is an AI that may read it. */
+export const unused = (c: Ctx, h: Happening): boolean => { const r = replyOf(h); return c.model === 'yes' && h.by === c.w.me && !h.with && !!h.text?.trim() && !h.text.includes('•••') && r?.state === 'kept' && !r.change && !r.same && !r.tried && !r.lost; };
 
 function becameText(c: Ctx, h: Happening): string {
   const { made } = causes(c, h.id), moved = changedIds(c, h.id).filter((id) => !made.some((r) => r.id === id)), r = made.find((x) => !keptForThem(x)) ?? made[0];
   if (moved.length) return L.became.moved(moved.length);
   if (made.length > 1 && !made.every((x) => !isThing(x))) return L.became.some(made.length);
   if (r && !isThing(r)) { const s = spent(r); return s ? L.became.entry(c.f.money(s.n, s.unit), c.s.find(s.into)?.name.toLowerCase()) : L.became.planned; }
-  if (r && isThing(r)) return L.became.thing(kindName(r));
+  if (r && isThing(r)) return isDiary(r) ? L.became.diary : L.became.thing(kindName(r));
   return hasAnswer(h) ? L.became.answered : L.became.words;
 }
 /** One thing said is one row: a task and its hour, a goal and its fund, a tablet and the hours it is due are not listed twice. */
@@ -55,15 +61,15 @@ const madeBy = (c: Ctx, id: Id): Rec[] => folded(made(c, id));
 /** The rows of what a sentence made or changed. */
 export const becameRows = (c: Ctx, id: Id): Row[] => {
   const made = madeBy(c, id), there = new Set(made.map((r) => r.id)), all = [...there, ...changedIds(c, id, true).filter((x) => { const h = c.s.get(x); return !(h && isThing(h) && h.line && isDose(c.s, h)) && !(h && !isThing(h) && h.state === 'planned' && h.thing && there.has(h.thing)); })];
-  return [...new Set(all)].map((x) => c.s.get(x)).filter((r): r is Rec => !!r).map((r) => isThing(r) ? r.role === 'task' ? c.s.touching(r.id).some((h) => h.thing === r.id && h.state === 'planned' && !!h.byPlace) ? placeRow(c, r) : taskRow(c, r) : { id: r.id, name: r.name, note: kindOf(r), ...opens(c, r), ...(isDose(c.s, r) ? { dose: true as const } : {}), ...(goTo(c, r) ? { go: goTo(c, r)! } : {}) } : { ...dayRow(c, r), ...(r.when.day !== c.today ? { note: tonight(r.when.start, c.today) ? 'tonight' : c.f.day(r.when.day, { from: c.today }) } : {}) });
+  return [...new Set(all)].map((x) => c.s.get(x)).filter((r): r is Rec => !!r).map((r) => isThing(r) ? isDiary(r) ? { ...placeRow(c, r), note: DIARY } : r.role === 'task' ? c.s.touching(r.id).some((h) => h.thing === r.id && h.state === 'planned' && !!h.byPlace) ? placeRow(c, r) : taskRow(c, r) : { id: r.id, name: r.name, note: kindOf(r), ...opens(c, r), ...(isDose(c.s, r) ? { dose: true as const } : {}), ...(goTo(c, r) ? { go: goTo(c, r)! } : {}) } : { ...dayRow(c, r), ...(r.when.day !== c.today ? { note: tonight(r.when.start, c.today) ? 'tonight' : c.f.day(r.when.day, { from: c.today }) } : {}) });
 };
 const NO_ENTRY = /^(?:never ?mind|nothing|yes|no(?:pe|thing)?|nah|nahi+n?|haa?n?|kuch nahi|rehne do|chhodo|leave it|forget it|cancel|ok(?:ay)?|thanks?(?: you)?|shukriya|nada|d[ée]ja(?:lo)?|deixa|gracias|obrigad[oa]|rien|merci|nichts|danke|niente|grazie)[.! ]*$/iu;
 /** "Kept." and nothing else: what was kept, and where? The words themselves are the row then, as with every other entry, and lead to where they stand (#182 D).
  *  Not beside a heavy word, where less is said, and not for "never mind", which is no entry. */
-function inNotes(c: Ctx, h: Happening, r: Reply, v: Voice): Row[] | undefined {
+function asKept(c: Ctx, h: Happening, r: Reply, v: Voice): Row[] | undefined {
   if ((r.state !== 'done' && r.state !== 'kept') || r.waits || r.shows || !h.text || h.by !== c.w.me || !onlyWords(c, h)) return undefined;
   const bare = (x: string) => x.replace(/[^\p{L}\p{M}]+/gu, ' ').trim(), line = bare(r.line ?? ''); if (line !== bare(say('kept', {}, v)) && line !== bare(say('kept', {}, { ...v, address: '' }))) return undefined;
-  return NO_ENTRY.test(h.text.trim()) ? undefined : [{ id: h.id, name: h.text, right: L.where.notes, go: { to: 'said', id: h.id } }];
+  return NO_ENTRY.test(h.text.trim()) ? undefined : [{ id: h.id, name: h.text, right: L.where.said, go: { to: 'said', id: h.id } }];
 }
 /** When it was said, for the top of a page. With an hour it is the day of the calendar (`spokenAt` says why), and without one the day as lived. */
 export const atText = (c: Ctx, h: { when: { day: Day; start?: string } }): string => { const { start } = h.when, d = start?.slice(0, 10) ?? h.when.day; return `${dayNo(c.today) - dayNo(d) < 7 ? c.f.day(d, { long: true }).split(/,? /)[0] : c.f.day(d, { from: c.today })}${start ? `, ${c.f.clock(start)}` : ''}`; };
@@ -84,7 +90,7 @@ const words = <K extends string>(keys: Record<K, string>): Record<K, string> => 
 const firstMedicine = (c: Ctx, made: Rec[]): boolean => { const own = made.filter((r): r is Thing => isThing(r) && !!r.rule && isDose(c.s, r)), ids = new Set(own.map((r) => r.id)); return own.length > 0 && !c.s.things('rhythm').some((t) => !ids.has(t.id) && isDose(c.s, t) && (t.made ?? '') <= (own[0].made ?? '')); };
 /** An answer, drawn again. Its words and its figures are the ones it gave; the rows are read fresh, because a record may have moved since. */
 export function turnOf(c: Ctx, h: Happening): Turn {
-  const r: Reply = replyOf(h) ?? { state: 'kept' }, back = !!r.change && c.s.undone(r.change!), quote = r.quote ? c.s.get(r.quote) : undefined, n = usedCount(c, h), rest = restsOn(c, h, new Set([...(r.quote ? [r.quote] : []), ...r.show ?? []])), first = !hushed(h) && isFirst(c, h, (id) => madeBy(c, id));
+  const r: Reply = replyOf(h) ?? { state: 'kept' }, back = !!r.change && c.s.undone(r.change!), quote = r.quote ? c.s.get(r.quote) : undefined, n = usedCount(c, h), rest = restsOn(c, h, new Set([...(r.quote ? [r.quote] : []), ...r.show ?? []])), first = !hushed(h) && isFirst(c, h, (id) => madeBy(c, id).filter((x) => !(isThing(x) && isDiary(x))));
   const seen = r.show?.map((id) => c.s.get(id)).filter((x): x is Rec => !!x) ?? [], found = foundIn(c, seen), sums = (r.sums ?? []).map((x, i) => ({ id: `sum:${i}`, name: upper(x.covers), right: x.value }));
   const lists = [...(sums.length ? [{ title: L.theFigures, rows: sums }] : []), ...found], recalled = sentOf(h).some((x) => x.job === 'recall') ? n : 0, sent = r.leaving === 'forget' && (!!c.s.find(WENT) || anySent(c.s));
   // "No, 5 minutes": it rings at another time now, and the answer says so as it did the first time, in the language of the first sentence.
@@ -98,7 +104,7 @@ export function turnOf(c: Ctx, h: Happening): Turn {
   // All of it was taken back: what the answer had said of it is true no more, and "both kept" stood there after the Undo. What is left of a sentence keeps its answer.
   const taken = back && r.state === 'done' && !r.look && !r.shows?.view.startsWith('ahead') && !madeBy(c, h.id).length && !becameRows(c, h.id).length;
   return {
-    id: h.id, said: h.text ?? '', at: atText(c, h), state: r.state, ...stillTested(r.state !== 'reading' && r.state !== 'care' && (!!r.medicine || [...madeBy(c, h.id), ...changedIds(c, h.id).map((id) => c.s.get(id)), ...seen].some((x) => isDose(c.s, x))), own, r.state === 'done' && !back && firstMedicine(c, madeBy(c, h.id))), became: first ? madeBy(c, h.id).map((x) => placeRow(c, x)) : inNotes(c, h, r, own) ?? becameRows(c, h.id), ...(first ? { first: { title: L.first.now, foot: [c.place.kind === 'web' && !(c.place.vault && c.place.ring) && !mute && madeBy(c, h.id).some(hasHour) ? L.first.noRing : '', (c.place.vault === undefined && !c.place.forgets) || copied(c) ? L.first.allSetup : ''].filter(Boolean).join(' ') } } : {}), ...beside(r.leaving === 'export' ? { line: L.noFile } : r.leaving ? { leaving: r.leaving, line: [L.forgetAll(c.place.kind, !!c.joined, sent), c.doubts?.().length ? L.waitsToo(c.doubts().length, 'goes') : ''].filter(Boolean).join(' ') } : waitedOut(h, c.today) ? { line: L.notRead } : taken ? { line: say('undone', {}, CALM) } : will ? { line: whole(will) } : abroad ? { line: abroad } : rest.off && !r.lost ? { line: L.restedOn } : r.line ? { line: whole(r.line) } : r.lost ? { line: L.answerGone } : {}), ...(r.change && !back && !c.s.tooLate(c.s.numberOf(r.change)) ? { change: r.change } : {}),
+    id: h.id, said: h.text ?? '', at: atText(c, h), state: r.state, ...stillTested(r.state !== 'reading' && r.state !== 'care' && (!!r.medicine || [...madeBy(c, h.id), ...changedIds(c, h.id).map((id) => c.s.get(id)), ...seen].some((x) => isDose(c.s, x))), own, r.state === 'done' && !back && firstMedicine(c, madeBy(c, h.id))), became: first ? madeBy(c, h.id).map((x) => placeRow(c, x)) : asKept(c, h, r, own) ?? becameRows(c, h.id), ...(first ? { first: { title: L.first.now, foot: [c.place.kind === 'web' && !(c.place.vault && c.place.ring) && !mute && madeBy(c, h.id).some(hasHour) ? L.first.noRing : '', (c.place.vault === undefined && !c.place.forgets) || copied(c) ? L.first.allSetup : ''].filter(Boolean).join(' ') } } : {}), ...beside(r.leaving === 'export' ? { line: L.noFile } : r.leaving ? { leaving: r.leaving, line: [L.forgetAll(c.place.kind, !!c.joined, sent), c.doubts?.().length ? L.waitsToo(c.doubts().length, 'goes') : ''].filter(Boolean).join(' ') } : waitedOut(h, c.today) ? { line: L.notRead } : taken ? { line: say('undone', {}, CALM) } : will ? { line: whole(will) } : abroad ? { line: abroad } : rest.off && !r.lost ? { line: L.restedOn } : r.line ? { line: whole(r.line) } : r.lost ? { line: L.answerGone } : {}), ...(r.change && !back && !c.s.tooLate(c.s.numberOf(r.change)) ? { change: r.change } : {}),
     ...(r.state === 'choosing' && r.cards ? { futures: r.cards } : {}), ...(nowGives(c, r, back)), ...(r.state === 'choosing' && r.more ? { another: true as const } : {}), ...(r.question && !r.chosen && (r.state === 'asking' || r.state === 'stopped') ? { question: r.medicines ? { text: say('sayOnceMore', {}, { address: '', lang: 'en' }), options: [{ key: 'leave', label: say('leaveIt', {}, { address: '', lang: 'en' }) }] } : { text: whole(r.question.text), options: r.question.options.map((o) => ({ key: o.key, label: o.label }))} }   /* a card of an older version: nothing of it was on record */ : {}),
     ...((p) => (p ? { where: { place: p, why: L.whyPlace } } : {}))(r.state === 'asking' && !r.chosen && c.place.kind === 'phone' && r.question?.options.some((o) => o.key === 'here') ? c.s.witnessedBy(h.id).flatMap((x) => (isThing(x) || !x.byPlace ? [] : [x.byPlace.place]))[0] : undefined),
     ...(lists.length ? { lists } : {}), ...(seen.length ? { foot: L.searchedHere(c.place.kind, recalled) } : {}), ...(r.could ? { could: could(c, r.could) } : {}), ...(r.wrong ? { wrong: r.wrong.of && c.s.get(r.wrong.of) ? r.wrong : {} } : {}), ...(n || r.quiet ? { used: { count: n, go: { to: 'used' as const, answer: h.id }, ...(rest.rows.length ? { rows: rest.rows, title: L.usedThings(c.f.count(rest.rows.length, 'thing', 'things')) } : {}), ...(r.quiet && sentOf(h).length ? { left: L.leftAsAsked(r.quiet) } : {}) } } : {}), ...(r.shows && (!back || r.look || r.shows.view === 'ahead') && !lookGone(c, r) ? { shows: r.shows } : {}), ...(r.fit && !r.look && !back && r.state === 'done' && madeBy(c, h.id).some((x) => isThing(x) && x.role === 'task' && x.state === 'open' && !!x.due && !!x.minutes && !c.s.touching(x.id).some((y) => y.thing === x.id && y.state === 'planned' && !!y.when.start)) ? { fits: say('seeFit', {}, own) } : {}), ...((x) => (x ? { takes: x } : {}))(back || first || hushed(h) ? undefined : takesOf(c, h, r, madeBy(c, h.id))),
@@ -145,7 +151,7 @@ function ours(c: Ctx, hour: string): string[] {
 const young = (c: Ctx): boolean => { for (const h of c.s.haps()) if (h.act === 'said' && h.when.day < addDays(c.today, -14)) return false; return true; };
 
 export const saidViews: Pick<Impl<DayViews>, 'words' | 'said' | 'turn' | 'couldSay'> = {
-  words: (c, { day }) => ({ title: c.f.day(day, { long: true }), rows: saidOn(c, day).map((h) => ({ id: h.id, name: h.text ?? '', note: becameText(c, h), ...(onlyWords(c, h) ? { strong: true as const } : { tone: 'plan' as const }), ...(h.when.start ? { time: { from: c.f.clock(h.when.start) } } : {}), go: hasAnswer(h) ? { to: 'turn' as const, id: h.id } : { to: 'said' as const, id: h.id } })) }),
+  words: (c, { day }) => ({ title: c.f.day(day, { long: true }), rows: inOrder(c, saidOn(c, day)).map((h) => ({ id: h.id, name: h.text ?? '', note: becameText(c, h), ...(ownWords(c, h) ? { strong: true as const } : { tone: 'plan' as const }), ...(h.when.start ? { time: { from: c.f.clock(h.when.start) } } : {}), go: hasAnswer(h) ? { to: 'turn' as const, id: h.id } : { to: 'said' as const, id: h.id }, ...(unused(c, h) ? { again: true as const } : {}) })) }),
   said(c, { id }) {
     const h = c.s.get(id); if (!h || isThing(h)) return { when: '', said: '', editable: false, became: [], onlyWords: true };
     return { when: atText(c, h), said: h.text ?? '', editable: h.by === c.w.me && onlyWords(c, h), became: becameRows(c, id), onlyWords: onlyWords(c, h) };

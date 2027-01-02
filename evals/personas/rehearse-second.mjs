@@ -39,7 +39,7 @@ const ways = {
   'Thiago, with the iPhone': () => stage('thiago', async (go, say) => { await go(/Use my face or fingerprint/, 'second!'); assert.ok(!(await say('tap', 'Use my other device')).ok, 'that is offered only after the face'); await go(/asks for your finger/, 'tap', 'Use my face or fingerprint'); await go(/Use my other device/, 'finger', 'yes'); await say('other'); await byCode(go, say); }, '--before'),
   'Dani, who did not': () => stage('dani', async (go, say) => { await say('tap', 'Not now'); await go(/button "Use my fingerprint"/, 'second!'); await go(/asks for your finger|Nothing was opened/, 'tap', 'Use my fingerprint'); await say('finger', 'yes'); await say('wait', '3');
     // They begin anew, now without an invite that is still good, so nobody reads for them, and say the very same sentence again. That brings nothing back.
-    await go(/button "Madam"|cursor/, 'press', 'Back'); await say('tap', 'Madam'); await go(/cursor/, 'tap', 'Tell Vidura, or ask'); await say('type', 'Remind me to water the plants tomorrow at 09:00'); await go(/I wrote that down under Notes/, 'press', 'Enter'); }, '--before'),
+    await go(/button "Madam"|cursor/, 'press', 'Back'); await say('tap', 'Madam'); await go(/cursor/, 'tap', 'Tell Vidura, or ask'); await say('type', 'Remind me to water the plants tomorrow at 09:00'); await go(/I wrote that down under “All you said”/, 'press', 'Enter'); }, '--before'),
   'Dani, with Google': () => byGoogle('dani'), 'Rosa, with Google': () => byGoogle('rosa'), 'Thiago, with Google': () => byGoogle('thiago'),
 };
 const half = process.argv[2], plays = ([n]) => !half || /with Google/.test(n) === (half === 'google');

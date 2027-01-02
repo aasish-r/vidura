@@ -25,7 +25,7 @@ export const COPY = {
   whatChanges: 'What changes', another: 'Show another way', used: 'What I used', allThatWent: 'All that went to the AI',
   nowThis: 'Now', thenThis: 'Then', notToday: 'Not today', offToday: 'It is off today.', wasLast: 'Today was its last day.', plannedFor: (when: string) => `Planned: ${when}.`,
   wordForWord: 'Word for word, with what each became.', quoted: 'Only your words are quoted back to you. What you write in Notes, Vidura reads only when you ask about it.',
-  allYouSaid: 'All you said', toToday: 'Back to today', say: 'Say:', yourWords: 'Your words',
+  allYouSaid: 'All you said', toToday: 'Back to today', say: 'Say:', yourWords: 'Your words', sayAgain: 'Try again',
   snooze: 'Snooze', snoozeTill: 'Until when?', drag: 'Drag a block to move it, or say it.', move: 'Move', moveIt: 'Move it', anotherTime: 'Another time', setTime: 'Set it', day: 'Day', time: 'Time',
   onThisTask: 'On this task', keepSealed: 'Keep it sealed?', guessWas: 'Vidura’s sealed guess was', decided: 'Decided',
   caught: 'Numbers shaped like a PAN, a card or an Aadhaar are caught on this device before anything leaves it.',

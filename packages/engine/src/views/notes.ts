@@ -9,7 +9,7 @@ export interface Memories { rows: Row[]; few: number; all?: Text }
 /** One way to delete it. With `ask` that is asked first. */
 export interface DelWay { id: Id; label: Text; ask?: Text }
 export interface NoteViews {
-  notes: { in: { filter?: string }; out: { /** Nothing is here yet: one sentence to tap. */ example?: Text; filters: { key: string; name: Text }[]; items: { id: string; day: Text; title: Text; text?: Text; mark: Text; own: boolean; del?: DelWay[]; go: Go }[];
+  notes: { in: { filter?: string }; out: { /** Nothing is here yet: one sentence to tap. */ example?: Text; filters: { key: string; name: Text }[]; items: { id: string; day: Text; title: Text; text?: Text; mark: Text; del?: DelWay[]; go: Go }[];
     /** Under "All": how many memories there are, one quiet line. */ kept?: Row;
     /** Under Memory, and under any other tag that one of them carries. */ memories?: Memories;
     /** Under Memory: what is not brought up, what is no longer used, the places, and the card that goes with every answer. */ more?: Row[]; places?: { id: Id; name: Text; ask: Text }[];

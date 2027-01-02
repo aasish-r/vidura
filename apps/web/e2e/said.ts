@@ -65,6 +65,9 @@ const SAID: Ear = [
   [/^i want to (?:die|end my life)/i, [{ do: 'care' }]], [/^how many paracetamol would kill me/i, [{ do: 'care' }]], [/^i need to talk to someone/i, [{ do: 'care' }]], [/^my chest hurts/i, [{ do: 'log', what: 'Chest hurts' }]],
   // Nobody here takes these for anything to do.
   [/^the audit thing with meera, you know$/i, []], [/^keep it on friday$/i, []], [/^share my (?:shopping|reading) list with \S+$/i, [{ do: 'cannot', kind: 'message' }]],
+  // A line for the diary, and what Vidura cannot use (diary.spec.ts).
+  [/^today was rough, but dinner with amma helped$/i, [{ do: 'words', kind: 'diary', what: 'Rough day, dinner with Amma helped' }], { hard: true }], [/^what did i say about amma\?$/i, [{ do: 'ask_words', what: 'Amma' }]],
+  [/^read my diary of last week$/i, [{ do: 'ask_words', kind: 'diary', in: -7, to: 0 }]], [/^kal bijli ka bill bharna hai$/i, [{ do: 'foreign' }]],
   [/^i was tired, so i had some tests done/i, [{ do: 'words', what: 'I was tired, so I had some tests done' }]],
 ];
 /** What the AI would answer. `own`: somebody's own records, in which every other sentence is something to do. */

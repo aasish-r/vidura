@@ -1,5 +1,5 @@
 // Looking things up: by word, by date and by line. The page that finds things and the answer to a question both look here, so they find the same.
-import { addDays, type Day, dayNo, fold, type Happening, type Id, isTask, isThing, match, near, pick, rank, type Rec, terms, type Thing, goesBy, livedOn, unanswered, memories, isMemory, keptForThem } from '@vidura/core';
+import { addDays, type Day, dayNo, fold, type Happening, type Id, isTask, isThing, match, near, pick, rank, type Rec, terms, type Thing, goesBy, livedOn, unanswered, memories, isMemory, keptForThem, isDiary } from '@vidura/core';
 import type { Found, } from '@vidura/assistant';
 import { nameOf, nextDay, outsider, } from './answers/rows.ts';
 import { called, says } from './called.ts';
@@ -31,6 +31,8 @@ export function search(c: Ctx, words: string, o: { from?: Hit['from'][]; not?: I
   if (!found.length) { const q = near(words); if (q) found = take(c.sql ? ids(q) : [...c.s.things(), ...c.s.haps()], (h) => ws.some(([, f]) => f.length >= 5 && share(f, h.fold) >= 0.6)); }
   // A fact is found by the name of whom it is about as well, though its own words leave it out.
   const had = new Set(found.map((h) => h.r.id)), of = new Set(c.s.things('person').filter((p) => p.id !== c.w.me && says(words, p.name)).map((p) => p.id)); if (of.size) found.push(...take(memories(c.s).filter((t) => of.has(t.about ?? '') && !had.has(t.id)), () => true).map((h) => ({ ...h, text: called(c, h.r as Thing), fold: fold(called(c, h.r as Thing)) })));
+  // A line of the diary and the sentence it was made of are one thing, and the note is the one that can be opened and changed.
+  const twice = new Set(found.flatMap(({ r }) => (isThing(r) && isDiary(r) ? (r.from ?? []).filter((x) => { const h = c.s.get(x.id); return !!h && !isThing(h) && h.text === r.text; }).map((x) => x.id) : []))); if (twice.size) found = found.filter((h) => !twice.has(h.r.id));
   // The same words from the same day in the same order on every device.
   return rank(words, found.sort((a, b) => (a.r.id < b.r.id ? -1 : 1)));
 }
@@ -48,7 +50,7 @@ export function notFor(c: Ctx, said: string): Set<Id> {
 /** What a sentence became that is words and nothing else: no sum, no reading, no task. */
 const WORDS = new Set(['words', 'note', 'remember']);
 /** Kept as words, and read. One that still waits may be anything. */
-const asWords = (h: Happening): boolean => { const r = replyOf(h); return !r || (!r.lost && !r.waits && (r.state === 'done' || r.state === 'kept') && (r.deeds?.length ? r.deeds.every((d) => WORDS.has(d.do)) : !r.line || r.state === 'kept')); };
+export const asWords = (h: Happening): boolean => { const r = replyOf(h); return !r || (!r.lost && !r.waits && (r.state === 'done' || r.state === 'kept') && (r.deeds?.length ? r.deeds.every((d) => WORDS.has(d.do)) : !r.line || r.state === 'kept')); };
 /** Their own words after an earlier choice like this one: what they said about it later, not what they asked. Words of a bad day never come back, and without the rules that tell (telling.ts) nothing does. */
 export function earlier(c: Ctx, words: string, not: Id, out: Set<Id> = new Set()): { id: Id; text: string } | undefined {
   const { telling } = c; if (!telling) return undefined;

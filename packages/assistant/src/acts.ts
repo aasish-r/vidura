@@ -24,6 +24,8 @@ export interface Who { name: string; id?: Id; unsure?: true; /** The person who 
 
 /** One checked act. The engine turns it into records and has nothing left to parse, guess or add up. */
 export interface Deed {
+  /** Of `words`: a line for the diary, which becomes a note with that tag. `what` is the sentence as it was said, or the part of it. */
+  diary?: true;
   /** Its hour is certain: every word of it was understood, or it was tapped. Then the answer may promise that it rings. */
   sure?: true;
   do: Write | 'plan_day' | 'plan_week' | 'delete';     // delete: what the bin does, at once and with Undo. No model writes it
@@ -75,5 +77,5 @@ export interface Deed {
 /** `took`: it asks whether a medicine was taken, on these days, or when it was last. */
 /** What a question is about, as the model says it (#192). Then nothing looks for it in the words. */
 export const WAYS = ['skip', 'move', 'buy', 'go'] as const;
-export const ABOUT = ['spent', 'owed', 'dose', 'day', 'free', 'due', 'when', 'last', 'figure', 'open', 'medicines', 'stock', 'came'] as const;
+export const ABOUT = ['spent', 'owed', 'dose', 'day', 'free', 'due', 'when', 'last', 'figure', 'open', 'medicines', 'stock', 'came', 'diary'] as const;
 export interface Query { /** A choice about something that somebody eats, drinks or takes: only there it is worth saying that no allergy is on record. */ eats?: true; /** choice: what is weighed, and the thing on record that it is about. The model says both (#192). */ way?: (typeof WAYS)[number]; of?: Id; about?: (typeof ABOUT)[number]; spent?: { id: Id; name: string }[]; /* asked for what was told for these plans */ mine?: string[]; took?: { days: Day[]; last?: true }; do: 'choice' | 'ask_records' | 'ask_words' | 'ask_known'; what: string; gloss?: string; who?: Who; money?: Money; when: When; said: string; /** choice: how long it takes, as it was said, and that it has a last day and no hour of its own. Then nothing here can weigh it yet (#143). */ work?: Measure; last?: true; /** What the one reader said besides (docs/decisions/283). `weight`: how heavy a choice is. `heart`: what it means to them. `words`: others to search for. */ weight?: string; heart?: string; words?: string[] }

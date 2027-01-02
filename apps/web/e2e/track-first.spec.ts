@@ -19,7 +19,7 @@ const frame = async (page: Page, lanes: readonly string[]) => {
 for (const [many, told] of Object.entries(TOLD)) for (const [key, title, lanes] of PAGES) test(`${title} keeps its frame with ${many.toLowerCase()} on record`, async ({ page }, info) => {
   await page.goto('/'); for (const x of told) await say(page, x); await page.goto(`/#/track/${key}`); await frame(page, lanes);
   const main = page.getByRole('main');
-  if (key === 'money') { await expect(main.getByRole('link', { name: 'Every entry' })).toBeVisible(); await expect(main.getByRole('link', { name: 'Have and owe' })).toBeVisible(); await expect(lane(page, 'Spending')).toContainText(told.length ? /₹/ : 'nothing yet'); await expect(lane(page, 'Put away')).toContainText('nothing yet'); }
+  if (key === 'money') { await expect(main.getByRole('link', { name: 'Every entry' })).toBeVisible(); await expect(main.getByRole('link', { name: 'What you have and what you owe' })).toBeVisible(); await expect(lane(page, 'Spending')).toContainText(told.length ? /₹/ : 'nothing yet'); await expect(lane(page, 'Put away')).toContainText('nothing yet'); }
   else { await expect(main.getByRole('heading', { name: 'Appointments and checks' })).toBeVisible(); await expect(main.getByRole('heading', { name: 'Health record' })).toBeVisible(); await expect(lane(page, 'Weight')).toContainText(told.length ? '72 kg' : 'nothing yet'); await expect(lane(page, 'Sleep')).toContainText(many === 'Two' ? '7h' : 'nothing yet'); await expect(lane(page, 'Cycle')).toHaveCount(0); }
   // A point stands only where somebody told one.
   await expect(page.locator('.lane-box i.dot:not(.ring-dot)')).toHaveCount(!told.length ? 0 : key === 'money' || many === 'One' ? 1 : 2);

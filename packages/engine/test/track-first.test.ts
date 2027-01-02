@@ -13,7 +13,7 @@ const read = (thing: string, day: string, n: number, unit: string, more: object 
 const names = async (e: Host, p: 'money' | 'body') => (await page(e, p)).groups[0].cards.map((k) => [k.name, k.value]);
 test('with no records Money and Body keep their frame: every lane by its name, no figure and no point, and nothing that looks like a record (#184)', async () => {
   const e = empty(), m = await page(e, 'money'), b = await page(e, 'body');
-  assert.deepEqual(await names(e, 'money'), [['Spending', 'nothing yet'], ['Put away', 'nothing yet']]); assert.deepEqual(m.rows.map((r) => [r.name, r.note, r.right]), [['Every entry', undefined, undefined], ['Have and owe', undefined, undefined]]);
+  assert.deepEqual(await names(e, 'money'), [['Spending', 'nothing yet'], ['Put away', 'nothing yet']]); assert.deepEqual(m.rows.map((r) => [r.name, r.note, r.right]), [['Every entry', undefined, undefined], ['What you have and what you owe', undefined, undefined]]);
   assert.deepEqual(await names(e, 'body'), [['Weight', 'nothing yet'], ['Sleep', 'nothing yet'], ['Steps', 'nothing yet']]); assert.deepEqual(b.rows.map((r) => [r.name, r.note]), [['Health record', 'Nothing yet']]); assert.deepEqual(b.coming, []); assert.ok(m.line && b.line);
   for (const k of [...m.groups, ...b.groups].flatMap((g) => g.cards)) { const d = k.drawing!; assert.deepEqual([d.lived, d.marks, d.path, d.target], [[], [], undefined, undefined], k.name); assert.equal(d.months.length, 6, k.name); assert.ok(d.now > 0 && d.now < 1); assert.equal(k.empty, true); assert.doesNotMatch(d.said!, /\d/); }
 });

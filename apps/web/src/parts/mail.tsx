@@ -2,6 +2,7 @@
 import type { Asks, Out } from '@vidura/engine';
 import { signal, useSignal } from '@preact/signals';
 import { useEffect } from 'preact/hooks';
+import { COPY } from '../copy.ts';
 import { run } from '../engine.ts';
 import { byPhone } from '../google-on.ts';
 import { after, type From, toGoogle, yearByPhone } from '../mail.ts';
@@ -37,7 +38,7 @@ export function useMail(r: MailNow, from: From) {
 /** What Google will show is said before its page opens, and no is as easy as yes. */
 export const MailAsks = ({ yes, no }: { yes: () => void; no: () => void }) => <div class="mail-asks"><h2>{M.next}</h2><p>{M.warns}</p><p>{M.wide}</p><p>{M.keeps}</p><p>{M.without}</p><Pair><Button look="firm" onClick={yes}>{M.on}</Button><Button look="firm" onClick={no}>{M.no}</Button></Pair></div>;
 /** What came of the last reading, with its Undo. */
-export const MailSaid = () => (came.value ? <div class="mail-said" role="status"><Voice>{came.value.line}</Voice>{came.value.change && <Undo key={came.value.change} change={came.value.change} />}{came.value.revoke && <a class="used" href="https://myaccount.google.com/connections" rel="noreferrer">{M.atGoogle}</a>}</div> : null);
+export const MailSaid = () => (came.value ? <div class="mail-said" role="status"><Voice>{came.value.line}</Voice>{came.value.change && <Undo key={came.value.change} change={came.value.change} label={COPY.undoMail} />}{came.value.revoke && <a class="used" href="https://myaccount.google.com/connections" rel="noreferrer">{M.atGoogle}</a>}</div> : null);
 /** Accounts that the mails were the first to tell of. Each leads to its page, where "Not mine" stands. */
 export const MailMade = ({ of }: { of?: MailNow['made'] }) => (of ? <div class="mailed-row"><p class="second">{of.text}</p>{of.accounts.map((x) => <To key={x.id} place={{ to: 'line', id: x.id }} class="used">{x.name}</To>)}</div> : null);
 /** A bank is missing, and what helps, the first way first. */

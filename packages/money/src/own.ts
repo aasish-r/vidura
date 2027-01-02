@@ -1,6 +1,7 @@
 // Money that only moves between one's own pockets (docs/decisions/276). A payment to one's own name is no spending, and what comes from there is no income. Where it went is told by the address in the bank's sentence and not by the name:
 // each such place is one line, asked about once. And a card's bill is not counted beside the purchases on that card, but it is counted where these are not known.
 import type { Day, Effect, Happening, Id, Thing } from '@vidura/core';
+import { cleanName } from './clean-name.ts';
 import { addDays, type Draft, gap } from './draft.ts';
 import { fold, tag } from './text.ts';
 import { UNSORTED } from './unsorted.ts';
@@ -9,7 +10,7 @@ const TITLE = /^(?:mr|mrs|ms|miss|dr|shri|smt|sri|kumari|prof)$/;
 const words = (s: string): string[] => fold(s).split(' ').filter((w) => w && !TITLE.test(w));
 /** Is this printed name the person's own? `yes`: the whole name, in any order. `maybe`: a part of it, or initials. A parent or a sister has the family name too, and is somebody else. */
 export function nameFits(own: string, printed: string): 'yes' | 'maybe' | 'no' {
-  const A = words(own), B = words(printed); if (!A.length || !B.length) return 'no'; if (A.length === B.length && A.length > 1 && A.toSorted().join(' ') === B.toSorted().join(' ')) return 'yes';
+  const A = words(own), B = words(cleanName(printed)); if (!A.length || !B.length) return 'no'; if (A.length === B.length && A.length > 1 && A.toSorted().join(' ') === B.toSorted().join(' ')) return 'yes';
   const [few, many] = A.length <= B.length ? [A, [...B]] : [B, [...A]]; let whole = 0;
   for (const w of few.toSorted((a, b) => b.length - a.length)) { const i = many.findIndex((x) => x === w), j = i >= 0 ? i : many.findIndex((x) => (w.length === 1 || x.length === 1) && x[0] === w[0]); if (j < 0) return 'no'; if (i >= 0 && w.length > 2) whole++; many.splice(j, 1); }
   return whole ? 'maybe' : 'no';
@@ -43,7 +44,7 @@ export function ownMoves(d: Draft): void {
     const h = d.isDropped(was.id) ? undefined : d.get(was.id) as Happening; if (!h) continue; const legs = h.effects.filter((e) => e.kind === 'moves'); if (legs.length !== 2) continue;
     const held = legs.filter((e) => real(d, e.thing)), bank = held[0]; if (!bank) continue;
     const mine = held.flatMap((e) => d.thing(e.thing)?.ends ?? []), printed = h.from!.flatMap((s) => (s.as === 'bank mail' && s.words ? placeIn(s.words, mine) ?? [] : []))[0], unit = bank.unit!, id = d.free(`place:${tag([printed ?? (bank.n! < 0 ? 'out' : 'in'), unit].join())}`), linked = h.effects.find((e) => isPlace(e.thing))?.thing, known = d.thing(linked ?? id);
-    const fits = names.map((n) => nameFits(n, h.text ?? '')), fit = fits.includes('yes') ? 'yes' : fits.includes('maybe') && !others.some((n) => nameFits(n, h.text ?? '') === 'yes' || fold(n) === fold(h.text ?? '')) ? 'maybe' : 'no';
+    const fits = names.map((n) => nameFits(n, h.text ?? '')), fit = fits.includes('yes') ? 'yes' : fits.includes('maybe') && !others.some((n) => nameFits(n, h.text ?? '') === 'yes' || fold(n) === fold(cleanName(h.text ?? ''))) ? 'maybe' : 'no';
     // Both ends are known, so nobody has to be asked what that place is.
     if (held.length === 2) { if (fit !== 'no' && printed) { const to = held.find((e) => e.n! > 0)!.thing, t = known ?? fresh(id, printed, unit, d); if (!known || known.state === 'waiting') d.set({ ...t, state: 'open', name: nameOf(printed, 'own'), serves: to }); } continue; }
     const other = legs.find((e) => e !== bank)!, line = d.thing(other.thing)?.line, loose = other.thing === d.find(UNSORTED, unit) || other.thing === d.find('money-in', unit); if (!line || !(loose || isPlace(other.thing) || linked)) continue;

@@ -4,6 +4,7 @@ const some = (n: number): string => `${n} ${n === 1 ? 'payment' : 'payments'}`, 
 export const M = {
   what: (name: string) => `What is ${name}?`, whatFor: (name: string) => `What did you pay ${name} for?`,
   paid: (n: number, sum: string, day: string, back: number) => `${n === 1 ? `One payment of ${sum}${/^(?:today|yesterday)$/.test(day) ? `, ${day}` : ` on ${day}`}.` : `${some(n)}, ${sum} together. The last one was ${/^(?:today|yesterday)$/.test(day) ? '' : 'on '}${day}.`}${came(back)}`,
+  others: (n: number) => `Show ${n === 1 ? 'the other one' : `the ${n} others`}`,
   which: (name: string, at: string) => `You pay more than one ${name}. This is the one at ${at}.`,
   holds: 'Your answer holds for all payments to this name, the earlier ones and the ones to come. You can change it later.', holdsAgain: 'Your new answer moves all payments to this name. What you sorted one by one stays where it is.',
   lent: (who: string) => `Lent to ${who}`, back: (who: string) => `Paid back to ${who}`, skip: 'Skip', ifSkipped: 'Skip, and I do not ask about this name again for three months.',

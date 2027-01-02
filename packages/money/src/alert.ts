@@ -1,6 +1,7 @@
 // What a bank's mail says happened, worked out from its words and not from a form for each bank. Banks change their wording; the few things a mail has to say do not change:
 // one sum, that money moved and has not merely been asked for, which way it went, and when. Each of these has to be proved. What cannot be proved is "unread", and is counted.
 // Nothing here follows a mail: no link, no picture, no order. The payee is a stranger's text and only ever shown or compared.
+import { cleanName, withoutAddress } from './clean-name.ts';
 import type { Day } from '@vidura/core';
 import { DATE, dayOfText, plus } from './dates.ts';
 import { digitsOf, isCurrency, parseMinor, type Money } from './money.ts';
@@ -434,9 +435,9 @@ const NOBODY = new RegExp(`(?:^|\\s)(?:credit|debit|savings)$|^(?:${YOURS}|the|a
 const CODE = /^(?:upi|p2[am]|imps|neft|rtgs|nach|ach|ecs|pos|pur|ecom|vps|mmt|inb|dr|cr|(?:neft|rtgs|imps|upi) ?[cd]r|atm(?:-cash)?|salary|[a-z]{2,8}|(?=.*\d)[a-z0-9]+)$/i;
 /** A transfer's own path: UPI/P2M/600000000103/AIRTEL. The name is the longest part that has letters and is no code. */
 function named(s: string): string {
-  const whole = clean(s, 80).replace(new RegExp(`(?<=\\p{L}{2}[^|]*)[ ,]+${DATE}.*$`, 'iu'), '').replace(/^(?:(?:neft|imps|rtgs|upi) )?(?:by )?sender:? /iu, '').replace(/, (?:ifsc|upi|ref)(?!\p{L}).*$/iu, ''), only = /^(\p{L}[\p{L}\p{N}._-]{2,40})@\p{L}+$/u.exec(whole.replace(/^vpa /i, '')); if (only) return calm(only[1]);
+  const whole = withoutAddress(clean(s, 80)).replace(new RegExp(`(?<=\\p{L}{2}[^|]*)[ ,]+${DATE}.*$`, 'iu'), '').replace(/^(?:(?:neft|imps|rtgs|upi) )?(?:by )?sender:? /iu, '').replace(/, (?:ifsc|upi|ref)(?!\p{L}).*$/iu, ''), only = /^(\p{L}[\p{L}\p{N}._-]{2,40})@\p{L}+$/u.exec(whole.replace(/^vpa /i, '')); if (only) return calm(only[1]);
   let w = whole.replace(/^(?:neft|imps|rtgs|upi|salary)(?: salary)? (?=\p{L}{3})(?![cd]r[ -])/iu, '').replace(/\b\S+@\S+\s?/gu, '').replace(/^[\s:(*-]+|[\s:)*,.-]+$/g, '');
-  const path = /^(?:neft|imps|rtgs|upi)[ -]/iu.test(w) ? /[/:-]/ : /^[A-Z0-9 ]{2,10}[/:-]|\/.*\//.test(w) ? /[/:]/ : undefined;
+  w = cleanName(w); const path = /^(?:neft|imps|rtgs|upi)[ -]/iu.test(w) ? /[/:-]/ : /^[A-Z0-9 ]{2,10}[/:-]|\/.*\//.test(w) ? /[/:]/ : undefined;
   if (path) { const parts = w.split(path).map((x) => x.trim()).filter((x) => /\p{L}{3}/u.test(x)); w = parts.find((x) => !CODE.test(x)) ?? parts.findLast((x) => !/^(?:upi|p2[am]|imps|neft|rtgs|nach|ach|ecs|pos|pur|atm|salary)$|\d/i.test(x)) ?? ''; }
   return NOBODY.test(w) || !/\p{L}{2}/u.test(w) || /(?:\b(?:rs|inr|usd|eur|gbp)\b\.?|[₹$£€]) ?\d/iu.test(w) ? '' : calm(w);
 }

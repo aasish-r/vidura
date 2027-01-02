@@ -3,6 +3,7 @@ import { alone } from '../deleting.ts';
 import { roomOf, addDays, unanswered, type Day, dayNo, doseName, type Happening, instant, isDose, isMoney, isThing, nameThen, type Rec, type Rule, isWork, type Store, stoodAs, type Thing, wall, wallAt, goesBy, livedOn, keptForThem, kindName } from '@vidura/core';
 import type { Go, Row, Strip } from '../api.ts';
 import { spoken, weekday, tonight } from '../format.ts';
+import { cleanName } from '@vidura/money/clean-name';
 import { ofAButton } from '@vidura/assistant/typed';
 import { EXAMPLES, L } from '../lines.ts';
 import { inTens } from '../place.ts';
@@ -17,7 +18,7 @@ export function outsider(c: Ctx, r: Rec | undefined): { who: string } | undefine
 }
 
 export { inSentence } from '@vidura/assistant/phrase';
-export const nameOf = (s: Store, h: Happening): string => unanswered(h) ? L.invitation : h.focus && h.text ? h.text.charAt(0).toUpperCase() + h.text.slice(1) : h.text ?? s.find(h.thing)?.name ?? '';
+export const nameOf = (s: Store, h: Happening): string => unanswered(h) ? L.invitation : h.focus && h.text ? h.text.charAt(0).toUpperCase() + h.text.slice(1) : (h.via === 'read' && h.text ? cleanName(h.text) : h.text) ?? s.find(h.thing)?.name ?? '';
 
 /** What repeats has a page where it can be ended, whether it rings or not: a class and the rent as well (027). Not what Vidura made, what only holds hours free, or what was read: a calendar would bring it back. */
 export const ends = (t: Thing): boolean => t.role === 'rhythm' && t.by !== 'vidura' && t.via !== 'read' && t.give !== 'hold';

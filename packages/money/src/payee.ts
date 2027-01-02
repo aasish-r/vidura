@@ -1,5 +1,6 @@
 // Who is meant by a bank's narration.
 import type { Pack } from './pack.ts';
+import { cleanName } from './clean-name.ts';
 import { calm, clean } from './text.ts';
 
 const compiled = new WeakMap<Pack, { re: RegExp; person?: true; way?: 'out' | 'in' }[]>();
@@ -9,7 +10,7 @@ interface Named { payee: string; person?: true; ref?: string; ends?: string; way
 export function named(words: string, p: Pack): Named | undefined {
   for (const { re, person, way } of patterns(p)) {
     const g = re.exec(words)?.groups; if (!g?.payee?.trim()) continue;
-    return { payee: calm(clean(g.payee, 80)), ...(person ? { person } : {}), ...(g.ref ? { ref: g.ref } : {}), ...(g.ends ? { ends: g.ends.slice(-4) } : {}), ...(way ? { way } : {}) };
+    return { payee: calm(cleanName(clean(g.payee, 80))), ...(person ? { person } : {}), ...(g.ref ? { ref: g.ref } : {}), ...(g.ends ? { ends: g.ends.slice(-4) } : {}), ...(way ? { way } : {}) };
   }
   return undefined;
 }

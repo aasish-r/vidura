@@ -74,7 +74,7 @@ export const COPY = {
     empty: 'Allowed. Nothing has come from it yet.', refused: 'Your phone allows it, and does not hand it over yet.', failed: 'I could not read it just now.', cannot: 'This phone has none.', stopped: 'Your phone stopped this.',
     again: 'Look again', on: 'On', notYet: 'Not yet', turnOff: (name: string) => `Nothing has come from ${name} yet. Turn it off`, soFar: (what: string) => `${what} so far`,
     names: { calendar: 'calendar', sleep: 'sleep', steps: 'steps', weight: 'weight', cycle: 'cycle', exercise: 'exercise', screen: 'screen time', mail: 'mail' },
-  }, mailElsewhere: 'Bank mail can be read at ', whyMail: 'Why do you think this?', whatWent: 'What went, and when',
+  }, mailElsewhere: 'Bank mail can be read at ', whyMail: 'Why do you think this?', mailSays: (words: string) => `The mail says: “${words}”`, openMail: 'Open the mail', theMail: 'What the mail says', whatWent: 'What went, and when',
   /** An early version says so itself (issue 138). `page`: behind the initial. */
   early: { page: 'An early version: what it cannot do yet, and the terms', wrong: 'Tell us what went wrong' },
   /** Beside the owner's own words, which stand in first-page.ts. `locked` and `asks` were held against the code and approved with the page. `is`: behind the initial. `short` and `terms`: the two small links at the foot. */

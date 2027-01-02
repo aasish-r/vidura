@@ -1,6 +1,7 @@
 // One answer about a name sorts every payment to it, earlier and later ones (docs/decisions/280). The answer is a record, and each payment that it sorted leans on it, so that it can be changed and a payment sorted by hand is told apart.
 // Two payments are to one name only where that is certain: the same address of payment, or the same words. Nothing here guesses who somebody is, and nothing leaves the device.
 import { addDays, type Day, type Effect, EVENED, type Happening, type Id, type Thing, toCheck } from '@vidura/core';
+import { cleanName } from './clean-name.ts';
 import { balanceOf, type Draft } from './draft.ts';
 import { owedBy } from './categories.ts';
 import { digitsOf } from './money.ts';
@@ -22,7 +23,7 @@ export const floorOf = (unit: string): number => (['USD', 'EUR', 'GBP', 'CAD', '
 const SHOP = /(?<!\p{L})(?:stores?|shop|mart|traders?|enterprises?|agenc(?:y|ies)|pvt|ltd|limited|llp|inc|gmbh|hotel|caf[eé]|bazaa?r|market|medicals?|electronics|hardware|services?|motors|textiles|bakers|sweets|company|corporation|school|college|hospital|clinic|salon|gym)(?!\p{L})/iu;
 
 // ---- which payments are to one name
-interface To { h: Happening; unit: string; name: string; first: string; whole?: string; end?: string }
+interface To { h: Happening; unit: string; name: string; /** How an earlier reader wrote it, where that was another. An answer may be kept under it. */ old?: string; first: string; whole?: string; end?: string }
 const WHOLE = /(?<![\p{L}\d._*•-])([\p{L}\d._-]{3,60})@([a-z][a-z\d]{1,30})(?![\p{L}\d.-]*\.\p{L}|[\p{L}\d-])/iu;
 const senders = new WeakMap<object, ReadonlySet<string>>();
 const banks = (d: Draft): ReadonlySet<string> => { const had = senders.get(d.k.pack); if (had) return had; const all = new Set(POSTS.flatMap((p) => p.senders.map((x) => telling(x.name, noise(d)).join(' ') || fold(x.name)))); senders.set(d.k.pack, all); return all; };
@@ -33,8 +34,8 @@ function payee(d: Draft, h: Happening, none: ReadonlySet<string>): To | undefine
 }
 /** Whom a payment went to, as its witnesses print it. Nothing where the bank named nobody: then its own name stands there, and that is no payee. */
 function read(d: Draft, h: Happening, none: ReadonlySet<string>): To | undefined {
-  const name = fold(h.text ?? ''), words = telling(h.text ?? '', noise(d)), leg = h.effects.find((e) => e.kind === 'moves' && e.unit); if (!leg || !name || !words.length || none.has(words.join(' ')) || h.act !== 'do' || h.with) return undefined;
-  const mine = h.effects.flatMap((e) => (e.kind === 'moves' ? d.thing(e.thing)?.ends ?? [] : [])), base = { h, unit: leg.unit!, name, first: words[0] };
+  const text = cleanName(h.text ?? ''), name = fold(text), old = fold(h.text ?? ''), words = telling(text, noise(d)), leg = h.effects.find((e) => e.kind === 'moves' && e.unit); if (!leg || !name || !words.length || none.has(words.join(' ')) || h.act !== 'do' || h.with) return undefined;
+  const mine = h.effects.flatMap((e) => (e.kind === 'moves' ? d.thing(e.thing)?.ends ?? [] : [])), base = { h, unit: leg.unit!, name, ...(old === name ? {} : { old }), first: words[0] };
   for (const s of [...h.from ?? []].sort((a, b) => Number(b.as === 'bank mail') - Number(a.as === 'bank mail'))) {
     if (!s.words || s.as === 'said' || s.as === 'note') continue; const at = s.as === 'bank mail' ? WHOLE.exec(s.words) : null, hidden = at && /^x{2,}/i.test(at[1]), end = placeIn(s.words, mine); if (!end || (!mine.length && !end.includes('@'))) continue;
     return { ...base, end, ...(at && !hidden ? { whole: `${at[1]}@${at[2]}`.toLowerCase() } : {}) };
@@ -43,9 +44,10 @@ function read(d: Draft, h: Happening, none: ReadonlySet<string>): To | undefined
 }
 /** All payments, and under which keys each is known, the surest first. A hidden address or none at all goes with a whole one only where there is a single one that it can be. */
 class Names {
-  readonly all: To[]; private wholes = new Map<string, Set<string>>(); private places = new Map<string, Set<string>>(); private sure = new Set<string>();
+  readonly all: To[]; private wholes = new Map<string, Set<string>>(); private places = new Map<string, Set<string>>(); private sure = new Set<string>(); private olds = new Map<string, Set<string>>();
   constructor(d: Draft) {
     const none = banks(d); this.all = d.between(addDays(d.k.today, -460), addDays(d.k.today, 60)).flatMap((h) => payee(d, h, none) ?? []); const put = (m: Map<string, Set<string>>, k: string, v: string) => { const s = m.get(k); if (s) s.add(v); else m.set(k, new Set([v])); };
+    for (const t of this.all) if (t.old) put(this.olds, t.name, t.old);
     for (const t of this.all) if (t.whole) { put(this.wholes, `${t.end}|${t.name}`, t.whole); this.sure.add(t.whole); }
     for (const t of this.all) if (t.end) { const w = this.wholes.get(`${t.end}|${t.name}`); put(this.places, t.name, t.whole ?? (w?.size === 1 ? [...w][0] : t.end)); }
   }
@@ -54,6 +56,8 @@ class Names {
     // Different names at one address may be one that takes money for many: they have to share their first word.
     if (one) out.push(`${one}|${this.sure.has(one) ? t.first : t.name}`);
     if (t.end && (w?.size ?? 0) <= 1) out.push(e); if (only) out.push(`|${t.name}`); if (!out.length) out.push(`?${t.end ?? ''}|${t.name}`);
+    // What was answered under the name as it was written before still holds, for these payments and for later ones.
+    for (const k of [...out]) for (const o of this.olds.get(t.name) ?? []) if (k.endsWith(`|${t.name}`)) out.push(`${k.slice(0, -t.name.length)}${o}`);
     return [...new Set(out)].map((k) => `${k}|${t.unit}`) as [string, ...string[]];
   }
   /** Does another payee go by the same name? Then it has to be said which one is meant. */
@@ -99,7 +103,7 @@ export interface NameAsk extends Short {
 }
 interface Short {
   /** The id under which an answer is kept. */
-  id: Id; name: string; unit: string; n: number; sum: number; last: Day; /** Money that came back from there, and how often. */ back: number;
+  id: Id; name: string; unit: string; n: number; sum: number; last: Day; /** Money that came back from there, and how often. */ back: number; /** The payments, the newest first. */ of: Happening[];
   /** Another payee has the same name: where this one is paid. */ at?: string; shop: boolean;
   /** An answer stands: its line. */ now?: Id;
 }
@@ -112,14 +116,14 @@ const open = (d: Draft, g: Group): To[] => g.of.filter(({ h }) => h.state !== 's
 /** Money to their own name, a card's bill and an investment are asked about elsewhere (own.ts), and never here by itself. */
 function elsewhere(d: Draft, h: Happening): boolean {
   const fits = (d.k.names ?? [d.thing(d.k.me)?.name ?? '']).map((n) => nameFits(n, h.text ?? ''));
-  const known = [...d.things('person')].some((t) => t.id !== d.k.me && t.state !== 'dropped' && fold(t.name) === fold(h.text ?? ''));
+  const known = [...d.things('person')].some((t) => t.id !== d.k.me && t.state !== 'dropped' && fold(t.name) === fold(cleanName(h.text ?? '')));
   return fits.includes('yes') || (fits.includes('maybe') && !known) || h.effects.some((e) => e.kind === 'uses' && isPlace(e.thing)) || (!!isLoose(d, h) && !!h.from?.some((s) => s.as === 'said' && s.id.startsWith('tap:')));
 }
 const whole = (d: Draft, g: Group, x: Short): NameAsk => { const who = onRecord(d, x.name); return { ...x, ways: ways(d, g, x.unit), ...(who ? { who: { id: who.id, name: who.name } } : {}) }; };
 function about(d: Draft, names: Names, g: Group): Short | undefined {
   const all = open(d, g).filter(({ h }) => h.state === 'done').sort((a, b) => b.h.when.day.localeCompare(a.h.when.day) || a.h.id.localeCompare(b.h.id)), last = all[0]; if (!last) return undefined;
-  const sums = all.map(({ h }) => (isLoose(d, h) ?? h.effects.find((e) => e.kind === 'moves' && d.isSpend(e.thing)))?.n ?? 0), paid = sums.filter((n) => n > 0), name = last.h.text!, now = answerTo(d, [...g.keys])?.serves; if (!paid.length) return undefined;
-  return { id: idOf(d, g.key), name, unit: last.unit, n: paid.length, sum: sums.reduce((a, b) => a + b, 0), last: all.find((_, i) => sums[i] > 0)!.h.when.day, back: sums.length - paid.length, ...(names.twice(last) && last.end ? { at: last.end } : {}), shop: SHOP.test(name), ...(now ? { now } : {}) };
+  const sums = all.map(({ h }) => (isLoose(d, h) ?? h.effects.find((e) => e.kind === 'moves' && d.isSpend(e.thing)))?.n ?? 0), paid = sums.filter((n) => n > 0), name = cleanName(last.h.text!), now = answerTo(d, [...g.keys])?.serves; if (!paid.length) return undefined;
+  return { id: idOf(d, g.key), name, unit: last.unit, n: paid.length, sum: sums.reduce((a, b) => a + b, 0), last: all.find((_, i) => sums[i] > 0)!.h.when.day, back: sums.length - paid.length, of: all.map((t) => t.h), ...(names.twice(last) && last.end ? { at: last.end } : {}), shop: SHOP.test(name), ...(now ? { now } : {}) };
 }
 /** One person on record whose whole name stands in this one. Nobody is added to the records for a question: who is on record goes along with what the AI is asked. */
 function onRecord(d: Draft, name: string): Thing | undefined {

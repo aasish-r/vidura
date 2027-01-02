@@ -32,6 +32,7 @@ for (const [where, size] of [['phone', {}], ['laptop', { viewport: { width: 1280
   // With a second group that both are in, it is asked which one.
   await makes(meera, 'Flat 402'); await lets(meera, divya, 'Flat 402', false); await goes(meera, '#/'); await say(meera, 'mom should water the plants'); await expect(says(meera, /for which group\?/).last()).toBeVisible(SLOW); await wellMade(meera, `${where}-6-which`); await button(meera, 'Flat 402').last().click(); await expect(says(meera, 'Water the plants: in Flat 402 now, Amma is asked.')).toBeVisible(SLOW);
   // The bar on Notes: a note is a note, and an order is done.
-  await goes(meera, '#/notes'); await say(meera, 'the blue door on Hill Road'); await expect(meera.locator('.notes')).toContainText(/the blue door on Hill Road/i, SLOW); await wellMade(meera, `${where}-7-note`); await say(meera, 'delete the last one'); await expect(meera.locator('.notes')).toHaveCount(0, SLOW); await expect(button(meera, 'Undo').first()).toBeVisible(); await wellMade(meera, `${where}-8-deleted`);
+  await goes(meera, '#/notes'); await say(meera, 'the blue door on Hill Road'); await expect(says(meera, 'Noted. I will keep your words in Notes.')).toBeVisible(SLOW); await goes(meera, '#/notes'); await expect(meera.locator('.notes')).toContainText(/the blue door on Hill Road/i, SLOW); await wellMade(meera, `${where}-7-note`);
+  await say(meera, 'delete the last one'); await expect(button(meera, 'Undo').first()).toBeVisible(SLOW); await wellMade(meera, `${where}-8-deleted`); await goes(meera, '#/notes'); await expect(meera.locator('main')).not.toContainText(/blue door/i);
   await a.context.close(); await b.context.close();
 });

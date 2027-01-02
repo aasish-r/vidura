@@ -12,7 +12,7 @@ test('a second sentence, said while the first is still being read, waits for it 
 });
 test('the same where the first had waited for the yes, and is read because of it', async () => {
   const { t, meera } = await family(); await meera.e.run({ do: 'connect', source: 'model', on: false }); t.time += 60_000; await meera.e.say('Add milk to our list'); let go = () => {}; t.before = (said) => (said === 'Add milk to our list' ? new Promise<void>((r) => { go = r; }) : undefined);
-  await meera.e.run({ do: 'connect', source: 'model', on: true }); await meera.e.run({ do: 'readOlder' }); const two = meera.e.say('Assign it to sister'); await moment(50); const log = t.asked.slice(-3); go(); const b = await two; assert.equal(b.state, 'asking', JSON.stringify([b.line, log]));
+  await meera.e.run({ do: 'connect', source: 'model', on: true }); await meera.e.run({ do: 'readOlder' }); const two = meera.e.say('Assign it to sister'); await moment(50); const log = t.asked.slice(-3); go(); const b = await two; assert.equal(b.state, 'asking', JSON.stringify([b.line, log])); assert.match(b.question!.text, /Milk is with nobody until you choose/, 'it knew of the milk');
 });
 test('an answer that never comes holds up the next sentence for some seconds only', async () => {
   const { t, meera } = await family(); t.before = (said) => (said === 'Add milk to our list' ? new Promise<void>(() => {}) : undefined); t.time += 60_000; void meera.e.say('Add milk to our list'); await moment();

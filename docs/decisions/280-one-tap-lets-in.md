@@ -1,6 +1,6 @@
 # 280: One tap lets somebody into a group
 
-**The Let in team, 2 January 2027.** The owner asked: "Do we need the code comparison logic? Link to invite to group is not secure enough?" The lead said what the six digits add: they show that whoever opened the link is really the person meant. Asked whether one tap should take the place of comparing, with the digits kept as a check for whoever wants it, the owner said: "Yes, use the 'Let her in' tap". It changes the last step of [279](279-an-invite-waits-for-a-day.md) and [212](212-sharing-between-people.md). **Built and switched off,** with the same switch as 279 (`DAY_LINK` in `packages/sync/src/day-link.ts`). Links of ten minutes, which are all there is while it is off, keep their digits.
+**The Let in team, 2 January 2027.** The owner asked: "Do we need the code comparison logic? Link to invite to group is not secure enough?" The lead said what the six digits add: they show that whoever opened the link is really the person meant. Asked whether one tap should take the place of comparing, with the digits kept as a check for whoever wants it, the owner said: "Yes, use the 'Let her in' tap". It changes the last step of [279](279-an-invite-waits-for-a-day.md) and [212](212-sharing-between-people.md). **Built and switched off,** with the same switch as 279 (`DAY_LINK` in `packages/sync/src/day-link.ts`). Links of ten minutes, which are all there is while it is off, keep their digits. **Not in `main` yet:** the look for safety left something for the lead to decide first. It is not described here.
 
 ## The choice
 
@@ -21,6 +21,8 @@
 - **The tap names that note whole.** The page sends back which answer it showed, and the device lets in only the keys that fit its fingerprint. One link takes one answer, so nobody can come in by a tap that was meant for somebody else. In its first moment on the page the button does nothing, because the finger may have been on its way to something else.
 - **The tap is kept** in Meera's own vault until Asha's keys are there. Then any device of Meera's carries it out, without asking again. A no on any device, a new link or the end of the day takes it away.
 - **A yes and a no in the same moment:** the last place in the mailbox is written once. Whichever of Meera's devices writes there first counts, and the other one says what is so.
+- **Whoever was in already does not come in by a link.** Somebody with the link and the server could put the entry of a member in the newcomer's place. Then nobody is told that “Asha” came in, and no button offers to take out somebody else.
+- **A name is letters, digits and the few signs that names have,** 40 at the most, without anything that cannot be seen. One of more than two words keeps its quotation marks on the buttons too, so that it cannot go on with the sentence.
 - **The link says which group it leads to,** by a fingerprint. Comparing the digits also kept Asha from being led into a group of somebody else's. Without the comparing, this does it.
 - The keys, the numbers and what the digits are made of are as in 279.
 
@@ -55,4 +57,8 @@
 
 Somebody let in by mistake in earnest. Groups of people who do not know each other. Then the check should stand before the tap again.
 
-Held by: `packages/engine/test/shelf-day.test.ts` "nobody comes in without a tap", "before the tap nothing of the group", "the tap in the evening", "others in their place end the link", "is over with a no on any device", "at the same moment, which have not heard", "a no that is done, and a yes", "the link leads into one group", "the name goes with the first answer", "taken out by the device that came", "hears of it once", "an app of the version before"; `packages/engine/test/shelf-day-pages.test.ts` "what stands on the pages", "both are there at once", "a tap for somebody else", "a name that looks like one", "the lock is asked for again"; `apps/web/e2e/world/groups-day.spec.ts` "made in the morning", "both there at once"
+Held by: `packages/engine/test/shelf-day.test.ts` "nobody comes in without a tap", "before the tap nothing of the group", "the tap in the evening", "others in their place end the link", "an entry of somebody who is in already", "is over with a no on any device", "at the same moment, which have not heard", "a no that is done, and a yes", "the link leads into one group", "the name goes with the first answer", "taken out by the device that came", "hears of it once", "an app of the version before"; `packages/engine/test/shelf-day-pages.test.ts` "what stands on the pages", "both are there at once", "a tap for somebody else", "a name that looks like one", "leads to what has become of it", "the lock is asked for again"; `apps/web/e2e/world/groups-day.spec.ts` "made in the morning", "both there at once"
+
+## Not checked
+
+Two real phones, the real Google in between, Safari, and how names in scripts from right to left are drawn on real devices. An app of the version before was played by the code it uses for a link of ten minutes, and not by a released app. Letters that look alike are compared for the easy cases only.

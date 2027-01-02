@@ -25,7 +25,9 @@ export interface GroupsHere { all(): Shelf[]; /** Some stand in this person's re
 const calledOf = (p: ShelfPerson | null | undefined): string => p?.name || (p?.says ? G.says(p.says) : G.someone);
 const nameOf = (p: ShelfPerson | null | undefined): string => (p?.me ? G.you : calledOf(p)), letter = (s: string): string => ([...s.normalize('NFC')].find((x) => /[\p{L}\p{N}]/u.test(x)) ?? '·').toUpperCase();
 const others = (g: Shelf): ShelfPerson[] => g.people.filter((p) => !p.me);
-const face = (g: Shelf): GroupFace => ({ id: g.id, name: g.name, ...(g.called ? { called: g.called } : {}), people: g.people.map((p): GroupPerson => ({ id: p.id, name: calledOf(p), letter: letter(p.name || G.someone), ...(p.own ? { own: p.own } : {}), ...(p.me ? { me: true as const } : {}) })), who: others(g).map(nameOf).join(', ') || G.alone, ...(g.over ? { over: g.over === 'left' ? G.left : G.out } : {}) });
+/** Whoever has just come in and has not said yet who they are goes by the name they were let in with. */
+const newcomer = (g: Shelf) => (p: ShelfPerson): ShelfPerson => (p.unsure && !p.says && g.came?.as && p.devices.includes(g.came.who) ? { ...p, name: g.came.as } : p);
+const face = ({ people, ...rest }: Shelf, g: Shelf = { ...rest, people: people.map(newcomer({ people, ...rest })) }): GroupFace => ({ id: g.id, name: g.name, ...(g.called ? { called: g.called } : {}), people: g.people.map((p): GroupPerson => ({ id: p.id, name: calledOf(p), letter: letter(p.name || G.someone), ...(p.own ? { own: p.own } : {}), ...(p.me ? { me: true as const } : {}) })), who: others(g).map(nameOf).join(', ') || G.alone, ...(g.over ? { over: g.over === 'left' ? G.left : G.out } : {}) });
 /** Written within the last minutes, by this phone's clock. An hour that has not come is only its day. */
 const when = (c: Ctx, made: string): string => { const day = made.slice(0, 10); if (!day) return ''; const at = (w: string) => Date.parse(`${w}:00Z`), ago = (at(c.now) - at(made)) / 60_000; return ago >= 0 && ago < 5 ? 'just now' : spoken(c.f, day, c.today); };
 function row(c: Ctx, g: Shelf, t: ShelfItem): GroupRow {
@@ -47,7 +49,7 @@ function asks(g: Shelf): GroupAsks | undefined {
 const from = (x: { from: string }): string => typedName(x.from) || G.day.other_;
 
 export const groupViews: Impl<GroupViews> = {
-  groups(c) { if (!c.groups) return OFF; const all = c.groups.all(); return { line: c.groups.coming() ? G.opening : G.each, rows: all.map(face), ...((w) => (w.length ? { coming: w } : {}))([...c.groups.comings().map((x) => ({ id: String(x.n), name: x.offer.shelf || G.someone, note: G.day.waitRow(from(x.offer), until(c, x.until)) })), ...c.groups.overs().map((x) => ({ id: x.of, name: x.shelf || G.someone, note: G.day.notInRow }))]), ...(all.filter((g) => !g.over).length < MOST_GROUPS ? { make: G.make } : {}), foot: G.foot }; },
+  groups(c) { if (!c.groups) return OFF; const all = c.groups.all(); return { line: c.groups.coming() ? G.opening : G.each, rows: all.map((g) => face(g)), ...((w) => (w.length ? { coming: w } : {}))([...c.groups.comings().map((x) => ({ id: String(x.n), name: x.offer.shelf || G.someone, note: G.day.waitRow(from(x.offer), until(c, x.until)) })), ...c.groups.overs().map((x) => ({ id: x.of, name: x.shelf || G.someone, note: G.day.notInRow }))]), ...(all.filter((g) => !g.over).length < MOST_GROUPS ? { make: G.make } : {}), foot: G.foot }; },
   group(c, { id }) {
     if (!c.groups) return OFF; const g = of(c, id); if (isGone(g)) return g; const rows = [...g.items].reverse().map((t) => row(c, g, t));      // the newest first
     return { face: face(g), rows: rows.filter((r) => r.tick !== 'done'), done: rows.filter((r) => r.tick === 'done'), foot: g.over ? '' : G.sees, ...(g.stuck ? { stuck: { line: G.stuck[g.stuck.why], ...(g.stuck.goOn ? { goOn: G.goOn } : {}), again: G.again } } : g.waiting && !g.over ? { waits: G.waits(g.waiting) } : {}), ...(g.over ? { letGo: G.letGo } : { ...(g.invited ? { invited: invited(c, g)!, invite: g.invited.answered && !g.invited.yes ? G.day.answer : G.day.see } : g.people.length < MOST_IN ? { invite: G.invite } : {}), ...(g.came ? { came: { line: G.day.cameIn(g.came.as, until(c, g.came.at)), who: g.came.who, out: G.day.remove(g.came.as) } } : {}), leave: G.leave }) };
@@ -56,7 +58,7 @@ export const groupViews: Impl<GroupViews> = {
   groupOut(c, { id, who }) {
     if (!c.groups) return OFF; const g = of(c, id); if (isGone(g)) return g; const p = g.people.find((x) => x.id === who || x.devices.includes(who)); if (!p || g.over) return { gone: g.over ? G.not.over : G.not.none };
     if (p.me) return { title: G.leaveQ(g.name), lead: G.leaveLead, points: { title: G.stays, rows: [{ yes: true, text: G.keep, note: G.keepNote }, ...(others(g).length ? [{ yes: true, text: G.othersKeep, note: G.cannot }] : [])] }, foot: others(g).length ? G.leaveFoot : G.leaveLast, yes: G.leaveYes, no: G.asIs, me: true };
-    const fresh = g.came && p.devices.includes(g.came.who) ? g.came : undefined, name = (p.unsure && fresh?.as) || nameOf(p), added = g.items.filter((t) => t.by?.id === p.id).map((t) => t.name), some = added.slice(-3).reverse();
+    const name = nameOf(newcomer(g)(p)), added = g.items.filter((t) => t.by?.id === p.id).map((t) => t.name), some = added.slice(-3).reverse();
     return { title: G.takeOut(name, g.name), lead: G.nothingNew(name), points: { title: G.stays, rows: [{ yes: true, text: G.addedStays(name), note: some.length ? some.length === 1 ? some[0] : `${some.slice(0, -1).join(', ')} and ${some.at(-1)}` : G.addedNone }, { yes: false, text: DAY_LINK ? G.outDay.read(name) : G.hasRead(name), note: G.cannot }] }, foot: DAY_LINK ? `${G.outDay.foot(name, g.name)} ${G.outFoot(name)}` : G.outFoot(name), yes: G.outYes(name), no: G.asIs };
   },
   shared(c) {
@@ -138,7 +140,7 @@ export function stepsOf(o: { shelves(): Promise<Shelves | undefined>; ctx(): Ctx
             try { const id = await yes() ?? mine.id!; if (now === mine) now = undefined; return { ok: true, id, line: mine.id ? G.in(called(id)) : G.joined(called(id)) }; } catch (e) { if (now === mine) now = undefined; else return { ok: false, line: G.stopped }; return { ok: false, line: e instanceof SaidNo ? G.saidNo : G.met }; }
           }
           case 'goOn': case 'again': { const on = await all.goOn(s.id, s.step === 'goOn'); return { ok: on, line: !on ? G.still : s.step === 'goOn' ? G.wentOn : G.fits }; }
-          case 'takeOut': { const p = all.all().find((g) => g.id === s.id)?.people.find((x) => x.id === s.who); await all.takeOut(s.id, s.who); const left = all.all().find((g) => g.id === s.id)?.people.some((x) => x.unsure); return { ok: true, line: `${G.wentOut(nameOf(p), called(s.id))}${left ? ` ${G.unsaid}` : ''}` }; }
+          case 'takeOut': { const g = all.all().find((x) => x.id === s.id), p = g?.people.map(newcomer(g)).find((x) => x.id === s.who || x.devices.includes(s.who)); await all.takeOut(s.id, s.who); const left = all.all().find((g) => g.id === s.id)?.people.some((x) => x.unsure); return { ok: true, line: `${G.wentOut(nameOf(p), called(s.id))}${left ? ` ${G.unsaid}` : ''}` }; }
           case 'leave': { const name = called(s.id); if (now?.id === s.id || (now?.day && 'sid' in now.day && now.day.sid === s.id)) await end(); await all.leave(s.id); return { ok: true, line: G.leftNow(name) }; }
         }
       } catch (e) { return why(e, o.mistake); }

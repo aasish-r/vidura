@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { answerTo, b64, boundAs, boundIn, commitment, mailboxName, openNote, rand, sealNote, unb64 } from '@vidura/crypto';
 import { Store } from '@vidura/core';
+import { encode } from '../../sync/src/cbor.ts';
 import { NotShared, readLink } from '../src/shelf.ts';
 import { BASE, DAY, type Dev, Town } from './shelf-homes.ts';
 
@@ -123,6 +124,13 @@ test('a tap that is kept lets in the keys it was for: others in their place end 
     // Whoever holds the link and the server makes an entry of their own, whole in itself and for this very group, with a server of their own, and puts it in with the same name.
     const own = new Town(); own.time = t.time; own.server.boxes.set(b64(mailboxName(s)), { until: box.until, notes: new Map([['old1', box.notes.get('old1')!], ['old2', sealNote(s, 'old2', rand(32))]]), day: true }); const thief = own.device('Thief'); await thief.shelves.day.join(link, 'Arjun'); const theirs = noteIn(own, link, 'new2')!; assert.ok(theirs.length > 1000);
     if (how === 'another answer') { box.notes.set('new1', sealNote(s, 'new1', boundAs(s, theirs, 'Arjun'))); box.notes.delete('old2'); } box.notes.set('new2', sealNote(s, 'new2', theirs)); await t.round(meera); assert.deepEqual([meera.shelf().invited, inIt(meera)], [undefined, 1], how);
+  }
+});
+test('an entry of somebody who is in already, put in by whoever has the link and the server: nobody is told to have come in, and nobody else is offered to be taken out', async () => {
+  for (const whose of ['who was in before', 'who came in since']) {
+    const { t, meera, arjun } = await two(), kiran = t.device('Kiran'); await t.meet(meera, arjun, 'Arjun'); await t.round(meera, arjun); const link = await sends(meera), s = secretOf(link), box = boxOf(t, link)!; if (whose === 'who came in since') { await t.meet(arjun, kiran, 'Kiran'); await t.round(meera, arjun, kiran); } const there = inIt(meera);
+    const members = [...t.server.spaces.values()].map((x) => x.rings.vault.ring!).find((r) => r.members.size > 1)!.members, id = meera.shelf().people.find((p) => p.name === (whose === 'who came in since' ? 'Kiran' : 'Arjun'))!.devices[0], new2 = encode([members.get(id)!, null]) as Bytes;
+    box.notes.set('new1', sealNote(s, 'new1', boundAs(s, new2, 'Asha'))); await t.round(meera); const of = asked(meera); box.notes.set('new2', sealNote(s, 'new2', new2)); await assert.rejects(taps(meera, of)); await t.round(meera); assert.deepEqual([meera.shelf().came, meera.shelf().invited, inIt(meera)], [undefined, undefined, there], whose);
   }
 });
 test('a tap that is kept is over with a no on any device, with a new link, and with the day', async () => {

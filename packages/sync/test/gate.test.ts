@@ -46,7 +46,7 @@ const STEPS: Record<string, (s: Scene) => Promise<unknown>> = {
   linkWaits: (s) => s.a.linkWaits(),
   // Somebody has answered a link that waits for a day, and the digits are there. To let them in is what passes the gate.
   linkLook: async (s) => {
-    const secret = newLinkSecret(), old1 = encode([s.a.vault!, s.a.lock.ring.ring, s.t.rings.sealed.ring?.ring ?? null]) as Bytes, w = { secret, key: rand(32), old1, until: s.t.time + DAY }, fresh = await s.t.open(new Phone()); let pin: Bytes | undefined; const look = () => s.a.linkLook(w, pin, (x) => { pin = x; });
+    const secret = newLinkSecret(), old1 = encode([s.a.vault!, s.a.lock.ring.ring, s.t.rings.sealed.ring?.ring ?? null]) as Bytes, w = { secret, key: rand(32), old1, until: s.t.time + DAY, n: s.a.lock.ring.n }, fresh = await s.t.open(new Phone()); let pin: Bytes | undefined; const look = () => s.a.linkLook(w, pin, (x) => { pin = x; });
     s.t.server.boxes.set(b64(mailboxName(secret)), { until: w.until, notes: new Map([['old1', sealNote(secret, 'old1', old1)]]), day: true }); await fresh.linkAnswer(secret); await look(); await fresh.linkAnswer(secret); const r = await look(); assert.ok(r.is === 'digits'); await r.letIn(() => true);
   },
   renew: (s) => s.a.renew(true),

@@ -9,7 +9,7 @@ import type { Mine } from './shelf-whose.ts';
 import { typedName } from './typed-name.ts';
 
 /** In the inviter's own vault, on their record of the group: the secret of the link, the key that is not in it, what was said first, when it ends, and what stands behind the `#`. `for`: whom it is meant for, which nobody else hears. */
-interface Kept { s: string; k: string; o: string; u: number; /** When it was made, by the clock of the device that made it. */ c: number; said: string; for?: Wanted }
+interface Kept { s: string; k: string; o: string; u: number; /** `n` in `Waits`. */ n: number; /** When it was made, by the clock of the device that made it. */ c: number; said: string; for?: Wanted }
 /** On the device of whoever was invited, in its list of groups, until they are in. `said`: what stands behind the `#`. `yes`: they said yes to it, with "Join". `no`: they said no, and the server has not heard it yet. */
 export interface Guest { said?: string; until?: number; yes?: true; no?: true }
 type Listed = { n: number; sid?: string; as?: string } & Guest;
@@ -38,7 +38,7 @@ export function waitsOf(o: Lent) {
   /** Links where a yes of another device of this person was there before a no of this one, and those for which this one has begun to let somebody in. */
   const taken = new Set<string>(), begun = new Set<string>();
   const drawn = (one: One) => { delete one.at; o.refresh(); };
-  const waitOf = (sid: string): Kept | undefined => { const w = o.mineOf(sid)?.wait; if (!w) return undefined; try { const k = JSON.parse(w) as Kept; return [k.s, k.k, k.o, k.said].every((x) => typeof x === 'string') && Number.isSafeInteger(k.u) && Number.isSafeInteger(k.c) ? k : undefined; } catch { return undefined; } };
+  const waitOf = (sid: string): Kept | undefined => { const w = o.mineOf(sid)?.wait; if (!w) return undefined; try { const k = JSON.parse(w) as Kept; return [k.s, k.k, k.o, k.said].every((x) => typeof x === 'string') && Number.isSafeInteger(k.u) && Number.isSafeInteger(k.c) && Number.isSafeInteger(k.n) ? k : undefined; } catch { return undefined; } };
   /** The one answer that this link has: `its name . the answer`. First on this device, then in the person's own vault for their others. */
   const pinIn = (v: unknown, of: string): string | undefined => (typeof v === 'string' && v.startsWith(`${of}.`) ? v : undefined);
 
@@ -66,6 +66,8 @@ export function waitsOf(o: Lent) {
     if (full(one)) { o.note(sid, { yes: '' }); drawn(one); return; } begun.add(w.s);
     // Another device of this person may have done it in the same moment. Then it is done.
     try { await o.admits(one, w.for, () => r.letIn(still)); } catch (e) { if (later(e)) throw e; if (!inside(one).includes(r.who)) { ends(one, w); throw e; } }
+    // In, and let in by this person. Somebody whom another one let in meanwhile did not come by this link, whatever entry was put into it.
+    const by = one.vault.account.letInBy(r.who)?.id, own = new Set<unknown>([one.vault.account.holders.find((h) => h.me)?.id, ...Object.entries(o.mineOf(sid) ?? {}).filter(([k]) => k.startsWith('dev_')).map(([, v]) => v)]); if (!by || !own.has(by)) { ends(one, w); throw new LinkFailed('over'); }
     o.note(sid, { came: JSON.stringify({ who: r.who, of: pin, as: asOf(pin), at: one.vault.now() } satisfies Came) }); ends(one, w); await sweep(one).catch(() => {}); await one.vault.go().catch(() => {});
   }
   async function look(one: One): Promise<void> {
@@ -78,7 +80,7 @@ export function waitsOf(o: Lent) {
     // Two devices of this person were given two different answers. An honest server cannot do that.
     if (here && there && here !== there) { ends(one, w); return; }
     if (!here && there) firmly(one.sql, () => { one.sql.transaction([keep(PIN, there)]); }); if (here && !there) o.note(sid, { pin: here });
-    const r = await one.vault.account.linkLook({ secret: bytes(w.s), key: bytes(w.k), old1: bytes(w.o), until: w.u } satisfies Waits, pin ? bytes(pin.slice(of.length + 1)) : undefined, (new1) => { const p = `${of}.${b64(new1)}`; firmly(one.sql, () => { one.sql.transaction([keep(PIN, p)]); }); o.note(sid, { pin: p }); });
+    const r = await one.vault.account.linkLook({ secret: bytes(w.s), key: bytes(w.k), old1: bytes(w.o), until: w.u, n: w.n } satisfies Waits, pin ? bytes(pin.slice(of.length + 1)) : undefined, (new1) => { const p = `${of}.${b64(new1)}`; firmly(one.sql, () => { one.sql.transaction([keep(PIN, p)]); }); o.note(sid, { pin: p }); });
     if (waitOf(sid)?.s !== w.s) { met.delete(one.n); return; }                                                        // taken back while the server was asked
     if (r.is === 'over') ends(one, w); else if (r.is === 'digits') { met.set(one.n, { of, digits: r.digits, who: r.who }); if (had !== r.digits) drawn(one); const one_ = pinned(one, w); if (one_ && o.mineOf(sid)?.yes === one_) await lets(one, w, one_, r); } else if (!pin && r.is === 'answered') drawn(one);
   }
@@ -121,7 +123,7 @@ export function waitsOf(o: Lent) {
     /** The link of this group: the one that waits, or a new one. `anew`: the old one ends, and only once the new one is there. */
     invite: (one: One, base: string, anew: boolean, wanted?: Wanted): Promise<string> => o.turn(async () => {
       const was = waitOf(one.sid!), good = was && !past(one, was); if (good && !anew) return `${base}/with#${was.said}`; if (full(one)) throw new o.No('many');
-      const a = await one.vault.account.linkWaits(), w: Kept = { s: b64(a.secret), k: b64(a.key), o: b64(a.old1), u: a.until, c: o.clock(), said: o.says(one, a.secret, a.until, groupPrint(a.old1)), ...(wanted ? { for: wanted } : {}) };
+      const a = await one.vault.account.linkWaits(), w: Kept = { s: b64(a.secret), k: b64(a.key), o: b64(a.old1), u: a.until, n: a.n, c: o.clock(), said: o.says(one, a.secret, a.until, groupPrint(a.old1)), ...(wanted ? { for: wanted } : {}) };
       if (was) dropLater(one, was); met.delete(one.n); o.note(one.sid!, { wait: JSON.stringify(w), pin: '', yes: '', came: '' }); one.sql.transaction([keep(MADE, [w.s, w.u])]); drawn(one); await sweep(one).catch(() => {}); void o.turn(() => round(true)); return `${base}/with#${w.said}`;
     }),
     /** Taken back, answered with no, or the digits are not the same. Nobody comes in by it on this device from this moment on, whenever the server hears of it, and on this person's others as soon as they do. */

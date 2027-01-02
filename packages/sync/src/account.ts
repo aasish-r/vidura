@@ -85,7 +85,7 @@ const idFor = (seeds: Seeds, seed: Bytes): string => (seeds.drop ? BARE : '') + 
 const sealedId = (id: string): string => `${id}+${b64(rand(6))}`;
 
 /** A link that waits for a day, as the inviter keeps it in their own vault. `key` is not in the link (`answerTo` in @vidura/crypto). `until`: by the server's clock. */
-export interface Waits { secret: Bytes; key: Bytes; old1: Bytes; until: number }
+export interface Waits { secret: Bytes; key: Bytes; old1: Bytes; until: number; /** How far the ring was when the link was made: whoever was in by then does not come in by it. */ n: number }
 /** How far such a link has come. `waits`: nobody has answered. `answered`: somebody has, and the digits are not there yet. `over`: it can never let anybody in any more. */
 export type Answers = { is: 'waits' | 'answered' | 'over' } | { is: 'digits'; digits: string; /** The device that would come in. */ who: string; letIn(still: () => boolean): Promise<void> };
 /** What the newcomer has bound themselves to. It lies with this device's own keys, so the next start goes on with it, and nothing in it is ever made a second time for the same link.
@@ -903,7 +903,7 @@ export class Account {
     const signed = await this.call('ring', { which: 'vault', after: this.#lock.ring.n }); if (isNo(signed)) throw new Refused(signed.no);
     const secret = newLinkSecret(), until = this.now() + TIMES.dayLink, opened = await this.call('linkOpen', { name: mailboxName(secret), day: true }); if (isNo(opened)) throw new Refused(opened.no);
     const old1 = cbor([vault, this.#lock.ring.ring, this.#sealed?.ring ?? null]); if (await this.#leaves(secret, 'old1', old1) !== 'mine') throw new LinkFailed('not ours');
-    return { secret, key: rand(32), old1, until };
+    return { secret, key: rand(32), old1, until, n: this.#lock.ring.n };
   }
   /** One look at it, on any device of the inviter. `pinned`: the answer that this link already has, as this person's devices know it. `pin` has to keep a first one on the disk before it returns, where a power cut does not undo it. `letIn` asks `still` once more in the last moment: it may have been taken back meanwhile. */
   async linkLook(w: Waits, pinned: Bytes | undefined, pin: (new1: Bytes) => void): Promise<Answers> {
@@ -915,10 +915,11 @@ export class Account {
     const last = await this.#peek(w.secret, 'old3'); if (last !== 'none' && !isIn(last)) return over;                                                   // a no, from either side
     const new2 = await this.#peek(w.secret, 'new2'); if (new2 === 'none') return { is: 'answered' }; if (!(new2 instanceof Uint8Array) || !kept(w.secret, bound.commit, new2)) return over;
     let it: { entry: Member; sealed: Member | null }; try { it = this.#entry(new2); } catch { return over; }
+    const before = (): boolean => (this.#lock.ring.joined.get(it.entry.id) ?? Infinity) <= w.n; if (before()) return over;
     return { is: 'digits', digits: digits(w.secret, { old1: w.old1, new1, old2, new2 }), who: it.entry.id, letIn: async (still) => {
       // That place is written once. Whoever of this person's devices comes first has it: this yes, or a no on another one (`linkNo`). So a yes and a no at the same moment are never both told as done.
       if (this.now() >= w.until || await this.#leaves(w.secret, 'old3', utf8('in')) !== 'mine') throw new LinkFailed('over');
-      const leave = await this.#gate(), [vault, ring, sealedRing] = decode(w.old1) as [Bytes, string, string | null]; await this.refresh();
+      const leave = await this.#gate(), [vault, ring, sealedRing] = decode(w.old1) as [Bytes, string, string | null]; await this.refresh(); if (before()) throw new LinkFailed('in already');
       if (!equal(vault, this.#needVault()) || ring !== this.#lock.ring.ring || (this.#sealed?.ring ?? null) !== sealedRing) throw new LinkFailed('another ring');      // they agreed to the rings of then
       await this.#admit(it.entry, it.sealed, leave, () => { if (!still() || this.now() >= w.until) throw new LinkFailed('over'); });
     } };

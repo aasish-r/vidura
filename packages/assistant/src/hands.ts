@@ -146,6 +146,8 @@ export interface Hands {
   /** The last thing that was done before this sentence was said. `yes`: exactly this change, because they said yes to it. */
   undo(yes?: string): Promise<Back>;
   futures(q: Query): Promise<Weighed | null>;                                             // null: nothing here bears on it
+  /** Something they have decided and said: an evening out, or a thing they are buying. What it moves is worked out and drawn, and nothing is saved. Undefined: it moves nothing, clashes with nothing and costs no goal anything, so it is written down at once. */
+  stated?(x: Stated): Promise<{ line: string } | { among: { id: Id; name: string }[] } | undefined>;
   /** From now on this fund gives way when money is spent that no plan knew of. The change can be undone. */
   givesWay(id: Id): Promise<string>;
   look(q: Query): Promise<Looked>;
@@ -177,8 +179,10 @@ export interface Hands {
 /** `is`: the record behind each sign. For a medicine all of its hours, in the order of the day. `goal`: money can be put into it. */
 export interface OnRoad { on: OnRecord; /** The sentences before, and what was made of them: when one of these is forgotten, its words go from what was sent as well. */ before: Id[]; is: Map<string, { ids: Id[]; name: string; /** Of a person: every word that leads to them. It stays on the device. */ calls?: string[]; goal?: true; /** It has a sum to reach and a day for it. */ aim?: true; /** A payment that stands on the page: what it came to, above zero where money came in, and its day. */ paid?: { minor: number; currency: string; day: Day } }> }
 /** No deeds: nothing changes. `stands`: what was filed already is right. `instead`: these deeds take the place of what was filed already. */
+/** `what`: its name alone. `money`: what it will cost. `plain`: how it is written down where nothing moves. */
+export interface Stated { what: string; money?: Money; plain: Deed }
 /** `gives`: this fund gives way from now on, and then the choice that waited for it is answered. `line`: what is said about it whatever it costs. */
-export interface Option { key: string; label: string; /** What a tap on it says: the one reader reads it as the answer to its own question (#192). */ says?: string; /** It is this one: all that was said is done with it, and nothing is read again. */ goes?: Goes; /** What goes to the group `on` once they have chosen it. Nothing does before. */ shares?: Shares; /** They say that this person is not in the group yet. */ leads?: Leads; undo?: string; gives?: { id: Id; choice: Query; line?: string }; deeds?: Deed[]; stands?: true; instead?: true; /** They say that nobody in their groups is called so. */ nobody?: string }
+export interface Option { key: string; label: string; /** What a tap on it says: the one reader reads it as the answer to its own question (#192). */ says?: string; /** It is this one: all that was said is done with it, and nothing is read again. */ goes?: Goes; /** What goes to the group `on` once they have chosen it. Nothing does before. */ shares?: Shares; /** They say that this person is not in the group yet. */ leads?: Leads; undo?: string; gives?: { id: Id; choice: Query; line?: string; /** It was decided, and not asked. */ stated?: Stated }; deeds?: Deed[]; stands?: true; instead?: true; /** They say that nobody in their groups is called so. */ nobody?: string }
 /** `aside`: words that were said and not understood, such as "not on Sunday". The text names them, so nobody may answer where the text cannot be read. */
 export interface Asks { text: string; options: Option[]; pending?: Pending; rings?: string[]; /** The medicine that waits for its hour, as it was told. */ waits?: Done; next?: Asks[]; aside?: string; /** Only for one that waits behind another: what had been filed when it was asked. By then an earlier answer stands in the reply, and "No" would not find what it is about. */ had?: Deed[] }
 /** Things only the app can open or start. The engine turns each into a page or a command. */

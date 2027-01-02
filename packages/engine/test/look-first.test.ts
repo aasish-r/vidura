@@ -20,7 +20,7 @@ import { nodeSql } from './node-sql.ts';
 const HOUR = 3_600_000, MONTH = 30 * 24 * HOUR, options = (at: number, me: string) => ({ clock: () => at, random: (n: number) => crypto.getRandomValues(new Uint8Array(n)), zone: IST, locale: 'en-IN', me });
 const kept = (from: Store) => { const sql = nodeSql(), life = load(sql, () => 1, () => 'aaaa'); life.store.join(from.snapshot()); save(sql, life); return sql; };
 
-const DENTIST: Says = { do: 'event', what: 'Dentist', day: TODAY, time: '21:00' }, LUNCH: Says = { do: 'spend', what: 'Lunch', sum: '400' };
+const DENTIST: Says = { do: 'event', what: 'Dentist', day: TODAY, time: '17:00' }, LUNCH: Says = { do: 'spend', what: 'Lunch', sum: '400' };
 /** An engine whose person has said yes to the AI before anything is measured: a yes in the middle of it would be drawn too. */
 async function agreed(o: Options, ...acts: Says[]) { const ai = mind(), e = bare({ ...o, relay: ai.relay }); ai.next(acts); await e.run({ do: 'connect', source: 'model', on: true }); return { e, ai }; }
 
@@ -41,7 +41,7 @@ test('the first look shows the same day and the same bell as all the records do,
 test('the first look only looks: it does not fetch the rules for reading a sentence, which would hold up the day it is making', async () => {
   const sql = kept(longLife(3000)); let fetched = 0; const o = { ...options(NOW, 'meera'), reading: () => { fetched++; return import('../src/reading.ts'); } }, rest = () => new Promise<void>((r) => { setTimeout(r, 1); }); let day: unknown;
   const rows = await readFirst(sql, o, (_, of) => { void of(TODAY)!.then((d) => { day = d; }); }, rest); assert.ok(rows && day, 'the day was there before everything had been read'); await new Promise((r) => { setTimeout(r, 50); }); assert.equal(fetched, 0);
-  const e = createEngine({ ...o, sql, rows: () => rows }); assert.equal((await e.say('Dentist today at 9 pm')).state, 'done'); assert.equal(fetched, 1, 'the engine fetches them, and once'); e.stop();
+  const e = createEngine({ ...o, sql, rows: () => rows }); assert.equal((await e.say('Dentist today at 5 pm')).state, 'done'); assert.equal(fetched, 1, 'the engine fetches them, and once'); e.stop();
 });
 test('the records read in pieces are the records read at once', () => {
   const sql = kept(longLife(3000)); let pieces = 0, rows: Rows | undefined; for (const g = reading(sql); ;) { const x = g.next(); if (x.done) { rows = x.value; break; } pieces++; }
@@ -62,9 +62,9 @@ test('while the records are read the page has its day; what is said or asked mea
   const sql = kept(longLife(3000)), o = options(NOW, 'meera'), days: string[] = [], tracks: unknown[] = [], states: unknown[] = []; let told = false;
   client.status((x) => { states.push([x.ready, x.dayAt, x.sync]); }); client.watch('day', { day: TODAY }, (v) => { days.push(canon(v)); });
   const look = await firstLook(sql, o); s.look(nothingYet({ locale: 'en-IN', zone: IST }, look.status), look.day); client.watch('track', { page: 'money' }, (v) => { tracks.push(v); });
-  const said = client.say('Dentist today at 9 pm').then((x) => { told = true; return x; }); await until(() => days.length > 0); assert.deepEqual([days.length, tracks.length, told], [1, 0, false]); assert.deepEqual(states, [[false, TODAY, 'none']]);
+  const said = client.say('Dentist today at 5 pm').then((x) => { told = true; return x; }); await until(() => days.length > 0); assert.deepEqual([days.length, tracks.length, told], [1, 0, false]); assert.deepEqual(states, [[false, TODAY, 'none']]);
   const e = createEngine({ ...o, sql }); s.attach(e); await until(() => told); assert.ok(told, 'it was said once the records were there'); assert.equal((await said).state, 'done'); await until(() => tracks.length > 0 && days.length > 1); assert.equal(tracks.length > 0, true); assert.ok(days.length >= 2); assert.equal(new Set(days).size, days.length, 'the same day was not sent again');
-  assert.equal([...e.store.haps()].filter((h) => h.act === 'said' && h.text === 'Dentist today at 9 pm').length, 1);
+  assert.equal([...e.store.haps()].filter((h) => h.act === 'said' && h.text === 'Dentist today at 5 pm').length, 1);
 });
 test('after a long absence the old values leave the history in pieces: a sentence is answered meanwhile, and a stop loses nothing that was done', async () => {
   const sql = nodeSql(), o = options(NOW, 'meera'); prepare(sql); save(sql, { store: longLife(3000) }); const old = (e: { store: Store }) => [...e.store.log.values()].filter((c) => !c.old && timeOf(c.at) / 1000 < NOW - MONTH).length;
@@ -104,7 +104,7 @@ async function opened(n = 6000) {
 }
 test('a sentence said as the day appears is answered and shown without the old half of the history, which comes when somebody asks for it', async () => {
   let made = 0; const { sql, rows, read } = await opened(), { e, ai } = await agreed({ ...options(NOW, 'meera'), sql, rows: () => rows, about: () => { made++; return {}; } }, DENTIST), days: string[] = [], logged = sql.all<{ n: number }>('SELECT count(*) AS n FROM log')[0].n; e.watch('day', { day: TODAY }, (v) => { days.push(canon(v)); }); e.status(() => {}); e.watch('bell', {}, () => {});
-  assert.ok(rows.log.length < logged, `${rows.log.length} of ${logged} were read`); await new Promise((r) => { setTimeout(r, 20); }); const before = made, t = await e.say('Dentist today at 9 pm'); assert.equal(t.state, 'done'); assert.ok(days.at(-1)!.includes('Dentist'), 'the day shows it when the answer is there'); assert.equal(days.length, 2, 'and was drawn once for it'); assert.equal(made - before, 1, 'no page is made in the middle of it'); assert.equal((await ai.say(e, 'Lunch 400', [LUNCH])).state, 'done');
+  assert.ok(rows.log.length < logged, `${rows.log.length} of ${logged} were read`); await new Promise((r) => { setTimeout(r, 20); }); const before = made, t = await e.say('Dentist today at 5 pm'); assert.equal(t.state, 'done'); assert.ok(days.at(-1)!.includes('Dentist'), 'the day shows it when the answer is there'); assert.equal(days.length, 2, 'and was drawn once for it'); assert.equal(made - before, 1, 'no page is made in the middle of it'); assert.equal((await ai.say(e, 'Lunch 400', [LUNCH])).state, 'done');
   assert.equal(read(), 0, 'nobody asked for it'); assert.equal((await e.run({ do: 'undo', change: t.change! })).ok, true); assert.ok(!days.at(-1)!.includes('Dentist'));
   const now = sql.all<{ n: number }>('SELECT count(*) AS n FROM log')[0].n; assert.equal(e.store.log.size, now, 'all of it is there for who asks'); assert.ok(read() > 0); e.stop();
   assert.equal(load(sql, () => 1, () => 'b').store.face(), e.store.face());
@@ -146,7 +146,7 @@ test('what was said goes first: the sentence that waited is answered before the 
   const { port1, port2 } = new MessageChannel(), s = serve(port2 as unknown as Port), client = connect(port1 as unknown as Port); t.after(() => { port1.close(); port2.close(); });
   const { e } = await agreed({ ...options(NOW, 'meera'), sql: kept(longLife(3000)) }, DENTIST), order: string[] = [], days: string[] = [], draws = e.watch.bind(e), says = e.say.bind(e);
   e.watch = ((...x: Parameters<typeof draws>) => { order.push('page'); return draws(...x); }) as typeof draws; e.say = ((...x: Parameters<typeof says>) => { order.push('sentence'); return says(...x); }) as typeof says;
-  client.watch('day', { day: TODAY }, (v) => { days.push(canon(v)); }); let came = false; port2.on('message', (m: { k?: string }) => { if (m.k === 'say') came = true; }); const said = client.say('Dentist today at 9 pm'); for (let i = 0; i < 1000 && !came; i++) await new Promise((r) => { setTimeout(r, 5); }); assert.ok(came); s.attach(e); assert.equal((await said).state, 'done');
+  client.watch('day', { day: TODAY }, (v) => { days.push(canon(v)); }); let came = false; port2.on('message', (m: { k?: string }) => { if (m.k === 'say') came = true; }); const said = client.say('Dentist today at 5 pm'); for (let i = 0; i < 1000 && !came; i++) await new Promise((r) => { setTimeout(r, 5); }); assert.ok(came); s.attach(e); assert.equal((await said).state, 'done');
   assert.deepEqual(order, ['sentence', 'page']); assert.deepEqual(days.map((d) => d.includes('Dentist')), [true], 'the day comes once, and the sentence stands on it'); e.stop();
 });
 test('while a model reads, the pages show at once what stands already', async () => {

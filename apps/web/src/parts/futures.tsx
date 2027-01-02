@@ -28,15 +28,15 @@ function Future({ f, size, led, level }: { f: FutureCard; size: 'large' | 'usual
 
 /** `lead`: the first is a way to fit the thing in, so it is marked and its button is the main one. In the bell neither is.
  *  `level`: 2 where the cards stand right under the page's line, 3 inside a card that has a heading of its own. */
-export function Futures({ futures, onChoose, size = 'usual', lead = false, stacked = false, level = 3, between }: {
-  futures: FutureCard[]; onChoose: (key: string) => void; size?: 'large' | 'usual' | 'small'; lead?: boolean; stacked?: boolean; level?: 2 | 3; between?: preact.ComponentChildren;
+export function Futures({ futures, onChoose, size = 'usual', lead = false, stacked = false, level = 3, between, decided = false }: {
+  futures: FutureCard[]; onChoose: (key: string) => void; size?: 'large' | 'usual' | 'small'; lead?: boolean; stacked?: boolean; level?: 2 | 3; between?: preact.ComponentChildren; /** They have decided: the second is only the day as it is now, left out where nothing stands on it, and the way back to it is the quiet one. */ decided?: boolean;
 }) {
   return (
     <>
-      <div class="futures">{futures.map((f, i) => <Future key={f.key} f={f} size={size} level={level} led={size === 'large' && lead && i === 0} />)}</div>
+      <div class="futures">{futures.filter((f, i) => !decided || !i || f.day.length > 0).map((f, i) => <Future key={f.key} f={f} size={size} level={level} led={size === 'large' && lead && i === 0} />)}</div>
       {between}
       <div class={stacked ? 'stack' : 'pair'}>
-        {futures.map((f, i) => <Button key={f.key} look={lead ? (i === 0 ? 'main' : 'plain') : 'firm'} small={!stacked} onClick={() => onChoose(f.key)}>{f.button}</Button>)}
+        {futures.map((f, i) => <Button key={f.key} look={lead ? (i === 0 ? 'main' : decided ? 'text' : 'plain') : 'firm'} small={!stacked} onClick={() => onChoose(f.key)}>{f.button}</Button>)}
       </div>
     </>
   );

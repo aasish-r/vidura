@@ -5,7 +5,7 @@ import type { Look } from './ahead.ts';
 import type { FutureCard, Go, Turn } from './api.ts';
 
 /** A choice as it was put: enough to weigh it again when one way is taken, because life may have moved since. */
-export interface Weighing { p: Proposal; flexible: boolean; no: string; yes: string[]; what: string; spend?: { n: number; unit: string } }
+export interface Weighing { p: Proposal; flexible: boolean; no: string; yes: string[]; what: string; spend?: { n: number; unit: string }; /** They have decided it, and this is what is written down when they keep the plan. */ deed?: Deed }
 export interface Reply {
   state: Turn['state'];
   line?: string;

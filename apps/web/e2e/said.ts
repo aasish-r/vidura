@@ -47,6 +47,9 @@ const VARIES: [RegExp, (m: RegExpExecArray, today: string, at: string) => Heard]
   [/^remind me to (.+?)(?: (tomorrow))?$/i, (m) => [{ do: 'task', what: m[1], ...(m[2] ? { in: 1 } : {}) }]],
 ];
 const SAID: Ear = [
+  // What they have decided (stated.spec.ts).
+  [/^film with (?:asha|p\d) tonight, 600 rupees$/i, [{ do: 'event', what: 'Film with Asha', who: '@', sum: '600', in: 0 }]], [/^film with (?:asha|p\d) tonight at 7:30$/i, [{ do: 'event', what: 'Film with Asha', who: '@', in: 0, time: '19:30' }]],
+  [/^i'm buying the new phone, 40,000$/i, [{ do: 'task', kind: 'buy', what: 'Buy the new phone', sum: '40000' }]], [/^i bought a phone for 40,000$/i, [{ do: 'spend', what: 'Phone', sum: '40000' }]],
   [/^asha dislikes concerts outdoors in the rain$/i, [{ do: 'remember', what: 'Dislikes concerts outdoors in the rain', who: 'Asha' }]],
   [/^shall i go to the concert with (?:asha|p\d)\?$/i, [{ do: 'choice', what: 'The concert', kind: 'go', who: '@' }]],
   [/^dentist (?:tomorrow|on tuesday) at four, and call the landlord/i, [{ do: 'event', what: 'Dentist', in: 1, time: '16:00' }, { do: 'task', what: 'Call the landlord' }]],

@@ -132,6 +132,13 @@ export const L = {
     words: 'Your words, kept', diary: 'A line in your diary',
   },
   whatIFound: 'What I found', theFigures: 'The figures',
+  /** Something that was decided and said: the plan with it, the way out, and what became of it. */
+  stated: {
+    with: 'Your plan with it', asIs: 'As it is now', keep: 'Keep this plan', leave: 'Leave my plan as it is',
+    line: (what: string, when: string) => `${what}, ${when}. Nothing is saved until you keep it.`, noHour: (what: string, day: string, at: string) => `${what}, ${day}. You gave no hour, so this is drawn for ${at}.`, buy: (what: string, n: string) => `${what}, ${n}. Nothing is saved until you keep it, and nothing counts as spent.`,
+    goal: (name: string, was: string, is: string) => `${name}: ${is}, and not ${was.replace(/ by .*$/, '')}.`,
+    onList: (what: string) => `Done. “${what}” is on your list, and counts as spent once you tick it.`, left: (what: string) => `Nothing changes, and “${what}” is not in your plan.`,
+  },
   // a choice, and a number that was caught
   alreadyChosen: 'You have chosen already. Ask again to see both ways.',
   partNow: (to: string, n: number, from: string, stays: (readonly [string, number])[]) => { const h = (x: number) => (x === 60 ? 'one hour' : x < 60 ? `${x} minutes` : `${Math.round(x / 15) / 4} hours`); return `${upper(to)} now holds the ${h(n)} of ${from}. ${upper(stays.map(([d, x], i) => `${h(x)} ${i ? '' : x === 60 ? 'stays ' : 'stay '}on ${d}`).join(', '))}.`; },

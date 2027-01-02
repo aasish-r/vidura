@@ -26,6 +26,8 @@ export interface Hands {
   fetch(at: string, init?: RequestInit): Promise<Response>;
   /** A file of an older commit, or undefined. */
   old(commit: string, file: string): string | undefined;
+  /** The phone app that main names at this moment, which is not always the main that this was built from. 0 for none. */
+  app(): number;
   /** Has main ever named the phone app with this number? */
   named(app: number): boolean;
   say(line: string): void;
@@ -200,9 +202,18 @@ async function offered(h: Hands, at = BASE): Promise<number> {
   if (Number.isNaN(n)) throw new Stop(`${at} does not say which phone app it offers.`, 'Look at it in a browser. Nothing more was changed.');
   return n;
 }
+/** What main says about the phone app. It is fetched anew into a place of its own, because a run keeps the main that it began with. Its whole history: without that git passes over a side of a merge that ends up the same. */
+export const inMain = (git: (...a: string[]) => string): Pick<Hands, 'app' | 'named'> => {
+  const NOW = 'refs/now/main', FILE = 'apps/front/android.json', fetched = () => git('fetch', '--quiet', '--no-tags', 'origin', `+refs/heads/main:${NOW}`);
+  return {
+    app: () => { fetched(); return (JSON.parse(git('show', `${NOW}:${FILE}`)) as { app: App }).app?.number ?? 0; },
+    named: (n) => { fetched(); return git('log', '--full-history', '--format=%h', '-G', `"number": ?${n}([^0-9]|$)`, NOW, '--', FILE) !== ''; },
+  };
+};
 /** A deployment never takes away an app that was just offered and that main does not know of yet. One that main has named before and names no more was taken away on purpose, and a website that went back to an older version stops nothing. */
 export async function theOffer(h: Hands): Promise<string> {
   const on = await offered(h), here = numberIn(read(h, `${DIST}/${NUMBER}`));
+  const now = h.app(); if (now !== here) throw new Stop(`main names the phone app ${now || 'none'} by now, and this version would offer ${here || 'none'}.`, 'It was offered or taken away since this was built. Start Deploy again from the newest main.');
   if (!(here >= on) && !h.named(on)) throw new Stop(`The phone app ${on} is offered, and this version would offer ${here || 'none'}.`, 'The run of Android that offered it has not finished its last job, "Written down". Start that job again, and then Deploy the newest main.');
   return here ? `the site offers the phone app ${here}` : 'the site offers no phone app';
 }
@@ -233,7 +244,9 @@ export async function lookOffer(h: Hands, p: Plan, app: App): Promise<void> {
   if (here !== (app?.number ?? 0) || (app ? !existsSync(apk) || sum(readFileSync(apk)) !== app.sha256 : existsSync(apk))) throw new Stop('The app in this site is not the one that was signed and tried.', 'Somebody or something has changed it since. Nothing was changed. Tell the lead.');
   const { commit, named } = await running(h);
   if (!named || commit !== p.version) throw new Stop(`The website is at ${commit || 'another version'} now, and this was made for ${p.version}.`, 'Start the job "What people will get" of this run again. It takes the version that is online now, and you are asked once more.');
-  const on = await offered(h);
+  const on = await offered(h), now = h.app();
+  if (!app && now) throw new Stop(`main names the phone app ${now} again.`, 'It was written there since this run began. Start a new run that takes it away.');
+  if (app && now !== app.number && h.named(app.number)) throw new Stop(`The app ${app.number} was taken away.`, 'It is never offered again. Sign a new one.');
   if (app && on > app.number) throw new Stop(`The app ${on} is offered already, and ${app.number} is older.`, 'Android puts no lower number over a higher one. Sign a new app.');
   // Put there already, by this very run before it stopped half-way.
   if (app && on === app.number && sum(new Uint8Array(await (await h.fetch(`${BASE}/${APK}`)).arrayBuffer())) !== app.sha256) throw new Stop(`Another app with the number ${on} is offered already.`, 'Sign a new app.');
@@ -368,7 +381,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
       wrangler: (args, cwd = '.') => execFileSync(wrangler, args, { cwd: path.join(root, cwd), encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, WRANGLER_HIDE_BANNER: 'true', WRANGLER_SEND_METRICS: 'false' } }),
       api: async (at) => (await fetch(`https://api.cloudflare.com/client/v4${at.startsWith('/') ? at : `/accounts/${account}/${at}`}`, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(30_000) })).json() as ReturnType<Hands['api']>,
       fetch: (at, init) => fetch(at, { ...init, signal: AbortSignal.timeout(at.endsWith(`/${APK}`) ? 120_000 : 15_000), cache: 'no-store' }),
-      named: (n) => git('log', '--format=%h', '-G', `"number": ?${n}[^0-9]`, 'HEAD', '--', 'apps/front/android.json') !== '',
+      ...inMain(git),
       old: (c, file) => { try { return git('show', `${c}:${file}`); } catch { return undefined; } },
     };
     const plan = { version: commit.slice(0, 7), commit };

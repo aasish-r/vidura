@@ -39,6 +39,7 @@ The website stays at its version: the run builds the one that is online once mor
 | "Written down" is red | *Re-run failed jobs*. Nobody is asked. **Until it is green every Deploy stops,** because it would take the app away. Started again later, when something newer is online, it stops and writes nothing |
 | Another run is putting something online | Wait for that one, then *Re-run failed jobs*. A Deploy says the same while an app is being offered. A run that only waits for a click is in nobody's way |
 | Deploy: the phone app … is offered, and this version would offer … | "Written down" is not green yet, or the Deploy was started before it. Make it green, then Deploy the newest `main` |
+| Deploy: main names the phone app … by now | An app was offered or taken away while the Deploy waited for its click. Start it again |
 | More than the app would change | The website was taken back to an older version, or a Deploy stopped half-way. **Deploy** the newest `main` first. It carries the app that `main` names |
 
 ## Back
@@ -48,7 +49,7 @@ The website stays at its version: the run builds the one that is online once mor
 1. At once and without a click `main` names no app any more, and the file at GitHub is marked as taken back. From then on no Deploy brings it back.
 2. After the click the line and the file are gone from vidura.day. The website stays.
 
-When the website itself has to go too, or this run stops: a **Deploy** of `main` after step 1 takes the app away as well. An app that was taken back is never offered again; the next one gets a new number.
+When the website itself has to go too, or this run stops: a **Deploy** of `main` after step 1 takes the app away as well (only not when "Written down" was never green for that app; then finish this run). An app that was taken back is never offered again; the next one gets a new number.
 
 **When a bad app is out:** take it away first. Whoever has it keeps it, and Android takes no older one over it. So revert the change on `main` and make a new release: the old code with a higher number, and the phones that have the bad one hear of it within a day. What it may have shown or lost: [when-it-goes-wrong.md](when-it-goes-wrong.md).
 

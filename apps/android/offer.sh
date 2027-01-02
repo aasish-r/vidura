@@ -14,6 +14,8 @@ here=$(cd "$(dirname "$0")" && pwd) what=$1 app=${2:-} HIGHEST='.[].tag_name | c
 # An app that was taken back stays in this list, so its number is never used again.
 highest() { gh api "repos/$REPO/releases?per_page=100" --jq "$HIGHEST" | sort -n | tail -1; }
 address=https://vidura-app.pages.dev
+# main as it is now. A run that waited, or that is started again, still has the one that it began with.
+fresh() { git fetch --quiet --no-tags origin +refs/heads/main:refs/now/main; }
 reviewers() {
   local asks; asks=$(gh api "repos/$REPO/environments/$app" --jq '[.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[]?] | length') || asks=0
   [ "${asks:-0}" -gt 0 ] || no "The environment $app asks nobody, or that cannot be read. Settings, Environments, $app, Required reviewers. Nothing was done."
@@ -65,15 +67,15 @@ signed)
   out "number=$number"; out "commit=$commit"
   ;;
 site)
-  site=$(curl -fsS --max-time 30 -X POST -H 'content-type: application/cbor' --data-binary $'\xa0' -D - -o /dev/null $address/v1/pushKey | tr -d '\r' | sed -n 's/^x-vidura-version: //Ip')
+  fresh; site=$(curl -fsS --max-time 30 -X POST -H 'content-type: application/cbor' --data-binary $'\xa0' -D - -o /dev/null $address/v1/pushKey | tr -d '\r' | sed -n 's/^x-vidura-version: //Ip')
   [[ "$site" =~ ^[0-9a-f]{7}$ ]] || no "The website does not say which version it is."
-  site=$(git rev-parse --verify --quiet "$site^{commit}") && git merge-base --is-ancestor "$site" origin/main || no "The version that is online is no commit of main."
+  site=$(git rev-parse --verify --quiet "$site^{commit}") && git merge-base --is-ancestor "$site" refs/now/main || no "The version that is online is no commit of main."
   git worktree add --quiet --detach online "$site"; settings=online/apps/front/android.json line=null is=none
   if [ "$app" != none ]; then
     said=$("$here/final.sh" "$3" "$app") || { echo "$said"; exit 1; }; echo "$said"; read -r number sum <<< "$(tail -1 <<< "$said")"
     before=$(highest); again=no; [ "$number" -gt "${before:-0}" ] || again=yes
     # The one that main names is offered once more when the website went back to a version without it, but never one that was taken back.
-    if [ $again = yes ]; then main=$(git show origin/main:apps/front/android.json | jq -r '"\(.app.number):\(.app.sha256)"'); [ "$number:$sum" != "$main" ] || again=$(gh api "repos/$REPO/releases?per_page=100" --jq "if any(.[]; .tag_name == \"app-0.1.$number\" and .prerelease) then \"yes\" else \"no\" end"); fi
+    if [ $again = yes ]; then main=$(git show refs/now/main:apps/front/android.json | jq -r '"\(.app.number):\(.app.sha256)"'); [ "$number:$sum" != "$main" ] || again=$(gh api "repos/$REPO/releases?per_page=100" --jq "if any(.[]; .tag_name == \"app-0.1.$number\" and .prerelease) then \"yes\" else \"no\" end"); fi
     [ $again = no ] || no "Its number is $number, and there was one with $before already. Android puts no lower number over a higher one. Sign a new app."
     [ "$(jq -c .certs "$settings")" = "$(jq -c .certs "$here/../front/android.json")" ] || no "The website that is online names another certificate. Deploy first."
     mkdir -p online/apps/front/app; cp "$3" online/apps/front/app/vidura.apk; is=$number:$sum line="{\"number\":$number,\"sha256\":\"$sum\"}"
@@ -102,9 +104,9 @@ keep)
   ;;
 unsay)
   # The commit of this run stays the same when it is started again days later, and then it must not take away an app that came after it.
-  was=$(jq '.app.number // 0' "$here/../front/android.json")
+  fresh; was=$(jq '.app.number // 0' "$here/../front/android.json")
   since() { [ "$1" = 0 ] || [ "$1" = "$was" ] || no "main names the app $1 by now, and this run was started about ${was/#0/none}. Nothing was written. Start a new one."; }
-  since "$(git show origin/main:apps/front/android.json | jq '.app.number // 0')"
+  since "$(git show refs/now/main:apps/front/android.json | jq '.app.number // 0')"
   if [ "$was" -gt 0 ]; then
     id=$(gh api "repos/$REPO/releases?per_page=100" --jq ".[] | select(.tag_name == \"app-0.1.$was\") | .id"); [ -z "$id" ] || gh api -X PATCH "repos/$REPO/releases/$id" -F prerelease=true -f name="Vidura for Android 0.1.$was, taken back" -f body="Taken back. Please do not install it." > /dev/null
   fi

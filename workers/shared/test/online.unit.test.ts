@@ -1,19 +1,19 @@
 // workers/online.ts, from beginning to end: Cloudflare is played, and the service that it puts online is the real one in Cloudflare's local runtime.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { files, site as page } from '../../../apps/front/build.ts';
-import { askRelay, askVault, carries, day, go, type Hands, lineSays, look, lookOffer, offer, type Plan, Stop, steps, theChains, theOffer } from '../../online.ts';
+import { askRelay, askVault, carries, day, go, type Hands, inMain, lineSays, look, lookOffer, offer, type Plan, Stop, steps, theChains, theOffer } from '../../online.ts';
 import { older } from './lives.ts';
 import { folder, HERE, KEYS, service, type Service, tidy, tree, type Wish } from './service.ts';
 
 after(tidy);
 /** What is online since 21 December 2026: put there by hand, before anybody could come in. Of it only the tables are kept here, because no vault made with them goes on. It names no version, like everything from before this script. */
 const BEFORE = '1969c6c', FIRST = readFileSync(path.join(import.meta.dirname, 'older/before-1969c6c.txt'), 'utf8'), OLD = older('1012ca0.json');
-const hands = (s: Service): Hands => ({ root: HERE, fetch: (at, init) => fetch(at.replace(/^https:\/\/[^/]+/, s.url), init), wrangler: () => '', api: async () => ({}), old: () => undefined, named: () => false, say: () => {}, wait: async () => {} });
+const hands = (s: Service): Hands => ({ root: HERE, fetch: (at, init) => fetch(at.replace(/^https:\/\/[^/]+/, s.url), init), wrangler: () => '', api: async () => ({}), old: () => undefined, app: () => 0, named: () => false, say: () => {}, wait: async () => {} });
 test('the questions after each part: only the new version answers them rightly', { timeout: 120_000 }, async () => {
   const p = { version: 'abcdef1', commit: 'abcdef1' }, asked = async (from: Record<string, string>, version?: string) => { const s = await service(HERE, { disk: folder('disk'), version: from.vault ? version : '', relayVersion: from.relay ? version : '' }); try { return [await askVault(hands(s), p), await askRelay(hands(s), p)]; } finally { await s.stop(); } };
   const older = 'an older version answers, and not abcdef1';
@@ -61,7 +61,8 @@ class Cloud implements Hands {
   async fetch(at: string, init?: RequestInit): Promise<Response> { const other = this.instead?.(at); if (other) return other; await this.#next; const { url } = await this.up(); return fetch(at.replace(/^https:\/\/[^/]+/, url), init); }
   old(commit: string, file: string): string | undefined { return file !== 'workers/vault/src/tables.ts' ? undefined : commit === BEFORE ? FIRST : commit === '1012ca0' ? OLD.steps : undefined; }
   /** The apps that main has named. */
-  apps: number[] = []; named(app: number): boolean { return this.apps.includes(app); }
+  apps: number[] = []; main?: number; app(): number { return this.main ?? (JSON.parse(readFileSync(path.join(this.root, 'apps/front/android.json'), 'utf8')) as { app: { number: number } | null }).app?.number ?? 0; }
+  named(app: number): boolean { return this.apps.includes(app); }
   say(line: string): void { this.said.push(line); }
   async wait(): Promise<void> { await new Promise((r) => { setImmediate(r); }); }
 }
@@ -176,7 +177,16 @@ test('an app is offered with the website that is online: only the page is put th
   // And now a Deploy from a main that does not know of it yet. It stops before anything is changed.
   await c.up(); try { build(0); await assert.rejects(theOffer(c), /The phone app 512 is offered, and this version would offer none/); build(511); await assert.rejects(theOffer(c), /would offer 511/); build(512); assert.match(await theOffer(c), /offers the phone app 512/);
     // main has named it and names it no more: it was taken away on purpose, and the website may not have heard of it yet, or went back.
+    c.main = 600; await assert.rejects(theOffer(c), /main names the phone app 600 by now/, 'a Deploy that waited for its click while another app was offered'); c.main = 0; await assert.rejects(theOffer(c), /main names the phone app none by now, and this version would offer 512/, 'or while it was taken away'); c.main = undefined;
     c.apps = [512]; build(0); assert.match(await theOffer(c), /offers no phone app/); } finally { await c.down(); }
+});
+test('what main says about the app: as it is now, in every form of the line, and also after a branch has joined that never knew of it', () => {
+  const root = folder('main'), at = path.join(root, 'apps/front'), git = (...a: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t.invalid', ...a], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(), line = (text: string) => { writeFileSync(path.join(at, 'android.json'), `{"app":${text}}\n`); git('commit', '-qam', text); };
+  mkdirSync(at, { recursive: true }); git('init', '-q', '-b', 'main'); git('remote', 'add', 'origin', root); writeFileSync(path.join(at, 'android.json'), '{}'); git('add', '.'); git('commit', '-qm', 'one'); line('{ "number": 512, "sha256": "a" }'); line('null'); git('checkout', '-q', '-b', 'team'); git('commit', '-q', '--allow-empty', '-m', 'work'); git('checkout', '-q', 'main');
+  const main = inMain(git); assert.equal(main.app(), 0); line('{"sha256":"b","number":700}'); assert.equal(main.app(), 700); line('null'); assert.equal(main.app(), 0);
+  // As tools/team/join does it: main is merged into the branch, and the branch becomes main.
+  git('checkout', '-q', 'team'); git('merge', '-q', '--no-edit', 'main'); git('checkout', '-q', 'main'); git('merge', '-q', '--ff-only', 'team');
+  for (const n of [512, 700]) assert.equal(main.named(n), true, `${n}`); for (const n of [51, 12, 5120, 70, 513]) assert.equal(main.named(n), false, `${n}`);
 });
 test('an app is taken away again, and the website stays', { timeout: 120_000 }, async () => { const { c, app } = await withApp(0, '', 512); assert.equal(await offering(c, app), 'offered'); assert.equal(c.did.length, 1); assert.ok(c.said.some((x) => /Nobody is offered the app now/.test(x))); });
 test('before an app is offered: whatever is not right ends it, and nothing was touched', { timeout: 120_000 }, async () => {
@@ -190,6 +200,7 @@ test('before an app is offered: whatever is not right ends it, and nothing was t
   ];
   for (const [what, spoil, says, before] of wrong) { const { c, app } = await withApp(512, 'app 512', before); spoil(c); assert.match(await offering(c, app), says, what); assert.deepEqual(c.did, [], what); }
   const early = await withApp(512); writeFileSync(dist(early.c, 'vidura.apk'), 'another'); assert.match(await offering(early.c, early.app, lookOffer), /not the one that was signed/, 'and before anybody is asked');
+  const gone = await withApp(512); gone.c.main = 0; gone.c.apps = [512]; assert.match(await offering(gone.c, gone.app), /The app 512 was taken away/); assert.deepEqual(gone.c.did, []); const back = await withApp(0, '', 512); back.c.main = 512; assert.match(await offering(back.c, back.app), /main names the phone app 512 again/); assert.deepEqual(back.c.did, []);
   for (const [what, spoil, says] of [['a token that is over', (c: Cloud) => { c.token = { status: 'expired' }; }, /token for Cloudflare is not good/], ['a preview', (c: Cloud) => { c.previews = [{ Id: 'x' }]; }, /preview deployment/]] as const) { const { c, app } = await withApp(512); spoil(c); assert.match(await offering(c, app), says, what); assert.deepEqual(c.did, []); }
 });
 test('the page alone went back to an older one without the app: a Deploy of the newest main puts both right, and nothing else says it could', { timeout: 120_000 }, async () => {

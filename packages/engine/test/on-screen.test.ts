@@ -103,3 +103,8 @@ test('Notes: what is written there is a note and goes nowhere. With the switch o
   await says(e, x, 'the light on the lake, and nobody there', { to: 'notes' }, () => [{ do: 'note', what: 'Lake' }]); assert.ok((await notes()).some((i) => i.title.startsWith('the light on the lake') || i.title.startsWith('The light on the lake')));
   x.fails = true; await says(e, x, 'rain again', { to: 'notes' }, () => []); assert.ok((await notes()).some((i) => /^rain again/i.test(i.title)));
 });
+test('the hour of a tablet, asked on top of today, is answered in other words, and the bell\'s own choice too', async () => {
+  const { e, x } = life(), here: Go = { to: 'day', day: TODAY }; await says(e, x, 'Remind me to take Dolo', here, () => [{ do: 'task', name: 'Dolo', medicine: 'yes' }]);
+  const q = await e.once('day', { day: TODAY }); assert.equal(q.asks?.length, 1); { const t = await says(e, x, 'the first one', here, () => [{ do: 'answer', id: 'Q1a' }]); assert.ok(t.line, 'it is said'); assert.ok(!(await e.once('day', { day: TODAY })).asks?.length, 'and over'); }
+  const had = (await e.once('bell', {})).questions.filter((y) => y.futures.length).length; assert.ok(had); const t = await says(e, x, 'let it go', bell, () => [{ do: 'answer', id: 'Q1b' }]); assert.ok(t.change, t.line); assert.equal((await e.once('bell', {})).questions.filter((y) => y.futures.length).length, had - 1);
+});

@@ -48,26 +48,25 @@ function Asks({ a, send }: { a: NonNullable<AheadOut['asks']>; send: (key: strin
 
 type Moved = NonNullable<AheadOut['lines']>[number];
 const Ways = ({ x, send }: { x: Moved; send: (key: string) => Promise<boolean> }) => <>{x.ways?.map((w) => <button key={w.key} type="button" class="look-way" aria-pressed={w.on} onClick={() => void send(w.key)}>{w.label}</button>)}</>;
-/** One thing that moves: what it is, where it stood and where it would stand. A tap opens the rest of it. What they have to decide has its answers in the line, or stands in a box of its own. */
+/** One thing that moves: what it is, where it stood and where it would stand. A tap opens the rest of it, and what can be answered in the line stands in it. */
 function Lines({ lines, send, over }: { lines: Moved[]; send: (key: string) => Promise<boolean>; over: boolean }) {
-  const open = useSignal<string>(), rows = lines.filter((x) => !x.ask), asks = lines.filter((x) => x.ask);
+  const open = useSignal<string>();
   return (
-    <>
-      {rows.length > 0 && <ul role="list" class="look-lines">{rows.map((x, i) => {
-        const at = open.value === x.id, again = rows[i - 1]?.area === x.area, to = (x.from || x.to) && <span class="to">{x.stays && `${x.stays} `}{x.from && <>{x.from} <span aria-hidden="true">→</span> </>}<b class={x.cost ? 'cost' : x.stays ? 'still' : undefined}>{x.to}</b></span>;
-        // Heard, a line is one sentence with its area and both days. What the eye gets is for the eye alone.
-        const inside = <><span class="hidden">{x.spoken}</span><span class="seen" aria-hidden="true"><small>{!again && x.areaName}</small><span class="what">{x.name}</span>{to}</span></>;
-        return (
-          <li key={x.id}>
-            <div class="look-line">{x.more ? <button type="button" aria-expanded={at} onClick={() => { open.value = at ? undefined : x.id; }}>{inside}</button> : <p>{inside}</p>}{!over && <Ways x={x} send={send} />}</div>
-            {at && <p class="more">{x.more}</p>}
-          </li>
-        );
-      })}</ul>}
-      {!over && asks.map((x) => <fieldset key={x.id} class="look-decide"><legend>{x.ask}</legend><div><Ways x={x} send={send} /></div></fieldset>)}
-    </>
+    <ul role="list" class="look-lines">{lines.map((x, i) => {
+      const at = open.value === x.id, again = lines[i - 1]?.area === x.area, to = (x.from || x.to) && <span class="to">{x.stays && `${x.stays} `}{x.from && <>{x.from} <span aria-hidden="true">→</span> </>}<b class={x.cost ? 'cost' : x.stays ? 'still' : undefined}>{x.to}</b></span>;
+      // Heard, a line is one sentence with its area and both days. What the eye gets is for the eye alone.
+      const inside = <><span class="hidden">{x.spoken}</span><span class="seen" aria-hidden="true"><small>{!again && x.areaName}</small><span class="what">{x.name}</span>{to}</span></>;
+      return (
+        <li key={x.id}>
+          <div class="look-line">{x.more ? <button type="button" aria-expanded={at} onClick={() => { open.value = at ? undefined : x.id; }}>{inside}</button> : <p>{inside}</p>}{!over && <Ways x={x} send={send} />}</div>
+          {at && <p class="more">{x.more}</p>}
+        </li>
+      );
+    })}</ul>
   );
 }
+/** What is theirs to decide stands in a box of its own, right before Keep. */
+const Decide = ({ x, send }: { x: Moved; send: (key: string) => Promise<boolean> }) => <fieldset class="look-decide"><legend>{x.ask}</legend><div><Ways x={x} send={send} /></div></fieldset>;
 
 /** `own`: it stands under the sentence that opened it. Under a later one, which has a line of its own, this is no second heading of the page. `answers`: the later sentence has no line, because this headline is the answer to it. */
 export function LookAhead({ turn, own, answers }: { turn: string; own: boolean; answers: boolean }) {
@@ -77,6 +76,26 @@ export function LookAhead({ turn, own, answers }: { turn: string; own: boolean; 
   const over = !!v?.kept, was = useRef(over); useEffect(() => { if (over !== was.current) { was.current = over; if (!document.activeElement || document.activeElement === document.body) box.current?.focus(); } }, [over]);
   if (!v || v.gone) return null;
   const send = async (key: string): Promise<boolean> => { const d = await run({ do: 'choose', turn: v.turn, key }); if (d.ok) refused.clear(); else refused.told(d); return d.ok; };
+  const days = v.days.rows.length > 0 && (
+    <div class="look-days">
+      <h2 class="hidden">{v.days.title}</h2>
+      <p class="look-row look-cols" aria-hidden="true"><span /><b>{v.days.before}</b><b>{v.days.after}</b></p>
+      <ol role="list">{v.days.rows.map((d) => (
+        <li key={d.id} class={d.gap ? 'look-row gap' : 'look-row'}>
+          <span class="hidden">{d.spoken}</span>
+          <span aria-hidden="true">{d.day}</span><span aria-hidden="true"><Bars bars={d.before} /></span><span aria-hidden="true"><Bars bars={d.after} /></span>
+        </li>
+      ))}</ol>
+      <p class="second">{v.days.note}</p>
+    </div>
+  );
+  const rest = <>{v.hours && !v.kept && <Hours key={v.hours.value ?? ''} h={v.hours} send={send} />}{v.notes?.map((n) => <p key={n} class="second">{n}</p>)}</>;
+  const end = v.kept
+    ? <div class="look-kept" tabIndex={-1} ref={box}><span>{v.kept.text}</span>{v.kept.change ? <Undo key={v.kept.change} change={v.kept.change} look="text" /> : <Button look="text" small onClick={() => void send('open')}>{COPY.undo}</Button>}</div>
+    : <div class="look-do" tabIndex={-1} ref={box}>
+        {v.keep && <Button look="main" onClick={() => void send(v.keep!.key)}>{v.keep.label}</Button>}
+        {v.leave && <Button look="text" small onClick={() => void send(v.leave!.key)}>{v.leave.label}</Button>}
+      </div>;
   return (
     <div class="look-ahead" lang={v.lang}>
       <p class="look-head"><strong>{v.title}</strong><span>{v.status}</span></p>
@@ -89,31 +108,22 @@ export function LookAhead({ turn, own, answers }: { turn: string; own: boolean; 
         : <div class="look-longer"><p>{v.longer.text}</p>{v.longer.limits && <Limits f={v.longer.limits} />}</div>)}
       {v.asks && !v.kept && <Asks a={v.asks} send={send} />}
       {v.works && !v.kept && <div class="look-asks told"><p>{v.works.text}</p><Undo key={v.works.change} change={v.works.change} look="text" /></div>}
-      {!v.kept && <Segmented name={v.ways.name} options={v.ways.options} value={v.ways.value} onPick={(k) => void send(k)} />}
-      {v.days.rows.length > 0 && (
-        <div class="look-days">
-          <h2 class="hidden">{v.days.title}</h2>
-          <p class="look-row look-cols" aria-hidden="true"><span /><b>{v.days.before}</b><b>{v.days.after}</b></p>
-          <ol role="list">{v.days.rows.map((d) => (
-            <li key={d.id} class={d.gap ? 'look-row gap' : 'look-row'}>
-              <span class="hidden">{d.spoken}</span>
-              <span aria-hidden="true">{d.day}</span><span aria-hidden="true"><Bars bars={d.before} /></span><span aria-hidden="true"><Bars bars={d.after} /></span>
-            </li>
-          ))}</ol>
-          <p class="second">{v.days.note}</p>
-        </div>
-      )}
-      <div class="look-changes">
-        {v.lines ? <Lines lines={v.lines} send={send} over={over} /> : <>{v.changes.rows.length > 0 && <h2>{v.changes.title}</h2>}
-        <ul role="list">{v.changes.rows.map((r) => <li key={r.id}><span>{r.what}</span><span class="to">{r.stays}{r.from && <>{r.from} <span aria-hidden="true">→</span><span class="hidden">, </span> </>}<b>{r.to}</b></span></li>)}</ul></>}
-        {v.hours && !v.kept && <Hours key={v.hours.value ?? ''} h={v.hours} send={send} />}
-        {v.notes?.map((n) => <p key={n} class="second">{n}</p>)}
-      </div>
-      {v.kept
-        ? <div class="look-kept" tabIndex={-1} ref={box}><span>{v.kept.text}</span>{v.kept.change ? <Undo key={v.kept.change} change={v.kept.change} look="text" /> : <Button look="text" small onClick={() => void send('open')}>{COPY.undo}</Button>}</div>
-        : <div class="look-do" tabIndex={-1} ref={box}>
-            {v.keep && <Button look="main" onClick={() => void send(v.keep!.key)}>{v.keep.label}</Button>}
-          </div>}
+      {/* With lines, the lines say what moves, and the days stand beside them where there is room for both. */}
+      {v.lines
+        ? <div class="look-two">
+            <div class="look-changes"><Lines lines={v.lines.filter((x) => !x.ask)} send={send} over={over} />{rest}</div>
+            <div class="look-side">{days}{!over && v.lines.filter((x) => x.ask).map((x) => <Decide key={x.id} x={x} send={send} />)}{end}</div>
+          </div>
+        : <>
+            {!v.kept && <Segmented name={v.ways.name} options={v.ways.options} value={v.ways.value} onPick={(k) => void send(k)} />}
+            {days}
+            <div class="look-changes">
+              {v.changes.rows.length > 0 && <h2>{v.changes.title}</h2>}
+              <ul role="list">{v.changes.rows.map((r) => <li key={r.id}><span>{r.what}</span><span class="to">{r.stays}{r.from && <>{r.from} <span aria-hidden="true">→</span><span class="hidden">, </span> </>}<b>{r.to}</b></span></li>)}</ul>
+              {rest}
+            </div>
+            {end}
+          </>}
       {refused.line}
     </div>
   );

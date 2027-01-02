@@ -6,7 +6,7 @@ import { addDays, type Ahead, ASSUMED, type Clock, type Day, dow, type Happening
 import type { Done } from './api.ts';
 import { happening } from './commands.ts';
 import { goodWorks, holdsOf, workRecs } from './hours-record.ts';
-import { saysIn, type Says } from './ahead-lines.ts';
+import { DOES, saysIn, type Says } from './ahead-lines.ts';
 import type { AheadOut, Bar, DayBars, LimitsForm } from './views/day.ts';
 import { linesOf, type LookLine, asLine } from './look-lines.ts';
 import { HOME, knowsNothing, lookGone, lookOn } from './look-open.ts';
@@ -23,8 +23,6 @@ export type Asked = NonNullable<Parameters<NonNullable<Hands['ahead']>>[0]>;
 
 const TAKES = /^(?:(?:please|kya main|should i|shall i|can i)\s+)?(?:take on|accept|agree to|say yes to|commit to|do|take up|aceptar|aceitar|accepter|assumere|accettare)\s+(?:the |a |an |la |le |el |o |il |l['’])?|\s+(?:übernehmen|annehmen|kar dun|kar loon|le lun|le loon|karun)$/iu;
 const nameOf = (what: string): string => { const n = what.replace(TAKES, '').trim() || what; return n.charAt(0).toUpperCase() + n.slice(1); };
-/** "Write the report would be ready" is no sentence. What begins with something to do is quoted. */
-const DOES = /^(?:write|paint|give|go|make|build|design|prepare|draft|translate|edit|finish|help|visit|attend|join|take|move|clean|fix|plan|meet|teach|record|cook|bake|drive|run)(?!\p{L})/iu;
 const TOO = /(?<!\p{L})(?:too|also|as well|bhi|también|também|aussi|auch|anche)(?!\p{L})/iu;
 
 /** The look that a sentence opens, or nothing: then it is answered as before. `page`: where it was said. If a look is open there, "too" lays the new one beside it. */
@@ -107,24 +105,27 @@ function picture(c: Ctx, turn: Id, l: Look, say: Says): { out: AheadOut; names: 
   const line: string[] = [], late = a.moved.filter((m) => m.promised && (m.late || !m.to)), bad = late.filter((m) => !late.some((n) => taskOf(n.id) === taskOf(m.id) && n !== m && ((n.late ?? 999) > (m.late ?? 999) || ((n.late ?? 999) === (m.late ?? 999) && late.indexOf(n) < late.indexOf(m))))), due = (f: Ahead['fresh'][number]): Day | undefined => (l.way === 'later' && later ? later : l.wants.find((w) => w.id === f.id)?.due);
   const readyDay = (f: Ahead['fresh'][number]): Day => { const p = f.pieces.at(-1)!; return (f.ready!.slice(11) === '00:00' ? p.start : f.ready!).slice(0, 10) as Day; };
   const heard = (f: { id: Id; name: string }): string => l.called?.[f.id] ?? (DOES.test(f.name) ? `“${cap(f.name)}”` : f.name);
+  const lines = l.stated ? lined(c, turn, l, a, say) : [], head = lines.flatMap((x) => x.says ?? []).slice(0, 2); for (const x of lines) for (const id of x.of ?? []) names.add(id);
   if (no) line.push(say('asIs', { n: say.hours(roughly(a.free.before)), d: say.day(a.free.until) }));
   else {
-    for (const m of bad.slice(0, 2)) line.push(m.to ? say('breaks', { x: cap(use(m.id, m.name)), d: say.day(m.to.day), n: say.days(m.late!) }) : say('homeless', { x: use(m.id, m.name), d: say.day(m.promised!) }));
+    for (const m of bad.slice(0, 2)) line.push(m.to ? say('breaks', { x: cap(use(m.id, m.name)), d: say.day(m.to.day), n: say.days(m.late!) }) + (m.short ? ` ${say('short', { n: say.hours(m.short), d: say.day(m.promised!) })}` : '') : say('homeless', { x: use(m.id, m.name), d: say.day(m.promised!) }));
+    for (const h of a.held) if (h.late && h.ready) line.push(say('breaks', { x: cap(use(h.id, h.name)), d: say.day(h.ready), n: say.days(h.late) }));
     if (a.clash.length && !l.stated) { const xs = [...new Set(a.clash.map((x) => use(x.id, x.name)))]; line.push(say(xs.length > 1 ? 'clashes' : 'clash', { x: xs.join(', ') })); }
     for (const f of a.fresh) {
       const x = cap(heard(f)), d = due(f); if (f.unknown) line.push(say('ask', { d: say.day(a.free.until), n: say.hours(roughly(a.free.before)) })); else if (f.none) line.push(say('noRoom', { x: heard(f) }));
+      else if (l.trip) { const p = f.pieces.map((y) => say.day(y.start.slice(0, 10) as Day)); line.push(head.length ? say('forTrip', { x: heard(f), y: head.map((x) => x.replace(/^The /, 'the ')).join(say('andAlso')) }) : p.length > 1 ? say('awayFrom', { a: p[0], b: p.at(-1)! }) : say('awayOn', { d: p[0] })); }
       else if (l.stated) { const m = a.moved.find((y) => !y.promised || !(y.late || !y.to)), d = f.pieces.length > 1 ? say('span', { a: say.day(f.pieces[0].start.slice(0, 10) as Day), b: say.day(f.pieces.at(-1)!.start.slice(0, 10) as Day) }) : say.day(f.pieces[0].start.slice(0, 10) as Day); if (bad.length || !m) line.push(say('offSo', { d })); else line.push(m.to ? say('offMoves', { d, x: use(m.id, m.name), e: m.to.day === m.from.day ? `${say.day(m.to.day)}, ${clock(m.to.start!)}` : say.day(m.to.day) }) : say('offOut', { d, x: use(m.id, m.name) })); }
       else if (l.wants.find((w) => w.id === f.id)?.off) { const on = f.pieces.map((p) => say.day(p.start.slice(0, 10) as Day)); line.push(on.length > 1 ? say('offFrom', { a: on[0], b: on.at(-1)! }) : say('offOn', { d: on[0] })); }
       else if (!f.ready) { const p = f.pieces[0], q = f.pieces.at(-1)!; line.push(f.pieces.length > 1 ? say('over', { x, n: say.days(f.pieces.length), a: say.day(p.start.slice(0, 10) as Day), b: say.day(q.start.slice(0, 10) as Day) }) : say('at', { x, d: say.day(p.start.slice(0, 10) as Day), a: clock(p.start), b: clock(endOf(p.start, p.minutes)) })); }
       else { const r = say.day(readyDay(f)); line.push(f.late ? say('late', { l: say.last(d!), x, d: r, n: say.days(f.late) }) : a.fresh.length === 1 && !a.moved.length && !a.clash.length && !blank && !open.length && !beyond.length ? (l.way === 'later' ? say('later', { l: say.last(d!), x, d: r }) : say('fits', { x, d: r })) : say('isReady', { x, d: r })); if (f.onLast && !f.late) line.push(say('lastDay')); }
     }
-    const other = a.moved.filter((m) => !late.includes(m)), rest = other.filter((m) => m.to), first = rest[0]; if (!bad.length) for (const m of other.filter((x) => !x.to && !(l.stated && x === other[0])).slice(0, 2)) line.push(say('skips', { x: use(m.id, m.name) })); if (first?.to && !bad.length) { if (!l.stated || first !== other[0]) line.push(first.also ? say('halves', { x: use(first.id, first.name), d: say.day(first.to.day), l: say.day(first.also.day) }) : say('moves', { x: use(first.id, first.name), d: first.to.day === first.from.day ? `${say.day(first.to.day)}, ${clock(first.to.start!)}` : say.day(first.to.day) })); if (rest.length > 1) line.push(rest.length === 2 ? say('more1') : say('more', { n: String(rest.length - 1) })); }
+    const other = l.trip ? [] : a.moved.filter((m) => !late.includes(m)), rest = other.filter((m) => m.to), first = rest[0]; if (!bad.length) for (const m of other.filter((x) => !x.to && !(l.stated && x === other[0])).slice(0, 2)) line.push(say('skips', { x: use(m.id, m.name) })); if (first?.to && !bad.length) { if (!l.stated || first !== other[0]) line.push(first.also ? say('halves', { x: use(first.id, first.name), d: say.day(first.to.day), l: say.day(first.also.day) }) : say('moves', { x: use(first.id, first.name), d: first.to.day === first.from.day ? `${say.day(first.to.day)}, ${clock(first.to.start!)}` : say.day(first.to.day) })); if (rest.length > 1) line.push(rest.length === 2 ? say('more1') : say('more', { n: String(rest.length - 1) })); }
     // Nobody has asked whether the day can be free, so what is fixed there stands in nobody's way: it stays until they say otherwise.
-    if (l.stated && a.clash.length) { const xs = [...new Set(a.clash.map((x) => use(x.id, x.name)))]; line.push(say(xs.length > 1 ? 'offFixedAll' : 'offFixed', { x: xs.join(', ') })); }
+    const still = a.clash.filter((x) => !l.trip || lines.some((y) => y.id === `fixed:${x.id}`)); if (l.stated && still.length) { const xs = [...new Set(still.map((x) => use(x.id, x.name)))]; line.push(say(xs.length > 1 ? 'offFixedAll' : 'offFixed', { x: xs.join(', ') })); }
   }
 
   // The way that is offered says it itself, right below. What was said in own words is said back here.
-  const lim = limitsOf(c.s), said = l.way === 'asked' ? l.said.more : undefined, really = said && Math.min(said.minutes, lim.extra, lim.day - a.longest), more = said && really! > 0 ? { ...said, minutes: really! } : undefined; if (more && a.moreUntil && !(more.still && !a.open && !a.moved.length)) line.push(say('moreTaken', { n: say.longer(more.minutes), d: say.day(a.moreUntil) }));
+  const lim = limitsOf(c.s), said = l.way === 'asked' ? l.said.more : undefined, really = said && Math.min(said.minutes, lim.extra, lim.day - a.longest), more = said && really! > 0 ? { ...said, minutes: really! } : undefined; if (more && a.moreUntil && !(l.wants.some((x) => x.off) && !late.length) && !(more.still && !a.open && !a.moved.length)) line.push(say('moreTaken', { n: say.longer(more.minutes), d: say.day(a.moreUntil) }));
   if (blank && !a.fresh.some((f) => f.unknown)) line.push(say('blank'));
   // What was told and is not counted is named, and what is missing is asked: one thing at a time.
   const wants = asked(open); if (open.length) { line.push(say('notTaken', { x: [...open.slice(0, open.length > 4 ? 3 : 4).map((x) => `“${cap(x.text)}”`), ...(open.length > 4 ? [say('andMore', { n: String(open.length - 3) }).toLowerCase()] : [])].join(', ') })); if (!l.sure && !a.fresh.some((f) => f.unknown)) line.push(open.length > 1 && wants ? say('howLongIs', { x: `“${cap(wants.text)}”` }) : wants ? say('howLong') : open.some((x) => x.words) ? say('sayLike') : ''); }
@@ -140,7 +141,7 @@ function picture(c: Ctx, turn: Id, l: Look, say: Says): { out: AheadOut; names: 
 
   const w = l.wants[0], timed = l.wants.length === 1 && !w.at && !no, held = no ? [] : a.held.filter((h) => !h.home).map((h) => use(h.id, h.name)), apart = no ? [] : a.held.filter((h) => h.home).map((h) => use(h.id, h.name)), none = no ? [] : a.uncounted.filter((n) => !open.some((x) => x.text === n)).slice(0, 3);
   for (const n of none) { const t = [...c.s.things('task')].find((x) => x.name === n); if (t) names.add(t.id); }
-  const chips: AheadOut['chips'] = [], chip = (key: string, label: string, on: boolean) => { if (!chips.some((x) => x.key === key)) chips.push({ key, label, on }); };
+  const away = l.wants.some((x) => x.off), chips: AheadOut['chips'] = [], chip = (key: string, label: string, on: boolean) => { if (!chips.some((x) => x.key === key)) chips.push({ key, label, on }); };
   if (blank && !a.fresh.some((f) => f.unknown)) chip('sure', say('noMore'), false);
   if (l.way === 'asked' && !unknown) {
     // Something at an hour of its own: the nearest hour at which nothing has to give way.
@@ -153,14 +154,16 @@ function picture(c: Ctx, turn: Id, l: Look, say: Says): { out: AheadOut; names: 
     for (const x of a.clash) chip(`drop:${x.id}`, say('drop', { x: use(x.id, x.name) }), false);
     // An older promise may wait only when somebody says so. It is offered where that makes the new thing ready in time.
     if (a.fresh.some((f) => f.late) && w.due) for (const id of promises(c, a, w.due)) { if (waits.has(id)) continue; const b = lookAhead(c.w, l.wants, { ...l.said, waits: [...waits, id], keep: [...kept].filter((x) => x !== id) }, a.free.until); if (b.fresh.every((f) => !f.late && !f.none)) { chip(`wait:${id}`, say('waits', { d: say.last(w.due), x: use(id, c.s.find(id)!.name) }), false); break; } }
+    // Days that fall away, and a promise that does not fit before them: another promise that could give it its room, if they say so.
+    const tight = away ? a.moved.find((m) => m.short) : undefined; if (tight) for (const id of promises(c, a, tight.promised!)) { if (waits.has(id) || id === taskOf(tight.id)) continue; const b = lookAhead(c.w, l.wants, { ...l.said, waits: [...waits, id] }, a.free.until).moved.find((m) => m.id === tight.id); if (b && !b.late) { chip(`wait:${id}`, say('mayWait', { x: use(id, c.s.find(id)!.name) }), false); break; } }
     for (const m of a.moved.filter((x) => !waits.has(taskOf(x.id)) && x.from.start && !l.wants.some((q) => q.at)).slice(0, 2)) chip(`stay:${taskOf(m.id)}`, say('stay1', { x: use(m.id, m.name), d: say.day(m.from.day, true) }), false);
     if (timed) { if (w.home || HOME.test(w.name)) chip('home', say('home'), !!w.home); }
   }
   if (a.clash.length && !no && !l.stated) chip('no', say('no'), false);
   // Nothing is offered that would not do, and taken it stands there to be taken off again.
-  const does = said?.still && !a.open && !a.moved.length, way = said && (does || (!a.open && !a.moved.length)) ? undefined : longerFor(c, l), taken = said?.still ? { key: `more:${said.minutes}@${said.until}`, on: true as const } : undefined;
+  const does = away ? !!said && !late.length : said?.still && !a.open && !a.moved.length, way = said && (does || (!a.open && !a.moved.length)) ? undefined : longerFor(c, l), taken = said?.still || (away && said) ? { key: `more:${said.minutes}@${said.until}`, on: true as const } : undefined;
   // One that was taken and is no longer enough, because a limit or a promise came after it: the way that is enough now, or the limit. Where there is neither it stays, to be taken off.
-  const longer: AheadOut['longer'] = does && more ? { text: say('moreStill', { n: say.longer(more.minutes), d: say.day(more.until) }), ...taken! } : !way && taken ? { text: more ? say('moreTaken', { n: say.longer(more.minutes), d: say.day(more.until) }) : say('moreMost', { n: say.hours(lim.extra), m: say.hours(lim.day) }), ...taken } : way && 'until' in way ? { text: say(a.open ? 'moreInTime' : 'moreStill', { n: say.longer(way.minutes), d: say.day(way.until) }), key: `more:${way.minutes}@${way.until}` } : way && 'most' in way ? { text: [way.most && way.open ? say('moreShort', { n: say.longer(way.most), m: say.hours(way.open) }) : '', !way.need ? '' : way.need.day > way.limits.day ? say('limitDay', { n: say.hours(way.need.day), m: say.hours(way.limits.day), k: short2(way.need.day), l: short2(way.limits.day) }) : say('limitExtra', { n: say.longer(way.need.minutes), m: say.hours(way.limits.extra) })].filter(Boolean).join(' '), ...(way.need ? { limits: limitsForm(way.limits, say) } : {}) } : undefined;
+  const longer: AheadOut['longer'] = does && more ? { text: away ? say('moreTaken', { n: say.longer(more.minutes), d: say.day(more.until) }) : say('moreStill', { n: say.longer(more.minutes), d: say.day(more.until) }), ...taken! } : !way && taken ? { text: more ? say('moreTaken', { n: say.longer(more.minutes), d: say.day(more.until) }) : say('moreMost', { n: say.hours(lim.extra), m: say.hours(lim.day) }), ...taken } : way && 'until' in way ? { text: away ? say('moreOff', { x: cap(use(late[0].id, late[0].name)), n: say.longer(way.minutes), d: say.day(way.until) }) : say(a.open ? 'moreInTime' : 'moreStill', { n: say.longer(way.minutes), d: say.day(way.until) }), key: `more:${way.minutes}@${way.until}` } : way && 'most' in way ? { text: [way.most && way.open ? say('moreShort', { n: say.longer(way.most), m: say.hours(way.open) }) : '', !way.need ? '' : way.need.day > way.limits.day ? say('limitDay', { n: say.hours(way.need.day), m: say.hours(way.limits.day), k: short2(way.need.day), l: short2(way.limits.day) }) : say('limitExtra', { n: say.longer(way.need.minutes), m: say.hours(way.limits.extra) })].filter(Boolean).join(' '), ...(way.need ? { limits: limitsForm(way.limits, say) } : {}) } : undefined;
   const stop = !no && (unknown || (a.clash.length > 0 && !l.stated) || a.fresh.some((f) => f.none)), notes = [...(held.length ? [say('held', { x: held.join(', ') })] : []), ...(apart.length ? [say('heldHome', { x: apart.join(', ') })] : []), ...(beyond.length ? [say('beyond', { x: beyond.map((t) => use(t.id, t.name)).join(', ') })] : []), ...(no ? [] : apartOf(c, l, a)).map((x) => say('apartAt', { x })), ...(none.length ? [say('uncounted', { x: none.join(', ') })] : [])];
   const out: AheadOut = {
     turn, lang: 'en', title: say('title'), status: say(l.task ? 'listed' : 'open'), saved: false, line: line.filter(Boolean).join(' '),
@@ -170,8 +173,8 @@ function picture(c: Ctx, turn: Id, l: Look, say: Says): { out: AheadOut; names: 
     ...(timed ? { hours: { ...(w.minutes ? { text: say('told', { n: say.hours(w.minutes) }), value: String(w.minutes / 60) } : { open: true as const }), button: say('change'), label: say('hours'), set: say('set') } } : {}),
     ...(notes.length ? { notes } : {}), ...(stop ? {} : { keep: { key: no ? 'leave' : `keep:${face(a)}`, label: say(no ? 'leave' : 'keep') } }), chips: chips.filter((x, i) => x.on || i < 6),
   };
-  const lines = lined(c, turn, l, a, say); if (lines.length) {
-    for (const x of lines) for (const id of x.of ?? []) names.add(id); out.lines = lines.map((x) => asLine(x, say));
+  if (lines.length) {
+    out.leave = { key: 'leave', label: say('leave') }; out.lines = lines.map((x) => asLine(x, say));
     const and = lines.flatMap((x) => x.andKeep ?? []); if (out.keep && and.length) out.keep.label = say('keepAnd', { x: and.join(', ') });
   }
   const spell = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`, end = (at: string, n: number) => spell((+at.slice(0, 2) * 60 + +at.slice(3) + n) % 1440);
@@ -227,7 +230,7 @@ export function tapped(l: Look, key: string, set?: boolean): Look | undefined {
     case 'free': { const yes = on(s.free); return now({ ...s, free: has(s.free, id as Day, yes), ...(yes ? { offers: has(s.offers, id as Day, false) } : {}) }, same); }
     case 'at': { const { first, ...on } = rest, w = rest.wants[0], put = (start: Wall) => [{ ...w, at: [{ ...w.at![0], start }] }]; if (rest.wants.length !== 1 || w.at?.length !== 1 || !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(id)) return undefined; return first ? { ...on, way: 'asked', wants: put(first) } : { ...on, way: 'asked', first: w.at[0].start, wants: put(id as Wall) }; }
     // The same key once more takes it off. Said, it holds for the days that were named, and older work may move as before.
-    case 'more': { const m = /^(\d{2,4})@(\d{4}-\d\d-\d\d)$/.exec(id), { more, ...rest_ } = s; if (!m || +m[1] < 30 || +m[1] > 1440 || +m[1] % 30) return undefined; return now(set !== true && more?.minutes === +m[1] && more.until === m[2] ? rest_ : { ...rest_, more: { minutes: +m[1], until: m[2] as Day, ...(set ? {} : { still: true as const }) } }); }
+    case 'more': { const m = /^(\d{2,4})@(\d{4}-\d\d-\d\d)$/.exec(id), { more, ...rest_ } = s; if (!m || +m[1] < 30 || +m[1] > 1440 || +m[1] % 30) return undefined; return now(set !== true && more?.minutes === +m[1] && more.until === m[2] ? rest_ : { ...rest_, more: { minutes: +m[1], until: m[2] as Day, ...(set || l.wants.some((w) => w.off) ? {} : { still: true as const }) } }); }
     case 'home': return { ...rest, wants: rest.wants.map(({ home, ...w }) => (home ? w : { ...w, home: true as const })) };
     case 'sure': return { ...rest, sure: true };
     // A way in a line. The same once more takes it off.

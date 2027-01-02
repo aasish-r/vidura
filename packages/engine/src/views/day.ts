@@ -78,7 +78,7 @@ export interface AheadOut {
   asks?: { text: Text; yes?: { key: string; label: Text }; change: Text; daysName: Text; days: { n: number; label: Text; on: boolean }[]; from: { label: Text; value: string }; to: { label: Text; value: string }; set: Text };
   /** They were said just now, on this page. */
   works?: { text: Text; change: string };
-  notes?: Text[]; keep?: { key: string; label: Text }; chips: { key: string; label: Text; on: boolean }[];
+  notes?: Text[]; /** Beside Keep, where there are lines: it stays as it is. */ leave?: { key: string; label: Text }; keep?: { key: string; label: Text }; chips: { key: string; label: Text; on: boolean }[];
   /** It is over: kept, with the change that Undo takes back, or left as it was. */
   kept?: { text: Text; change?: string };
 }

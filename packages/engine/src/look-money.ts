@@ -33,11 +33,13 @@ export function moneyLines({ c, l, a, say, turn }: Seen): LookLine[] {
   if (fund && cuts.length) {
     const have = standing(c.s, fund, c.today)?.v, from = say(cuts.length > 1 ? 'outOfMany' : 'outOfOne', { n: sum(n - rest), x: list(cuts.map((k) => (cuts.length > 1 ? say('sumOn', { n: sum(k.n), d: long(c, say, k.due!) }) : long(c, say, k.due!)))) }), stays = have && have > 0 ? say('haveStays', { n: sum(have) }) : '', more = rest > 0 ? say('restFrom', { n: sum(rest) }) : '';
     const goal = c.s.find(fund.parent), name = goal?.role === 'goal' ? goal.name : fund.name, base = { id: 'goal', area: 'money' as const, of: [fund.id, ...(goal ? [goal.id] : [])], opens: true as const };
-    if (fund.target) {
-      const was = reached(c, fund, []), now = reached(c, fund, deposits), by = fund.target.by, day_ = long(c, say, by), moved = was.day !== now.day;
+    const was = fund.target ? reached(c, fund, []) : {}, now = fund.target ? reached(c, fund, deposits) : {};
+    // Where it would not be reached with the plan as it is either, no day is named: only what is missing from it.
+    if (fund.target && (was.day || now.day)) {
+      const by = fund.target.by, day_ = long(c, say, by), moved = was.day !== now.day;
       const end = now.day ? say(now.day < by ? 'stillBefore' : now.day === by ? 'justThen' : 'afterThat', { d: long(c, say, now.day), t: day_ }) : say('notReached', { n: sum(now.ends ?? 0), m: sum(fund.target.value), t: day_ });
-      out.push({ ...base, name: say('reached', { x: name }), ...(moved || !now.day ? { ...(was.day ? { from: long(c, say, was.day) } : {}), to: now.day ? long(c, say, now.day) : say('notThen').toLowerCase(), cost: true as const } : { stays: `${say('stays2').toLowerCase()},`, to: long(c, say, now.day) }), more: [from, more, stays, end, known].filter(Boolean).join(' ') });
-    } else out.push({ ...base, name, to: say('less', { n: sum(n - rest) }), cost: true, more: [from, more, stays, known].filter(Boolean).join(' ') });
+      out.push({ ...base, name: say('reached', { x: name }), ...(moved || !now.day ? { ...(was.day ? { from: long(c, say, was.day) } : {}), to: now.day ? long(c, say, now.day) : say('notThen').toLowerCase(), cost: true as const, ...(now.day ? { says: say('waitsUntil', { x: name, d: long(c, say, now.day) }) } : {}) } : { stays: `${say('stays2').toLowerCase()},`, to: long(c, say, now.day) }), more: [from, more, stays, end, known].filter(Boolean).join(' ') });
+    } else out.push({ ...base, name, to: say('less', { n: sum(n - rest) }), cost: true, more: [from, more, stays, fund.target && have === undefined ? say('notKnownYet', { x: name }) : '', known].filter(Boolean).join(' ') });
   } else if (account) out.push({ id: 'account', area: 'money', name: account.name, to: say('less', { n: sum(n) }), cost: true, of: [account.id], more: [say('noGoal', { n: sum(n) }), known].filter(Boolean).join(' ') });
   else out.push({ id: 'account', area: 'money', name: say('tripCosts', { x: want.name }), to: sum(n), more: L.balanceNone });
   // An account that would run dry by what is decided already: that is said, and it is no verdict.

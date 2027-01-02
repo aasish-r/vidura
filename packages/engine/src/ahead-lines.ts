@@ -2,6 +2,8 @@
 import { addDays, type Day } from '@vidura/core';
 import { count } from '@vidura/assistant';
 
+/** "Write the report would be ready" is no sentence. What begins with something to do is quoted. */
+export const DOES = /^(?:write|paint|give|go|make|build|design|prepare|draft|translate|edit|finish|help|visit|attend|join|take|move|clean|fix|plan|meet|teach|record|cook|bake|drive|run)(?!\p{L})/iu;
 const T = {
   title: 'A look ahead',
   open: 'Nothing is saved yet',
@@ -26,6 +28,8 @@ const T = {
   isReady: '{x} would be ready on {d}.',
   late: "By {l} it doesn't quite fit. {x} would be ready on {d}, {n} late.",
   breaks: '{x} would come on {d}, {n} after you promised it.',
+  short: 'There is no room for {n} of it by {d}.',
+  moreOff: '{x} is in time if you work {n} a day until {d}.',
   homeless: 'For {x}, which you promised for {d}, I found no room.',
   moves: 'For that, {x} moves to {d}.',
   halves: 'For that, {x} goes in two parts, on {d} and {l}.',
@@ -67,9 +71,10 @@ const T = {
   keep: 'Keep this plan', keepAnd: 'Keep this plan and {x}',
   work: 'Work', atHome: 'Home', money: 'Money', you: 'You',
   // The lines: what each part of life says about one choice.
+  forTrip: 'For {x}, {y}.', andAlso: ', and ', awayFrom: 'You would be away from {a} to {b}.', awayOn: 'You would be away on {d}.', hasToBe: '{x} has to be ready on {d}', waitsUntil: '{x} waits until {d}',
   reached: '{x} reached', whichGoal: '{n}: which goal gives way for it?', outOfOne: '{n} comes out of the deposit of {x}.', outOfMany: '{n} comes out of the next deposits: {x}.', sumOn: '{n} on {d}', restFrom: '{n} more comes out of your account: no further deposit is planned.', haveStays: 'The {n} you have stays.',
-  stillBefore: '{d} is still before {t}, the day you set.', justThen: '{d} is the day you set.', afterThat: '{d} is after {t}, the day you set.', notReached: 'With what is planned there would be {n} of {m} on {t}, the day you set.', notThen: 'not with what is planned', stays2: 'stays', less: '{n} less', noGoal: '{n} comes out of your account. No goal gives way for it.', tripCosts: 'What {x} costs', shortOn: '{n} short on {d}', shortMore: 'By what is decided already, before everyday spending.',
-  ready2: 'ready', stillOn: 'still on', inAll: '{n} in all.', hoursGo: 'The {n} from {a} go to {b}.', promisedFor: 'Promised for {d}.', otherTasks: '{n} other tasks', someTasks: '{n} tasks', itsDay: '{x}, from {d}.', nobodyWaits: 'With no last day on record.', leave: 'Leave my plan as it is',
+  stillBefore: '{d} is still before {t}, the day you set.', notKnownYet: 'Nobody has told me how much is there for {x}, so I name no day.', justThen: '{d} is the day you set.', afterThat: '{d} is after {t}, the day you set.', notReached: 'With what is planned there would be {n} of {m} on {t}, the day you set.', notThen: 'not with what is planned', stays2: 'stays', less: '{n} less', noGoal: '{n} comes out of your account. No goal gives way for it.', tripCosts: 'What {x} costs', shortOn: '{n} short on {d}', shortMore: 'By what is decided already, before everyday spending.',
+  readyStill: 'still ready on', inAll: '{n} in all.', hoursGo: 'The {n} from {a} go to {b}.', promisedFor: 'Promised for {d}.', otherTasks: '{n} other tasks', someTasks: '{n} tasks', itsDay: '{x}, from {d}.', nobodyWaits: 'No last day is on record for it.', nobodyWaitsAll: 'No last day is on record for them.', leave: 'Leave my plan as it is',
   waits: 'Ready by {d}, so {x} waits',
   freeDay: 'Nothing on {d}', sayHours: 'Say how long it takes, like “It takes 10 hours”.', sayWork: 'Say it like “I work Monday to Friday, 10 to 6”.',
   goneHours: 'Your hours of work are taken back.',

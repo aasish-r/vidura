@@ -282,6 +282,7 @@ button.look-longer[aria-pressed='true'] .pick { border-color: var(--plan); color
 .look-changes .to { color: var(--ink-firm); }
 .look-changes b { font-weight: 600; color: var(--ink); }
 .look-lines { background: var(--surface); border-radius: var(--radius-card); padding: 2px 14px; }
+.look-two, .look-side { display: grid; gap: 12px; min-width: 0; align-content: start; }
 .look-changes .look-lines { margin: 0 -4px; }
 .look-changes .look-lines li { display: block; padding: 0; }
 .look-lines li:first-child { border-top: 0; }
@@ -296,7 +297,7 @@ button.look-longer[aria-pressed='true'] .pick { border-color: var(--plan); color
 .look-lines .more { padding: 0 0 11px calc(3.25rem + 8px); font: var(--type-meta); color: var(--ink-2); }
 .look-way { min-height: 44px; border: 1px solid var(--edge-button); border-radius: 22px; padding: 6px 14px; background: var(--surface); color: var(--ink); font: var(--type-second); }
 .look-way[aria-pressed='true'] { background: var(--plan); border-color: var(--plan); color: var(--on-attention-fill); }
-.look-decide { border: 1.5px solid var(--ink); border-radius: var(--radius-card); padding: 10px 14px 12px; margin: 10px -4px 0; background: var(--surface); }
+.look-decide { border: 1.5px solid var(--ink); border-radius: var(--radius-card); padding: 10px 14px 12px; margin: 0; background: var(--surface); }
 .look-decide legend { float: inline-start; width: 100%; font: var(--type-body-strong); color: var(--ink); padding: 0; }
 .look-decide > div { clear: both; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
 .look-hours { border-top: 1px solid var(--rule); padding-block: 9px 4px; font: var(--type-second); color: var(--ink-2); }
@@ -322,6 +323,10 @@ button.look-longer[aria-pressed='true'] .pick { border-color: var(--plan); color
 [data-text='large'] .look-chips { grid-template-columns: minmax(0, 1fr); }
 [data-text='large'] .look-row, [data-text='large'] .look-days ol { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 [data-text='large'] .look-row > :nth-child(1 of :not(.hidden)) { grid-column: 1 / -1; }
+.look-two .look-days { display: none; }
 .laptop .look-ahead { padding-inline: 0; max-width: 640px; }
+.laptop .look-ahead:has(> .look-two) { max-width: none; }
+.laptop .look-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 28px; }
+.laptop .look-two .look-days { display: block; }
 .listed.spent { margin-bottom: 20px; }
 

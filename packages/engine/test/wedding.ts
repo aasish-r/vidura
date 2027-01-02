@@ -38,7 +38,7 @@ export async function wedding(records: object[] = week()) {
     async say(words = SAID, acts: Told[] = WEDDING, here?: string) { h.hear(...acts); now += 1000; const t = await e.say(words, here ? { to: 'turn', id: here } : undefined); await e.idle(); return t; },
     tap: (id: string, key: string) => e.run({ do: 'choose', turn: id, key }),
     /** Everything on record but what was said: the same before and after means that nothing was written. */
-    plan: () => JSON.stringify([[...e.store.haps()].filter((x) => x.act !== 'said'), [...e.store.things()]]),
+    plan: () => JSON.stringify([[...e.store.haps()].filter((x) => x.act !== 'said'), [...e.store.things()].filter((t) => t.role !== 'service')]),
     /** What stands on one day, with its hour. */
     day: (n: number) => e.store.between(day(n) as never, day(n) as never).filter((x) => x.act === 'do' && x.state === 'planned').map((x) => `${x.when.start?.slice(11) ?? ''} ${x.text ?? e.store.find(x.thing)?.name}`.trim()),
   };

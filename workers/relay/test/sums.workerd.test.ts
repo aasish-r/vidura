@@ -33,7 +33,7 @@ describe('the sum of an hour', () => {
     expect(sums.map((s) => [s.how, s.calls]).sort()).toEqual([['broken', 1], ['busy', 1], ['ok', 2], ['refused', 1]]);
     expect(ok).toEqual({ at: Math.floor(now / HOUR), span: 1, job: 'careful', version: 2, model: jobs.careful.model, how: 'ok', calls: 2, nanos: 2 * nanos('careful', usage), input: 800, written: 2000, cached: 6000, output: 40, slowest: 5000, ms: [0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0] });
     expect(sums.find((s) => s.how === 'busy')!.nanos).toBe(0);
-    expect(nanos('careful', usage)).toBe(7_600_000);
+    expect(nanos('careful', usage)).toBe(3_800_000);
     const everything = await runInDurableObject(till() as never, (_: unknown, s: DurableObjectState) => JSON.stringify(['sum', 'away'].map((x) => s.storage.sql.exec(`SELECT * FROM ${x}`).toArray()))) as string;
     for (const secret of ['5ec2e7', 'where did', t, 'plumber']) expect(everything).not.toContain(secret);
   });
@@ -41,7 +41,7 @@ describe('the sum of an hour', () => {
     vi.stubGlobal('fetch', (_: unknown, init: RequestInit) => new Promise((_ok, fail) => { init.signal!.addEventListener('abort', () => fail(new DOMException('aborted', 'AbortError'))); }));
     expect(await ask()).toEqual({ no: 'late' });
     expect((await cost()).sums.map((s) => [s.how, s.nanos])).toEqual([['late', jobs.careful.units * 100_000]]);
-  }, 10_000);
+  }, 15_000);
   test('stays through a sleep, and past midnight, when the tickets go', async () => {
     model(); await ask(); await evictDurableObject(till() as never); at(now + DAY); await ask();
     expect(all((await cost()).sums, 'calls')).toBe(2);

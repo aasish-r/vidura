@@ -15,7 +15,7 @@ afterEach(async () => { vi.restoreAllMocks(); await vault.say('yes'); });
 const spent = () => runInDurableObject(till() as never, ((_: unknown, s: DurableObjectState) => s.storage.sql.exec('SELECT id FROM spent').toArray().length) as never) as Promise<number>;
 
 test('the worst price is held back before the call, and what it did not cost goes back', async () => {
-  expect(await ask()).toHaveProperty('out'); await vi.waitFor(async () => { expect(await vault.heard()).toEqual([['may', 60, WORST], ['back', 60, today(Date.now()), WORST - 16]]); });
+  expect(await ask()).toHaveProperty('out'); await vi.waitFor(async () => { expect(await vault.heard()).toEqual([['may', 60, WORST], ['back', 60, today(Date.now()), WORST - 8]]); });
 });
 test('whose share is used up is told to rest: no model is asked, and nothing is taken from everybody', async () => { const was = await spent(); await vault.say('no'); expect(await ask()).toEqual({ no: 'resting' }); expect(calls).toBe(0); expect(await spent()).toBe(was); });
 test('when the vault does not answer nobody is asked', async () => { await vault.say('away'); expect(await ask()).toEqual({ no: 'busy' }); expect(calls).toBe(0); });

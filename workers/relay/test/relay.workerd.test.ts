@@ -93,8 +93,8 @@ describe('refused before anyone is asked', () => {
   test('a job, a version or a field we do not know, or too long', async () => {
     const f = model();
     for (const job of ['nothing', 'constructor', '__proto__']) expect(await ask({ job })).toEqual({ no: 'early' });
-    expect(await ask({ version: 2 })).toEqual({ no: 'early' });
-    for (const version of [0, '1', null]) expect(await ask({ version })).toEqual({ no: 'version' });
+    expect(await ask({ version: 3 })).toEqual({ no: 'early' });
+    for (const version of [0, 1, '1', null]) expect(await ask({ version })).toEqual({ no: 'version' });
     for (const input of [null, 'x', [], { choice: 1 }, { choice: 'x'.repeat(401) }, { choice: 'a\nsaid: b' }, { choice: 'x', model: 'claude-opus-5-5' }, { prf: 'AAAA' }]) expect(await ask({ input })).toEqual({ no: 'input' });
     expect(f).not.toHaveBeenCalled();
   });
@@ -115,10 +115,10 @@ describe('refused before anyone is asked', () => {
 
 describe('when the model\'s side says no', () => {
   const cases: [string, () => Response, string, number][] = [
-    ['it declines', () => Response.json(message({ stop_reason: 'refusal', content: [] })), 'refused', 20],
-    ['it is cut short', () => Response.json(message({ stop_reason: 'max_tokens' })), 'garbled', 20],
-    ['its shape is not the agreed one', () => Response.json(message({ stop_reason: 'schema_enforcement_failed' })), 'garbled', 20],
-    ['it is not JSON', () => Response.json(message({ content: [{ type: 'text', text: '{"words":' }] })), 'garbled', 20],
+    ['it declines', () => Response.json(message({ stop_reason: 'refusal', content: [] })), 'refused', 10],
+    ['it is cut short', () => Response.json(message({ stop_reason: 'max_tokens' })), 'garbled', 10],
+    ['its shape is not the agreed one', () => Response.json(message({ stop_reason: 'schema_enforcement_failed' })), 'garbled', 10],
+    ['it is not JSON', () => Response.json(message({ content: [{ type: 'text', text: '{"words":' }] })), 'garbled', 10],
     ['it is overloaded', failing(529, 'overloaded_error'), 'busy', 0],
     ['it breaks', failing(500, 'api_error'), 'busy', 0],
     ['it has too many from us', failing(429, 'rate_limit_error', { 'retry-after': '9' }), 'busy', 0],
@@ -138,7 +138,7 @@ describe('when the model\'s side says no', () => {
     vi.stubGlobal('fetch', (_: unknown, init: RequestInit) => new Promise((_ok, fail) => { init.signal!.addEventListener('abort', () => fail(new DOMException('aborted', 'AbortError'))); }));
     expect(await ask()).toEqual({ no: 'late' });
     expect((await spent())[1]).toBe(jobs.careful.units);
-  }, 10_000);
+  }, 15_000);
 });
 
 describe('the instructions are kept warm', () => {

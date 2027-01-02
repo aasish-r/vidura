@@ -54,6 +54,9 @@ function runs(yaml: string): string[] {
   return out;
 }
 
+/** A job with the token that may change the website. */
+const deploys = (job: string) => /\bsecrets\.CLOUDFLARE_API_TOKEN\b/.test(job);
+
 /** What is wrong with one file, in words. Empty when all is well. `name` is the file's name without its folder. */
 export function faults(name: string, yaml: string): string[] {
   const bad: string[] = [], text = code(yaml), action = !/^jobs:/m.test(text), { head, jobs } = parts(text);
@@ -88,7 +91,10 @@ export function faults(name: string, yaml: string): string[] {
   for (const { name: job, text: t } of jobs) {
     const key = `${name}/${job}`, asks = [...t.matchAll(/^\s+permissions:\s*(.*?)\s*$/gm)].map((m) => m[1]), writes = RIGHTS[key]?.includes('contents: write');
     if (AFTER[key] && /^ {4}if: \$\{\{ (.*) \}\}$/m.exec(t)?.[1] !== AFTER[key]) say('does not wait for what has to be green before it', job);
-    if (ASKED[key]) { const at = t.indexOf(`run: apps/android/offer.sh asked ${ASKED[key]}\n`); if (/^ {4}environment: (\S+)$/m.exec(t)?.[1] !== ASKED[key] || at < 0 || at > t.search(/\bsecrets\./)) say(`does not wait for the approval of ${ASKED[key]}`, job); }
+// Word for word, so that no `if` and no `continue-on-error` lets it pass.
+    if (ASKED[key]) { const step = `\n      - name: Somebody had to say yes\n        run: apps/android/offer.sh asked ${ASKED[key]}\n        env: { GH_TOKEN: '\${{ github.token }}', REPO: '\${{ github.repository }}' }\n      - `, at = t.indexOf(step); if (/^ {4}environment: (\S+)$/m.exec(t)?.[1] !== ASKED[key] || at < 0 || at > t.search(/\bsecrets\./) || /continue-on-error/.test(t)) say(`does not wait for the approval of ${ASKED[key]}`, job); }
+    // Whatever puts a page online looks first whether somebody else does.
+    if (deploys(t) && !t.slice(0, t.search(/\bsecrets\./)).includes('run: apps/android/offer.sh alone\n')) say('puts something online and does not look whether another run does', job);
     if (asks.some((a) => a !== RIGHTS[key])) say('asks for more rights', job);
     if (writes && runs(t).some((r) => /\b(npm|npx|node)\b/.test(r))) say('may write, and runs more than git', job);
     if (!writes) for (const part of t.split(/^(?=\s+- )/m)) if (/uses: actions\/checkout@/.test(part) && !/persist-credentials: false/.test(part)) say('leaves the token of the run on the disk', job);

@@ -26,7 +26,7 @@ The website first, if it has a new version too: **Deploy**, `go` ([going-online.
 
 The website stays at its version: the run builds the one that is online once more, puts the app into it, and stops when anything else would change. **Stopping after step 2 or 3 is fine.** Without the second click nobody gets the app. The click waits for 30 days. After that, or to offer it later, the file can be taken up to 90 days after signing: the same command with `-f app=<the long number in the address of that run>`. Only the second click is asked for then.
 
-**The simulated phones do not play in it** (the owner, 1 January 2027: "Yes, the phone app may be signed without the heavy phone tests. We run those by hand before a major release"). Before a major release start **Android** once more on the same commit, without `release` and with `way`: all phones, and the way with a key that it throws away.
+**The simulated phones do not play in it** (the owner, 1 January 2027: "Yes, the phone app may be signed without the heavy phone tests. We run those by hand before a major release"). Before a major release start **Android** once more on the same commit, without `release` and with `way`: all phones, the way with a key that it throws away, and a look whether both environments ask somebody.
 
 ### When it is red
 
@@ -36,8 +36,9 @@ The website stays at its version: the run builds the one that is online once mor
 | The website is at … now | A Deploy came in between. Open the job "What people will get" and start it again (the round arrow beside its name). The owner is asked once more |
 | Its number is … and there was one before | A newer app was offered. Sign a new one |
 | "Offer it to people" is red | *Re-run failed jobs*, and the owner is asked once more. If the page is online and wrong: "Back" |
-| "Written down" is red | *Re-run failed jobs*. Nobody is asked. **Until it is green every Deploy stops,** because it would take the app away |
-| Deploy: the phone app … is offered, and this version would offer none | The same: that last job is not green yet, or `main` was not taken in after it |
+| "Written down" is red | *Re-run failed jobs*. Nobody is asked. **Until it is green every Deploy stops,** because the website and `main` do not say the same about the app. Started again later, when something newer is online, it stops and writes nothing |
+| Another run is putting something online | Wait for that one, then *Re-run failed jobs*. A Deploy says the same while an app is being offered. A run that only waits for a click is in nobody's way |
+| Deploy: the phone app … is offered, and this version would offer … | "Written down" is not green yet, or the Deploy was started before it. If both are fine, the website was rolled back to a version with another app or none: offer the one that `main` names once more (`-f app=<its run>`), or take it away |
 
 ## Back
 

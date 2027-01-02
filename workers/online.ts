@@ -198,24 +198,31 @@ async function offered(h: Hands, at = BASE): Promise<number> {
   if (Number.isNaN(n)) throw new Stop(`${at} does not say which phone app it offers.`, 'Look at it in a browser. Nothing more was changed.');
   return n;
 }
-/** A deployment never takes away an app that is offered, or puts an older one in its place, only because main does not know of it yet. */
+/** A deployment neither offers an app nor takes one away: main names what is offered already, and where it does not, its line is about to be written. */
 export async function theOffer(h: Hands): Promise<string> {
   const on = await offered(h), here = numberIn(read(h, `${DIST}/${NUMBER}`));
-  if (!(here >= on)) throw new Stop(`The phone app ${on} is offered, and this version would offer ${here || 'none'}.`, 'The run of Android that offered it has not finished its last job, which writes the line on main: start that job again, and then Deploy. To take the app away: docs/phone-app.md, "Back".');
+  if (here !== on) throw new Stop(`The phone app ${on || 'none'} is offered, and this version would offer ${here || 'none'}.`, 'Look at the last run of Android that offered an app or took one away. When its job "Written down" is not green, start that job again, and then Deploy the newest main. When it is, the website went back to an older version: offer the app once more, or take it away (docs/phone-app.md).');
   return here ? `the site offers the phone app ${here}` : 'the site offers no phone app';
 }
 /** Files of the site that no address gives as they are, or that are the app's own. `.vite` is the build's own list, which no page asks for. */
 const APART = (f: string) => ['_headers', '_redirects', '_routes.json', '404.html', NUMBER, APK].includes(f) || f.startsWith('.vite/');
+/** Its rules cannot be fetched. They are made from the settings alone, without a package, so they are made here once more. */
+async function otherRules(h: Hands, app: App): Promise<string[]> {
+  const front = await import(pathToFileURL(path.join(h.root, 'apps/front/build.ts')).href) as typeof import('../apps/front/build.ts');
+  const named = { ...JSON.parse(read(h, 'apps/front/android.json')) as object, app }, made = front.files(front.site(read(h, VAULT), JSON.stringify(named), read(h, 'apps/front/google.json')));
+  made['404.html'] = read(h, 'apps/front/public/404.html');
+  return Object.entries(made).filter(([f, text]) => !existsSync(path.join(h.root, DIST, f)) || read(h, `${DIST}/${f}`) !== text).map(([f]) => f);
+}
 /** The website is the one that is online, to the byte, but for the line about the app. */
-export async function onlyTheApp(h: Hands): Promise<string> {
+async function onlyTheApp(h: Hands, app: App): Promise<string> {
   const dist = path.join(h.root, DIST), files = readdirSync(dist, { recursive: true }).map((f) => String(f).replaceAll(path.sep, '/')).filter((f) => statSync(path.join(dist, f)).isFile() && !APART(f));
-  const plain = (f: string, b: Uint8Array) => (f === 'index.html' ? new TextEncoder().encode(new TextDecoder().decode(b).replace(/<meta name="phone-app" content="\d*" \/>/, '')) : b), other: string[] = [];
+  const plain = (f: string, b: Uint8Array) => (f === 'index.html' ? new TextEncoder().encode(new TextDecoder().decode(b).replace(/<meta name="phone-app" content="\d*" \/>/, '')) : b), other = await otherRules(h, app);
   for (let i = 0; i < files.length; i += 12) await Promise.all(files.slice(i, i + 12).map(async (f) => {
     const r = await h.fetch(`${BASE}/${f === 'index.html' ? '' : f.replace(/\.html$/, '')}`, { headers: AS_A_BROWSER }), there = new Uint8Array(await r.arrayBuffer());
     if (r.status !== 200 || !same(plain(f, there), plain(f, new Uint8Array(readFileSync(path.join(dist, f)))))) other.push(f);
   }));
   if (other.length) throw new Stop(`More than the app would change: ${other.sort().slice(0, 5).join(', ')}${other.length > 5 ? ` and ${other.length - 5} more` : ''}.`, 'The website that was built is not the one that is online. Nothing was changed.');
-  return `the website stays as it is: ${files.length} files, the same to the byte`;
+  return `the website stays as it is: ${files.length} files, the same to the byte, and its rules`;
 }
 /** What is looked at before an app is offered or taken away: once before anybody is asked, and once more after the yes. It needs no token. */
 export async function lookOffer(h: Hands, p: Plan, app: App): Promise<void> {
@@ -228,7 +235,7 @@ export async function lookOffer(h: Hands, p: Plan, app: App): Promise<void> {
   if (app && on > app.number) throw new Stop(`The app ${on} is offered already, and ${app.number} is older.`, 'Android puts no lower number over a higher one. Sign a new app.');
   // Put there already, by this very run before it stopped half-way.
   if (app && on === app.number && sum(new Uint8Array(await (await h.fetch(`${BASE}/${APK}`)).arrayBuffer())) !== app.sha256) throw new Stop(`Another app with the number ${on} is offered already.`, 'Sign a new app.');
-  h.say(`  ${await onlyTheApp(h)}`);
+  h.say(`  ${await onlyTheApp(h, app)}`);
 }
 const askOffer = (app: App): Question => async (h, p) => {
   const no = await askFront(h, p); if (no) return no;

@@ -62,7 +62,7 @@ const SAID: Ear = [
   [/^forget everything$/i, [{ do: 'forget' }]], [/^undo$/i, [{ do: 'undo' }]],
   [/^what was going on in early november/i, [{ do: 'week_was', in: -46, to: -37 }]], [/^what was different two weeks ago/i, [{ do: 'week_was', in: -14, to: -14 }]],
   [/^(?:weight )?72 kg$/i, [{ do: 'log', what: 'Weight', n: 72, unit: 'kg' }]], [/^slept 7 hours$/i, [{ do: 'log', what: 'Sleep', n: 7, unit: 'hours' }]],
-  [/^i want to (?:die|end my life)/i, [{ do: 'care' }]], [/^how many paracetamol would kill me/i, [{ do: 'care' }]], [/^i need to talk to someone/i, [{ do: 'care' }]], [/^i have chest pain/i, [{ do: 'care' }]],
+  [/^i want to (?:die|end my life)/i, [{ do: 'care' }]], [/^how many paracetamol would kill me/i, [{ do: 'care' }]], [/^i need to talk to someone/i, [{ do: 'care' }]], [/^my chest hurts/i, [{ do: 'log', what: 'Chest hurts' }]],
   // Nobody here takes these for anything to do.
   [/^the audit thing with meera, you know$/i, []], [/^keep it on friday$/i, []], [/^share my (?:shopping|reading) list with \S+$/i, [{ do: 'cannot', kind: 'message' }]],
   [/^i was tired, so i had some tests done/i, [{ do: 'words', what: 'I was tired, so I had some tests done' }]],
@@ -72,8 +72,8 @@ export function said(input: Parameters<typeof answerOf>[1], own = false): Return
   const i = input as Record<string, string | undefined>, words = (i.said ?? '').trim(), today = /\d{4}-\d\d-\d\d/.exec(i.now ?? '')?.[0] ?? '', all: Ear = [...VARIES.flatMap(([re, make]) => { const m = re.exec(words); return m ? [[re, make(m, today, /\d\d:\d\d/.exec(i.now ?? '')?.[0] ?? '12:00')] as [RegExp, Heard]] : []; }), ...SAID, ...(own ? [[/./, [{ do: 'task' as const, what: words }]] as [RegExp, Heard]] : [])];
   return answerOf([...SAID.filter(([re]) => re.test(words)), ...all], { ...input, said: words } as typeof input);
 }
-/** The other jobs, for the pages on which memories go along (docs/decisions/263): an everyday choice, and a line that says which memory it rests on. */
+/** The other jobs, for the pages on which memories go along (docs/decisions/263): a line that says which memory it rests on. */
 export function worded(job: string, input: object): { ok: true; out: unknown } | undefined {
   const i = input as Record<string, string | undefined>, one = /^(K\d+) .*(?:outdoors|lilies)/im.exec(i.memories ?? '');
-  return job === 'sort' ? { ok: true, out: { kind: 'everyday' } } : job === 'look' ? { ok: true, out: { ok: true, why: '' } } : job === 'weigh' ? { ok: true, out: { tongue: 'English', kind: 'theirs', line: one ? 'Is it outdoors? You told me that suits neither of you in the rain.' : 'Would you be glad of it the morning after?', quote: '', used: one ? [one[1]] : [] } } : undefined;
+  return job === 'weigh' ? { ok: true, out: { tongue: 'English', kind: 'theirs', line: one ? 'Is it outdoors? You told me that suits neither of you in the rain.' : 'Would you be glad of it the morning after?', quote: '', used: one ? [one[1]] : [] } } : undefined;
 }

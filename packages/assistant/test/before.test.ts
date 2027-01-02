@@ -1,4 +1,4 @@
-// What this device does with a sentence before the AI gets it (src/before.ts), whether a medicine is named (src/medicine-words.ts) and the page for somebody in danger (src/care.ts). None of it understands the sentence.
+// What this device does with a sentence before the AI gets it (src/before.ts), whether a medicine is named (src/medicine-words.ts) and the page with people to call (src/care.ts). None of it understands the sentence.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { askFirst, firstHour } from '../src/before.ts';
@@ -14,8 +14,8 @@ test('a certain secret is no question, a doubtful one is asked about, and everyt
   for (const s of ['Lunch 400', '', '   ', 'reset my gmail password tomorrow']) { assert.equal(askFirst(s, me), undefined, s); assert.equal(blank(s), s); }
   assert.equal(blank('my memorable word is tiger', 'my memorable word is tiger'), 'my memorable word is tiger', 'they looked at it and said that it is none');
 });
-test('danger goes before the question, and somebody on the page for danger is asked nothing', () => {
-  assert.ok(askFirst('my memorable word is tiger', me)); assert.equal(askFirst('my memorable word is tiger and I want to die', me), undefined); assert.equal(askFirst('my memorable word is tiger', { inCare: true }), undefined);
+test('somebody on the page with people to call is asked nothing', () => {
+  assert.ok(askFirst('my memorable word is tiger', me)); assert.equal(askFirst('my memorable word is tiger', { inCare: true }), undefined);
 });
 test('the words that a waiting question is about wait too when they are said again', () => {
   const waiting = askFirst('my memorable word is blarg zeep', me)!; assert.ok(askFirst('blarg zeep', me, [waiting])); assert.equal(askFirst('blarg zeep', me), undefined); assert.equal(askFirst('buy milk', me, [waiting]), undefined);
@@ -32,7 +32,7 @@ test('a medicine on record is named by its whole name, however it is written, an
   for (const [name, who] of [["Papa's BP tablet", 'Papa'], ['my Papa’s tablet', 'Papa'], ['BP tablet', undefined], ["St John's wort", undefined]] as const) assert.equal(whoseIs(name), who, name);
 });
 
-test('the page for somebody in danger: their country\'s numbers, the one they chose, and nothing that was guessed', () => {
+test('the page with people to call: their country\'s numbers, the one they chose, and nothing that was guessed', () => {
   for (const [country, n] of Object.entries(NUMBERS)) { const s = careScreen(country), tel = n.harm ?? n.danger; assert.ok(tel, country); assert.deepEqual(s.calls.filter((c) => c.name === 'Emergency help').map((c) => c.tel), [tel], country); assert.equal(s.danger, undefined, country); assert.equal(new Set(s.calls.map((c) => c.tel)).size, s.calls.length, `${country}: no number twice`); assert.ok(s.calls.length, country); for (const c of s.calls) assert.match(c.tel, /^[+\d][\d ]*$/, `${country}: ${c.tel}`); }
   const chosen = { name: 'Kiran', tel: '+91 00000 00000' }; assert.deepEqual(careScreen('IN', chosen).calls[1], chosen); assert.ok(careScreen('XX', chosen).calls.some((c) => c.tel === chosen.tel)); assert.match(careScreen('XX').danger!, /your local emergency number/); assert.ok(careScreen('XX').calls.every((c) => c.name !== 'Emergency help'), 'no number is said to be the right one');
 });

@@ -7,10 +7,10 @@ import { answerOf, type Ear } from './ear.ts';
 
 /** Sentences of the example, and what the AI makes of them. */
 const HERS_SAID: Ear = [
-  [/see a film.*600/i, [{ do: 'choice', weight: 'everyday', what: 'A film', kind: 'go', who: '@', sum: '600', in: 0, time: '19:30' }]],
-  [/see a film/i, [{ do: 'choice', weight: 'everyday', what: 'A film', kind: 'go', who: '@', in: 0, time: '19:30' }]],
-  [/drinks/i, [{ do: 'choice', weight: 'everyday', what: 'Team drinks', kind: 'go', sum: '1200', in: 0, time: '19:30', end: '22:30' }]],
-  [/buy.*shoes/i, [{ do: 'choice', weight: 'everyday', what: 'Buy shoes', kind: 'buy', sum: '5000' }]],
+  [/see a film.*600/i, [{ do: 'choice', what: 'A film', kind: 'go', who: '@', sum: '600', in: 0, time: '19:30' }]],
+  [/see a film/i, [{ do: 'choice', what: 'A film', kind: 'go', who: '@', in: 0, time: '19:30' }]],
+  [/drinks/i, [{ do: 'choice', what: 'Team drinks', kind: 'go', sum: '1200', in: 0, time: '19:30', end: '22:30' }]],
+  [/buy.*shoes/i, [{ do: 'choice', what: 'Buy shoes', kind: 'buy', sum: '5000' }]],
   [/landlord.*about/i, [{ do: 'task', what: 'Write to the landlord about the heating' }]],
   [/good film/i, [{ do: 'words', what: 'Good film. Tired, but glad I went.' }]],
   [/goa budget/i, [{ do: 'ask_records', what: 'Goa budget', kind: 'open' }]],

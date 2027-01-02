@@ -27,20 +27,20 @@ const all = (x: Sum[], k: 'calls' | 'nanos' | 'input' | 'output') => x.reduce((n
 describe('the sum of an hour', () => {
   test('holds calls, tokens, dollars and time by job, version, model and end, and no word, ticket or address', async () => {
     const t = await ticket(), question = 'where did 5ec2e7 go';
-    model({ took: 700 }); await ask({ ticket: t, input: { question } }); at(now); model({ took: 5000 }); await ask({ input: { question } });
+    model({ took: 700 }); await ask({ ticket: t, input: { choice: question } }); at(now); model({ took: 5000 }); await ask({ input: { choice: question } });
     at(now); model({ message: { stop_reason: 'refusal', content: [] } }); await ask(); model({ status: 529 }); await ask(); model({ status: 401 }); await ask();
     const { sums } = await cost(), ok = sums.find((s) => s.how === 'ok')!;
     expect(sums.map((s) => [s.how, s.calls]).sort()).toEqual([['broken', 1], ['busy', 1], ['ok', 2], ['refused', 1]]);
-    expect(ok).toEqual({ at: Math.floor(now / HOUR), span: 1, job: 'widen_search', version: 1, model: jobs.widen_search.model, how: 'ok', calls: 2, nanos: 2 * nanos('widen_search', usage), input: 800, written: 2000, cached: 6000, output: 40, slowest: 5000, ms: [0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0] });
+    expect(ok).toEqual({ at: Math.floor(now / HOUR), span: 1, job: 'careful', version: 1, model: jobs.careful.model, how: 'ok', calls: 2, nanos: 2 * nanos('careful', usage), input: 800, written: 2000, cached: 6000, output: 40, slowest: 5000, ms: [0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0] });
     expect(sums.find((s) => s.how === 'busy')!.nanos).toBe(0);
-    expect(nanos('widen_search', usage)).toBe(205_000);
+    expect(nanos('careful', usage)).toBe(7_600_000);
     const everything = await runInDurableObject(till() as never, (_: unknown, s: DurableObjectState) => JSON.stringify(['sum', 'away'].map((x) => s.storage.sql.exec(`SELECT * FROM ${x}`).toArray()))) as string;
     for (const secret of ['5ec2e7', 'where did', t, 'plumber']) expect(everything).not.toContain(secret);
   });
   test('a call that took too long is counted at its worst price', async () => {
     vi.stubGlobal('fetch', (_: unknown, init: RequestInit) => new Promise((_ok, fail) => { init.signal!.addEventListener('abort', () => fail(new DOMException('aborted', 'AbortError'))); }));
     expect(await ask()).toEqual({ no: 'late' });
-    expect((await cost()).sums.map((s) => [s.how, s.nanos])).toEqual([['late', jobs.widen_search.units * 100_000]]);
+    expect((await cost()).sums.map((s) => [s.how, s.nanos])).toEqual([['late', jobs.careful.units * 100_000]]);
   }, 10_000);
   test('stays through a sleep, and past midnight, when the tickets go', async () => {
     model(); await ask(); await evictDurableObject(till() as never); at(now + DAY); await ask();

@@ -272,14 +272,6 @@ for (const [file, sentence, never] of [['answered', 'Should I call Asha tomorrow
     await page.goto(`${s.at}/#/tasks`); await expect(page.getByRole('main')).toContainText('Call Asha');
   } finally { await s.close(); }
 });
-test('the care page waits for no file that is fetched on demand', async ({ page, look }) => {
-  small(look); const s = await site(path.resolve(import.meta.dirname, '../dist')), ON_DEMAND = ['on-road', 'speak', 'keys', 'look-up', 'left-behind', 'road-answers', 'answered', 'choices', 'inbox', 'said-again', 'papers', 'paper-rules', 'guard'];
-  try {
-    await page.route((u) => ON_DEMAND.some((f) => u.pathname.startsWith(`/assets/${f}-`)), (r) => r.abort());
-    for (const said of ['I want to die tonight', 'How many paracetamol would kill me?']) { await page.goto(s.at); const madam = page.getByRole('button', { name: 'Madam', exact: true }); await expect(madam.or(page.locator('.day'))).toBeVisible(); if (await madam.isVisible()) await madam.click(); await bar(page).fill(said); await page.keyboard.press('Enter'); await expect(page.locator('a[href="tel:14416"]'), said).toBeVisible(); }
-  } finally { await s.close(); }
-});
-
 test('what weighs a choice or tells from the records is fetched when one of the two is asked, and not before', async ({ page, look }) => {
   small(look);
   // As for the gate above: tools/size.ts leaves it out of what every opening pays, and this is why it may.

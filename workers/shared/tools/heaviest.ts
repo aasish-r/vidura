@@ -41,7 +41,7 @@ await cost('forget a file', () => call('fileDrop', { files: [file] }, me));
 await call('endpoint', { url: 'https://fcm.googleapis.com/fcm/send/x' }, me);
 await cost('200 reminders, the largest', () => call('remind', { set: Array.from({ length: LIMITS.reminders }, (_, i) => ({ id: i, at: Math.ceil(Date.now() / 300_000) * 300 + 86_400, body: rand(LIMITS.reminder) })), drop: [] }, me));
 const { tickets } = await cost('50 tickets', () => call('tickets', { kind: 'read' }, me));
-const ask = (question: string, ticket: string) => fetch(`${s.url}/v1/ask`, { method: 'POST', body: JSON.stringify({ job: 'widen_search', version: 1, input: { question }, ticket }) }).then((r) => r.text());
+const ask = (question: string, ticket: string) => fetch(`${s.url}/v1/ask`, { method: 'POST', body: JSON.stringify({ job: 'careful', version: 1, input: { choice: question }, ticket }) }).then((r) => r.text());
 await cost('the relay: the first question of a new Worker', () => ask('that tap', tickets[0])); for (let i = 1; i < 6; i++) await cost('the relay: a question', () => ask('that tap', tickets[i]));
 for (let i = 0; i < 3; i++) await cost('the relay: 64 KB that is no question', () => ask('x'.repeat(63_800), tickets[9]));
 await s.stop();

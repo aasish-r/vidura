@@ -27,7 +27,7 @@ function made(answer: (b: Body) => unknown, o: { sql?: NodeSql; clock?: () => nu
 const yes = (e: Host) => e.run({ do: 'connect', source: 'model', on: true });
 const T = (id: string, role: string, name: string, more = {}): Rec => ({ id, role, name, by: 'me', via: 'said', made: '2026-12-10T09:00', ...more }) as unknown as Rec;
 const H = (id: string, more = {}): Rec => ({ id, act: 'do', by: 'me', via: 'said', state: 'done', effects: [], when: { day: '2026-12-12' }, ...more }) as unknown as Rec;
-const account = T('acct', 'line', 'Bank', { line: { kind: 'account', unit: 'INR', shape: 'level' } }), film = A('choice', { what: 'the film', kind: 'go', day: '2026-12-17', time: '19:30' }), FILM = 'Should I go to the film tonight at 7:30?';
+const account = T('acct', 'line', 'Bank', { line: { kind: 'account', unit: 'INR', shape: 'level' } }), film = A('choice', { weight: 'everyday', what: 'the film', kind: 'go', day: '2026-12-17', time: '19:30' }), FILM = 'Should I go to the film tonight at 7:30?';
 
 /** Every kind of record that a question can take along: which one, what is asked, what a reader makes of it, and which job carries it. */
 const KINDS: [string, Rec[], string, Said, string][] = [
@@ -38,9 +38,9 @@ const KINDS: [string, Rec[], string, Said, string][] = [
   ['the thing an entry belongs to', [T('x', 'task', `Boat ${WORD}`, { state: 'open' }), H('day', { thing: 'x', when: { day: '2026-12-12', start: '2026-12-12T18:00', minutes: 60 } })], 'How did 12 December go?', A('ask_records', { kind: 'open', day: '2026-12-12' }), 'recall'],
   ['the thing a payment stays for, which is still money that moved', [account, T('food', 'line', 'Food', { line: { kind: 'spend', unit: 'INR', shape: 'sum' } }), T('x', 'task', `Boat ${WORD}`, { state: 'open' }), H('paid', { thing: 'x', when: { day: '2026-12-12', start: '2026-12-12T10:00' }, effects: [{ thing: 'acct', kind: 'moves', n: -500, unit: 'INR' }, { thing: 'food', kind: 'moves', n: 500, unit: 'INR' }] })], 'How did 12 December go?', A('ask_records', { kind: 'open', day: '2026-12-12' }), 'recall'],
   ['a line that is counted', [T('x', 'line', `${WORD} steps`, { line: { kind: 'body', unit: 'count', shape: 'sum' } }), H('one', { effects: [{ thing: 'x', kind: 'reads', n: 1, unit: 'count' }] })], 'How often steps this month?', A('ask_records', { what: 'steps', kind: 'figure', day: '2026-12-01', until: '2026-12-17' }), 'recall'],
-  ['a rule put first', [account, T('x', 'known', `Evenings are for ${WORD}`, { about: 'me', always: true }), T('job', 'task', 'Dentist', { state: 'open' }), H('d', { thing: 'job', state: 'planned', when: { day: '2026-12-17', start: '2026-12-17T20:00', minutes: 60 } })], FILM, film, 'weigh'],
+  ['a rule put first', [account, T('x', 'known', `Evenings are for ${WORD}`, { about: 'me', always: true }), T('job', 'task', 'Dentist', { state: 'open' }), H('d', { thing: 'job', give: 'fixed', state: 'planned', when: { day: '2026-12-17', start: '2026-12-17T20:00', minutes: 60 } })], FILM, film, 'weigh'],
   ['something said about such an evening', [H('x', { act: 'said', text: `The film was ${WORD} and joy.` })], FILM, film, 'weigh'],
-  ['what would have to move', [T('x', 'task', `${WORD} jars`, { state: 'open' }), H('d', { thing: 'x', state: 'planned', when: { day: '2026-12-17', start: '2026-12-17T20:00', minutes: 60 } })], FILM, film, 'weigh'],
+  ['what stands at the same hour', [T('x', 'task', `${WORD} jars`, { state: 'open' }), H('d', { thing: 'x', give: 'fixed', state: 'planned', when: { day: '2026-12-17', start: '2026-12-17T20:00', minutes: 60 } })], FILM, film, 'weigh'],
   ['a title among the open things', [T('x', 'task', `${WORD} jars`, { state: 'open' })], 'That kitchen thing is done', A('done', { of: `${WORD} jars` }), 'act'],
   ['who somebody is', [T('x', 'person', 'Asha', { text: `the ${WORD} lady` })], 'Lunch with Asha tomorrow at one', A('event', { what: 'Lunch', who: 'P1', day: '2026-12-18', time: '13:00' }), 'act'],
 ];
@@ -66,11 +66,6 @@ test('an answer that was worded from it is taken out, and says why', async () =>
 });
 test('the hours of work go along by the name of what they are from', async () => {
   const { e, went } = made(parrot(A('words', { what: 'x' }))); await yes(e); e.change(() => e.store.commit('me', [T('x', 'rhythm', 'Work', { give: 'hold', rule: { freq: 'week', on: [1, 2, 3, 4, 5], at: '09:15', minutes: 500, from: '2026-01-01' } })])); const t = await e.say('Not the small ones, the other kind'); assert.match(went[0].input.hours, /09:15/); await e.run({ do: 'forget', id: 'x' }); assert.doesNotMatch(JSON.stringify(e.store.get(t.id)), /09:15/); assert.match(await request(e, t.id), /a repeating plan that has since been forgotten/);
-});
-test('forgetting takes its words out of a line that was looked at once more, and out of the one that was written anew', async () => {
-  let tries = 0; const [, recs, said, act] = KINDS.find((k) => k[4] === 'weigh')!, sql = nodeSql(), answer = (b: Body): unknown => (b.job === 'sort' ? { out: { kind: 'everyday' }, by: 'm low 12345678' } : b.job === 'weigh' ? { out: { tongue: 'English', kind: 'cost', line: tries++ ? 'Another evening for the marmalade would do.' : 'The marmalade waits for another evening.', quote: '' }, by: 'm low 12345678' } : b.job === 'look' ? { out: { ok: false, why: 'Something is missing.' }, by: 'm low 12345678' } : parrot(act)(b));
-  const { e, went } = made(answer, { sql }); await yes(e); e.change(() => e.store.commit('me', recs)); const t = await e.say(said); assert.deepEqual(went.filter((b) => b.job !== 'act').map((b) => b.job), ['sort', 'weigh', 'look', 'weigh']); assert.match(went.find((b) => b.job === 'look')!.input.line, HOLDS); assert.match(went.at(-1)!.input.form, HOLDS);
-  assert.ok((await e.run({ do: 'forget', id: 'x' })).ok); assert.doesNotMatch(all(e, sql), HOLDS); assert.doesNotMatch(await request(e, t.id), HOLDS);
 });
 test('every field of every job is known: whoever adds one says here whose words it holds', () => {
   const theirs = ['now', 'days', 'currency', 'said', 'choice', 'question', 'words', 'form', 'lang', 'mood', 'missing', 'kind', 'ours', 'known'], taken = ['hours', 'people', 'before', 'things', 'facts', 'earlier', 'rules', 'found', 'sums', 'line', 'medicines', 'open', 'goals', 'memories'];

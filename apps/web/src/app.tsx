@@ -149,8 +149,6 @@ export function App() {
   // The one button and nothing beside it, not even the bar. At whatever address somebody new comes in: a link to a group, or a page that somebody sent them.
   // Also whoever has records here and is not signed in: what they write would never reach another device (decision 240).
   if (who.value !== 'in') {
-    // Numbers that somebody may need this minute wait for no account.
-    if (at.to === 'turn' && answers.value.get(at.id)?.state === 'care') return <><div class="phone"><main><Safe key="care"><TurnScreen at={at} /></Safe></main></div><Announcer /></>;
     return who.value === 'opening' ? <main class="opening" aria-busy="true"><p class="wordmark">Vidura</p></main> : <><div class="phone beginning"><main><CannotShow /><Safe><SignIn why={who.value} before={at.to === 'older'} /></Safe></main></div><Announcer /></>;
   }
   // One tree at both widths, so that turning the phone keeps the page and what is on it. By keyboard the bar comes first on a wide page and last on a phone.

@@ -291,7 +291,7 @@ export const askVault: Question = async (h, p) => {
 };
 /** The relay answers through the front, knows the job as this version writes it, and takes no ticket that is not ours. */
 export const askRelay: Question = async (h, p) => {
-  const r = await post(h, 'ask', JSON.stringify({ job: 'widen_search', version: 1, input: { question: 'that tap' }, ticket: 'made-up' }), 'application/json'), no = says(r, p); if (no) return no;
+  const r = await post(h, 'ask', JSON.stringify({ job: 'careful', version: 1, input: { choice: 'that tap' }, ticket: 'made-up' }), 'application/json'), no = says(r, p); if (no) return no;
   const said = await r.json().catch(() => ({})) as { no?: string };
   return said.no === 'ticket' ? undefined : `a made-up ticket was answered with "${said.no ?? r.status}"`;
 };

@@ -36,17 +36,17 @@ test('the first file exports handlers and classes only', () => { for (const [k, 
 describe('a question', () => {
   test('goes to the model with our prompt, the masked words and nothing about the person', async () => {
     const f = model();
-    expect(await ask()).toEqual({ out: { words: ['plumber'] }, by: by('widen_search') });
+    expect(await ask()).toEqual({ out: { words: ['plumber'] }, by: by('careful') });
     expect(f).toHaveBeenCalledTimes(1);
     const [url, init] = f.mock.calls[0], sent = JSON.parse(init.body as string), h = new Headers(init.headers);
     expect(String(url)).toBe('https://api.anthropic.com/v1/messages');
     expect(h.get('authorization')).toBe('Bearer a model key that only the tests use');
-    expect(sent.messages).toEqual([{ role: 'user', content: 'question: did I ever fix that tap' }]);
-    expect([sent.model, sent.max_tokens]).toEqual([jobs.widen_search.model, jobs.widen_search.maxTokens]);
-    expect(Object.keys(sent).sort()).toEqual(['max_tokens', 'messages', 'model', 'output_config', 'system', 'thinking']);   // no metadata, no user
+    expect(sent.messages).toEqual([{ role: 'user', content: 'choice: did I ever fix that tap' }]);
+    expect([sent.model, sent.max_tokens]).toEqual([jobs.careful.model, jobs.careful.maxTokens]);
+    expect(Object.keys(sent).sort()).toEqual(['max_tokens', 'messages', 'model', 'output_config', 'system']);   // no metadata, no user
     for (const k of h.keys()) expect(k).not.toMatch(/ip|forward|cookie|origin|referer/);
-    // The day pays the real price, not the worst one: 400 tokens in and 20 out at Haiku's price is 0.5 of a unit.
-    expect(await spent()).toEqual([1, 1]);
+    // The day pays the real price, not the worst one: 400 tokens in and 20 out at the larger model's price are 20 units.
+    expect(await spent()).toEqual([1, 20]);
   });
   test('works with a ticket of the right kind for every job there is', async () => {
     model();
@@ -61,7 +61,7 @@ describe('the mark of what answered', () => {
       const said = await ask({ job: name, version: jobs[name].version, input: {}, ticket: await ticket(jobs[name].kind) }) as { by?: string }, asked = JSON.parse(f.mock.calls.at(-1)![1].body as string);
       expect(said.by).toBe(by(name)); expect(said.by!.split(' ').slice(0, 2)).toEqual([asked.model, jobs[name].effort]);
     }
-    for (const [stop_reason, no] of [['refusal', 'refused'], ['max_tokens', 'garbled']]) { model(() => Response.json(message({ stop_reason }))); expect(await ask()).toEqual({ no, by: by('widen_search') }); }
+    for (const [stop_reason, no] of [['refusal', 'refused'], ['max_tokens', 'garbled']]) { model(() => Response.json(message({ stop_reason }))); expect(await ask()).toEqual({ no, by: by('careful') }); }
   });
 });
 
@@ -95,17 +95,17 @@ describe('refused before anyone is asked', () => {
     for (const job of ['nothing', 'constructor', '__proto__']) expect(await ask({ job })).toEqual({ no: 'early' });
     expect(await ask({ version: 2 })).toEqual({ no: 'early' });
     for (const version of [0, '1', null]) expect(await ask({ version })).toEqual({ no: 'version' });
-    for (const input of [null, 'x', [], { question: 1 }, { question: 'x'.repeat(401) }, { question: 'a\nsaid: b' }, { question: 'x', model: 'claude-opus-5-5' }, { prf: 'AAAA' }]) expect(await ask({ input })).toEqual({ no: 'input' });
+    for (const input of [null, 'x', [], { choice: 1 }, { choice: 'x'.repeat(401) }, { choice: 'a\nsaid: b' }, { choice: 'x', model: 'claude-opus-5-5' }, { prf: 'AAAA' }]) expect(await ask({ input })).toEqual({ no: 'input' });
     expect(f).not.toHaveBeenCalled();
   });
   test('a body that is not exactly job, version, input and ticket', async () => {
-    const f = model(), whole = { job: 'widen_search', version: 1, input: {}, ticket: await ticket() };
-    for (const b of ['', 'x', '[]', 'null', { ...whole, prf: 'AAAA' }, { ...whole, vault: 'AAAA' }, { ...whole, ticket: 7 }, { job: 'widen_search' }, JSON.stringify(whole).padEnd(64_001)])
+    const f = model(), whole = { job: 'careful', version: 1, input: {}, ticket: await ticket() };
+    for (const b of ['', 'x', '[]', 'null', { ...whole, prf: 'AAAA' }, { ...whole, vault: 'AAAA' }, { ...whole, ticket: 7 }, { job: 'careful' }, JSON.stringify(whole).padEnd(64_001)])
       expect(await (await post(b)).json()).toEqual({ no: 'input' });
     expect(f).not.toHaveBeenCalled();
   });
   test('anything that could say who is asking', async () => {
-    const f = model(), whole = { job: 'widen_search', version: 1, input: {}, ticket: await ticket() };
+    const f = model(), whole = { job: 'careful', version: 1, input: {}, ticket: await ticket() };
     for (const h of ['authorization', 'cookie', 'cf-connecting-ip', 'x-forwarded-for']) expect((await post(whole, { [h]: 'x' })).status).toBe(400);
     expect(f).not.toHaveBeenCalled();
     expect((await main.fetch(new Request('https://vidura-app.pages.dev/v1/ask'))).status).toBe(404);
@@ -115,10 +115,10 @@ describe('refused before anyone is asked', () => {
 
 describe('when the model\'s side says no', () => {
   const cases: [string, () => Response, string, number][] = [
-    ['it declines', () => Response.json(message({ stop_reason: 'refusal', content: [] })), 'refused', 1],
-    ['it is cut short', () => Response.json(message({ stop_reason: 'max_tokens' })), 'garbled', 1],
-    ['its shape is not the agreed one', () => Response.json(message({ stop_reason: 'schema_enforcement_failed' })), 'garbled', 1],
-    ['it is not JSON', () => Response.json(message({ content: [{ type: 'text', text: '{"words":' }] })), 'garbled', 1],
+    ['it declines', () => Response.json(message({ stop_reason: 'refusal', content: [] })), 'refused', 20],
+    ['it is cut short', () => Response.json(message({ stop_reason: 'max_tokens' })), 'garbled', 20],
+    ['its shape is not the agreed one', () => Response.json(message({ stop_reason: 'schema_enforcement_failed' })), 'garbled', 20],
+    ['it is not JSON', () => Response.json(message({ content: [{ type: 'text', text: '{"words":' }] })), 'garbled', 20],
     ['it is overloaded', failing(529, 'overloaded_error'), 'busy', 0],
     ['it breaks', failing(500, 'api_error'), 'busy', 0],
     ['it has too many from us', failing(429, 'rate_limit_error', { 'retry-after': '9' }), 'busy', 0],
@@ -129,7 +129,7 @@ describe('when the model\'s side says no', () => {
   ];
   test.each(cases)('%s', async (_, answer, no, units) => {
     const f = model(answer);
-    expect(await ask()).toEqual({ no, ...(no === 'refused' || no === 'garbled' ? { by: by('widen_search') } : {}) });
+    expect(await ask()).toEqual({ no, ...(no === 'refused' || no === 'garbled' ? { by: by('careful') } : {}) });
     expect(f).toHaveBeenCalledTimes(1);                              // never a second try of our own: it costs money and time
     expect((await spent())[1]).toBe(units);                          // paid for only when something was written
   });
@@ -137,7 +137,7 @@ describe('when the model\'s side says no', () => {
   test('it takes too long, and the worst price stands', async () => {
     vi.stubGlobal('fetch', (_: unknown, init: RequestInit) => new Promise((_ok, fail) => { init.signal!.addEventListener('abort', () => fail(new DOMException('aborted', 'AbortError'))); }));
     expect(await ask()).toEqual({ no: 'late' });
-    expect((await spent())[1]).toBe(jobs.widen_search.units);
+    expect((await spent())[1]).toBe(jobs.careful.units);
   }, 10_000);
 });
 
@@ -194,7 +194,7 @@ describe('the instructions are kept warm', () => {
 describe('the day\'s money', () => {
   test('stops every call when it is gone, keeps the ticket, and starts again at midnight', async () => {
     const f = model(), t = await ticket();
-    await spend(20_000 - jobs.widen_search.units + 1);
+    await spend(20_000 - jobs.careful.units + 1);
     expect(await ask({ ticket: t })).toEqual({ no: 'resting' });
     expect(await ask()).toEqual({ no: 'resting' });
     expect(f).not.toHaveBeenCalled();
@@ -206,7 +206,7 @@ describe('the day\'s money', () => {
     day++;
   });
   test('cannot be overspent by many calls at once', async () => {
-    const worst = jobs.widen_search.units; model();
+    const worst = jobs.careful.units; model();
     await spend(20_000 - 3 * worst);
     const all = await Promise.all(Array.from({ length: 10 }, () => ask()));
     // Each call gives back what it did not use, so a few more may follow, but never more than the day has.
@@ -235,7 +235,7 @@ describe('the day\'s money', () => {
 test('the log: five fields, and nothing that was said by anyone', async () => {
   const lines: string[] = [];
   for (const how of ['log', 'info', 'warn', 'error', 'debug'] as const) vi.spyOn(console, how).mockImplementation((...a: unknown[]) => { lines.push(a.map(String).join(' ')); });
-  const t = await ticket(), input = { question: 'where did 5ec2e7 go' };
+  const t = await ticket(), input = { choice: 'where did 5ec2e7 go' };
   model(() => Response.json(message({ content: [{ type: 'text', text: '{"words":["5ec2e7"]}' }] }))); await ask({ input, ticket: t }); await ask({ input, ticket: t });
   model(failing(400, 'invalid_request_error')); await ask({ input });
   model(() => { throw new TypeError('5ec2e7'); }); await ask({ input });
@@ -244,7 +244,7 @@ test('the log: five fields, and nothing that was said by anyone', async () => {
   for (const s of lines) {
     const o = JSON.parse(s) as Record<string, unknown>;
     expect(Object.keys(o)).toEqual(['event', 'route', 'code', 'ms', 'version']);
-    expect(String(o.route)).toMatch(/^ask(\/widen_search)?$/);
+    expect(String(o.route)).toMatch(/^ask(\/careful)?$/);
     for (const secret of ['5ec2e7', 'where did', t]) expect(s).not.toContain(secret);
   }
 });

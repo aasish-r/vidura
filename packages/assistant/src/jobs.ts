@@ -22,7 +22,7 @@ export interface Job {
 
 const job = <const F extends Record<string, Field>>(j: Omit<Job, 'fields'> & { fields: F }) => j;
 // Who does what, and why, with the numbers: docs/decisions/041-sonnet-reads.md
-const HAIKU = { model: 'claude-haiku-5-5', effort: 'off' } as const, SONNET = { model: 'claude-sonnet-5-6', effort: 'low' } as const, SPEAKS = { model: 'claude-sonnet-5-6', effort: 'medium' } as const, WEIGHS = { model: 'claude-opus-5-6', effort: 'medium' } as const;
+const SONNET = { model: 'claude-sonnet-5-6', effort: 'low' } as const, SPEAKS = { model: 'claude-sonnet-5-6', effort: 'medium' } as const, WEIGHS = { model: 'claude-opus-5-6', effort: 'medium' } as const;
 const SPOKEN = { lang: { max: 20 }, mood: { max: 10 } } as const;
 
 export const jobs = {

@@ -15,7 +15,7 @@ export function answerOf(ear: Ear, input: Parameters<Relay>[1]): { ok: true; out
   const today = /\d{4}-\d\d-\d\d/.exec(i.now ?? '')![0] as Day, dow = new Date(`${today}T00:00:00Z`).getUTCDay(), rows = [i.medicines, i.open, i.goals].flatMap((x) => (x ?? '').split('\n')), weekday = (n: number): Day => addDays(today, (n - dow + 7) % 7 || 7);
   const acts = hit[1].map(({ of, in: from, to, next, till, ...a }) => {
     const id = of && rows.find((r) => `${r.slice(r.indexOf(' ') + 1)},`.startsWith(`${of},`))?.split(' ')[0], day = from !== undefined ? addDays(today, from) : next !== undefined ? weekday(next) : undefined, until = to !== undefined ? addDays(today, to) : till !== undefined ? weekday(till) : undefined;
-    return { medicine: 'no', ...a, ...(a.who === '@' ? { who: /\bP\d+\b/.exec(said)?.[0] ?? '' } : {}), ...(id ? { id } : {}), ...(day ? { day } : {}), ...(until ? { until } : {}) };
+    return { medicine: 'no', ...(a.do === 'choice' ? { weight: 'everyday' } : {}), ...a, ...(a.who === '@' ? { who: /\bP\d+\b/.exec(said)?.[0] ?? '' } : {}), ...(id ? { id } : {}), ...(day ? { day } : {}), ...(until ? { until } : {}) };
   });
   return { ok: true, out: { acts, sure: true, ...hit[2] } };
 }

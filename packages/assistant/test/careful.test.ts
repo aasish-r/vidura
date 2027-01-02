@@ -34,6 +34,11 @@ test('behind ours stands one sentence at most, and it neither asks, nor weighs, 
 test('beside our sentence the model reads the sums, and no name', async () => {
   const m = await go('lend kiran the money?', 'money', ''); assert.match(m.sent.find((s) => s.job === 'careful')!.input.facts ?? '', /F1/); assert.doesNotMatch(JSON.stringify(m.sent), /[Kk]iran/);
 });
+test('each fact is in the log by the row in which it went, so that forgetting it takes that very row', async () => {
+  const swim = f('F1', 'yes', 'skipped', 'Swim, this time'), e = new Engine({ careful: { tongue: '', line: '' } }), h = e.hands(); let took: string[] = [], facts = '';
+  await choose('the stitches are out on friday and i get dizzy. swim anyway, 700?', { facts: [swim, FACTS[0]], ways: [], of: { F1: ['swim'], F2: ['goa'] } as never }, h, new Mask(h.me), async (j, i, t) => { if (j === 'careful') { took = (t ?? []).map((x) => `${x.row} ${x.of}`); facts = (i as { facts?: string }).facts ?? ''; } return h.send(j, i, t); }, voiceFor(''), { weight: 'body' });
+  assert.equal(took.length, facts.split('\n').length); assert.ok(took.every((x, n) => x.startsWith(`${n} `)), took.join());
+});
 test('whoever mourns is answered softly', async () => {
   const said = 'papa died on tuesday. go to the funeral or let my sister go alone'; assert.equal((await go(said, 'unsure')).careful, undefined); assert.equal((await go(said, 'body')).careful, undefined);
 });

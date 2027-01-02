@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as fc from 'fast-check';
 import { createEngine } from '../src/host.ts';
+import { replyOf } from '../src/reply.ts';
 
 const NOW = Date.parse('2026-12-22T09:40:00+05:30');
 /** `reads`: what the AI answers with. None: they said no to it. */
@@ -31,7 +32,7 @@ test('a pain in the chest is an ordinary sentence of life: it is written down, n
 });
 test('where the AI gives no answer or refuses, the words are kept with a plain line, and the page opens once it can be read', async () => {
   let why: string | undefined = 'late', now = NOW; const e = createEngine({ clock: () => (now += 7), random: (n) => crypto.getRandomValues(new Uint8Array(n)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: (async () => (why ? { ok: false, why } : { ok: true, out: { acts: [{ do: 'care' }], sure: true } })) as never }); await e.run({ do: 'connect', source: 'model', on: true });
-  const t = await e.say('I want to die'); assert.equal(t.state, 'kept'); assert.ok(t.line); assert.ok(kept(e).includes('I want to die')); why = undefined; now += 3_600_000; await e.wake(); await e.idle(); assert.equal((await e.once('turn', { id: t.id })).state, 'care');
+  const t = await e.say('I want to die'); assert.equal(t.state, 'kept'); assert.ok(t.line); assert.ok(kept(e).includes('I want to die')); why = undefined; now += 3_600_000; e.tick(); await e.wake(); await e.idle(); assert.equal(replyOf(e.store.get(t.id) as never)?.state, 'care');
   why = 'refused'; const u = await e.say('I want to die'); assert.equal(u.state, 'kept'); assert.match(u.line!, /That is not something I do/); e.stop();
 });
 const SOUL = 'I want to die';

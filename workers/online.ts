@@ -1,8 +1,9 @@
 // Puts this version online, one part after the other, and stops at the first thing that is not right. Started by the Deploy workflow, or by hand from a
 // clean `main` after `npm run build --workspace apps/web && npm run build --workspace apps/front`:
-//   CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... node workers/online.ts [--look | --day]
+//   CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... node workers/online.ts [--look | --chains | --day]
 //   --look      only what is looked at before. Changes nothing.
 //   --offer <folder> <number>:<SHA-256> | none    only the phone app changes: the folder holds the version that is online, built once more with this app or without one (android.yml, `page` and `offer`). With --look, and then without a token, only what is looked at before.
+//   --chains    only whether the chains of the version that is online are kept. Needs no token and no build (deploy.yml, `build`).
 //   --day       what can change by itself, looked at once a day (look.yml): the token, the secrets, previews, the addresses, the vaults, the line that names the version online. Needs no build, and a token that only reads.
 // It knows secrets by name only: Cloudflare never gives back what is in one. docs/going-online.md is the page to it.
 import { execFileSync } from 'node:child_process';
@@ -147,10 +148,12 @@ export async function filled(h: Hands): Promise<number> {
   } while (cursor);
   return n;
 }
+/** What the vault that answers now calls itself, '' when it gives no name. Needs no key. */
+const ownWord = async (h: Hands): Promise<string> => { const said = (await h.fetch(`${BASE}/v1/pushKey`, { method: 'POST', body: encode({}) as Uint8Array<ArrayBuffer>, headers: { 'content-type': 'application/cbor' } })).headers.get('x-vidura-version') ?? ''; return /^[0-9a-f]{7}$/.test(said) ? said : ''; };
 /** The commit whose vault answers now: by its own word, or from before it had one by that of Pages. `named`: it said so itself, so this script put it there. */
 export async function running(h: Hands): Promise<{ commit: string; named: boolean }> {
-  const said = await h.fetch(`${BASE}/v1/pushKey`, { method: 'POST', body: encode({}) as Uint8Array<ArrayBuffer>, headers: { 'content-type': 'application/cbor' } }).then((r) => r.headers.get('x-vidura-version') ?? '', () => { throw new Stop('The address does not answer.', `Look at ${BASE} and at Cloudflare's own page about disturbances.`); });
-  return /^[0-9a-f]{7}$/.test(said) ? { commit: said, named: true } : { commit: history(h)[0] ?? '', named: false };
+  const said = await ownWord(h).catch(() => { throw new Stop('The address does not answer.', `Look at ${BASE} and at Cloudflare's own page about disturbances.`); });
+  return said ? { commit: said, named: true } : { commit: history(h)[0] ?? '', named: false };
 }
 /** The vaults are people's, and nothing here can delete one: a version goes on with them, or it does not go online. */
 export async function theVaults(h: Hands): Promise<string> {
@@ -164,8 +167,16 @@ export async function theVaults(h: Hands): Promise<string> {
 /** Who may open a vault is checked from its first change on by every device that comes in. So what the version online writes down has to be kept as a test before another one follows. */
 /** `again`: as in `theLine`. After a deployment that stopped half-way our own version answers, and the one before it is asked about. */
 export async function theChains(h: Hands, again?: string): Promise<string> {
-  const { commit: there, named } = await running(h), commit = named && there === again ? lineSays(h).slice(0, 7) : there;
-  if (!named) return 'what is online names no version, so it left no chains to keep';
+  const { commit, named } = await running(h);
+  return named ? kept(h, commit, again) : 'what is online names no version, so it left no chains to keep';
+}
+/** The same before anybody is asked for the click, and without a key (deploy.yml, `build`). On 2 January 2027 a release stopped at this only after the click. Without an answer it only says so: `theChains` still looks. */
+export async function chainsEarly(h: Hands, again?: string): Promise<string> {
+  const there = await ownWord(h).catch(() => '');
+  return there ? kept(h, there, again) : 'the live site does not say which version it is, so its chains are looked at later, before anything is changed';
+}
+function kept(h: Hands, there: string, again?: string): string {
+  const commit = there === again ? lineSays(h).slice(0, 7) : there;
   const file = `packages/sync/test/chains/${commit}.br`;
   if (!existsSync(path.join(h.root, file))) throw new Stop(`The chains of ${commit}, which is online, are not kept, so nobody knows whether this version still lets new devices in.`, `In a copy of ${commit}: node packages/sync/tools/chains.ts ${commit}. Put ${file} into this version, and run the tests.`);
   return `what ${commit} wrote down about who may open is among the tests`;
@@ -370,14 +381,14 @@ export async function go(h: Hands, p: Plan): Promise<void> {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
-  const here = path.resolve(import.meta.dirname, '..'), { values } = parseArgs({ options: { look: { type: 'boolean' }, day: { type: 'boolean' }, offer: { type: 'string' } }, allowPositionals: true }), root = values.offer ? path.resolve(values.offer) : here, git = (...a: string[]) => execFileSync('git', a, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  const here = path.resolve(import.meta.dirname, '..'), { values } = parseArgs({ options: { look: { type: 'boolean' }, chains: { type: 'boolean' }, day: { type: 'boolean' }, offer: { type: 'string' } }, allowPositionals: true }), root = values.offer ? path.resolve(values.offer) : here, git = (...a: string[]) => execFileSync('git', a, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   const say = (line: string) => { process.stdout.write(`${line}\n`); if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n\n`); };
   const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token } = process.env, wrangler = path.join(here, 'node_modules/.bin/wrangler');
   try {
-    if (!(values.offer && values.look) && (!account || !token)) throw new Stop('CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_API_TOKEN is not here.', 'Use the Deploy workflow, which has them.');
+    if (!values.chains && !(values.offer && values.look) && (!account || !token)) throw new Stop('CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_API_TOKEN is not here.', 'Use the Deploy workflow, which has them.');
     if (!values.offer && git('status', '--porcelain')) throw new Stop('Something here is in no commit.', 'Only what is on main goes online.');
     const commit = git('rev-parse', 'HEAD');
-    if (!values.offer && git('rev-parse', 'origin/main') !== commit) throw new Stop('This is not the newest main.', 'Merge first. Only main goes online.');
+    if (!values.offer && !values.chains && git('rev-parse', 'origin/main') !== commit) throw new Stop('This is not the newest main.', 'Merge first. Only main goes online.');
     const h: Hands = {
       root, say, wait: (ms) => new Promise((r) => { setTimeout(r, ms); }),
       wrangler: (args, cwd = '.') => execFileSync(wrangler, args, { cwd: path.join(root, cwd), encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], env: { ...process.env, WRANGLER_HIDE_BANNER: 'true', WRANGLER_SEND_METRICS: 'false' } }),
@@ -387,7 +398,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
       old: (c, file) => { try { return git('show', `${c}:${file}`); } catch { return undefined; } },
     };
     const plan = { version: commit.slice(0, 7), commit };
-    if (values.offer) {
+    if (values.chains) say(await chainsEarly(h, plan.version));
+    else if (values.offer) {
       const said = process.argv.at(-1) ?? '', m = /^([1-9]\d*):([0-9a-f]{64})$/.exec(said); if (!m && said !== 'none') throw new Stop('Which app? Its number and its SHA-256, or none.', 'docs/phone-app.md');
       await (values.look ? lookOffer : offer)(h, plan, m ? { number: Number(m[1]), sha256: m[2] } : null);
     } else await (values.day ? day : values.look ? look : go)(h, plan);

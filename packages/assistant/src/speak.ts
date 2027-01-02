@@ -160,16 +160,22 @@ export function known(w: Weighed, h: Pick<Hands, 'me'>, v: Voice): string {
   return things.length ? say('notWeighedBut', { things: things.join(', ') }, plainVoice(v)) : say('notWeighed', {}, plainVoice(v));
 }
 /** A choice, in one more call at most (docs/decisions/283). How heavy it is has been said by whoever read the sentence (`weight`). What is heavy has our sentence, and behind it one of the AI's. What is everyday is told by the phone, with what it means to them in front (`heart`). Where two things stand at one hour, or something they told earlier belongs to it, no fixed sentence says it well: the AI writes the line, once. */
-export async function choose(asked: string, given: Weighed, h: Hands, mask: Mask, send: Send, v: Voice, x: { weight?: string; heart?: string } = {}): Promise<Weighing> {
+export async function choose(asked: string, given: Weighed, h: Hands, mask: Mask, send: Send, v: Voice, x: { weight?: string; heart?: string; rule?: string } = {}): Promise<Weighing> {
   let was: Input<'weigh'> | undefined, rows: Took[] = []; const seen = atSight(asked), kind = kindOf(seen, x.weight), writes = kind === 'everyday' && (!!given.earlier || given.facts.some((f) => f.kind === 'clash') || !!h.me.along?.some((m) => !m.card));
   const { why, ...plain } = await weigh(asked, given, h, mask, async (job, input, took) => { was = input as Input<'weigh'>; rows = took?.filter((t) => t.field === 'facts') ?? []; return writes ? send(job, input, took) : { ok: false, why: 'offline' }; }, v);
   if (!was) return plain;                                               // nothing was named, or nothing has to be settled: no model was asked
   // Somebody who mourns is answered softly, unless the phone saw something heavy by itself.
-  if (writes || (was.mood === 'grief' && !seen)) return { ...plain, ...(writes && why ? { why } : {}) };
+  const own = given.hard === true || was.mood === 'grief' ? undefined : ruleOf(x.rule, h), ruled = (p: Weighing, line: string): Weighing => (own ? { ...p, line, used: [...new Set([...p.used ?? [], own.id])] } : p), rule = own ? say('ownRule', { rule: own.text }, plainVoice(v)) : '';
+  // Where the AI was to write the line and none came that holds, the phone names the rule beside its own.
+  if (writes && why) return { ...ruled(plain, `${plain.line} ${rule}`), why };
+  if (writes || (was.mood === 'grief' && !seen)) return plain;
   if (kind !== 'everyday') return beside(kind, was, rows, plain, asked, given, h, mask, send, v);
   const front = x.heart ? await heartOf(x.heart, asked, given, h, mask) : { line: '', why: '' };
-  return { ...plain, line: [front.line, plain.line].filter(Boolean).join(' '), ...(front.line ? { wrote: front.line } : front.why ? { wrote: `${x.heart} (${front.why})` } : {}) };
+  // Nothing on record bears on it but the rule: then only that is said, and whose choice it is.
+  return { ...ruled(plain, ''), line: [front.line, ...(own && !given.facts.length && !given.ways.length ? [rule, say('yours', {}, plainVoice(v))] : [plain.line, rule])].filter(Boolean).join(' '), ...(front.line ? { wrote: front.line } : front.why ? { wrote: `${x.heart} (${front.why})` } : {}) };
 }
+/** A rule of their own that the reader of the sentence pointed at (docs/decisions/286). It is one that always goes along, and it is said in their own words, so the AI can make none up. */
+const ruleOf = (sign: string | undefined, h: Hands): { id: Id; text: string } | undefined => { const [id] = usedOf({ used: [sign] }, h.me.along), m = h.me.along?.find((y) => y.id === id && y.card); return m && { id: m.id, text: one(tame(m.text), 120).replace(/[“”"{}]/g, '').trim().replace(/\.$/, '') }; };
 /** What a choice means to them, in front of the facts. Whoever wrote it saw no facts, so it can hold none: every word of it is one that they said themselves, or one of the few that carry nothing (`PLAIN`). So nothing can be in it that they did not say: no feeling, no kinship, no "last time", no room. Whatever fails is left out, and nobody is asked again. */
 export async function heartOf(heart: string, asked: string, given: Weighed, h: Hands, mask: Mask): Promise<{ line: string; why: string }> {
   const heard = mask.hide(asked), written = mask.hide(stops(heart.trim())), put = mask.show(written), text = readable(put.text), words = (s: string) => s.toLowerCase().replace(/['’](?:s|re|ve|ll|d|m)(?!\p{L})/gu, '').match(/[\p{L}\p{M}\p{N}]+/gu) ?? [], theirs = new Set(words(`${asked} ${heard}`)), new_ = words(written).filter((w) => !PLAIN.has(w) && !theirs.has(w) && ![...theirs].some((t) => t.length > 3 && w.length > 3 && (t.startsWith(w) || w.startsWith(t)) && Math.abs(t.length - w.length) < 4));

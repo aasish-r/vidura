@@ -30,6 +30,14 @@ test('what the reader invents is left out, and the facts are said without it', a
   const plain = (await (await life({ act: { ...GO, weight: 'everyday' } })).ask(ASKED)).line;
   for (const heart of ['P1 is lonely, and it would mean a lot to her.', 'P1 is your sister.', 'This may be one of the last concerts with P1.', 'P1 never waited for this.', 'P2 waited months for the concert.', 'P1 said she waited months.', 'The evening is free for the concert.', 'P1 waited 3 months for it.', 'You should go, P1 waited.', 'Shall you go with P1?', 'P1 waited. You waited.', 'P1 waited until Friday.', 'Kiran waited for the concert.']) { const l = await life({ act: { ...GO, weight: 'everyday', heart } }), x = await l.ask(ASKED); assert.equal(x.line, plain, heart); assert.equal(l.jobs(), 'act', heart); }
 });
+test('a rule of their own that bears on it is named in their words, in the same one call, and nothing else can stand in its place', async () => {
+  const rule = { id: 'r', role: 'note', tagWords: ['Memory'], name: 'Nothing after nine', text: 'Nothing after nine', always: true }, said = 'Shall I go to the concert tonight?', late = { ...GO, weight: 'everyday', day: '2027-05-04', time: '21:30', end: '23:00' };
+  const l = await life({ act: { ...late, rule: 'K1' } }, rule), x = await l.ask(said); assert.equal(l.jobs(), 'act'); assert.equal(x.line, 'There is time for it. One of your rules: “Nothing after nine”.'); assert.deepEqual(x.used?.rows?.map((r) => r.id), ['r']);
+  const bare = await life({ act: { do: 'choice', medicine: 'no', what: 'A concert', kind: 'go', weight: 'everyday', rule: 'K1' } }, rule), y = await bare.ask(said); assert.equal(bare.jobs(), 'act'); assert.equal(y.line, 'One of your rules: “Nothing after nine”. This one is yours to decide.');
+  for (const sign of ['K2', 'P1', 'Nothing after ten', undefined]) { const m = await life({ act: { ...late, rule: sign } }, rule); assert.equal((await m.ask(said)).line, 'There is time for it.', sign); }
+  const clash = await life({ act: { ...GO, weight: 'everyday', rule: 'K1' }, weigh: { tongue: 'English', kind: 'cost', line: 'P1 has waited 7 years for it.', quote: '', used: [] } }, rule, CLASH), z = await clash.ask(ASKED); assert.equal(clash.jobs(), 'act weigh'); assert.match(z.line!, /One of your rules: “Nothing after nine”\.$/, 'the line that was written did not hold');
+  const heavy = await life({ act: { ...late, weight: 'body', rule: 'K1' } }, rule); assert.doesNotMatch((await heavy.ask(said)).line!, /your rules/);
+});
 test('where two things stand at one hour, the AI writes the line and hears of both', async () => {
   const l = await life({ act: { ...GO, weight: 'everyday', heart: HEART } }, CLASH), x = await l.ask(ASKED); assert.equal(l.jobs(), 'act weigh'); assert.doesNotMatch(x.line!, /waited months/); assert.match(x.line!, /^Piano with Asha gives way/); assert.match(l.sent[1].input.facts!, /at the same hour/);
 });

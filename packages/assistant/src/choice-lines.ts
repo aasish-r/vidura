@@ -5,6 +5,7 @@ import type { Entry } from './lines.ts';
 export const CHOICE = {
   fitsFree: { en: 'There is time for it{, address}.' },
   nothingBetween: { en: 'Either is easy enough. Nothing hangs on it.' },
+  ownRule: { en: 'One of your rules: “{rule}”.' },
   yours: { en: 'This one is yours to decide.' },
   notKnown: { en: 'Nothing you have told me says which one is right. {who} can tell.' },
   whoPapers: { en: 'The office that takes the papers' },

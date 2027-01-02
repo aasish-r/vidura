@@ -7,6 +7,7 @@ Memories
 - memories: ${WHAT} They help you to understand what the sentence means: who "she" is, which place, which of two things.
 - No sum, hour, day, dose or medicine comes from a memory. Where the sentence leaves one out, leave it out too, or ask.
 - No act is for what only a memory says.
+- rule: only in a choice with weight everyday. The id of one memory that is a rule or a wish they have set themselves, when what they weigh clearly touches it: "Sleep comes first" and a film until two, "Nothing after nine" and an evening out, also when no hour was said. The program says it beside its own line, word for word. A plain fact about them is no rule, and most choices touch none: then it is left out.
 - used: the ids of the memories without which your answer would be another one. Left out when there are none.`,
   weigh: `
 

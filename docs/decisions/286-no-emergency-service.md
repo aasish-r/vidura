@@ -31,7 +31,7 @@ It takes the place of [282](282-what-the-ai-refuses.md) and of the guard in [283
 
 - **Where the AI does not read a sentence, no page opens:** without a connection, before a yes to the AI, when the AI's maker refuses it, when it holds a secret, and on Notes. The person sees the plain line for that case. Without a connection the sentence waits, and the page opens when it has been read.
 - Nobody looks at a written line before it is shown but the phone's own checks.
-- A rule that always goes along ("Sleep comes first") is named in an answer only where the larger model writes it. "Can I stay up for a film until two?" gets the phone's own line.
+- A rule that always goes along ("Sleep comes first") was named only where the AI wrote the line. Since 2 January 2027 the reader of the sentence points at it (`rule`) and the phone says it in the person's own words, without a call more: "There is time for it. One of your rules: “Nothing after nine”." The phone does not compare the hour in a rule with the hour of the plan by itself, because that would be a pattern reading what a person said.
 
 ## Not known
 
@@ -39,4 +39,4 @@ It takes the place of [282](282-what-the-ai-refuses.md) and of the guard in [283
 
 What would change our mind: somebody who wanted to hurt themselves and got no page.
 
-Held by: `packages/engine/test/care-first.test.ts` "in several languages it is the same page", "a pain in the chest is an ordinary sentence", "no answer or refuses"; `packages/engine/test/care-skip.test.ts` "no note is offered or taken"; `packages/engine/test/fewer-calls.test.ts` "an everyday choice is one call", "two calls and no third", "a refused sentence"; `packages/assistant/test/jobs.test.ts` "four jobs are all there are"; `packages/assistant/test/careful.test.ts` "a kind that nobody knows"; `apps/web/e2e/care-skip.spec.ts` "a pain in the chest is written down"
+Held by: `packages/engine/test/care-first.test.ts` "in several languages it is the same page", "a pain in the chest is an ordinary sentence", "no answer or refuses"; `packages/engine/test/care-skip.test.ts` "no note is offered or taken"; `packages/engine/test/fewer-calls.test.ts` "an everyday choice is one call", "two calls and no third", "a refused sentence", "a rule of their own that bears on it"; `packages/assistant/test/jobs.test.ts` "four jobs are all there are"; `packages/assistant/test/careful.test.ts` "a kind that nobody knows"; `apps/web/e2e/care-skip.spec.ts` "a pain in the chest is written down"

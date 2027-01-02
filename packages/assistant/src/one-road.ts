@@ -187,7 +187,7 @@ async function tamed(on: OnRoad): Promise<OnRoad> {
   return { ...on, on: { ...on.on, people: on.on.people.map((p) => (ODD.test(p.name) ? { ...p, name: tame(p.name), also: [p.name, ...p.also ?? []] } : p)) }, is: new Map([...on.is].map(([k, x]) => [k, k[0] === 'P' && ODD.test(x.name) ? { ...x, name: tame(x.name) } : x])) };
 }
 /** What the one reader said besides of this act (docs/decisions/283). Its text is checked where it is used. */
-const besides = (a: Done): Pick<Query, 'weight' | 'heart' | 'words'> => ({ ...(a.do === 'choice' && typeof a.weight === 'string' ? { weight: a.weight.slice(0, 20) } : {}), ...(a.do === 'choice' && typeof a.heart === 'string' ? { heart: a.heart.slice(0, 300) } : {}), ...(Array.isArray(a.words) ? { words: a.words.slice(0, 6) } : {}) });
+const besides = (a: Done): Pick<Query, 'weight' | 'heart' | 'rule' | 'words'> => ({ ...(a.do === 'choice' && typeof a.weight === 'string' ? { weight: a.weight.slice(0, 20) } : {}), ...(a.do === 'choice' && typeof a.heart === 'string' ? { heart: a.heart.slice(0, 300) } : {}), ...(a.do === 'choice' && typeof a.rule === 'string' ? { rule: a.rule.slice(0, 10) } : {}), ...(Array.isArray(a.words) ? { words: a.words.slice(0, 6) } : {}) });
 /** `answers`: what they tapped or said in reply to a question of ours, about `said`. `typed`: what stood in the fields of a form. */
 export async function oneRoad(raw: string, h: Hands, answers?: Answers, typed?: Typed): Promise<Answer> {
   // What found no room was read by nobody, so it is said how far it was read, whatever came of the rest.

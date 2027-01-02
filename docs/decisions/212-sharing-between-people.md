@@ -61,6 +61,7 @@ One more vault, and that several people share it: how many devices are in it, wh
 - **What I call a group is mine:** "By home I mean Parents" stays in my own vault.
 - **One thing lives in one group.** In a second it is a copy, and Vidura says so.
 - **Leaving one touches no other.**
+- **Asked from a plan** (2 January 2027, `ask-along.ts`): while days away are looked at, somebody in a group can be asked for what stands at home on them. Nothing goes before the plan is kept. Then the name of the thing goes, with its day and hour, and neither the plan nor the reason. The Undo of the plan takes it back; what somebody has taken by then stays with them, and that is said. Several people or groups: the person chooses. None: no button.
 
 ## How a shared thing is stored
 

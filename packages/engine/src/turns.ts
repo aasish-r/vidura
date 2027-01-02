@@ -43,13 +43,14 @@ import { hasLabs } from './answers/lab-here.ts';
 import { NotRead } from './not-read.ts';
 import type { Shelves } from './shelf.ts';
 import type { SaidAt } from './shelf-hands.ts';
+import type { Along, Gave } from './ask-along.ts';
 import { appsNow, wordFor } from './apps.ts';
 import { hushed, listed } from './hush.ts';
 import { anySent, entryOf, namesOf, together, whole, without as less } from './went.ts';
 
 export interface Told {
   /** What they share with others, once it is open. */
-  shelves?(): Shelves | undefined; /** The same for a sentence, while there is a group that is not over. */ sharing?(ctx: () => Ctx, from: SaidAt): Hands['shelves']; /** They could make a group and are in none. */ noGroup?(): boolean;
+  shelves?(): Shelves | undefined; /** The same for a sentence, while there is a group that is not over. */ sharing?(ctx: () => Ctx, from: SaidAt): Hands['shelves']; /** What is asked of somebody in a group with a plan that is kept, and back with its Undo (ask-along.ts). */ asks?: { send(along: Along[], had?: Gave[]): { gave: Gave[]; line?: string }; back(): string | undefined }; /** They could make a group and are in none. */ noGroup?(): boolean;
   ctx(at?: { day: Day; now: string }): Ctx;
   change<T>(work: (c: Ctx) => T): T;
   clock(): number;
@@ -204,7 +205,7 @@ export function turnsOf(o: Told): Turns {
         // Said right after something that is shared: that is what they mean, and not an older thing of their own.
         const last = yes ? undefined : saidBefore(o.ctx(at), id).at(-1), shared = last && replyOf(last)?.change; if (typeof shared === 'string' && shared.startsWith('shelf:')) { if (o.shelves?.()?.undo(shared)) return { is: 'done' }; return { is: 'nothing' }; }
         const { takeBack } = await import('./take-back.ts');   // fetched before anything is changed: where it does not come, nothing is taken back, and the answer says that it did not work
-        return o.change((c) => { const { of: ids, ...b } = takeBack(c, id, yes, o.doubts.all().map((x) => x.now)); if (b.is !== 'nothing') from(ids); return b; }); },
+        const b = o.change((c) => { const { of: ids, ...b } = takeBack(c, id, yes, o.doubts.all().map((x) => x.now)); if (b.is !== 'nothing') from(ids); return b; }), more = b.is === 'done' ? o.asks?.back() : undefined; return b.is === 'done' && more ? { ...b, line: `${b.line ?? L.backAgain} ${more}` } : b; },
       async futures(q) {
         const { cards, factIn, futures, proposal, waysFrom, weighed } = await choices(), c = listed(o.ctx(at)), w = proposal(c, q); if (!w) return null; const [fs, i] = [futures(c, w), 0], x = weighed(c, w, fs, i), quote = earlier(c, [q.what, q.who?.name].filter(Boolean).join(' '), id, notFor(c, q.said));
         from([...waysFrom(w, fs), quote?.id]);
@@ -296,7 +297,7 @@ export function turnsOf(o: Told): Turns {
   async function besidePicture(id: Id, text: string, r: Reply, here: Go | undefined, plan?: Answer['onPlan']): Promise<Reply> {
     const on = here?.to === 'turn' ? replyOf(get(here.id))?.shows : undefined; if (on?.view !== 'ahead' || ofMedicine(o.ctx(), text)) return r;
     // What it writes on the look is counted there like a tap on it, or a plan that was kept would be evened out again.
-    const m = await aheadOf().catch(() => undefined), of = on.in.turn, own = !working.has(of); if (own) begin(of); try { return m?.toldOfIt({ ctx: () => listed(o.ctx()), change: o.change, write, since: L.changedSince }, on.in.turn, text, plan, r) ?? m?.beside(o.ctx(), id, (here as { id: Id }).id, on.in.turn, r, write) ?? r; } finally { if (own) began.delete(of); }
+    const m = await aheadOf().catch(() => undefined), of = on.in.turn, own = !working.has(of); if (own) begin(of); try { return m?.toldOfIt({ ctx: () => listed(o.ctx()), change: o.change, write, since: L.changedSince, ...(o.asks ? { asks: o.asks.send } : {}) }, on.in.turn, text, plan, r) ?? m?.beside(o.ctx(), id, (here as { id: Id }).id, on.in.turn, r, write) ?? r; } finally { if (own) began.delete(of); }
   }
   /** "I do not keep those" is said of what is on record, and not of what was meant to be. So the record is read again after it was written. */
   function looked(id: Id, text: string, r: Reply, a: Pick<Answer, 'sealed'>): void {
@@ -351,7 +352,7 @@ export function turnsOf(o: Told): Turns {
     if (r.weigh) return pickWay(id, key);
     // "See how it fits", on the answer to a task that is on the list already.
     if (key === 'fit' && r.fit && !r.look) { const m = await aheadOf(), l = m.fit(listed(o.ctx()), r); if (!l) return { ok: false }; write(id, { ...r, look: l, shows: { view: 'ahead', in: { turn: id } } }); return { ok: true }; }
-    if (r.look) { const m = await aheadOf(); return m.choose({ ctx: () => listed(o.ctx()), change: o.change, write, since: L.changedSince }, id, key); }
+    if (r.look) { const m = await aheadOf(); return m.choose({ ctx: () => listed(o.ctx()), change: o.change, write, since: L.changedSince, ...(o.asks ? { asks: o.asks.send } : {}) }, id, key); }
     // Nobody will read it, and it need not stay a dead end: it becomes a task, in their own words. No day is read out of them (#192).
     const task = key === 'task' && r.state === 'kept' && isHeld(h) && !!h.text;
     // "I am there now" is true only once the phone has said where that is. Without it nothing is claimed, and the hour stands.

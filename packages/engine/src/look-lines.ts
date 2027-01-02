@@ -3,6 +3,8 @@
 import type { Ahead, Id, Rec } from '@vidura/core';
 import type { Look } from './ahead.ts';
 import type { Says } from './ahead-lines.ts';
+import type { Along } from './ask-along.ts';
+import { askLines } from './ask-line.ts';
 import { happening } from './commands.ts';
 import { moneyLines } from './look-money.ts';
 import { forWork, workLines } from './look-work.ts';
@@ -14,6 +16,8 @@ import type { Ctx } from './views/types.ts';
 export interface LookLine extends Omit<AheadLine, 'areaName' | 'spoken'> {
   /** What Keep writes for this line, beside the plan itself. It goes into the one change of Keep, so the one Undo takes it back with everything else. Nothing is written before. */
   writes?: Rec[];
+  /** Whom Keep asks for it, in which group (ask-along.ts). Nobody hears of it before, and the Undo of the plan takes it back. */
+  asks?: Along;
   /** What Keep does besides, as the end of its button: "ask Arjun" makes it "Keep this plan and ask Arjun". */
   andKeep?: string;
   /** What the headline says of it, as the end of "For Jaipur, …". Two of them at most are said, in the order of the lines. */
@@ -26,7 +30,7 @@ export interface LookLine extends Omit<AheadLine, 'areaName' | 'spoken'> {
 export interface Seen { c: Ctx; l: Look; a: Ahead; say: Says; /** The sentence that opened the view. */ turn: Id }
 export type LineMaker = (x: Seen) => LookLine[];
 /** In the order of the page: work, home, money, their own things. The name of an area stands at its first line only. */
-const MAKERS: LineMaker[] = [workLines, fixedLines, moneyLines, ownLines];
+const MAKERS: LineMaker[] = [workLines, fixedLines, askLines, moneyLines, ownLines];
 const ORDER: AheadLine['area'][] = ['work', 'home', 'money', 'you'];
 /** What moves, stays fixed or is left out, and no maker has named: nothing is left unsaid because nobody made a line for it. */
 function others({ c, a, say }: Seen, named: Set<Id>): LookLine[] {
@@ -39,7 +43,7 @@ function others({ c, a, say }: Seen, named: Set<Id>): LookLine[] {
 }
 export const linesOf = (x: Seen, makers = MAKERS): LookLine[] => ((all) => [...all, ...(x.a ? others(x, new Set(all.flatMap((l) => l.of ?? []))) : [])])(makers.flatMap((m) => m(x))).sort((a, b) => ORDER.indexOf(a.area) - ORDER.indexOf(b.area));
 /** As the page gets it: with the name of its area, and as one sentence for whoever hears it. */
-export function asLine({ writes: _w, andKeep: _a, of: _o, opens: _p, says: _s, ...x }: LookLine, say: Says): AheadLine {
+export function asLine({ writes: _w, andKeep: _a, asks: _k, of: _o, opens: _p, says: _s, ...x }: LookLine, say: Says): AheadLine {
   const areaName = say(x.area === 'home' ? 'atHome' : x.area), is = x.stays ? `${x.stays} ${x.to ?? ''}` : x.from && x.to ? `from ${x.from} to ${x.to}` : x.to ?? '';
   return { ...x, areaName, spoken: `${areaName}: ${[x.name, is].filter(Boolean).join(', ')}.` };
 }

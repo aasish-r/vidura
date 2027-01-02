@@ -1,8 +1,9 @@
 // The memories that go along with a sentence (docs/decisions/263). Which ones is decided by code in the engine (go-along.ts). Here: how they are written down for the AI, what its answer says it used, and that no figure, hour, day or medicine is taken from one.
-import type { Id } from '@vidura/core';
+import { addDays, type Day, dow, type Id } from '@vidura/core';
 import { type Done, worked } from './acting.ts';
 import { MOST } from './jobs.ts';
 import { saysMedicine } from './medicine-words.ts';
+import { rhythmText } from './rhythm.ts';
 
 /** `card`: it goes with every answer, whatever the sentence is about. `parts`: the same text with the people in it cut out, by whom they are and not by how they are written: no id, and it is somebody whom nobody can tell. */
 export interface Memory { id: Id; text: string; parts?: (string | { who?: Id })[]; card?: true }
@@ -21,8 +22,10 @@ const N = String.raw`(?:\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten
 const TIME = of(String.raw`\d{1,2}[:.]\d\d`, String.raw`${N} ?(?:am|pm|a\.m\.?|p\.m\.?|o.?clock|baje|h)`, String.raw`(?:at|by|around|about|till|until|from|to|before|after|past|@) ${N}`, String.raw`(?:half|quarter)(?: (?:past|to|an))?`, 'noon', 'midnight', 'midday', 'morning', 'afternoon', 'evening', 'tonight', 'night', 'lunch ?time', 'bedtime', 'breakfast', 'lunch', 'dinner', String.raw`(?:an?|${N}|\d+|few) (?:hours?|hrs?|minutes?|mins?)`, 'hours?', 'minutes?', 'later', 'soon', 'now', 'subah', 'dopah?ar', 'shaam', 'sham', 'raat', 'before', 'after');
 const WEEKDAY = String.raw`(?:mon|tues?|wed(?:nes)?|thur?s?|fri|satur|sun)days?|somvaar|mangalvaar|budhvaar|guruvaar|shukravaar|shanivaar|ravivaar|somwar|mangalwar|budhwar|guruwar|shukrawar|shaniwar|raviwar`, MONTH = String.raw`jan(?:uary)?|feb(?:ruary)?|march|apr(?:il)?|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?`;
 const DAY = of(WEEKDAY, MONTH, 'today', 'tonight', 'tomorrow', 'tmrw', 'tmr', 'yesterday', 'weekend', String.raw`(?:next|this|last|coming) (?:week|month|year|morning|evening|afternoon|night|time)`, String.raw`(?:\d+|${N}|an?|few) (?:days?|weeks?|months?|years?|fortnights?)`, String.raw`(?:on|by|from|since|till|until|next|this|last) (?:the )?(?:\d{1,2}(?:st|nd|rd|th)?|mon|tue|wed|thu|fri|sat|sun)`, String.raw`\d{1,2}(?:st|nd|rd|th)`, String.raw`\d{1,2}[/.]\d{1,2}(?:[/.]\d{2,4})?`, String.raw`\d{4}-\d\d-\d\d`, 'morning', 'evening', 'afternoon', 'now', 'later', 'soon', 'aaj', 'kal', 'parso', 'parson');
-const SHORT_DAY = /(?<![\p{L}\p{N}])(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?![\p{L}\p{N}])/u, OFTEN = of('every', 'each', 'daily', 'weekly', 'monthly', 'yearly', 'always', 'usually', 'most', 'regularly', 'once an?', 'twice an?', String.raw`(?:mon|tues|wednes|thurs|fri|satur|sun)days`, 'mornings', 'evenings', 'nights', 'weekends', 'weekdays', 'har', 'roz', 'rozana');
+const SHORT_DAY = /(?<![\p{L}\p{N}])(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?![\p{L}\p{N}])/u, OFTEN = of('every', 'each', 'daily', 'weekly', 'monthly', 'yearly', 'always', 'usually', 'most', 'regularly', String.raw`(?:an?|per|all|of the) (?:day|week|month|year)`, String.raw`(?:mon|tues|wednes|thurs|fri|satur|sun)days`, 'mornings', 'evenings', 'nights', 'weekends', 'weekdays', 'har', 'roz', 'rozana');
 const NUMBER = /\d|(?<![\p{L}])(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\p{L}+teen|(?:twen|thir|for|fif|six|seven|eigh|nine)ty|hundred|thousand|lakhs?|lacs?|crores?|million|half|dozen|couple|double|ek|teen|chaar?|paanch|panch|saat|aath|das|bees|pachaas|sau|hazaa?r)(?!\p{L})/iu;
+/** "Monday to Friday", "Mondays and Thursday": two days of the week that were said are a rhythm that was said. */
+const DAYS = new RegExp(`${W}(?:${WEEKDAY})${E}`, 'giu'), twoDays = (s: string): boolean => new Set((s.match(DAYS) ?? []).map((w) => w.toLowerCase().slice(0, 3))).size > 1;
 const dayIn = (s: string): boolean => DAY.test(s) || SHORT_DAY.test(s);
 const SPELT = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'], TENS = ['twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'], BY: Record<string, number> = { hundred: 100, k: 1e3, thousand: 1e3, lakh: 1e5, lakhs: 1e5, lac: 1e5, lacs: 1e5, crore: 1e7, crores: 1e7, million: 1e6 };
 /** Every number in it, in figures or in words: "fifty thousand", "1.2 lakh", "twenty five hundred". */
@@ -44,6 +47,13 @@ const HAPPENED = /^(?:spend|receive|lend|borrow|log|done|worked|put_in|take_out|
 const KEPT = /^(?:words|note|remember|avoid|track)$/;
 /** A memory of weekdays gives nothing its month, and one of a month no year. */
 const MONTHLY = of('months?', 'monthly', String.raw`\d{1,2}(?:st|nd|rd|th)`, 'mahin[ae]'), YEARLY = of('years?', 'yearly', 'annual(?:ly)?', 'birthday', 'anniversary', 'saal', MONTH);
+/** "This week", "until Friday": days one after the other have no other form than every day with a last day, so that is what was said and no rhythm. Where a day of work is left out between them, somebody chose the days. */
+const inARow = (a: Done, today: string): boolean => {
+  const first = a.day ?? today; if (!a.until || !first || (a.each ?? 1) > 1 || (a.every !== 'day' && a.every !== 'week' && !a.on?.length)) return false; if (!a.on?.length) return a.every === 'day';
+  return Array.from({ length: 7 }, (_, i) => addDays(first as Day, i)).every((d) => d > a.until! || dow(d) % 6 === 0 || a.on!.includes(dow(d)));
+};
+/** How often, in words that a button can say: "every Monday and Thursday". */
+const oftenText = (a: Done): string => { const n = a.each ?? 1; return rhythmText(a.every === 'month' || a.every === 'year' ? { months: n * (a.every === 'year' ? 12 : 1) } : a.every === 'week' || a.on?.length ? { weeks: n, ...(a.on?.length ? { on: a.on } : {}) } : { every: n }, (d) => d) || 'every day'; };
 export interface FromMemory { what: string; /** Only a figure or a day is lacking, and a tap may say it. Whatever takes away, or is about a medicine, has to be said. */ tap: boolean; /** They did speak of a medicine, and nobody said which. */ which?: true }
 /** A reminder, a sum, a day and a medicine never rest on a memory, and nothing is done because only a memory speaks of it. This is what an act has that could be from a memory and was not said: then it waits, and it is asked.
  *  `said`: the sentence and what was said just before. `row`: the line on record that the act is about, `name`: what that is called. `who`: the person in it. `people`: who is on record. `today`: the day that the AI fills in by itself for what has happened. A thing is not named by naming whose it is. */
@@ -66,6 +76,6 @@ export function onlyRemembered(a: Done, said: string, memories: readonly string[
   if (d && !(d === today && HAPPENED.test(a.do)) && (dayIn(text) || OFTEN.test(text)) && !dayIn(said) && !TIME.test(said) && !(row && row.includes(d))) return value(d);
   // The AI is told to give hours of work their days, and a medicine every day when no days were said. Other days of a medicine were given by somebody.
   const given = a.do === 'work_hours' || (pill && a.every === 'day' && !a.on?.length && !a.each);
-  if (!given && (a.every || a.on?.length || a.each) && (a.every === 'month' ? MONTHLY.test(text) : a.every === 'year' ? YEARLY.test(text) : OFTEN.test(text) || dayIn(text)) && !OFTEN.test(said) && !OFTEN.test(row)) return deed(is || a.every || '');
+  if (!given && (a.every || a.on?.length || a.each) && (a.every === 'month' ? MONTHLY.test(text) : a.every === 'year' ? YEARLY.test(text) : OFTEN.test(text) || dayIn(text)) && !OFTEN.test(said) && !OFTEN.test(row) && (pill || !(twoDays(said) || (dayIn(said) && inARow(a, today))))) return pill ? deed(is || a.every || '') : value(oftenText(a));
   return undefined;
 }

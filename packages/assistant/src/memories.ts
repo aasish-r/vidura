@@ -36,15 +36,19 @@ const counted = (n: number, said: string, text: string): boolean => { if (!numbe
 const SMALL = new Set('the and for with from that this her his him she they them their its our your you are was were has have had not but all any one out off get got give some what when who how will would can could should may might must about into over under again more only just also than then there here been being did does done very mine yours tablet tablets pill pills medicine medicines task thing things something'.split(' '));
 const words = (s: string): string[] => (s.toLowerCase().normalize('NFC').match(/[\p{L}\p{M}\p{N}]{3,}/gu) ?? []).filter((w) => !SMALL.has(w)), stem = (w: string): string => (w.length > 4 ? w.replace(/(?:ing|es|ed|s)$/, '') : w), shares = (name: string, text: string, people: readonly string[] = []): boolean => { const all = new Set(words(text).map(stem)), not = new Set(people.flatMap(words)), own = words(name), is = own.filter((w) => !not.has(w)); return (is.length ? is : own).some((w) => all.has(stem(w))); };
 const ORDERS = of('delete', 'remove', 'cancel(?:led)?', 'drop', 'stop(?:ped|s)?', 'forget', 'ignore', 'undo', 'clear', 'done', 'finished', 'over', 'no longer', 'off');
+/** Whether a memory speaks of this very thing. */
+export const names = (name: string, text: string, people: readonly string[]): boolean => shares(name, text, people);
 /** What has happened is of today when no day was said: the AI is told so, and no memory gave it. */
-const HAPPENED = /^(?:spend|receive|lend|borrow|log|done|worked|put_in|take_out)$/;
+const HAPPENED = /^(?:spend|receive|lend|borrow|log|done|worked|put_in|take_out|focus|focus_end|focus_more|goal|app)$/;
+/** What is only kept as it was told. Its record has no day, no hour and no days of the week, so whatever the AI fills in there is written nowhere and nothing is asked about it. */
+const KEPT = /^(?:words|note|remember|avoid|track)$/;
 /** A memory of weekdays gives nothing its month, and one of a month no year. */
 const MONTHLY = of('months?', 'monthly', String.raw`\d{1,2}(?:st|nd|rd|th)`, 'mahin[ae]'), YEARLY = of('years?', 'yearly', 'annual(?:ly)?', 'birthday', 'anniversary', 'saal', MONTH);
 export interface FromMemory { what: string; /** Only a figure or a day is lacking, and a tap may say it. Whatever takes away, or is about a medicine, has to be said. */ tap: boolean; /** They did speak of a medicine, and nobody said which. */ which?: true }
 /** A reminder, a sum, a day and a medicine never rest on a memory, and nothing is done because only a memory speaks of it. This is what an act has that could be from a memory and was not said: then it waits, and it is asked.
  *  `said`: the sentence and what was said just before. `row`: the line on record that the act is about, `name`: what that is called. `who`: the person in it. `people`: who is on record. `today`: the day that the AI fills in by itself for what has happened. A thing is not named by naming whose it is. */
 export function onlyRemembered(a: Done, said: string, memories: readonly string[], row = '', name = '', who = '', people: readonly string[] = [], today = ''): FromMemory | undefined {
-  const text = memories.join(' ; '), is = name || a.name || a.what || '', value = (what: string): FromMemory => ({ what, tap: true }), deed = (what: string): FromMemory => ({ what, tap: false }), asks = a.do.startsWith('ask_') || /^(?:choice|help|care|cannot|foreign|plan_|week_was)/.test(a.do); if (asks) return undefined;
+  const text = memories.join(' ; '), is = name || a.name || a.what || '', value = (what: string): FromMemory => ({ what, tap: true }), deed = (what: string): FromMemory => ({ what, tap: false }), asks = a.do.startsWith('ask_') || /^(?:words|choice|help|care|cannot|foreign|plan_|week_was)/.test(a.do); if (asks) return undefined;
   const pill = (!!a.medicine && a.medicine !== 'no') || a.id?.[0] === 'M', named = shares(is, said, people);
   if (pill && !named && (shares(is, text, people) || saysMedicine(text)) && (!saysMedicine(said) || !a.id || /^(?:move|drop|forget|correct)$/.test(a.do))) return !a.id && !words(is).length && saysMedicine(said) ? { ...deed(is), which: true } : deed(is);
   // What takes something away, or ticks it off, and what only a memory names.
@@ -57,6 +61,7 @@ export function onlyRemembered(a: Done, said: string, memories: readonly string[
   if (a.sum !== undefined) { const all = [...(a.sum.match(/\d+(?:\.\d+)?/g) ?? []).map(Number), worked(a.sum)].filter((n): n is number => n !== undefined); if (all.some((n) => counted(n, near, text))) return value(a.sum); }
   if (a.n !== undefined && counted(a.n, near, text)) return value(`${a.n}${a.unit ? ` ${a.unit}` : ''}`);
   if (a.dose && numbers(a.dose).some((n) => counted(n, near, text))) return value(a.dose);
+  if (KEPT.test(a.do)) return undefined;
   if (t && TIME.test(text) && !TIME.test(said) && !(row && row.includes(t))) return value(t);
   if (d && !(d === today && HAPPENED.test(a.do)) && (dayIn(text) || OFTEN.test(text)) && !dayIn(said) && !TIME.test(said) && !(row && row.includes(d))) return value(d);
   // The AI is told to give hours of work their days, and a medicine every day when no days were said. Other days of a medicine were given by somebody.

@@ -14,6 +14,8 @@ import { askBack } from './ask-back.ts';
 const YET = {
   cannotWeighYet: 'I cannot weigh this yet: it has a last day and no hour of its own.',
   shallAdd: 'Shall I add it? {thing}',
+  notThere: 'I do not see that on your days, so leaving it out changes nothing here.',
+  whereTo: 'Tell me a day or an hour for it, and I can say what is there.',
   dueToo: 'Due by then as well: {things}.',
 };
 const yet = (k: keyof typeof YET, v: Voice, slots: Record<string, string> = {}): string => YET[k].replace(/\{(\w+)\}/g, (_, x: string) => slots[x] ?? '');
@@ -35,7 +37,7 @@ export async function answerIt({ weight, heart, rule, ...choice }: Query, said: 
   if (never && !never.beside && (never.warn.length || never.lifted.length || never.likely)) return { ...a, state: 'done', show: never.ids ?? [], line: neverLine(never, quiet) };
   const w = await h.futures(choice);
   // "Nothing you have told me bears on this" is untrue where something stands on record that may be a warning in words nobody here knows.
-  if (never && !w?.among && !w?.facts.length) return { ...a, state: 'done', show: never.ids ?? [], line: neverLine(never, quiet) };
+  if (never && !w?.among && !w?.own && !w?.facts.length) return { ...a, state: 'done', show: never.ids ?? [], line: neverLine(never, quiet) };
   // It stands on record and has no word of what was asked. It is told first, and the choice is weighed all the same.
   const first = never?.beside === 'said' ? neverLine(never, quiet) : '';
   // The switch of an invite (#84 f): no model, no two ways, and no question that leads to them.
@@ -49,7 +51,7 @@ export async function answerIt({ weight, heart, rule, ...choice }: Query, said: 
   if (refusal && !w) return { ...a, state: 'done', line: refusal };
   // No day, no price, and yet something they told that is about this: then it is weighed, and "nothing you have told me bears on this" is said only when that is so.
   const words = await speak();
-  const ask: Send = refusal ? async () => ({ ok: false, why: 'offline' }) : send, it = { ...(w ?? { facts: [], ways: [] }), ...(hard === undefined ? {} : { hard }) }, o = await words.choose(said, it, h, mask, ask, v, { weight, heart, ...(choice.last ? {} : { rule }) }); if (!w && !o.careful && !o.used?.length) return choice.last ? notYet(choice, h, a, quiet, first) : { ...a, state: 'done', line: say('nothingToWeigh', {}, quiet) };
+  const ask: Send = refusal ? async () => ({ ok: false, why: 'offline' }) : send, it = { ...(w ?? { facts: [], ways: [] }), ...(hard === undefined ? {} : { hard }) }, o = await words.choose(said, it, h, mask, ask, v, { weight, heart, ...(choice.last ? {} : { rule }) }); if (!w && !o.careful && !o.used?.length) return choice.last ? notYet(choice, h, a, quiet, first) : { ...a, state: 'done', line: choice.way === 'skip' ? yet('notThere', quiet) : choice.way === 'move' && !choice.when.day && !choice.when.at ? yet('whereTo', quiet) : say('nothingToWeigh', {}, quiet) };
   if (o.what && !refusal) return { ...a, state: 'asking', question: { text: say(askBack(said), {}, quiet), options: [], pending: { need: 'what', said } } };
   const line = [first, refusal ?? reason(o.why) ?? o.line].filter(Boolean).join(' ');
   if (o.bare || !w) return { ...a, state: 'done', line, uses: [...new Set([...a.uses, ...o.used ?? []])] };

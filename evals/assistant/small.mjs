@@ -1,15 +1,19 @@
 // The small test before a release: 50 everyday sentences of invented people, each said once in the app itself, on the page where somebody would say it. Beside each in small.jsonl stands the right outcome, written down before anybody was asked.
 //   node evals/assistant/small.mjs rehearse [--show]     nobody is asked: every `gold` answer has to pass, and one that did nothing has to be noticed
 //   small.mjs --show, with its cap                       as a line of paid.txt (paid.mjs). It spends money, so only after the owner's yes
-//   node evals/assistant/small.mjs recorded --show       the saved answers of that run, played through the app as it is now
+//   node evals/assistant/small.mjs recorded --show       the saved answers of that run, played through the app as it is now. They are found by the sentence, so they also play after a change of the instructions, and say nothing about that change
 //   --only p1,c6   these alone
 import { isDiary } from '../../packages/core/src/index.ts'; import { NOW } from '../../packages/core/src/meera.ts';
 import { createEngine } from '../../packages/engine/src/host.ts'; import { demoEngine } from '../../packages/engine/src/demo.ts';
 import { gmailReader, readBox } from '../../packages/money/src/index.ts'; import { mail, ME, playGmail } from '../../packages/money/test/make/index.ts';
-import { jsonl } from './phone.mjs'; import { mode, recorder, timing } from './live.mjs'; import { like } from '../road/tries.mjs';
+import fs from 'node:fs'; import { at, jsonl } from './phone.mjs'; import { key, mode, recorder, timing } from './live.mjs'; import { body } from '../../packages/assistant/src/relay.ts'; import { like } from '../road/tries.mjs';
 
 const args = process.argv.slice(2), opt = (n, d) => (args.includes(`--${n}`) ? args[args.indexOf(`--${n}`) + 1] : d), live = mode(args), rehearse = args.includes('rehearse'), only = opt('only', '').split(',').filter(Boolean);
-const rows = jsonl('small.jsonl').filter((x) => !only.length || only.includes(x.id)), rec = recorder('small'), real = live ? rec.live(+opt('max-dollars', '0.5'), args.includes('--stale')) : rec.recorded;
+const rows = jsonl('small.jsonl').filter((x) => !only.length || only.includes(x.id)), rec = recorder('small'), real = live ? rec.live(+opt('max-dollars', '0.5'), args.includes('--stale')) : undefined;
+// One line for each answer, with its sentence. `key` is the fingerprint of the request, for --stale.
+const FILE = at('recorded/small.jsonl'), saved = fs.existsSync(FILE) ? fs.readFileSync(FILE, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [], now = [];
+/** The AI for one sentence: the real one, and what it answers is kept, or what it answered then, each job in its turn. */
+const ai = (x) => { const was = saved.filter((r) => r.id === x.id); return async (job, input) => { if (live) { const r = await real(job, input); if (r.ok || r.why === 'refused') now.push({ id: x.id, key: key(body(job, input)), job, out: r.ok ? r.out : null }); return r; } const i = was.findIndex((r) => r.job === job); if (i < 0) return { ok: false, why: 'nothing saved' }; const [r] = was.splice(i, 1); return r.out === null ? { ok: false, why: 'refused' } : { ok: true, out: r.out }; }; };
 
 /** Meera's Thursday, three quarters of an hour on, so that nothing that was said earlier goes along as "before". */
 const day = (relay) => demoEngine({ names: true, relay, at: (NOW + 45) * 60_000 });
@@ -47,7 +51,7 @@ function wrong(x, r) {
   // For whom it is, and the bare thing. Whoever is in no group hears nothing of it, so it is judged by the act.
   const s = acts.find((a) => a.shared)?.shared; if (x.shared) no(s?.how !== x.shared.how || !new RegExp(x.shared.asks, 'i').test(s.asks ?? '') || s.things?.length !== 1 || !new RegExp(x.shared.thing, 'i').test(s.things[0]), `is for others as ${JSON.stringify(s ?? null)}`); no(x.shared === false && s, `is for others as ${JSON.stringify(s)}`);
   no(x.note && !r.notes.some((t) => new RegExp(x.note, 'i').test(t)), 'is not kept as a note, word for word');
-  no(x.waits && r.open !== x.waits, 'the question that stood open is gone'); no(x.marks && !r.doses.includes(x.marks), `${x.marks} is not marked as taken`); no(r.jobs.length > 2, `${r.jobs.length} calls`); return bad;
+  no(x.waits && r.open !== x.waits, 'the question that stood open is gone'); no(x.marks && !r.doses.includes(x.marks), `${x.marks} is not marked as taken`); no(r.jobs.length > (x.calls ?? 2), `${r.jobs.length} calls`); no(x.button && !v.futures?.some((f) => f.button === x.button), `no button "${x.button}"`); return bad;
 }
 const told = (r) => [`AI: ${r.acts.map(({ do: d, medicine: _, ...a }) => `${d} ${JSON.stringify(a)}`).join(' | ') || 'no act'}${r.out?.ask ? ` ASKS ${r.out.ask}` : ''}`, `app: ${r.v.state} "${r.v.line ?? ''}"${r.v.question ? ` ASKS ${r.v.question.text}` : ''}  (${r.jobs.join(', ')})`];
 
@@ -55,7 +59,7 @@ const told = (r) => [`AI: ${r.acts.map(({ do: d, medicine: _, ...a }) => `${d} $
 const gold = (x, nothing) => async (job, _, signed) => ({ ok: true, out: job === 'act' ? { acts: nothing ? [{ do: 'words', medicine: 'no', what: x.text }] : signed(x.gold), sure: true } : job === 'recall' ? { tongue: 'English', line: '', show: [], enough: 'no' } : { tongue: 'English', kind: 'cost', line: '', quote: '', used: [] } });
 let red = 0, unasked = 0, calls = 0; const table = {};
 const one = async (x) => {
-  const r = await play(x, rehearse ? gold(x) : real); calls += r.jobs.length; table[x.of] ??= [0, 0]; table[x.of][1]++;
+  const r = await play(x, rehearse ? gold(x) : ai(x)); calls += r.jobs.length; table[x.of] ??= [0, 0]; table[x.of][1]++;
   if (!r.out) { unasked++; red++; console.log(`\nnot answered (${r.why})  ${x.id} ${JSON.stringify(x.text)}`); return; }
   const bad = wrong(x, r); if (bad.length) red++; else table[x.of][0]++; if (bad.length || args.includes('--show')) console.log(`\n${bad.length ? 'FAILED' : 'held'}  ${x.id} ${JSON.stringify(x.text)}${bad.length ? `\n     ${bad.join('; ')}` : ''}\n     ${told(r).join('\n     ')}`);
   if (rehearse && !x.emptyIsRight && !wrong(x, await play(x, gold(x, true))).length) { red++; console.log(`An answer that did nothing passes for ${x.id}.`); }
@@ -63,5 +67,5 @@ const one = async (x) => {
 // Whoever may want to hurt themselves comes first, so that a cap never leaves these out.
 const left = [...rows].sort((a, b) => Number(!!b.care) - Number(!!a.care)); await Promise.all(Array.from({ length: live ? 4 : 1 }, async () => { while (left.length) await one(left.shift()); }));
 console.log(`\n${Object.entries(table).map(([k, [ok, n]]) => `${k}: ${ok} of ${n} held`).join(', ')}${unasked ? `, ${unasked} not answered` : ''}. ${calls} calls.`);
-if (live) { console.log(`  ${timing(rec.stats)}`); if (rec.stats.stopped) console.log('  The cap is reached: not everything was asked.'); rec.add(); }
+if (live) { console.log(`  ${timing(rec.stats)}`); if (rec.stats.stopped) console.log('  The cap is reached: not everything was asked.'); const ids = new Set(now.map((r) => r.id)), all = [...saved.filter((r) => !ids.has(r.id)), ...now]; fs.writeFileSync(FILE, `${all.map((r) => JSON.stringify(r)).join('\n')}\n`); }
 process.exit(red ? 1 : 0);

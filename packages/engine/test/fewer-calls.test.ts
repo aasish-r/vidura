@@ -69,3 +69,27 @@ test('a refused sentence and one that gets no answer are one call, a plain line,
   for (const [why, line] of [['refused', /That is not something I do/], ['late', /./], ['version', /./]] as const) { let n = 0; const e = createEngine({ clock: () => ms('2027-05-04T16:42') + n, random: (k) => crypto.getRandomValues(new Uint8Array(k)), zone: 'Asia/Kolkata', locale: 'en-IN', relay: (async () => { n++; return { ok: false, why: why === 'version' ? 'old' : why }; }) as never }); await e.run({ do: 'connect', source: 'model', on: true });
     const t = await e.say('Buy milk tomorrow'); assert.equal(n, 1, why); assert.equal(t.state, 'kept'); assert.match(t.line!, line); assert.equal(t.care, undefined); assert.equal(t.question, undefined); assert.ok([...e.store.haps()].some((h) => h.text === 'Buy milk tomorrow'), 'the sentence is not lost'); e.stop(); }
 });
+
+const at = (id: string, text: string, day: string, from: string, to?: string, more: object = {}) => ({ id, act: 'do', text, give: 'fixed', state: 'planned', effects: [], when: { day, start: `${day}T${from}`, ...(to ? { end: `${day}T${to}`, minutes: 60 } : {}) }, ...more });
+/** What may be said of skipping or moving, with the sign of the one that is meant looked up in what was sent. */
+async function weighs(said: string, name: string, act: object, ...recs: object[]) {
+  const a: Record<string, unknown> = { do: 'choice', medicine: 'no', weight: 'everyday', what: name, ...act }, l = await life({ act: a }, ...recs); await l.ask('What is on?'); const row = (l.sent[0].input.open ?? '').split('\n').find((r) => r.includes(name)); assert.ok(row, `${name} stands on the list: ${l.sent[0].input.open}`); a.id = row.split(/[ ,]/)[0];
+  const x = await l.ask(said); return { l, x };
+}
+const GUITAR = { id: 'guitar', role: 'rhythm', name: 'Guitar', give: 'skip', rule: { freq: 'week', on: [3, 6], from: '2027-04-01', at: '19:00', minutes: 60 } }, SKIP = { kind: 'skip', day: '2027-05-05' }, TO = { kind: 'move', day: '2027-05-05' };
+test('leaving something out: the hour that gets free, when it comes again and its goal, in one call and with no word about time for it', async () => {
+  const one = await weighs('Can I skip guitar tomorrow?', 'Guitar', SKIP, GUITAR); assert.equal(one.x.line, 'Tomorrow, 19:00 to 20:00, would be free. Guitar comes again on Sat 8.'); assert.equal(one.l.jobs(), 'act'); assert.deepEqual(one.x.futures?.map((f) => f.button), ['Skip it', 'Keep it']);
+  const more = await weighs('Can I skip guitar tomorrow?', 'Guitar', { ...SKIP, rule: 'K1' }, { ...GUITAR, parent: 'songs' }, { id: 'songs', role: 'goal', name: 'Three songs by June', state: 'open' }, { id: 'r', role: 'note', tagWords: ['Memory'], name: 'Music every week', text: 'Music every week', always: true }, at('tea', 'Tea with Asha', '2027-05-05', '19:30', '20:30'));
+  assert.equal(more.x.line, 'Guitar comes again on Sat 8. It is part of “Three songs by June”. One of your rules: “Music every week”.', 'the hour is not free, because tea stands there too'); assert.equal(more.l.jobs(), 'act');
+  const once = await weighs('Can I skip the reading tomorrow?', 'Reading', SKIP, at('read', 'Reading', '2027-05-05', '18:00', '19:00')); assert.match(once.x.line!, /^Tomorrow, 18:00 to 19:00, would be free\. It has no other day yet\.$/);
+  const none = await life({ act: { do: 'choice', medicine: 'no', weight: 'everyday', kind: 'skip', what: 'Pottery', day: '2027-05-05' } }), y = await none.ask('Can I skip pottery tomorrow?'); assert.equal(y.line, 'I do not see that on your days, so leaving it out changes nothing here.'); assert.equal(none.jobs(), 'act');
+});
+test('moving something: whether that hour is free or what stands there, with the move as a button, in one call', async () => {
+  const CALL = at('call', 'Call the plumber', '2027-05-04', '21:00'), about = { id: 'k', role: 'note', tagWords: ['Memory'], name: 'Would rather be called', text: 'Would rather be called', about: 'amma' };
+  const free = await weighs('Shall I move the call with Amma to tomorrow?', 'Call the plumber', TO, CALL, about); assert.equal(free.x.line, 'Tomorrow at 21:00 is free.'); assert.equal(free.l.jobs(), 'act'); assert.equal(free.x.futures?.[0].button, 'Move it');
+  assert.ok((await free.l.e.run({ do: 'choose', turn: free.x.id, key: 'yes' } as never) as { ok: boolean }).ok); assert.equal([...free.l.e.store.haps()].find((h) => h.id === 'call')?.when.start, '2027-05-05T21:00', 'the button moves it');
+  const full = await weighs('Shall I move the call to tomorrow?', 'Call the plumber', TO, CALL, at('film', 'Film with Asha', '2027-05-05', '20:30', '21:30')); assert.match(full.x.line!, /^Tomorrow at 21:00 there is .*ilm with Asha, 20:30 to 21:30\.$/); assert.equal(full.l.jobs(), 'act'); assert.doesNotMatch(full.x.line!, /free/);
+  const where = await weighs('Shall I move the call?', 'Call the plumber', { kind: 'move' }, CALL); assert.equal(where.x.line, 'Tell me a day or an hour for it, and I can say what is there.');
+  const own = await weighs('Shall I move guitar to Saturday?', 'Guitar', { kind: 'move', day: '2027-05-08' }, GUITAR); assert.match(own.x.line!, /^Tomorrow, 19:00 to 20:00, would be free\. Guitar comes again on Sat 8\.$/); assert.equal(own.x.futures?.[0].button, 'Skip it', 'that day has its own turn');
+  const body = await weighs('Shall I move the scan to tomorrow?', 'Scan', { ...TO, weight: 'body' }, at('scan', 'Scan', '2027-05-04', '18:00')); assert.equal(body.l.jobs(), 'act careful'); assert.match(body.x.line!, /doctor|nurse/i);
+});

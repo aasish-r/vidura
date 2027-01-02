@@ -90,7 +90,7 @@ const BREAKS = [
   ["a forgotten rule stays in the log of the second look", "packages/assistant/src/speak.ts", "...(byRules ? ruleRows : [])", "...[]", "look-knows", "rules and the facts of the writer"],
   ["the second look gets a chore that the writer did not get", "packages/assistant/src/speak.ts", "same = knows.on ? forWriter : w.facts", "same = w.facts", "../assistant/kinds", "told what the writer was told"],
   ["the second look is not told that somebody has died", "packages/assistant/src/speak.ts", "lost ? 'Somebody has died.'", "lost ? ''", "../assistant/kinds", "told what the writer was told"],
-  ["the second look is told more although it is switched off", "packages/assistant/src/jobs.ts", "const LOOK_KNOWS: boolean = false", "const LOOK_KNOWS: boolean = true", "../assistant/jobs", "has a version of its own"],
+  ["the second look is switched off and is told less than the writer", "packages/assistant/src/jobs.ts", "const LOOK_KNOWS: boolean = true", "const LOOK_KNOWS: boolean = false", "../assistant/jobs", "has a version of its own"],
   ["the second look is not told how to read what it knows", "packages/assistant/src/relay.ts", "(knows.on && name === 'look' ? lookKnows : '')", "''", "../assistant/jobs", "has a version of its own"],
   ["a day further ahead than two weeks looks empty", "packages/core/src/futures.ts", "Math.max(w.horizon ?? 14, far && far + 7)", "w.horizon ?? 14", "look-knows", "however far ahead"],
   ["memories: what is not to be brought up is found", "packages/engine/src/look.ts", "(r.state === 'dropped' || isQuiet(c, r))", "r.state === 'dropped'", "memory-pages", "on no list but its own"],

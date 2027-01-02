@@ -1,4 +1,4 @@
-// The second look at a line about a choice is told what its writer was told (docs/decisions/277): that the day has room, the person's own rules, and the same facts. The switch is off in the product and on here, with stand-in answers.
+// The second look at a line about a choice is told what its writer was told (docs/decisions/277): that the day has room, the person's own rules, and the same facts. With stand-in answers.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { jobs, letLookKnow, letMemoriesGo } from '@vidura/assistant/jobs';
@@ -7,7 +7,7 @@ import { createEngine } from '../src/host.ts';
 import { ms } from './acted.ts';
 
 type In = Record<string, string | undefined>;
-letLookKnow(); letMemoriesGo(false);   // each of the four ways in which the two switches can stand is asked for by name
+letMemoriesGo(false);   // each of the four ways in which the two switches can stand is asked for by name
 /** A stand-in for the second look that does what its instructions say: room, and "you said", have to stand in what it was given. */
 const reader = (i: In) => (/\broom for|is free\b/.test(i.line ?? '') && !/^The day has room for it\.$/m.test(i.known ?? '') ? { ok: false, why: 'Nothing known speaks of room.' } : /you said/.test(i.line ?? '') && !/Sleep comes first/.test(`${i.rules ?? ''}${i.memories ?? ''}`) ? { ok: false, why: 'They never said that.' } : { ok: true, why: '' });
 async function life() {

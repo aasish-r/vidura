@@ -53,3 +53,6 @@ test('a goal that is not reached by its day any more says what there would be, a
 test('anything else in the sentence, and a hard day: it is written down as it was said, and no page is opened', async () => {
   const w = await wedding(), t = await w.say(`${SAID} And buy milk.`, [...WEDDING, { do: 'task', what: 'Buy milk' }]); assert.equal(t.shows, undefined); assert.ok(t.change); assert.ok(w.day(12).some((x) => /wedding/.test(x)));
 });
+test('the week shows what has a day and no hour: the wedding over Friday, and the days away', async () => {
+  const w = await wedding(), t = await w.say(); await w.tap(t.id, (await w.see(t.id)).keep!.key); const v = await w.e.once('week', { day: '2027-02-08' }); assert.deepEqual(v.days.map((d) => (d.whole ?? []).map((x) => x.name).sort()), [[], [], [], ['Jaipur'], ["Asha's wedding in Jaipur", 'Jaipur'], ['Jaipur'], []]);
+});

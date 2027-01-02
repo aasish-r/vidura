@@ -39,7 +39,7 @@
 .other-weeks button { display: grid; place-items: center; width: 44px; height: 44px; }
 .week-head .voice { padding: 0 20px; }
 .timetable { --minute: calc(26px / 60); display: grid; grid-template-columns: 27px repeat(7, minmax(0, 1fr)); gap: 3px; padding: 0 16px; }
-.hours { position: relative; margin-top: 44px; font: var(--type-chart); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.hours { position: relative; margin-top: calc(44px + var(--whole, 0) * (1.375rem + 2px)); font: var(--type-chart); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .hours span { position: absolute; transform: translateY(-50%); }
 .day-column { position: relative; min-width: 0; }
 .day-column h2 { font: var(--type-label); font-weight: 400; color: var(--ink-2); height: 44px; white-space: nowrap; }
@@ -56,7 +56,11 @@
 .to-today a { display: inline-grid; align-items: center; min-height: 44px; font: var(--type-second); text-decoration: underline; text-underline-offset: 2px; }
 .for-day { padding: 0 4px; font: var(--type-second); color: var(--ink-2); }
 .for-day button { min-height: 44px; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
-.day-column ul { position: relative; height: calc(var(--minutes) * var(--minute)); background: var(--column); border-radius: var(--radius-column); font: var(--type-chart); }
+.whole-day { position: absolute; inset: 44px 0 auto; display: grid; gap: 2px; z-index: 2; font: var(--type-chart); }
+.whole-day li { height: 1.375rem; border-radius: 5px; background: var(--plan); color: var(--on-attention-fill); overflow: hidden; }
+.whole-day :is(a, span) { display: block; padding: 2px 4px; line-height: 1.125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: inherit; }
+.day-hours { margin-top: calc(var(--whole, 0) * (1.375rem + 2px)); }
+.day-column .day-hours { position: relative; height: calc(var(--minutes) * var(--minute)); background: var(--column); border-radius: var(--radius-column); font: var(--type-chart); }
 .is-today ul { background: var(--column-today); }
 .block { position: absolute; left: 0; width: 100%; border-radius: var(--radius-block); padding: clamp(0px, (var(--tall, 60px) - 1lh) / 2 - 1px, 4px) 3px; overflow: hidden; overflow-wrap: normal; background: var(--surface); border: 1px solid var(--edge-button); }
 .block:has(a:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; z-index: 1; }
@@ -295,10 +299,14 @@ button.look-longer[aria-pressed='true'] .pick { border-color: var(--plan); color
 .look-line .to .still { color: var(--ink); }
 .look-line .to .cost { color: var(--attention); }
 .look-lines .more { padding: 0 0 11px calc(3.25rem + 8px); font: var(--type-meta); color: var(--ink-2); }
+.look-ways { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 0 10px; }
+.laptop .look-ways { padding-inline-start: calc(3.25rem + 8px); }
+.look-decide .look-way { text-align: center; }
+.look-ahead:has(> .look-two) > .voice { min-height: 0; }
 .look-way { min-height: 44px; border: 1px solid var(--edge-button); border-radius: 22px; padding: 6px 14px; background: var(--surface); color: var(--ink); font: var(--type-second); }
 .look-way[aria-pressed='true'] { background: var(--plan); border-color: var(--plan); color: var(--on-attention-fill); }
 .look-decide { border: 1.5px solid var(--ink); border-radius: var(--radius-card); padding: 10px 14px 12px; margin: 0; background: var(--surface); }
-.look-decide legend { float: inline-start; width: 100%; font: var(--type-body-strong); color: var(--ink); padding: 0; }
+.look-decide legend { float: inline-start; width: 100%; font: var(--type-body-strong); color: var(--ink); padding: 0 0 8px; }
 .look-decide > div { clear: both; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
 .look-hours { border-top: 1px solid var(--rule); padding-block: 9px 4px; font: var(--type-second); color: var(--ink-2); }
 .look-asks.brief { background: none; padding: 0 4px; gap: 16px; color: var(--ink-2); }

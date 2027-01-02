@@ -14,7 +14,7 @@ import { cap, plainVoice } from './confirm.ts';
 import { gone, type Mask, STAND_IN } from './mask.ts';
 import { DATE, bareDays, dayIn, daysNamed, ends, filled, length, moment, PARTED, plain, putIn, type Said, SPAN } from './moments.ts';
 import { bareNames, codeOf, readable, strays } from './tongues.ts';
-import { type Input, type JobName, knows } from './jobs.ts';
+import { few, type Input, type JobName, knows } from './jobs.ts';
 import { amountsIn } from './amounts.ts';
 import { grief, lines, TENDER, tender } from './tender.ts';
 
@@ -26,6 +26,7 @@ export type Send = <J extends JobName>(job: J, input: Input<J>, took?: Took[]) =
 const LEFT = /\b(?:his|her|their)\s+(?:old\s+)?(?:rooms?|clothes|things|stuff|cupboard|wardrobe|sarees|saris|shoes|books|belongings|ashes)\b|\bwithout (?:him|her)\b/i;
 /** With nothing on record there is no day and no room to speak of, and nobody has looked. */
 const OF_ROOM = /(?<!\p{L})(?:(?:has|have|is|there['’]?s|got) (?:the )?(?:room|time|space|place) for|the (?:day|evening|week|weekend|afternoon|morning) (?:has|is free)|fits?|I (?:have )?(?:looked|checked|weighed|did not find|found no)|jagah|waqt hai|fit ho)(?!\p{L})/iu;
+const ROOM_TOO = /(?<!\p{L})(?:(?:is|are|stays?|keeps?) (?:free|open|empty|clear)|nothing (?:else )?(?:on|planned|in the way))(?!\p{L})/iu;
 const mood = (gentle: boolean, lost: boolean) => (lost ? 'grief' : gentle ? 'gentle' : '');
 const one = (s: string, max: number) => s.replace(/\s*[\n\r\u2028\u2029]+\s*/g, ' / ').slice(0, max);
 const strings = (x: unknown): string[] => (Array.isArray(x) ? x.filter((y): y is string => typeof y === 'string') : []);
@@ -143,11 +144,13 @@ export async function weigh(asked: string, given: Weighed, h: Hands, mask: Mask,
   // Nothing was named, in words that nobody here has on a list. The phone asks, with its own question.
   if (bareForm && !lost && o?.kind === 'which') return { ...first, line: say(askBack(asking), {}, plainVoice(v)), bare: true, what: true, tongue };
   const ids = bareForm ? [] : w.facts.filter((f) => f.value || f.theirs).map((f) => f.id), written = lighter(softly(quiet(stops(typeof o?.line === 'string' ? o.line.trim() : ''), !p.losses.length), lost && p.form !== 'lost'), w.facts, Boolean(heavy) || o?.kind === 'heavier');
-  const put = mask.show(written), shown = { ...put, text: readable(put.text) }, faults = [...(await checking()).lineFaults(written, ids, w.earlier ? [mask.hide(w.earlier.text)] : [], [...told, asking, daysNamed(said, codeOf(tongue)), ...(w.earlier ? [mask.hide(w.earlier.text)] : []), ...h.me.rules.map((x) => mask.hide(x)), ...others.map((x) => mask.hide(tame(x.of.text.replace(/\S*\d\S*/g, ' '))))], asking), ...shown.bad, ...unfounded(written, w.facts, said), ...misspoken(written, w.facts, said, lost, p.form === 'either'), ...(strays(theirs(written, asked)) ? ['another language'] : [])];
+  const put = mask.show(written), shown = { ...put, text: readable(put.text) }, faults = [...(await checking()).lineFaults(written, ids, w.earlier ? [mask.hide(w.earlier.text)] : [], [...told, asking, daysNamed(said, codeOf(tongue)), ...(w.earlier ? [mask.hide(w.earlier.text)] : []), ...h.me.rules.map((x) => mask.hide(x)), ...others.map((x) => mask.hide(tame(x.of.text.replace(/\S*\d\S*/g, ' '))))], asking), ...shown.bad, ...unfounded(written, w.facts, said), ...misspoken(written, w.facts, said, lost, p.form === 'either'), ...(strays(foreign(written, asked)) ? ['another language'] : [])];
   faults.push(...wayOut(fill(shown.text, values, speaker)), ...readsOut(shown.text, w.facts.map((f) => f.text)));
   if (!w.ways.length && /\bfits?\b|\bthere is (?:room|time)\b|\bjagah hai\b/i.test(written.replace(/\b(not|nothing|never|cannot|no|nahi|nahin)\b[^.]{0,30}?\bfits?\b|\bfit nah\w+/gi, ''))) faults.push('says it fits');
   // An illness is somebody's. Whose it is has to stand in what was said, or it is said in their own words.
   const ill = wronglyIll(written, [asking, ...told, ...h.me.rules.map((x) => mask.hide(x))], (t) => h.me.people.some((x) => x.id === mask.who(t)?.id)); if (ill) faults.push('an illness given to somebody who was not said to have it');
+  // While there are fewer calls nobody reads the line after its writer. Room and "you said" are what a second look found invented most, so the phone asks for what they rest on.
+  if (few.mode && ((p.form !== 'free' && (OF_ROOM.test(written) || ROOM_TOO.test(written))) || (YOU_SAID.test(written) && !w.earlier && !rules.length && !others.length))) faults.push('says what nothing known speaks for');
   // Nearly every line that is held back is a good one with one slip in it. So the writer hears what it was and writes once more.
   if (faults.length && !before && written) { const again = await weigh(asked, given, h, mask, send, v, { line: written, why: faults.join('; ') }); if (!again.why) return again; }
   // Beside a grave there is one soft sentence, and nobody looks at it again.
@@ -187,6 +190,29 @@ export async function choose(asked: string, given: Weighed, h: Hands, mask: Mask
   if (lost) return seen && !o.sortOnly ? weigh(asked, given, h, mask, send, v) : everyday;
   over = true; return beside(kind, was, seen || o.sortOnly ? await everyday : await weigh(asked, given, h, mask, async () => none, v), asked, given, h, mask, send, v);
 }
+/** A choice in few calls (docs/decisions/283). How heavy it is has been said by whoever read the sentence. What is heavy has our sentence, and behind it one of the larger model's. What is everyday is told by the phone, with what it means to them in front. Where two things stand at one hour, or something they told earlier belongs to it, no fixed sentence says it well: the larger model writes the line, once. Nobody looks at a line again and none is written anew: where one breaks a rule the phone's own stands.
+ *  `guarded`: where the reader found nothing heavy, `sort` is asked too, and either of the two is believed. Then our sentence stands alone, because a third call is never made. */
+export async function chooseInFew(asked: string, given: Weighed, h: Hands, mask: Mask, send: Send, v: Voice, x: { weight?: string; heart?: string; sortOnly?: true }): Promise<Weighing> {
+  let was: Input<'weigh'> | undefined; const none: Send = async () => ({ ok: false, why: 'offline' }), seen = atSight(asked), named = x.weight && kindOf(seen, x.weight), heavy = seen ?? (named !== 'everyday' ? named : undefined) ?? (named || few.mode === 'guarded' ? undefined : 'unsure');
+  const writes = !heavy && !!named && !x.sortOnly && (few.mode === 'two' || !!given.earlier || given.facts.some((f) => f.kind === 'clash') || !!h.me.along?.some((m) => !m.card)), { why, ...plain } = await weigh(asked, given, h, mask, async (job, input, took) => { if (job !== 'weigh' || was) return { ok: false, why: 'offline' }; was = input as Input<'weigh'>; return writes ? send(job, input, took) : { ok: false, why: 'offline' }; }, v);
+  if (!was) return plain;                                               // nothing was named, or nothing has to be settled: no model was asked
+  if (was.mood === 'grief' && !seen) return { ...plain, ...(writes && why ? { why } : {}) };
+  if (heavy) return beside(heavy, was, plain, asked, given, h, mask, send, v);
+  if (writes) return { ...plain, ...(why ? { why } : {}) };
+  // No answer is a doubt here as everywhere, and a doubt is a careful one.
+  if (few.mode === 'guarded') { const r = await send('sort', { choice: was.choice }), kind = kindOf(undefined, r.ok ? (r.out as { kind?: unknown } | null)?.kind : undefined); if (kind !== 'everyday') return beside(kind, was, plain, asked, given, h, mask, none, v); }
+  const front = x.heart ? await heartOf(x.heart, asked, given, h, mask) : { line: '', why: '' };
+  return { ...plain, line: [front.line, plain.line].filter(Boolean).join(' '), ...(front.line ? { wrote: front.line } : front.why ? { wrote: `${x.heart} (${front.why})` } : {}) };
+}
+/** What a choice means to them, in front of the facts. Whoever wrote it saw no facts, so it can hold none: every word of it is one that they said themselves, or one of the few that carry nothing (`PLAIN`). So nothing can be in it that they did not say: no feeling, no kinship, no "last time", no room. Whatever fails is left out, and nobody is asked again. */
+export async function heartOf(heart: string, asked: string, given: Weighed, h: Hands, mask: Mask): Promise<{ line: string; why: string }> {
+  const heard = mask.hide(asked), written = mask.hide(stops(heart.trim())), put = mask.show(written), text = readable(put.text), words = (s: string) => s.toLowerCase().replace(/['’](?:s|re|ve|ll|d|m)(?!\p{L})/gu, '').match(/[\p{L}\p{M}\p{N}]+/gu) ?? [], theirs = new Set(words(`${asked} ${heard}`)), new_ = words(written).filter((w) => !PLAIN.has(w) && !theirs.has(w) && ![...theirs].some((t) => t.length > 3 && w.length > 3 && (t.startsWith(w) || w.startsWith(t)) && Math.abs(t.length - w.length) < 4));
+  const faults = [...(new_.length ? [`words that they did not say: ${new_.join(', ')}`] : []), ...(await checking()).lineFaults(written, [], [], [heard], heard), ...put.bad, ...unfounded(written, given.facts, asked), ...misspoken(written, given.facts, asked, false), ...(written.split(/\s+/).length > 24 || /[.]\s+\S|[?？؟]/u.test(written) ? ['more than one plain sentence'] : []),
+    ...(OF_ROOM.test(written) || YOU_SAID.test(written) ? ['says what only the phone may say'] : []), ...(wronglyIll(written, [heard], (t) => h.me.people.some((p) => p.id === mask.who(t)?.id)) ? ['an illness given to somebody who was not said to have it'] : []), ...(strays(foreign(written, asked)) ? ['another language'] : []), ...wayOut(text), ...readsOut(text, given.facts.map((f) => f.text))];
+  return faults.length ? { line: '', why: faults.join('; ') } : { line: /[.]["”]?$/.test(text) ? text : `${text}.`, why: '' };
+}
+/** What carries nothing by itself. No word for no, for always, for how often or how much: these turn a sentence round, so they have to be theirs. */
+const PLAIN = new Set('a an the this that these those it its and or but so for to of in on at by with from as into about beside you your yours yourself he she him her his they them their who whom which what when where while is are was were be been being am has have had do does did would could will can may there also too then than'.split(' '));
 /** Our sentence, and behind it at most one of the model's. Where that one breaks a rule, or none comes, ours stands alone. It is never asked for again. */
 async function beside(kind: Careful, was: Input<'weigh'>, plain: Weighing, asked: string, given: Weighed, h: Hands, mask: Mask, send: Send, v: Voice): Promise<Weighing> {
   const table = await carefulWords(), said = plainVoice(v), { why: _why, what: _what, ...cards } = plain, facts = was.facts, took: Took[] = facts ? given.facts.map((f, row) => ({ field: 'facts', row, of: given.of?.[f.id] ?? (f.about ? [f.about] : []) })) : [];
@@ -198,7 +224,7 @@ async function beside(kind: Careful, was: Input<'weigh'>, plain: Weighing, asked
   const o = r.out as { line?: unknown; tongue?: unknown }, tongue = typeof o?.tongue === 'string' ? o.tongue.slice(0, 30) : '', voiced = { tongue };
   const all = typeof o?.line === 'string' ? o.line.trim() : '', written = stops(all).split(/(?<=[.!?؟।])\s+/)[0] ?? ''; if (!written) return done(voiced);
   const values = Object.fromEntries(given.facts.flatMap((f) => { const x = shownAs(f, h, asked); return x ? [[f.id, x]] : []; })), put = mask.show(written), text = readable(put.text), heard = [was.choice ?? '', facts ?? ''];
-  const faults = [...unfit(written), ...(await checking()).lineFaults(written, facts ? given.facts.filter((f) => f.value || f.theirs).map((f) => f.id) : [], [], heard, was.choice ?? '', []), ...put.bad, ...unfounded(written, given.facts, asked), ...(strays(theirs(written, asked)) ? ['another language'] : []), ...wayOut(fill(text, values, said)), ...readsOut(text, given.facts.map((f) => f.text)), ...(wronglyIll(written, heard, (t) => h.me.people.some((x) => x.id === mask.who(t)?.id)) ? ['an illness given to somebody who was not said to have it'] : [])];
+  const faults = [...unfit(written), ...(await checking()).lineFaults(written, facts ? given.facts.filter((f) => f.value || f.theirs).map((f) => f.id) : [], [], heard, was.choice ?? '', []), ...put.bad, ...unfounded(written, given.facts, asked), ...(strays(foreign(written, asked)) ? ['another language'] : []), ...wayOut(fill(text, values, said)), ...readsOut(text, given.facts.map((f) => f.text)), ...(wronglyIll(written, heard, (t) => h.me.people.some((x) => x.id === mask.who(t)?.id)) ? ['an illness given to somebody who was not said to have it'] : [])];
   return faults.length ? done({ ...voiced, wrote: `${written} (${faults.join('; ')})` }) : done({ ...voiced, wrote: written }, once(fill(text, values, said)));
 }
 /** "That is yours to decide", and not a word more, sends somebody away. With it goes one thing that leaves both ways open. */
@@ -211,7 +237,7 @@ const lighter = (line: string, facts: Fact[], heavy: boolean) => (heavy ? withou
 /** In grief the line ends with the first sentence that says something of the day. What comes after it is what staying away would mean. */
 const softly = (line: string, lost: boolean) => { const all = line.split(/(?<=[.?])\s+/); return !lost || all.length < 2 ? line : all.slice(0, Math.max(all.findIndex((s) => /\{F\d/.test(s)), 0) + 1).join(' '); };
 /** A name that stands in the line in its own letters, as they typed it, makes no other language of it: "with 美咲". */
-const theirs = (line: string, asked: string) => line.replace(/[^\p{Script=Latin}\p{P}\p{N}\s{}]{2,8}/gu, (w) => (asked.includes(w) ? '' : w));
+const foreign = (line: string, asked: string) => line.replace(/[^\p{Script=Latin}\p{P}\p{N}\s{}]{2,8}/gu, (w) => (asked.includes(w) ? '' : w));
 const fill = (line: string, values: Record<string, Said>, v: Voice) => fillAddress(putIn(line, values), v.address).replace(/^(["“]?)(\p{Ll})/u, (_, q, c) => q + c.toUpperCase());
 
 // ---- A question about the past

@@ -3,6 +3,7 @@ import { addDays, type Day, type Wall } from '@vidura/core';
 import type { Query } from './acts.ts';
 import { plainVoice } from './confirm.ts';
 import type { Answer, DaysAbout, DoseSeen, Hands, Looked } from './hands.ts';
+import { few } from './jobs.ts';
 import { say, type Voice } from './lines.ts';
 import { Mask } from './mask.ts';
 import type { OnRecord } from './road.ts';
@@ -29,11 +30,13 @@ export async function answersTo(all: Query[], asked: string, medicine: string[],
   if (seen.never) return { ...done, show: seen.found.map((f) => f.id), line: neverLine(seen.never, quiet) };
   if (seen.apart) return { ...done, line: say('twoSay', { a: seen.apart[0], b: seen.apart.slice(1).join('", "') }, quiet), show: seen.found.map((f) => f.id) };
   const any = () => seen.found.length || seen.sums.length;
-  if (!any() && !seen.missing.length) { const r = await send('widen_search', { question: mask.hide(asked).slice(0, 400) }), other = r.ok ? (r.out as { words?: unknown } | null)?.words : [], more = Array.isArray(other) ? other.filter((x): x is string => typeof x === 'string' && x.length > 1 && x.length < 31).slice(0, 6) : []; if (more.length) await look({ ...q, what: more.join(' ') }); }
+  if (!any() && !seen.missing.length) { const r = few.mode ? undefined : await send('widen_search', { question: mask.hide(asked).slice(0, 400) }), other = !r ? q.words : r.ok ? (r.out as { words?: unknown } | null)?.words : [], more = Array.isArray(other) ? other.filter((x): x is string => typeof x === 'string' && x.length > 1 && x.length < 31).slice(0, 6) : []; if (more.length) await look({ ...q, what: more.join(' ') }); }
   const first = seen.must?.length ? neverLine({ warn: seen.must, lifted: [], asked: false }, quiet) : ''; if (!any()) return { ...done, line: [first, say('notTold', {}, quiet)].filter(Boolean).join(' ') };
-  h.step({ state: 'done', show: seen.found.map((f) => f.id) }); const o = await (await speak()).recall(asked, seen, h, mask, send, v);
+  h.step({ state: 'done', show: seen.found.map((f) => f.id) }); const o = await (await speak()).recall(asked, seen, h, mask, few.mode && few.mode !== 'two' && byItself(q, seen) ? async () => ({ ok: false, why: 'offline' }) : send, v);
   return { ...done, line: [first, o.why === 'limit' ? say('wordsUsed', { time: fresh(h) }, v) : o.why === 'resting' ? say('restingWords', {}, quiet) : o.line].filter(Boolean).join(' '), show: o.show, uses: [...new Set([...a.uses, ...(a.sent.some((s) => s.job === 'recall') ? seen.found.slice(-30).map((f) => f.id) : [])])] };
 }
+/** One figure is the whole answer, and nothing beside it is missing: then the phone says it, and nobody words it (docs/decisions/283). */
+const byItself = (q: Query, l: Looked): boolean => /^(?:spent|came|owed|figure|last|when)$/.test(q.about ?? '') && l.sums.length === 1 && !l.missing.length;
 /** Whether a tablet was taken is the most dangerous line there is, so no model says it, and there is no yes and no no in it: only the marks, with name, day and hour, and what was said since and not read. */
 function doses(seen: DoseSeen, of: string[], days: Day[], h: Hands, v: Voice, whose: string[]): string {
   const [day] = days;

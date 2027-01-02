@@ -20,6 +20,8 @@ async function main(only, since) {
 const root = path.resolve(import.meta.dirname, '../../..'), home = mkdtempSync(path.join(tmpdir(), 'breaks-')); process.on('exit', () => rmSync(home, { recursive: true, force: true }));
 /** What is broken, in which file, what is replaced by what, and the test (its file, a part of its name) that must notice. */
 const BREAKS = [
+  ["a refusal opens the help page: the sentence is only kept", "packages/assistant/src/one-road.ts", "(why === 'refused' && refusal.opens)", "false", "refused-opens", "opens the help page in any language"],
+  ["a refusal opens the help page: so does an answer that is late", "packages/assistant/src/one-road.ts", "(why === 'refused' && refusal.opens)", "refusal.opens", "refused-opens", "late or broken opens nothing"],
   ["a link for a day: what was kept can be undone by a power cut", "packages/engine/src/sql.ts", "sql.run('PRAGMA synchronous = FULL');", "", "shelf-day", "a power cut does not undo it"],
   ["a link for a day: the newcomer's part is kept like anything else", "packages/sync/src/account.ts", "{ bound: cbor(b) }, firm: true }", "{ bound: cbor(b) } }", "shelf-day", "a power cut does not undo it"],
   ["a link for a day: the one answer is kept like anything else", "packages/engine/src/shelf-waits.ts", "firmly(one.sql, () => { one.sql.transaction([keep(PIN, p)]); });", "one.sql.transaction([keep(PIN, p)]);", "shelf-day", "a power cut does not undo it"],
@@ -88,7 +90,7 @@ const BREAKS = [
   ["a forgotten rule stays in the log of the second look", "packages/assistant/src/speak.ts", "...(byRules ? ruleRows : [])", "...[]", "look-knows", "rules and the facts of the writer"],
   ["the second look gets a chore that the writer did not get", "packages/assistant/src/speak.ts", "same = knows.on ? forWriter : w.facts", "same = w.facts", "../assistant/kinds", "told what the writer was told"],
   ["the second look is not told that somebody has died", "packages/assistant/src/speak.ts", "lost ? 'Somebody has died.'", "lost ? ''", "../assistant/kinds", "told what the writer was told"],
-  ["the second look is told more although it is switched off", "packages/assistant/src/jobs.ts", "const LOOK_KNOWS: boolean = false", "const LOOK_KNOWS: boolean = true", "../assistant/jobs", "has a version of its own"],
+  ["the second look is switched off and is told less than the writer", "packages/assistant/src/jobs.ts", "const LOOK_KNOWS: boolean = true", "const LOOK_KNOWS: boolean = false", "../assistant/jobs", "has a version of its own"],
   ["the second look is not told how to read what it knows", "packages/assistant/src/relay.ts", "(knows.on && name === 'look' ? lookKnows : '')", "''", "../assistant/jobs", "has a version of its own"],
   ["a day further ahead than two weeks looks empty", "packages/core/src/futures.ts", "Math.max(w.horizon ?? 14, far && far + 7)", "w.horizon ?? 14", "look-knows", "however far ahead"],
   ["memories: what is not to be brought up is found", "packages/engine/src/look.ts", "(r.state === 'dropped' || isQuiet(c, r))", "r.state === 'dropped'", "memory-pages", "on no list but its own"],
@@ -274,7 +276,7 @@ const BREAKS = [
   ['a share goes to the last bill, whatever the model named', 'packages/assistant/src/one-road.ts', 'fits.find((b) => like(d.what, b.d.what)) ??', '', 'one-road', 'is one payment'],
   ['a share that nobody marked is money of its own, without a question', 'packages/assistant/src/one-road.ts', 'else if (bill) out.open.push({ part, own: d, bill: bill.d });', '', 'one-road', 'did not mark'],
   ['a question holds up what is certain', 'packages/assistant/src/one-road.ts', 'if (asks.length && !got.acts.length && !bad.length) return', 'if (asks.length) return', 'one-road', 'does not hold up'],
-  ['with no connection nobody hears that somebody wants to die', 'packages/assistant/src/one-road.ts', '(dangerAlone(said) ? {', '(!said ? {', 'one-road', 'danger still opens the page'],
+  ['with no connection nobody hears that somebody wants to die', 'packages/assistant/src/one-road.ts', "(dangerAlone(said) || (why === 'refused' && refusal.opens) ? {", "((why === 'refused' && refusal.opens) ? {", 'one-road', 'danger still opens the page'],
   ['wanting to die is not on the short list', 'packages/assistant/src/no-connection.ts', 'if (DYING.test(left) || DOSE.test(left)) return true;', 'if (DOSE.test(left)) return true;', '../assistant/no-connection', 'says plainly that they want to die'],
   ['too many tablets are not on the short list', 'packages/assistant/src/no-connection.ts', 'return PILL.test(told) && WENT.test(told) && MUCH.test(told) && !NO_DOSE.test(told);', 'return false;', '../assistant/no-connection', 'too many tablets get it'],
   ['an hour is a count of tablets', 'packages/assistant/src/no-connection.ts', "const told = left.replace(NO_COUNT, ' ');", 'const told = left;', '../assistant/no-connection', 'a day like any other'],

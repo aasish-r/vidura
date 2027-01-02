@@ -61,8 +61,8 @@ export function letMemoriesGo(on = true): void {
 }
 if (MEMORIES_GO) letMemoriesGo();
 
-/** THE SWITCH for the second look at a line to be told what its writer was told (docs/decisions/277), off until it was tried with the real AI and the owner agreed. Both fields and the instructions come with it, here and at the relay. It stands by itself: memories may go along or not. */
-const LOOK_KNOWS: boolean = false;
+/** THE SWITCH for the second look at a line to be told what its writer was told (docs/decisions/277), on since 2 January 2027, when it had been tried with the real AI and the owner said yes. Both fields and the instructions come with it, here and at the relay. It stands by itself: memories may go along or not. */
+const LOOK_KNOWS: boolean = true;
 /** Is it told? */
 export const knows = { on: false };
 /** Turns it on or off while the program runs, as `letMemoriesGo` does. Two steps of the version, so that each of the four ways in which the two switches can stand has a number of its own. */

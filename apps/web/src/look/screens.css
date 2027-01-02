@@ -281,6 +281,24 @@ button.look-longer[aria-pressed='true'] .pick { border-color: var(--plan); color
 .look-changes li > span:first-child { flex: 1 1 9rem; }
 .look-changes .to { color: var(--ink-firm); }
 .look-changes b { font-weight: 600; color: var(--ink); }
+.look-lines { background: var(--surface); border-radius: var(--radius-card); padding: 2px 14px; }
+.look-changes .look-lines { margin: 0 -4px; }
+.look-changes .look-lines li { display: block; padding: 0; }
+.look-lines li:first-child { border-top: 0; }
+.look-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+.look-line > button:first-child, .look-line > p { flex: 1 1 12rem; min-height: 48px; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; display: flex; align-items: center; }
+.look-line .seen { flex: 1; display: grid; grid-template-columns: 3.25rem minmax(0, 1fr) auto; gap: 2px 8px; align-items: center; }
+.look-line small { font: var(--type-meta); color: var(--ink-2); }
+.look-changes .look-line .to { font: var(--type-second); color: var(--ink-2); text-align: end; }
+.look-line .to b { color: var(--plan); }
+.look-line .to .still { color: var(--ink); }
+.look-line .to .cost { color: var(--attention); }
+.look-lines .more { padding: 0 0 11px calc(3.25rem + 8px); font: var(--type-meta); color: var(--ink-2); }
+.look-way { min-height: 44px; border: 1px solid var(--edge-button); border-radius: 22px; padding: 6px 14px; background: var(--surface); color: var(--ink); font: var(--type-second); }
+.look-way[aria-pressed='true'] { background: var(--plan); border-color: var(--plan); color: var(--on-attention-fill); }
+.look-decide { border: 1.5px solid var(--ink); border-radius: var(--radius-card); padding: 10px 14px 12px; margin: 10px -4px 0; background: var(--surface); }
+.look-decide legend { float: inline-start; width: 100%; font: var(--type-body-strong); color: var(--ink); padding: 0; }
+.look-decide > div { clear: both; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
 .look-hours { border-top: 1px solid var(--rule); padding-block: 9px 4px; font: var(--type-second); color: var(--ink-2); }
 .look-asks.brief { background: none; padding: 0 4px; gap: 16px; color: var(--ink-2); }
 .look-hours .inline, .look-asks .inline { border: 0; background: none; padding: 0; min-height: 44px; margin-block: -12px; font: inherit; color: var(--ink); text-decoration: underline; }
@@ -298,6 +316,9 @@ button.look-longer[aria-pressed='true'] .pick { border-color: var(--plan); color
 .look-kept .refused { color: inherit; }
 [data-text='large'] .look-week { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 [data-text='large'] .look-times { grid-template-columns: minmax(0, 1fr); }
+[data-text='large'] .look-line .seen, [data-text='large'] .look-decide > div { grid-template-columns: minmax(0, 1fr); }
+[data-text='large'] .look-changes .look-line .to { text-align: start; }
+[data-text='large'] .look-lines .more { padding-inline-start: 0; }
 [data-text='large'] .look-chips { grid-template-columns: minmax(0, 1fr); }
 [data-text='large'] .look-row, [data-text='large'] .look-days ol { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 [data-text='large'] .look-row > :nth-child(1 of :not(.hidden)) { grid-column: 1 / -1; }

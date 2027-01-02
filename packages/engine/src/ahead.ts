@@ -7,6 +7,7 @@ import type { Done } from './api.ts';
 import { goodWorks, holdsOf, workRecs } from './hours-record.ts';
 import { saysIn, type Says } from './ahead-lines.ts';
 import type { AheadOut, Bar, DayBars, LimitsForm } from './views/day.ts';
+import { linesOf, type LookLine, asLine } from './look-lines.ts';
 import { HOME, knowsNothing, lookGone, lookOn } from './look-open.ts';
 import { apartOf, asked, inOrder, toldTasks, untaken } from './look-told.ts';
 import { madeOf } from './made-of.ts';
@@ -16,7 +17,7 @@ import type { Views } from './views/index.ts';
 
 /** What stands on the sentence. `later`: the day behind the second answer. `kept`: the picture as it was when it was kept. */
 /** `back`: how it was before the last change, for "undo" said on its page. */
-export interface Look { back?: Pick<Look, 'wants' | 'said' | 'way' | 'later' | 'first' | 'called' | 'back' | 'sure'> & { /** The last change beside the picture, when this one was made. */ other?: Stamp }; /** What could be taken back before each thing was told. */ older?: { t: Id; back?: NonNullable<Look['back']> }[]; wants: Wanted[]; said: Said; way: 'asked' | 'later' | 'no'; later?: Day; /** Another hour was taken than the one that was asked for, and this one was. */ first?: Wall; /** "The Meridian website": as the person said it. */ called?: Record<Id, string>; /** They were asked what else there is, and said nothing. */ sure?: true; /** The sentences in which something else was told on its page, in their order. */ told?: Id[]; /** A question: it waits in the bell and does not ring. */ ask?: true; /** They said that it is so, and asked nothing: a day off. */ stated?: true; /** It stood on the list before it was looked at. */ task?: true; /** The change that kept it, and the one in which the hours of work were told here. */ change?: Stamp; hours?: Stamp; left?: true; kept?: AheadOut }
+export interface Look { /** What was picked in a line, by the id of the line (look-lines.ts). */ picks?: Record<string, string>; back?: Pick<Look, 'wants' | 'said' | 'way' | 'later' | 'first' | 'called' | 'back' | 'sure' | 'picks'> & { /** The last change beside the picture, when this one was made. */ other?: Stamp }; /** What could be taken back before each thing was told. */ older?: { t: Id; back?: NonNullable<Look['back']> }[]; wants: Wanted[]; said: Said; way: 'asked' | 'later' | 'no'; later?: Day; /** Another hour was taken than the one that was asked for, and this one was. */ first?: Wall; /** "The Meridian website": as the person said it. */ called?: Record<Id, string>; /** They were asked what else there is, and said nothing. */ sure?: true; /** The sentences in which something else was told on its page, in their order. */ told?: Id[]; /** A question: it waits in the bell and does not ring. */ ask?: true; /** They said that it is so, and asked nothing: a day off. */ stated?: true; /** It stood on the list before it was looked at. */ task?: true; /** The change that kept it, and the one in which the hours of work were told here. */ change?: Stamp; hours?: Stamp; left?: true; kept?: AheadOut }
 export type Asked = NonNullable<Parameters<NonNullable<Hands['ahead']>>[0]>;
 
 const TAKES = /^(?:(?:please|kya main|should i|shall i|can i)\s+)?(?:take on|accept|agree to|say yes to|commit to|do|take up|aceptar|aceitar|accepter|assumere|accettare)\s+(?:the |a |an |la |le |el |o |il |l['’])?|\s+(?:übernehmen|annehmen|kar dun|kar loon|le lun|le loon|karun)$/iu;
@@ -164,6 +165,10 @@ function picture(c: Ctx, turn: Id, l: Look, say: Says): { out: AheadOut; names: 
     ...(timed ? { hours: { ...(w.minutes ? { text: say('told', { n: say.hours(w.minutes) }), value: String(w.minutes / 60) } : { open: true as const }), button: say('change'), label: say('hours'), set: say('set') } } : {}),
     ...(notes.length ? { notes } : {}), ...(stop ? {} : { keep: { key: no ? 'leave' : `keep:${face(a)}`, label: say(no ? 'leave' : 'keep') } }), chips: chips.filter((x, i) => x.on || i < 6),
   };
+  const lines = lined(c, turn, l, a, say); if (lines.length) {
+    for (const x of lines) for (const id of x.of ?? []) names.add(id); out.lines = lines.map((x) => asLine(x, say));
+    const and = lines.flatMap((x) => x.andKeep ?? []); if (out.keep && and.length) out.keep.label = say('keepAnd', { x: and.join(', ') });
+  }
   const spell = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`, end = (at: string, n: number) => spell((+at.slice(0, 2) * 60 + +at.slice(3) + n) % 1440);
   // It is worked out from hours that nobody said, so that is said, right under the headline. One question at a time: where the headline asks something, this is one line (the lead, 25 December).
   if (a.assumed && !no) { const { on, at, minutes } = a.assumed, to = end(at, minutes), one = blank || unknown || open.length > 0 || a.clash.length > 0; out.asks = { text: say(one ? 'counted' : 'assumed', { d: daysOf(on, say), a: c.f.clock(at as never), b: c.f.clock(to as never) }), ...(one ? {} : { yes: { key: `works:${on.join('.')}@${at}-${to}`, label: say('right') } }), change: say(one ? 'changeIt' : 'otherHours'), daysName: say('workDays'), days: [1, 2, 3, 4, 5, 6, 0].map((n) => ({ n, label: say.week(n, true), on: on.includes(n) })), from: { label: say('fromHour'), value: at }, to: { label: say('toHour'), value: to }, set: say('useHours') }; }
@@ -206,7 +211,7 @@ const has = <T,>(xs: T[] | undefined, x: T, on: boolean): T[] => (on ? [...new S
 const deep = (b: NonNullable<Look['back']>, n: number): NonNullable<Look['back']> => { const { back, ...rest } = b; return back && n > 1 ? { ...rest, back: deep(back, n - 1) } : rest; };
 /** One tap, or one thing that was said, on the look as it stands. The same tap again takes it back. undefined: it is none of these. */
 export function tapped(l: Look, key: string, set?: boolean): Look | undefined {
-  const [k, id = ''] = key.split(/:(.*)/s), s = l.said, step = { wants: l.wants, said: l.said, way: l.way, ...(l.sure ? { sure: l.sure } : {}), ...(l.back ? { back: deep(l.back, 8) } : {}), ...(l.later ? { later: l.later } : {}), ...(l.first ? { first: l.first } : {}), ...(l.called ? { called: l.called } : {}) }, usual = ({ more: _m, ...x }: Said): Said => x, on = (xs?: string[]) => set ?? !(xs ?? []).includes(id), { left: _, kept: __, back: ___, ...plain } = l, rest: Look = { ...plain, back: step }, now = (said: Said, way: Look['way'] = 'asked'): Look => ({ ...rest, way, said }), same = l.way === 'later' ? 'later' : 'asked';
+  const [k, id = ''] = key.split(/:(.*)/s), s = l.said, step = { wants: l.wants, said: l.said, way: l.way, ...(l.sure ? { sure: l.sure } : {}), ...(l.back ? { back: deep(l.back, 8) } : {}), ...(l.later ? { later: l.later } : {}), ...(l.first ? { first: l.first } : {}), ...(l.called ? { called: l.called } : {}), ...(l.picks ? { picks: l.picks } : {}) }, usual = ({ more: _m, ...x }: Said): Said => x, on = (xs?: string[]) => set ?? !(xs ?? []).includes(id), { left: _, kept: __, back: ___, ...plain } = l, rest: Look = { ...plain, back: step }, now = (said: Said, way: Look['way'] = 'asked'): Look => ({ ...rest, way, said }), same = l.way === 'later' ? 'later' : 'asked';
   switch (k) {
     case 'asked': case 'later': case 'no': return id ? undefined : { ...rest, said: usual(s), way: k };
     case 'wait': { const yes = on(s.waits); return now({ ...s, waits: has(s.waits, id, yes), ...(yes ? { keep: has(s.keep, id, false) } : {}) }); }
@@ -220,6 +225,8 @@ export function tapped(l: Look, key: string, set?: boolean): Look | undefined {
     case 'more': { const m = /^(\d{2,4})@(\d{4}-\d\d-\d\d)$/.exec(id), { more, ...rest_ } = s; if (!m || +m[1] < 30 || +m[1] > 1440 || +m[1] % 30) return undefined; return now(set !== true && more?.minutes === +m[1] && more.until === m[2] ? rest_ : { ...rest_, more: { minutes: +m[1], until: m[2] as Day, ...(set ? {} : { still: true as const }) } }); }
     case 'home': return { ...rest, wants: rest.wants.map(({ home, ...w }) => (home ? w : { ...w, home: true as const })) };
     case 'sure': return { ...rest, sure: true };
+    // A way in a line. The same once more takes it off.
+    case 'line': { const at = id.lastIndexOf('='), line = id.slice(0, at), way = id.slice(at + 1); if (at < 1 || !way) return undefined; const { [line]: was, ...others } = l.picks ?? {}; return { ...rest, picks: was === way && set !== true ? others : { ...others, [line]: way } }; }
     case 'undo': { if (!l.back) return undefined; const { other: _o, ...was } = l.back; return { ...(l.ask ? { ask: l.ask } : {}), ...(l.stated ? { stated: l.stated } : {}), ...(l.task ? { task: l.task } : {}), ...(l.hours ? { hours: l.hours } : {}), ...(l.told ? { told: l.told } : {}), ...(l.older ? { older: l.older } : {}), ...was }; }
     // An earlier last day is another wish. A later one is the second answer.
     case 'due': { const d = id as Day, { later: _l, ...on } = rest; return rest.wants.some((w) => w.due && w.due < d) ? { ...rest, way: 'later', later: d } : { ...on, way: 'asked', wants: rest.wants.map((w) => (w.due ? { ...w, due: d } : w)) }; }
@@ -227,6 +234,8 @@ export function tapped(l: Look, key: string, set?: boolean): Look | undefined {
     default: return undefined;
   }
 }
+/** The lines of this picture, where it has any. */
+const lined = (c: Ctx, turn: Id, l: Look, a: Ahead, say: Says): LookLine[] => (l.way === 'no' ? [] : linesOf({ c, l, a, say, turn }));
 interface Pen { ctx(): Ctx; change<T>(work: (c: Ctx) => T): T; write(id: Id, r: Reply): void; since: string }
 /** A tap on the page. Keeping is one change, so one Undo takes all of it back. */
 /** `said`: in their own words, and not with the button. Then longer days hold for the days that were named, and said twice they stay. */
@@ -240,10 +249,10 @@ export function choose(o: Pen, id: Id, key: string, said?: true): Done {
   }
   if (key === 'unhours') { if (!l.hours || c.s.undone(l.hours)) return { ok: false }; o.change((y) => y.s.undo(l.hours!, y.w.me)); return { ok: true, line: say('goneHours') }; }
   if (key === 'keep' || key.startsWith('keep:')) {
-    if (l.way === 'no') return choose(o, id, 'leave'); const { a } = work(c, l), { out, names } = picture(c, id, l, say); if (!out.keep) return { ok: false, line: out.line }; if (key !== 'keep' && key !== out.keep.key) return { ok: false, line: o.since };
+    if (l.way === 'no') return choose(o, id, 'leave'); const { a } = work(c, l), { out, names } = picture(c, id, l, say), own = lined(c, id, l, a, say).flatMap((x) => x.writes ?? []); if (!out.keep) return { ok: false, line: out.line }; if (key !== 'keep' && key !== out.keep.key) return { ok: false, line: o.since };
     // The same thing, asked for twice and kept once, is not planned a second time.
     if (!l.task && l.wants.some((x) => !x.off && [...c.s.things('task')].some((t) => t.name.toLowerCase() === x.name.toLowerCase() && t.state === 'open'))) return { ok: false, line: say('already') };
-    const ch = o.change((y) => keepAhead(y.s, y.w.me, a, id)); if (!ch.ops.length) return { ok: false };
+    const ch = o.change((y) => keepAhead(y.s, y.w.me, own.length ? { ...a, recs: [...a.recs, ...own] } : a, id)); if (!ch.ops.length) return { ok: false };
     o.write(id, { ...r, state: 'done', ...(l.task ? {} : { line: say('kept'), change: ch.at }), of: [...new Set([...r.of ?? [], ...names])], look: { ...l, change: ch.at, kept: (({ asks, works: _w, ...x }) => ({ ...x, line: keptLine(c, l, a, say), ...(asks ? { notes: [asks.text, ...x.notes ?? []] } : {}) }))(out) } }); return { ok: true, change: ch.at, line: say('kept') };
   }
   const next = tapped(l, key, said && key.startsWith('more:') ? true : undefined); if (!next) return { ok: false, ...(key.startsWith('hours') ? { line: say('hoursBad') } : {}) };

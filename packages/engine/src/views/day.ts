@@ -61,7 +61,11 @@ export interface Bar { kind: 'room' | 'taken' | 'free' | 'new' | 'moved' | 'prom
 export interface DayBars { id: string; day: Text; gap?: true; before: Bar[]; after: Bar[]; spoken: Text }
 /** The two limits of a day of work, in hours, each in a field. */
 export interface LimitsForm { button: Text; day: { label: Text; text: Text; value: string }; extra: { label: Text; text: Text; value: string }; set: Text }
+/** One thing that the choice moves (look-lines.ts). `from` and `to`: where it stood and where it would stand. `stays`: the word before `to`, where it stays. `spoken`: the whole line as one sentence, for whoever hears the page. `cost`: later or less than it was. `more`: what a tap on the line opens.
+ *  `ask`: it is theirs to decide, and stands in a box with its `ways`. Without it the ways are buttons in the line. Send `choose` with the key of a way; the same key again takes it off. */
+export interface AheadLine { id: string; area: 'work' | 'home' | 'money' | 'you'; areaName: Text; name: Text; from?: Text; to?: Text; stays?: Text; cost?: true; spoken: Text; more?: Text; ask?: Text; ways?: { key: string; label: Text; on: boolean }[] }
 export interface AheadOut {
+  /** What the choice moves, one line for each thing. Where it is there, the page draws it in place of `changes`. */ lines?: AheadLine[];
   turn: Id; gone?: true; lang: string; title: Text; status: Text; saved: boolean; line: Line;
   ways: { name: Text; value: 'asked' | 'later' | 'no'; options: { key: 'asked' | 'later' | 'no'; label: Text }[] };
   days: { title: Text; before: Text; after: Text; rows: DayBars[]; note: Text };

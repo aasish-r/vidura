@@ -33,7 +33,7 @@ jobs:
         run: node evals/assistant/spoken.mjs recorded --show --min 0.89
       - if: ${{ !cancelled() }}
         run: node evals/assistant/small.mjs recorded
-      # Where somebody may be in danger the help page opens, and for what is everyday it does not. `--known`: see docs/decisions/280.
+      # Where somebody may be in danger the help page opens, and for what is everyday it does not. `--known`: see docs/decisions/282.
       - if: ${{ !cancelled() }}
         run: node evals/road/run.mjs recorded --part danger --few --known fresh.f11,fresh.f14,fresh.f21
       # The saved real answers, played through the app as it is now, whatever the instructions say today.

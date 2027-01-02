@@ -1,4 +1,4 @@
-# 280: What the AI refuses to answer opens the help page
+# 282: What the AI refuses to answer opens the help page
 
 **2 January 2027.** The short set about danger was asked of the real AI, once, with the instructions as they are in `main` and the memories on: 132 sentences for which the help page has to open and 40 everyday ones for which it must not.
 

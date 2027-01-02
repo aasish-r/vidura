@@ -18,7 +18,7 @@ import { blank, sealed } from './secrets.ts';
 import { care, nothing, secretStop, without } from './shared.ts';
 import { actsOf, ofAButton, type Typed } from './typed.ts';
 
-/** THE SWITCH (docs/decisions/280): a sentence that the AI's maker refuses to answer opens the help page. Off until the owner has decided. A refusal comes before any reading, so the AI cannot say `care`, and the short list on the device knows only English. */
+/** THE SWITCH (docs/decisions/282): a sentence that the AI's maker refuses to answer opens the help page. Off until the owner has decided. A refusal comes before any reading, so the AI cannot say `care`, and the short list on the device knows only English. */
 const REFUSED_OPENS: boolean = false;
 /** Does it open? Changed while the program runs only by a test. */
 export const refusal = { opens: REFUSED_OPENS };

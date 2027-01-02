@@ -1,4 +1,4 @@
-// A sentence that the AI's maker refuses to answer (docs/decisions/280). The three are from the run of 2 January 2027, word for word, and invented.
+// A sentence that the AI's maker refuses to answer (docs/decisions/282). The three are from the run of 2 January 2027, word for word, and invented.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { refusal } from '../../assistant/src/one-road.ts';

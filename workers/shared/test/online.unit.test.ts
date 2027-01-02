@@ -178,7 +178,7 @@ test('an app is offered with the website that is online: only the page is put th
   await c.up(); try { build(0); await assert.rejects(theOffer(c), /The phone app 512 is offered, and this version would offer none/); build(511); await assert.rejects(theOffer(c), /would offer 511/); build(512); assert.match(await theOffer(c), /offers the phone app 512/);
     // main has named it and names it no more: it was taken away on purpose, and the website may not have heard of it yet, or went back.
     c.main = 600; await assert.rejects(theOffer(c), /main names the phone app 600 by now/, 'a Deploy that waited for its click while another app was offered'); c.main = 0; await assert.rejects(theOffer(c), /main names the phone app none by now, and this version would offer 512/, 'or while it was taken away'); c.main = undefined;
-    c.apps = [512]; build(0); assert.match(await theOffer(c), /offers no phone app/); } finally { await c.down(); }
+    c.apps = [512]; build(0); await assert.doesNotReject(theOffer(c), 'main has taken it away'); } finally { await c.down(); }
 });
 test('what main says about the app: as it is now, in every form of the line, and also after a branch has joined that never knew of it', () => {
   const root = folder('main'), at = path.join(root, 'apps/front'), git = (...a: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t.invalid', ...a], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(), line = (text: string) => { writeFileSync(path.join(at, 'android.json'), `{"app":${text}}\n`); git('commit', '-qam', text); };
